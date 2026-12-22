@@ -53,7 +53,7 @@ function steps(test) {
                     rows.push(action.section !== undefined ? action.section : (action.separator ? "-" : "?"));
                 }
 
-                const wanted = ["overview", "options", "home", "packages", "functions", "generations", "tree", "configured", "-", "actions", "cleanup", "inputs", "pulls", "impermanence", "history", "-", "changes", "log", "-", "settings", "docs", "about"];
+                const wanted = ["overview", "options", "home", "packages", "functions", "generations", "tree", "configured", "-", "actions", "cleanup", "installed", "inputs", "pulls", "impermanence", "history", "-", "changes", "log", "-", "settings", "docs", "about"];
                 test.check(JSON.stringify(rows) === JSON.stringify(wanted), "sidebar order changed: " + JSON.stringify(rows));
 
                 const overview = drawer.leaf("overview");

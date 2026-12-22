@@ -1,0 +1,145 @@
+import QtQuick
+import QtTest
+
+import "../src/qml/pages"
+import "../src/qml/pages/installed/origins.js" as Origins
+
+Item {
+    id: root
+
+    property var shownOption: ""
+
+    width: 800
+    height: 600
+
+    QtObject {
+        id: fakeModel
+
+        property bool loading: false
+        property string error: ""
+        property int count: 2
+        property var total_size: 5368709120
+        property int loads: 0
+        readonly property var rows: [row("firefox", "146.0", 1073741824), row("glibc", "2.42", 52428800)]
+
+        function row(name: string, version: string, freed: var): var {
+            return {
+                path: "/nix/store/aaaa-" + name + "-" + version,
+                name: name,
+                version: version,
+                output: "",
+                size: 52428800,
+                freed: freed,
+                users: 1,
+                several: false
+            };
+        }
+
+        function load(): void {
+            fakeModel.loads++;
+        }
+
+        function search(query: string, order: string, several: bool): var {
+            const rows = several ? [] : fakeModel.rows.filter(entry => entry.name.includes(query));
+            return {
+                matches: rows.length,
+                rows: rows
+            };
+        }
+
+        function reasons(path: string): var {
+            return {
+                more: 3,
+                chains: [
+                    {
+                        origin: "system-packages",
+                        unit: "",
+                        option: "environment.systemPackages",
+                        chain: ["nixos-system-alpha", "system-path", "firefox-146.0"]
+                    }
+                ]
+            };
+        }
+    }
+
+    QtObject {
+        id: fakeApp
+
+        readonly property var installedModel: fakeModel
+        readonly property bool vibrancy: false
+
+        function showOption(name: string): void {
+            root.shownOption = name;
+        }
+    }
+
+    Component {
+        id: pageComponent
+
+        InstalledPage {
+            app: fakeApp
+            width: root.width
+            height: root.height
+        }
+    }
+
+    TestCase {
+        property var page: null
+
+        function init(): void {
+            fakeModel.error = "";
+            fakeModel.count = 2;
+            page = createTemporaryObject(pageComponent, root);
+            verify(page !== null);
+        }
+
+        function list(): var {
+            return findChild(page, "installedList");
+        }
+
+        function test_aClickShowsAndHidesTheReasons(): void {
+            tryCompare(list(), "count", 2);
+            tryVerify(() => list().itemAtIndex(0) !== null);
+            const row = list().itemAtIndex(0);
+            verify(findChild(row, "chainText") === null);
+            mouseClick(row, 40, 10);
+            tryVerify(() => findChild(row, "chainText") !== null);
+            compare(findChild(row, "chainText").text, "system-path › firefox-146.0");
+            verify(findChild(row, "moreReasons").visible);
+            mouseClick(findChild(row, "originOption"));
+            compare(root.shownOption, "environment.systemPackages");
+            mouseClick(row, 40, 10);
+            tryVerify(() => findChild(row, "chainText") === null);
+        }
+
+        function test_searchForWritesTheField(): void {
+            page.searchFor("glibc");
+            compare(findChild(page, "installedSearch").text, "glibc");
+            compare(list().count, 1);
+            page.several = true;
+            compare(list().count, 0);
+            verify(findChild(page, "installedPlaceholder").visible);
+        }
+
+        function test_anErrorIsShown(): void {
+            fakeModel.error = "no <b>system</b>";
+            fakeModel.count = 0;
+            page.searchFor("nothing");
+            const placeholder = findChild(page, "installedPlaceholder");
+            verify(placeholder.visible);
+            verify(placeholder.explanation.includes("&lt;b&gt;"));
+        }
+
+        function test_everyOriginHasItsOwnText(): void {
+            const texts = ["system-packages", "home-packages", "user-packages", "firmware", "unit", "profile", "system"].map(origin => Origins.text({
+                    origin: origin,
+                    unit: "sshd.service"
+                }));
+            compare(new Set(texts).size, texts.length);
+            verify(texts[4].includes("sshd.service"));
+        }
+
+        name: "InstalledPage"
+        when: windowShown
+    }
+}

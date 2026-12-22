@@ -84,6 +84,11 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component installed: Component {
+        InstalledPage {
+            app: pages.app
+        }
+    }
     readonly property Component inputs: Component {
         InputsPage {
             app: pages.app

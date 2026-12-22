@@ -97,6 +97,14 @@ function all() {
             key: 8
         },
         {
+            name: "installed",
+            group: 1,
+            title: qsTr("Installed"),
+            icon: "drive-harddisk",
+            tooltip: qsTr("What the running system consists of and what brings it in"),
+            help: "installed.md"
+        },
+        {
             name: "inputs",
             group: 1,
             title: qsTr("Inputs"),

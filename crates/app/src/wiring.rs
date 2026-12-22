@@ -14,6 +14,7 @@ use crate::models::functions::FunctionModel;
 use crate::models::generations::GenerationsModel;
 use crate::models::images::ImagesModel;
 use crate::models::inputs::InputsModel;
+use crate::models::installed::InstalledModel;
 use crate::models::options::{OptionModel, View};
 use crate::models::packages::PackageModel;
 use crate::models::persistence::PersistenceModel;
@@ -46,6 +47,7 @@ pub struct Models {
     persistence: Rc<RefCell<PersistenceModel>>,
     fleet: Rc<RefCell<FleetModel>>,
     pulls: Rc<RefCell<PullsModel>>,
+    installed: Rc<RefCell<InstalledModel>>,
 }
 
 impl Models {
@@ -92,6 +94,7 @@ impl Models {
                 Arc::clone(relay),
                 Rc::clone(&config),
             )),
+            installed: shared(InstalledModel::new(Arc::clone(hub))),
             pulls: shared(PullsModel::new(Arc::clone(hub), config)),
         }
     }
@@ -116,7 +119,8 @@ impl Models {
             .set_initial_object("docsModel", Rc::clone(&self.docs))
             .set_initial_object("persistenceModel", Rc::clone(&self.persistence))
             .set_initial_object("fleetModel", Rc::clone(&self.fleet))
-            .set_initial_object("pullsModel", Rc::clone(&self.pulls));
+            .set_initial_object("pullsModel", Rc::clone(&self.pulls))
+            .set_initial_object("installedModel", Rc::clone(&self.installed));
     }
 
     pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
@@ -149,6 +153,7 @@ impl Models {
         });
         connect(invoker(&self.settings), &|it| mail.settings.attach(it));
         connect(invoker(&self.fleet), &|it| mail.fleet.attach(it));
+        connect(invoker(&self.installed), &|it| mail.installed.attach(it));
         connect(invoker(&self.pulls), &|it| mail.pulls.attach(it));
 
         match launch {

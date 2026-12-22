@@ -1,0 +1,80 @@
+use core::cmp::Reverse;
+
+use drakeflake_closure::{Closure, Origin, Package};
+use serde_json::{Value, json};
+
+const SHOWN: usize = 300;
+const CHAINS: usize = 8;
+
+pub fn search(closure: &Closure, query: &str, order: &str, several: bool) -> Value {
+    let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+
+    let mut found: Vec<&Package> = closure
+        .packages()
+        .filter(|package| !several || package.several)
+        .filter(|package| {
+            let path = package.path.to_lowercase();
+            words.iter().all(|word| path.contains(word))
+        })
+        .collect();
+
+    match order {
+        "size" => found.sort_by_key(|package| Reverse(package.size)),
+        "name" => found.sort_by_key(|package| package.name.name.to_lowercase()),
+        _ => found.sort_by_key(|package| Reverse(package.freed)),
+    }
+
+    json!({
+        "matches": found.len(),
+        "rows": found.iter().take(SHOWN).map(|package| row(package)).collect::<Vec<_>>(),
+    })
+}
+
+fn row(package: &Package) -> Value {
+    json!({
+        "path": package.path,
+        "name": package.name.name,
+        "version": package.name.version,
+        "output": package.name.output,
+        "size": package.size,
+        "freed": package.freed,
+        "users": package.users,
+        "several": package.several,
+    })
+}
+
+pub fn reasons(closure: &Closure, path: &str) -> Value {
+    let Some(reasons) = closure.reasons(path, CHAINS) else {
+        return json!({ "chains": [], "more": 0_i32 });
+    };
+
+    let chains: Vec<Value> = reasons
+        .chains
+        .iter()
+        .map(|(origin, chain)| {
+            json!({
+                "origin": origin_kind(origin),
+                "unit": if let Origin::Unit(unit) = origin { unit } else { "" },
+                "option": origin.option().unwrap_or_default(),
+                "chain": chain,
+            })
+        })
+        .collect();
+
+    json!({ "chains": chains, "more": reasons.more })
+}
+
+const fn origin_kind(origin: &Origin) -> &'static str {
+    match origin {
+        Origin::SystemPackages => "system-packages",
+        Origin::HomePackages => "home-packages",
+        Origin::UserPackages => "user-packages",
+        Origin::Firmware => "firmware",
+        Origin::Unit(_) => "unit",
+        Origin::Profile => "profile",
+        Origin::System => "system",
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -199,6 +199,18 @@ Kirigami.ScrollablePage {
                 }
             }
 
+            LabelButton {
+                objectName: "whyInstalled"
+                visible: page.info.installed === true
+                text: qsTr("Why is it here?")
+                icon.name: "drive-harddisk"
+
+                onClicked: {
+                    page.app.showSection("installed");
+                    page.app.sectionPages.installed.searchFor(page.attr.split(".").pop());
+                }
+            }
+
             Controls.Label {
                 visible: page.pkgState === "" && page.info.installed === true
                 text: qsTr("Installed by your configuration")

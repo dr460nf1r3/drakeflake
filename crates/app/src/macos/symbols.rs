@@ -28,6 +28,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("document-save-as", "square.and.arrow.down.on.square"),
     ("documentation", "book.closed"),
     ("download", "arrow.down.circle"),
+    ("drive-harddisk", "internaldrive"),
     ("edit-clear", "xmark.circle.fill"),
     ("edit-clear-all", "xmark.bin"),
     ("edit-clear-history", "clock.arrow.circlepath"),

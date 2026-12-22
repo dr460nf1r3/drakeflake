@@ -22,6 +22,7 @@ mod home;
 mod host_list;
 mod ids;
 mod images;
+pub mod installed;
 #[cfg(test)]
 mod integration;
 mod listing;
@@ -72,6 +73,7 @@ pub use error::HubError;
 use evaluation::Evaluation;
 pub use flake_search::FlakeHit;
 pub use ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
+pub use installed::InstalledMsg;
 pub use load::LoadRequest;
 pub use lock::Upstream;
 pub use mailbox::Mailbox;
@@ -112,6 +114,7 @@ pub struct Mailboxes {
     pub settings: Mailbox<SettingsMsg>,
     pub fleet: Mailbox<fleet::FleetMsg>,
     pub pulls: Mailbox<PullsMsg>,
+    pub installed: Mailbox<InstalledMsg>,
 }
 
 impl Mailboxes {
@@ -148,6 +151,7 @@ impl Mailboxes {
             settings,
             fleet,
             pulls,
+            installed,
         } = self;
 
         options.detach();
@@ -169,6 +173,7 @@ impl Mailboxes {
         settings.detach();
         fleet.detach();
         pulls.detach();
+        installed.detach();
     }
 }
 

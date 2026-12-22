@@ -1,0 +1,152 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../components"
+import "../main/helpers.js" as Helpers
+import "installed"
+
+Kirigami.ScrollablePage {
+    id: page
+
+    required property var app
+    readonly property var installed: page.app.installedModel
+    property string query: ""
+    property string order: "freed"
+    property bool several: false
+    property string openPath: ""
+    readonly property var found: {
+        void page.installed.total_size;
+        return page.installed.search(page.query, page.order, page.several);
+    }
+
+    function focusSearch(): void {
+        searchField.forceActiveFocus();
+    }
+
+    function searchFor(name: string): void {
+        page.several = false;
+        page.query = name;
+        searchField.text = name;
+    }
+
+    title: qsTr("Installed")
+
+    header: SearchHeader {
+        clear: page.app.vibrancy
+
+        DebouncedSearchField {
+            id: searchField
+
+            objectName: "installedSearch"
+            Layout.fillWidth: true
+            placeholderText: qsTr("Search the running system…")
+
+            onQueryCommitted: query => page.query = query
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            ValueComboBox {
+                id: orderBox
+
+                objectName: "installedOrder"
+                value: page.order
+                model: [
+                    {
+                        text: qsTr("Frees the most first"),
+                        value: "freed"
+                    },
+                    {
+                        text: qsTr("Largest first"),
+                        value: "size"
+                    },
+                    {
+                        text: qsTr("By name"),
+                        value: "name"
+                    }
+                ]
+                Accessible.name: qsTr("Order")
+
+                onChosen: value => page.order = value
+            }
+
+            Controls.CheckBox {
+                objectName: "installedSeveral"
+                height: orderBox.height
+                text: qsTr("Only with several versions")
+                checked: page.several
+
+                onToggled: page.several = checked
+            }
+        }
+
+        Controls.Label {
+            objectName: "installedSummary"
+            Layout.fillWidth: true
+            visible: page.installed.count > 0
+            opacity: 0.7
+            font: Kirigami.Theme.smallFont
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: {
+                const all = qsTr("%1 store paths, %2").arg(Helpers.count(page.installed.count)).arg(Helpers.size(page.installed.total_size));
+
+                if (page.found.matches > page.found.rows.length)
+                    return qsTr("%1 · %2 matches, the first %3 are listed").arg(all).arg(Helpers.count(page.found.matches)).arg(page.found.rows.length);
+
+                return qsTr("%1 · %2 matches").arg(all).arg(Helpers.count(page.found.matches));
+            }
+        }
+    }
+
+    // A rebuild changes the system while another page is open.
+    onVisibleChanged: {
+        if (page.visible)
+            page.installed.load();
+    }
+    Component.onCompleted: page.installed.load()
+
+    Clipboard {
+        id: clipboard
+    }
+
+    ListView {
+        id: list
+
+        objectName: "installedList"
+        model: page.found.rows
+        currentIndex: -1
+
+        delegate: InstalledRow {
+            id: row
+
+            open: page.openPath === row.modelData.path
+            reasons: row.open ? page.installed.reasons(row.modelData.path) : null
+
+            onClicked: page.openPath = row.open ? "" : row.modelData.path
+            onOptionRequested: name => page.app.showOption(name)
+            onCopyRequested: clipboard.copyText(row.modelData.path)
+        }
+
+        Kirigami.PlaceholderMessage {
+            objectName: "installedPlaceholder"
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: list.count === 0
+            icon.name: page.installed.error.length > 0 ? "data-error" : "drive-harddisk"
+            text: {
+                if (page.installed.error.length > 0)
+                    return qsTr("Cannot read the running system");
+
+                return page.installed.count > 0 ? qsTr("No matches") : qsTr("Reading the running system…");
+            }
+            explanation: page.installed.error.length > 0 ? Helpers.richText(page.installed.error) : ""
+        }
+    }
+}

@@ -18,6 +18,7 @@ pub mod functions;
 pub mod generations;
 pub mod images;
 pub mod inputs;
+pub mod installed;
 pub mod options;
 pub mod packages;
 pub mod persistence;

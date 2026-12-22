@@ -11,6 +11,7 @@ members = [
     "crates/file",
     "crates/app",
     "crates/helper",
+    "crates/closure",
     "crates/config",
     "crates/tray",
     "crates/tray-core",
@@ -33,6 +34,7 @@ rust-version = "1.91"
 publish = false
 
 [workspace.dependencies]
+drakeflake-closure = { path = "crates/closure" }
 drakeflake-config = { path = "crates/config" }
 drakeflake-evaluate = { path = "crates/evaluate" }
 drakeflake-exec = { path = "crates/exec" }
@@ -59,6 +61,7 @@ log = "0.4"
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication"] }
+petgraph = { version = "0.8", default-features = false, features = ["std"] }
 png = "0.18"
 qtbridge = { version = "0.3", features = ["serde_json"] }
 regex = "1"

@@ -229,6 +229,12 @@ Controls.MenuBar {
         }
 
         Controls.Action {
+            text: Sections.title("installed")
+
+            onTriggered: appMenu.app.showSection("installed")
+        }
+
+        Controls.Action {
             text: Sections.title("inputs")
             shortcut: Sections.shortcut("inputs")
 

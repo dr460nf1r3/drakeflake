@@ -16,6 +16,7 @@
 - [Home Manager](home-manager.md)
 - [Reviewing and applying](applying.md)
 - [Flake inputs](inputs.md)
+- [Installed](installed.md)
 - [Pull requests](pull-requests.md)
 - [Fleet](fleet.md)
 - [Impermanence](impermanence.md)

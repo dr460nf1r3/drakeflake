@@ -189,6 +189,10 @@ function count(n) {
     return n.toLocaleString(Qt.locale(), "f", 0);
 }
 
+function size(bytes) {
+    return Qt.locale().formattedDataSize(bytes, 1);
+}
+
 function gib(bytes) {
     return qsTr("%1 GiB").arg(((bytes || 0) / BYTES_PER_GIB).toLocaleString(Qt.locale(), "f", 1));
 }
