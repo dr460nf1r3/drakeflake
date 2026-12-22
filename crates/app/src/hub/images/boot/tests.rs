@@ -10,11 +10,6 @@ fn efi_follows_the_format_not_the_path() {
 }
 
 #[test]
-fn qemu_values_escape_commas() {
-    assert_eq!(qemu_value("a,file=b"), "a,,file=b");
-}
-
-#[test]
 fn isos_boot_as_cd_and_disks_as_throwaway_snapshots() {
     let cases = [
         (
@@ -37,9 +32,21 @@ fn isos_boot_as_cd_and_disks_as_throwaway_snapshots() {
     ];
 
     for (file, tail) in cases {
-        let command = vm_command(Path::new("qemu"), file);
+        let command = vm_command(Path::new("qemu"), Path::new(file));
         let tail: Vec<OsString> = tail.into_iter().map(arg).collect();
-        assert_eq!(command.first(), Some(&arg("qemu")));
+        assert_eq!(command.first(), Some(&arg("qemu")), "{file}");
         assert!(command.ends_with(&tail), "{file}: {command:?}");
     }
+}
+
+#[test]
+fn a_path_that_is_not_utf8_reaches_qemu_unchanged() {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let file = Path::new(std::ffi::OsStr::from_bytes(b"/nix/store/x/d\xffisk,1.img"));
+
+    assert_eq!(
+        drive(file).as_bytes(),
+        b"file=/nix/store/x/d\xffisk,,1.img,snapshot=on"
+    );
 }

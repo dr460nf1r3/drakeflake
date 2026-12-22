@@ -9,7 +9,7 @@ fn summaries() {
     );
     assert_eq!(
         State {
-            checking: true,
+            check: CheckStatus::Running,
             ..State::default()
         }
         .summary(),

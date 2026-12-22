@@ -1,0 +1,53 @@
+use drakeflake_render::PackageAttr;
+use serde::Serialize;
+use serde_json::Value;
+
+use super::PackageModel;
+use crate::models::value_state::ValueState;
+
+#[derive(Serialize)]
+struct PackageDetails<'a> {
+    attr: &'a PackageAttr,
+    known: bool,
+    summary: Option<PackageSummary<'a>>,
+    installed: bool,
+    state: ValueState,
+    meta: Option<&'a Value>,
+    error: &'a str,
+}
+
+#[derive(Serialize)]
+struct PackageSummary<'a> {
+    version: &'a str,
+    description: &'a str,
+}
+
+impl PackageModel {
+    pub(super) fn details_value(&self, attr: &PackageAttr) -> Value {
+        let active = self.active();
+        let summary = active
+            .entry_by_attr(attr)
+            .or_else(|| self.index.entry_by_attr(attr))
+            .map(|info| PackageSummary {
+                version: &info.version,
+                description: &info.description,
+            });
+
+        let (state, meta, error) = match self.details.get(attr) {
+            Some(Ok(meta)) => (ValueState::Ready, Some(meta), ""),
+            Some(Err(error)) => (ValueState::Error, None, error.as_str()),
+            None if self.pending.contains(attr) => (ValueState::Loading, None, ""),
+            None => (ValueState::Unknown, None, ""),
+        };
+
+        serde_json::json!(PackageDetails {
+            attr,
+            known: summary.is_some(),
+            summary,
+            installed: self.installed.contains(attr),
+            state,
+            meta,
+            error,
+        })
+    }
+}

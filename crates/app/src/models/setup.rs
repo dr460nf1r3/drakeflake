@@ -9,9 +9,11 @@ use qtbridge::qobject;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::hub::portal::{Outcome, Pick, Picked};
+use crate::hub::portal::{Choice, Pick, PickRequest, Picked};
 use crate::hub::setup::ImportCheck;
 use crate::hub::{Hub, SetupMsg};
+use crate::models::vec_model::handle_all;
+use crate::startup::Launch;
 
 #[derive(Default)]
 enum FlakeScan {
@@ -60,10 +62,10 @@ pub struct SetupModel {
 }
 
 impl SetupModel {
-    pub fn new(hub: Arc<Hub>, needed: bool) -> Self {
+    pub fn new(hub: Arc<Hub>, launch: Launch) -> Self {
         Self {
             hub,
-            needed,
+            needed: launch == Launch::Setup,
             ..Self::default()
         }
     }
@@ -152,15 +154,9 @@ impl SetupModel {
     pub fn drain(&mut self) {
         let messages = self.hub.mail().setup.take();
 
-        if messages.is_empty() {
-            return;
+        if handle_all(self, messages, Self::handle) {
+            self.state_changed();
         }
-
-        for message in messages {
-            self.handle(message);
-        }
-
-        self.state_changed();
     }
 
     #[qslot]
@@ -209,7 +205,8 @@ impl SetupModel {
 
         folder.is_absolute()
             && flake.is_absolute()
-            && resolve_existing(folder).starts_with(resolve_existing(flake))
+            && drakeflake_file::resolve_existing(folder)
+                .starts_with(drakeflake_file::resolve_existing(flake))
     }
 
     #[qslot]
@@ -227,27 +224,47 @@ impl SetupModel {
             .target()
             .and_then(|target| drakeflake_flake::local_flake_dir(target.flake.trim()));
 
-        let (Ok(entry), Some(dir)) = (self.hub.managed_file(), dir) else {
+        let entry = match self.hub.managed_file() {
+            Ok(entry) => entry,
+            Err(error) => {
+                log::warn!("no import line: {error}");
+                return String::new();
+            }
+        };
+
+        let Some(dir) = dir else {
+            log::warn!("no import line: the flake is not a local folder");
             return String::new();
         };
 
-        crate::hub::setup::import_line(&entry, &dir).unwrap_or_default()
+        crate::hub::setup::import_line(&entry, &dir).unwrap_or_else(|| {
+            log::warn!(
+                "no import line: {} is outside {}",
+                entry.display(),
+                dir.display()
+            );
+            String::new()
+        })
     }
 
     #[qslot]
     pub fn pick_folder(&self, purpose: String, title: String, start: String) {
-        self.hub
-            .pick(purpose, title, Pick::Folder, PathBuf::from(start.trim()));
+        self.hub.pick(PickRequest {
+            purpose,
+            title,
+            pick: Pick::Folder,
+            start: PathBuf::from(start.trim()),
+        });
     }
 
     #[qslot]
     pub fn pick_save_file(&self, purpose: String, title: String, start: String, name: String) {
-        self.hub.pick(
+        self.hub.pick(PickRequest {
             purpose,
             title,
-            Pick::SaveFile(name),
-            PathBuf::from(start.trim()),
-        );
+            pick: Pick::SaveFile(name),
+            start: PathBuf::from(start.trim()),
+        });
     }
 
     #[qslot]
@@ -287,9 +304,9 @@ impl SetupModel {
 
 fn picked_value(serial: u64, picked: Picked) -> Value {
     let (path, error) = match picked.outcome {
-        Outcome::Chosen(path) => (Some(path.to_string_lossy().into_owned()), None),
-        Outcome::Cancelled => (None, None),
-        Outcome::Unavailable(reason) => (None, Some(reason)),
+        Choice::Chosen(path) => (Some(path.to_string_lossy().into_owned()), None),
+        Choice::Cancelled => (None, None),
+        Choice::Unavailable(reason) => (None, Some(reason)),
     };
 
     json!(PickedRow {
@@ -301,7 +318,12 @@ fn picked_value(serial: u64, picked: Picked) -> Value {
 }
 
 fn normalize_folder(text: &str) -> &str {
-    text.trim().trim_end_matches('/')
+    let trimmed = text.trim();
+
+    match trimmed.trim_end_matches('/') {
+        "" if trimmed.starts_with('/') => "/",
+        folder => folder,
+    }
 }
 
 fn effective_folder<'a>(folder: &'a str, flake_root: &'a str) -> &'a str {
@@ -310,14 +332,4 @@ fn effective_folder<'a>(folder: &'a str, flake_root: &'a str) -> &'a str {
     } else {
         normalize_folder(folder)
     }
-}
-
-fn resolve_existing(path: &Path) -> PathBuf {
-    path.ancestors()
-        .find_map(|ancestor| {
-            let real = ancestor.canonicalize().ok()?;
-            let rest = path.strip_prefix(ancestor).ok()?;
-            Some(real.join(rest))
-        })
-        .unwrap_or_else(|| path.to_path_buf())
 }

@@ -1,13 +1,14 @@
 use tree_sitter::Node;
 
 use crate::finding::Finding;
+use crate::rule::Rule;
 use crate::source::{Lang, Source};
 
-const RULE: &str = "qml-function-types";
+pub fn check(source: &Source<'_>) -> Vec<Finding> {
+    let mut findings = Vec::new();
 
-pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
     if source.lang != Lang::Qml {
-        return;
+        return findings;
     }
 
     for function in source.nodes_of_kind("function_declaration") {
@@ -42,13 +43,14 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
         findings.push(
             Finding::new(
                 function.start_position(),
-                RULE,
+                Rule::FunctionTypes,
                 format!("Function `{name}` has no type for {}.", missing.join(", ")),
-                "The QML compiler skips untyped functions, and callers cannot see what goes in and comes out.",
             )
             .fix("Annotate each parameter (`name: string`) and the result (`): void`, `): var`)."),
         );
     }
+
+    findings
 }
 
 fn untyped_parameters<'t>(source: &Source<'t>, function: Node<'t>) -> Vec<&'t str> {

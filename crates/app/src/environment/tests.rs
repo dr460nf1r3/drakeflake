@@ -18,9 +18,14 @@ fn the_desktop_style_gives_way_to_breeze_or_fusion() {
     for current in ["", "org.kde.desktop"] {
         assert_eq!(
             replacement_style(current, false, || true),
-            Some("org.kde.breeze")
+            Some("org.kde.breeze"),
+            "{current:?}"
         );
-        assert_eq!(replacement_style(current, false, || false), Some("Fusion"));
+        assert_eq!(
+            replacement_style(current, false, || false),
+            Some("Fusion"),
+            "{current:?}"
+        );
     }
 }
 
@@ -55,4 +60,14 @@ fn a_qml_module_needs_its_qmldir() {
     assert!(!module_in(&dirs(&[&without]), "org/kde/breeze"));
     assert!(!module_in(&dirs(&[&with]), "org/kde/kirigami"));
     assert!(!module_in(&[], "org/kde/breeze"));
+}
+
+#[test]
+fn a_path_list_that_cannot_be_joined_leaves_the_variable_alone() {
+    const KEY: &str = "DRAKEFLAKE_TEST_PATH_LIST";
+    set_path_env(KEY, ["/one", "/two"]);
+    assert_eq!(std::env::var(KEY).as_deref(), Ok("/one:/two"));
+
+    set_path_env(KEY, ["/three", "/with:colon"]);
+    assert_eq!(std::env::var(KEY).as_deref(), Ok("/one:/two"));
 }

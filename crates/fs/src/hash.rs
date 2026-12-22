@@ -1,5 +1,4 @@
-//! FNV-1a, spelled out: cache keys must not change between builds, unlike
-//! those of the standard library's hashers.
+//! FNV-1a, spelled out, since cache keys must not change between builds as the std hashers' keys do.
 
 #[cfg(test)]
 mod tests;
@@ -11,6 +10,12 @@ const FNV_PRIME: u64 = 0x0100_0000_01b3;
 #[must_use = "the hash is the only result"]
 pub fn fnv1a(bytes: &[u8]) -> u64 {
     fnv1a_from(FNV_OFFSET, bytes)
+}
+
+/// The hash as the 16 hex digits that name cache files.
+#[must_use = "the hash is the only result"]
+pub fn fnv1a_hex(bytes: &[u8]) -> String {
+    format!("{:016x}", fnv1a(bytes))
 }
 
 #[must_use = "the hash is the only result"]

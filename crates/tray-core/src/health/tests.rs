@@ -26,10 +26,10 @@ fn staged_edits_are_counted_over_all_systems() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(
         dir.path().join("a.json"),
-        r#"{"options":{"x":{},"y":{}},"packages":{"hello":{}}}"#,
+        r#"{"options":{"x":"Reset","y":"Reset"},"packages":{"hello":"Add"}}"#,
     )
     .unwrap();
-    std::fs::write(dir.path().join("b.json"), r#"{"options":{"z":{}}}"#).unwrap();
+    std::fs::write(dir.path().join("b.json"), r#"{"options":{"z":"Reset"}}"#).unwrap();
     std::fs::write(dir.path().join("broken.json"), "{").unwrap();
     std::fs::write(dir.path().join("notes.txt"), r#"{"options":{"n":{}}}"#).unwrap();
 
@@ -127,5 +127,31 @@ fn reports_that_are_turned_off_read_nothing() {
         ..drakeflake_config::Tray::default()
     };
 
-    assert_eq!(Health::read(off), Health::default());
+    assert_eq!(Health::read(off, &Context::system()), Health::default());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn failed_services_come_from_systemctl_through_the_runner() {
+    use drakeflake_exec::testing::{ScriptedRunner, success};
+
+    let only_services = drakeflake_config::Tray {
+        restart: false,
+        failed_services: true,
+        low_space: false,
+        staged: false,
+        ..drakeflake_config::Tray::default()
+    };
+
+    let (runner, exec) =
+        ScriptedRunner::answering(vec![Ok(success("● a.service loaded failed\n"))]);
+
+    assert_eq!(
+        Health::read(only_services, &exec).failed_units,
+        ["a.service"]
+    );
+
+    let calls = runner.calls();
+    assert_eq!(calls[0].program, "systemctl");
+    assert_eq!(calls[0].timeout, SYSTEMCTL_TIMEOUT);
 }

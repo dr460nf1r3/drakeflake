@@ -16,41 +16,47 @@ mod untranslated;
 mod variant_label;
 
 use crate::finding::{Finding, apply_allows};
-use crate::source::{Lang, Source, parse};
+use crate::rule::Rule;
+use crate::source::{Lang, ParseError, Source, flatten, parse};
 
-pub fn lint_text(lang: Lang, text: &str) -> Vec<Finding> {
+const EXCERPT_CHARS: usize = 50;
+
+/// Findings on one spot keep this order, since sorting by position is stable.
+const CHECKS: [Check; 14] = [
+    artifacts::check,
+    blank_before::check,
+    comment_lines::check,
+    comment_style::check,
+    commented_code::check,
+    doc_restating::check,
+    filler::check,
+    function_types::check,
+    header_tour::check,
+    restating::check,
+    semicolon::check,
+    separate::check,
+    untranslated::check,
+    variant_label::check,
+];
+
+type Check = fn(&Source<'_>) -> Vec<Finding>;
+
+pub fn lint_text(lang: Lang, text: &str) -> Result<Vec<Finding>, ParseError> {
     let prepared = lang.prepare(text);
-    let Some(tree) = parse(lang, &prepared) else {
-        return Vec::new();
-    };
+    let tree = parse(lang, &prepared)?;
 
     let source = Source::new(lang, &prepared, &tree);
-    let mut findings = Vec::new();
+    let findings = CHECKS.iter().flat_map(|check| check(&source)).collect();
 
-    artifacts::check(&source, &mut findings);
-    blank_before::check(&source, &mut findings);
-    comment_lines::check(&source, &mut findings);
-    comment_style::check(&source, &mut findings);
-    commented_code::check(&source, &mut findings);
-    doc_restating::check(&source, &mut findings);
-    filler::check(&source, &mut findings);
-    function_types::check(&source, &mut findings);
-    header_tour::check(&source, &mut findings);
-    restating::check(&source, &mut findings);
-    semicolon::check(&source, &mut findings);
-    separate::check(&source, &mut findings);
-    untranslated::check(&source, &mut findings);
-    variant_label::check(&source, &mut findings);
-
-    apply_allows(&source, findings)
+    Ok(apply_allows(&source, findings, &Rule::CHECKED))
 }
 
 fn excerpt(text: &str) -> String {
-    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if flat.chars().count() <= 50 {
+    let flat = flatten(text);
+    if flat.chars().count() <= EXCERPT_CHARS {
         return flat;
     }
 
-    let short: String = flat.chars().take(47).collect();
+    let short: String = flat.chars().take(EXCERPT_CHARS - "...".len()).collect();
     format!("{short}...")
 }

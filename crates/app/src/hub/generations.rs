@@ -7,19 +7,24 @@ use std::time::UNIX_EPOCH;
 use serde::Serialize;
 
 use super::argv::arg;
+use super::listing::{list, readable};
 use super::operations::{Exclusive, Outcome, Reporting};
 use super::system::System;
 use super::{Hub, HubError, Mode, find_program};
 
 pub(super) const PROFILES: &str = "/nix/var/nix/profiles";
+pub(super) const CURRENT_SYSTEM: &str = "/run/current-system";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Generation {
     pub id: u32,
-    pub path: String,
+    #[serde(serialize_with = "super::qml_path::lossy")]
+    pub path: PathBuf,
     pub date: Option<u64>,
-    pub version: String,
-    pub kernel: String,
+    #[serde(serialize_with = "super::qml_path::or_empty")]
+    pub version: Option<String>,
+    #[serde(serialize_with = "super::qml_path::or_empty")]
+    pub kernel: Option<String>,
     pub specialisations: Vec<String>,
     pub current: bool,
     pub running: bool,
@@ -47,7 +52,7 @@ impl GenerationAction {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UnknownAction(pub String);
+pub struct UnknownAction(String);
 
 impl std::fmt::Display for UnknownAction {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -77,16 +82,23 @@ struct Pointers {
     booted: Option<PathBuf>,
 }
 
+impl Pointers {
+    fn read(profiles: &Path) -> Self {
+        Self {
+            current: std::fs::read_link(profiles.join("system")).ok(),
+            running: canonical(Path::new(CURRENT_SYSTEM)),
+            booted: canonical(Path::new("/run/booted-system")),
+        }
+    }
+}
+
 impl Exclusive {
     fn compare_generation(&self, generation: &Generation) -> Outcome {
         self.console().log(format!(
             "Changes from the running system to generation {}:",
             generation.id
         ));
-        self.diff_systems(
-            Path::new("/run/current-system"),
-            Path::new(&generation.path),
-        )
+        self.diff_systems(Path::new(CURRENT_SYSTEM), &generation.path)
     }
 
     pub(super) fn diff_systems(&self, current: &Path, target: &Path) -> Outcome {
@@ -106,14 +118,12 @@ impl Exclusive {
             )
         } else {
             self.console()
-                .error("Neither nvd nor nix is available to compare systems.");
+                .error("Neither nvd nor nix is available to compare systems.".to_owned());
             return Outcome::Failed;
         };
 
         log::debug!("comparing systems with {}", program.display());
-        self.work_dir().map_or(Outcome::Failed, |dir| {
-            self.stream_pty(program.as_os_str(), &args, &dir)
-        })
+        self.in_work_dir(|dir| self.stream_pty(program.as_os_str(), &args, dir))
     }
 }
 
@@ -136,14 +146,15 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
 
     let system = hub
         .target()
-        .map_or_else(System::native, |target| System::of(target.kind));
+        .map_or_else(System::native, |target| System::from(target.kind));
 
-    let generation = list_generations(Path::new(PROFILES))
-        .into_iter()
-        .find(|generation| generation.id == id)
+    let generation = generation_by_id(Path::new(PROFILES), id)
         .ok_or_else(|| HubError::invalid(format!("Generation {id} does not exist")))?;
 
-    log::info!("generation {id}: {action:?} ({})", generation.path);
+    log::info!(
+        "generation {id}: {action:?} ({})",
+        generation.path.display()
+    );
 
     hub.spawn_exclusive("generation", Reporting::Shown, move |run| {
         action.mode().map_or_else(
@@ -166,13 +177,14 @@ fn canonical(path: &Path) -> Option<PathBuf> {
 
 #[must_use = "only reads the profiles, nothing is activated"]
 pub fn list_generations(profiles: &Path) -> Vec<Generation> {
-    let pointers = Pointers {
-        current: std::fs::read_link(profiles.join("system")).ok(),
-        running: canonical(Path::new("/run/current-system")),
-        booted: canonical(Path::new("/run/booted-system")),
-    };
+    generations_in(profiles, &Pointers::read(profiles))
+}
 
-    generations_in(profiles, &pointers)
+fn generation_by_id(profiles: &Path, id: u32) -> Option<Generation> {
+    generation(
+        &profiles.join(format!("system-{id}-link")),
+        &Pointers::read(profiles),
+    )
 }
 
 fn generations_in(profiles: &Path, pointers: &Pointers) -> Vec<Generation> {
@@ -184,9 +196,8 @@ fn generations_in(profiles: &Path, pointers: &Pointers) -> Vec<Generation> {
         }
     };
 
-    let mut generations: Vec<Generation> = entries
-        .filter_map(Result::ok)
-        .filter_map(|entry| generation(&entry, pointers))
+    let mut generations: Vec<Generation> = readable(entries, profiles)
+        .filter_map(|entry| generation(&entry.path(), pointers))
         .collect();
 
     generations.sort_by_key(|generation| std::cmp::Reverse(generation.id));
@@ -206,16 +217,15 @@ fn generations_in(profiles: &Path, pointers: &Pointers) -> Vec<Generation> {
     generations
 }
 
-fn generation(entry: &std::fs::DirEntry, pointers: &Pointers) -> Option<Generation> {
-    let name = entry.file_name().to_string_lossy().into_owned();
+fn generation(link: &Path, pointers: &Pointers) -> Option<Generation> {
+    let name = link.file_name()?.to_string_lossy().into_owned();
     let id: u32 = name
         .strip_prefix("system-")?
         .strip_suffix("-link")?
         .parse()
         .ok()?;
 
-    let link = entry.path();
-    let Some(target) = canonical(&link) else {
+    let Some(target) = canonical(link) else {
         log::debug!("generation {id}: {} is dangling", link.display());
         return None;
     };
@@ -232,14 +242,14 @@ fn generation(entry: &std::fs::DirEntry, pointers: &Pointers) -> Option<Generati
 
     Some(Generation {
         id,
-        date: std::fs::symlink_metadata(&link)
+        date: std::fs::symlink_metadata(link)
             .and_then(|meta| meta.modified())
             .ok()
             .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
             .map(|age| age.as_secs()),
-        version: system_version(&target).unwrap_or_else(|| {
+        version: system_version(&target).or_else(|| {
             log::debug!("generation {id}: no nixos-version or darwin-version");
-            String::new()
+            None
         }),
         kernel: kernel_name(&target),
         current: pointers.current.as_deref().and_then(Path::file_name)
@@ -248,39 +258,35 @@ fn generation(entry: &std::fs::DirEntry, pointers: &Pointers) -> Option<Generati
         running_specialisation,
         specialisations,
         booted: pointers.booted.as_ref() == Some(&target),
-        path: target.to_string_lossy().into_owned(),
+        path: target,
     })
 }
 
 fn specialisations(system: &Path) -> Vec<String> {
-    std::fs::read_dir(system.join("specialisation"))
-        .map(|dir| {
-            dir.filter_map(Result::ok)
-                .map(|special| special.file_name().to_string_lossy().into_owned())
-                .collect()
-        })
-        .unwrap_or_default()
+    let dir = system.join("specialisation");
+
+    list(&dir).map_or_else(Vec::new, |entries| {
+        readable(entries, &dir)
+            .map(|special| special.file_name().to_string_lossy().into_owned())
+            .collect()
+    })
 }
 
-fn kernel_name(system: &Path) -> String {
-    std::fs::read_link(system.join("kernel"))
-        .ok()
-        .and_then(|kernel| {
-            let package = kernel.parent()?.file_name()?.to_string_lossy().into_owned();
-            let (_, name) = package.split_once('-')?;
-            let version = name
-                .split('-')
-                .skip_while(|part| !part.starts_with(|ch: char| ch.is_ascii_digit()))
-                .collect::<Vec<_>>()
-                .join("-");
+fn kernel_name(system: &Path) -> Option<String> {
+    let kernel = std::fs::read_link(system.join("kernel")).ok()?;
+    let package = kernel.parent()?.file_name()?.to_string_lossy().into_owned();
+    let (_, name) = package.split_once('-')?;
+    let version = name
+        .split('-')
+        .skip_while(|part| !part.starts_with(|ch: char| ch.is_ascii_digit()))
+        .collect::<Vec<_>>()
+        .join("-");
 
-            Some(if version.is_empty() {
-                name.to_owned()
-            } else {
-                format!("Linux {version}")
-            })
-        })
-        .unwrap_or_default()
+    Some(if version.is_empty() {
+        name.to_owned()
+    } else {
+        format!("Linux {version}")
+    })
 }
 
 #[cfg(test)]

@@ -2,11 +2,11 @@ use std::fs;
 use std::path::PathBuf;
 
 use drakeflake_config::{LayoutConfig, LayoutMode};
-use drakeflake_flake::{FlakeError, Host, SystemKind};
+use drakeflake_flake::{FlakeError, SystemKind};
 
 use super::super::test_support::{console_lines, hub_with, local_target};
 use super::*;
-use crate::hub::Generation;
+use crate::hub::{HubError, LoadGeneration};
 
 const FILE: &str = drakeflake_plan::FILE_NAME;
 
@@ -22,16 +22,16 @@ fn a_superseded_loader_cannot_overwrite_the_target() {
     let dir = tempfile::tempdir().unwrap();
     let hub = hub_with(None);
     hub.session()
-        .update(|state| state.generation = Generation(2));
+        .update(|state| state.generation = LoadGeneration::from(2));
 
     assert!(
         !hub.session()
-            .store_target_if_current(Generation(1), &local_target(dir.path()))
+            .store_target_if_current(LoadGeneration::from(1), &local_target(dir.path()))
     );
     assert!(hub.target().is_none());
     assert!(
         hub.session()
-            .store_target_if_current(Generation(2), &local_target(dir.path()))
+            .store_target_if_current(LoadGeneration::from(2), &local_target(dir.path()))
     );
     assert!(hub.target().is_some());
 }
@@ -42,12 +42,10 @@ fn the_managed_file_follows_target_setting_and_layout() {
     let out = tempfile::tempdir().unwrap();
     let out_dir = format!("{}/", out.path().display());
 
-    assert_eq!(
-        hub_with(None)
-            .managed_file()
-            .map_err(|error| error.to_string()),
-        Err("No system is selected yet".to_owned())
-    );
+    assert!(matches!(
+        hub_with(None).managed_file(),
+        Err(HubError::NoTarget)
+    ));
 
     let cases = [
         (None, LayoutMode::AreaModule, flake.path().join(FILE)),
@@ -115,27 +113,34 @@ fn generated_paths_are_the_entry_and_its_parts_folder() {
 #[test]
 fn an_unlisted_flake_falls_back_to_a_valid_preferred_host() {
     let hub = hub_with(None);
-    let failed: Result<Vec<Host>, FlakeError> = Err(FlakeError::Nix("eval failed".to_owned()));
+    let failed = || Err(FlakeError::Nix("eval failed".to_owned()));
 
-    let chosen = choose_host(hub.console(), &failed, Some("box")).unwrap();
+    let chosen = choose_host(hub.console(), failed(), Some("box")).unwrap();
     assert_eq!(chosen.name, "box");
     assert_eq!(chosen.kind, SystemKind::native());
     assert_eq!(
         console_lines(&hub),
-        vec!["Could not list hosts (eval failed); trying \"box\"".to_owned()]
+        vec!["Could not list hosts (eval failed). Trying \"box\"".to_owned()]
     );
 
     for preferred in [None, Some(""), Some("box\"; rm")] {
-        assert_eq!(
-            choose_host(hub.console(), &failed, preferred).map(|host| host.name),
-            Err("eval failed".to_owned()),
+        assert!(
+            matches!(
+                choose_host(hub.console(), failed(), preferred),
+                Err(FlakeError::Nix(reason)) if reason == "eval failed"
+            ),
             "{preferred:?}"
         );
     }
 }
 
 fn warning_ids(hub: &Hub, target: &Target) -> Vec<WarningId> {
-    check(hub.services(), &hub.nix(), target);
+    check(
+        hub.services(),
+        &hub.nix(),
+        hub.session().generation(),
+        target,
+    );
     hub.mail
         .system
         .take()
@@ -150,7 +155,7 @@ fn warning_ids(hub: &Hub, target: &Target) -> Vec<WarningId> {
             }
             | SystemMsg::Running(_)
             | SystemMsg::Finished {
-                ok: _,
+                outcome: _,
                 backup: _,
                 commit: _,
             }
@@ -212,4 +217,17 @@ fn layout_problems_become_warnings() {
     .unwrap();
     let hub = hub_with(Some(target.clone()));
     assert_eq!(warning_ids(&hub, &target), Vec::<WarningId>::new());
+}
+
+#[test]
+fn a_superseded_check_posts_no_warnings() {
+    let flake = tempfile::tempdir().unwrap();
+    let target = local_target(flake.path());
+    let hub = hub_with(Some(target.clone()));
+    let stale = hub.session().generation();
+    hub.session()
+        .update(|state| state.generation = stale.next());
+
+    check(hub.services(), &hub.nix(), stale, &target);
+    assert!(hub.mail.system.take().is_empty());
 }

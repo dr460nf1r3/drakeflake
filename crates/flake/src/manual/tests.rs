@@ -9,6 +9,7 @@ fn manual_expression_per_kind() {
             host: "mac".into(),
             kind,
         })
+        .unwrap()
     };
 
     let darwin = expr(SystemKind::Darwin);
@@ -57,4 +58,20 @@ fn options_json_is_found_in_the_nixos_or_darwin_manual() {
         options_json_in("warning: no output\n"),
         Err(FlakeError::NoOutputPath)
     ));
+}
+
+#[test]
+fn both_failed_builds_keep_the_last_one_as_their_source() {
+    use std::error::Error as _;
+
+    let error = FlakeError::ManualBuilds {
+        forced: Box::new(FlakeError::Nix("forced".to_owned())),
+        plain: Box::new(FlakeError::Nix("plain".to_owned())),
+    };
+
+    assert_eq!(error.to_string(), "forced\nplain");
+    assert_eq!(
+        error.source().map(ToString::to_string).as_deref(),
+        Some("plain")
+    );
 }

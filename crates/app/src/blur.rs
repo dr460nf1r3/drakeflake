@@ -1,5 +1,3 @@
-#[cfg(test)]
-mod tests;
 #[cfg(target_os = "linux")]
 mod wayland;
 
@@ -21,7 +19,7 @@ pub enum BlurRequest {
 }
 
 impl BlurRequest {
-    #[cfg(any(test, target_os = "linux"))]
+    #[cfg(target_os = "linux")]
     const fn enabled(self) -> bool {
         match self {
             Self::Off => false,
@@ -29,7 +27,7 @@ impl BlurRequest {
         }
     }
 
-    #[cfg(any(test, target_os = "linux"))]
+    #[cfg(target_os = "linux")]
     const fn silent(self) -> bool {
         match self {
             Self::Probe => true,
@@ -72,8 +70,13 @@ extern "C" fn forget_surface(surface: *mut c_void) {
 /// Windows need an alpha channel before the application exists so the blur can show.
 #[cfg(target_os = "linux")]
 pub fn prepare() {
-    #[expect(unsafe_code, reason = "one Qt call at startup, before threads exist")]
-    // SAFETY: sets Qt's default surface format and stores fn pointers, all before threads exist.
+    #[expect(
+        unsafe_code,
+        reason = "one Qt call at startup, before the application exists"
+    )]
+    // SAFETY: sets Qt's default surface format and stores two fn pointers. It
+    // runs on the main thread before the application exists, and no other
+    // thread calls into Qt or reads those pointers.
     unsafe {
         drakeflake_window_alpha(apply_surface, forget_surface);
     }

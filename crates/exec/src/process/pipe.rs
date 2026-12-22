@@ -1,33 +1,80 @@
 use std::io::Read;
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
-use std::time::Duration;
+use std::time::Instant;
 
 const CHUNK_BYTES: usize = 16 * 1024;
 
-pub struct Collector {
-    buffer: Arc<Mutex<Vec<u8>>>,
-    closed: mpsc::Receiver<()>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Overflowed;
+
+struct Output {
+    bytes: Vec<u8>,
+    limit: usize,
+    overflowed: bool,
 }
 
-impl Collector {
-    /// Never block on a grandchild that keeps the pipe open.
-    pub fn finish(self, grace: Duration, program: &str, pipe: &str) -> String {
-        if let Err(err) = self.closed.recv_timeout(grace) {
-            log::warn!("{program} exited but its {pipe} was not closed ({err}); output truncated");
+impl Output {
+    /// Past the limit the pipe is still drained, so the child never blocks on a full pipe.
+    fn push(&mut self, chunk: &[u8]) {
+        if self.overflowed || self.bytes.len().saturating_add(chunk.len()) > self.limit {
+            self.overflowed = true;
+            self.bytes = Vec::new();
+        } else {
+            self.bytes.extend_from_slice(chunk);
+        }
+    }
+
+    fn take(&mut self) -> Result<Vec<u8>, Overflowed> {
+        if self.overflowed {
+            return Err(Overflowed);
         }
 
-        let bytes =
-            std::mem::take(&mut *self.buffer.lock().unwrap_or_else(PoisonError::into_inner));
-
-        String::from_utf8(bytes)
-            .unwrap_or_else(|err| String::from_utf8_lossy(err.as_bytes()).into_owned())
+        Ok(std::mem::take(&mut self.bytes))
     }
 }
 
-pub fn read_pipe(pipe: Option<impl Read + Send + 'static>) -> Collector {
-    let buffer = Arc::new(Mutex::new(Vec::new()));
+pub struct Collector {
+    output: Arc<Mutex<Output>>,
+    closed: mpsc::Receiver<()>,
+    done: bool,
+}
+
+impl Collector {
+    /// Never blocks past the deadline on a grandchild that keeps the pipe open.
+    pub fn closed_by(&mut self, deadline: Instant) -> bool {
+        if !self.done {
+            let left = deadline.saturating_duration_since(Instant::now());
+            self.done = self.closed.recv_timeout(left).is_ok();
+        }
+
+        self.done
+    }
+
+    pub fn take(self, program: &str, pipe: &str) -> Result<String, Overflowed> {
+        if !self.done {
+            log::warn!("{program} exited but its {pipe} was not closed, output truncated");
+        }
+
+        let bytes = self
+            .output
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()?;
+
+        Ok(String::from_utf8(bytes)
+            .unwrap_or_else(|err| String::from_utf8_lossy(err.as_bytes()).into_owned()))
+    }
+}
+
+pub fn read_pipe(pipe: Option<impl Read + Send + 'static>, limit: usize) -> Collector {
+    let output = Arc::new(Mutex::new(Output {
+        bytes: Vec::new(),
+        limit,
+        overflowed: false,
+    }));
+
     let (sender, closed) = mpsc::channel();
-    let shared = Arc::clone(&buffer);
+    let shared = Arc::clone(&output);
 
     std::thread::spawn(move || {
         let mut chunk = vec![0_u8; CHUNK_BYTES];
@@ -39,7 +86,7 @@ pub fn read_pipe(pipe: Option<impl Read + Send + 'static>) -> Collector {
                     Ok(count) => shared
                         .lock()
                         .unwrap_or_else(PoisonError::into_inner)
-                        .extend(chunk.iter().take(count)),
+                        .push(chunk.get(..count).unwrap_or_default()),
                     Err(err) if err.kind() == std::io::ErrorKind::Interrupted => {}
                     Err(err) => {
                         log::warn!("reading command output failed: {err}");
@@ -54,7 +101,11 @@ pub fn read_pipe(pipe: Option<impl Read + Send + 'static>) -> Collector {
         }
     });
 
-    Collector { buffer, closed }
+    Collector {
+        output,
+        closed,
+        done: false,
+    }
 }
 
 #[cfg(test)]

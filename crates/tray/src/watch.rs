@@ -1,18 +1,20 @@
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::mem::MaybeUninit;
-use std::os::fd::{AsFd, OwnedFd};
+use std::os::fd::{AsFd as _, BorrowedFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use drakeflake_tray_core::watch::{Event, Source, is_skipped};
+use drakeflake_tray_core::watch::{Event, Source, WatchError, is_skipped};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::fs::inotify::{self, CreateFlags, ReadFlags, Reader, WatchFlags};
 use rustix::io::Errno;
 
 /// A runaway tree must not exhaust the inotify limit.
 const MAX_FOLDERS: usize = 4096;
+
+const BUFFER_BYTES: usize = 8192;
 
 const EVENTS: WatchFlags = WatchFlags::CREATE
     .union(WatchFlags::DELETE)
@@ -24,12 +26,6 @@ const EVENTS: WatchFlags = WatchFlags::CREATE
     .union(WatchFlags::DELETE_SELF)
     .union(WatchFlags::MOVE_SELF);
 
-enum Drained {
-    Nothing,
-    Changed,
-    RootGone,
-}
-
 #[derive(Default)]
 struct Tree {
     folders: HashMap<i32, PathBuf>,
@@ -37,7 +33,7 @@ struct Tree {
 }
 
 impl Tree {
-    fn add(&mut self, fd: &impl AsFd, dir: &Path) -> Result<(), String> {
+    fn add(&mut self, fd: BorrowedFd<'_>, dir: &Path) -> Result<(), WatchError> {
         if self.full {
             return Ok(());
         }
@@ -52,16 +48,32 @@ impl Tree {
             Ok(wd) => wd,
             // The folder vanished between its listing and the watch.
             Err(Errno::NOENT) => return Ok(()),
-            Err(error) => return Err(format!("cannot watch {}: {error}", dir.display())),
+            Err(error) => {
+                return Err(WatchError::Folder {
+                    path: dir.to_owned(),
+                    reason: error.to_string(),
+                });
+            }
         };
 
         self.folders.insert(wd, dir.to_owned());
 
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            return Ok(());
+        let entries = match std::fs::read_dir(dir) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => {
+                drakeflake_log::warn!("folders in {} are not watched: {error}", dir.display());
+                return Ok(());
+            }
         };
 
-        for entry in entries.flatten() {
+        for entry in entries.filter_map(|entry| {
+            entry
+                .inspect_err(|error| {
+                    drakeflake_log::warn!("a folder in {} is not watched: {error}", dir.display());
+                })
+                .ok()
+        }) {
             if self.full {
                 break;
             }
@@ -81,19 +93,21 @@ impl Tree {
 pub struct Inotify {
     fd: OwnedFd,
     tree: Tree,
-    buffer: [MaybeUninit<u8>; 8192],
+    buffer: [MaybeUninit<u8>; BUFFER_BYTES],
     root: PathBuf,
 }
 
 impl Source for Inotify {
-    fn wait(&mut self, timeout: Duration) -> Result<Event, String> {
-        let timeout = Timespec::try_from(timeout).map_err(|error| error.to_string())?;
+    fn wait(&mut self, timeout: Duration) -> Result<Event, WatchError> {
+        let timeout = Timespec::try_from(timeout)
+            .map_err(|error| WatchError::Events(format!("bad timeout: {error}")))?;
+
         let mut fds = [PollFd::new(&self.fd, PollFlags::IN)];
 
         match poll(&mut fds, Some(&timeout)) {
             Ok(_) => {}
             Err(Errno::INTR) => return Ok(Event::Quiet),
-            Err(error) => return Err(format!("poll failed: {error}")),
+            Err(error) => return Err(WatchError::Events(format!("poll failed: {error}"))),
         }
 
         let readable = fds
@@ -104,80 +118,92 @@ impl Source for Inotify {
             return Ok(Event::Quiet);
         }
 
-        Ok(
-            match drain(&self.fd, &mut self.buffer, &self.root, &mut self.tree)? {
-                Drained::Nothing => Event::Quiet,
-                Drained::Changed => Event::Changed,
-                Drained::RootGone => Event::RootGone,
-            },
-        )
+        self.drain()
     }
 }
 
-pub fn open(folder: &Path) -> Result<Inotify, String> {
+impl Inotify {
+    fn drain(&mut self) -> Result<Event, WatchError> {
+        let mut reader = Reader::new(&self.fd, &mut self.buffer);
+        let mut drained = Event::Quiet;
+
+        loop {
+            let event = match reader.next() {
+                Ok(event) => event,
+                Err(Errno::AGAIN) => return Ok(drained),
+                Err(Errno::INTR) => continue,
+                Err(error) => return Err(WatchError::Events(error.to_string())),
+            };
+
+            let flags = event.events();
+            let wd = event.wd();
+            let name = event
+                .file_name()
+                .map(|name| OsStr::from_bytes(name.to_bytes()));
+
+            // Swap files and `result` links do not change the configuration.
+            if name.is_some_and(is_skipped) {
+                continue;
+            }
+
+            drained = Event::Changed;
+
+            if flags.contains(ReadFlags::IGNORED) {
+                self.tree.folders.remove(&wd);
+                continue;
+            }
+
+            let is_root = self
+                .tree
+                .folders
+                .get(&wd)
+                .is_some_and(|path| *path == self.root);
+
+            if needs_new_tree(flags, is_root) {
+                return Ok(Event::RootGone);
+            }
+
+            let created = flags.contains(ReadFlags::ISDIR)
+                && flags.intersects(ReadFlags::CREATE | ReadFlags::MOVED_TO);
+
+            let folder = name
+                .filter(|_| created)
+                .and_then(|name| self.tree.folders.get(&wd).map(|parent| parent.join(name)));
+
+            if let Some(path) = folder {
+                self.tree.add(self.fd.as_fd(), &path)?;
+            }
+        }
+    }
+}
+
+pub fn open(folder: &Path) -> Result<Inotify, WatchError> {
     let fd = inotify::init(CreateFlags::CLOEXEC | CreateFlags::NONBLOCK)
-        .map_err(|error| format!("inotify is unavailable: {error}"))?;
+        .map_err(|error| WatchError::Unavailable(format!("inotify: {error}")))?;
 
     let mut tree = Tree::default();
-    tree.add(&fd, folder)?;
+    tree.add(fd.as_fd(), folder)?;
 
     if tree.folders.is_empty() {
-        return Err(format!("{} does not exist", folder.display()));
+        return Err(WatchError::Missing(folder.to_owned()));
     }
 
     Ok(Inotify {
         fd,
         tree,
-        buffer: [MaybeUninit::uninit(); 8192],
+        buffer: [MaybeUninit::uninit(); BUFFER_BYTES],
         root: folder.to_owned(),
     })
 }
 
-fn drain(
-    fd: &impl AsFd,
-    buffer: &mut [MaybeUninit<u8>],
-    root: &Path,
-    tree: &mut Tree,
-) -> Result<Drained, String> {
-    let mut reader = Reader::new(fd, buffer);
-    let mut drained = Drained::Nothing;
-
-    loop {
-        let event = match reader.next() {
-            Ok(event) => event,
-            Err(Errno::AGAIN) => return Ok(drained),
-            Err(Errno::INTR) => continue,
-            Err(error) => return Err(format!("reading inotify events failed: {error}")),
-        };
-
-        drained = Drained::Changed;
-        let flags = event.events();
-        let wd = event.wd();
-
-        if flags.contains(ReadFlags::IGNORED) {
-            tree.folders.remove(&wd);
-            continue;
-        }
-
-        let is_root = tree.folders.get(&wd).is_some_and(|path| path == root);
-
-        if is_root && flags.intersects(ReadFlags::DELETE_SELF | ReadFlags::MOVE_SELF) {
-            return Ok(Drained::RootGone);
-        }
-
-        let created = flags.contains(ReadFlags::ISDIR)
-            && flags.intersects(ReadFlags::CREATE | ReadFlags::MOVED_TO);
-
-        let folder = event
-            .file_name()
-            .map(|name| OsStr::from_bytes(name.to_bytes()))
-            .filter(|name| created && !is_skipped(name))
-            .and_then(|name| tree.folders.get(&wd).map(|parent| parent.join(name)));
-
-        if let Some(path) = folder {
-            tree.add(fd, &path)?;
-        }
+/// After an overflow, folders created meanwhile have no watch, so the whole tree is built again.
+fn needs_new_tree(flags: ReadFlags, is_root: bool) -> bool {
+    if flags.contains(ReadFlags::QUEUE_OVERFLOW) {
+        drakeflake_log::warn!("inotify dropped events, watching the flake anew");
+        return true;
     }
+
+    is_root && flags.intersects(ReadFlags::DELETE_SELF | ReadFlags::MOVE_SELF)
 }
 
 #[cfg(test)]

@@ -120,7 +120,7 @@ SettingsSection {
             Layout.fillWidth: true
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             text: section.system.managed_setting
-            placeholderText: qsTr("%1/drakeflake.nix (default)").arg(section.setupModel.normalize_folder(section.startFolder))
+            placeholderText: qsTr("%1/drakeflake.nix (default)").arg(Helpers.trimSlash(section.setupModel.normalize_folder(section.startFolder)))
             font.family: "monospace"
 
             onAccepted: apply.clicked()

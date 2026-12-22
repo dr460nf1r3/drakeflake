@@ -1,7 +1,6 @@
 # Troubleshooting
 
-This page lists problems you may run into, what causes them and how to fix
-them. Start with the quick fixes. Most problems show up there first.
+Start with the quick fixes. Most problems show up there first.
 
 ## Quick fixes
 
@@ -373,6 +372,8 @@ Everything the app does is written to a log file:
 
 - the app: `~/.local/state/drakeflake/drakeflake.log`
 - the tray: `~/.local/state/drakeflake/drakeflake-tray.log`
+- a one-off check (`--check-once`):
+  `~/.local/state/drakeflake/drakeflake-tray-check.log`
 
 When `XDG_STATE_HOME` is set to an absolute path, the logs are in
 `$XDG_STATE_HOME/drakeflake/` instead. Without a usable `HOME`, the app uses a

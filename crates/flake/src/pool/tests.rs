@@ -69,23 +69,33 @@ fn cancelled_work_does_not_run_in_a_slot() {
     assert_eq!(with_eval_slot(&Nix::system(), || 7_i32).unwrap(), 7_i32);
 }
 
+fn waiting(priority: &Priority) -> bool {
+    match &priority.0 {
+        Urgency::Urgent(pending) => lock(pending).is_some(),
+        Urgency::Normal => false,
+    }
+}
+
 #[test]
 fn workers_inherit_the_priority_and_the_waiting_registration() {
     let urgent = with(Priority::urgent());
     let workers = urgent.workers(3);
 
-    assert!(workers.iter().all(|worker| {
-        worker.priority().is_urgent() && lock(&worker.priority().pending).is_some()
-    }));
+    assert!(
+        workers
+            .iter()
+            .all(|worker| { worker.priority().is_urgent() && waiting(worker.priority()) })
+    );
 
-    assert!(lock(&urgent.priority().pending).is_none());
+    assert!(!waiting(urgent.priority()));
 
     let normal = with(Priority::normal());
     let idle = normal.workers(2);
 
-    assert!(idle.iter().all(|worker| {
-        !worker.priority().is_urgent() && lock(&worker.priority().pending).is_none()
-    }));
+    assert!(
+        idle.iter()
+            .all(|worker| { !worker.priority().is_urgent() && !waiting(worker.priority()) })
+    );
 }
 
 #[test]
@@ -94,10 +104,10 @@ fn urgent_work_waits_from_the_start_and_gives_it_up_with_its_first_slot() {
     let urgent = with(Priority::urgent());
 
     assert!(URGENT_WAITING.load(Ordering::SeqCst) > before.saturating_sub(1));
-    assert!(lock(&urgent.priority().pending).is_some());
+    assert!(waiting(urgent.priority()));
 
     drop(eval_slot(&urgent));
-    assert!(lock(&urgent.priority().pending).is_none());
+    assert!(!waiting(urgent.priority()));
     assert!(!with(Priority::normal()).priority().is_urgent());
 }
 

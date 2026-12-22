@@ -1,5 +1,6 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 
 use crate::error::HelperError;
 use crate::exec::{resolve, run};
@@ -12,8 +13,10 @@ enum Mode {
     Test,
 }
 
-impl Mode {
-    fn parse(mode: &str) -> Result<Self, HelperError> {
+impl FromStr for Mode {
+    type Err = HelperError;
+
+    fn from_str(mode: &str) -> Result<Self, HelperError> {
         match mode {
             "switch" => Ok(Self::Switch),
             "boot" => Ok(Self::Boot),
@@ -21,7 +24,9 @@ impl Mode {
             _ => Err(HelperError::UnknownMode(mode.to_owned())),
         }
     }
+}
 
+impl Mode {
     const fn as_str(self) -> &'static str {
         match self {
             Self::Switch => "switch",
@@ -49,7 +54,7 @@ pub fn checked_system(system: &Path) -> Result<PathBuf, HelperError> {
 }
 
 pub fn activate(mode: &str, system: &Path) -> Result<(), HelperError> {
-    let mode = Mode::parse(mode)?;
+    let mode: Mode = mode.parse()?;
     let system = checked_system(system)?;
 
     if mode != Mode::Test {
@@ -95,7 +100,7 @@ pub fn activate(mode: &str, system: &Path) -> Result<(), HelperError> {
             },
         ) => {
             note(&format!(
-                "{error}; running switch-to-configuration directly"
+                "{error}. Running switch-to-configuration directly"
             ));
             run(&switch, [mode.as_str()])
         }

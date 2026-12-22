@@ -35,10 +35,6 @@ Kirigami.Page {
             page.message = page.changes.stage_setting(change.name, change.type, change.input, null);
     }
 
-    function syncChanges(): void {
-        page.model.set_changes(page.changes.saved_json(), page.changes.plan_json());
-    }
-
     function syncScope(index: int): void {
         page.scopeUser = index <= 0 ? "" : page.userList[index - 1];
         page.model.set_scope(page.scopeUser === "" ? "system" : "home", page.scopeUser);
@@ -139,18 +135,8 @@ Kirigami.Page {
             page.syncScope(0);
     }
     Component.onCompleted: {
-        page.syncChanges();
-
         if (!page.model.loaded && !page.model.loading)
             page.model.load();
-    }
-
-    Connections {
-        function onChanged(): void {
-            page.syncChanges();
-        }
-
-        target: page.changes
     }
 
     ColumnLayout {

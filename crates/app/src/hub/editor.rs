@@ -1,23 +1,62 @@
+use std::collections::HashMap;
 use std::ffi::OsString;
+use std::fmt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use drakeflake_exec::Context;
 use drakeflake_render::OptionName;
+use drakeflake_store::ValueSnapshot;
 use serde::Serialize;
 
 use super::argv::arg;
+use super::programs::NIX_STORE;
+use super::reload::HOME_PREFIX;
 use super::{Hub, find_program, terminal};
 
-/// It runs on the Qt thread.
 const MIME_QUERY_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Location {
-    pub file: String,
+    #[serde(serialize_with = "super::qml_path::lossy")]
+    pub file: PathBuf,
     pub line: usize,
     pub display: String,
     pub local: bool,
+}
+
+#[derive(Debug)]
+pub enum OpenError {
+    NotAbsolute(String),
+    NotNix(String),
+    Symlink(String),
+    Launch {
+        file: PathBuf,
+        source: terminal::LaunchError,
+    },
+}
+
+impl fmt::Display for OpenError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotAbsolute(file) => write!(f, "Could not open {file}: not an absolute path"),
+            Self::NotNix(file) => write!(f, "Could not open {file}: only .nix files are opened"),
+            Self::Symlink(file) => write!(f, "Could not open {file}: it is a symlink"),
+            Self::Launch { file, source } => {
+                write!(f, "Could not open {}: {source}", file.display())
+            }
+        }
+    }
+}
+
+impl std::error::Error for OpenError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Launch { source, file: _ } => Some(source),
+            Self::NotAbsolute(_) | Self::NotNix(_) | Self::Symlink(_) => None,
+        }
+    }
 }
 
 #[must_use = "only looks the option up, nothing is opened"]
@@ -26,7 +65,16 @@ pub fn locate(option: &OptionName, files: &[String], flake_dir: Option<&Path>) -
         .iter()
         .map(|file| {
             let local = flake_dir.and_then(|dir| local_copy(file, dir));
-            let mut path = local.clone().unwrap_or_else(|| PathBuf::from(file));
+            let is_local = local.is_some();
+
+            let local_display = local.as_deref().zip(flake_dir).map(|(local, dir)| {
+                local.strip_prefix(dir).map_or_else(
+                    |_| local.to_string_lossy().into_owned(),
+                    |relative| relative.to_string_lossy().into_owned(),
+                )
+            });
+
+            let mut path = local.unwrap_or_else(|| PathBuf::from(file));
             if path.is_dir() {
                 path = path.join("default.nix");
             }
@@ -36,27 +84,35 @@ pub fn locate(option: &OptionName, files: &[String], flake_dir: Option<&Path>) -
                     log::debug!("cannot read {} to find {option}: {err}", path.display());
                     1
                 },
-                |text| find_line(&text, option),
+                |text| find_line(&text, option.as_str()),
             );
 
+            let display = local_display.unwrap_or_else(|| path.to_string_lossy().into_owned());
+
             Location {
-                file: path.to_string_lossy().into_owned(),
+                file: path,
                 line,
-                display: match (&local, flake_dir) {
-                    (Some(local), Some(dir)) => local.strip_prefix(dir).map_or_else(
-                        |_| local.to_string_lossy().into_owned(),
-                        |relative| relative.to_string_lossy().into_owned(),
-                    ),
-                    _ => path.to_string_lossy().into_owned(),
-                },
-                local: local.is_some(),
+                display,
+                local: is_local,
             }
         })
         .collect()
 }
 
+/// Reads and parses files, so it runs off the GUI thread.
+#[must_use = "only looks the options up, nothing is opened"]
+pub fn locate_all(
+    snapshot: &ValueSnapshot,
+    flake_dir: Option<&Path>,
+) -> HashMap<OptionName, Vec<Location>> {
+    snapshot
+        .user_set()
+        .map(|(name, files)| (name.clone(), locate(name, files, flake_dir)))
+        .collect()
+}
+
 fn local_copy(file: &str, flake_dir: &Path) -> Option<PathBuf> {
-    let rest = file.strip_prefix("/nix/store/")?;
+    let rest = file.strip_prefix(NIX_STORE)?.strip_prefix('/')?;
     let (_, relative) = rest.split_once('/')?;
     let candidate = flake_dir.join(relative);
 
@@ -71,7 +127,7 @@ fn local_copy(file: &str, flake_dir: &Path) -> Option<PathBuf> {
 
 fn find_line(text: &str, option: &str) -> usize {
     let relative = option
-        .strip_prefix("home-manager.users.")
+        .strip_prefix(HOME_PREFIX)
         .and_then(|rest| rest.split_once('.'))
         .map(|(_, inside)| inside);
 
@@ -91,42 +147,50 @@ fn find_line(text: &str, option: &str) -> usize {
         )
 }
 
-pub fn clamp_line(line: i32) -> usize {
+fn clamp_line(line: i32) -> usize {
     usize::try_from(line).unwrap_or(1).max(1)
 }
 
-pub fn open_and_report(hub: &Hub, file: &str, line: i32) {
-    match open_in_editor(hub.nix().context(), file, clamp_line(line)) {
+pub fn open_and_report(hub: &Arc<Hub>, file: String, line: i32) {
+    hub.spawn_background("editor", move |hub, nix| {
+        report(hub, open_in_editor(nix.context(), &file, clamp_line(line)));
+    });
+}
+
+pub fn open_own_and_report(hub: &Arc<Hub>, file: PathBuf) {
+    hub.spawn_background("editor", move |hub, nix| {
+        report(hub, open_at(nix.context(), &file, 1));
+    });
+}
+
+fn report(hub: &Hub, opened: Result<String, OpenError>) {
+    match opened {
         Ok(done) => hub.log(done),
-        Err(error) => hub.log_error(error),
+        Err(error) => hub.log_error(error.to_string()),
     }
 }
 
-pub fn open_in_editor(exec: &Context, file: &str, line: usize) -> Result<String, String> {
+pub fn open_in_editor(exec: &Context, file: &str, line: usize) -> Result<String, OpenError> {
     let path = Path::new(file);
 
     if !path.is_absolute() {
-        return Err(format!("Could not open {file}: not an absolute path"));
+        return Err(OpenError::NotAbsolute(file.to_owned()));
     }
 
     if path.extension().is_none_or(|ext| ext != "nix") {
-        return Err(format!("Could not open {file}: only .nix files are opened"));
+        return Err(OpenError::NotNix(file.to_owned()));
     }
 
     if let Ok(meta) = std::fs::symlink_metadata(path)
         && meta.file_type().is_symlink()
     {
-        return Err(format!("Could not open {file}: it is a symlink"));
+        return Err(OpenError::Symlink(file.to_owned()));
     }
 
     open_at(exec, path, line)
 }
 
-pub fn open_own_file(exec: &Context, file: &Path) -> Result<String, String> {
-    open_at(exec, file, 1)
-}
-
-fn open_at(exec: &Context, file: &Path, line: usize) -> Result<String, String> {
+fn open_at(exec: &Context, file: &Path, line: usize) -> Result<String, OpenError> {
     let opened = gui_editor_command(exec, file, line)
         .or_else(|| mac_editor_command(file, line))
         .map_or_else(
@@ -134,11 +198,12 @@ fn open_at(exec: &Context, file: &Path, line: usize) -> Result<String, String> {
             |command| terminal::spawn_detached(&command),
         );
 
-    let shown = file.display();
-
     opened
-        .map(|()| format!("Opened {shown} at line {line}."))
-        .map_err(|error| format!("Could not open {shown}: {error}"))
+        .map(|()| format!("Opened {} at line {line}.", file.display()))
+        .map_err(|source| OpenError::Launch {
+            file: file.to_path_buf(),
+            source,
+        })
 }
 
 fn at_line(file: &Path, line: usize) -> OsString {
@@ -190,7 +255,7 @@ fn mac_editor_arguments(app: &Path, bundle: &str, file: &Path, line: usize) -> V
     vec![arg("open"), arg("-a"), arg(app), arg(file)]
 }
 
-fn open_with_default_app(file: &Path) -> Result<(), String> {
+fn open_with_default_app(file: &Path) -> Result<(), terminal::LaunchError> {
     let mut command = vec![arg(terminal::OPENER)];
 
     if cfg!(target_os = "macos") {

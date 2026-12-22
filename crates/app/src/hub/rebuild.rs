@@ -7,10 +7,13 @@ use drakeflake_flake::Target;
 use super::argv::{arg, echo};
 use super::console::Console;
 use super::operations::{Exclusive, Outcome, Reporting};
+use super::pty::Visibility;
 use super::system::System;
 use super::{Hub, HubError, Mode, find_program};
 
-#[derive(Clone, Copy)]
+pub(super) const ACTIVATING: &str = "Activating the system (asks for administrator rights)…";
+
+#[derive(Debug, Clone, Copy)]
 pub struct Rebuild<'a> {
     pub installable: &'a str,
     pub system: System,
@@ -18,15 +21,30 @@ pub struct Rebuild<'a> {
     pub flake_dir: &'a Path,
 }
 
+#[derive(Clone, Copy)]
+struct BuildTarget<'a> {
+    installable: &'a str,
+    system: System,
+    flake_dir: &'a Path,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct BuildRun {
+    program: PathBuf,
+    args: Vec<OsString>,
+    cwd: PathBuf,
+    out_link: PathBuf,
+}
+
 impl Exclusive {
     pub fn rebuild_with_review(&self, target: &Target, mode: Mode) -> Outcome {
         let Some(dir) = target.local_dir() else {
             self.console()
-                .error("Reviewing a rebuild needs a local flake directory.");
+                .error("Reviewing a rebuild needs a local flake directory.".to_owned());
             return Outcome::Failed;
         };
 
-        System::of(target.kind).review(self, target, mode, &dir)
+        System::from(target.kind).review(self, target, mode, &dir)
     }
 
     pub fn rebuild(&self, target: &Target, mode: Mode) -> Outcome {
@@ -38,7 +56,7 @@ impl Exclusive {
 
         let request = Rebuild {
             installable: &installable,
-            system: System::of(target.kind),
+            system: System::from(target.kind),
             mode,
             flake_dir: &flake_dir,
         };
@@ -59,39 +77,33 @@ impl Exclusive {
         system: System,
         flake_dir: &Path,
     ) -> Result<PathBuf, Outcome> {
-        let mut out_link = self.work_dir().ok_or(Outcome::Failed)?.join("result");
+        let work_dir = self.work_dir().ok_or(Outcome::Failed)?;
         let rebuild = system.rebuild_program();
 
-        let (program, args): (PathBuf, Vec<OsString>) = if let Some(nh) = find_program("nh") {
-            let args = vec![
-                arg(system.nh_subcommand()),
-                arg("build"),
-                arg(installable),
-                arg("--out-link"),
-                arg(&out_link),
-            ];
-
-            (nh, args)
-        } else if let Some(rebuild) = find_program(rebuild) {
-            out_link = flake_dir.join("result");
-            let args = vec![arg("build"), arg("--flake"), arg(installable)];
-
-            (rebuild, args)
-        } else {
+        let Some(run) = build_run(
+            find_program("nh"),
+            find_program(rebuild),
+            BuildTarget {
+                installable,
+                system,
+                flake_dir,
+            },
+            &work_dir,
+        ) else {
             self.console()
                 .error(format!("Neither nh nor {rebuild} is installed."));
             return Err(Outcome::Failed);
         };
 
-        log::debug!("building with {}", program.display());
-        self.console().log(echo(program.as_os_str(), &args));
+        log::debug!("building with {}", run.program.display());
+        self.console().log(echo(run.program.as_os_str(), &run.args));
 
-        let built = self.stream_pty(program.as_os_str(), &args, flake_dir);
+        let built = self.stream_pty(run.program.as_os_str(), &run.args, &run.cwd);
         if !built.is_success() {
             return Err(built);
         }
 
-        out_link.canonicalize().map_err(|err| {
+        run.out_link.canonicalize().map_err(|err| {
             self.console()
                 .error(format!("The build produced no system ({err})."));
             Outcome::Failed
@@ -99,25 +111,24 @@ impl Exclusive {
     }
 
     pub fn stream_command(&self, command: &[OsString], workdir: &Path) -> Outcome {
-        self.run_command(command, workdir, false)
+        self.run_command(command, workdir, Visibility::Shown)
     }
 
-    pub fn stream_quiet(&self, command: &[OsString], workdir: &Path) -> Outcome {
+    pub fn stream_quiet(&self, announce: &str, command: &[OsString], workdir: &Path) -> Outcome {
         if !command.is_empty() {
-            self.console()
-                .log("Activating the system (asks for administrator rights)…");
+            self.console().log(announce.to_owned());
         }
 
-        self.run_command(command, workdir, true)
+        self.run_command(command, workdir, Visibility::Quiet)
     }
 
-    fn run_command(&self, command: &[OsString], workdir: &Path, quiet: bool) -> Outcome {
+    fn run_command(&self, command: &[OsString], workdir: &Path, visibility: Visibility) -> Outcome {
         let Some((program, args)) = command.split_first() else {
-            self.console().error("Nothing to run.");
+            self.console().error("Nothing to run.".to_owned());
             return Outcome::Failed;
         };
 
-        if quiet {
+        if visibility == Visibility::Quiet {
             return self.stream_pty_quiet(program, args, workdir);
         }
 
@@ -127,8 +138,12 @@ impl Exclusive {
 
     pub(super) fn work_dir(&self) -> Option<PathBuf> {
         super::programs::build_dir()
-            .map_err(|err| self.console().error(err))
+            .map_err(|err| self.console().error(err.to_string()))
             .ok()
+    }
+
+    pub(super) fn in_work_dir(&self, job: impl FnOnce(&Path) -> Outcome) -> Outcome {
+        self.work_dir().map_or(Outcome::Failed, |dir| job(&dir))
     }
 }
 
@@ -146,15 +161,47 @@ pub(super) fn console_elevation(console: &Console) -> Option<drakeflake_file::El
     match &found {
         Some(drakeflake_file::Elevation::Pkexec(_) | drakeflake_file::Elevation::MacDialog(_)) => {}
         Some(other) => console.warn(format!(
-            "No setuid pkexec on this system; using {} instead. If it asks for your password here, answer in the bar above the output.",
+            "No setuid pkexec on this system. Using {} instead. If it asks for your password here, answer in the bar above the output.",
             other.name()
         )),
         None => console.warn(
-            "No way to get administrator rights: neither a setuid pkexec, run0 nor sudo was found.",
+            "No way to get administrator rights: neither a setuid pkexec, run0 nor sudo was found.".to_owned(),
         ),
     }
 
     found
+}
+
+fn build_run(
+    nh: Option<PathBuf>,
+    rebuild: Option<PathBuf>,
+    target: BuildTarget<'_>,
+    work_dir: &Path,
+) -> Option<BuildRun> {
+    let out_link = work_dir.join("result");
+
+    if let Some(nh) = nh {
+        return Some(BuildRun {
+            program: nh,
+            args: vec![
+                arg(target.system.nh_subcommand()),
+                arg("build"),
+                arg(target.installable),
+                arg("--out-link"),
+                arg(&out_link),
+            ],
+            cwd: target.flake_dir.to_path_buf(),
+            out_link,
+        });
+    }
+
+    // The rebuild tools drop ./result into their cwd. A local installable is absolute anyway.
+    rebuild.map(|rebuild| BuildRun {
+        program: rebuild,
+        args: vec![arg("build"), arg("--flake"), arg(target.installable)],
+        cwd: work_dir.to_path_buf(),
+        out_link,
+    })
 }
 
 #[cfg(test)]

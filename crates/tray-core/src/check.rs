@@ -46,8 +46,28 @@ impl InputUpdate {
     }
 }
 
+/// The inputs the last notification named, so the same updates are announced once.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Notified {
+    names: Vec<String>,
+}
+
+impl Notified {
+    pub fn clear(&mut self) {
+        self.names.clear();
+    }
+
+    pub fn report(
+        &mut self,
+        result: &Result<Vec<InputUpdate>, CheckError>,
+        notify: impl Fn(&str, &str),
+    ) {
+        report(result, &mut self.names, notify);
+    }
+}
+
 pub fn check(nix: &Nix) -> Result<Vec<InputUpdate>, CheckError> {
-    let (config, _) = drakeflake_config::load();
+    let config = drakeflake_config::load().config;
     let dir = drakeflake_flake::local_flake_dir(&config.nix.flake_path).ok_or_else(|| {
         drakeflake_log::debug!("{} is not a local flake", config.nix.flake_path);
         CheckError::NotLocal
@@ -72,7 +92,7 @@ pub fn names(updates: &[InputUpdate]) -> String {
         .join(", ")
 }
 
-pub fn report(
+fn report(
     result: &Result<Vec<InputUpdate>, CheckError>,
     notified: &mut Vec<String>,
     notify: impl Fn(&str, &str),

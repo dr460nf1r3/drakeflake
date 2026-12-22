@@ -1,12 +1,12 @@
 mod staging;
 
 use drakeflake_flake::TypeCheck;
-use drakeflake_plan::{ManagedOption, ManagedState};
-use serde::Deserialize as _;
+use drakeflake_plan::ManagedOption;
 use serde_json::Value;
 
 use super::ChangeModel;
 use super::check::CheckState;
+use crate::hub::persistence::PersistenceMsg;
 
 fn model_with_managed() -> ChangeModel {
     let mut model = ChangeModel::default();
@@ -28,7 +28,15 @@ fn the_plan_is_what_the_slot_hands_to_apply() {
     assert!(!plan.options.contains_key("a.enable"));
     assert!(plan.packages.contains("vim"));
 
-    assert_eq!(ManagedState::deserialize(&model.plan_json()).unwrap(), plan);
+    assert_eq!(*model.hub.staged_plan(), plan);
+
+    let posted = model.hub.mail().persistence.take();
+    let Some(PersistenceMsg::Changes { saved, plan: shown }) = posted.last() else {
+        panic!("the Impermanence page got no changes");
+    };
+
+    assert_eq!(*saved, model.managed);
+    assert_eq!(*shown, plan);
 }
 
 #[test]
@@ -109,20 +117,4 @@ fn managed_rows_keep_their_json_shape() {
         .map(|attr| serde_json::json!({ "kind": "package", "name": attr, "value": "" }));
 
     assert_eq!(rows, Value::Array(options.chain(packages).collect()));
-}
-
-#[cfg(unix)]
-#[test]
-fn staged_key_survives_symlinked_flakes() {
-    let flake = tempfile::tempdir().unwrap();
-    let link = flake.path().join("link");
-    std::os::unix::fs::symlink(flake.path(), &link).unwrap();
-
-    let plain = super::persist::staged_key(flake.path().to_str().unwrap(), "host");
-    let linked = super::persist::staged_key(link.to_str().unwrap(), "host");
-    assert_eq!(plain, linked);
-    assert_ne!(
-        plain,
-        super::persist::staged_key("/nonexistent-dir-xyz", "host")
-    );
 }

@@ -3,11 +3,11 @@ use std::path::{Path, PathBuf};
 use drakeflake_exec::LONG_TIMEOUT;
 use drakeflake_render::render_string;
 
-use crate::context::Nix;
+use crate::command::run_nix;
 use crate::error::FlakeError;
-use crate::expr::MANUAL;
-use crate::flake_target::{Target, get_flake_ref};
-use crate::nix::run_nix;
+use crate::expr::{MANUAL, fill};
+use crate::flake_target::{Target, flake_ref};
+use crate::nix::Nix;
 use crate::pool::with_eval_slot;
 
 pub fn build_options_json(nix: &Nix, target: &Target) -> Result<PathBuf, FlakeError> {
@@ -17,7 +17,7 @@ pub fn build_options_json(nix: &Nix, target: &Target) -> Result<PathBuf, FlakeEr
     );
 
     let cwd = target.local_dir();
-    let expr = manual_expr(target);
+    let expr = manual_expr(target)?;
 
     let stdout = build(
         nix,
@@ -38,7 +38,7 @@ pub fn build_options_json(nix: &Nix, target: &Target) -> Result<PathBuf, FlakeEr
         }
 
         log::warn!(
-            "building the manual with all modules failed; trying the configuration's own manual"
+            "building the manual with all modules failed. Trying the configuration's own manual"
         );
         build(
             nix,
@@ -48,8 +48,8 @@ pub fn build_options_json(nix: &Nix, target: &Target) -> Result<PathBuf, FlakeEr
         .map_err(|plain| match plain {
             stopped if stopped.is_cancelled() || stopped.is_timeout() => stopped,
             other => FlakeError::ManualBuilds {
-                forced: forced.to_string(),
-                plain: other.to_string(),
+                forced: Box::new(forced),
+                plain: Box::new(other),
             },
         })
     })?;
@@ -67,8 +67,7 @@ fn options_json_in(stdout: &str) -> Result<PathBuf, FlakeError> {
         .find(|line| line.starts_with('/'))
         .ok_or(FlakeError::NoOutputPath)?;
 
-    // NixOS installs the manual under `share/doc/nixos`, nix-darwin under
-    // `share/doc/darwin`.
+    // NixOS installs the manual under `share/doc/nixos`, nix-darwin under `share/doc/darwin`.
     ["nixos", "darwin"]
         .iter()
         .map(|doc| {
@@ -81,11 +80,18 @@ fn options_json_in(stdout: &str) -> Result<PathBuf, FlakeError> {
         .ok_or_else(|| FlakeError::NoOptionsJson(out.to_owned()))
 }
 
-fn manual_expr(target: &Target) -> String {
-    MANUAL
-        .replace("__FLAKE__", &render_string(&get_flake_ref(&target.flake)))
-        .replace("__ATTR__", target.kind.attr())
-        .replace("__HOST__", &render_string(&target.host))
+fn manual_expr(target: &Target) -> Result<String, FlakeError> {
+    let flake = render_string(&flake_ref(&target.flake));
+    let host = render_string(target.host.as_str());
+
+    fill(
+        MANUAL,
+        &[
+            ("__FLAKE__", &flake),
+            ("__ATTR__", target.kind.attr()),
+            ("__HOST__", &host),
+        ],
+    )
 }
 
 fn build(nix: &Nix, cwd: Option<&Path>, args: &[&str]) -> Result<String, FlakeError> {

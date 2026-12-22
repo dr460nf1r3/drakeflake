@@ -1,5 +1,6 @@
 use super::SystemModel;
-use crate::hub::SystemMsg;
+use super::home::HomeCheck;
+use crate::hub::{CacheUse, SystemMsg};
 use crate::models::relay::SystemNote;
 
 impl SystemModel {
@@ -11,8 +12,13 @@ impl SystemModel {
                 hosts,
                 error,
             } => self.on_target_error(flake, hosts, error),
-            SystemMsg::Running(running) => self.run.running = running,
-            SystemMsg::Finished { ok, backup, commit } => self.run.finished(ok, backup, commit),
+            SystemMsg::Running(true) => self.run.mark_running(),
+            SystemMsg::Running(false) => self.run.mark_idle(),
+            SystemMsg::Finished {
+                outcome,
+                backup,
+                commit,
+            } => self.run.finished(outcome, backup, commit),
             SystemMsg::Activities(list) => self.activities = list,
             SystemMsg::Warnings(list) => {
                 if log::log_enabled!(log::Level::Debug) {
@@ -29,8 +35,8 @@ impl SystemModel {
             } => {
                 log::debug!("home manager users {users:?}, selected {selected:?}");
                 self.home_users = users.into_iter().map(String::from).collect();
-                self.home_user = String::from(selected);
-                self.home_check = Some(error.unwrap_or_default());
+                self.home_user = selected.map(String::from).unwrap_or_default();
+                self.home_check = HomeCheck::from_error(error);
             }
             SystemMsg::CheckUi => self.check_ui(),
         }
@@ -38,11 +44,13 @@ impl SystemModel {
 
     pub(super) fn handle_note(&mut self, note: SystemNote) {
         match note {
-            SystemNote::Reload => self.reload_target(false),
+            SystemNote::Reload => self.reload_target(CacheUse::Reuse),
             SystemNote::LayoutChanged => {
-                if self.target.ready {
-                    self.hub
-                        .set_managed(self.target.setting(), self.target.hosts.clone());
+                if self.target.is_ready() {
+                    self.hub.set_managed(
+                        self.target.managed_setting().map(str::to_owned),
+                        self.target.hosts().to_vec(),
+                    );
                 }
             }
         }
@@ -58,9 +66,9 @@ impl SystemModel {
             && std::env::var_os("QML_IMPORT_PATH").is_none()
             && std::env::var_os("QML2_IMPORT_PATH").is_none()
         {
-            " (QML errors above; run inside nix develop (start-dev) or set QML_IMPORT_PATH)"
+            " (QML errors above. Run inside nix develop (start-dev) or set QML_IMPORT_PATH)"
         } else {
-            " (QML errors above; set QT_FORCE_STDERR_LOGGING=1 to see them)"
+            " (QML errors above. Set QT_FORCE_STDERR_LOGGING=1 to see them)"
         };
 
         crate::fail_startup("the user interface failed to load", hint, 2);

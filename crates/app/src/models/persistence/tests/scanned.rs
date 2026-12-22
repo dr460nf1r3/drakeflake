@@ -1,10 +1,9 @@
 use std::collections::BTreeSet;
 
-use drakeflake_flake::PersistKind;
-use drakeflake_scan::{EntryKind, ScanNode};
+use drakeflake_scan::{EntryKind, Kept, ScanNode};
 use serde_json::json;
 
-use super::super::tree::{self, Kept};
+use super::super::tree;
 
 fn dir(name: &str, children: Vec<ScanNode>) -> ScanNode {
     ScanNode {
@@ -48,13 +47,13 @@ fn scanned() -> ScanNode {
 
 #[test]
 fn kept_paths_leave_the_tree_and_its_sizes() {
-    let kept = Kept::new([
-        ("/etc/machine-id", PersistKind::File),
-        ("/var/lib/foo", PersistKind::Dir),
-        ("/var/lib/f", PersistKind::Dir),
+    let kept = Kept::from_iter([
+        ("/etc/machine-id", EntryKind::File),
+        ("/var/lib/foo", EntryKind::Dir),
+        ("/var/lib/f", EntryKind::Dir),
     ]);
 
-    let root = tree::without_kept(&scanned(), "/", &kept).unwrap();
+    let root = drakeflake_scan::without_kept(&scanned(), "/", &kept).unwrap();
 
     assert_eq!((root.size, root.files), (11, 2));
 
@@ -79,43 +78,6 @@ fn kept_paths_leave_the_tree_and_its_sizes() {
         ]
     );
     assert_eq!(json!(rows)[3]["kind"], "file");
-}
-
-#[test]
-fn a_kept_folder_keeps_what_is_below_and_a_file_only_itself() {
-    let kept = Kept::new([("/a", PersistKind::File), ("/b", PersistKind::Dir)]);
-
-    assert!(kept.contains("/a"));
-    assert!(!kept.contains("/a/x"));
-    assert!(kept.contains("/b"));
-    assert!(kept.contains("/b/x/y"));
-    assert!(!kept.contains("/bc"));
-    assert!(!kept.contains("/"));
-}
-
-#[test]
-fn folders_left_empty_by_kept_entries_disappear() {
-    let root = dir(
-        "/",
-        vec![
-            dir(
-                "var",
-                vec![dir("lib", vec![dir("foo", vec![file("db", 1)])])],
-            ),
-            dir("empty", Vec::new()),
-        ],
-    );
-
-    let kept = Kept::new([("/var/lib/foo", PersistKind::Dir)]);
-    let left = tree::without_kept(&root, "/", &kept).unwrap();
-
-    let names: Vec<&str> = left
-        .children
-        .iter()
-        .map(|child| child.name.as_str())
-        .collect();
-
-    assert_eq!(names, ["empty"]);
 }
 
 #[test]

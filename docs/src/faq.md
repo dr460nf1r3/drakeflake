@@ -1,7 +1,6 @@
 # Frequently asked questions
 
-Short answers to common questions. Each answer links to the page with the
-details.
+Each answer links to the page with the details.
 
 ## Does DrakeFlake change my own .nix files?
 
@@ -32,8 +31,9 @@ the **Changes** page. See
 ## Does it commit or push my flake?
 
 It commits, but it never pushes. With **Commit the changes on apply** on (the
-default), every successful apply commits all changes in the flake folder with
-the subject `drakeflake: update config`.
+default), every successful apply commits the files it wrote, and `flake.lock`
+when the rebuild changed it, with the subject `drakeflake: update config`.
+Other changes in the flake folder stay uncommitted.
 
 Nothing is committed when the rebuild fails. A flake without a git repository
 gets one first. To commit yourself, switch the setting off in

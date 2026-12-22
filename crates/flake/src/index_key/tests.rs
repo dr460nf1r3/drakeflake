@@ -15,10 +15,10 @@ fn index_key(dir: &Path) -> Option<String> {
     };
 
     option_index_key(
-        &Context::system(),
         &Nix::system(),
         &target,
         &[dir.join("drakeflake.nix"), dir.join("drakeflake")],
+        None,
     )
 }
 
@@ -81,7 +81,7 @@ fn option_index_key_of_a_git_checkout_covers_tracked_files() {
     write(dir.path(), "flake.lock", "{}");
     write(dir.path(), "hosts/box.nix", "{ }");
     write(dir.path(), "drakeflake.nix", "{ }");
-    assert!(git(&["add", "-A"]).is_ok_and(|done| done.success));
+    assert!(git(&["add", "-A"]).is_ok_and(|done| done.success()));
     let tracked = index_key(dir.path()).unwrap();
 
     write(dir.path(), "scratch.nix", "{ z = 1; }");
@@ -91,7 +91,7 @@ fn option_index_key_of_a_git_checkout_covers_tracked_files() {
 }
 
 #[test]
-fn remote_flakes_have_no_index_key() {
+fn remote_flakes_are_keyed_by_their_nar_hash() {
     let target = Target {
         flake: "github:owner/repo".to_owned(),
         host: "box".into(),
@@ -99,8 +99,13 @@ fn remote_flakes_have_no_index_key() {
     };
 
     assert_eq!(
-        option_index_key(&Context::system(), &Nix::system(), &target, &[]),
-        None
+        option_index_key(&Nix::system(), &target, &[], None),
+        None,
+        "an unknown narHash gives no key"
+    );
+    assert_eq!(
+        option_index_key(&Nix::system(), &target, &[], Some("sha256-abc")),
+        Some(format!("index v{EVAL_VERSION} nixos:box nar sha256-abc"))
     );
 }
 

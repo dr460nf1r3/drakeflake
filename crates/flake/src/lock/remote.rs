@@ -34,7 +34,7 @@ pub fn remote_rev(
 fn ls_remote_rev(captured: &Captured, reference: Option<&str>) -> Result<String, LockError> {
     let pattern = reference.unwrap_or("HEAD");
 
-    if !captured.success {
+    if !captured.success() {
         return Err(LockError::Git(
             captured
                 .stderr
@@ -71,7 +71,14 @@ pub fn pick_rev(output: &str, reference: Option<&str>) -> Option<String> {
     wanted
         .iter()
         .find_map(|name| refs.iter().find(|(_, listed)| listed == name))
-        .map(|(rev, _)| (*rev).to_owned())
+        .map(|(rev, _)| *rev)
+        .filter(|rev| is_full_rev(rev))
+        .map(str::to_owned)
+}
+
+/// Git names a commit by 40 (SHA-1) or 64 (SHA-256) hex digits, and anything else must not reach a flake reference.
+pub fn is_full_rev(rev: &str) -> bool {
+    matches!(rev.len(), 40 | 64) && rev.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 pub fn immutable_link(exec: &Context, url: &str) -> Result<Option<String>, LockError> {
@@ -93,7 +100,7 @@ pub fn immutable_link(exec: &Context, url: &str) -> Result<Option<String>, LockE
         .map_err(|error| match error {
             ExecError::Spawn {
                 program: _,
-                kind: _,
+                cause: _,
             } => LockError::CurlUnavailable(error),
             ExecError::Cancelled(_)
             | ExecError::TimedOut {
@@ -102,12 +109,17 @@ pub fn immutable_link(exec: &Context, url: &str) -> Result<Option<String>, LockE
             }
             | ExecError::Wait {
                 program: _,
-                kind: _,
+                cause: _,
             }
-            | ExecError::Failed(_) => LockError::Exec(error),
+            | ExecError::NotADirectory { program: _, dir: _ }
+            | ExecError::Failed(_)
+            | ExecError::OutputTooLarge {
+                program: _,
+                limit: _,
+            } => LockError::Exec(error),
         })?;
 
-    if !captured.success {
+    if !captured.success() {
         return Err(LockError::Curl(captured.stderr.trim().to_owned()));
     }
 

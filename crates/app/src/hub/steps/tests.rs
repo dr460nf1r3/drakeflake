@@ -83,13 +83,16 @@ fn join_returns_both_results() {
     let nix = Nix::system().with_priority(Priority::urgent());
     nix.cancel();
 
-    let ((cancelled, urgent), here) = join(
+    let (passed, here) = join(
         &nix,
-        |first| (first.is_cancelled(), first.is_urgent()),
-        || 7_i32,
+        |first| Ok(format!("{} {}", first.is_cancelled(), first.is_urgent())),
+        || Ok("here".to_owned()),
     );
 
-    assert!(cancelled, "the cancel token was not passed on");
-    assert!(urgent, "urgency was not passed on");
-    assert_eq!(here, 7_i32);
+    assert_eq!(
+        passed.ok().as_deref(),
+        Some("true true"),
+        "the cancel token or urgency was not passed on"
+    );
+    assert_eq!(here.ok().as_deref(), Some("here"));
 }

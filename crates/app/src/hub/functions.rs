@@ -20,17 +20,13 @@ pub fn load_functions(owner: &Arc<Hub>) {
                     FunctionsMsg::Loaded(Arc::new(index))
                 }
                 Err(error) => {
-                    log::warn!("cannot read the function index: {error:#}");
-                    FunctionsMsg::Failed(format!("{error:#}"))
+                    log::warn!("cannot read the function index: {error}");
+                    FunctionsMsg::Failed(error.to_string())
                 }
             },
             path => {
-                let shown = path
-                    .map(|path| path.display().to_string())
-                    .unwrap_or_default();
-
-                log::warn!("no function index at {shown:?}: the Functions page stays empty");
-                FunctionsMsg::Missing(shown)
+                log::warn!("no function index at {path:?}: the Functions page stays empty");
+                FunctionsMsg::Missing(path)
             }
         };
 

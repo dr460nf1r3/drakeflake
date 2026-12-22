@@ -1,10 +1,11 @@
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use drakeflake_plan::{HEADER, WritePlan};
+use drakeflake_plan::{HEADER, MAX_PLAN_FILES, Refusal, WritePlan};
 
+use super::ANYONE;
 use crate::activate::{activate, checked_system};
-use crate::apply::apply_json;
+use crate::apply::{apply_json, check_entries};
 use crate::error::HelperError;
 use crate::lock::check_lock;
 
@@ -19,6 +20,10 @@ fn flake() -> (tempfile::TempDir, PathBuf) {
 
 pub(super) fn plan_json(write: &[(&Path, &str)], remove: &[&Path]) -> String {
     serde_json::to_string(&WritePlan {
+        entry: write
+            .first()
+            .map(|(path, _)| path.to_path_buf())
+            .unwrap_or_default(),
         write: write
             .iter()
             .map(|(path, text)| (path.to_path_buf(), (*text).to_owned()))
@@ -36,7 +41,7 @@ fn nothing_is_removed_unless_every_removal_is_acceptable() {
     std::fs::write(&generated, HEADER).unwrap();
     std::fs::write(&foreign, "{ ... }: { }").unwrap();
 
-    let result = apply_json(&plan_json(&[], &[&generated, &foreign]));
+    let result = apply_json(&plan_json(&[], &[&generated, &foreign]), ANYONE);
 
     assert!(matches!(result, Err(HelperError::Refused(_))), "{result:?}");
     assert!(generated.exists() && foreign.exists());
@@ -56,7 +61,7 @@ fn foreign_content_and_targets_outside_a_flake_are_refused() {
         plan_json(&[(&not_ours, "{ evil = true; }")], &[]),
         plan_json(&[(Path::new("/etc/drakeflake.nix"), HEADER)], &[]),
     ] {
-        let result = apply_json(&json);
+        let result = apply_json(&json, ANYONE);
         assert!(
             matches!(result, Err(HelperError::Refused(_))),
             "{json}: {result:?}"
@@ -70,11 +75,14 @@ fn foreign_content_and_targets_outside_a_flake_are_refused() {
 #[test]
 fn malformed_plans_are_refused() {
     assert!(matches!(
-        apply_json("{\"write\": "),
+        apply_json("{\"write\": ", ANYONE),
         Err(HelperError::InvalidPlan(_))
     ));
     assert!(matches!(
-        apply_json(&plan_json(&[(Path::new("relative.nix"), HEADER)], &[])),
+        apply_json(
+            &plan_json(&[(Path::new("relative.nix"), HEADER)], &[]),
+            ANYONE
+        ),
         Err(HelperError::ApplyPlan(_))
     ));
 }
@@ -87,7 +95,7 @@ fn a_planted_symlink_is_not_removed_or_followed() {
     let link = flake.join("drakeflake.nix");
     symlink(&victim, &link).unwrap();
 
-    let result = apply_json(&plan_json(&[], &[&link]));
+    let result = apply_json(&plan_json(&[], &[&link]), ANYONE);
 
     assert!(matches!(result, Err(HelperError::Refused(_))), "{result:?}");
     assert!(link.is_symlink() && victim.exists());
@@ -106,10 +114,13 @@ fn only_the_three_activation_modes_are_accepted() {
     }
 
     for mode in ["switch", "boot", "test"] {
-        assert!(matches!(
-            activate(mode, Path::new("/etc")),
-            Err(HelperError::NotInStore(_))
-        ));
+        assert!(
+            matches!(
+                activate(mode, Path::new("/etc")),
+                Err(HelperError::NotInStore(_))
+            ),
+            "{mode:?}"
+        );
     }
 }
 
@@ -176,7 +187,7 @@ fn the_write_walk_refuses_parent_references() {
     let (_dir, flake) = flake();
     std::fs::create_dir_all(flake.join("sub")).unwrap();
 
-    let error = crate::secure::write_file(&flake.join("sub/../x.nix"), b"x").unwrap_err();
+    let error = crate::secure::write_file(&flake.join("sub/../x.nix"), b"x", ANYONE).unwrap_err();
 
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
     assert!(!flake.join("x.nix").exists());
@@ -195,4 +206,45 @@ fn lock_files_need_version_root_and_nodes_of_the_right_kinds() {
     ] {
         assert_eq!(check_lock(lock.as_bytes()).is_ok(), valid, "{lock}");
     }
+}
+
+#[test]
+fn the_helper_allows_as_many_files_as_the_app_plans() {
+    check_entries(MAX_PLAN_FILES, MAX_PLAN_FILES).unwrap();
+
+    assert!(matches!(
+        check_entries(MAX_PLAN_FILES + 1, 0),
+        Err(HelperError::PlanTooLarge)
+    ));
+}
+
+#[test]
+fn a_file_swapped_after_validation_is_refused_at_write_time() {
+    let (_dir, root) = flake();
+    let target = root.join("a.nix");
+    let removed = root.join("old.nix");
+    std::fs::write(&target, "mine").unwrap();
+    std::fs::write(&removed, "mine").unwrap();
+    symlink(&target, root.join("link.nix")).unwrap();
+
+    let refused = |error: std::io::Error| {
+        assert!(
+            error
+                .get_ref()
+                .is_some_and(<dyn std::error::Error + Send + Sync>::is::<Refusal>),
+            "{error}"
+        );
+    };
+
+    refused(
+        crate::secure::stage_path(&target, HEADER.as_bytes(), ANYONE)
+            .err()
+            .unwrap(),
+    );
+    refused(crate::secure::commit(&[], std::slice::from_ref(&removed), ANYONE).unwrap_err());
+    refused(crate::secure::commit(&[], &[root.join("link.nix")], ANYONE).unwrap_err());
+
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "mine");
+    assert_eq!(std::fs::read_to_string(&removed).unwrap(), "mine");
+    assert!(root.join("link.nix").is_symlink());
 }

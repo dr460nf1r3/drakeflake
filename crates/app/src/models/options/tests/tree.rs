@@ -1,11 +1,12 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use drakeflake_render::OptionName;
 use drakeflake_store::OptionIndex;
 use serde_json::json;
 
 use super::values::{info, model};
-use crate::hub::{Generation, OptionsMsg};
+use crate::hub::{LoadGeneration, OptionsMsg, TreeNumber};
 use crate::models::options::{OptionModel, View};
 
 fn tree() -> OptionModel {
@@ -28,32 +29,28 @@ fn finish_build(model: &mut OptionModel) {
     let deadline = Instant::now() + Duration::from_secs(10);
 
     while model.tree_building() {
-        for message in model.view.mailbox(model.hub.mail()).take() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        assert!(!left.is_zero(), "the tree build never arrived");
+
+        for message in model.view.mailbox(model.hub.mail()).wait_take(left) {
             model.handle(message);
         }
-
-        assert!(Instant::now() < deadline, "the tree build never arrived");
-        std::thread::sleep(Duration::from_millis(5));
     }
 }
 
-fn wait_for_builds(model: &OptionModel, count: usize) -> Vec<(u64, OptionsMsg)> {
+fn wait_for_builds(model: &OptionModel, count: usize) -> Vec<(TreeNumber, OptionsMsg)> {
     let deadline = Instant::now() + Duration::from_secs(10);
     let mut builds = Vec::new();
 
     while builds.len() < count {
-        for message in model.view.mailbox(model.hub.mail()).take() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        assert!(!left.is_zero(), "only {} builds arrived", builds.len());
+
+        for message in model.view.mailbox(model.hub.mail()).wait_take(left) {
             if let OptionsMsg::TreeBuilt { number, tree: _ } = &message {
                 builds.push((*number, message));
             }
         }
-
-        assert!(
-            Instant::now() < deadline,
-            "only {} builds arrived",
-            builds.len()
-        );
-        std::thread::sleep(Duration::from_millis(5));
     }
 
     builds.sort_by_key(|(number, _)| std::cmp::Reverse(*number));
@@ -106,11 +103,11 @@ fn values_evaluated_during_a_build_are_kept() {
     model.refresh();
     model.open_tree();
 
-    model.handle(OptionsMsg::Value(
-        "boot.enable".into(),
-        Ok(json!(true)),
-        Generation::default(),
-    ));
+    model.handle(OptionsMsg::Value {
+        name: "boot.enable".into(),
+        result: Ok(json!(true)),
+        generation: LoadGeneration::default(),
+    });
     model.refresh_values();
     finish_build(&mut model);
 
@@ -165,21 +162,21 @@ fn values_arriving_later_update_nodes_in_place() {
     model.collapsed.insert("boot".to_owned());
     model.show_tree();
 
-    model.handle(OptionsMsg::Value(
-        "boot.enable".into(),
-        Ok(json!(true)),
-        Generation::default(),
-    ));
-    model.handle(OptionsMsg::Value(
-        "services.ssh.enable".into(),
-        Ok(json!(true)),
-        Generation::default(),
-    ));
-    model.handle(OptionsMsg::Value(
-        "not.in.tree".into(),
-        Ok(json!(1_i32)),
-        Generation::default(),
-    ));
+    model.handle(OptionsMsg::Value {
+        name: "boot.enable".into(),
+        result: Ok(json!(true)),
+        generation: LoadGeneration::default(),
+    });
+    model.handle(OptionsMsg::Value {
+        name: "services.ssh.enable".into(),
+        result: Ok(json!(true)),
+        generation: LoadGeneration::default(),
+    });
+    model.handle(OptionsMsg::Value {
+        name: "not.in.tree".into(),
+        result: Ok(json!(1_i32)),
+        generation: LoadGeneration::default(),
+    });
     model.refresh_values();
 
     assert_eq!(
@@ -193,6 +190,11 @@ fn values_arriving_later_update_nodes_in_place() {
         ]
     );
     assert!(!model.rows.first().unwrap().open);
+    assert_eq!(
+        model.shown_rows.get(&OptionName::from("services.ssh.port")),
+        Some(&4)
+    );
+    assert_eq!(model.shown_rows.get(&OptionName::from("boot.enable")), None);
     assert_eq!(model.changed_values, Vec::<String>::new());
 
     model.collapsed.clear();

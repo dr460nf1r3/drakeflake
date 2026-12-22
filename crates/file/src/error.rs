@@ -11,7 +11,7 @@ use drakeflake_validate::{ExpressionError, InputError};
 pub enum FileError {
     Input(InputError),
     Expression(ExpressionError),
-    Syntax(SyntaxError),
+    Syntax(SyntaxError<ExecError>),
     PriorityNotApplicable(Priority),
     EmptyHost,
     HostScopeNotAllowed(OptionName),
@@ -32,13 +32,18 @@ pub enum FileError {
     NoElevation,
     Exec(ExecError),
     HelperRefused(String),
-    AuthenticationDismissed(String),
+    AuthenticationDismissed,
+    NotAuthorized(String),
     HelperFailed(String),
     BackupDir {
         dir: PathBuf,
         source: io::Error,
     },
     Backup {
+        path: PathBuf,
+        source: io::Error,
+    },
+    Read {
         path: PathBuf,
         source: io::Error,
     },
@@ -70,10 +75,12 @@ impl FileError {
             | Self::NoElevation
             | Self::Exec(_)
             | Self::HelperRefused(_)
-            | Self::AuthenticationDismissed(_)
+            | Self::AuthenticationDismissed
+            | Self::NotAuthorized(_)
             | Self::HelperFailed(_)
             | Self::BackupDir { dir: _, source: _ }
             | Self::Backup { path: _, source: _ }
+            | Self::Read { path: _, source: _ }
             | Self::NoLocalFlake
             | Self::OutputNotAbsolute(_)
             | Self::OutputNotNix(_)
@@ -84,7 +91,9 @@ impl FileError {
 
     #[must_use = "only inspects the error"]
     pub const fn is_cancelled(&self) -> bool {
-        matches!(self, Self::Exec(error) if error.is_cancelled())
+        matches!(self, Self::AuthenticationDismissed)
+            || matches!(self, Self::Exec(error) if error.is_cancelled())
+            || matches!(self, Self::Syntax(SyntaxError::Run(error)) if error.is_cancelled())
     }
 }
 
@@ -117,9 +126,10 @@ impl fmt::Display for FileError {
                 "no permission to write, and none of pkexec, run0 or the macOS administrator dialog is available",
             ),
             Self::Exec(error) => error.fmt(f),
-            Self::HelperRefused(stderr)
-            | Self::AuthenticationDismissed(stderr)
-            | Self::HelperFailed(stderr) => write!(
+            Self::AuthenticationDismissed => {
+                f.write_str("the administrator dialog was dismissed, so nothing was written")
+            }
+            Self::HelperRefused(stderr) | Self::NotAuthorized(stderr) | Self::HelperFailed(stderr) => write!(
                 f,
                 "could not write the settings with administrator rights: {stderr}"
             ),
@@ -129,8 +139,11 @@ impl fmt::Display for FileError {
             Self::Backup { path, source } => {
                 write!(f, "cannot back up {}: {source}", path.display())
             }
+            Self::Read { path, source } => {
+                write!(f, "cannot read {}: {source}", path.display())
+            }
             Self::NoLocalFlake => f.write_str(
-                "The flake is not a local directory; choose an output file in Settings",
+                "The flake is not a local directory. Choose an output file in Settings",
             ),
             Self::OutputNotAbsolute(text) => {
                 write!(f, "The output path \"{text}\" must be absolute")
@@ -162,7 +175,8 @@ impl std::error::Error for FileError {
             Self::Exec(error) => Some(error),
             Self::Write(source)
             | Self::BackupDir { dir: _, source }
-            | Self::Backup { path: _, source } => Some(source),
+            | Self::Backup { path: _, source }
+            | Self::Read { path: _, source } => Some(source),
             Self::StateTooLarge(_)
             | Self::PriorityNotApplicable(_)
             | Self::EmptyHost
@@ -170,7 +184,8 @@ impl std::error::Error for FileError {
             | Self::NoHelper
             | Self::NoElevation
             | Self::HelperRefused(_)
-            | Self::AuthenticationDismissed(_)
+            | Self::AuthenticationDismissed
+            | Self::NotAuthorized(_)
             | Self::HelperFailed(_)
             | Self::NoLocalFlake
             | Self::OutputNotAbsolute(_)
@@ -193,8 +208,8 @@ impl From<ExpressionError> for FileError {
     }
 }
 
-impl From<SyntaxError> for FileError {
-    fn from(error: SyntaxError) -> Self {
+impl From<SyntaxError<ExecError>> for FileError {
+    fn from(error: SyntaxError<ExecError>) -> Self {
         Self::Syntax(error)
     }
 }

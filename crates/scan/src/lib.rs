@@ -1,26 +1,27 @@
+mod error;
+mod kept;
 mod mounts;
+mod scan;
+mod trim;
 mod walk;
 
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashSet;
-use std::fs;
-use std::os::unix::fs::MetadataExt as _;
-use std::path::{Path, PathBuf};
-
-pub use mounts::{mount_points, mount_source, parse_mountinfo, root_file_system};
+pub use error::ScanError;
+pub use kept::{Kept, child_path, without_kept};
+pub use mounts::{MountSource, mount_points, mount_source, root_file_system};
+pub use scan::scan;
 use serde::{Deserialize, Serialize};
-use walk::Walk;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScanLimits {
-    pub depth: usize,
-    pub per_dir: usize,
-    pub nodes: usize,
+    pub(crate) depth: usize,
+    pub(crate) per_dir: usize,
+    pub(crate) nodes: usize,
     /// Bounds the memory a directory with millions of entries can use.
-    pub visit_per_dir: usize,
-    pub visit_total: usize,
+    pub(crate) visit_per_dir: usize,
+    pub(crate) visit_total: usize,
 }
 
 impl Default for ScanLimits {
@@ -56,68 +57,6 @@ pub struct ScanNode {
     pub hidden: u64,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub denied: bool,
-}
-
-/// Level by level so one huge subtree cannot use up the node budget.
-fn trim(root: &mut ScanNode, limits: &ScanLimits) {
-    let mut listed = 0_usize;
-    let mut level: Vec<&mut ScanNode> = vec![root];
-
-    for depth in 0..=limits.depth {
-        let mut next = Vec::new();
-
-        for node in level {
-            if depth >= limits.depth {
-                node.hidden += u64::try_from(node.children.len()).unwrap_or(u64::MAX);
-                node.children.clear();
-                continue;
-            }
-
-            let allowed = limits.per_dir.min(limits.nodes.saturating_sub(listed));
-
-            if node.children.len() > allowed {
-                node.children.sort_by(|one, other| {
-                    other
-                        .size
-                        .cmp(&one.size)
-                        .then_with(|| one.name.cmp(&other.name))
-                });
-                node.hidden += u64::try_from(node.children.len() - allowed).unwrap_or(u64::MAX);
-                node.children.truncate(allowed);
-            }
-
-            listed += node.children.len();
-            node.children
-                .sort_by(|one, other| one.name.cmp(&other.name));
-            next.extend(node.children.iter_mut());
-        }
-
-        level = next;
-    }
-}
-
-pub fn scan(
-    root: &Path,
-    snapshot: Option<&Path>,
-    mounts: &[PathBuf],
-    limits: ScanLimits,
-) -> Result<ScanNode, String> {
-    let meta =
-        fs::metadata(root).map_err(|err| format!("cannot read {}: {err}", root.display()))?;
-
-    let relative: HashSet<PathBuf> = mounts
-        .iter()
-        .filter_map(|mount| mount.strip_prefix(root).ok())
-        .filter(|rel| !rel.as_os_str().is_empty())
-        .map(Path::to_path_buf)
-        .collect();
-
-    let walk = Walk::new(meta.dev(), &relative, limits);
-
-    let mut node = walk.dir(root, Path::new(""), snapshot, 0);
-    trim(&mut node, &limits);
-    "/".clone_into(&mut node.name);
-    Ok(node)
 }
 
 #[expect(

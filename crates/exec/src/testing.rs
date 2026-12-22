@@ -18,25 +18,27 @@ pub struct Call {
     pub args: Vec<OsString>,
     pub input: Option<String>,
     pub cwd: Option<PathBuf>,
+    pub env: Vec<(OsString, OsString)>,
     pub timeout: Duration,
-    pub cancel: Option<CancelToken>,
+    pub cancel: CancelToken,
 }
 
 impl Call {
-    fn of(invocation: &Invocation<'_>) -> Self {
+    fn of(invocation: &Invocation<'_>, cancel: &CancelToken) -> Self {
         Self {
             program: invocation.program.clone(),
             args: invocation.args.clone(),
             input: invocation.input.map(str::to_owned),
             cwd: invocation.cwd.map(PathBuf::from),
+            env: invocation.env.clone(),
             timeout: invocation.timeout,
-            cancel: invocation.cancel.cloned(),
+            cancel: cancel.clone(),
         }
     }
 
     #[must_use = "only reads the cancel flag"]
     pub fn is_cancelled(&self) -> bool {
-        self.cancel.as_ref().is_some_and(CancelToken::is_cancelled)
+        self.cancel.is_cancelled()
     }
 
     #[must_use = "only reads the arguments"]
@@ -96,8 +98,8 @@ impl ScriptedRunner {
 }
 
 impl Runner for ScriptedRunner {
-    fn run(&self, invocation: Invocation<'_>) -> Reply {
-        let call = Call::of(&invocation);
+    fn run(&self, invocation: Invocation<'_>, cancel: &CancelToken) -> Reply {
+        let call = Call::of(&invocation, cancel);
 
         lock(&self.calls).push(call.clone());
         (self.script)(&call)
@@ -107,7 +109,6 @@ impl Runner for ScriptedRunner {
 #[must_use = "the reply is only built"]
 pub fn success(stdout: &str) -> Captured {
     Captured {
-        success: true,
         code: Some(0),
         stdout: stdout.to_owned(),
         stderr: String::new(),
@@ -117,7 +118,6 @@ pub fn success(stdout: &str) -> Captured {
 #[must_use = "the reply is only built"]
 pub fn failure(stderr: &str) -> Captured {
     Captured {
-        success: false,
         code: Some(1),
         stdout: String::new(),
         stderr: stderr.to_owned(),

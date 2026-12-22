@@ -52,11 +52,17 @@ fn failing_attribute_parsing() {
 
 #[test]
 fn degrading_skips() {
-    assert_eq!(next_skip(&[], "a.b", true), Some("~a.b".into()));
-    assert_eq!(next_skip(&["~a.b".into()], "a.b", true), Some("a.b".into()));
-    assert_eq!(next_skip(&["~a.b".into(), "a.b".into()], "a.b", true), None);
-    assert_eq!(next_skip(&[], "a.b", false), Some("a.b".into()));
-    assert_eq!(next_skip(&["a.b".into()], "a.b", false), None);
+    assert_eq!(next_skip(&[], "a.b", Broken::Degrade), Some("~a.b".into()));
+    assert_eq!(
+        next_skip(&["~a.b".into()], "a.b", Broken::Degrade),
+        Some("a.b".into())
+    );
+    assert_eq!(
+        next_skip(&["~a.b".into(), "a.b".into()], "a.b", Broken::Degrade),
+        None
+    );
+    assert_eq!(next_skip(&[], "a.b", Broken::Skip), Some("a.b".into()));
+    assert_eq!(next_skip(&["a.b".into()], "a.b", Broken::Skip), None);
 }
 
 #[test]
@@ -66,15 +72,15 @@ fn shard_outputs_merge() {
         r#"{"services":{"services.b":{"_drakeflakeOption":"services.b","v":2}}}"#.to_owned(),
     ];
 
-    let merged = merge_shards(&walker, true).unwrap();
+    let merged = merge_shards(&walker, Output::Walker).unwrap();
     assert_eq!(merged["services.a"]["v"], 1_i32);
     assert_eq!(merged["services.b"]["v"], 2_i32);
 
     let flat = vec![r#"{"a":{"v":"1"}}"#.to_owned(), r#"{"b":null}"#.to_owned()];
-    let packages = merge_shards(&flat, false).unwrap();
+    let packages = merge_shards(&flat, Output::Flat).unwrap();
     assert!(packages.get("a").is_some() && packages.get("b").is_some());
 
-    merge_shards(&["not json".to_owned()], false).unwrap_err();
+    merge_shards(&["not json".to_owned()], Output::Flat).unwrap_err();
 }
 
 fn job() -> EvalJob<'static> {
@@ -83,8 +89,8 @@ fn job() -> EvalJob<'static> {
         installable: "nixpkgs#hello",
         cwd: None,
         template: "_: _: { }",
-        degrade: false,
-        walker: false,
+        broken: Broken::Skip,
+        output: Output::Flat,
         split: 1,
     }
 }
@@ -112,7 +118,7 @@ fn a_failing_shard_stops_its_siblings_and_its_error_wins() {
     let started = Instant::now();
     let workers = Nix::system().child().workers(3);
 
-    let results = run_shards(workers, "test", &|index, worker| {
+    let results = run_shards(workers, &|index, worker| {
         if index == 1 {
             return Err(FlakeError::Nix("boom".to_owned()));
         }
@@ -135,7 +141,7 @@ fn the_parent_cancels_every_shard() {
 
     parent.cancel();
 
-    let results = run_shards(workers, "test", &|_, worker| {
+    let results = run_shards(workers, &|_, worker| {
         wait_until_cancelled(worker);
         Err(ExecError::Cancelled(None).into())
     });
@@ -166,7 +172,7 @@ fn a_shard_that_fails_cancels_the_others_but_not_the_caller() {
     let nix = Nix::new(exec);
     let job = EvalJob { split: 2, ..job() };
 
-    let error = eval_merged(&nix, job, &mut Vec::new(), &|_, _| {}).unwrap_err();
+    let error = eval_merged(&nix, job, &mut Skips::quiet(Vec::new())).unwrap_err();
 
     assert!(
         matches!(&error, FlakeError::Nix(message) if message == "error: boom"),

@@ -5,12 +5,13 @@ use drakeflake_store::ValueSnapshot;
 use drakeflake_validate::{display_value, parse_type, value_to_input};
 use serde_json::{Value, json};
 
+use super::details::{OptionDetails, ValueDetails};
 use super::rows::is_error;
-use super::tree_job::BuiltTree;
 use super::{OptionModel, View};
-use crate::hub::{Generation, HomeEpoch, OptionsMsg};
+use crate::hub::{EvalError, HomeEpoch, LoadGeneration, OptionsMsg};
+use crate::models::value_state::ValueState;
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Refresh {
     Nothing,
     Values,
@@ -34,31 +35,32 @@ impl OptionModel {
 
         for name in missing {
             log::debug!("{:?} options: evaluating {name} again", self.view);
-            self.pending.borrow_mut().insert(name.clone());
+            self.pending.insert(name.clone());
             self.hub.request_value(name);
         }
     }
 
-    pub(super) fn start_evaluation(&self, name: &OptionName) -> bool {
-        if self.pending.borrow().contains(name) {
-            return true;
-        }
+    fn start_locating(&mut self, snapshot: Arc<ValueSnapshot>) {
+        self.locations = Arc::default();
 
-        if self.hub.target().is_none() {
-            return false;
-        }
+        let flake_dir = self.hub.target().and_then(|target| target.local_dir());
+        let view = self.view;
 
-        log::debug!("{:?} options: evaluating {name} on demand", self.view);
-        self.pending.borrow_mut().insert(name.to_owned());
-        self.hub.request_value(name.to_owned());
-        true
+        self.hub
+            .spawn_background("option-locations", move |hub, _| {
+                let locations = hub.locate_options(&snapshot, flake_dir.as_deref());
+                view.mailbox(hub.mail()).post(OptionsMsg::Located {
+                    snapshot,
+                    locations,
+                });
+            });
     }
 
     fn on_value(
         &mut self,
         name: OptionName,
-        result: Result<Value, String>,
-        generation: Generation,
+        result: Result<Value, EvalError>,
+        generation: LoadGeneration,
     ) -> Refresh {
         if !self.hub.is_current(generation) {
             log::debug!("{:?} options: stale value of {name} dropped", self.view);
@@ -69,20 +71,21 @@ impl OptionModel {
             log::debug!("value of {name} failed: {error}");
         }
 
-        self.pending.borrow_mut().remove(&name);
+        self.pending.remove(&name);
         if self.view.is_tree() {
             self.changed_values.push(name.clone());
         }
 
-        self.evaluated.insert(name, result);
+        self.evaluated
+            .insert(name, result.map_err(|error| error.to_string()));
         Refresh::Values
     }
 
     fn on_home_value(
         &mut self,
         name: OptionName,
-        result: Result<Value, String>,
-        generation: Generation,
+        result: Result<Value, EvalError>,
+        generation: LoadGeneration,
         epoch: HomeEpoch,
     ) -> Refresh {
         if epoch != self.home_epoch {
@@ -98,13 +101,27 @@ impl OptionModel {
 
     fn reset(&mut self) -> Refresh {
         self.index = Arc::default();
-        self.snapshot = Arc::default();
-        self.has_snapshot = false;
+        self.snapshot = None;
         self.evaluated.clear();
-        self.pending.borrow_mut().clear();
+        self.pending.clear();
+        self.locations = Arc::default();
         self.index_error.clear();
         self.values_error.clear();
         Refresh::Search
+    }
+
+    fn on_snapshot(&mut self, snapshot: Arc<ValueSnapshot>) -> Refresh {
+        log::debug!("{:?} options: values loaded", self.view);
+        self.reevaluate_missing(&snapshot);
+        self.snapshot = Some(Arc::clone(&snapshot));
+        self.values_error.clear();
+        self.start_locating(snapshot);
+
+        if self.only_user || self.view.is_tree() {
+            Refresh::Search
+        } else {
+            Refresh::Values
+        }
     }
 
     pub(super) fn handle(&mut self, message: OptionsMsg) -> Refresh {
@@ -131,29 +148,31 @@ impl OptionModel {
                 self.index_error = error;
                 Refresh::Nothing
             }
-            OptionsMsg::Snapshot(snapshot) => {
-                log::debug!("{:?} options: values loaded", self.view);
-                self.reevaluate_missing(&snapshot);
-                self.snapshot = snapshot;
-                self.has_snapshot = true;
-                self.values_error.clear();
-
-                if self.only_user || self.view.is_tree() {
-                    Refresh::Search
-                } else {
-                    Refresh::Values
-                }
-            }
+            OptionsMsg::Snapshot(snapshot) => self.on_snapshot(snapshot),
             OptionsMsg::SnapshotError(error) => {
                 log::warn!("{:?} options: no values: {error}", self.view);
                 self.values_error = error;
                 Refresh::Nothing
             }
-            OptionsMsg::Value(name, result, generation) => self.on_value(name, result, generation),
+            OptionsMsg::Value {
+                name,
+                result,
+                generation,
+            } => self.on_value(name, result, generation),
             OptionsMsg::TreeBuilt { number, tree } => {
-                match tree.downcast::<BuiltTree>() {
-                    Ok(built) => self.apply_built_tree(number, built),
-                    Err(_) => log::error!("{:?}: tree build {number} has another type", self.view),
+                self.apply_built_tree(number, tree);
+                Refresh::Nothing
+            }
+            OptionsMsg::Located {
+                snapshot,
+                locations,
+            } => {
+                if self
+                    .snapshot
+                    .as_ref()
+                    .is_some_and(|current| Arc::ptr_eq(&snapshot, current))
+                {
+                    self.locations = locations;
                 }
 
                 Refresh::Nothing
@@ -169,52 +188,41 @@ impl OptionModel {
         let ty = parse_type(&info.type_name);
         let (min, max) = ty.bounds();
 
-        let (value_state, value_display, value_input, value_error) =
-            match (self.evaluated.get(name), self.snapshot.value(name)) {
-                (Some(Err(error)), _) => ("error", String::new(), None, error.clone()),
-                (Some(Ok(value)), _) | (None, Some(value)) if is_error(value) => (
-                    "error",
-                    String::new(),
-                    None,
-                    "This option fails to evaluate in the current configuration".to_owned(),
-                ),
-                (Some(Ok(value)), _) | (None, Some(value)) => (
-                    "ready",
-                    display_value(value),
-                    value_to_input(&ty, value),
-                    String::new(),
-                ),
-                (None, None) if self.start_evaluation(name) => {
-                    ("loading", String::new(), None, String::new())
-                }
-                (None, None) => ("unknown", String::new(), None, String::new()),
-            };
-
-        json!({
-            "name": info.name,
-            "description": info.description,
-            "type": info.type_name,
-            "kind": ty.kind(),
-            "nullable": ty.nullable,
-            "merges": ty.merges(),
-            "choices": ty.choices(),
-            "min": min,
-            "max": max,
-            "default": info.default_text,
-            "example": info.example_text,
-            "declarations": info.declarations,
-            "readOnly": info.read_only,
-            "templated": info.templated,
-            "userFiles": self.snapshot.user_files(name),
-            "locations": crate::hub::editor::locate(
-                name,
-                self.snapshot.user_files(name),
-                self.hub.target().and_then(|target| target.local_dir()).as_deref(),
+        let values = self.row_values();
+        let value = match (self.evaluated.get(name), values.snapshot_value(name)) {
+            (Some(Err(error)), _) => ValueDetails::failed(error.clone()),
+            (Some(Ok(value)), _) | (None, Some(value)) if is_error(value) => ValueDetails::failed(
+                "This option fails to evaluate in the current configuration".to_owned(),
             ),
-            "valueState": value_state,
-            "valueDisplay": value_display,
-            "valueInput": value_input,
-            "valueError": value_error,
+            (Some(Ok(value)), _) | (None, Some(value)) => ValueDetails {
+                display: display_value(value),
+                input: value_to_input(&ty, value),
+                ..ValueDetails::without(ValueState::Ready)
+            },
+            (None, None) if self.pending.contains(name) => {
+                ValueDetails::without(ValueState::Loading)
+            }
+            (None, None) => ValueDetails::without(ValueState::Unknown),
+        };
+
+        json!(OptionDetails {
+            name: &info.name,
+            description: &info.description,
+            type_name: &info.type_name,
+            kind: ty.kind(),
+            nullable: ty.nullable,
+            merges: ty.merges(),
+            choices: ty.choices(),
+            min,
+            max,
+            default: info.default_text.as_deref(),
+            example: info.example_text.as_deref(),
+            declarations: &info.declarations,
+            read_only: info.read_only,
+            templated: info.templated,
+            user_files: values.user_files(name),
+            locations: self.locations.get(name).map_or(&[], Vec::as_slice),
+            value,
         })
     }
 }

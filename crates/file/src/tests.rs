@@ -3,9 +3,20 @@ mod paths;
 mod render;
 mod storage;
 
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use drakeflake_plan::{InputMode, ManagedOption, ManagedState, Priority};
+
+pub fn files_in(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+
+    names.sort();
+    names
+}
 
 fn option(type_name: &str, input: &str) -> ManagedOption {
     ManagedOption::typed(type_name, input)
@@ -68,11 +79,19 @@ fn featured() -> ManagedState {
     state
 }
 
-/// Some programs are missing from the Nix build sandbox.
+/// The test derivation has no git, so a test asks whether a program exists before it expects one to run.
 fn find_in_path(program: &str) -> Option<PathBuf> {
     let paths = std::env::var_os("PATH")?;
 
     std::env::split_paths(&paths)
         .map(|dir| dir.join(program))
         .find(|candidate| candidate.is_file())
+}
+
+/// The dev shell and the test derivation both put nix on the PATH, so a missing parser is a broken setup, not a skip.
+fn require_nix_instantiate() {
+    assert!(
+        find_in_path("nix-instantiate").is_some(),
+        "nix-instantiate is not on the PATH"
+    );
 }

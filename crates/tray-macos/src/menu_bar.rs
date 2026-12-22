@@ -4,7 +4,9 @@ use std::cell::RefCell;
 use std::sync::mpsc;
 
 use dispatch2::DispatchQueue;
-use drakeflake_tray_core::{Request, State, menu_lines, open_link, open_manager};
+use drakeflake_tray_core::{
+    InputLine, MenuLines, Request, State, menu_lines, open_link, open_manager,
+};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{TrayIcon, TrayIconBuilder};
 
@@ -78,7 +80,7 @@ impl MenuBar {
 
 fn menu(state: &State) -> Result<(Menu, Vec<Option<String>>), String> {
     let menu = Menu::new();
-    let (notes, inputs) = menu_lines(state);
+    let MenuLines { notes, inputs } = menu_lines(state);
     let mut links = Vec::new();
 
     let append = |item: &dyn tray_icon::menu::IsMenuItem| {
@@ -90,7 +92,7 @@ fn menu(state: &State) -> Result<(Menu, Vec<Option<String>>), String> {
         append(&MenuItem::new(note, false, None))?;
     }
 
-    for (label, link) in inputs {
+    for InputLine { label, link } in inputs {
         append(&MenuItem::with_id(
             format!("{INPUT}{}", links.len()),
             label,
@@ -105,7 +107,7 @@ fn menu(state: &State) -> Result<(Menu, Vec<Option<String>>), String> {
     append(&MenuItem::with_id(
         CHECK,
         "Check for Updates Now",
-        !state.checking,
+        !state.is_checking(),
         None,
     ))?;
     append(&PredefinedMenuItem::separator())?;

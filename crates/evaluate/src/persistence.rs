@@ -43,7 +43,9 @@ pub fn persistence_for(
     })
     .map_err(EvaluateError::Encode)?;
 
-    cache.write(PERSISTENCE_FILE, &text);
+    cache
+        .write(PERSISTENCE_FILE, &text)
+        .map_err(EvaluateError::CacheWrite)?;
 
     Ok(found)
 }

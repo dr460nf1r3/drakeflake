@@ -1,4 +1,5 @@
 use super::*;
+use crate::lock::InputKind;
 
 fn input(name: &str, rev: &str) -> LockedInput {
     LockedInput {
@@ -23,7 +24,13 @@ fn plan_of(
 ) -> UpdatePlan {
     let checked: Vec<_> = inputs.iter().zip(checks).collect();
 
-    UpdatePlan::new(&checked, names)
+    let wanted = if names.is_empty() {
+        Inputs::All
+    } else {
+        Inputs::Named(names)
+    };
+
+    UpdatePlan::new(&checked, wanted)
 }
 
 #[test]
@@ -35,7 +42,10 @@ fn known_versions_are_locked_directly() {
     ];
 
     let checks = [
-        available("dddd", Some("github:nix-community/home-manager/dddd")),
+        available(
+            "dddddddddddddddddddddddddddddddddddddddd",
+            Some("github:nix-community/home-manager/dddddddddddddddddddddddddddddddddddddddd"),
+        ),
         UpdateCheck::UpToDate,
         available("eeee", None),
     ];
@@ -50,10 +60,16 @@ fn known_versions_are_locked_directly() {
             "sops",
             "--override-input",
             "hm",
-            "github:nix-community/home-manager/dddd"
+            "github:nix-community/home-manager/dddddddddddddddddddddddddddddddddddddddd"
         ]
     );
-    assert_eq!(plan.expected, [("hm".to_owned(), "dddd".to_owned())]);
+    assert_eq!(
+        plan.expected,
+        [(
+            "hm".to_owned(),
+            Expect::Rev("dddddddddddddddddddddddddddddddddddddddd".to_owned())
+        )]
+    );
 }
 
 #[test]
@@ -86,7 +102,7 @@ fn inputs_with_option_like_names_never_enter_a_plan() {
     let plan = plan_of(&inputs, checks.clone(), &[]);
 
     assert!(plan.is_empty());
-    assert_eq!(plan.expected, Vec::<(String, String)>::new());
+    assert_eq!(plan.expected, Vec::<(String, Expect)>::new());
 
     let named = plan_of(&inputs, checks, &["-x".to_owned()]);
     assert!(named.is_empty());
@@ -94,12 +110,19 @@ fn inputs_with_option_like_names_never_enter_a_plan() {
 
 #[test]
 fn inputs_that_did_not_move_are_reported() {
-    let inputs = [input("hm", "aaaa")];
-    let plan = plan_of(&inputs, [available("dddd", Some("github:a/b/dddd"))], &[]);
+    let inputs = [input("hm", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")];
+    let plan = plan_of(
+        &inputs,
+        [available(
+            "dddddddddddddddddddddddddddddddddddddddd",
+            Some("github:a/b/dddddddddddddddddddddddddddddddddddddddd"),
+        )],
+        &[],
+    );
 
     assert_eq!(plan.not_updated(&inputs), ["hm"]);
     assert_eq!(
-        plan.not_updated(&[input("hm", "dddd")]),
+        plan.not_updated(&[input("hm", "dddddddddddddddddddddddddddddddddddddddd")]),
         Vec::<String>::new()
     );
 }
@@ -113,11 +136,11 @@ fn unknown_or_failed_checks_are_left_to_nix() {
     let inputs = [
         input("local", "aaaa"),
         LockedInput {
-            pinned: true,
+            pin: Pin::Fixed("bbbb".to_owned()),
             ..input("pinned", "bbbb")
         },
         LockedInput {
-            follows: Some("local".to_owned()),
+            kind: InputKind::Follows("local".to_owned()),
             ..input("stable", "cccc")
         },
         input("offline", "dddd"),
@@ -153,8 +176,10 @@ fn a_tarball_named_by_its_release_is_verified_by_url() {
     let plan = plan_of(&inputs, [available("nixos-26.11pre2", Some(link))], &[]);
 
     assert_eq!(plan.overrides, [("nixpkgs".to_owned(), link.to_owned())]);
-    assert_eq!(plan.expected, Vec::<(String, String)>::new());
-    assert_eq!(plan.expected_url, [("nixpkgs".to_owned(), link.to_owned())]);
+    assert_eq!(
+        plan.expected,
+        [("nixpkgs".to_owned(), Expect::Url(link.to_owned()))]
+    );
 
     assert_eq!(plan.not_updated(&inputs), ["nixpkgs"]);
 
@@ -164,4 +189,11 @@ fn a_tarball_named_by_its_release_is_verified_by_url() {
     }];
 
     assert_eq!(plan.not_updated(&moved), Vec::<String>::new());
+}
+
+#[test]
+fn a_cancelled_check_plans_no_update() {
+    let plan = plan_of(&[input("nixpkgs", "aaaa")], [UpdateCheck::Cancelled], &[]);
+
+    assert!(plan.is_empty());
 }

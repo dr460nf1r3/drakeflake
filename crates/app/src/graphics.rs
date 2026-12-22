@@ -45,21 +45,12 @@ pub fn choose_renderer(exec: &Context) -> &'static str {
     if !forced {
         writeln!(
             std::io::stderr(),
-            "drakeflake: hardware-accelerated rendering is unavailable; using software rendering"
+            "drakeflake: hardware-accelerated rendering is unavailable. Using software rendering"
         )
         .ok();
     }
 
-    #[expect(
-        unsafe_code,
-        reason = "set_var is unsafe in Rust 2024 because C code may read the environment concurrently"
-    )]
-    // SAFETY: called from `main` before Qt and the stderr capture thread
-    // start. The probe's pipe reader threads may still exist, but they only use
-    // Rust's std, whose environment access takes the lock `set_var` takes.
-    unsafe {
-        std::env::set_var("QT_QUICK_BACKEND", "software");
-    }
+    crate::environment::set_env("QT_QUICK_BACKEND", "software");
 
     "software"
 }
@@ -77,10 +68,10 @@ fn probe(exec: &Context) -> bool {
         Ok(captured) => {
             log::debug!(
                 "graphics probe success: {}, stderr: {}",
-                captured.success,
+                captured.success(),
                 captured.stderr.trim()
             );
-            captured.success
+            captured.success()
         }
         Err(error) => {
             log::warn!("graphics probe failed to run: {error}");

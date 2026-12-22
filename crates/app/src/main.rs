@@ -1,7 +1,14 @@
 mod blur;
 mod crash;
 mod environment;
+#[cfg(target_os = "linux")]
 mod global_menu;
+#[cfg(not(target_os = "linux"))]
+mod global_menu {
+    pub const fn available() -> bool {
+        false
+    }
+}
 mod graphics;
 mod hub;
 mod macos;
@@ -16,7 +23,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-pub use crash::crash_log_path;
 use hub::Hub;
 use models::relay::Relay;
 use qtbridge::QApp;
@@ -52,6 +58,17 @@ pub fn fail_startup(message: &str, hint: &str, code: i32) -> ! {
     std::process::exit(code);
 }
 
+/// The tray loads the config every minute, so only the app logs it at info.
+fn load_config() -> drakeflake_config::Loaded {
+    let loaded = drakeflake_config::load();
+
+    if let Ok(path) = drakeflake_config::config_path() {
+        log::info!("settings from {}", path.display());
+    }
+
+    loaded
+}
+
 fn main() {
     if std::env::args().nth(1).as_deref() == Some(graphics::PROBE_ARG) {
         std::process::exit(graphics::run_probe());
@@ -59,8 +76,8 @@ fn main() {
 
     // The default level first, so loading the config is logged too.
     drakeflake_log::init(PROGRAM, drakeflake_log::DEFAULT_LEVEL);
-    let (config, config_warning) = drakeflake_config::load();
-    environment::start_logging(&config.general.log_level);
+    let loaded = load_config();
+    environment::start_logging(loaded.config.general.log_level);
     crash::install_panic_hook();
     environment::allow_debugger_attach();
     let style = environment::choose_controls_style();
@@ -87,10 +104,11 @@ fn main() {
         );
     }
 
-    let startup = Startup::from_env(config);
-    let mode = drakeflake_config::blur_env_override().unwrap_or(startup.config.general.blur);
-    let blur_request = blur::BlurRequest::from(mode);
-    let start = !startup.setup;
+    let startup = Startup::from_env(loaded.config);
+    let mode =
+        drakeflake_config::blur_env_override().unwrap_or_else(|| startup.config().general.blur);
+
+    let launch = startup.launch();
     log::info!(
         "renderer {renderer}, controls style {style}, blur {}, QML {}",
         mode.as_str(),
@@ -100,7 +118,7 @@ fn main() {
     let hub = Arc::new(Hub::default());
     let relay = Arc::new(Relay::default());
 
-    if let Some(warning) = config_warning {
+    if let Some(warning) = loaded.warning {
         hub.log_warn(warning);
     }
 
@@ -110,15 +128,15 @@ fn main() {
     app.application_name("DrakeFlake");
     models.expose(&mut app);
     macos::register_system_theme();
-    app.load_qml_from_file(&format!("file://{}", main_qml.display()));
-    models.attach(&hub, &relay, start);
+    app.load_qml_from_file(&hub::qml_path::file_url(&main_qml));
+    models.attach(&hub, &relay, launch);
 
     // A self-test run must not start the tray of the person running it.
     if std::env::var_os("DRAKEFLAKE_SELFTEST_DIR").is_none() {
-        models::settings::tray::start_at_launch(|error| hub.log_error(error));
+        models::settings::tray::start_at_launch(|error| hub.log_error(error.to_string()));
     }
 
-    blur_windows(mode, blur_request);
+    blur_windows(mode);
 
     // QApp does not report load failures. If Main.qml never says it is ready,
     // exit with an error instead of running without a window.
@@ -136,10 +154,10 @@ fn main() {
     std::process::exit(code);
 }
 
-fn blur_windows(mode: drakeflake_config::BlurMode, request: blur::BlurRequest) {
+fn blur_windows(mode: drakeflake_config::BlurMode) {
     if mode != drakeflake_config::BlurMode::Off {
         macos::window::blur_windows();
     }
 
-    blur::apply_startup(request);
+    blur::apply_startup(mode.into());
 }

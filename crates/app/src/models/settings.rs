@@ -5,13 +5,15 @@ pub mod tray;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use drakeflake_config::{Enabled, Interval, Report};
 use qtbridge::qobject;
 
-use crate::hub::Hub;
+use crate::hub::{Hub, SettingsMsg};
 use crate::models::config::SavedConfig;
 use crate::models::open_folder;
 use crate::models::relay::{Relay, SystemNote};
-use crate::window_state::{Geometry, WindowState, geometry_valid};
+use crate::models::vec_model::handle_all;
+use crate::window_state::{Geometry, WindowState};
 
 #[derive(Default)]
 pub struct SettingsModel {
@@ -29,6 +31,10 @@ impl SettingsModel {
     pub fn new(hub: Arc<Hub>, relay: Arc<Relay>, config: Rc<SavedConfig>) -> Self {
         hub.set_layout(config.read(|config| config.layout.clone()));
         hub.set_auto_commit(config.read(|config| config.general.auto_commit));
+        hub.spawn_background("global-menu", |hub, _| {
+            let available = crate::global_menu::available();
+            hub.mail().settings.post(SettingsMsg::GlobalMenu(available));
+        });
 
         Self {
             hub,
@@ -36,7 +42,7 @@ impl SettingsModel {
             config,
             window: WindowState::load(),
             desktop_theme: drakeflake_config::desktop_theme_name().unwrap_or_default(),
-            global_menu: crate::global_menu::available(),
+            global_menu: false,
             tray_autostart: tray::autostart_file().is_some_and(|file| file.is_file()),
             version: env!("CARGO_PKG_VERSION").to_owned(),
         }
@@ -114,7 +120,8 @@ impl SettingsModel {
     }
 
     pub fn log_level(&self) -> String {
-        self.config.read(|config| config.general.log_level.clone())
+        self.config
+            .read(|config| drakeflake_config::log_level_name(config.general.log_level))
     }
 
     pub fn auto_commit(&self) -> bool {
@@ -142,30 +149,19 @@ impl SettingsModel {
     }
 
     pub fn window_geometry(&self) -> serde_json::Value {
-        let geometry = self.window.geometry();
-
-        serde_json::json!({
-            "x": geometry.x,
-            "y": geometry.y,
-            "width": geometry.width,
-            "height": geometry.height,
-        })
+        serde_json::json!(self.window.geometry())
     }
 
     #[qslot]
     pub fn save_window_geometry(&mut self, x: i32, y: i32, width: i32, height: i32) {
-        if !geometry_valid(x, y, width, height) {
+        let geometry = Geometry::placed(x, y, width, height);
+        if !geometry.is_valid() {
             log::warn!("ignoring window geometry {width}x{height} at {x},{y}");
             return;
         }
 
         log::debug!("window geometry {width}x{height} at {x},{y}");
-        if let Err(err) = self.window.save(Geometry {
-            x: Some(x),
-            y: Some(y),
-            width: Some(width),
-            height: Some(height),
-        }) {
+        if let Err(err) = self.window.save(geometry) {
             self.hub
                 .log_error(format!("Cannot save the window geometry: {err}"));
         }
@@ -175,6 +171,17 @@ impl SettingsModel {
 
     #[qsignal]
     fn state_changed(&mut self);
+
+    #[qslot]
+    pub fn drain(&mut self) {
+        let messages = self.hub.mail().settings.take();
+
+        if handle_all(self, messages, |model, message| match message {
+            SettingsMsg::GlobalMenu(available) => model.global_menu = available,
+        }) {
+            self.state_changed();
+        }
+    }
 
     #[qslot]
     pub fn set_layout(&mut self, mode: String, rules: String) -> String {
@@ -187,7 +194,7 @@ impl SettingsModel {
             Ok(rules) => rules,
             Err(error) => {
                 log::warn!("ignoring invalid layout rules: {error}");
-                return error;
+                return error.to_string();
             }
         };
 
@@ -206,7 +213,10 @@ impl SettingsModel {
 
     #[qslot]
     pub fn set_highlight_theme(&mut self, name: String) {
-        if name != self.highlight_theme() {
+        if self
+            .config
+            .read(|config| config.general.highlight_theme != name)
+        {
             log::info!("highlight theme set to {name:?}");
             self.config
                 .update(|config| config.general.highlight_theme = name);
@@ -235,8 +245,15 @@ impl SettingsModel {
 
     #[qslot]
     pub fn set_tray_report(&mut self, name: String, enabled: bool) {
-        if self.edit_tray_settings(|tray| tray.set(&name, enabled)) {
-            log::info!("tray report {name} {}", if enabled { "on" } else { "off" });
+        if let Some(report) = Report::from_key(&name) {
+            let edited = self.edit_tray_settings(|tray| {
+                tray.set_report(report, Enabled::from(enabled));
+                Ok(())
+            });
+
+            if edited.is_ok() {
+                log::info!("tray report {name} {}", if enabled { "on" } else { "off" });
+            }
         } else {
             log::warn!("ignoring unknown tray report {name:?}");
         }
@@ -246,8 +263,12 @@ impl SettingsModel {
 
     #[qslot]
     pub fn set_tray_interval(&mut self, name: String, value: i32) -> String {
-        let accepted = u32::try_from(value)
-            .is_ok_and(|value| self.edit_tray_settings(|tray| tray.set_interval(&name, value)));
+        let accepted = Interval::from_key(&name)
+            .zip(u32::try_from(value).ok())
+            .is_some_and(|(interval, value)| {
+                self.edit_tray_settings(|tray| tray.set_interval(interval, value))
+                    .is_ok()
+            });
 
         self.state_changed();
         if accepted {
@@ -273,18 +294,18 @@ impl SettingsModel {
     }
 
     #[qslot]
-    pub fn set_log_level(&mut self, level: String) {
-        if level == self.log_level() {
+    pub fn set_log_level(&mut self, name: String) {
+        let Some(level) = drakeflake_config::parse_log_level(&name) else {
+            log::warn!("ignoring unknown log level {name:?}");
+            return;
+        };
+
+        if self.config.read(|config| config.general.log_level == level) {
             return;
         }
 
-        if drakeflake_log::parse_level(&level).is_none() {
-            log::warn!("ignoring unknown log level {level:?}");
-            return;
-        }
-
-        drakeflake_log::set_level(&level);
-        log::info!("log level set to {level}");
+        drakeflake_log::set_level(level);
+        log::info!("log level set to {name}");
         self.config
             .update(|config| config.general.log_level = level);
         self.state_changed();
@@ -293,22 +314,22 @@ impl SettingsModel {
     #[qslot]
     #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
     pub fn log_file(&self) -> String {
-        drakeflake_log::log_file(crate::PROGRAM)
-            .map(|path| path.to_string_lossy().into_owned())
-            .unwrap_or_default()
+        drakeflake_log::log_file(crate::PROGRAM).map_or_else(
+            |error| {
+                log::warn!("no log file: {error}");
+                String::new()
+            },
+            |path| path.to_string_lossy().into_owned(),
+        )
     }
 
     #[qslot]
     pub fn open_log(&self) {
         log::logger().flush();
 
-        let opened = drakeflake_log::log_file(crate::PROGRAM)
-            .map_err(|error| error.to_string())
-            .and_then(|path| crate::hub::editor::open_own_file(self.hub.nix().context(), &path));
-
-        match opened {
-            Ok(done) => self.hub.log(done),
-            Err(error) => self.hub.log_error(error),
+        match drakeflake_log::log_file(crate::PROGRAM) {
+            Ok(path) => crate::hub::editor::open_own_and_report(&self.hub, path),
+            Err(error) => self.hub.log_error(error.to_string()),
         }
     }
 
@@ -316,7 +337,7 @@ impl SettingsModel {
     pub fn show_log_folder(&self) {
         let opened = drakeflake_log::log_dir()
             .map_err(|error| error.to_string())
-            .and_then(|folder| open_folder(folder.to_string_lossy().into_owned()));
+            .and_then(|folder| open_folder(&folder).map_err(|error| error.to_string()));
 
         if let Err(error) = opened {
             self.hub
@@ -327,24 +348,30 @@ impl SettingsModel {
     #[qslot]
     pub fn start_tray(&self) {
         if drakeflake_config::tray_running() {
-            self.hub.log("The tray icon is already running.");
+            self.hub.log("The tray icon is already running.".to_owned());
             return;
         }
 
         if let Err(error) = tray::start() {
-            self.hub.log_error(error);
+            self.hub.log_error(error.to_string());
         }
     }
 
     #[qslot]
     pub fn set_tray_autostart(&mut self, enabled: bool) {
         let Some(file) = tray::autostart_file() else {
-            log::warn!("no home or config directory; tray autostart unchanged");
+            log::warn!("no home or config directory. Tray autostart unchanged");
             return;
         };
 
-        if let Err(error) = tray::set_autostart(&file, enabled) {
-            self.hub.log_error(error);
+        let autostart = if enabled {
+            tray::Autostart::On
+        } else {
+            tray::Autostart::Off
+        };
+
+        if let Err(error) = tray::set_autostart(&file, autostart) {
+            self.hub.log_error(error.to_string());
         }
 
         self.tray_autostart = file.is_file();

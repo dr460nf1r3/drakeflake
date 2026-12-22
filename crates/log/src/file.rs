@@ -2,7 +2,7 @@ use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::Write as _;
 use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::time::SystemTime;
 
 use crate::STDERR_TARGET;
@@ -60,9 +60,7 @@ impl FileLogger {
     }
 
     fn write_line(&self, line: &str) {
-        let Ok(mut guard) = self.sink.lock() else {
-            return;
-        };
+        let mut guard = self.sink.lock().unwrap_or_else(PoisonError::into_inner);
 
         if let Some(sink) = guard.as_mut()
             && sink.size >= sink.rotate_at
@@ -105,8 +103,11 @@ impl log::Log for FileLogger {
     }
 
     fn flush(&self) {
-        if let Ok(mut guard) = self.sink.lock()
-            && let Some(sink) = guard.as_mut()
+        if let Some(sink) = self
+            .sink
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_mut()
         {
             // A logger has nowhere to report its own failures.
             sink.file.flush().ok();
@@ -142,8 +143,7 @@ pub fn rotate(path: &Path) -> std::io::Result<()> {
         PathBuf::from(name)
     };
 
-    // Older files are missing until the history fills up, and a logger has
-    // nowhere to report its own failures.
+    // Older files are missing until the history fills up.
     for n in (1..KEEP).rev() {
         fs::rename(numbered(n), numbered(n + 1)).ok();
     }

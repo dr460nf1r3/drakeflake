@@ -13,7 +13,7 @@ fn the_folder_is_created_private_and_reused() {
 
     assert_eq!(path, temp.path().join(format!("drakeflake-{}", me())));
     assert_eq!(fs::metadata(&path).unwrap().mode() & 0o777, 0o700);
-    assert_eq!(private_dir(temp.path(), me()), Ok(path));
+    assert_eq!(private_dir(temp.path(), me()).unwrap(), path);
 }
 
 #[test]
@@ -25,7 +25,7 @@ fn a_symlink_is_refused() {
     std::os::unix::fs::symlink(&target, temp.path().join(format!("drakeflake-{}", me()))).unwrap();
 
     let err = private_dir(temp.path(), me()).unwrap_err();
-    assert!(err.reason.contains("not a real folder"), "{err}");
+    assert!(matches!(err.reason, Unsafe::NotAFolder), "{err}");
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn a_folder_of_another_user_is_refused() {
     fs::create_dir_all(temp.path().join(format!("drakeflake-{other}"))).unwrap();
 
     let err = private_dir(temp.path(), other).unwrap_err();
-    assert!(err.reason.contains("another user"), "{err}");
+    assert!(matches!(err.reason, Unsafe::OtherOwner), "{err}");
 }
 
 #[test]
@@ -53,10 +53,17 @@ fn a_folder_open_to_the_group_is_refused() {
     fs::create_dir_all(&path).unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o750)).unwrap();
 
-    private_dir(temp.path(), me()).unwrap_err();
+    let err = private_dir(temp.path(), me()).unwrap_err();
+    assert!(matches!(err.reason, Unsafe::OpenToOthers), "{err}");
 }
 
 #[test]
 fn an_unwritable_temp_dir_is_an_error() {
-    private_dir(Path::new("/nonexistent-drakeflake-temp"), me()).unwrap_err();
+    let err = private_dir(Path::new("/nonexistent-drakeflake-temp"), me()).unwrap_err();
+
+    assert!(matches!(err.reason, Unsafe::Create(_)), "{err}");
+    assert!(std::error::Error::source(&err).is_some());
+    assert!(err.to_string().starts_with(
+        "no safe place for the app's files: /nonexistent-drakeflake-temp/drakeflake-"
+    ));
 }

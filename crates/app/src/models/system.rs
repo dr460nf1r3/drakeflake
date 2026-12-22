@@ -1,3 +1,4 @@
+mod home;
 mod messages;
 mod runs;
 mod target;
@@ -8,17 +9,19 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use home::HomeCheck;
 use qtbridge::qobject;
 use runs::RunState;
 use serde_json::{Value, json};
 use target::TargetState;
 
-use crate::hub::{Hub, Warning};
+use crate::hub::cleanup::{Optimise, Retention};
+use crate::hub::{CacheUse, Hub, Warning};
 use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 32;
+const API_VERSION: i32 = 34;
 
 #[derive(Default)]
 pub struct SystemModel {
@@ -31,13 +34,13 @@ pub struct SystemModel {
     warnings: Vec<Warning>,
     home_users: Vec<String>,
     home_user: String,
-    home_check: Option<String>,
+    home_check: HomeCheck,
     ui_ready: bool,
 }
 
 impl SystemModel {
     pub fn new(hub: Arc<Hub>, relay: Arc<Relay>, config: Rc<SavedConfig>) -> Self {
-        let target = config.read(|config| TargetState::from_config(&config.nix));
+        let target = config.read(|saved| TargetState::from(&config.overrides().apply(&saved.nix)));
 
         Self {
             hub,
@@ -74,18 +77,22 @@ impl SystemModel {
     qproperty!("home_users", Read = home_users, Notify = state_changed);
     qproperty!("home_user", Read = home_user, Notify = state_changed);
     qproperty!("home_state", Read = home_state, Notify = state_changed);
+    qproperty!("home_error", Read = home_error, Notify = state_changed);
 
     pub fn flake(&self) -> String {
-        self.target.flake.clone()
+        self.target.flake().to_owned()
     }
 
     pub fn host(&self) -> String {
-        self.target.host.clone()
+        self.target
+            .host()
+            .map_or("", drakeflake_render::HostName::as_str)
+            .to_owned()
     }
 
     pub fn kind(&self) -> String {
         self.target
-            .kind
+            .kind()
             .map_or("", drakeflake_flake::SystemKind::as_str)
             .to_owned()
     }
@@ -99,31 +106,34 @@ impl SystemModel {
     }
 
     pub fn managed_path(&self) -> String {
-        self.target.managed_path.clone()
+        self.target
+            .managed_path()
+            .map(|path| path.display().to_string())
+            .unwrap_or_default()
     }
 
     pub fn managed_setting(&self) -> String {
-        self.target.managed_setting.clone()
+        self.target.managed_setting().unwrap_or_default().to_owned()
     }
 
     pub fn target_error(&self) -> String {
-        self.target.error.clone()
+        self.target.error().unwrap_or_default().to_owned()
     }
 
     pub const fn target_ready(&self) -> bool {
-        self.target.ready
+        self.target.is_ready()
     }
 
     pub const fn running(&self) -> bool {
-        self.run.running
+        self.run.running()
     }
 
     pub fn last_result(&self) -> String {
-        self.run.last_result.to_string()
+        self.run.last_result().to_string()
     }
 
     pub fn last_commit(&self) -> String {
-        self.run.last_commit.clone().unwrap_or_default()
+        self.run.last_commit().unwrap_or_default().to_owned()
     }
 
     pub fn can_restore(&self) -> bool {
@@ -151,12 +161,13 @@ impl SystemModel {
     }
 
     pub fn home_state(&self) -> String {
-        match &self.home_check {
-            None => String::new(),
-            Some(error) if !error.is_empty() => format!("error: {error}"),
-            Some(_) if self.home_users.is_empty() => "none".to_owned(),
-            Some(_) => "available".to_owned(),
-        }
+        self.home_check
+            .state(!self.home_users.is_empty())
+            .to_owned()
+    }
+
+    pub fn home_error(&self) -> String {
+        self.home_check.error().to_owned()
     }
 
     #[qsignal]
@@ -207,13 +218,13 @@ impl SystemModel {
 
     #[qslot]
     pub fn reload(&mut self) {
-        self.reload_target(false);
+        self.reload_target(CacheUse::Reuse);
         self.state_changed();
     }
 
     #[qslot]
     pub fn rebuild_caches(&mut self) {
-        self.reload_target(true);
+        self.reload_target(CacheUse::Rebuild);
         self.state_changed();
     }
 
@@ -263,8 +274,8 @@ impl SystemModel {
     }
 
     #[qslot]
-    pub fn apply(&mut self, plan: Value, mode: String) {
-        if let Some((plan, mode)) = self.parse_apply(&plan, &mode, |can| can.apply) {
+    pub fn apply(&mut self, mode: String) {
+        if let Some((plan, mode)) = self.parse_apply(&mode, |can| can.apply) {
             let result = self.hub.apply(plan, mode);
             self.run_started(result);
         }
@@ -273,8 +284,8 @@ impl SystemModel {
     }
 
     #[qslot]
-    pub fn review_apply(&mut self, plan: Value, mode: String) {
-        if let Some((plan, mode)) = self.parse_apply(&plan, &mode, |can| can.review) {
+    pub fn review_apply(&mut self, mode: String) {
+        if let Some((plan, mode)) = self.parse_apply(&mode, |can| can.review) {
             let result = self.hub.review_apply(plan, mode);
             self.run_started(result);
             self.state_changed();
@@ -311,11 +322,22 @@ impl SystemModel {
 
     #[qslot]
     pub fn clean_up(&mut self, keep: i32, days: i32, optimise: bool) {
-        let keep = u32::try_from(keep).unwrap_or(1);
-        let days = u32::try_from(days).unwrap_or(0);
+        let (Ok(keep), Ok(days)) = (u32::try_from(keep), u32::try_from(days)) else {
+            self.hub.log_error(format!(
+                "Cannot clean up: keep {keep} and {days} days must not be negative"
+            ));
+            return;
+        };
+
+        let store = if optimise {
+            Optimise::Run
+        } else {
+            Optimise::Skip
+        };
+
         let result = self
             .hub
-            .clean_up(keep, days, optimise.into())
+            .clean_up(Retention { keep, days }, store)
             .inspect(|()| {
                 log::info!("clean-up started: keep {keep}, {days} days, optimise {optimise}");
             });
@@ -328,7 +350,7 @@ impl SystemModel {
     pub fn build_image(&mut self, host: String, format: String) {
         let result = self
             .hub
-            .build_image(&host, format)
+            .build_image(Some(host.as_str()).filter(|host| !host.is_empty()), format)
             .inspect(|()| log::info!("image build of {host:?} started"));
 
         self.run_started(result);

@@ -58,10 +58,10 @@ fn an_input_without_a_fetcher_type_keeps_what_the_lock_says() {
     let input = only(&lock(r#""x":{"locked":{"rev":"1"}},"#, r#""x":"x""#));
 
     assert_eq!(input.name, "x");
-    assert_eq!(input.kind, InputKind::default());
+    assert_eq!(input.kind, InputKind::Untyped);
     assert_eq!(input.rev.as_deref(), Some("1"));
     assert_eq!(input.remote, None);
-    assert!(!input.pinned);
+    assert_eq!(input.pin, Pin::Floating);
 
     let other = only(&lock(
         r#""x":{"locked":{"type":"mercurial"}},"#,
@@ -109,7 +109,7 @@ fn sources_are_written_like_flake_references() {
     ];
 
     for (text, expected) in cases {
-        assert_eq!(only(&text).source, expected);
+        assert_eq!(only(&text).source, expected, "{text}");
     }
 }
 
@@ -186,7 +186,7 @@ fn nested_inputs_relate_to_the_flakes_own_inputs() {
     assert!(nested("pkgs").follows_root);
 
     let stable = inputs.iter().find(|input| input.name == "stable").unwrap();
-    assert_eq!(stable.kind, InputKind::Follows);
+    assert_eq!(stable.kind, InputKind::Follows("nixpkgs".to_owned()));
     assert_eq!(stable.nested, Vec::new());
 }
 

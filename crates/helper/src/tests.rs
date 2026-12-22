@@ -1,14 +1,19 @@
+mod owner;
 mod refusals;
 mod swap;
 
 use std::os::unix::fs::{PermissionsExt as _, symlink};
 
-use drakeflake_plan::exit;
+use drakeflake_plan::{HEADER, exit};
 
 use super::*;
 use crate::activate::{activate, checked_system};
 use crate::exec::run;
 use crate::lock::{check_lock, checked_flake_dir, install_lock};
+use crate::secure::Trusted;
+
+/// Tests run unprivileged, where the kernel guards the folders.
+const ANYONE: Trusted = Trusted::Anyone;
 
 const LOCK: &str = r#"{ "nodes": { "root": { } }, "root": "root", "version": 7 }"#;
 
@@ -36,8 +41,16 @@ fn flake_dirs_are_checked() {
 #[test]
 fn only_lock_files_are_installed() {
     check_lock(LOCK.as_bytes()).unwrap();
-    assert!(check_lock(b"root:x:0:0::/root:/bin/sh").is_err());
-    assert!(check_lock(br#"{ "nodes": [] }"#).is_err());
+    let not_json = check_lock(b"root:x:0:0::/root:/bin/sh").unwrap_err();
+    assert!(
+        matches!(not_json, HelperError::InvalidLock(_)),
+        "{not_json:?}"
+    );
+    assert!(std::error::Error::source(&not_json).is_some());
+    assert!(matches!(
+        check_lock(br#"{ "nodes": [] }"#),
+        Err(HelperError::IncompleteLock)
+    ));
 
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("flake.nix"), "{ outputs = _: { }; }").unwrap();
@@ -92,12 +105,15 @@ fn writes_do_not_follow_a_swapped_directory() {
     std::fs::create_dir_all(&flake).unwrap();
     symlink(&outside, flake.join("sub")).unwrap();
 
-    assert!(secure::write_file(&flake.join("sub/x.nix"), b"x").is_err());
+    assert!(secure::write_file(&flake.join("sub/x.nix"), b"x", ANYONE).is_err());
     assert!(!outside.join("x.nix").exists());
 
-    secure::write_file(&flake.join("new/x.nix"), b"x").unwrap();
-    assert_eq!(std::fs::read(flake.join("new/x.nix")).unwrap(), b"x");
-    secure::remove_file(&flake.join("new/x.nix")).unwrap();
+    secure::write_file(&flake.join("new/x.nix"), HEADER.as_bytes(), ANYONE).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(flake.join("new/x.nix")).unwrap(),
+        HEADER
+    );
+    secure::commit(&[], &[flake.join("new/x.nix")], ANYONE).unwrap();
     assert!(!flake.join("new").exists(), "the emptied folder is removed");
 }
 
@@ -110,7 +126,7 @@ fn a_flake_reached_through_a_symlink_still_works() {
     symlink(&real, &alias).unwrap();
 
     let target = secure::canonical(&alias.join("x.nix")).unwrap();
-    secure::write_file(&target, b"x").unwrap();
+    secure::write_file(&target, b"x", ANYONE).unwrap();
     assert_eq!(std::fs::read(real.join("x.nix")).unwrap(), b"x");
 }
 
@@ -124,7 +140,7 @@ fn spawn_failures_are_distinguished_from_failed_runs() {
         })
     ));
     assert!(matches!(
-        run("false", Vec::<&str>::new()),
+        run("/bin/sh", ["-c", "exit 1"]),
         Err(HelperError::Failed {
             program: _,
             status: _
@@ -204,10 +220,47 @@ fn subvolume_names_stay_inside_the_top_level() {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn a_planted_mount_point_is_refused_and_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let planted = dir.path().join("planted");
+    std::fs::create_dir_all(&planted).unwrap();
+
+    let refused = scan::create_top_level(&planted).unwrap_err();
+
+    assert!(
+        matches!(
+            refused,
+            HelperError::ScanIo {
+                context: _,
+                source: _
+            }
+        ),
+        "{refused}"
+    );
+    assert!(planted.is_dir());
+}
+
+#[cfg(target_os = "linux")]
 #[test]
 fn scan_failures_are_not_worded_as_refusals() {
     assert_eq!(
-        HelperError::ScanFailed("cannot mount /dev/sda2: EPERM".to_owned()).to_string(),
-        "cannot list the root file system: cannot mount /dev/sda2: EPERM"
+        HelperError::ScanFailed(error::ScanFailure::NoRootMount).to_string(),
+        "cannot list the root file system: / is not in the mount table"
     );
+}
+
+#[test]
+fn arguments_that_are_not_utf8_are_a_usage_error() {
+    use std::os::unix::ffi::OsStringExt as _;
+
+    let caller = [OsString::from("apply"), OsString::from_vec(vec![0xff])];
+
+    assert_eq!(utf8_args(caller.into_iter()), None);
+    assert_eq!(
+        utf8_args([OsString::from("apply")].into_iter()),
+        Some(vec!["apply".to_owned()])
+    );
+    assert!(matches!(dispatch(&["dance"]), Err(HelperError::Usage)));
 }

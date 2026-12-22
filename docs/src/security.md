@@ -40,8 +40,8 @@ Almost everything runs as you, without extra rights:
 For the few steps that need root, the app uses a small helper,
 `drakeflake-helper`. It starts the helper with the way of getting root it found
 (see [pkexec, run0, sudo and the macOS dialog](#pkexec-run0-sudo-and-the-macos-dialog)).
-The app finds the helper in the package's `libexec` folder, or at the path in
-`DRAKEFLAKE_HELPER` (see
+The app finds the helper in the package's `libexec` folder and runs it only from
+the Nix store. A debug build also takes the path in `DRAKEFLAKE_HELPER` (see
 [For packagers and developers](settings.md#for-packagers-and-developers)).
 
 The helper can do exactly four things. Each has its own polkit action, so with
@@ -68,7 +68,10 @@ The helper checks what it is asked to do before doing anything:
   without `..`, inside a flake (never in the Nix store), that are not
   symlinks. A file cannot be both written and removed. It only replaces or
   removes files that are empty or carry the generated header. The new content
-  must be a generated module with valid Nix syntax.
+  must be a generated module with valid Nix syntax. Every folder on the way
+  must belong to root or to the user who asked, and a folder anyone can write
+  to needs the sticky bit. New files and folders belong to the owner of the
+  folder they are created in.
 - Listing what a reboot removes: the helper only reads names and sizes, never
   file contents. A snapshot name may only hold plain folder names (no `..`, no
   symlinks out of the file system), and the top level is mounted read-only.
@@ -80,8 +83,9 @@ The helper checks what it is asked to do before doing anything:
   refuses when it cannot tell who that is.
 
 The helper writes all files of a plan to temporary names first and swaps them
-in only when every one was written, with the main generated file last. If a
-swap fails, the files already swapped are put back. The app applies the same
+in only when every one was written, with the main generated file last. Files
+to remove are only renamed until then. If a swap fails, the files already
+swapped and the removed files are put back. The app applies the same
 rules, plus this order, when it writes the generated files itself.
 
 The polkit actions are only known to polkit when the package is installed
@@ -100,8 +104,9 @@ A nix-darwin switch is the exception: the app builds as you and then sets
 the system profile and activates it under one administrator dialog, so nh
 never gets `--elevation-strategy` there.
 
-Without nh, **Cleanup** runs `nix-collect-garbage` as root, and **Switch to**
-goes through the helper like **Test** and **Boot**.
+Without nh, **Cleanup** runs `nix-env --delete-generations` on the system
+profile and then `nix-collect-garbage` as root, and **Switch to** goes through
+the helper like **Test** and **Boot**.
 
 Applying uses the helper only for a NixOS host, and only when the helper is
 installed and a way of getting root was found. The system is then built as

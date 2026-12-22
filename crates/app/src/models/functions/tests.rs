@@ -4,14 +4,15 @@ use drakeflake_functions::{Function, FunctionIndex, IndexFile, Position, Source}
 use serde_json::{Value, json};
 
 use super::FunctionModel;
-use super::rows::source_json;
+use super::rows::{FunctionRow, source_json};
 use crate::hub::FunctionsMsg;
+use crate::models::replace_rows;
 
 fn function(path: &str, signature: &str) -> Function {
     Function {
         path: path.to_owned(),
         doc: format!("Does {path}.\n\nMore text."),
-        signature: signature.to_owned(),
+        signature: Some(signature.to_owned()),
         ..Function::default()
     }
 }
@@ -107,6 +108,43 @@ fn details_link_to_the_manual_and_the_source() {
 }
 
 #[test]
+fn details_keep_the_keys_qml_reads() {
+    let model = loaded();
+    let concat = model.details("lib.strings.concatStrings".to_owned());
+    let mut keys: Vec<&str> = concat
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        [
+            "aliases",
+            "args",
+            "attr",
+            "blocks",
+            "builtin",
+            "code",
+            "doc_from",
+            "experimental",
+            "impure",
+            "known",
+            "lambda",
+            "manual",
+            "namespace",
+            "path",
+            "returns",
+            "signature",
+            "summary",
+            "takes",
+        ]
+    );
+}
+
+#[test]
 fn source_links_need_a_revision() {
     let unknown = source_json(&Source::default());
     assert_eq!(unknown["url"], "");
@@ -135,6 +173,9 @@ fn the_list_stays_empty_until_searching_or_filtering() {
     model.set_returns("derivation".to_owned());
     assert_eq!(shown(&model), ["pkgs.writeText"]);
     model.set_returns("no such kind".to_owned());
+    assert_eq!(model.returns(), "derivation");
+    assert_eq!(shown(&model), ["pkgs.writeText"]);
+    model.set_returns(String::new());
     assert_eq!(model.returns(), "");
     assert_eq!(model.total(), 0_i32);
 
@@ -167,7 +208,7 @@ fn a_missing_or_broken_index_is_reported() {
         .hub
         .mail()
         .functions
-        .post(FunctionsMsg::Missing("/share/functions.json".to_owned()));
+        .post(FunctionsMsg::Missing(Some("/share/functions.json".into())));
     model.drain();
     assert_eq!(
         (model.state(), model.error()),
@@ -184,4 +225,31 @@ fn a_missing_or_broken_index_is_reported() {
         (model.state(), model.error()),
         ("error".to_owned(), "bad json".to_owned())
     );
+}
+
+#[test]
+fn replacing_rows_leaves_exactly_the_new_rows() {
+    let mut seed = 11_u64;
+    let mut pick = |below: usize| {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        usize::try_from(seed >> 33_u32).unwrap() % below
+    };
+
+    let mut model = FunctionModel::default();
+
+    for _ in 0_u32..300_u32 {
+        let len = pick(8);
+        let rows: Vec<FunctionRow> = std::iter::repeat_with(|| FunctionRow {
+            path: ["a", "b", "c"][pick(3)].to_owned(),
+            ..FunctionRow::default()
+        })
+        .take(len)
+        .collect();
+
+        replace_rows(&mut model, rows.clone());
+
+        assert_eq!(model.rows, rows);
+    }
 }

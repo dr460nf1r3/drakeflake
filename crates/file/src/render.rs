@@ -2,17 +2,19 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use drakeflake_config::{LayoutConfig, LayoutMode};
-use drakeflake_plan::{FILES_PREFIX, HEADER, ManagedState, Rendered, RenderedFile, STATE_PREFIX};
-use drakeflake_render::{HostName, NixValue, render_value, split_option_name};
+use drakeflake_plan::{HEADER, ManagedState, STATE_PREFIX};
+use drakeflake_render::{HostName, NixValue, render_list, split_option_name};
 use drakeflake_validate::parse_package;
 use log::debug;
 
 use crate::error::FileError;
+use crate::file_list::FILES_PREFIX;
 use crate::layout::{PACKAGES_PATH, file_for, packages_file};
+use crate::marker::{IMPORT_MARKER, IMPORT_MARKER_COMMENT};
 use crate::module::{self, Body, Setting};
-use crate::option::{ManagedOptionExt as _, RenderedValue};
+use crate::option::{Lines, ManagedOptionExt as _, RenderedValue};
 use crate::paths::{DEFAULT_FOLDER, FOLDER_ENTRY};
-use crate::state::{IMPORT_MARKER, IMPORT_MARKER_COMMENT};
+use crate::rendered::{Rendered, RenderedFile};
 
 /// A guard against pathological input, not a practical limit, since a real configuration is a few kilobytes.
 const MAX_STATE_LINE: usize = 4 * 1024 * 1024;
@@ -29,7 +31,7 @@ pub trait ManagedStateExt {
     fn render_layout(
         &self,
         layout: &LayoutConfig,
-        folder: &str,
+        folder: Option<&str>,
     ) -> Result<Rendered, Vec<FileError>>;
 }
 
@@ -40,14 +42,14 @@ impl ManagedStateExt for ManagedState {
             rules: Vec::new(),
         };
 
-        self.render_layout(&single, DEFAULT_FOLDER)
+        self.render_layout(&single, Some(DEFAULT_FOLDER))
             .map(|rendered| rendered.entry)
     }
 
     fn render_layout(
         &self,
         layout: &LayoutConfig,
-        folder: &str,
+        folder: Option<&str>,
     ) -> Result<Rendered, Vec<FileError>> {
         let mut entry = Body {
             preamble: vec![IMPORT_MARKER_COMMENT.to_owned(), IMPORT_MARKER.to_owned()],
@@ -58,10 +60,9 @@ impl ManagedStateExt for ManagedState {
 
         for placed in assignments(self, layout)? {
             let body = placed.file.map_or(&mut entry, |file| {
-                let path = if folder.is_empty() {
-                    file
-                } else {
-                    format!("{folder}/{file}")
+                let path = match folder {
+                    Some(folder) => format!("{folder}/{file}"),
+                    None => file,
                 };
 
                 files.entry(path).or_default()
@@ -75,11 +76,8 @@ impl ManagedStateExt for ManagedState {
 
         entry.imports = files.keys().cloned().collect();
         let entry_header = entry_header(self, &entry.imports)?;
-        let entry_name = if folder.is_empty() {
-            FOLDER_ENTRY.to_owned()
-        } else {
-            format!("{folder}.nix")
-        };
+        let entry_name =
+            folder.map_or_else(|| FOLDER_ENTRY.to_owned(), |folder| format!("{folder}.nix"));
 
         let part_header = format!("{HEADER}# Part of the settings imported by {entry_name}.\n");
 
@@ -103,16 +101,13 @@ impl ManagedStateExt for ManagedState {
     }
 }
 
-fn packages_setting(
-    state: &ManagedState,
-    layout: &LayoutConfig,
-    errors: &mut Vec<FileError>,
-) -> Placed {
+fn packages_setting(state: &ManagedState, layout: &LayoutConfig) -> Result<Placed, Vec<FileError>> {
     let mut packages = Vec::with_capacity(state.packages.len());
+    let mut errors = Vec::new();
 
     for attr in &state.packages {
-        match parse_package(attr) {
-            Ok(expr) => packages.push(render_value(&NixValue::Raw(expr))),
+        match parse_package(attr.as_str()) {
+            Ok(expr) => packages.push(NixValue::Raw(expr)),
             Err(source) => errors.push(FileError::Package {
                 attr: attr.clone(),
                 source,
@@ -120,34 +115,41 @@ fn packages_setting(
         }
     }
 
-    Placed {
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(Placed {
         file: packages_file(layout),
         host: None,
         setting: Setting {
             path: split_option_name(PACKAGES_PATH),
             value: RenderedValue {
-                text: format!("[ {} ]", packages.join(" ")),
-                verbatim: false,
+                text: render_list(&packages),
+                lines: Lines::Indented,
             },
         },
-    }
+    })
 }
 
 fn assignments(state: &ManagedState, layout: &LayoutConfig) -> Result<Vec<Placed>, Vec<FileError>> {
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(state.options.len() + 1);
     let mut errors = Vec::new();
 
     if !state.packages.is_empty() {
-        out.push(packages_setting(state, layout, &mut errors));
+        match packages_setting(state, layout) {
+            Ok(placed) => out.push(placed),
+            Err(mut failed) => errors.append(&mut failed),
+        }
     }
 
     for (name, option) in &state.options {
-        match option.render(name) {
+        match option.render(name.as_str()) {
             Ok(value) => out.push(Placed {
-                file: file_for(layout, name),
+                file: file_for(layout, name.as_str()),
                 host: option.host.clone(),
                 setting: Setting {
-                    path: split_option_name(name),
+                    path: split_option_name(name.as_str()),
                     value,
                 },
             }),

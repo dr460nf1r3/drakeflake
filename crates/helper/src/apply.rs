@@ -1,10 +1,12 @@
 use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 use std::io::Read as _;
 
-use drakeflake_plan::{Refusal, WritePlan};
+use drakeflake_plan::{MAX_PLAN_FILES, Refusal, WritePlan};
 
+use crate::MAX_INPUT_BYTES;
 use crate::error::HelperError;
-use crate::{MAX_INPUT_BYTES, secure};
+use crate::secure::{self, Trusted};
 
 pub fn apply() -> Result<(), HelperError> {
     let mut bytes = Vec::new();
@@ -20,7 +22,7 @@ pub fn apply() -> Result<(), HelperError> {
         HelperError::ReadPlan(std::io::Error::new(std::io::ErrorKind::InvalidData, err))
     })?;
 
-    apply_json(&json)
+    apply_json(&json, Trusted::current())
 }
 
 fn check_size(len: usize) -> Result<(), HelperError> {
@@ -31,10 +33,7 @@ fn check_size(len: usize) -> Result<(), HelperError> {
     }
 }
 
-/// One root `sync` per file: bound the amplification of a tiny-entry plan.
-const fn check_entries(writes: usize, removes: usize) -> Result<(), HelperError> {
-    const MAX_PLAN_FILES: usize = 1024;
-
+pub const fn check_entries(writes: usize, removes: usize) -> Result<(), HelperError> {
     if writes <= MAX_PLAN_FILES && removes <= MAX_PLAN_FILES {
         Ok(())
     } else {
@@ -42,27 +41,39 @@ const fn check_entries(writes: usize, removes: usize) -> Result<(), HelperError>
     }
 }
 
-pub fn apply_json(json: &str) -> Result<(), HelperError> {
+pub fn apply_json(json: &str, trusted: Trusted) -> Result<(), HelperError> {
     check_size(json.len())?;
 
     let plan: WritePlan = serde_json::from_str(json).map_err(HelperError::InvalidPlan)?;
     check_entries(plan.write.len(), plan.remove.len())?;
 
     // Resolving again at write time would follow a directory swapped for a symlink in between.
+    let entry = if plan.write.contains_key(&plan.entry) {
+        secure::canonical(&plan.entry).map_err(HelperError::ApplyPlan)?
+    } else {
+        plan.entry
+    };
+
     let mut write = BTreeMap::new();
 
     for (path, text) in plan.write {
         let resolved = secure::canonical(&path).map_err(HelperError::ApplyPlan)?;
 
         // Two spellings of one file would silently keep only the last text.
-        if write.insert(resolved.clone(), text).is_some() {
-            return Err(HelperError::Refused(
-                Refusal::DuplicateTarget.in_file(&resolved),
-            ));
+        match write.entry(resolved) {
+            Entry::Occupied(taken) => {
+                return Err(HelperError::Refused(
+                    Refusal::DuplicateTarget.in_file(taken.key()),
+                ));
+            }
+            Entry::Vacant(free) => {
+                free.insert(text);
+            }
         }
     }
 
     let plan = WritePlan {
+        entry,
         write,
         remove: plan
             .remove
@@ -74,5 +85,12 @@ pub fn apply_json(json: &str) -> Result<(), HelperError> {
 
     let validated = plan.validate().map_err(HelperError::Refused)?;
 
-    secure::apply_plan(&validated).map_err(HelperError::ApplyPlan)
+    secure::apply_plan(&validated, trusted).map_err(applying)
+}
+
+/// A file refused on its write-time descriptor is a refusal, not a failed write.
+fn applying(error: std::io::Error) -> HelperError {
+    error
+        .downcast::<Refusal>()
+        .map_or_else(HelperError::ApplyPlan, HelperError::Refused)
 }

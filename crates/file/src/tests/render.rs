@@ -2,13 +2,12 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_config::LayoutConfig;
 use drakeflake_exec::Context;
-use drakeflake_plan::{
-    HEADER, ManagedOption, ManagedState, Rendered, STATE_PREFIX, WritePlan, generated_files,
-};
+use drakeflake_plan::{HEADER, ManagedOption, ManagedState, STATE_PREFIX};
 
-use super::{featured, find_in_path, option, sample};
-use crate::state::IMPORT_MARKER_COMMENT;
-use crate::*;
+use super::{featured, option, require_nix_instantiate, sample};
+use crate::file_list::generated_files;
+use crate::marker::{IMPORT_MARKER, IMPORT_MARKER_COMMENT};
+use crate::{Rendered, *};
 
 #[test]
 fn renders_sorted_with_priorities() {
@@ -73,7 +72,7 @@ fn folder_entry_keeps_its_parts_beside_it() {
     let rendered = state
         .render_layout(
             &LayoutConfig::default(),
-            &settings_folder(Path::new("/f/default.nix")),
+            settings_folder(Path::new("/f/default.nix")).as_deref(),
         )
         .unwrap();
 
@@ -87,8 +86,8 @@ fn folder_entry_keeps_its_parts_beside_it() {
             .all(|part| part.text.contains("imported by default.nix"))
     );
     assert_eq!(
-        settings_folder(Path::new("/f/drakeflake.nix")),
-        "drakeflake"
+        settings_folder(Path::new("/f/drakeflake.nix")).as_deref(),
+        Some("drakeflake")
     );
 }
 
@@ -96,7 +95,7 @@ fn folder_entry_keeps_its_parts_beside_it() {
 fn split_layout_renders_and_plans() {
     let state = sample();
     let layout = LayoutConfig::default();
-    let rendered = state.render_layout(&layout, "drakeflake").unwrap();
+    let rendered = state.render_layout(&layout, Some("drakeflake")).unwrap();
 
     let paths: Vec<String> = rendered
         .parts
@@ -123,7 +122,10 @@ fn split_layout_renders_and_plans() {
         ManagedState::parse(&rendered.entry).unwrap(),
         Some(state.clone())
     );
-    assert_eq!(generated_files(&rendered.entry).len(), 4);
+    assert_eq!(
+        generated_files(&rendered.entry).map(|files| files.len()),
+        Some(4)
+    );
 
     let firewall = &rendered.parts[2].text;
     assert!(firewall.starts_with(HEADER));
@@ -131,15 +133,16 @@ fn split_layout_renders_and_plans() {
 
     let entry = Path::new("/flake/drakeflake.nix");
     let single = state.render().unwrap();
-    let plan = WritePlan::for_rendered(
+    let plan = write_plan(
         entry,
-        &Rendered {
+        Rendered {
             entry: single,
             parts: Vec::new(),
         },
         Some(&rendered.entry),
-        Path::new("/flake/drakeflake"),
-    );
+        Some(Path::new("drakeflake")),
+    )
+    .unwrap();
 
     assert_eq!(plan.write.len(), 1);
     assert_eq!(plan.remove.len(), 4);
@@ -148,12 +151,12 @@ fn split_layout_renders_and_plans() {
             .contains(&PathBuf::from("/flake/drakeflake/packages.nix"))
     );
 
-    if find_in_path("nix-instantiate").is_some() {
-        check_syntax(&Context::system(), &rendered.entry).unwrap();
-        for part in &rendered.parts {
-            check_syntax(&Context::system(), &part.text)
-                .unwrap_or_else(|err| panic!("{}: {err}", part.path.display()));
-        }
+    require_nix_instantiate();
+    check_syntax(&Context::system(), &rendered.entry).unwrap();
+
+    for part in &rendered.parts {
+        check_syntax(&Context::system(), &part.text)
+            .unwrap_or_else(|err| panic!("{}: {err}", part.path.display()));
     }
 }
 
@@ -188,7 +191,7 @@ fn renders_nested_prioritised_expression_and_host_settings() {
     assert_eq!(ManagedState::parse(&rendered).unwrap(), Some(state.clone()));
 
     let split = state
-        .render_layout(&LayoutConfig::default(), "drakeflake")
+        .render_layout(&LayoutConfig::default(), Some("drakeflake"))
         .unwrap();
 
     assert!(
@@ -210,12 +213,12 @@ fn renders_nested_prioritised_expression_and_host_settings() {
     );
     assert!(!printing.text.contains("_module.args"));
 
-    if find_in_path("nix-instantiate").is_some() {
-        check_syntax(&Context::system(), &rendered).unwrap();
-        for part in &split.parts {
-            check_syntax(&Context::system(), &part.text)
-                .unwrap_or_else(|err| panic!("{}: {err}", part.path.display()));
-        }
+    require_nix_instantiate();
+    check_syntax(&Context::system(), &rendered).unwrap();
+
+    for part in &split.parts {
+        check_syntax(&Context::system(), &part.text)
+            .unwrap_or_else(|err| panic!("{}: {err}", part.path.display()));
     }
 }
 
@@ -252,9 +255,7 @@ fn old_state_lines_still_load() {
 
 #[test]
 fn expressions_are_checked_in_context() {
-    if find_in_path("nix-instantiate").is_none() {
-        return;
-    }
+    require_nix_instantiate();
 
     check_expression(&Context::system(), "lib.mkIf config.x.enable pkgs.hello").unwrap();
     check_expression(&Context::system(), "1 # trailing comment").unwrap();
@@ -264,10 +265,27 @@ fn expressions_are_checked_in_context() {
 
 #[test]
 fn syntax_check() {
-    if find_in_path("nix-instantiate").is_none() {
-        return;
-    }
+    require_nix_instantiate();
 
     check_syntax(&Context::system(), &sample().render().unwrap()).unwrap();
     assert!(check_syntax(&Context::system(), "{ a = ; }").is_err());
+}
+
+#[test]
+fn a_folder_name_that_is_no_path_literal_is_imported_as_a_string() {
+    let rendered = sample()
+        .render_layout(
+            &LayoutConfig::default(),
+            settings_folder(Path::new("/f/my settings.nix")).as_deref(),
+        )
+        .unwrap();
+
+    assert!(
+        rendered
+            .entry
+            .contains("    (./. + \"/my settings/packages.nix\")"),
+        "{}",
+        rendered.entry
+    );
+    assert!(!rendered.entry.contains("./my settings"));
 }

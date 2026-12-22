@@ -1,3 +1,5 @@
+mod error;
+
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
@@ -5,22 +7,23 @@ use std::time::{Duration, Instant};
 
 use drakeflake_flake::Nix;
 
+pub use self::error::WatchError;
 use crate::evaluate::{Spawned, spawn};
 
 /// Editors save in bursts.
 const QUIET: Duration = Duration::from_secs(30);
-pub const RECHECK: Duration = Duration::from_secs(60);
+pub(crate) const RECHECK: Duration = Duration::from_secs(60);
 /// Build outputs change without the configuration changing.
 const SKIPPED_FOLDERS: [&str; 2] = ["result", "target"];
 
 #[must_use = "a watch on the old folder or with the switch off must end"]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tick {
+pub(crate) enum Tick {
     Continue,
     Restart,
 }
 
-pub struct Settle {
+pub(crate) struct Settle {
     nix: Nix,
     pending: Option<Instant>,
     last_recheck: Instant,
@@ -79,12 +82,12 @@ pub enum Event {
 }
 
 pub trait Source {
-    fn wait(&mut self, timeout: Duration) -> Result<Event, String>;
+    fn wait(&mut self, timeout: Duration) -> Result<Event, WatchError>;
 }
 
 #[must_use = "only reads the settings"]
-pub fn watched_folder() -> Option<PathBuf> {
-    let (config, _) = drakeflake_config::load();
+pub(crate) fn watched_folder() -> Option<PathBuf> {
+    let config = drakeflake_config::load().config;
 
     drakeflake_flake::local_flake_dir(&config.nix.flake_path).filter(|_| config.tray.watch_flake)
 }
@@ -94,7 +97,22 @@ pub fn is_skipped(name: &OsStr) -> bool {
     name.as_bytes().starts_with(b".") || SKIPPED_FOLDERS.iter().any(|skipped| name == *skipped)
 }
 
-pub fn run<S>(nix: &Nix, open: impl Fn(&Path) -> Result<S, String>) -> !
+/// A tray without the watch still checks on its schedule, so a failed start is only logged.
+pub fn start<S>(nix: &Nix, open: impl Fn(&Path) -> Result<S, WatchError> + Send + 'static)
+where
+    S: Source,
+{
+    let nix = nix.clone();
+
+    if let Err(error) = std::thread::Builder::new()
+        .name("watch".to_owned())
+        .spawn(move || run(&nix, open))
+    {
+        drakeflake_log::warn!("cannot start the flake watch: {error}");
+    }
+}
+
+fn run<S>(nix: &Nix, open: impl Fn(&Path) -> Result<S, WatchError>) -> !
 where
     S: Source,
 {
@@ -122,8 +140,8 @@ where
 fn watch<S>(
     settle: &mut Settle,
     folder: &Path,
-    open: &impl Fn(&Path) -> Result<S, String>,
-) -> Result<(), String>
+    open: &impl Fn(&Path) -> Result<S, WatchError>,
+) -> Result<(), WatchError>
 where
     S: Source,
 {
@@ -148,7 +166,7 @@ where
 
 /// A start that did not happen restarts the quiet time, so the change is not lost.
 fn evaluate(nix: &Nix) -> Option<Instant> {
-    let (config, _) = drakeflake_config::load();
+    let config = drakeflake_config::load().config;
 
     match spawn(nix.clone(), config) {
         Spawned::Started => {

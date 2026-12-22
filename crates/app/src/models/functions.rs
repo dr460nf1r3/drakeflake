@@ -10,17 +10,17 @@ use rows::FunctionRow;
 use serde_json::{Value, json};
 
 use crate::hub::{FunctionsMsg, Hub};
-use crate::models::vec_model::{count_arg, match_rows, top_json, vec_list_model};
-use crate::models::{PAGE_SIZE, count_i32, replace_rows};
+use crate::models::vec_model::{count_arg, handle_all, match_rows, vec_list_model};
+use crate::models::{PAGE_SIZE, TopResult, count_i32, replace_rows};
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 enum LoadState {
     #[default]
     Idle,
     Loading,
     Ready,
-    Missing,
-    Failed,
+    Missing(String),
+    Failed(String),
 }
 
 #[derive(Default)]
@@ -28,7 +28,6 @@ pub struct FunctionModel {
     hub: Arc<Hub>,
     index: Arc<FunctionIndex>,
     load_state: LoadState,
-    error: String,
     query: String,
     filter: Filter,
     matches: Vec<usize>,
@@ -57,16 +56,15 @@ impl FunctionModel {
             FunctionsMsg::Loaded(index) => {
                 self.index = index;
                 self.load_state = LoadState::Ready;
-                self.error.clear();
             }
             FunctionsMsg::Missing(path) => {
-                self.load_state = LoadState::Missing;
-                self.error = path;
+                let shown = path
+                    .map(|path| path.display().to_string())
+                    .unwrap_or_default();
+
+                self.load_state = LoadState::Missing(shown);
             }
-            FunctionsMsg::Failed(error) => {
-                self.load_state = LoadState::Failed;
-                self.error = error;
-            }
+            FunctionsMsg::Failed(error) => self.load_state = LoadState::Failed(error),
         }
     }
 
@@ -102,22 +100,18 @@ impl FunctionModel {
         })
     }
 
-    fn top_matches(&self, query: &str, count: usize) -> (usize, Vec<FunctionRow>) {
+    fn top_matches(&self, query: &str, count: usize) -> TopResult<FunctionRow> {
         if query.is_empty() {
-            return (0, Vec::new());
+            return TopResult::empty();
         }
 
         let matches = self.index.search(query, &Filter::default());
         let rows = match_rows(&matches, 0, count, |position| self.row(position));
 
-        (matches.len(), rows)
-    }
-
-    fn set_kind(current: &mut Option<TypeKind>, name: &str) -> bool {
-        let kind = name.parse().ok();
-        let changed = *current != kind;
-        *current = kind;
-        changed
+        TopResult {
+            total: matches.len(),
+            rows,
+        }
     }
 }
 
@@ -142,14 +136,17 @@ impl FunctionModel {
             LoadState::Idle => "idle",
             LoadState::Loading => "loading",
             LoadState::Ready => "ready",
-            LoadState::Missing => "missing",
-            LoadState::Failed => "error",
+            LoadState::Missing(_) => "missing",
+            LoadState::Failed(_) => "error",
         }
         .to_owned()
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        match &self.load_state {
+            LoadState::Missing(text) | LoadState::Failed(text) => text.clone(),
+            LoadState::Idle | LoadState::Loading | LoadState::Ready => String::new(),
+        }
     }
 
     pub fn size(&self) -> i32 {
@@ -207,20 +204,14 @@ impl FunctionModel {
     pub fn drain(&mut self) {
         let messages = self.hub.mail().functions.take();
 
-        if messages.is_empty() {
-            return;
+        if handle_all(self, messages, Self::handle) {
+            self.refresh();
         }
-
-        for message in messages {
-            self.handle(message);
-        }
-
-        self.refresh();
     }
 
     #[qslot]
     pub fn load(&mut self) {
-        if self.load_state == LoadState::Idle {
+        if matches!(self.load_state, LoadState::Idle) {
             self.load_state = LoadState::Loading;
             self.hub.load_functions();
             self.bump();
@@ -245,14 +236,14 @@ impl FunctionModel {
 
     #[qslot]
     pub fn set_takes(&mut self, kind: String) {
-        if Self::set_kind(&mut self.filter.takes, &kind) {
+        if set_kind(&mut self.filter.takes, &kind) {
             self.refresh();
         }
     }
 
     #[qslot]
     pub fn set_returns(&mut self, kind: String) {
-        if Self::set_kind(&mut self.filter.returns, &kind) {
+        if set_kind(&mut self.filter.returns, &kind) {
             self.refresh();
         }
     }
@@ -284,6 +275,24 @@ impl FunctionModel {
 
     #[qslot]
     pub fn top(&self, query: String, count: i32) -> Value {
-        top_json(self.top_matches(query.trim(), count_arg(count)))
+        json!(self.top_matches(query.trim(), count_arg(count)))
     }
+}
+
+fn set_kind(current: &mut Option<TypeKind>, name: &str) -> bool {
+    let kind = if name.is_empty() {
+        None
+    } else {
+        match name.parse() {
+            Ok(kind) => Some(kind),
+            Err(error) => {
+                log::warn!("keeping the type filter, {name:?} is an {error}");
+                return false;
+            }
+        }
+    };
+
+    let changed = *current != kind;
+    *current = kind;
+    changed
 }

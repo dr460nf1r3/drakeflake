@@ -1,16 +1,16 @@
 use std::path::Path;
 
 use super::super::Hub;
-use super::super::test_support::local_target;
+use super::super::test_support::{console_lines, local_target};
 use super::*;
-use crate::hub::Generation;
+use crate::hub::LoadGeneration;
 
 #[test]
 fn skipped_docs_are_told_apart_from_skipped_options() {
     let skip = |names: &[&str]| {
         names
             .iter()
-            .map(|name| (*name).to_owned())
+            .map(|name| Skipped::from(*name))
             .collect::<Vec<_>>()
     };
 
@@ -36,16 +36,13 @@ fn a_reusable_option_index_is_kept_as_it_is() {
     let cache = Cache::at(dir.path().join("cache"));
 
     let hub = Hub::default();
-    let index = IndexKey {
-        key: Some("key"),
-        reusable: true,
-    };
+    let index = IndexKey::Reusable;
 
     assert!(
         Loader::new(
             hub.services(),
             &hub.nix(),
-            Generation(1),
+            LoadGeneration::from(1),
             &local_target(dir.path())
         )
         .refresh_options_index(&cache, index)
@@ -59,4 +56,18 @@ fn a_reusable_option_index_is_kept_as_it_is() {
         !cache.dir().is_some_and(Path::exists),
         "the cache was rewritten"
     );
+}
+
+#[test]
+fn a_superseded_load_tells_the_console_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let hub = Hub::default();
+    let target = local_target(dir.path());
+    let current = hub.session().generation();
+    let stale = LoadGeneration::from(7);
+
+    assert_ne!(stale, current);
+    assert!(!Loader::new(hub.services(), &hub.nix(), stale, &target).warn("old".to_owned()));
+    assert!(Loader::new(hub.services(), &hub.nix(), current, &target).warn("new".to_owned()));
+    assert_eq!(console_lines(&hub), vec!["new"]);
 }

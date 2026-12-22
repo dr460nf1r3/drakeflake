@@ -18,6 +18,19 @@ Item {
         }
     }
 
+    Component {
+        id: changesComponent
+
+        QtObject {
+            property int revision: 0
+            property var states: ({})
+
+            function package_state(name: string): string {
+                return states[name] || "";
+            }
+        }
+    }
+
     SignalSpy {
         id: stageSpy
 
@@ -58,6 +71,27 @@ Item {
             let row = rowWith("firefox", {
                 firefox: "add"
             }, false);
+            compare(row.pkgState, "add");
+        }
+
+        function test_revisionReevaluatesState(): void {
+            let changes = createTemporaryObject(changesComponent, root);
+            let row = createTemporaryObject(packageRowComponent, root, {
+                index: 0,
+                attr: "firefox",
+                version: "1.0",
+                description: "",
+                installed: false,
+                app: {},
+                changes: changes,
+                packageSet: ""
+            });
+            compare(row.pkgState, "");
+
+            changes.states.firefox = "add";
+            compare(row.pkgState, "", "only the revision tells the row to look again");
+
+            changes.revision += 1;
             compare(row.pkgState, "add");
         }
 

@@ -8,7 +8,7 @@ use drakeflake_exec::{Captured, Context, ExecError};
 use log::{debug, error, warn};
 
 use crate::error::FileError;
-use crate::paths::file_name_of;
+use crate::paths::raw_file_name_of;
 
 const GIT_TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -36,7 +36,7 @@ pub fn git_state(exec: &Context, managed: &Path) -> GitState {
         return GitState::Unknown;
     };
 
-    let name = file_name_of(managed);
+    let name = raw_file_name_of(managed);
 
     let work_tree = exec.probe(
         "git",
@@ -49,7 +49,7 @@ pub fn git_state(exec: &Context, managed: &Path) -> GitState {
         GIT_TIMEOUT,
     );
 
-    if let Some(state) = outside_work_tree(&work_tree, parent) {
+    if let Some(state) = outside_work_tree(work_tree.as_ref(), parent) {
         return state;
     }
 
@@ -60,16 +60,17 @@ pub fn git_state(exec: &Context, managed: &Path) -> GitState {
             parent.as_os_str(),
             OsStr::new("ls-files"),
             OsStr::new("--error-unmatch"),
-            OsStr::new(&name),
+            OsStr::new("--"),
+            name,
         ],
         GIT_TIMEOUT,
     );
 
-    tracking(&tracked, parent, &name)
+    tracking(tracked.as_ref(), parent, name)
 }
 
 #[must_use = "only inspects the probe result"]
-pub fn outside_work_tree(probe: &Result<Captured, ExecError>, dir: &Path) -> Option<GitState> {
+pub fn outside_work_tree(probe: Result<&Captured, &ExecError>, dir: &Path) -> Option<GitState> {
     match probe {
         Ok(captured) => match classify_work_tree(captured) {
             WorkTree::Inside => None,
@@ -111,13 +112,14 @@ fn classify_work_tree(captured: &Captured) -> WorkTree {
     }
 }
 
-fn tracking(probe: &Result<Captured, ExecError>, dir: &Path, name: &str) -> GitState {
+fn tracking(probe: Result<&Captured, &ExecError>, dir: &Path, name: &OsStr) -> GitState {
     match probe {
-        Ok(captured) if captured.success => GitState::Tracked,
+        Ok(captured) if captured.success() => GitState::Tracked,
         Ok(_) => GitState::Untracked,
         Err(err) => {
             warn!(
-                "cannot check whether {name} is tracked in {}: {err}",
+                "cannot check whether {} is tracked in {}: {err}",
+                Path::new(name).display(),
                 dir.display()
             );
             GitState::Unknown
@@ -128,7 +130,7 @@ fn tracking(probe: &Result<Captured, ExecError>, dir: &Path, name: &str) -> GitS
 /// Intent-to-add makes the flake see the file without staging its content.
 pub fn git_track(exec: &Context, managed: &Path) -> Result<(), FileError> {
     let parent = managed.parent().ok_or(FileError::NoOutputDirectory)?;
-    let name = file_name_of(managed);
+    let name = raw_file_name_of(managed);
     let captured = exec.command(
         "git",
         [
@@ -136,17 +138,26 @@ pub fn git_track(exec: &Context, managed: &Path) -> Result<(), FileError> {
             parent.as_os_str(),
             OsStr::new("add"),
             OsStr::new("--intent-to-add"),
-            OsStr::new(&name),
+            OsStr::new("--"),
+            name,
         ],
         GIT_TIMEOUT,
     )?;
 
-    if captured.success {
-        debug!("git add --intent-to-add {name} in {}", parent.display());
+    if captured.success() {
+        debug!(
+            "git add --intent-to-add {} in {}",
+            Path::new(name).display(),
+            parent.display()
+        );
         Ok(())
     } else {
         let message = captured.stderr.trim();
-        error!("cannot git add {name} in {}: {message}", parent.display());
+        error!(
+            "cannot git add {} in {}: {message}",
+            Path::new(name).display(),
+            parent.display()
+        );
         Err(FileError::Git(message.to_owned()))
     }
 }

@@ -14,15 +14,25 @@ use crate::hub::Hub;
 use crate::hub::argv::arg;
 use crate::hub::test_support::{console_lines, texts};
 
+fn modern(program: Option<&str>) -> NhElevation<'_> {
+    NhElevation {
+        program: program.map(Path::new),
+        features: NhFeatures {
+            elevation_strategy: true,
+            diff: true,
+        },
+    }
+}
+
 fn words(items: &[&str]) -> Vec<OsString> {
     items.iter().map(arg).collect()
 }
 
 #[test]
 fn the_kind_picks_the_names() {
-    assert_eq!(System::of(SystemKind::NixOs), System::NixOs);
-    assert_eq!(System::of(SystemKind::Darwin), System::Darwin);
-    assert_eq!(System::native(), System::of(SystemKind::native()));
+    assert_eq!(System::from(SystemKind::NixOs), System::NixOs);
+    assert_eq!(System::from(SystemKind::Darwin), System::Darwin);
+    assert_eq!(System::native(), System::from(SystemKind::native()));
 
     assert_eq!(
         (
@@ -61,14 +71,14 @@ fn review_arguments_per_system() {
             Path::new("/etc/nixos"),
             "laptop",
             Mode::Switch,
-            Some(Path::new("/run/wrappers/bin/pkexec"))
+            modern(Some("/run/wrappers/bin/pkexec"))
         ))
         .join(" "),
         "os switch /etc/nixos --hostname laptop --ask --elevation-strategy /run/wrappers/bin/pkexec"
     );
     assert!(
         !System::NixOs
-            .review_args(Path::new("/etc/nixos"), "laptop", Mode::Test, None)
+            .review_args(Path::new("/etc/nixos"), "laptop", Mode::Test, modern(None))
             .contains(&arg("--elevation-strategy"))
     );
     assert_eq!(
@@ -76,7 +86,7 @@ fn review_arguments_per_system() {
             Path::new("/etc/nix-darwin"),
             "macbook",
             Mode::Switch,
-            Some(Path::new("/usr/bin/sudo"))
+            modern(Some("/usr/bin/sudo"))
         ))
         .join(" "),
         "darwin switch /etc/nix-darwin --hostname macbook --ask --elevation-strategy /usr/bin/sudo"
@@ -118,12 +128,24 @@ fn nixos_activates_through_the_helper() {
         ])
     );
     assert_eq!(
-        texts(&rollback_args(7, Some(Path::new("/usr/bin/sudo")))).join(" "),
+        texts(&rollback_args(7, modern(Some("/usr/bin/sudo")))).join(" "),
         "os rollback --to 7 --elevation-strategy /usr/bin/sudo"
     );
     assert_eq!(
-        texts(&rollback_args(7, None)).join(" "),
+        texts(&rollback_args(7, modern(None))).join(" "),
         "os rollback --to 7"
+    );
+    assert_eq!(
+        texts(&rollback_args(
+            7,
+            NhElevation {
+                program: Some(Path::new("/usr/bin/sudo")),
+                features: NhFeatures::default(),
+            }
+        ))
+        .join(" "),
+        "os rollback --to 7",
+        "an older nh does not know the option"
     );
 }
 
@@ -190,10 +212,10 @@ fn darwin_rebuild_review_and_generations_only_switch() {
 
     let generation = Generation {
         id: 1,
-        path: "/nix/store/abc-system".to_owned(),
+        path: PathBuf::from("/nix/store/abc-system"),
         date: None,
-        version: String::new(),
-        kernel: String::new(),
+        version: None,
+        kernel: None,
         specialisations: Vec::new(),
         current: false,
         running: false,
@@ -230,9 +252,7 @@ fn darwin_rebuild_review_and_generations_only_switch() {
 #[test]
 #[ignore = "needs nh"]
 fn vm_nh_feature_probe() {
-    let Some(nh) = crate::hub::find_program("nh") else {
-        return;
-    };
+    let nh = crate::hub::find_program("nh").expect("put nh on PATH");
 
     let features = System::NixOs.nh_features(&Context::system(), &nh);
     assert!(

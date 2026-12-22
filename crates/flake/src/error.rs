@@ -68,16 +68,25 @@ pub enum FlakeError {
     NoHostsDeclared,
     SeveralHosts(String),
     ThreadCrashed(&'static str),
+    UnfilledPlaceholder(String),
     ManualBuilds {
-        forced: String,
-        plain: String,
+        forced: Box<Self>,
+        plain: Box<Self>,
     },
+}
+
+impl LockError {
+    #[must_use = "only checks the variant"]
+    pub const fn is_cancelled(&self) -> bool {
+        matches!(self, Self::Exec(error) if error.is_cancelled())
+    }
 }
 
 impl FlakeError {
     #[must_use = "only checks the variant"]
     pub const fn is_cancelled(&self) -> bool {
         matches!(self, Self::Exec(error) if error.is_cancelled())
+            || matches!(self, Self::Lock(error) if error.is_cancelled())
     }
 
     #[must_use = "only checks the variant"]
@@ -104,6 +113,7 @@ impl FlakeError {
             | Self::NoHostsDeclared
             | Self::SeveralHosts(_)
             | Self::ThreadCrashed(_)
+            | Self::UnfilledPlaceholder(_)
             | Self::ManualBuilds {
                 forced: _,
                 plain: _,
@@ -116,7 +126,7 @@ impl fmt::Display for FlakeProblem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Empty => "No flake configured",
-            Self::HasFragment => "The flake path must not contain '#'; set the host separately",
+            Self::HasFragment => "The flake path must not contain '#'. Set the host separately",
             Self::StartsWithDash => "The flake path must not start with '-'",
             Self::ControlCharacters => "The flake path contains control characters",
             Self::NotUtf8 => "The flake path is not valid UTF-8",
@@ -196,10 +206,13 @@ impl fmt::Display for FlakeError {
             Self::SeveralHosts(names) => {
                 write!(
                     f,
-                    "Several hosts are declared ({names}); choose one in Settings"
+                    "Several hosts are declared ({names}). Choose one in Settings"
                 )
             }
             Self::ThreadCrashed(what) => write!(f, "{what} crashed"),
+            Self::UnfilledPlaceholder(name) => {
+                write!(f, "the evaluation expression has no value for {name}")
+            }
             Self::ManualBuilds { forced, plain } => write!(f, "{forced}\n{plain}"),
         }
     }
@@ -244,10 +257,8 @@ impl std::error::Error for FlakeError {
             | Self::NoHostsDeclared
             | Self::SeveralHosts(_)
             | Self::ThreadCrashed(_)
-            | Self::ManualBuilds {
-                forced: _,
-                plain: _,
-            } => None,
+            | Self::UnfilledPlaceholder(_) => None,
+            Self::ManualBuilds { forced: _, plain } => Some(plain.as_ref()),
         }
     }
 }

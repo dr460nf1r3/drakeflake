@@ -21,7 +21,8 @@ Controls.Control {
         if (row.modelData.follows)
             return "follows";
 
-        if (!row.check)
+        // A cancelled check says nothing about the input, so it shows like one never checked.
+        if (!row.check || row.check.state === "cancelled")
             return row.checking ? "checking" : "unknown";
 
         return row.check.state;

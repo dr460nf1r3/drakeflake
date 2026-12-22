@@ -25,7 +25,7 @@ fn posted(mail: &Mailboxes) -> Vec<Vec<String>> {
 fn guard_clears_on_drop() {
     let (console, mail) = console();
     {
-        let activity = console.activity("test", "Working…");
+        let activity = console.activity("test", "Working…".to_owned());
         assert_eq!(posted(&mail).last(), Some(&vec!["Working…".to_owned()]));
         activity.update("Still working…".to_owned());
         assert_eq!(
@@ -40,7 +40,7 @@ fn guard_clears_on_drop() {
 #[test]
 fn guard_clears_on_early_return() {
     fn work(console: &Console, fail: bool) -> Result<(), String> {
-        let _activity = console.activity("test", "Working…");
+        let _activity = console.activity("test", "Working…".to_owned());
         if fail {
             return Err("failed".to_owned());
         }
@@ -57,8 +57,8 @@ fn guard_clears_on_early_return() {
 fn a_guard_only_removes_its_own_entry() {
     let (console, mail) = console();
 
-    let first = console.activity("lock", "Checking inputs…");
-    let second = console.activity("lock", "Checking inputs again…");
+    let first = console.activity("lock", "Checking inputs…".to_owned());
+    let second = console.activity("lock", "Checking inputs again…".to_owned());
     drop(first);
 
     assert_eq!(
@@ -75,9 +75,9 @@ fn a_guard_only_removes_its_own_entry() {
 fn a_replaced_loads_guards_remove_nothing_of_the_next_one() {
     let (console, mail) = console();
 
-    let old = console.activity("target", "Old load…");
+    let old = console.activity("target", "Old load…".to_owned());
     console.clear_activities();
-    let new = console.activity("target", "New load…");
+    let new = console.activity("target", "New load…".to_owned());
     drop(old);
 
     assert_eq!(posted(&mail).last(), Some(&vec!["New load…".to_owned()]));
@@ -94,7 +94,7 @@ fn snapshots_arrive_in_the_order_they_were_made() {
         let console = Arc::clone(&console);
         threads.push(std::thread::spawn(move || {
             for _ in 0_u16..200 {
-                let _activity = console.activity("work", "Working…");
+                let _activity = console.activity("work", "Working…".to_owned());
             }
         }));
     }
@@ -126,7 +126,7 @@ fn skip_list_is_kept_and_progress_counted() {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::at(dir.path().to_path_buf());
 
-    cache.write_list("skip.json", &["old".to_owned()]);
+    cache.write_list("skip.json", &["old".to_owned()]).unwrap();
     let (console, mail) = console();
 
     let (result, skip) = console.evaluate_skipping(
@@ -137,20 +137,26 @@ fn skip_list_is_kept_and_progress_counted() {
             label: "Evaluating…",
             skipped: "broken",
         }),
-        |skip, on_skip| {
-            skip.push("new".to_owned());
-            on_skip("new", skip.len());
+        |skips| {
+            skips.list.push("new".to_owned());
+            (skips.on_skip)("new", skips.list.len());
             assert_eq!(
                 posted(&mail).last(),
                 Some(&vec!["Evaluating… (skipping 2 broken)".to_owned()])
             );
-            42_u32
+            Ok("42".to_owned())
         },
     );
 
-    assert_eq!(result, 42_u32);
-    assert_eq!(skip, vec!["old".to_owned(), "new".to_owned()]);
-    assert_eq!(cache.read_list("skip.json"), skip);
+    assert_eq!(result.ok().as_deref(), Some("42"));
+    assert_eq!(
+        skip,
+        [
+            Skipped::Dropped("old".to_owned()),
+            Skipped::Dropped("new".to_owned())
+        ]
+    );
+    assert_eq!(cache.read_list("skip.json"), ["old", "new"]);
     assert_eq!(posted(&mail).last(), Some(&Vec::new()));
 }
 
@@ -160,9 +166,10 @@ fn an_evaluation_without_progress_shows_nothing() {
     let cache = Cache::at(dir.path().to_path_buf());
 
     let (console, mail) = console();
-    let (result, skip) = console.evaluate_skipping(&cache, "skip.json", None, |_, _| 7_u32);
+    let (result, skip) =
+        console.evaluate_skipping(&cache, "skip.json", None, |_| Ok("7".to_owned()));
 
-    assert_eq!(result, 7_u32);
-    assert_eq!(skip, Vec::<String>::new());
+    assert_eq!(result.ok().as_deref(), Some("7"));
+    assert_eq!(skip, Vec::new());
     assert_eq!(mail.system.take().len(), 0);
 }

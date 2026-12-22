@@ -8,17 +8,8 @@ use drakeflake_plan::{FILE_NAME, HEADER, ManagedState, STATE_PREFIX, WritePlan};
 
 use crate::direct::apply_direct;
 use crate::paths::file_name_of;
+use crate::tests::files_in;
 use crate::*;
-
-fn files_in(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(dir)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-
-    names.sort();
-    names
-}
 
 #[test]
 fn backups_in_the_same_second_do_not_overwrite_each_other() {
@@ -56,23 +47,30 @@ fn loading_tells_empty_corrupt_and_unreadable_files_apart() {
     let path = dir.path().join(FILE_NAME);
 
     fs::write(&path, "  \n").unwrap();
-    assert_eq!(ManagedState::load(&path).unwrap(), ManagedState::default());
+    assert_eq!(load_state(&path).unwrap(), ManagedState::default());
 
     fs::write(&path, format!("{HEADER}{STATE_PREFIX}{{\"options\": 3}}\n")).unwrap();
-    let corrupt = ManagedState::load(&path).unwrap_err();
+    let corrupt = load_state(&path).unwrap_err();
     assert!(
         corrupt.to_string().starts_with("corrupt state line"),
         "{corrupt}"
     );
 
     fs::write(&path, "{ services.openssh.enable = true; }\n").unwrap();
-    let foreign = ManagedState::load(&path).unwrap_err();
+    let foreign = load_state(&path).unwrap_err();
     assert!(
         foreign.to_string().contains("never overwritten"),
         "{foreign}"
     );
 
-    let unreadable = ManagedState::load(dir.path()).unwrap_err();
+    fs::write(&path, format!("# mine\n{STATE_PREFIX}{{}}\n")).unwrap();
+    let unmarked = load_state(&path).unwrap_err();
+    assert!(
+        unmarked.to_string().contains("never overwritten"),
+        "{unmarked}"
+    );
+
+    let unreadable = load_state(dir.path()).unwrap_err();
     assert!(
         unreadable.to_string().starts_with("cannot read"),
         "{unreadable}"
@@ -88,6 +86,7 @@ fn removals_tolerate_missing_files_and_keep_used_folders() {
     fs::write(parts.join("b.nix"), HEADER).unwrap();
 
     let plan = WritePlan {
+        entry: PathBuf::new(),
         write: std::collections::BTreeMap::new(),
         remove: vec![parts.join("a.nix"), parts.join("gone.nix")],
     };
@@ -114,6 +113,7 @@ fn only_permission_errors_ask_for_root() {
     let blocker = dir.path().join("blocker");
     fs::write(&blocker, "").unwrap();
     let plan = WritePlan {
+        entry: blocker.join("drakeflake.nix"),
         write: [(blocker.join("drakeflake.nix"), HEADER.to_owned())].into(),
         remove: Vec::new(),
     };
@@ -255,6 +255,10 @@ fn only_a_lowercase_nix_extension_counts() {
 
 fn generated_plan(files: &[(&Path, &str)], remove: &[&Path]) -> WritePlan {
     WritePlan {
+        entry: files
+            .first()
+            .map(|(path, _)| path.to_path_buf())
+            .unwrap_or_default(),
         write: files
             .iter()
             .map(|(path, text)| (path.to_path_buf(), (*text).to_owned()))
@@ -329,7 +333,10 @@ fn output_paths_accept_file_urls_and_existing_folders() {
         resolve_managed_path(None, Some(&folder.to_string_lossy()), LayoutMode::Area).unwrap(),
         folder.join(FOLDER_ENTRY)
     );
-    assert_eq!(settings_folder(Path::new("/")), "drakeflake");
+    assert_eq!(
+        settings_folder(Path::new("/")).as_deref(),
+        Some("drakeflake")
+    );
     assert_eq!(file_name_of(Path::new("/")), FILE_NAME);
 }
 

@@ -5,7 +5,7 @@ use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 
 use drakeflake_exec::{ExecError, POLL_INTERVAL};
 
-use crate::context::Nix;
+use crate::nix::Nix;
 
 /// Whole-configuration evals of a real system grow to 2-3 GiB each.
 const EVAL_MEMORY_KIB: u64 = 3 * 1024 * 1024;
@@ -13,43 +13,43 @@ const MAX_EVAL_JOBS: usize = 8;
 const MAX_CONFIGURED_EVAL_JOBS: usize = 64;
 
 static EVAL_SLOTS: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+/// Relaxed: it orders nothing, and a waiter that reads a stale count checks again on its next poll.
 static URGENT_WAITING: AtomicUsize = AtomicUsize::new(0);
+/// Relaxed: it only keeps the same limit from being logged twice.
 static LOGGED_LIMIT: AtomicUsize = AtomicUsize::new(0);
 
 /// Created on the thread that starts the work: an urgent priority counts as waiting right away, so work started later cannot take the slots first.
-pub struct Priority {
-    urgent: bool,
-    pending: Mutex<Option<UrgentWaiter>>,
+#[derive(Debug)]
+pub struct Priority(Urgency);
+
+/// The waiter is taken by the first slot request, so it counts only until then.
+#[derive(Debug)]
+enum Urgency {
+    Normal,
+    Urgent(Mutex<Option<UrgentWaiter>>),
 }
 
 impl Priority {
     #[must_use = "the priority is only built, nothing is applied"]
     pub fn urgent() -> Self {
-        Self {
-            urgent: true,
-            pending: Mutex::new(Some(UrgentWaiter::register())),
-        }
+        Self(Urgency::Urgent(Mutex::new(Some(UrgentWaiter::register()))))
     }
 
     #[must_use = "the priority is only built, nothing is applied"]
     pub const fn normal() -> Self {
-        Self {
-            urgent: false,
-            pending: Mutex::new(None),
-        }
+        Self(Urgency::Normal)
     }
 
-    #[must_use = "only reads the flag"]
+    #[must_use = "only reads the urgency"]
     pub const fn is_urgent(&self) -> bool {
-        self.urgent
+        matches!(self.0, Urgency::Urgent(_))
     }
 
     #[must_use = "the priority is only built"]
     pub fn handed_on(&self) -> Self {
-        if self.urgent {
-            Self::urgent()
-        } else {
-            Self::normal()
+        match self.0 {
+            Urgency::Urgent(_) => Self::urgent(),
+            Urgency::Normal => Self::normal(),
         }
     }
 
@@ -58,7 +58,10 @@ impl Priority {
     }
 
     fn take_pending(&self) -> Option<UrgentWaiter> {
-        lock(&self.pending).take()
+        match &self.0 {
+            Urgency::Urgent(pending) => lock(pending).take(),
+            Urgency::Normal => None,
+        }
     }
 }
 
@@ -77,18 +80,19 @@ impl Drop for EvalSlot {
     }
 }
 
+#[derive(Debug)]
 struct UrgentWaiter;
 
 impl UrgentWaiter {
     fn register() -> Self {
-        URGENT_WAITING.fetch_add(1, Ordering::AcqRel);
+        URGENT_WAITING.fetch_add(1, Ordering::Relaxed);
         Self
     }
 }
 
 impl Drop for UrgentWaiter {
     fn drop(&mut self) {
-        URGENT_WAITING.fetch_sub(1, Ordering::AcqRel);
+        URGENT_WAITING.fetch_sub(1, Ordering::Relaxed);
     }
 }
 
@@ -134,9 +138,10 @@ pub fn eval_jobs() -> usize {
             jobs
         });
 
+    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    let budgeted = jobs_for(threads, mem_available_kib());
+
     if let Some(jobs) = configured {
-        let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
-        let budgeted = jobs_for(threads, mem_available_kib());
         let capped = jobs.min(MAX_CONFIGURED_EVAL_JOBS).min(budgeted.max(1));
 
         if capped < jobs {
@@ -146,15 +151,13 @@ pub fn eval_jobs() -> usize {
         return capped;
     }
 
-    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
-    let available_kib = mem_available_kib();
-    jobs_for(threads, available_kib)
+    budgeted
 }
 
 fn eval_limit() -> usize {
     let limit = eval_jobs();
 
-    if LOGGED_LIMIT.swap(limit, Ordering::AcqRel) != limit {
+    if LOGGED_LIMIT.swap(limit, Ordering::Relaxed) != limit {
         log::debug!("{limit} concurrent evaluations");
     }
 
@@ -171,7 +174,7 @@ pub fn eval_slot(nix: &Nix) -> Option<EvalSlot> {
     let mut used = lock(used);
 
     while *used >= limit
-        || (!urgent && URGENT_WAITING.load(Ordering::Acquire) > 0 && *used + 1 >= limit)
+        || (!urgent && URGENT_WAITING.load(Ordering::Relaxed) > 0 && *used + 1 >= limit)
     {
         if nix.is_cancelled() {
             return None;

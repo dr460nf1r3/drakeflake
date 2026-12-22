@@ -1,10 +1,14 @@
+mod error;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use drakeflake_exec::Context;
+use drakeflake_exec::{Context, Invocation};
 use drakeflake_flake::Persistence;
+use drakeflake_plan::ManagedState;
 use drakeflake_scan::{ScanLimits, ScanNode};
+pub use error::PersistenceError;
 
 use super::argv::arg;
 use super::{Hub, helper_path};
@@ -13,11 +17,18 @@ const SCAN_TIMEOUT: Duration = Duration::from_secs(600);
 
 const MAX_SCAN_JSON: usize = 32 * 1024 * 1024;
 
+#[derive(Debug)]
 pub enum PersistenceMsg {
-    Loaded(Result<Option<Persistence>, String>),
-    Scanned(Result<Scan, String>),
+    Loaded(Result<Option<Persistence>, PersistenceError>),
+    Scanned(Result<Scan, PersistenceError>),
+    /// The managed file as saved and with the staged changes merged in.
+    Changes {
+        saved: ManagedState,
+        plan: ManagedState,
+    },
 }
 
+#[derive(Debug)]
 pub struct Scan {
     pub tree: ScanNode,
     pub file_system: Option<String>,
@@ -39,9 +50,10 @@ impl TestRoot {
         })
     }
 
-    fn scan(&self, compare: bool) -> Result<Scan, String> {
+    fn scan(&self, compare: bool) -> Result<Scan, PersistenceError> {
         let snapshot = self.snapshot.as_deref().filter(|_| compare);
-        let tree = drakeflake_scan::scan(&self.root, snapshot, &[], ScanLimits::default())?;
+        let tree = drakeflake_scan::scan(&self.root, snapshot, &[], ScanLimits::default())
+            .map_err(PersistenceError::Scan)?;
 
         Ok(Scan {
             tree,
@@ -55,10 +67,10 @@ pub fn load_persistence(owner: &Arc<Hub>) {
     owner.spawn_background("persistence", |hub, nix| {
         let result = hub
             .target()
-            .ok_or_else(|| "No system is selected yet".to_owned())
+            .ok_or(PersistenceError::NoTarget)
             .and_then(|target| {
                 drakeflake_evaluate::persistence_current(nix, &target)
-                    .map_err(|error| error.to_string())
+                    .map_err(PersistenceError::Evaluate)
             });
 
         if let Err(error) = &result {
@@ -93,58 +105,55 @@ pub fn scan_ephemeral(owner: &Arc<Hub>, subvolume: Option<String>) {
 
 pub fn snapshot_offered() -> bool {
     TestRoot::from_env().map_or_else(
-        || offers_snapshot(drakeflake_scan::root_file_system().as_deref()),
+        || offers_snapshot(root_file_system().as_deref()),
         |test| test.snapshot.is_some(),
     )
+}
+
+fn root_file_system() -> Option<String> {
+    drakeflake_scan::root_file_system()
+        .inspect_err(|err| log::warn!("the root file system is unknown: {err}"))
+        .ok()
+        .flatten()
 }
 
 fn offers_snapshot(file_system: Option<&str>) -> bool {
     file_system == Some("btrfs")
 }
 
-fn scan(exec: &Context, subvolume: Option<&str>) -> Result<Scan, String> {
+fn scan(exec: &Context, subvolume: Option<&str>) -> Result<Scan, PersistenceError> {
     TestRoot::from_env().map_or_else(
         || scan_elevated(exec, subvolume),
         |test| test.scan(subvolume.is_some()),
     )
 }
 
-fn scan_elevated(exec: &Context, subvolume: Option<&str>) -> Result<Scan, String> {
-    let file_system = drakeflake_scan::root_file_system();
+fn scan_elevated(exec: &Context, subvolume: Option<&str>) -> Result<Scan, PersistenceError> {
+    let file_system = root_file_system();
     let compared = subvolume.filter(|_| offers_snapshot(file_system.as_deref()));
-    let helper =
-        helper_path().ok_or("The privileged helper (drakeflake-helper) is not installed")?;
+    let helper = helper_path().ok_or(PersistenceError::NoHelper)?;
 
     let elevation = drakeflake_file::find_elevation(drakeflake_file::Prompt::DialogOnly)
-        .ok_or("None of pkexec, run0 or the macOS administrator dialog is available")?;
+        .ok_or(PersistenceError::NoElevation)?;
 
     let mut command = elevation.prefix();
 
     command.extend([arg(&helper), arg("scan-ephemeral")]);
     command.extend(compared.map(arg));
 
-    let (program, args) = command.split_first().ok_or("empty elevation command")?;
+    let (program, args) = command
+        .split_first()
+        .ok_or(PersistenceError::EmptyCommand)?;
+
     let captured = exec
-        .command(program, args, SCAN_TIMEOUT)
-        .map_err(|error| error.to_string())?;
+        .run(Invocation::new(program, args, SCAN_TIMEOUT).max_output(MAX_SCAN_JSON))
+        .map_err(PersistenceError::Run)?;
 
-    if !captured.success {
-        return Err(format!(
-            "Could not list the files with administrator rights: {}",
-            captured.stderr.trim()
-        ));
+    if !captured.success() {
+        return Err(PersistenceError::Refused(captured.stderr.trim().to_owned()));
     }
 
-    if captured.stdout.len() > MAX_SCAN_JSON {
-        return Err(format!(
-            "Unexpected scan result: {} bytes is more than the {} byte limit",
-            captured.stdout.len(),
-            MAX_SCAN_JSON
-        ));
-    }
-
-    let tree = serde_json::from_str(&captured.stdout)
-        .map_err(|err| format!("Unexpected scan result: {err}"))?;
+    let tree = serde_json::from_str(&captured.stdout).map_err(PersistenceError::Unexpected)?;
 
     Ok(Scan {
         tree,

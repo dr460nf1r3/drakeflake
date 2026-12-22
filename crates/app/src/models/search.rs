@@ -4,6 +4,7 @@ use qtbridge::qobject;
 use serde_json::{Value, json};
 
 use crate::hub::{FlakeHit, Hub, SearchMsg};
+use crate::models::vec_model::handle_all;
 
 #[derive(Default)]
 pub struct SearchModel {
@@ -58,15 +59,9 @@ impl SearchModel {
     pub fn drain(&mut self) {
         let messages = self.hub.mail().search.take();
 
-        if messages.is_empty() {
-            return;
+        if handle_all(self, messages, Self::handle) {
+            self.state_changed();
         }
-
-        for message in messages {
-            self.handle(message);
-        }
-
-        self.state_changed();
     }
 
     #[qslot]
@@ -91,6 +86,6 @@ impl SearchModel {
 
     #[qslot]
     pub fn open_hit(&self, file: String, line: i32) {
-        crate::hub::editor::open_and_report(&self.hub, &file, line);
+        crate::hub::editor::open_and_report(&self.hub, file, line);
     }
 }

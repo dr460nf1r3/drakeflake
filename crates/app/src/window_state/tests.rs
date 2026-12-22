@@ -30,10 +30,10 @@ fn default_is_unset_without_touching_the_disk() {
 
 #[test]
 fn absurd_geometries_are_rejected() {
-    assert!(geometry_valid(30_i32, 40_i32, 800_i32, 600_i32));
-    assert!(!geometry_valid(0_i32, 0_i32, 0_i32, 600_i32));
-    assert!(!geometry_valid(0_i32, 0_i32, 800_i32, -1_i32));
-    assert!(!geometry_valid(i32::MIN, i32::MAX, i32::MAX, i32::MAX));
+    assert!(Geometry::placed(30_i32, 40_i32, 800_i32, 600_i32).is_valid());
+    assert!(!Geometry::placed(0_i32, 0_i32, 0_i32, 600_i32).is_valid());
+    assert!(!Geometry::placed(0_i32, 0_i32, 800_i32, -1_i32).is_valid());
+    assert!(!Geometry::placed(i32::MIN, i32::MAX, i32::MAX, i32::MAX).is_valid());
 }
 
 #[test]
@@ -71,4 +71,9 @@ fn saving_creates_missing_folders() {
 
     save_to(&geometry, &nested).unwrap();
     assert_eq!(load_from(&nested), geometry);
+}
+
+#[test]
+fn an_unset_geometry_is_not_valid() {
+    assert!(!Geometry::default().is_valid());
 }

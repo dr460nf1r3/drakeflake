@@ -1,5 +1,6 @@
 mod finding;
 mod pattern;
+mod rule;
 mod rules;
 mod source;
 #[cfg(test)]
@@ -37,9 +38,11 @@ fn main() -> ExitCode {
 }
 
 fn run(roots: &[PathBuf]) -> Result<usize, String> {
+    source::check_grammars().map_err(|err| err.to_string())?;
+
     let mut files = Vec::new();
     for root in roots {
-        collect_files(root, &mut files)?;
+        files.extend(collect_files(root)?);
     }
 
     files.sort();
@@ -55,7 +58,10 @@ fn run(roots: &[PathBuf]) -> Result<usize, String> {
         let text = fs::read_to_string(path)
             .map_err(|err| format!("cannot read {}: {err}", path.display()))?;
 
-        for finding in rules::lint_text(lang, &text) {
+        let findings = rules::lint_text(lang, &text)
+            .map_err(|err| format!("cannot lint {}: {err}", path.display()))?;
+
+        for finding in findings {
             writeln!(
                 out,
                 "{}\n",
@@ -78,14 +84,15 @@ fn run(roots: &[PathBuf]) -> Result<usize, String> {
     Ok(count)
 }
 
-fn collect_files(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
+fn collect_files(path: &Path) -> Result<Vec<PathBuf>, String> {
     if path.is_file() {
-        if Lang::of(path).is_some() {
-            files.push(path.to_owned());
-        }
-
-        return Ok(());
+        return Ok(Lang::of(path)
+            .map(|_| path.to_owned())
+            .into_iter()
+            .collect());
     }
+
+    let mut files = Vec::new();
 
     let entries =
         fs::read_dir(path).map_err(|err| format!("cannot read {}: {err}", path.display()))?;
@@ -99,9 +106,9 @@ fn collect_files(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
             .is_some_and(|name| SKIPPED_DIRS.contains(&name));
 
         if !skipped {
-            collect_files(&child, files)?;
+            files.extend(collect_files(&child)?);
         }
     }
 
-    Ok(())
+    Ok(files)
 }

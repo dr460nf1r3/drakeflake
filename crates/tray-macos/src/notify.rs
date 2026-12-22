@@ -1,6 +1,10 @@
 //! Notifications go through `osascript`, because the unsigned nix build cannot use `UNUserNotificationCenter`.
 //! The texts go in as arguments, never into the script itself.
-use std::process::{Command, Stdio};
+use std::time::Duration;
+
+use drakeflake_tray_core::Context;
+
+const NOTIFY_TIMEOUT: Duration = Duration::from_secs(10);
 
 const SCRIPT: [&str; 6] = [
     "-e",
@@ -11,17 +15,14 @@ const SCRIPT: [&str; 6] = [
     "end run",
 ];
 
-pub fn notify(summary: &str, body: &str) {
-    let status = Command::new("/usr/bin/osascript")
-        .args(SCRIPT)
-        .args([summary, body])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+pub fn notify(exec: &Context, summary: &str, body: &str) {
+    let args = SCRIPT.into_iter().chain([summary, body]);
 
-    match status {
-        Ok(status) if status.success() => drakeflake_log::debug!("notified: {summary}"),
-        Ok(status) => drakeflake_log::warn!("notification failed: osascript {status}"),
-        Err(error) => drakeflake_log::warn!("notification failed: cannot run osascript: {error}"),
+    // The runner logs a failure itself.
+    if exec
+        .command("/usr/bin/osascript", args, NOTIFY_TIMEOUT)
+        .is_ok_and(|captured| captured.success())
+    {
+        drakeflake_log::debug!("notified: {summary}");
     }
 }

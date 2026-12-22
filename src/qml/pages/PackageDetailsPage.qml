@@ -17,13 +17,13 @@ Kirigami.ScrollablePage {
     property string stageError: ""
     property bool trying: false
     readonly property var info: {
-        page.packages.revision;
+        void page.packages.revision;
 
         return page.packages.details(page.attr);
     }
     readonly property var meta: page.info.meta || {}
     readonly property string pkgState: {
-        page.changes.revision;
+        void page.changes.revision;
         return page.changes.package_state(page.attr);
     }
 
@@ -269,7 +269,7 @@ Kirigami.ScrollablePage {
             onLinkActivated: link => page.app.openExternal(link)
         }
 
-        // Left-aligned label/value grid (FormLayout centres itself on wide pages).
+        // FormLayout centres itself on wide pages.
         GridLayout {
             Layout.fillWidth: true
             visible: page.info.state === "ready"

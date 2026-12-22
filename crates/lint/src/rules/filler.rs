@@ -5,9 +5,8 @@ use regex::Regex;
 use super::excerpt;
 use crate::finding::Finding;
 use crate::pattern::re;
+use crate::rule::Rule;
 use crate::source::Source;
-
-const RULE: &str = "no-filler-comments";
 
 static FILLER: LazyLock<Regex> = LazyLock::new(|| {
     re(concat!(
@@ -31,7 +30,9 @@ static LABEL: LazyLock<Regex> = LazyLock::new(|| {
 });
 static QUOTED: LazyLock<Regex> = LazyLock::new(|| re(r#""[^"]*"|`[^`]*`"#));
 
-pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
+pub fn check(source: &Source<'_>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+
     for comment in source.comments.iter().filter(|comment| !comment.directive) {
         let text = comment
             .lines
@@ -46,9 +47,8 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
             findings.push(
                 Finding::new(
                     comment.start(),
-                    RULE,
+                    Rule::Divider,
                     format!("Section divider or label comment: \"{}\".", excerpt(text)),
-                    "Dividers and labels like \"// Helpers\" structure a file that is too big. Names and files should carry the structure.",
                 )
                 .fix("Delete it. If the file needs sections, split it into smaller files along those sections."),
             );
@@ -59,12 +59,13 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
             findings.push(
                 Finding::new(
                     comment.start(),
-                    RULE,
+                    Rule::Filler,
                     format!("Comment uses filler phrasing: \"{}\".", excerpt(text)),
-                    "Phrases like \"This method\", \"simply\", \"note that\" and \"in order to\" pad comments without adding information.",
                 )
                 .fix("Delete the filler and keep only the fact. If nothing is left, delete the comment."),
             );
         }
     }
+
+    findings
 }

@@ -17,6 +17,7 @@ use super::operations::{Exclusive, Outcome};
 use super::rebuild::Rebuild;
 
 const NH_HELP_TIMEOUT: Duration = Duration::from_secs(10);
+const REVIEW_NEEDS_NH: &str = "Review needs nh (programs.nh.enable = true). Use Apply instead.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum System {
@@ -30,6 +31,23 @@ pub struct NhFeatures {
     pub diff: bool,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct NhElevation<'a> {
+    pub program: Option<&'a Path>,
+    pub features: NhFeatures,
+}
+
+impl NhElevation<'_> {
+    pub fn args(self) -> Vec<OsString> {
+        match self.program {
+            Some(program) if self.features.elevation_strategy => {
+                vec![arg("--elevation-strategy"), arg(program)]
+            }
+            Some(_) | None => Vec::new(),
+        }
+    }
+}
+
 impl NhFeatures {
     fn from_help(help: &str) -> Self {
         Self {
@@ -39,16 +57,18 @@ impl NhFeatures {
     }
 }
 
-impl System {
-    pub const fn of(kind: SystemKind) -> Self {
+impl From<SystemKind> for System {
+    fn from(kind: SystemKind) -> Self {
         match kind {
             SystemKind::NixOs => Self::NixOs,
             SystemKind::Darwin => Self::Darwin,
         }
     }
+}
 
-    pub const fn native() -> Self {
-        Self::of(SystemKind::native())
+impl System {
+    pub fn native() -> Self {
+        SystemKind::native().into()
     }
 
     pub const fn nh_subcommand(self) -> &'static str {
@@ -66,22 +86,7 @@ impl System {
     }
 
     pub fn nh_features(self, exec: &Context, nh: &Path) -> NhFeatures {
-        let help = exec.command(
-            nh,
-            [self.nh_subcommand(), "switch", "--help"],
-            NH_HELP_TIMEOUT,
-        );
-
-        match help {
-            Ok(captured) => NhFeatures::from_help(&captured.stdout),
-            Err(error) => {
-                log::warn!(
-                    "cannot ask {} for its options, assuming the oldest: {error}",
-                    nh.display()
-                );
-                NhFeatures::default()
-            }
-        }
+        probe_nh(exec, nh, &[self.nh_subcommand(), "switch", "--help"])
     }
 
     pub fn review_args(
@@ -89,7 +94,7 @@ impl System {
         dir: &Path,
         host: &str,
         mode: Mode,
-        elevation: Option<&Path>,
+        elevation: NhElevation<'_>,
     ) -> Vec<OsString> {
         let mut args = vec![
             arg(self.nh_subcommand()),
@@ -100,10 +105,7 @@ impl System {
             arg("--ask"),
         ];
 
-        if let Some(program) = elevation {
-            args.extend([arg("--elevation-strategy"), arg(program)]);
-        }
-
+        args.extend(elevation.args());
         args
     }
 
@@ -130,6 +132,19 @@ impl System {
         match self {
             Self::NixOs => nixos::activate_generation(run, generation, mode),
             Self::Darwin => darwin::activate_generation(run, generation, mode),
+        }
+    }
+}
+
+pub fn probe_nh(exec: &Context, nh: &Path, help: &[&str]) -> NhFeatures {
+    match exec.command(nh, help, NH_HELP_TIMEOUT) {
+        Ok(captured) => NhFeatures::from_help(&captured.stdout),
+        Err(error) => {
+            log::warn!(
+                "cannot ask {} for its options, assuming the oldest: {error}",
+                nh.display()
+            );
+            NhFeatures::default()
         }
     }
 }

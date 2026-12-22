@@ -1,25 +1,27 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use drakeflake_flake::FlakeError;
 use drakeflake_render::OptionName;
-use drakeflake_store::{OptionIndex, OptionInfo, ValueSnapshot};
+use drakeflake_store::{OptionDecl, OptionIndex, ValueSnapshot};
 use serde_json::json;
 
-use crate::hub::{Generation, HomeEpoch, OptionsMsg};
+use crate::hub::{EvalError, HomeEpoch, LoadGeneration, OptionsMsg};
+use crate::models::TopResult;
 use crate::models::options::values::Refresh;
 use crate::models::options::{OptionModel, View};
 
-pub fn info(name: &str, default: Option<&str>) -> OptionInfo {
-    OptionInfo {
+pub fn info(name: &str, default: Option<&str>) -> OptionDecl {
+    OptionDecl {
         name: name.into(),
         type_name: "signed integer".to_owned(),
         default_text: default.map(str::to_owned),
         templated: name.contains('<'),
-        ..OptionInfo::default()
+        ..OptionDecl::default()
     }
 }
 
-pub fn model(view: View, infos: Vec<OptionInfo>, snapshot: &str) -> OptionModel {
+pub fn model(view: View, infos: Vec<OptionDecl>, snapshot: &str) -> OptionModel {
     let mut model = OptionModel {
         view,
         ..OptionModel::default()
@@ -59,16 +61,16 @@ fn value_column_prefers_known_values_over_defaults() {
     }"#;
 
     let mut model = model(View::Search, infos.clone(), snapshot);
-    model.handle(OptionsMsg::Value(
-        "a.evaluated".into(),
-        Ok(json!(8_i32)),
-        Generation::default(),
-    ));
-    model.handle(OptionsMsg::Value(
-        "a.failed".into(),
-        Err("no".to_owned()),
-        Generation::default(),
-    ));
+    model.handle(OptionsMsg::Value {
+        name: "a.evaluated".into(),
+        result: Ok(json!(8_i32)),
+        generation: LoadGeneration::default(),
+    });
+    model.handle(OptionsMsg::Value {
+        name: "a.failed".into(),
+        result: Err(EvalError::from(FlakeError::Nix("no".to_owned()))),
+        generation: LoadGeneration::default(),
+    });
 
     let cases = [
         ("a.set", "7"),
@@ -120,15 +122,15 @@ fn rows_name_the_files_that_define_the_option() {
 #[test]
 fn home_manager_areas_skip_the_user_prefix() {
     let option = info("home-manager.users.alice.programs.git.enable", None);
-    assert_eq!(OptionModel::namespace_of(View::Home, &option), "programs");
+    assert_eq!(View::Home.namespace_of(&option), "programs");
+    assert_eq!(View::Search.namespace_of(&option), "home-manager");
     assert_eq!(
-        OptionModel::namespace_of(View::Search, &option),
-        "home-manager"
-    );
-    assert_eq!(
-        OptionModel::namespace_of(View::HomeTree, &info("home-manager.users", None)),
+        View::HomeTree.namespace_of(&info("home-manager.users", None)),
         ""
     );
+
+    let dotted_user = info("home-manager.users.\"a.b\".services.foo", None);
+    assert_eq!(View::Home.namespace_of(&dotted_user), "services");
 }
 
 #[test]
@@ -166,10 +168,11 @@ fn overview_matches_leave_the_list_alone() {
     let search = model(View::Search, infos.clone(), snapshot);
     let configured = model(View::Configured, infos, snapshot);
 
-    assert!(search.top_matches("", 5) == (0, Vec::new()));
-    let (count, rows) = search.top_matches("services", 1);
+    let empty = search.top_matches("", 5);
+    assert_eq!((empty.total, empty.rows.len()), (0, 0));
+    let TopResult { total: count, rows } = search.top_matches("services", 1);
     assert_eq!((count, rows.len()), (2, 1));
-    assert_eq!(configured.top_matches("services", 5).0, 1);
+    assert_eq!(configured.top_matches("services", 5).total, 1);
     assert_eq!(shown(&search), Vec::<String>::new());
 }
 
@@ -179,37 +182,54 @@ fn messages_ask_for_the_least_work_that_shows_them() {
     let mut search = model(View::Search, Vec::new(), "{}");
     let mut tree = model(View::Tree, Vec::new(), "{}");
 
-    assert!(search.handle(OptionsMsg::Snapshot(snapshot())) == Refresh::Values);
-    assert!(tree.handle(OptionsMsg::Snapshot(snapshot())) == Refresh::Search);
+    assert_eq!(
+        search.handle(OptionsMsg::Snapshot(snapshot())),
+        Refresh::Values
+    );
+    assert_eq!(
+        tree.handle(OptionsMsg::Snapshot(snapshot())),
+        Refresh::Search
+    );
     search.only_user = true;
-    assert!(search.handle(OptionsMsg::Snapshot(snapshot())) == Refresh::Search);
-    assert!(search.handle(OptionsMsg::SnapshotError("x".to_owned())) == Refresh::Nothing);
-    assert!(search.handle(OptionsMsg::IndexError("y".to_owned())) == Refresh::Nothing);
+    assert_eq!(
+        search.handle(OptionsMsg::Snapshot(snapshot())),
+        Refresh::Search
+    );
+    assert_eq!(
+        search.handle(OptionsMsg::SnapshotError("x".to_owned())),
+        Refresh::Nothing
+    );
+    assert_eq!(
+        search.handle(OptionsMsg::IndexError("y".to_owned())),
+        Refresh::Nothing
+    );
     assert_eq!(
         (search.values_error.as_str(), search.index_error.as_str()),
         ("x", "y")
     );
 
-    search.pending.borrow_mut().insert("a".into());
-    assert!(
-        search.handle(OptionsMsg::Value(
-            "a".into(),
-            Ok(json!(1_i32)),
-            Generation::default()
-        )) == Refresh::Values
+    search.pending.insert("a".into());
+    assert_eq!(
+        search.handle(OptionsMsg::Value {
+            name: "a".into(),
+            result: Ok(json!(1_i32)),
+            generation: LoadGeneration::default(),
+        }),
+        Refresh::Values
     );
-    assert_eq!(*search.pending.borrow(), HashSet::new());
-    assert!(
-        tree.handle(OptionsMsg::Value(
-            "a".into(),
-            Ok(json!(1_i32)),
-            Generation::default()
-        )) == Refresh::Values
+    assert_eq!(search.pending, HashSet::new());
+    assert_eq!(
+        tree.handle(OptionsMsg::Value {
+            name: "a".into(),
+            result: Ok(json!(1_i32)),
+            generation: LoadGeneration::default(),
+        }),
+        Refresh::Values
     );
     assert_eq!(tree.changed_values, [OptionName::from("a")]);
 
-    assert!(search.handle(OptionsMsg::Reset) == Refresh::Search);
-    assert!(!search.has_snapshot);
+    assert_eq!(search.handle(OptionsMsg::Reset), Refresh::Search);
+    assert!(search.snapshot.is_none());
     assert_eq!(search.values_error, "");
 }
 
@@ -219,36 +239,29 @@ fn a_new_snapshot_drops_values_evaluated_on_demand() {
         || Arc::new(ValueSnapshot::from_json_str(r#"{ "kept": { "v": 1 } }"#).unwrap());
 
     let mut configured = model(View::Configured, Vec::new(), "{}");
-    configured.handle(OptionsMsg::Value(
-        "gone".into(),
-        Ok(json!(1_i32)),
-        Generation::default(),
-    ));
+    configured.handle(OptionsMsg::Value {
+        name: "gone".into(),
+        result: Ok(json!(1_i32)),
+        generation: LoadGeneration::default(),
+    });
     configured.handle(OptionsMsg::Snapshot(new_snapshot()));
     assert!(configured.evaluated.is_empty());
-    assert_eq!(
-        *configured.pending.borrow(),
-        HashSet::new(),
-        "the search view asks"
-    );
+    assert_eq!(configured.pending, HashSet::new(), "the search view asks");
 
     let mut search = model(View::Search, Vec::new(), "{}");
-    search.handle(OptionsMsg::Value(
-        "gone".into(),
-        Ok(json!(1_i32)),
-        Generation::default(),
-    ));
-    search.handle(OptionsMsg::Value(
-        "kept".into(),
-        Ok(json!(1_i32)),
-        Generation::default(),
-    ));
+    search.handle(OptionsMsg::Value {
+        name: "gone".into(),
+        result: Ok(json!(1_i32)),
+        generation: LoadGeneration::default(),
+    });
+    search.handle(OptionsMsg::Value {
+        name: "kept".into(),
+        result: Ok(json!(1_i32)),
+        generation: LoadGeneration::default(),
+    });
     search.handle(OptionsMsg::Snapshot(new_snapshot()));
     assert!(search.evaluated.is_empty());
-    assert_eq!(
-        *search.pending.borrow(),
-        HashSet::from([OptionName::from("gone")])
-    );
+    assert_eq!(search.pending, HashSet::from([OptionName::from("gone")]));
 }
 
 #[test]
@@ -263,12 +276,12 @@ fn details_report_where_the_value_stands() {
 
     let snapshot = r#"{ "a.broken": { "v": { "_drakeflakeError": "x" } }, "a.ready": { "v": 5 } }"#;
     let mut model = model(View::Search, infos, snapshot);
-    model.handle(OptionsMsg::Value(
-        "a.failed".into(),
-        Err("boom".to_owned()),
-        Generation::default(),
-    ));
-    model.pending.borrow_mut().insert("a.loading".into());
+    model.handle(OptionsMsg::Value {
+        name: "a.failed".into(),
+        result: Err(EvalError::from(FlakeError::Nix("boom".to_owned()))),
+        generation: LoadGeneration::default(),
+    });
+    model.pending.insert("a.loading".into());
 
     let state = |name: &str| {
         let details = model.details_value(&OptionName::from(name));
@@ -299,11 +312,11 @@ fn arriving_values_update_the_shown_rows() {
     model.refresh();
     assert_eq!(model.rows.first().map(|row| row.value.as_str()), Some("1"));
 
-    model.handle(OptionsMsg::Value(
-        "a.x".into(),
-        Ok(json!(9_i32)),
-        Generation::default(),
-    ));
+    model.handle(OptionsMsg::Value {
+        name: "a.x".into(),
+        result: Ok(json!(9_i32)),
+        generation: LoadGeneration::default(),
+    });
     model.refresh_values();
     assert_eq!(model.rows.first().map(|row| row.value.as_str()), Some("9"));
     assert!(model.revision > 0_i32);
@@ -312,23 +325,23 @@ fn arriving_values_update_the_shown_rows() {
 #[test]
 fn values_of_a_replaced_load_are_dropped() {
     let mut model = model(View::Search, vec![info("a.x", Some("1"))], "{}");
-    model.pending.borrow_mut().insert("a.x".into());
+    model.pending.insert("a.x".into());
 
-    let refresh = model.handle(OptionsMsg::Value(
-        "a.x".into(),
-        Ok(json!(9_i32)),
-        Generation(7),
-    ));
+    let refresh = model.handle(OptionsMsg::Value {
+        name: "a.x".into(),
+        result: Ok(json!(9_i32)),
+        generation: LoadGeneration::from(7),
+    });
 
-    assert!(refresh == Refresh::Nothing);
+    assert_eq!(refresh, Refresh::Nothing);
     assert!(model.evaluated.is_empty());
-    assert!(model.pending.borrow().contains("a.x"));
+    assert!(model.pending.contains("a.x"));
 
-    model.handle(OptionsMsg::Value(
-        "a.x".into(),
-        Ok(json!(9_i32)),
-        Generation::default(),
-    ));
+    model.handle(OptionsMsg::Value {
+        name: "a.x".into(),
+        result: Ok(json!(9_i32)),
+        generation: LoadGeneration::default(),
+    });
     assert_eq!(model.evaluated.len(), 1);
 }
 
@@ -348,26 +361,33 @@ fn tree_slots_leave_flat_views_alone() {
 #[test]
 fn answers_for_the_previous_home_user_are_dropped() {
     let mut model = model(View::Home, vec![info("a.x", Some("1"))], "{}");
-    model.pending.borrow_mut().insert("a.x".into());
+    model.pending.insert("a.x".into());
 
     let home_value = |epoch: HomeEpoch| OptionsMsg::HomeValue {
         name: "a.x".into(),
         result: Ok(json!(9_i32)),
-        generation: Generation::default(),
+        generation: LoadGeneration::default(),
         epoch,
     };
 
-    assert!(
+    assert_eq!(
         model.handle(OptionsMsg::HomeReset {
-            epoch: HomeEpoch(2)
-        }) == Refresh::Search
+            epoch: HomeEpoch::from(2)
+        }),
+        Refresh::Search
     );
-    model.pending.borrow_mut().insert("a.x".into());
+    model.pending.insert("a.x".into());
 
-    assert!(model.handle(home_value(HomeEpoch(1))) == Refresh::Nothing);
+    assert_eq!(
+        model.handle(home_value(HomeEpoch::from(1))),
+        Refresh::Nothing
+    );
     assert!(model.evaluated.is_empty());
-    assert!(model.pending.borrow().contains("a.x"));
+    assert!(model.pending.contains("a.x"));
 
-    assert!(model.handle(home_value(HomeEpoch(2))) == Refresh::Values);
+    assert_eq!(
+        model.handle(home_value(HomeEpoch::from(2))),
+        Refresh::Values
+    );
     assert_eq!(model.evaluated.len(), 1);
 }

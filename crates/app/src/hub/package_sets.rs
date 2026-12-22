@@ -1,22 +1,26 @@
 use std::sync::Arc;
 
-use drakeflake_evaluate::EvaluateError;
 use drakeflake_evaluate::cache::PACKAGES_SKIP_FILE;
-use drakeflake_fs::fnv1a;
+use drakeflake_evaluate::{Cache, EvaluateError};
+use drakeflake_flake::Skips;
+use drakeflake_fs::fnv1a_hex;
 use drakeflake_store::PackageIndex;
 
+use super::listing::readable;
 use super::load::{Loader, log_step_failure};
-use super::{Cache, Hub, PackagesMsg};
+use super::{Hub, PackagesMsg};
 
 impl Loader<'_> {
     pub(super) fn load_package_sets(&self, cache: &Cache, fingerprint: Option<&str>) {
-        let (nix, target) = (self.nix, self.target);
-
-        let version = fingerprint.map(|text| format!("{:016x}", fnv1a(text.as_bytes())));
-        self.session.set_package_version(version.as_deref());
+        let version = fingerprint.map(|text| fnv1a_hex(text.as_bytes()));
+        self.session
+            .set_package_version(self.generation, version.as_deref());
 
         if let Some(version) = &version {
-            remove_stale_sets(cache, version);
+            _ = self.save_to_cache(cache, || {
+                remove_stale_sets(cache, version);
+                true
+            });
         }
 
         let file = version
@@ -38,20 +42,26 @@ impl Loader<'_> {
         } else {
             log::debug!("package sets: not cached, evaluating");
             match drakeflake_flake::package_sets(
-                nix,
-                target,
-                &mut cache.read_list(PACKAGES_SKIP_FILE),
+                self.nix,
+                self.target,
+                &mut Skips::quiet(cache.read_list(PACKAGES_SKIP_FILE)),
             ) {
                 Ok(sets) => {
                     log::debug!("package sets: {} evaluated", sets.len());
                     if let Some(file) = &file {
                         match serde_json::to_string(&sets) {
-                            Ok(text) => cache.write(file, &text),
+                            Ok(text) => {
+                                _ = self.save_to_cache(cache, || cache.write(file, &text).is_ok());
+                            }
                             Err(err) => log::warn!("cannot cache the package sets: {err}"),
                         }
                     }
 
                     sets
+                }
+                Err(error) if !self.is_current() || error.is_cancelled() => {
+                    log::debug!("package sets of a superseded load: {error}");
+                    return;
                 }
                 Err(error) => {
                     self.console
@@ -61,19 +71,17 @@ impl Loader<'_> {
             }
         };
 
-        if self.is_current() {
-            self.mail.packages.post(PackagesMsg::Sets(sets));
-        }
+        self.post(|mail| mail.packages.post(PackagesMsg::Sets(sets)));
     }
 
     fn index_set(&self, set: String) {
         let (nix, target) = (self.nix, self.target);
 
-        let cache = Cache::for_target(target);
+        let cache = self.caches.for_target(target);
         let file = self
             .session
             .package_version()
-            .map(|version| format!("set-{:016x}-{version}.json", fnv1a(set.as_bytes())));
+            .map(|version| format!("set-{}-{version}.json", fnv1a_hex(set.as_bytes())));
 
         let text = file.as_ref().and_then(|file| cache.read(file)).map_or_else(
             || {
@@ -87,13 +95,12 @@ impl Loader<'_> {
                         nix,
                         target,
                         &set,
-                        &mut Vec::new(),
-                        &|_, _| {},
+                        &mut Skips::quiet(Vec::new()),
                     )
                 };
 
                 if let (Ok(text), Some(file)) = (&result, &file) {
-                    cache.write(file, text);
+                    _ = self.save_to_cache(&cache, || cache.write(file, text).is_ok());
                 }
 
                 result
@@ -112,16 +119,15 @@ impl Loader<'_> {
         let result = text.map_err(EvaluateError::from).and_then(|text| {
             PackageIndex::from_json_str(&text)
                 .map(Arc::new)
-                .map_err(|err| EvaluateError::Parse(format!("{err:#}")))
+                .map_err(EvaluateError::Parse)
         });
 
         if let Err(error) = &result {
             log_step_failure(&format!("package set {set}: indexing"), error);
         }
 
-        self.mail.packages.post(PackagesMsg::SetIndex {
-            set,
-            result: result.map_err(|error| error.to_string()),
+        self.post(|mail| {
+            mail.packages.post(PackagesMsg::SetIndex { set, result });
         });
     }
 }
@@ -139,13 +145,21 @@ pub fn request_package_set(owner: &Arc<Hub>, set: String) {
 }
 
 fn remove_stale_sets(cache: &Cache, version: &str) {
-    let Some(Ok(entries)) = cache.dir().map(std::fs::read_dir) else {
+    let Some(dir) = cache.dir() else {
         return;
+    };
+
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(err) => {
+            log::warn!("cannot list the cache {}: {err}", dir.display());
+            return;
+        }
     };
 
     let mut removed = 0_usize;
 
-    for entry in entries.flatten() {
+    for entry in readable(entries, dir) {
         if !is_stale_set_file(&entry.file_name().to_string_lossy(), version) {
             continue;
         }

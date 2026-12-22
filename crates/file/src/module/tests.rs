@@ -5,7 +5,7 @@ fn setting(path: &str, value: &str) -> Setting {
         path: path.split('.').map(str::to_owned).collect(),
         value: RenderedValue {
             text: value.to_owned(),
-            verbatim: false,
+            lines: Lines::Indented,
         },
     }
 }
@@ -80,11 +80,11 @@ fn multi_line_values_are_indented_unless_verbatim() {
         path: vec!["a".to_owned(), "y".to_owned()],
         value: RenderedValue {
             text: "(\n''\n  kept\n''\n)".to_owned(),
-            verbatim: true,
+            lines: Lines::Verbatim,
         },
     };
 
-    nested.value.verbatim = false;
+    nested.value.lines = Lines::Indented;
 
     assert_eq!(
         lines(&[nested, verbatim]),

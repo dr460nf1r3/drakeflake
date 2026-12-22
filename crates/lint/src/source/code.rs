@@ -57,7 +57,7 @@ pub fn looks_like_code(lang: Lang, text: &str) -> bool {
 
 fn parses_as_code(lang: Lang, text: &str, before: &str, after: &str) -> bool {
     let wrapped = format!("{before}{text}{after}");
-    let Some(tree) = parse(lang, &wrapped) else {
+    let Ok(tree) = parse(lang, &wrapped) else {
         return false;
     };
 

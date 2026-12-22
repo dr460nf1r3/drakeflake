@@ -23,6 +23,13 @@ pub struct TextLine {
     pub text: String,
 }
 
+impl TextLine {
+    pub fn opens_section(&self) -> bool {
+        let text = self.text.trim_start();
+        text.starts_with("# ") || text.starts_with('@') || text.starts_with("```")
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Comment<'t> {
     pub node: Node<'t>,
@@ -139,9 +146,17 @@ impl<'a, 't> Unit<'a, 't> {
             .join("\n")
     }
 
+    pub fn flat_text(&self) -> String {
+        flatten(&self.text())
+    }
+
     pub fn height(&self) -> usize {
         self.last().end.row - self.start().row + 1
     }
+}
+
+pub fn flatten(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[expect(clippy::panic, reason = "a unit is never empty")]
@@ -207,9 +222,8 @@ fn block_comment(raw: &str, start: Point, lang: Lang) -> (Kind, Vec<TextLine>) {
         })
         .collect();
 
-    while lines.first().is_some_and(|line| line.text.is_empty()) {
-        lines.remove(0);
-    }
+    let leading = lines.iter().take_while(|line| line.text.is_empty()).count();
+    lines.drain(..leading);
 
     while lines.last().is_some_and(|line| line.text.is_empty()) {
         lines.pop();

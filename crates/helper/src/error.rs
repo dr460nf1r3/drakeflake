@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use std::process::ExitStatus;
 
 use drakeflake_plan::{Refusal, exit};
+#[cfg(target_os = "linux")]
+use drakeflake_scan::ScanError;
 
 use crate::USAGE;
 
@@ -16,7 +18,7 @@ pub enum HelperError {
     Refused(Refusal),
     #[cfg(target_os = "linux")]
     Denied(String),
-    ScanFailed(String),
+    ScanFailed(ScanFailure),
     #[cfg(target_os = "linux")]
     ScanIo {
         context: String,
@@ -31,7 +33,8 @@ pub enum HelperError {
         path: PathBuf,
         source: std::io::Error,
     },
-    InvalidLock(String),
+    InvalidLock(serde_json::Error),
+    IncompleteLock,
     Resolve {
         path: PathBuf,
         source: std::io::Error,
@@ -78,7 +81,10 @@ impl fmt::Display for HelperError {
             Self::WriteLock { path, source } => {
                 write!(f, "cannot write {}: {source}", path.display())
             }
-            Self::InvalidLock(reason) => write!(f, "not a flake lock file: {reason}"),
+            Self::InvalidLock(err) => write!(f, "not a flake lock file: {err}"),
+            Self::IncompleteLock => {
+                f.write_str("not a flake lock file: missing version, root or nodes")
+            }
             Self::Resolve { path, source } => {
                 write!(f, "cannot resolve {}: {source}", path.display())
             }
@@ -97,7 +103,8 @@ impl std::error::Error for HelperError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::ReadPlan(err) | Self::ApplyPlan(err) => Some(err),
-            Self::InvalidPlan(err) => Some(err),
+            Self::InvalidPlan(err) | Self::InvalidLock(err) => Some(err),
+            Self::ScanFailed(failure) => Some(failure),
             Self::Refused(refusal) => Some(refusal),
             #[cfg(target_os = "linux")]
             Self::Denied(_) => None,
@@ -110,8 +117,7 @@ impl std::error::Error for HelperError {
             Self::Usage
             | Self::PlanTooLarge
             | Self::UnknownCaller
-            | Self::ScanFailed(_)
-            | Self::InvalidLock(_)
+            | Self::IncompleteLock
             | Self::NotInStore(_)
             | Self::NotASystem(_)
             | Self::UnknownMode(_)
@@ -137,6 +143,7 @@ impl HelperError {
             | Self::UnknownCaller
             | Self::Refused(_)
             | Self::InvalidLock(_)
+            | Self::IncompleteLock
             | Self::NotInStore(_)
             | Self::NotASystem(_)
             | Self::UnknownMode(_)
@@ -161,6 +168,48 @@ impl HelperError {
                 program: _,
                 status: _,
             } => exit::TOOL,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum ScanFailure {
+    #[cfg(target_os = "linux")]
+    Walk(ScanError),
+    #[cfg(target_os = "linux")]
+    Encode(serde_json::Error),
+    #[cfg(target_os = "linux")]
+    NoRootMount,
+    #[cfg(not(target_os = "linux"))]
+    NotLinux,
+}
+
+impl fmt::Display for ScanFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            #[cfg(target_os = "linux")]
+            Self::Walk(err) => err.fmt(f),
+            #[cfg(target_os = "linux")]
+            Self::Encode(err) => write!(f, "cannot encode the result: {err}"),
+            #[cfg(target_os = "linux")]
+            Self::NoRootMount => f.write_str("/ is not in the mount table"),
+            #[cfg(not(target_os = "linux"))]
+            Self::NotLinux => f.write_str("only a Linux root is wiped on reboot"),
+        }
+    }
+}
+
+impl std::error::Error for ScanFailure {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            #[cfg(target_os = "linux")]
+            Self::Walk(err) => Some(err),
+            #[cfg(target_os = "linux")]
+            Self::Encode(err) => Some(err),
+            #[cfg(target_os = "linux")]
+            Self::NoRootMount => None,
+            #[cfg(not(target_os = "linux"))]
+            Self::NotLinux => None,
         }
     }
 }

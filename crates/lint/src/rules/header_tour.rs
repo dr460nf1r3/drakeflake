@@ -1,13 +1,16 @@
 use super::excerpt;
 use crate::finding::Finding;
+use crate::rule::Rule;
 use crate::source::{Kind, Lang, Source, looks_like_code};
 use crate::words::WHY_WORDS;
 
-const RULE: &str = "no-header-tour";
+const HEADER_ROWS: usize = 30;
 
-pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
+pub fn check(source: &Source<'_>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+
     if source.lang != Lang::Qml {
-        return;
+        return findings;
     }
 
     for unit in source.units() {
@@ -15,11 +18,11 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
             continue;
         }
 
-        if unit.start().row > 30 || unit.height() < 2 {
+        if unit.start().row > HEADER_ROWS || unit.height() < 2 {
             continue;
         }
 
-        let text = unit.text().split_whitespace().collect::<Vec<_>>().join(" ");
+        let text = unit.flat_text();
         if WHY_WORDS.is_match(&text) || looks_like_code(source.lang, &text) {
             continue;
         }
@@ -27,11 +30,12 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
         findings.push(
             Finding::new(
                 unit.start(),
-                RULE,
+                Rule::HeaderTour,
                 format!("Comment \"{}\" tours the layout below.", excerpt(&text)),
-                "QML structure is visible in the code. A header tour doubles the reading and goes stale on rename.",
             )
             .fix("Delete it. Keep a comment only for a non-obvious reason."),
         );
     }
+
+    findings
 }

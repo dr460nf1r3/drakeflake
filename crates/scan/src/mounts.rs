@@ -3,12 +3,21 @@ use std::fs;
 use std::os::unix::ffi::OsStringExt as _;
 use std::path::{Path, PathBuf};
 
-const MOUNT_TABLE: &str = "/proc/self/mountinfo";
+use crate::error::ScanError;
 
-pub fn mount_points() -> Result<Vec<PathBuf>, String> {
+pub const MOUNT_TABLE: &str = "/proc/self/mountinfo";
+
+/// The file system type and the device of one mount, as the mount table names them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MountSource {
+    pub kind: String,
+    pub device: String,
+}
+
+pub fn mount_points() -> Result<Vec<PathBuf>, ScanError> {
     fs::read_to_string(MOUNT_TABLE)
         .map(|text| parse_mountinfo(&text))
-        .map_err(|err| format!("cannot read {MOUNT_TABLE}: {err}"))
+        .map_err(ScanError::MountTable)
 }
 
 #[must_use = "only parses the text"]
@@ -20,7 +29,7 @@ pub fn parse_mountinfo(text: &str) -> Vec<PathBuf> {
 }
 
 #[must_use = "only parses the text"]
-pub fn mount_source(text: &str, point: &Path) -> Option<(String, String)> {
+pub fn mount_source(text: &str, point: &Path) -> Option<MountSource> {
     text.lines()
         .filter(|line| {
             line.split(' ')
@@ -31,14 +40,17 @@ pub fn mount_source(text: &str, point: &Path) -> Option<(String, String)> {
         .find_map(|line| {
             let (_, rest) = line.split_once(" - ")?;
             let mut fields = rest.split(' ');
-            Some((lossy(fields.next()?), lossy(fields.next()?)))
+            Some(MountSource {
+                kind: lossy(fields.next()?),
+                device: lossy(fields.next()?),
+            })
         })
 }
 
-#[must_use = "only reads the mount table"]
-pub fn root_file_system() -> Option<String> {
-    let text = fs::read_to_string(MOUNT_TABLE).ok()?;
-    mount_source(&text, Path::new("/")).map(|(kind, _)| kind)
+pub fn root_file_system() -> Result<Option<String>, ScanError> {
+    let text = fs::read_to_string(MOUNT_TABLE).map_err(ScanError::MountTable)?;
+
+    Ok(mount_source(&text, Path::new("/")).map(|source| source.kind))
 }
 
 fn mount_point(field: &str) -> PathBuf {

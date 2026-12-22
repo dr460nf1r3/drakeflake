@@ -1,10 +1,12 @@
 use std::collections::BTreeMap;
 
-use drakeflake_render::{HostName, render_attr_name, render_string};
+use drakeflake_render::{HostName, render_attr_name, render_relative_path, render_string};
 
-use crate::option::RenderedValue;
+use crate::option::{Lines, RenderedValue};
 
 const INDENT: &str = "  ";
+/// Settings inside `config = lib.mkMerge [ { … } ]` sit three levels deep.
+const MERGED_DEPTH: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Setting {
@@ -28,12 +30,10 @@ fn attrpath(parts: &[String]) -> String {
         .join(".")
 }
 
-/// Continuation lines are indented like the first, unless the value is verbatim user text, where indentation could change strings.
 fn assignment(indent: &str, path: &[String], value: &RenderedValue) -> String {
-    let text = if value.verbatim {
-        value.text.clone()
-    } else {
-        value.text.replace('\n', &format!("\n{indent}"))
+    let text = match value.lines {
+        Lines::Verbatim => value.text.clone(),
+        Lines::Indented => value.text.replace('\n', &format!("\n{indent}")),
     };
 
     format!("{indent}{} = {text};", attrpath(path))
@@ -119,20 +119,23 @@ pub fn host_condition(host: &str) -> String {
 }
 
 fn conditional_lines(body: &Body) -> Vec<String> {
-    let block = INDENT.repeat(2);
-    let inner = INDENT.repeat(3);
+    let block = INDENT.repeat(MERGED_DEPTH - 1);
+    let inner = INDENT.repeat(MERGED_DEPTH);
     let mut lines = vec![format!("{INDENT}config = lib.mkMerge [")];
 
     if !body.preamble.is_empty() || !body.shared.is_empty() {
         lines.push(format!("{block}{{"));
         lines.extend(body.preamble.iter().map(|line| format!("{inner}{line}")));
-        lines.extend(settings_lines(&body.shared, 3));
+        lines.extend(settings_lines(&body.shared, MERGED_DEPTH));
         lines.push(format!("{block}}}"));
     }
 
     for (host, settings) in &body.hosts {
-        lines.push(format!("{block}(lib.mkIf ({}) {{", host_condition(host)));
-        lines.extend(settings_lines(settings, 3));
+        lines.push(format!(
+            "{block}(lib.mkIf ({}) {{",
+            host_condition(host.as_str())
+        ));
+        lines.extend(settings_lines(settings, MERGED_DEPTH));
         lines.push(format!("{block}}})"));
     }
 
@@ -149,7 +152,7 @@ pub fn module_text(header: &str, body: &Body) -> String {
         lines.extend(
             body.imports
                 .iter()
-                .map(|path| format!("{INDENT}{INDENT}./{path}")),
+                .map(|path| format!("{INDENT}{INDENT}{}", render_relative_path(path))),
         );
         lines.push(format!("{INDENT}];"));
     }

@@ -1,5 +1,6 @@
 //! Runs from `main` before any other thread exists, since `set_var` is only sound then.
 
+use crate::macos::Appearance;
 use crate::{PROGRAM, stderr_log};
 
 #[expect(
@@ -50,10 +51,7 @@ pub fn ensure_qt_paths() {
     }
 
     log::debug!("QML import paths from the build: {fallback}");
-    set_env(
-        "QML_IMPORT_PATH",
-        std::env::join_paths(paths).unwrap_or_default(),
-    );
+    set_path_env("QML_IMPORT_PATH", paths);
 
     if std::env::var_os("QT_PLUGIN_PATH").is_none() {
         let plugins = option_env!("DRAKEFLAKE_QT_PLUGIN_FALLBACK_PATH").unwrap_or_default();
@@ -62,10 +60,7 @@ pub fn ensure_qt_paths() {
             .collect();
 
         if !dirs.is_empty() {
-            set_env(
-                "QT_PLUGIN_PATH",
-                std::env::join_paths(dirs).unwrap_or_default(),
-            );
+            set_path_env("QT_PLUGIN_PATH", dirs);
         }
     }
 }
@@ -130,11 +125,10 @@ pub fn register_icon_theme() {
         return;
     };
 
-    let dark = dark_appearance();
-    let file = std::path::Path::new(&dir).join(if dark {
-        "breeze-dark.rcc"
-    } else {
-        "breeze.rcc"
+    let appearance = appearance();
+    let file = std::path::Path::new(&dir).join(match appearance {
+        Appearance::Dark => "breeze-dark.rcc",
+        Appearance::Light => "breeze.rcc",
     });
 
     let data = match std::fs::read(&file) {
@@ -160,15 +154,15 @@ pub fn register_icon_theme() {
             drakeflake_use_breeze_icons();
         }
 
-        use_symbol_theme(dark);
+        use_symbol_theme(appearance);
     } else {
         log::warn!("{} is not a Qt resource file", file.display());
     }
 }
 
 /// SF Symbols on macOS. Only registered after Breeze, which fills the gaps.
-fn use_symbol_theme(dark: bool) {
-    let Some(dir) = crate::macos::symbol_theme(dark) else {
+fn use_symbol_theme(appearance: Appearance) {
+    let Some(dir) = crate::macos::symbol_theme(appearance) else {
         return;
     };
 
@@ -193,19 +187,25 @@ fn use_symbol_theme(dark: bool) {
 }
 
 #[cfg(target_os = "macos")]
-fn dark_appearance() -> bool {
-    std::process::Command::new("/usr/bin/defaults")
+fn appearance() -> Appearance {
+    let dark = std::process::Command::new("/usr/bin/defaults")
         .args(["read", "-g", "AppleInterfaceStyle"])
         .output()
-        .is_ok_and(|out| out.status.success() && out.stdout.starts_with(b"Dark"))
+        .is_ok_and(|out| out.status.success() && out.stdout.starts_with(b"Dark"));
+
+    if dark {
+        Appearance::Dark
+    } else {
+        Appearance::Light
+    }
 }
 
 #[cfg(not(target_os = "macos"))]
-const fn dark_appearance() -> bool {
-    false
+const fn appearance() -> Appearance {
+    Appearance::Light
 }
 
-pub fn start_logging(level: &str) {
+pub fn start_logging(level: log::LevelFilter) {
     drakeflake_log::set_level(level);
     log::debug!(
         "logging to {} at level {}",
@@ -229,16 +229,27 @@ pub fn start_logging(level: &str) {
     }
 }
 
-fn set_env(key: &str, value: impl AsRef<std::ffi::OsStr>) {
+/// Only for `main`, before `stderr_log::capture` and Qt start their threads.
+pub fn set_env(key: &str, value: impl AsRef<std::ffi::OsStr>) {
     #[expect(
         unsafe_code,
         reason = "set_var is unsafe in Rust 2024 because C code may read the environment concurrently"
     )]
-    // SAFETY: every caller runs from `main` before Qt and the stderr capture
-    // thread start. Threads that exist earlier (graphics probe readers) only
-    // use Rust's std, whose environment access takes the lock `set_var` takes.
+    // SAFETY: callers run from `main` before the stderr capture thread and Qt
+    // start. Earlier threads (graphics probe pipe readers) only use Rust's std,
+    // whose environment access takes the lock `set_var` takes.
     unsafe {
         std::env::set_var(key, value);
+    }
+}
+
+pub fn set_path_env<P>(key: &str, paths: impl IntoIterator<Item = P>)
+where
+    P: AsRef<std::ffi::OsStr>,
+{
+    match std::env::join_paths(paths) {
+        Ok(joined) => set_env(key, joined),
+        Err(error) => log::warn!("{key} left unchanged: {error}"),
     }
 }
 

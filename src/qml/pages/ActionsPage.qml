@@ -55,8 +55,8 @@ Kirigami.ScrollablePage {
     // Replaced only when they change: rebuilding mid-use destroys the buttons and Breeze logs "Value is null".
     property var shownRecommendations: []
     readonly property var recommendations: {
-        page.app.optionModel.revision;
-        page.app.changeModel.revision;
+        void page.app.optionModel.revision;
+        void page.app.changeModel.revision;
 
         if (!page.app.optionModel.values_ready)
             return [];

@@ -25,22 +25,50 @@ pub mod search;
 pub mod settings;
 pub mod setup;
 pub mod system;
+mod value_state;
 mod vec_model;
 
 #[cfg(test)]
 mod tests;
 
 use std::ffi::OsString;
+use std::fmt;
+use std::path::Path;
 
 use qtbridge::{QListModel, QListModelBase};
 use serde::Serialize;
 
 pub const PAGE_SIZE: usize = 100;
 
-#[derive(Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TopResult<Row> {
     pub total: usize,
     pub rows: Vec<Row>,
+}
+
+#[derive(Debug)]
+pub enum OpenFolderError {
+    NoFolder,
+    Opener(crate::hub::terminal::LaunchError),
+}
+
+impl<Row> TopResult<Row> {
+    #[must_use = "the result is only built"]
+    pub const fn empty() -> Self {
+        Self {
+            total: 0,
+            rows: Vec::new(),
+        }
+    }
+}
+
+impl fmt::Display for OpenFolderError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoFolder => f.write_str("There is no folder to open"),
+            Self::Opener(error) => error.fmt(f),
+        }
+    }
 }
 
 /// A reset makes every view recreate all delegates, which is slow on every keystroke.
@@ -88,11 +116,16 @@ pub fn one_line(text: &str, max: usize) -> String {
     cut
 }
 
-pub fn open_folder(folder: String) -> Result<(), String> {
+pub fn open_folder(folder: &Path) -> Result<(), OpenFolderError> {
+    if folder.as_os_str().is_empty() {
+        return Err(OpenFolderError::NoFolder);
+    }
+
     // `--` so a folder named `-something` is not read as a flag of the opener.
     crate::hub::terminal::spawn_detached(&[
         OsString::from(crate::hub::terminal::OPENER),
         OsString::from("--"),
-        OsString::from(folder),
+        folder.as_os_str().to_owned(),
     ])
+    .map_err(OpenFolderError::Opener)
 }

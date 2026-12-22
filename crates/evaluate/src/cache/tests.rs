@@ -44,19 +44,24 @@ fn cache_is_current_only_when_complete_for_the_same_fingerprint() {
     assert!(!cache.is_current(Some("abc")), "nothing is cached");
 
     for name in [OPTIONS_FILE, VALUES_FILE, PACKAGES_FILE] {
-        cache.write(name, "{}");
+        cache.write(name, "{}").unwrap();
     }
 
-    cache.save_fingerprint(Some("abc"));
+    cache
+        .begin_refresh(Wait::No)
+        .unwrap()
+        .commit("abc")
+        .unwrap();
     assert!(!cache.is_current(Some("abc")), "installed packages missing");
 
-    cache.write(INSTALLED_FILE, "[]");
+    cache.write(INSTALLED_FILE, "[]").unwrap();
     assert!(cache.is_current(Some("abc")));
     assert!(!cache.is_current(Some("def")), "the flake changed");
     assert!(!cache.is_current(None), "an unknown flake is never current");
 
-    cache.save_fingerprint(None);
+    drop(cache.begin_refresh(Wait::No).unwrap());
     assert_eq!(cache.read(FINGERPRINT_FILE), None);
+    assert!(!cache.is_current(Some("abc")), "a refresh that never ended");
     assert!(!cache.is_current(None), "no fingerprint on either side");
 }
 
@@ -65,10 +70,10 @@ fn corrupt_or_missing_lists_read_as_empty() {
     let (_dir, cache) = temp_cache();
     let items = vec!["a".to_owned(), "b".to_owned()];
 
-    cache.write_list("list.json", &items);
+    cache.write_list("list.json", &items).unwrap();
     assert_eq!(cache.read_list("list.json"), items);
 
-    cache.write("list.json", "{ not json");
+    cache.write("list.json", "{ not json").unwrap();
     assert_eq!(cache.read_list("list.json"), Vec::<String>::new());
     assert_eq!(cache.read_list("missing.json"), Vec::<String>::new());
     assert_eq!(
@@ -81,17 +86,22 @@ fn corrupt_or_missing_lists_read_as_empty() {
 #[test]
 fn removed_and_cleared_files_are_gone_and_missing_ones_are_fine() {
     let (_dir, cache) = temp_cache();
-    cache.write("a", "1");
-    cache.write("b", "2");
+    cache.write("a", "1").unwrap();
+    cache.write("b", "2").unwrap();
 
-    cache.remove("a");
-    cache.remove("a");
+    cache.remove("a").unwrap();
+    cache.remove("a").unwrap();
     assert_eq!(cache.read("a"), None);
     assert_eq!(cache.read("b").as_deref(), Some("2"));
 
-    cache.clear();
-    assert!(!cache.dir().unwrap().exists());
-    cache.clear();
+    let refresh = cache.begin_refresh(Wait::No).unwrap();
+    refresh.clear().unwrap();
+    refresh.clear().unwrap();
+    assert_eq!(cache.read("b"), None);
+    assert!(
+        cache.dir().unwrap().join(LOCK_FILE).is_file(),
+        "the lock stays"
+    );
 }
 
 #[test]
@@ -101,7 +111,7 @@ fn unusable_cache_folders_read_nothing() {
     fs::write(&blocked, "not a folder").unwrap();
     let blocked_cache = Cache::at(blocked);
 
-    blocked_cache.write("a", "1");
+    blocked_cache.write("a", "1").unwrap_err();
     assert_eq!(blocked_cache.read("a"), None);
 
     let (_other, cache) = temp_cache();
@@ -113,10 +123,11 @@ fn unusable_cache_folders_read_nothing() {
 fn a_cache_without_a_folder_stores_and_finds_nothing() {
     let cache = Cache { dir: None };
 
-    cache.write("a", "1");
-    cache.save_fingerprint(Some("fp"));
-    cache.remove("a");
-    cache.clear();
+    cache.write("a", "1").unwrap();
+    let refresh = cache.begin_refresh(Wait::No).unwrap();
+    refresh.clear().unwrap();
+    refresh.commit("fp").unwrap();
+    cache.remove("a").unwrap();
 
     assert_eq!(cache.read("a"), None);
     assert!(!cache.is_current(Some("fp")));

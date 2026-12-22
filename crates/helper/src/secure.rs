@@ -1,21 +1,28 @@
 //! Root writes walk from `/` with `O_NOFOLLOW` so a directory swapped for a symlink cannot redirect them.
 
+pub mod owner;
+mod remove;
+
 use std::fs::File;
 use std::io::{self, Write as _};
-use std::os::fd::OwnedFd;
+use std::os::fd::{AsFd as _, OwnedFd};
 use std::path::{Component, Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use drakeflake_plan::ValidatedPlan;
+pub use drakeflake_plan::resolve_parent as canonical;
+use drakeflake_plan::{Refusal, ValidatedPlan};
 use rustix::fs::{AtFlags, Mode, OFlags};
 use rustix::io::Errno;
+
+use self::owner::Owner;
+pub use self::owner::Trusted;
 
 const DIR_FLAGS: OFlags = OFlags::DIRECTORY
     .union(OFlags::RDONLY)
     .union(OFlags::NOFOLLOW)
     .union(OFlags::CLOEXEC);
 
-/// 0644 for unprivileged `nix` evaluation, from flags because the raw mode type is narrower on macOS.
+/// 0644 for a new file, readable by unprivileged `nix` evaluation, from flags because the raw mode type is narrower on macOS.
 const FILE_MODE: Mode = Mode::RUSR
     .union(Mode::WUSR)
     .union(Mode::RGRP)
@@ -32,11 +39,29 @@ pub struct Staged {
     pub temp: String,
 }
 
+struct Folder {
+    fd: OwnedFd,
+    owner: Owner,
+}
+
+/// What to do with a folder on the way that does not exist yet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Missing {
+    Create,
+    Refuse,
+}
+
+fn failure(kind: io::ErrorKind, path: &Path, what: &str) -> io::Error {
+    io::Error::new(kind, format!("{}: {what}", path.display()))
+}
+
 fn invalid(path: &Path, what: &str) -> io::Error {
-    io::Error::new(
-        io::ErrorKind::InvalidInput,
-        format!("{}: {what}", path.display()),
-    )
+    failure(io::ErrorKind::InvalidInput, path, what)
+}
+
+/// Carries the refusal, so the helper still exits with the refusal's code.
+pub fn refused(refusal: Refusal) -> io::Error {
+    io::Error::new(io::ErrorKind::PermissionDenied, refusal)
 }
 
 fn split(path: &Path) -> io::Result<(&Path, &std::ffi::OsStr)> {
@@ -46,24 +71,10 @@ fn split(path: &Path) -> io::Result<(&Path, &std::ffi::OsStr)> {
     }
 }
 
-/// Resolved once so a flake behind a symlink works while the writes themselves never resolve again.
-pub fn canonical(path: &Path) -> io::Result<PathBuf> {
-    // A symlink as the file itself must stay visible to the checks and to `O_NOFOLLOW`.
-    let (dir, name) = split(path)?;
-    let existing = dir
-        .ancestors()
-        .find(|ancestor| ancestor.exists())
-        .ok_or_else(|| invalid(path, "no existing ancestor"))?;
-
-    let missing = dir
-        .strip_prefix(existing)
-        .map_err(|err| invalid(path, &format!("cannot split the path ({err})")))?;
-
-    Ok(existing.canonicalize()?.join(missing).join(name))
-}
-
-fn open_dir(dir: &Path, create: bool) -> io::Result<OwnedFd> {
+fn open_dir(dir: &Path, missing: Missing, trusted: Trusted) -> io::Result<Folder> {
+    let mut walked = PathBuf::from("/");
     let mut fd = rustix::fs::open("/", DIR_FLAGS, Mode::empty())?;
+    let mut owner = checked_folder(&fd, &walked, trusted)?;
 
     for part in dir.components() {
         let name = match part {
@@ -74,16 +85,27 @@ fn open_dir(dir: &Path, create: bool) -> io::Result<OwnedFd> {
             }
         };
 
+        walked.push(name);
         fd = match rustix::fs::openat(&fd, name, DIR_FLAGS, Mode::empty()) {
-            Err(Errno::NOENT) if create => {
+            Err(Errno::NOENT) if missing == Missing::Create => {
                 rustix::fs::mkdirat(&fd, name, DIR_MODE)?;
-                rustix::fs::openat(&fd, name, DIR_FLAGS, Mode::empty())?
+                let made = rustix::fs::openat(&fd, name, DIR_FLAGS, Mode::empty())?;
+                owner::hand_over(&made, owner, trusted)?;
+                made
             }
             other => other?,
         };
+        owner = checked_folder(&fd, &walked, trusted)?;
     }
 
-    Ok(fd)
+    Ok(Folder { fd, owner })
+}
+
+fn checked_folder(fd: &OwnedFd, path: &Path, trusted: Trusted) -> io::Result<Owner> {
+    let stat = rustix::fs::fstat(fd)?;
+    let owner = Owner::of(&stat);
+    owner::check_folder(path, owner, Mode::from_raw_mode(stat.st_mode), trusted)?;
+    Ok(owner)
 }
 
 pub fn temp_name(name: &std::ffi::OsStr) -> String {
@@ -104,10 +126,11 @@ pub fn temp_name_at(name: &std::ffi::OsStr, nanos: u128) -> String {
     )
 }
 
-pub fn write_file(path: &Path, content: &[u8]) -> io::Result<()> {
+pub fn write_file(path: &Path, content: &[u8], trusted: Trusted) -> io::Result<()> {
     let (dir_path, name) = split(path)?;
-    let dir = open_dir(dir_path, true)?;
-    let temp = stage(&dir, name, content)?;
+    let folder = open_dir(dir_path, Missing::Create, trusted)?;
+    let temp = stage(&folder, name, content, trusted)?;
+    let dir = folder.fd;
 
     rustix::fs::renameat(&dir, temp.as_str(), &dir, name)
         .map_err(io::Error::from)
@@ -117,8 +140,15 @@ pub fn write_file(path: &Path, content: &[u8]) -> io::Result<()> {
         })
 }
 
-fn stage(dir: &OwnedFd, name: &std::ffi::OsStr, content: &[u8]) -> io::Result<String> {
+fn stage(
+    folder: &Folder,
+    name: &std::ffi::OsStr,
+    content: &[u8],
+    trusted: Trusted,
+) -> io::Result<String> {
+    let dir = &folder.fd;
     let temp = temp_name(name);
+    let mode = kept_mode(dir, name).unwrap_or(FILE_MODE);
 
     let fd = rustix::fs::openat(
         dir,
@@ -127,8 +157,9 @@ fn stage(dir: &OwnedFd, name: &std::ffi::OsStr, content: &[u8]) -> io::Result<St
         FILE_MODE,
     )?;
 
-    let written = rustix::fs::fchmod(&fd, FILE_MODE)
+    let written = rustix::fs::fchmod(&fd, mode)
         .map_err(io::Error::from)
+        .and_then(|()| owner::hand_over(&fd, folder.owner, trusted))
         .and_then(|()| {
             let mut file = File::from(fd);
             file.write_all(content)?;
@@ -144,13 +175,21 @@ fn stage(dir: &OwnedFd, name: &std::ffi::OsStr, content: &[u8]) -> io::Result<St
     }
 }
 
+/// An existing file keeps its permission bits, as the app's own writer keeps them, but never a set-id or sticky bit.
+fn kept_mode(dir: &OwnedFd, name: &std::ffi::OsStr) -> Option<Mode> {
+    let stat = rustix::fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW).ok()?;
+
+    (rustix::fs::FileType::from_raw_mode(stat.st_mode) == rustix::fs::FileType::RegularFile)
+        .then(|| Mode::from_raw_mode(stat.st_mode) & (Mode::RWXU | Mode::RWXG | Mode::RWXO))
+}
+
 /// Every file is staged and flushed before the first swap, so a failure up to then leaves the files as they were.
-pub fn apply_plan(plan: &ValidatedPlan) -> io::Result<()> {
+pub fn apply_plan(plan: &ValidatedPlan, trusted: Trusted) -> io::Result<()> {
     let writes = plan.ordered_writes();
     let mut staged = Vec::with_capacity(writes.len());
 
     for (path, content) in writes {
-        match stage_path(path, content.as_bytes()) {
+        match stage_path(path, content.as_bytes(), trusted) {
             Ok(file) => staged.push(file),
             Err(err) => {
                 discard(&staged);
@@ -159,20 +198,37 @@ pub fn apply_plan(plan: &ValidatedPlan) -> io::Result<()> {
         }
     }
 
-    swap_all(&staged)?;
-
-    plan.removals()
-        .iter()
-        .try_for_each(|path| remove_file(path))
+    commit(&staged, plan.removals(), trusted)
 }
 
-pub fn stage_path(path: &Path, content: &[u8]) -> io::Result<Staged> {
+/// Removals are only renamed until every write landed, so a failure on either side undoes both.
+pub fn commit(staged: &[Staged], removals: &[PathBuf], trusted: Trusted) -> io::Result<()> {
+    let removed = match remove::set_aside(removals, trusted) {
+        Ok(removed) => removed,
+        Err(err) => {
+            discard(staged);
+            return Err(err);
+        }
+    };
+
+    if let Err(err) = swap_all(staged) {
+        remove::put_back(&removed);
+        return Err(err);
+    }
+
+    remove::finish(&removed, trusted);
+    Ok(())
+}
+
+/// Checked again on the folder descriptor the write goes through, so a file swapped after validation is refused.
+pub fn stage_path(path: &Path, content: &[u8], trusted: Trusted) -> io::Result<Staged> {
     let (dir_path, name) = split(path)?;
-    let dir = open_dir(dir_path, true)?;
-    let temp = stage(&dir, name, content)?;
+    let folder = open_dir(dir_path, Missing::Create, trusted)?;
+    drakeflake_plan::check_overwritable_at(folder.fd.as_fd(), name, path).map_err(refused)?;
+    let temp = stage(&folder, name, content, trusted)?;
 
     Ok(Staged {
-        dir,
+        dir: folder.fd,
         name: name.to_owned(),
         temp,
     })
@@ -193,8 +249,13 @@ pub fn swap_all(staged: &[Staged]) -> io::Result<()> {
     }
 
     for (file, backup) in staged.iter().zip(&done) {
-        if let Some(kept) = backup {
-            rustix::fs::unlinkat(&file.dir, kept.as_str(), AtFlags::empty()).ok();
+        if let Some(kept) = backup
+            && let Err(err) = rustix::fs::unlinkat(&file.dir, kept.as_str(), AtFlags::empty())
+        {
+            crate::note(&format!(
+                "{} was written, but its old copy {kept} stays next to it: {err}",
+                file.name.to_string_lossy()
+            ));
         }
     }
 
@@ -266,27 +327,11 @@ fn discard(staged: &[Staged]) {
     }
 }
 
-pub fn remove_file(path: &Path) -> io::Result<()> {
-    let (dir_path, name) = split(path)?;
-    let dir = open_dir(dir_path, false)?;
-
-    match rustix::fs::unlinkat(&dir, name, AtFlags::empty()) {
-        Ok(()) | Err(Errno::NOENT) => {}
-        Err(err) => return Err(err.into()),
-    }
-
-    if let Ok((parent, dir_name)) = split(dir_path)
-        && let Ok(parent) = open_dir(parent, false)
-    {
-        rustix::fs::unlinkat(&parent, dir_name, AtFlags::REMOVEDIR).ok();
-    }
-
-    Ok(())
-}
-
 pub fn read_user_file(path: &Path, limit: u64, owner: Option<u32>) -> io::Result<Vec<u8>> {
     let (dir_path, name) = split(path)?;
-    let dir = open_dir(dir_path, false)?;
+
+    // Only read, and the file itself must belong to the user, whoever owns its folder.
+    let dir = open_dir(dir_path, Missing::Refuse, Trusted::Anyone)?.fd;
     let fd = rustix::fs::openat(
         &dir,
         name,

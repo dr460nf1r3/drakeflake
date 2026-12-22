@@ -1,7 +1,8 @@
 use drakeflake_render::{UserName, render_string};
 use serde_json::{Map, Value};
 
-use crate::expr::{SIMPLIFY, USER_FILES, WALK};
+use crate::error::FlakeError;
+use crate::expr::fill;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OptionTree {
@@ -15,7 +16,7 @@ impl OptionTree {
             Self::System => "sys.options".to_owned(),
             Self::HomeManager(user) => format!(
                 "(let u = sys.options.home-manager.users; n = {}; in if u ? valueMeta.attrs.${{n}}.configuration.options then u.valueMeta.attrs.${{n}}.configuration.options else u.type.getSubOptions [ ])",
-                render_string(user)
+                render_string(user.as_str())
             ),
         }
     }
@@ -26,7 +27,7 @@ impl OptionTree {
             Self::HomeManager(user) => {
                 format!(
                     "(sys.config.home-manager.users.${{{}}})",
-                    render_string(user)
+                    render_string(user.as_str())
                 )
             }
         }
@@ -36,7 +37,7 @@ impl OptionTree {
     pub fn prefix(&self) -> String {
         match self {
             Self::System => String::new(),
-            Self::HomeManager(user) => format!("home-manager.users.{}.", quote_name(user)),
+            Self::HomeManager(user) => format!("home-manager.users.{}.", quote_name(user.as_str())),
         }
     }
 
@@ -50,26 +51,37 @@ impl OptionTree {
         }
     }
 
-    pub(crate) fn specialise(&self, template: &str) -> String {
+    pub(crate) fn specialise(
+        &self,
+        template: &str,
+        extra: &[(&str, &str)],
+    ) -> Result<String, FlakeError> {
         // Outside a real user configuration, Home Manager defaults that read
         // `config` fail uncatchably. Show only their declared `defaultText`.
         let defaults = match self {
             Self::System => "true".to_owned(),
             Self::HomeManager(user) => format!(
                 "(sys.options.home-manager.users ? valueMeta.attrs.${{{}}}.configuration.options)",
-                render_string(user)
+                render_string(user.as_str())
             ),
         };
 
-        // Fragments first: they contain the placeholders below.
-        template
-            .replace("__SIMPLIFY__", SIMPLIFY)
-            .replace("__USER_FILES__", USER_FILES)
-            .replace("__WALK__", WALK)
-            .replace("__TREE__", &self.options_expr())
-            .replace("__CONFIG__", &self.config_expr())
-            .replace("__DEFAULTS__", &defaults)
-            .replace("__FRAMEWORK_ROOTS__", &self.framework_roots())
+        let (tree, config, roots) = (
+            self.options_expr(),
+            self.config_expr(),
+            self.framework_roots(),
+        );
+
+        let mut values = vec![
+            ("__TREE__", tree.as_str()),
+            ("__CONFIG__", config.as_str()),
+            ("__DEFAULTS__", defaults.as_str()),
+            ("__FRAMEWORK_ROOTS__", roots.as_str()),
+        ];
+
+        values.extend_from_slice(extra);
+
+        fill(template, &values)
     }
 }
 

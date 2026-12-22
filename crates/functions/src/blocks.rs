@@ -18,6 +18,13 @@ pub enum Block {
     Code { language: String, text: String },
 }
 
+/// Whether the `# Type` section stays, which it need not when the signature is shown on its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TypeSection {
+    Keep,
+    Hide,
+}
+
 #[derive(Default)]
 struct Builder {
     blocks: Vec<Block>,
@@ -41,7 +48,7 @@ impl Builder {
 }
 
 #[must_use = "parsing the documentation has no other effect"]
-pub fn blocks(doc: &str, signature: &str) -> Vec<Block> {
+pub fn blocks(doc: &str, type_section: TypeSection) -> Vec<Block> {
     let mut builder = Builder::default();
     let mut lines = doc.lines();
 
@@ -77,10 +84,9 @@ pub fn blocks(doc: &str, signature: &str) -> Vec<Block> {
 
     builder.flush();
 
-    if signature.is_empty() {
-        builder.blocks
-    } else {
-        without_type_section(builder.blocks)
+    match type_section {
+        TypeSection::Keep => builder.blocks,
+        TypeSection::Hide => without_type_section(builder.blocks),
     }
 }
 
@@ -132,13 +138,19 @@ fn without_type_section(blocks: Vec<Block>) -> Vec<Block> {
     kept
 }
 
-fn dedent(lines: &[&str]) -> String {
-    let indent = lines
-        .iter()
+/// The indent all non-blank lines share, which a dedent removes.
+#[must_use = "only measures the lines"]
+pub fn common_indent<'a>(lines: impl IntoIterator<Item = &'a str>) -> usize {
+    lines
+        .into_iter()
         .filter(|line| !line.trim().is_empty())
         .map(|line| line.len() - line.trim_start().len())
         .min()
-        .unwrap_or(0);
+        .unwrap_or(0)
+}
+
+fn dedent(lines: &[&str]) -> String {
+    let indent = common_indent(lines.iter().copied());
 
     lines
         .iter()

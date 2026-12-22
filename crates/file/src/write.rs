@@ -1,3 +1,4 @@
+use std::fmt;
 use std::path::Path;
 
 use drakeflake_exec::Context;
@@ -12,6 +13,15 @@ use crate::error::FileError;
 pub enum WriteMethod {
     Direct,
     Elevated,
+}
+
+impl fmt::Display for WriteMethod {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Direct => "direct",
+            Self::Elevated => "elevated",
+        })
+    }
 }
 
 pub fn write_files(
@@ -37,7 +47,7 @@ pub fn write_files(
 
     match &result {
         Ok(method) => info!(
-            "write plan applied ({method:?}): {} files written, {} removed",
+            "write plan applied ({method}): {} files written, {} removed",
             plan.write.len(),
             plan.remove.len()
         ),

@@ -2,17 +2,47 @@ mod boot;
 mod build;
 mod save;
 
+use std::fmt;
 use std::sync::Arc;
 
 pub use boot::start_image;
 pub use build::build_image;
-use drakeflake_flake::{FlakeError, Nix, SystemKind, Target};
+use drakeflake_flake::{FlakeError, Nix, Query, SystemKind, Target};
 pub use save::save_image;
 
 use super::session::Session;
 use super::{Capabilities, Hub, HubError, ImagesMsg};
 
-pub(super) fn image_target(session: &Session, host: &str) -> Result<Target, HubError> {
+#[derive(Debug)]
+pub enum ImageError {
+    Target(HubError),
+    NoImageBuilder,
+    List(FlakeError),
+}
+
+impl fmt::Display for ImageError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Target(error) => error.fmt(f),
+            Self::NoImageBuilder => f.write_str(
+                "This NixOS has no image builder (system.build.images needs NixOS 25.05 or newer).",
+            ),
+            Self::List(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for ImageError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Target(error) => Some(error),
+            Self::List(error) => Some(error),
+            Self::NoImageBuilder => None,
+        }
+    }
+}
+
+pub(super) fn image_target(session: &Session, host: Option<&str>) -> Result<Target, HubError> {
     if !Capabilities::selected(session).images {
         return Err(HubError::invalid(
             "Creating images needs a NixOS host on a NixOS machine.",
@@ -21,21 +51,20 @@ pub(super) fn image_target(session: &Session, host: &str) -> Result<Target, HubE
 
     let target = session.target().ok_or(HubError::NoTarget)?;
 
-    Ok(if host.is_empty() {
-        target
-    } else {
-        Target {
+    Ok(match host {
+        None => target,
+        Some(host) => Target {
             flake: target.flake,
             host: host.into(),
             kind: SystemKind::NixOs,
-        }
+        },
     })
 }
 
-pub fn load_image_formats(owner: &Arc<Hub>, host: String) {
+pub fn load_image_formats(owner: &Arc<Hub>, host: Option<String>) {
     owner.spawn_background("image-formats", move |hub, nix| {
-        let result = image_target(hub.session(), &host)
-            .map_err(|error| error.to_string())
+        let result = image_target(hub.session(), host.as_deref())
+            .map_err(ImageError::Target)
             .and_then(|target| image_formats(nix, &target));
 
         match &result {
@@ -47,35 +76,19 @@ pub fn load_image_formats(owner: &Arc<Hub>, host: String) {
     });
 }
 
-pub fn image_formats(nix: &Nix, target: &Target) -> Result<Vec<String>, String> {
-    let installable = format!(
-        "{}.config.system.build.images",
-        target.config_ref().map_err(|error| error.to_string())?
-    );
+fn image_formats(nix: &Nix, target: &Target) -> Result<Vec<String>, ImageError> {
+    let query = Query::new("image list", drakeflake_exec::SHORT_TIMEOUT)
+        .attr(".config.system.build.images")
+        .apply("builtins.attrNames");
 
-    let output = drakeflake_flake::run_nix(
-        nix,
-        target.local_dir().as_deref(),
-        [
-            "eval",
-            "--json",
-            &installable,
-            "--apply",
-            "builtins.attrNames",
-        ],
-        drakeflake_exec::SHORT_TIMEOUT,
-    )
-    .map_err(|error| image_list_error(&error))?;
-
-    serde_json::from_str(&output).map_err(|err| format!("Unexpected image list: {err}"))
+    target.eval_json(nix, &query).map_err(image_list_error)
 }
 
-fn image_list_error(error: &FlakeError) -> String {
+fn image_list_error(error: FlakeError) -> ImageError {
     if error.missing_attribute() == Some("images") {
-        "This NixOS has no image builder (system.build.images needs NixOS 25.05 or newer)."
-            .to_owned()
+        ImageError::NoImageBuilder
     } else {
-        error.to_string()
+        ImageError::List(error)
     }
 }
 

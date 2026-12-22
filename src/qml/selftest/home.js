@@ -9,7 +9,7 @@ function steps(test) {
             skip: () => !noHomeUsers(),
             run: () => test.app.showSection("home"),
             timeout: 600000,
-            until: () => test.app.systemModel.home_state !== "",
+            until: () => test.app.systemModel.home_state !== "unknown",
             then: () => {
                 test.check(test.app.systemModel.home_state === "none", "home state is " + test.app.systemModel.home_state);
                 test.shot("09d-home-manager-none");

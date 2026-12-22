@@ -7,8 +7,7 @@
   filesOf = o:
     let r = builtins.tryEval (builtins.filter isUserFile (map toString (o.files or [ ]))); in
     if r.success then builtins.deepSeq r.value r.value else [ ];
-  # Evaluating every value took minutes on real systems and broken defaults forced retries,
-  # so only values the user defines are evaluated here.
+  # Only values the user defines are evaluated, since all of them take minutes and broken defaults force retries.
   entryOf = o:
     let u = filesOf o; in
     { u = u; } // lib.optionalAttrs (u != [ ]) { v = valueAt o.loc; };

@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use check::CheckState;
-use drakeflake_file::StagedChanges;
+use drakeflake_file::{ChangeKey, PackageChange, StagedChanges};
 use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
 use drakeflake_validate::{parse_input, parse_type};
@@ -20,14 +20,21 @@ use serde_json::{Value, json};
 
 use crate::hub::Hub;
 use crate::models::count_i32;
-use crate::models::vec_model::vec_list_model;
+use crate::models::vec_model::{handle_all, vec_list_model};
+
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+enum ManagedRead {
+    #[default]
+    Pending,
+    Done,
+    Failed(String),
+}
 
 #[derive(Default)]
 pub struct ChangeModel {
     hub: Arc<Hub>,
     managed: ManagedState,
-    managed_error: String,
-    loaded: bool,
+    managed_read: ManagedRead,
     changes: StagedChanges,
     saved: StagedChanges,
     checks: HashMap<OptionName, (String, CheckState)>,
@@ -90,11 +97,14 @@ impl ChangeModel {
     }
 
     pub fn error(&self) -> String {
-        self.managed_error.clone()
+        match &self.managed_read {
+            ManagedRead::Failed(error) => error.clone(),
+            ManagedRead::Pending | ManagedRead::Done => String::new(),
+        }
     }
 
     pub const fn ready(&self) -> bool {
-        self.loaded && self.managed_error.is_empty()
+        matches!(self.managed_read, ManagedRead::Done)
     }
 
     pub const fn revision(&self) -> i32 {
@@ -107,19 +117,12 @@ impl ChangeModel {
     #[qslot]
     pub fn drain(&mut self) {
         let messages = self.hub.mail().changes.take();
-
-        if messages.is_empty() {
-            return;
-        }
-
         log::debug!("changes mailbox: {} messages", messages.len());
 
-        for message in messages {
-            self.handle(message);
+        if handle_all(self, messages, Self::handle) {
+            self.normalize();
+            self.rebuild_rows();
         }
-
-        self.normalize();
-        self.rebuild_rows();
     }
 
     #[qslot]
@@ -178,7 +181,7 @@ impl ChangeModel {
     pub fn stage_reset(&mut self, name: String) {
         log::debug!("staging reset of {name}");
 
-        self.changes.stage_reset(&name.into(), &self.managed);
+        self.changes.stage_reset(name.into(), &self.managed);
         self.normalize();
         self.rebuild_rows();
     }
@@ -190,7 +193,13 @@ impl ChangeModel {
             if add { "add" } else { "remove" }
         );
 
-        match self.changes.stage_package(&attr, add, &self.managed) {
+        let change = if add {
+            PackageChange::Add
+        } else {
+            PackageChange::Remove
+        };
+
+        match self.changes.stage_package(&attr, change, &self.managed) {
             Ok(()) => {
                 self.rebuild_rows();
                 String::new()
@@ -204,7 +213,8 @@ impl ChangeModel {
 
     #[qslot]
     pub fn unstage(&mut self, key: String) {
-        if self.changes.unstage(&key) {
+        if let Some(parsed) = ChangeKey::parse(&key) {
+            self.changes.unstage(&parsed);
             log::debug!("unstaged {key}");
         } else {
             log::warn!("ignoring unknown change key {key:?}");
@@ -244,6 +254,7 @@ impl ChangeModel {
     pub fn option_state(&self, name: String) -> String {
         self.changes
             .option_state(&name.into(), &self.managed)
+            .as_str()
             .to_owned()
     }
 
@@ -286,17 +297,8 @@ impl ChangeModel {
     pub fn package_state(&self, attr: String) -> String {
         self.changes
             .package_state(&attr.into(), &self.managed)
+            .as_str()
             .to_owned()
-    }
-
-    #[qslot]
-    pub fn plan_json(&self) -> Value {
-        json!(self.plan())
-    }
-
-    #[qslot]
-    pub fn saved_json(&self) -> Value {
-        json!(self.managed)
     }
 
     #[qslot]
@@ -305,7 +307,7 @@ impl ChangeModel {
     }
 
     #[qslot]
-    pub fn preview(&self, plan: Value) -> String {
-        preview::render(&self.hub, &plan)
+    pub fn preview(&self) -> String {
+        preview::render(&self.hub, &self.plan())
     }
 }

@@ -1,4 +1,4 @@
-use drakeflake_file::Staged;
+use drakeflake_file::{ChangeKey, OptionChange, PackageChange};
 use drakeflake_render::OptionName;
 use qtbridge::QModelItem;
 use serde::Serialize;
@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use super::ChangeModel;
 use super::check::CheckState;
+use crate::hub::persistence::PersistenceMsg;
 use crate::models::{one_line, replace_rows};
 
 const VALUE_WIDTH: usize = 80;
@@ -17,7 +18,7 @@ struct ManagedRow<'a> {
     value: String,
 }
 
-#[derive(Clone, Default, PartialEq, Eq, QModelItem)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem)]
 pub struct ChangeRow {
     pub key: String,
     pub kind: String,
@@ -35,6 +36,7 @@ pub struct ChangeRow {
 impl ChangeModel {
     pub(super) fn rebuild_rows(&mut self) {
         self.persist();
+        self.publish_plan();
         let rows = self.build_rows();
 
         log::debug!("changes list: {} rows", rows.len());
@@ -44,43 +46,53 @@ impl ChangeModel {
         self.bump();
     }
 
+    /// Apply and the Impermanence page read the plan from here, never from QML.
+    fn publish_plan(&self) {
+        let plan = self.plan();
+        self.hub.set_staged_plan(plan.clone());
+        self.hub.mail().persistence.post(PersistenceMsg::Changes {
+            saved: self.managed.clone(),
+            plan,
+        });
+    }
+
     pub(super) fn build_rows(&self) -> Vec<ChangeRow> {
         let options = self
             .changes
             .options()
             .iter()
-            .filter_map(|(name, staged)| self.option_row(name, staged));
+            .map(|(name, staged)| self.option_row(name, staged));
 
-        let packages = self.changes.packages().iter().filter_map(|(attr, staged)| {
+        let packages = self.changes.packages().iter().map(|(attr, staged)| {
             let action = match staged {
-                Staged::Add => "add",
-                Staged::Remove => "remove",
-                Staged::Set(_) | Staged::Reset => return None,
+                PackageChange::Add => "add",
+                PackageChange::Remove => "remove",
             };
 
-            Some(ChangeRow {
-                key: format!("package:{attr}"),
+            ChangeRow {
+                key: ChangeKey::Package(attr.clone()).to_string(),
                 kind: "package".to_owned(),
                 name: attr.to_string(),
                 change_type: action.to_owned(),
                 ..ChangeRow::default()
-            })
+            }
         });
 
         options.chain(packages).collect()
     }
 
-    fn option_row(&self, name: &OptionName, staged: &Staged) -> Option<ChangeRow> {
+    fn option_row(&self, name: &OptionName, staged: &OptionChange) -> ChangeRow {
         let (action, after, option) = match staged {
-            Staged::Set(option) => ("set", one_line(&option.input, VALUE_WIDTH), Some(option)),
-            Staged::Reset => ("reset", String::new(), None),
-            Staged::Add | Staged::Remove => return None,
+            OptionChange::Set(option) => {
+                ("set", one_line(&option.input, VALUE_WIDTH), Some(option))
+            }
+            OptionChange::Reset => ("reset", String::new(), None),
         };
 
         let check = self.check_of(name);
 
-        Some(ChangeRow {
-            key: format!("option:{name}"),
+        ChangeRow {
+            key: ChangeKey::Option(name.clone()).to_string(),
             kind: "option".to_owned(),
             name: name.to_string(),
             change_type: action.to_owned(),
@@ -101,10 +113,10 @@ impl ChangeModel {
                 .map(|option| option.mode.to_string())
                 .unwrap_or_default(),
             host: option
-                .and_then(|option| option.host.clone())
-                .map(|host| host.to_string())
+                .and_then(|option| option.host.as_ref())
+                .map(ToString::to_string)
                 .unwrap_or_default(),
-        })
+        }
     }
 
     pub(super) fn managed_rows(&self) -> Value {
@@ -114,13 +126,13 @@ impl ChangeModel {
             .iter()
             .map(|(name, option)| ManagedRow {
                 kind: "option",
-                name,
+                name: name.as_str(),
                 value: one_line(&option.input, VALUE_WIDTH),
             });
 
         let packages = self.managed.packages.iter().map(|attr| ManagedRow {
             kind: "package",
-            name: attr,
+            name: attr.as_str(),
             value: String::new(),
         });
 

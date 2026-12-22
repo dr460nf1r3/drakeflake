@@ -29,10 +29,9 @@ fn a_bad_set_name_is_refused_before_anything_is_evaluated() {
         &Nix::system(),
         &target,
         "x or (import ./evil.nix)",
-        &mut Vec::new(),
-        &|_, _| {
+        &mut Skips::new(Vec::new(), &|_, _| {
             panic!("nothing may be evaluated");
-        },
+        }),
     );
 
     assert!(matches!(

@@ -3,19 +3,18 @@ use std::path::Path;
 use drakeflake_exec::{LONG_TIMEOUT, SHORT_TIMEOUT};
 use serde_json::{Map, Value};
 
-use crate::context::Nix;
+use crate::command::{Query, json_arg};
 use crate::error::FlakeError;
-use crate::expr::{INSTALLED, PACKAGE_META, PACKAGE_SET, PACKAGE_SETS, PACKAGES};
+use crate::expr::{INSTALLED, PACKAGE_META, PACKAGE_SET, PACKAGE_SETS, PACKAGES, fill};
 use crate::flake_target::Target;
-use crate::nix::{Query, json_arg};
+use crate::nix::Nix;
 use crate::pool::with_eval_slot;
-use crate::shard::{EvalJob, OnSkip, eval_merged};
+use crate::shard::{Broken, EvalJob, Output, Skips, eval_merged};
 
 pub fn package_index(
     nix: &Nix,
     target: &Target,
-    skip: &mut Vec<String>,
-    on_skip: OnSkip<'_>,
+    skips: &mut Skips<'_>,
 ) -> Result<String, FlakeError> {
     let installable = target.config_ref()?;
     let packages = eval_merged(
@@ -24,10 +23,9 @@ pub fn package_index(
             "packages",
             &installable,
             target.local_dir().as_deref(),
-            PACKAGES,
+            &fill(PACKAGES, &[])?,
         ),
-        skip,
-        on_skip,
+        skips,
     )?;
 
     Ok(Value::Object(packages).to_string())
@@ -36,7 +34,7 @@ pub fn package_index(
 pub fn package_sets(
     nix: &Nix,
     target: &Target,
-    skip: &mut Vec<String>,
+    skips: &mut Skips<'_>,
 ) -> Result<Vec<String>, FlakeError> {
     let installable = target.config_ref()?;
     let what = "top-level attributes for package sets";
@@ -46,10 +44,9 @@ pub fn package_sets(
             what,
             &installable,
             target.local_dir().as_deref(),
-            PACKAGE_SETS,
+            &fill(PACKAGE_SETS, &[])?,
         ),
-        skip,
-        &|_, _| {},
+        skips,
     )?;
 
     let sets = set_names(merged);
@@ -79,15 +76,14 @@ pub fn package_set_index(
     nix: &Nix,
     target: &Target,
     set: &str,
-    skip: &mut Vec<String>,
-    on_skip: OnSkip<'_>,
+    skips: &mut Skips<'_>,
 ) -> Result<String, FlakeError> {
     if !is_package_set_name(set) {
         return Err(FlakeError::NotPackageSet(set.to_owned()));
     }
 
     let installable = target.config_ref()?;
-    let template = PACKAGE_SET.replace("__SET__", set);
+    let template = fill(PACKAGE_SET, &[("__SET__", set)])?;
     let what = format!("packages in {set}");
     let packages = eval_merged(
         nix,
@@ -97,8 +93,7 @@ pub fn package_set_index(
             target.local_dir().as_deref(),
             &template,
         ),
-        skip,
-        on_skip,
+        skips,
     )?;
 
     Ok(Value::Object(packages).to_string())
@@ -115,8 +110,8 @@ const fn flat_job<'a>(
         installable,
         cwd,
         template,
-        degrade: false,
-        walker: false,
+        broken: Broken::Skip,
+        output: Output::Flat,
         split: 1,
     }
 }

@@ -14,7 +14,7 @@ Kirigami.ScrollablePage {
     readonly property var changes: page.app.changeModel
     property string stageError: ""
     readonly property var setList: {
-        page.packages.revision;
+        void page.packages.revision;
         return page.packages.package_sets();
     }
 

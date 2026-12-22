@@ -2,12 +2,14 @@
 
 mod apply;
 mod argv;
+mod cache_root;
 mod capabilities;
 pub mod cleanup;
 mod commands;
 mod commit;
 mod console;
 pub mod editor;
+pub mod emulator;
 mod error;
 mod evaluation;
 mod facade;
@@ -18,9 +20,10 @@ pub mod history;
 mod home;
 mod host_list;
 mod ids;
-pub mod images;
+mod images;
 #[cfg(test)]
 mod integration;
+mod listing;
 mod load;
 mod lock;
 mod mailbox;
@@ -31,6 +34,7 @@ pub mod persistence;
 pub mod portal;
 mod programs;
 pub mod pty;
+pub mod qml_path;
 mod rebuild;
 mod refresh;
 mod reload;
@@ -42,39 +46,43 @@ pub mod setup;
 mod steps;
 mod system;
 mod target;
-pub mod term;
 pub mod terminal;
 #[cfg(test)]
-mod test_support;
+pub mod test_support;
 #[cfg(test)]
 mod tests;
-pub mod try_package;
+mod try_package;
 mod values;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+pub use apply::RenderError;
+pub use cache_root::{CacheRoot, CacheUse};
 pub use capabilities::Capabilities;
+pub use commands::commands_ready;
 use console::Console;
-pub use drakeflake_evaluate::cache::Cache;
 use drakeflake_exec::{CancelToken, Context};
 use drakeflake_flake::Nix;
 pub use error::HubError;
 use evaluation::Evaluation;
 pub use flake_search::FlakeHit;
-pub use ids::{ConsoleSession, Generation, HomeEpoch};
-pub use load::CacheUse;
+pub use ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
+pub use load::LoadRequest;
+pub use lock::Upstream;
 pub use mailbox::Mailbox;
 pub use messages::{
-    ChangesMsg, CheckRequest, CommandLookupError, ConsoleMsg, FunctionsMsg, GenerationsMsg,
-    ImagesMsg, InputsMsg, Mode, OptionsMsg, PackagesMsg, Prompt, SearchMsg, SetupMsg, SystemMsg,
-    TargetInfo, Warning, WarningId,
+    ChangesMsg, CheckRequest, CommandLookupError, ConsoleMsg, EvalError, FunctionsMsg,
+    GenerationsMsg, ImagesMsg, InputsMsg, LockReadError, ManagedError, Mode, OptionsMsg,
+    PackagesMsg, Question, SearchMsg, SettingsMsg, SetupMsg, SystemMsg, TargetInfo, Warning,
+    WarningId,
 };
 use operations::Operations;
 pub use operations::{Exclusive, Outcome, Reporting};
+pub use programs::NIX_STORE;
 use programs::{find_program, find_root_program, helper_path, in_store};
-pub use pty::strip_ansi;
+pub use pty::{Answer, strip_ansi};
 use services::Services;
 use session::Session;
 
@@ -96,6 +104,7 @@ pub struct Mailboxes {
     pub functions: Mailbox<FunctionsMsg>,
     pub search: Mailbox<SearchMsg>,
     pub persistence: Mailbox<persistence::PersistenceMsg>,
+    pub settings: Mailbox<SettingsMsg>,
 }
 
 impl Mailboxes {
@@ -109,34 +118,68 @@ impl Mailboxes {
         self.home_tree.post(message.clone());
         self.home.post(message);
     }
-}
 
-struct Processes(Context);
+    /// No `..` in the pattern, so a new mailbox does not compile until it is detached here.
+    pub fn detach_all(&self) {
+        let Self {
+            options,
+            configured,
+            home,
+            tree,
+            home_tree,
+            packages,
+            changes,
+            system,
+            console,
+            generations,
+            images,
+            inputs,
+            setup,
+            functions,
+            search,
+            persistence,
+            settings,
+        } = self;
 
-impl Default for Processes {
-    fn default() -> Self {
-        Self(Context::system())
+        options.detach();
+        configured.detach();
+        home.detach();
+        tree.detach();
+        home_tree.detach();
+        packages.detach();
+        changes.detach();
+        system.detach();
+        console.detach();
+        generations.detach();
+        images.detach();
+        inputs.detach();
+        setup.detach();
+        functions.detach();
+        search.detach();
+        persistence.detach();
+        settings.detach();
     }
 }
 
 pub struct Hub {
     mail: Arc<Mailboxes>,
-    processes: Processes,
+    processes: Context,
     session: Session,
     operations: Operations,
     evaluation: Evaluation,
     console: Console,
     background: CancelToken,
+    caches: CacheRoot,
 }
 
 impl Default for Hub {
     fn default() -> Self {
-        Self::with_processes(Processes::default())
+        Self::with_processes(Context::system())
     }
 }
 
 impl Hub {
-    fn with_processes(processes: Processes) -> Self {
+    fn with_processes(processes: Context) -> Self {
         let mail = Arc::new(Mailboxes::default());
 
         Self {
@@ -147,12 +190,13 @@ impl Hub {
             operations: Operations::default(),
             evaluation: Evaluation::default(),
             background: CancelToken::new(),
+            caches: Self::cache_root(),
         }
     }
 
     #[cfg(test)]
     pub fn with_context(exec: Context) -> Self {
-        Self::with_processes(Processes(exec))
+        Self::with_processes(exec)
     }
 
     #[must_use = "the mailboxes are only looked up, nothing is posted"]
@@ -172,6 +216,21 @@ impl Hub {
         &self.evaluation
     }
 
+    #[cfg(not(test))]
+    fn cache_root() -> CacheRoot {
+        CacheRoot::user()
+    }
+
+    /// Every test hub caches in its own temporary folder.
+    #[cfg(test)]
+    fn cache_root() -> CacheRoot {
+        CacheRoot::temporary()
+    }
+
+    pub const fn caches(&self) -> &CacheRoot {
+        &self.caches
+    }
+
     pub const fn console(&self) -> &Console {
         &self.console
     }
@@ -181,16 +240,18 @@ impl Hub {
             session: &self.session,
             console: &self.console,
             mail: &self.mail,
+            caches: &self.caches,
         }
     }
 
+    #[cfg(test)]
     #[must_use = "the context is only built"]
     pub fn nix(&self) -> Nix {
         self.nix_with(CancelToken::new())
     }
 
     fn nix_with(&self, cancel: CancelToken) -> Nix {
-        Nix::new(self.processes.0.with_cancel(cancel))
+        Nix::new(self.processes.with_cancel(cancel))
     }
 
     pub fn spawn_background(
@@ -198,12 +259,8 @@ impl Hub {
         name: &str,
         job: impl FnOnce(&Arc<Self>, &Nix) + Send + 'static,
     ) {
-        launch(
-            self,
-            name,
-            self.nix_with(self.evaluation.scoped_token()),
-            job,
-        );
+        let nix = self.nix_with(self.session.scoped_token());
+        launch(self, name, move |hub| job(hub, &nix));
     }
 
     pub fn spawn_persistent(
@@ -211,7 +268,8 @@ impl Hub {
         name: &str,
         job: impl FnOnce(&Arc<Self>, &Nix) + Send + 'static,
     ) {
-        launch(self, name, self.nix_with(self.background.child()), job);
+        let nix = self.nix_with(self.background.child());
+        launch(self, name, move |hub| job(hub, &nix));
     }
 
     pub fn spawn_exclusive(
@@ -226,24 +284,9 @@ impl Hub {
     /// Called after the event loop ended: no thread may call into Qt anymore.
     pub fn shutdown(&self) {
         self.operations.cancel();
-        self.evaluation.cancel_load();
+        self.session.cancel_load();
         self.background.cancel();
-        self.mail.options.detach();
-        self.mail.configured.detach();
-        self.mail.home.detach();
-        self.mail.tree.detach();
-        self.mail.home_tree.detach();
-        self.mail.packages.detach();
-        self.mail.changes.detach();
-        self.mail.system.detach();
-        self.mail.console.detach();
-        self.mail.generations.detach();
-        self.mail.images.detach();
-        self.mail.inputs.detach();
-        self.mail.setup.detach();
-        self.mail.functions.detach();
-        self.mail.search.detach();
-        self.mail.persistence.detach();
+        self.mail.detach_all();
     }
 
     pub fn watch_ui(self: &Arc<Self>, after: Duration) {
@@ -254,26 +297,21 @@ impl Hub {
     }
 }
 
-fn launch(
-    hub: &Arc<Hub>,
-    name: &str,
-    nix: Nix,
-    job: impl FnOnce(&Arc<Hub>, &Nix) + Send + 'static,
-) {
+fn launch(hub: &Arc<Hub>, name: &str, job: impl FnOnce(&Arc<Hub>) + Send + 'static) {
     let owner = Arc::clone(hub);
     let label = name.to_owned();
 
     let spawned = std::thread::Builder::new()
         .name(format!("df-{name}"))
         .spawn(move || {
-            let outcome = catch_unwind(AssertUnwindSafe(|| job(&owner, &nix)));
+            let outcome = catch_unwind(AssertUnwindSafe(|| job(&owner)));
 
             if outcome.is_err() {
-                let log = crate::crash_log_path()
+                let log = crate::crash::crash_log_path()
                     .map_or_else(|| "the log".to_owned(), |path| path.display().to_string());
 
                 owner.log_error(format!(
-                    "Internal error in background task \"{label}\"; see {log}"
+                    "Internal error in background task \"{label}\". See {log}"
                 ));
             }
         });

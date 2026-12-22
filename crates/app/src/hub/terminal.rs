@@ -1,5 +1,6 @@
 use std::ffi::OsString;
 use std::process::{Child, Command, Stdio};
+use std::{fmt, io};
 
 use super::argv::arg;
 use super::find_program;
@@ -23,6 +24,34 @@ const TERMINALS: &[(&str, &[&str])] = &[
     ("xterm", &["-e"]),
 ];
 
+#[derive(Debug)]
+pub enum LaunchError {
+    NoTerminal,
+    EmptyCommand,
+    Spawn { program: String, source: io::Error },
+}
+
+impl fmt::Display for LaunchError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoTerminal => f.write_str(
+                "no terminal emulator found (install konsole or set up xdg-terminal-exec)",
+            ),
+            Self::EmptyCommand => f.write_str("empty command"),
+            Self::Spawn { program, source } => write!(f, "{program}: {source}"),
+        }
+    }
+}
+
+impl std::error::Error for LaunchError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Spawn { source, program: _ } => Some(source),
+            Self::NoTerminal | Self::EmptyCommand => None,
+        }
+    }
+}
+
 pub fn quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', r"'\''"))
 }
@@ -37,11 +66,11 @@ pub fn command_line(words: &[OsString]) -> String {
 
 pub fn wait_after(script: &str) -> String {
     format!(
-        "{script}; status=$?; echo; if [ $status -ne 0 ]; then echo \"Failed (exit $status).\"; fi; read -r -p 'Press Enter to close.' _"
+        "{script}; status=$?; echo; if [ $status -ne 0 ]; then echo \"Failed (exit $status).\"; fi; printf 'Press Enter to close.'; read -r _"
     )
 }
 
-pub fn open(script: &str) -> Result<(), String> {
+pub fn open(script: &str) -> Result<(), LaunchError> {
     if cfg!(target_os = "macos") {
         log::debug!("opening Terminal.app");
         return spawn_detached(&[
@@ -54,7 +83,7 @@ pub fn open(script: &str) -> Result<(), String> {
     let (program, args) = TERMINALS
         .iter()
         .find_map(|(name, args)| find_program(name).map(|path| (path, *args)))
-        .ok_or("no terminal emulator found (install konsole or set up xdg-terminal-exec)")?;
+        .ok_or(LaunchError::NoTerminal)?;
 
     log::debug!("opening a terminal with {}", program.display());
 
@@ -71,10 +100,10 @@ fn terminal_app_script(script: &str) -> String {
     format!("tell application \"Terminal\"\nactivate\ndo script \"{escaped}\"\nend tell")
 }
 
-pub fn spawn_detached(command: &[OsString]) -> Result<(), String> {
+pub fn spawn_detached(command: &[OsString]) -> Result<(), LaunchError> {
     use std::os::unix::process::CommandExt as _;
 
-    let (program, args) = command.split_first().ok_or("empty command")?;
+    let (program, args) = command.split_first().ok_or(LaunchError::EmptyCommand)?;
     let shown = program.to_string_lossy();
     log::debug!("starting detached: {shown} {args:?}");
 
@@ -85,7 +114,10 @@ pub fn spawn_detached(command: &[OsString]) -> Result<(), String> {
         .stderr(Stdio::null())
         .process_group(0)
         .spawn()
-        .map_err(|err| format!("{shown}: {err}"))?;
+        .map_err(|source| LaunchError::Spawn {
+            program: shown.clone().into_owned(),
+            source,
+        })?;
 
     if let Err(err) = reap(child) {
         log::warn!("cannot watch {shown}: {err}");
@@ -94,7 +126,7 @@ pub fn spawn_detached(command: &[OsString]) -> Result<(), String> {
     Ok(())
 }
 
-fn reap(mut child: Child) -> std::io::Result<std::thread::JoinHandle<()>> {
+pub(super) fn reap(mut child: Child) -> io::Result<std::thread::JoinHandle<()>> {
     std::thread::Builder::new()
         .name("df-reap".to_owned())
         .spawn(move || {

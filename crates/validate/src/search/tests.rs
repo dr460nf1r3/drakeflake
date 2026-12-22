@@ -131,3 +131,25 @@ fn long_values_are_shortened() {
     assert_eq!(hit.2.chars().count(), SNIPPET_LENGTH);
     assert!(hit.2.ends_with('…'));
 }
+
+#[test]
+fn hit_paths_quote_names_that_need_it() {
+    let text = "{\n  boot.kernel.sysctl = {\n    \"net.ipv4.ip_forward\" = 1;\n  };\n  inherit (x) \"a b\";\n}\n";
+
+    assert_eq!(
+        found(text, "ip_forward"),
+        vec![(
+            HitKind::Attribute,
+            "boot.kernel.sysctl.\"net.ipv4.ip_forward\"".to_owned(),
+            "1".to_owned(),
+            3
+        )]
+    );
+    assert_eq!(
+        search_source(text, "a b")
+            .into_iter()
+            .map(|hit| hit.path)
+            .collect::<Vec<_>>(),
+        ["\"a b\""]
+    );
+}

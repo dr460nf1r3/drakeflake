@@ -1,8 +1,12 @@
+mod error;
+
 use std::fmt;
 use std::str::FromStr;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use toml::Value;
+
+pub use self::error::{LayoutRuleError, RulesTextError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -13,13 +17,22 @@ pub enum LayoutMode {
     AreaModule,
 }
 
-impl fmt::Display for LayoutMode {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
+impl LayoutMode {
+    const ALL: [Self; 3] = [Self::Single, Self::Area, Self::AreaModule];
+
+    #[must_use = "only names the layout"]
+    pub const fn as_str(self) -> &'static str {
+        match self {
             Self::Single => "single",
             Self::Area => "area",
             Self::AreaModule => "area-module",
-        })
+        }
+    }
+}
+
+impl fmt::Display for LayoutMode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
     }
 }
 
@@ -30,15 +43,14 @@ impl FromStr for LayoutMode {
     type Err = UnknownLayoutMode;
 
     fn from_str(name: &str) -> Result<Self, Self::Err> {
-        [Self::Single, Self::Area, Self::AreaModule]
+        Self::ALL
             .into_iter()
-            .find(|mode| mode.to_string() == name)
+            .find(|mode| mode.as_str() == name)
             .ok_or(UnknownLayoutMode)
     }
 }
 
-/// Only built through [`Self::new`] and deserialization, which both check the
-/// file: it is joined to a folder, so it must stay inside it.
+/// Only built through [`Self::new`] and deserialization, which both check that the file stays inside its folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "RawRule")]
 pub struct LayoutRule {
@@ -53,19 +65,19 @@ struct RawRule {
 }
 
 impl TryFrom<RawRule> for LayoutRule {
-    type Error = String;
+    type Error = LayoutRuleError;
 
-    fn try_from(raw: RawRule) -> Result<Self, String> {
+    fn try_from(raw: RawRule) -> Result<Self, LayoutRuleError> {
         Self::new(&raw.prefix, &raw.file)
     }
 }
 
 impl LayoutRule {
-    pub fn new(prefix: &str, file: &str) -> Result<Self, String> {
+    fn new(prefix: &str, file: &str) -> Result<Self, LayoutRuleError> {
         let prefix = prefix.trim();
 
         if prefix.is_empty() || prefix.split('.').any(str::is_empty) {
-            return Err(format!("\"{prefix}\" is not an option path"));
+            return Err(LayoutRuleError::NotAnOptionPath(prefix.to_owned()));
         }
 
         Ok(Self {
@@ -94,7 +106,7 @@ pub struct LayoutConfig {
 }
 
 impl LayoutConfig {
-    pub fn parse_rules(text: &str) -> Result<Vec<LayoutRule>, String> {
+    pub fn parse_rules(text: &str) -> Result<Vec<LayoutRule>, RulesTextError> {
         text.lines()
             .enumerate()
             .map(|(number, line)| {
@@ -107,9 +119,12 @@ impl LayoutConfig {
             .map(|(number, line)| {
                 let (prefix, file) = line
                     .split_once('=')
-                    .ok_or_else(|| format!("line {number}: expected `prefix = file.nix`"))?;
+                    .ok_or(RulesTextError::MissingEquals { line: number })?;
 
-                LayoutRule::new(prefix, file).map_err(|err| format!("line {number}: {err}"))
+                LayoutRule::new(prefix, file).map_err(|error| RulesTextError::Rule {
+                    line: number,
+                    error,
+                })
             })
             .collect()
     }
@@ -122,6 +137,11 @@ impl LayoutConfig {
             .collect::<Vec<_>>()
             .join("\n")
     }
+}
+
+struct SortedRules {
+    valid: Vec<LayoutRule>,
+    dropped: Vec<String>,
 }
 
 #[must_use = "only reads the text"]
@@ -140,7 +160,7 @@ pub fn dropped_rules(text: &str) -> Vec<String> {
     toml::from_str::<File>(text)
         .ok()
         .and_then(|file| file.layout)
-        .map(|layout| sort_rules(layout.rules).1)
+        .map(|layout| sort_rules(layout.rules).dropped)
         .unwrap_or_default()
 }
 
@@ -148,10 +168,10 @@ fn valid_rules<'de, D>(deserializer: D) -> Result<Vec<LayoutRule>, D::Error>
 where
     D: Deserializer<'de>,
 {
-    Vec::<Value>::deserialize(deserializer).map(|rules| sort_rules(rules).0)
+    Vec::<Value>::deserialize(deserializer).map(|rules| sort_rules(rules).valid)
 }
 
-fn sort_rules(rules: Vec<Value>) -> (Vec<LayoutRule>, Vec<String>) {
+fn sort_rules(rules: Vec<Value>) -> SortedRules {
     let mut valid = Vec::new();
     let mut dropped = Vec::new();
 
@@ -171,14 +191,14 @@ fn sort_rules(rules: Vec<Value>) -> (Vec<LayoutRule>, Vec<String>) {
         }
     }
 
-    (valid, dropped)
+    SortedRules { valid, dropped }
 }
 
-fn clean_file(file: &str) -> Result<String, String> {
+fn clean_file(file: &str) -> Result<String, LayoutRuleError> {
     let trimmed = file.trim().trim_start_matches("./");
 
     if trimmed.is_empty() || trimmed.starts_with('/') {
-        return Err(format!("\"{}\" must be a relative file name", file.trim()));
+        return Err(LayoutRuleError::NotRelative(file.trim().to_owned()));
     }
 
     let valid = trimmed.split('/').all(|part| {
@@ -191,9 +211,7 @@ fn clean_file(file: &str) -> Result<String, String> {
     });
 
     if !valid {
-        return Err(format!(
-            "\"{trimmed}\" may only use letters, digits, '.', '_', '-' and '/'"
-        ));
+        return Err(LayoutRuleError::BadCharacters(trimmed.to_owned()));
     }
 
     let has_extension = std::path::Path::new(trimmed)

@@ -1,11 +1,12 @@
 use qtbridge::QListModelBase as _;
 
-use super::{ConsoleModel, LogLine, MAX_LOG_LINES, PromptKind, ScreenBlock, diff};
-use crate::hub::term::Changes;
-use crate::hub::{ConsoleMsg, ConsoleSession, Prompt};
+use super::html::ansi_to_html;
+use super::{ActivePrompt, ConsoleModel, LogLine, MAX_LOG_LINES, PromptKind, ScreenBlock, diff};
+use crate::hub::emulator::Changes;
+use crate::hub::{Answer, ConsoleMsg, ConsoleSession, Question};
 
 impl ConsoleModel {
-    pub(super) const fn row(&self, position: usize) -> Option<usize> {
+    pub(super) fn row(&self, position: usize) -> Option<usize> {
         self.log.len().checked_sub(position + 1)
     }
 
@@ -16,7 +17,7 @@ impl ConsoleModel {
     }
 
     fn insert_line(&mut self, position: usize, line: LogLine) {
-        let index = self.log.len() - position.min(self.log.len());
+        let index = self.log.len().saturating_sub(position);
         self.insert(index, line);
     }
 
@@ -34,15 +35,10 @@ impl ConsoleModel {
         }
     }
 
-    pub(super) fn answer(&mut self, yes: bool) {
-        log::info!(
-            "answered {} to {:?}",
-            if yes { "yes" } else { "no" },
-            self.prompt
-        );
-        self.prompt.clear();
-        self.prompt_core.clear();
-        self.hub.answer(yes);
+    pub(super) fn answer(&mut self, answer: Answer) {
+        let prompt = self.prompt.take().map(|prompt| prompt.text);
+        log::info!("answered {} to {prompt:?}", answer.word());
+        self.hub.answer(answer);
     }
 
     fn append(&mut self, lines: Vec<String>) {
@@ -76,9 +72,7 @@ impl ConsoleModel {
         let hunks = {
             let old: Vec<&str> = self
                 .log
-                .get(start..end)
-                .unwrap_or_default()
-                .iter()
+                .range(start..end)
                 .map(|line| line.raw.as_str())
                 .collect();
 
@@ -113,7 +107,7 @@ impl ConsoleModel {
             ..block
         });
 
-        while self.log.len() > MAX_LOG_LINES && !self.log.is_empty() {
+        while self.log.len() > MAX_LOG_LINES {
             self.drop_oldest();
         }
     }
@@ -128,7 +122,7 @@ impl ConsoleModel {
     fn line_from(&self, raw: String) -> LogLine {
         LogLine {
             text: crate::hub::strip_ansi(&raw),
-            html: crate::hub::pty::ansi_to_html(&raw, &self.palette),
+            html: ansi_to_html(&raw, &self.palette),
             raw,
         }
     }
@@ -147,7 +141,7 @@ impl ConsoleModel {
             };
 
             let recoloured = LogLine {
-                html: crate::hub::pty::ansi_to_html(&line.raw, &self.palette),
+                html: ansi_to_html(&line.raw, &self.palette),
                 ..line.clone()
             };
 
@@ -155,21 +149,16 @@ impl ConsoleModel {
         }
     }
 
-    fn on_prompt(&mut self, question: Option<Prompt>) {
-        let Some(question) = question else {
-            self.prompt_kind = PromptKind::YesNo;
-            self.prompt.clear();
-            self.prompt_core.clear();
-            return;
-        };
-
-        self.prompt_kind = if question.password {
-            PromptKind::Password
-        } else {
-            PromptKind::YesNo
-        };
-        self.prompt = question.text;
-        self.prompt_core = question.core;
+    fn on_prompt(&mut self, question: Option<Question>) {
+        self.prompt = question.map(|question| ActivePrompt {
+            kind: if question.password {
+                PromptKind::Password
+            } else {
+                PromptKind::YesNo
+            },
+            text: question.text,
+            core: question.core,
+        });
     }
 
     pub(super) fn log_lines(&self) -> String {

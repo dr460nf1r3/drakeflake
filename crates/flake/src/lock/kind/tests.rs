@@ -16,17 +16,27 @@ fn kinds_keep_the_strings_of_the_lock_file() {
         "",
     ] {
         let kind = InputKind::from(name);
-        assert_eq!(kind.as_str(), name);
-        assert_eq!(kind.to_string(), name);
-        assert_eq!(serde_json::to_value(&kind).unwrap(), name);
+        assert_eq!(kind.as_str(), name, "{name}");
+        assert_eq!(kind.to_string(), name, "{name}");
+        assert_eq!(serde_json::to_value(&kind).unwrap(), name, "{name}");
     }
 
     assert_eq!(
         InputKind::from("mercurial"),
         InputKind::Other("mercurial".to_owned())
     );
-    assert_eq!(InputKind::from(""), InputKind::default());
+    assert_eq!(InputKind::from(""), InputKind::Untyped);
     assert_eq!(InputKind::default().as_str(), "");
     assert!(InputKind::Sourcehut.is_forge());
     assert!(!InputKind::Git.is_forge());
+}
+
+#[test]
+fn kinds_deserialize_from_their_names() {
+    let kinds: Vec<InputKind> = serde_json::from_str(r#"["github", "mercurial"]"#).unwrap();
+
+    assert_eq!(
+        kinds,
+        [InputKind::Github, InputKind::Other("mercurial".to_owned())]
+    );
 }

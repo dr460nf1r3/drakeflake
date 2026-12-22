@@ -18,7 +18,7 @@ Controls.ItemDelegate {
     required property var changes
     required property string packageSet
     readonly property string pkgState: {
-        row.changes.revision;
+        void row.changes.revision;
         return row.changes.package_state(row.attr);
     }
 

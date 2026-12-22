@@ -1,24 +1,40 @@
 //! A plain update hits GitHub's API rate limit, where Nix keeps the old revision and still succeeds.
 
-use super::{LockedInput, UpdateCheck, is_input_name};
+use super::{LockedInput, Pin, UpdateCheck, is_full_rev, is_input_name};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Inputs<'a> {
+    All,
+    Named(&'a [String]),
+}
+
+/// What an input must be locked to after the update.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Expect {
+    Rev(String),
+    /// A tarball's "revision" is a release name, not a hex commit, so its URL is checked.
+    Url(String),
+}
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct UpdatePlan {
-    pub overrides: Vec<(String, String)>,
-    pub update: Vec<String>,
-    pub expected: Vec<(String, String)>,
-    /// A tarball's "revision" is a release name, not a hex commit, so its URL is checked.
-    pub expected_url: Vec<(String, String)>,
+    overrides: Vec<(String, String)>,
+    update: Vec<String>,
+    expected: Vec<(String, Expect)>,
 }
 
 impl UpdatePlan {
     #[must_use = "the plan is only built, nothing is updated"]
-    pub fn new(checked: &[(&LockedInput, UpdateCheck)], names: &[String]) -> Self {
+    pub fn new(checked: &[(&LockedInput, UpdateCheck)], inputs: Inputs<'_>) -> Self {
         let mut plan = Self::default();
 
         // A name that is not a plain identifier would reach nix as an option.
         let wanted = |input: &LockedInput| {
-            is_input_name(&input.name) && (names.is_empty() || names.contains(&input.name))
+            is_input_name(&input.name)
+                && match inputs {
+                    Inputs::All => true,
+                    Inputs::Named(names) => names.contains(&input.name),
+                }
         };
 
         for (input, check) in checked.iter().filter(|(input, _)| wanted(input)) {
@@ -30,11 +46,13 @@ impl UpdatePlan {
                 } => {
                     plan.overrides.push((input.name.clone(), url.clone()));
 
-                    if rev.chars().all(|ch| ch.is_ascii_hexdigit()) {
-                        plan.expected.push((input.name.clone(), rev.clone()));
+                    let expect = if is_full_rev(rev) {
+                        Expect::Rev(rev.clone())
                     } else {
-                        plan.expected_url.push((input.name.clone(), url.clone()));
-                    }
+                        Expect::Url(url.clone())
+                    };
+
+                    plan.expected.push((input.name.clone(), expect));
                 }
                 UpdateCheck::Available {
                     rev: _,
@@ -45,11 +63,13 @@ impl UpdatePlan {
                     plan.update.push(input.name.clone());
                 }
                 UpdateCheck::NotCheckable { reason: _ }
-                    if input.follows.is_none() && !input.pinned =>
+                    if input.kind.follows().is_none() && input.pin == Pin::Floating =>
                 {
                     plan.update.push(input.name.clone());
                 }
-                UpdateCheck::UpToDate | UpdateCheck::NotCheckable { reason: _ } => {}
+                UpdateCheck::UpToDate
+                | UpdateCheck::NotCheckable { reason: _ }
+                | UpdateCheck::Cancelled => {}
             }
         }
 
@@ -83,19 +103,19 @@ impl UpdatePlan {
 
     #[must_use = "the inputs are only listed, nothing is reported"]
     pub fn not_updated(&self, after: &[LockedInput]) -> Vec<String> {
-        let by_rev = self.expected.iter().filter(|(name, rev)| {
-            !after
-                .iter()
-                .any(|input| input.name == *name && input.rev.as_ref() == Some(rev))
-        });
-
-        let by_url = self.expected_url.iter().filter(|(name, url)| {
-            !after
-                .iter()
-                .any(|input| input.name == *name && input.locked_url.as_deref() == Some(url))
-        });
-
-        by_rev.chain(by_url).map(|(name, _)| name.clone()).collect()
+        self.expected
+            .iter()
+            .filter(|(name, expect)| {
+                !after.iter().any(|input| {
+                    input.name == *name
+                        && match expect {
+                            Expect::Rev(rev) => input.rev.as_ref() == Some(rev),
+                            Expect::Url(url) => input.locked_url.as_ref() == Some(url),
+                        }
+                })
+            })
+            .map(|(name, _)| name.clone())
+            .collect()
     }
 }
 

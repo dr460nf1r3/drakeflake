@@ -19,6 +19,12 @@ pub enum BlurMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnknownBlurMode;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Session {
+    Wayland,
+    Other,
+}
+
 impl BlurMode {
     #[must_use = "the name is only computed, nothing is stored"]
     pub const fn as_str(self) -> &'static str {
@@ -30,12 +36,18 @@ impl BlurMode {
     }
 
     #[must_use = "the decision has no other effect"]
-    pub const fn resolve(self, wayland: bool) -> bool {
+    pub const fn resolve(self, session: Session) -> bool {
         match self {
-            Self::Auto => wayland,
+            Self::Auto => matches!(session, Session::Wayland),
             Self::On => true,
             Self::Off => false,
         }
+    }
+}
+
+impl fmt::Display for BlurMode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
     }
 }
 
@@ -96,12 +108,18 @@ pub fn effective_blur(saved: BlurMode) -> bool {
 }
 
 #[must_use = "reading the session has no other effect"]
-pub fn wayland_session() -> bool {
-    wayland_session_from(
+pub fn wayland_session() -> Session {
+    let wayland = wayland_session_from(
         std::env::var("QT_QPA_PLATFORM").ok().as_deref(),
         std::env::var_os("WAYLAND_DISPLAY").is_some(),
         std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
-    )
+    );
+
+    if wayland {
+        Session::Wayland
+    } else {
+        Session::Other
+    }
 }
 
 /// An explicit Qt platform wins since xcb or offscreen draw no Wayland surface.

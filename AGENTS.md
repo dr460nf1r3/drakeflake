@@ -29,7 +29,7 @@ Read the matching note in `docs/agents/` before changing its area:
     `packageModel`, `changeModel`, `functionModel` and `searchModel`.
   - qtbridge allows one `#[qobject]` impl per type, so a model's slots stay in
     one file and helpers go to child modules.
-  - Each model drains its own hub mailbox. `models/relay.rs` carries notes from
+  - Each model drains its own hub mailbox. `crates/app/src/models/relay.rs` carries notes from
     one model to `SystemModel`, and models never borrow each other.
 - `crates/app/src/hub/*`: `Hub` (shared as `Arc<Hub>`) owns four services:
   `Session` (what is loaded, read as a snapshot), `Operations` (the one running
@@ -70,7 +70,7 @@ Read the matching note in `docs/agents/` before changing its area:
 - `crates/evaluate`: the evaluation steps and the per-target `Cache` shared by
   the app and the trays.
 - `crates/log`: rotating log file behind the `log` facade. Qt messages reach it
-  through the stderr tee in `app/src/stderr_log.rs`.
+  through the stderr tee in `crates/app/src/stderr_log.rs`.
 - `crates/tray-core`: the schedule, update check, single-instance lock and
   `--check-once`, shared by both trays.
 - `crates/tray` (Linux, ksni) and `crates/tray-macos` (`tray-icon`, LaunchAgent

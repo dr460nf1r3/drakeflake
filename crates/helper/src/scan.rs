@@ -1,24 +1,34 @@
+use std::fmt::Write as _;
 use std::fs;
 use std::io::Write as _;
 use std::path::{Component, Path, PathBuf};
 
-use drakeflake_scan::{ScanLimits, ScanNode, mount_points, mount_source, scan};
+use drakeflake_scan::{MountSource, ScanLimits, ScanNode, mount_points, mount_source, scan};
 use rustix::mount::{MountFlags, MountPropagationFlags, UnmountFlags};
 
-use crate::error::HelperError;
+use crate::error::{HelperError, ScanFailure};
 
 /// Under `/run` because the scan skips it. The suffix is random so a
 /// pre-planted directory cannot make `mkdir` fail or hijack the mount point.
 const TOP_LEVEL: &str = "/run/drakeflake-scan-";
 
 fn random_suffix() -> String {
-    if let Ok(mut file) = fs::File::open("/dev/urandom") {
-        let mut bytes = [0_u8; 8];
-        if std::io::Read::read_exact(&mut file, &mut bytes).is_ok() {
-            return bytes
-                .iter()
-                .fold(String::new(), |hex, byte| format!("{hex}{byte:02x}"));
+    let mut bytes = [0_u8; 8];
+    let random = fs::File::open("/dev/urandom")
+        .and_then(|mut file| std::io::Read::read_exact(&mut file, &mut bytes));
+
+    match random {
+        Ok(()) => {
+            let mut hex = String::with_capacity(bytes.len() * 2);
+            for byte in bytes {
+                write!(hex, "{byte:02x}").ok();
+            }
+
+            return hex;
         }
+        Err(err) => crate::note(&format!(
+            "no random bytes for the mount point, using the clock: {err}"
+        )),
     }
 
     let nanos = std::time::SystemTime::now()
@@ -43,7 +53,7 @@ pub fn scan_ephemeral(subvolume: Option<&str>) -> Result<(), HelperError> {
     }?;
 
     let json = serde_json::to_vec(&node)
-        .map_err(|err| HelperError::ScanFailed(format!("cannot encode the result: {err}")))?;
+        .map_err(|err| HelperError::ScanFailed(ScanFailure::Encode(err)))?;
 
     std::io::stdout()
         .write_all(&json)
@@ -55,9 +65,10 @@ pub fn scan_ephemeral(subvolume: Option<&str>) -> Result<(), HelperError> {
 
 fn scan_root(snapshot: Option<&Path>) -> Result<ScanNode, HelperError> {
     // Without the mount table, persistent bind mounts would be listed as wiped.
-    let mounts = mount_points().map_err(HelperError::ScanFailed)?;
+    let mounts = mount_points().map_err(|err| HelperError::ScanFailed(ScanFailure::Walk(err)))?;
 
-    scan(Path::new("/"), snapshot, &mounts, ScanLimits::default()).map_err(HelperError::ScanFailed)
+    scan(Path::new("/"), snapshot, &mounts, ScanLimits::default())
+        .map_err(|err| HelperError::ScanFailed(ScanFailure::Walk(err)))
 }
 
 pub fn checked_subvolume(name: &str) -> Result<PathBuf, HelperError> {
@@ -79,10 +90,10 @@ pub fn checked_subvolume(name: &str) -> Result<PathBuf, HelperError> {
 /// Canonicalized so a symlink cannot lead out.
 fn snapshot_in(top: &Path, name: &Path) -> Result<PathBuf, HelperError> {
     let path = top.join(name);
-    let resolved = path.canonicalize().map_err(|source| HelperError::Resolve {
-        path: path.clone(),
-        source,
-    })?;
+    let resolved = match path.canonicalize() {
+        Ok(resolved) => resolved,
+        Err(source) => return Err(HelperError::Resolve { path, source }),
+    };
 
     if !resolved.starts_with(top) || !resolved.is_dir() {
         return Err(HelperError::Denied(format!(
@@ -101,8 +112,8 @@ fn mount_top_level() -> Result<PathBuf, HelperError> {
             source,
         })?;
 
-    let (kind, device) = mount_source(&table, Path::new("/"))
-        .ok_or_else(|| HelperError::ScanFailed("/ is not in the mount table".to_owned()))?;
+    let MountSource { kind, device } = mount_source(&table, Path::new("/"))
+        .ok_or(HelperError::ScanFailed(ScanFailure::NoRootMount))?;
 
     if kind != "btrfs" {
         return Err(HelperError::Denied(format!(
@@ -114,7 +125,7 @@ fn mount_top_level() -> Result<PathBuf, HelperError> {
         unsafe_code,
         reason = "unsharing the mount namespace of this single-threaded process"
     )]
-    // SAFETY: the helper has one thread and unshares only the mount namespace.
+    // SAFETY: the unsafe case is `FILES` splitting the fd table between threads. Only `NEWNS` is passed, and with one thread nothing else keeps the old mounts.
     unsafe { rustix::thread::unshare_unsafe(rustix::thread::UnshareFlags::NEWNS) }.map_err(
         |source| HelperError::ScanIo {
             context: "cannot unshare mounts".to_owned(),
@@ -133,14 +144,7 @@ fn mount_top_level() -> Result<PathBuf, HelperError> {
 
     let top = PathBuf::from(format!("{TOP_LEVEL}{}", random_suffix()));
 
-    // Exclusive create, since a pre-existing directory means someone planted it and mounting over it is the hijack to refuse.
-    rustix::fs::mkdir(&top, rustix::fs::Mode::from_raw_mode(0o700)).map_err(|source| {
-        remove_top_level(&top);
-        HelperError::ScanIo {
-            context: format!("cannot create {}", top.display()),
-            source: std::io::Error::from(source),
-        }
-    })?;
+    create_top_level(&top)?;
 
     rustix::mount::mount(
         device.as_str(),
@@ -158,6 +162,17 @@ fn mount_top_level() -> Result<PathBuf, HelperError> {
     })?;
 
     Ok(top)
+}
+
+/// Exclusive create, since a pre-existing directory means someone planted it and mounting over it is the hijack to refuse.
+/// A folder that was already there is not ours, so it stays.
+pub fn create_top_level(top: &Path) -> Result<(), HelperError> {
+    rustix::fs::mkdir(top, rustix::fs::Mode::from_raw_mode(0o700)).map_err(|source| {
+        HelperError::ScanIo {
+            context: format!("cannot create {}", top.display()),
+            source: std::io::Error::from(source),
+        }
+    })
 }
 
 fn unmount_top_level(top: &Path) {

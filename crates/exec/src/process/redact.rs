@@ -12,6 +12,21 @@ pub fn redact_urls(text: &str) -> String {
         .join(" ")
 }
 
+/// Keeps the line breaks and spacing of command output.
+#[must_use = "the redacted text is returned, the input is unchanged"]
+pub fn redact_output(text: &str) -> String {
+    text.split_inclusive(char::is_whitespace).fold(
+        String::with_capacity(text.len()),
+        |mut out, piece| {
+            let token = piece.trim_end_matches(char::is_whitespace);
+
+            out.push_str(&redact_token(token));
+            out.push_str(piece.strip_prefix(token).unwrap_or_default());
+            out
+        },
+    )
+}
+
 fn redact_token(token: &str) -> Cow<'_, str> {
     let Some((scheme, rest)) = token.split_once("://") else {
         return Cow::Borrowed(token);

@@ -1,7 +1,9 @@
 use serde_json::json;
 
 use super::*;
-use crate::types::parse_type;
+use crate::option_type::parse_type;
+
+const PORT: &str = "16 bit unsigned integer; between 0 and 65535 (both inclusive)";
 
 #[test]
 fn editor_text_follows_the_editor_of_the_type() {
@@ -56,4 +58,40 @@ fn display_shows_placeholders_and_nests_sets() {
         display_value(&json!({"users": {"root": {"_drakeflakeOpaque": "function"}}, "x.y": []})),
         "{\n  users = {\n    root = «function»;\n  };\n  \"x.y\" = [ ];\n}"
     );
+}
+
+#[test]
+fn parse_input_reads_back_every_value_to_input() {
+    let cases = [
+        ("boolean", json!(true)),
+        ("boolean", json!(false)),
+        ("signed integer", json!(-7_i64)),
+        ("signed integer", json!(i64::MAX)),
+        (PORT, json!(0_i64)),
+        (PORT, json!(u16::MAX)),
+        ("floating point number", json!(0.25_f64)),
+        ("floating point number", json!(-3.0_f64)),
+        ("string", json!("")),
+        ("string", json!("a \"quoted\" ${x}\nsecond line")),
+        ("strings concatenated with \"\\n\"", json!("one\ntwo")),
+        ("absolute path", json!("/etc/hosts")),
+        (r#"one of "a", "b c""#, json!("b c")),
+        ("list of string", json!(["a", "b c", "${d}"])),
+        ("list of signed integer", json!([1_i64, -2_i64, 3_i64])),
+        ("list of boolean", json!([true, false])),
+        ("null or string", json!(null)),
+        ("null or string", json!("text")),
+    ];
+
+    for (type_name, value) in cases {
+        let ty = parse_type(type_name);
+        let message = format!("{type_name}: {value}");
+        let input = value_to_input(&ty, &value).unwrap_or_else(|| panic!("{message}"));
+
+        assert_eq!(
+            crate::input::parse_input(&ty, &input).ok(),
+            json_to_nix(&value),
+            "{message}"
+        );
+    }
 }

@@ -15,7 +15,10 @@ fn main() {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 
-    let nix = drakeflake_tray_core::start("drakeflake-tray");
+    let nix = match drakeflake_tray_core::start("drakeflake-tray") {
+        drakeflake_tray_core::Start::Tray(nix) => nix,
+        drakeflake_tray_core::Start::CheckOnce(code) => std::process::exit(code),
+    };
 
     // Held (locked) until the process exits: one tray per user session.
     let _instance = drakeflake_tray_core::single_instance_or_exit();
@@ -34,12 +37,7 @@ fn main() {
 
     app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
 
-    if let Err(error) = std::thread::Builder::new().name("watch".to_owned()).spawn({
-        let nix = nix.clone();
-        move || drakeflake_tray_core::watch::run(&nix, watch::open)
-    }) {
-        drakeflake_log::warn!("cannot start the flake watch: {error}");
-    }
+    drakeflake_tray_core::watch::start(&nix, watch::open);
 
     let (requests, receiver) = mpsc::channel();
     menu_bar::install(requests);
@@ -47,7 +45,10 @@ fn main() {
     let checks = std::thread::Builder::new()
         .name("checks".to_owned())
         .spawn(move || {
-            drakeflake_tray_core::run(&nix, &receiver, menu_bar::show, notify::notify);
+            let exec = nix.context().clone();
+            let alert = |summary: &str, body: &str| notify::notify(&exec, summary, body);
+
+            drakeflake_tray_core::run(&nix, &receiver, menu_bar::show, alert);
 
             // Quit was chosen: `AppKit`'s run loop never returns by itself.
             std::process::exit(0);

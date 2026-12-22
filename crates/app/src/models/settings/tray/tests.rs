@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use drakeflake_config::Tray;
+use drakeflake_config::{Enabled, Interval, OutOfRange, Report, Tray};
 
-use super::{TrayEdit, autostart_file_in, edit_tray, set_autostart, wants_start};
+use super::{Autostart, TrayEdit, TrayError, autostart_file_in, edit_tray, set_autostart};
 
 #[test]
 #[cfg(target_os = "linux")]
@@ -35,14 +35,14 @@ fn autostart_is_written_and_removed() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("autostart/drakeflake-tray.desktop");
 
-    set_autostart(&file, true).unwrap();
+    set_autostart(&file, Autostart::On).unwrap();
     let entry = std::fs::read_to_string(&file).unwrap();
     assert!(entry.contains("drakeflake-tray"), "{entry}");
 
-    set_autostart(&file, false).unwrap();
+    set_autostart(&file, Autostart::Off).unwrap();
     assert!(!file.exists());
 
-    set_autostart(&file, false).unwrap();
+    set_autostart(&file, Autostart::Off).unwrap();
 }
 
 #[test]
@@ -52,9 +52,10 @@ fn autostart_failures_name_the_file() {
     std::fs::write(&blocker, "a file, not a folder").unwrap();
     let file = blocker.join("drakeflake-tray.desktop");
 
-    let error = set_autostart(&file, true).unwrap_err();
+    let error = set_autostart(&file, Autostart::On).unwrap_err();
+
     assert!(
-        error.starts_with(&format!("Cannot change {}: ", file.display())),
+        matches!(&error, TrayError::Autostart { file: named, error: _ } if *named == file),
         "{error}"
     );
 }
@@ -65,25 +66,24 @@ fn only_a_real_change_is_saved() {
     let on = current.updates;
 
     assert_eq!(
-        edit_tray(current, |tray| tray.set("updates", on)),
+        edit_tray(current, |tray| {
+            tray.set_report(Report::Updates, Enabled::from(on));
+            Ok(())
+        }),
         TrayEdit::Unchanged
     );
     assert_eq!(
-        edit_tray(current, |tray| tray.set("nope", true)),
-        TrayEdit::Refused
-    );
-    assert_eq!(
-        edit_tray(current, |tray| tray.set_interval("check_hours", 0)),
-        TrayEdit::Refused
+        edit_tray(current, |tray| tray.set_interval(Interval::CheckHours, 0)),
+        TrayEdit::Refused(OutOfRange {
+            interval: Interval::CheckHours,
+            value: 0,
+        })
     );
 
-    let flipped = edit_tray(current, |tray| tray.set("updates", !on));
+    let flipped = edit_tray(current, |tray| {
+        tray.set_report(Report::Updates, Enabled::from(!on));
+        Ok(())
+    });
+
     assert!(matches!(flipped, TrayEdit::Changed(tray) if tray.updates != on));
-}
-
-#[test]
-fn the_app_starts_the_tray_only_when_it_is_wanted_and_missing() {
-    assert!(wants_start(true, false));
-    assert!(!wants_start(true, true));
-    assert!(!wants_start(false, false));
 }

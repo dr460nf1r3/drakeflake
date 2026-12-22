@@ -134,8 +134,16 @@ function steps(test) {
                 test.check(docs && docs.scope === "home" && docs.locked, "Documents not listed for alice");
                 test.check(!persisted(test, "/var/log"), "system entries shown for alice");
                 test.check(shown(test, "/home/alice/.config") && !shown(test, "/home/alice/Documents"), "home folder listing is wrong");
-                page(test).stage(model(test).persist("/home/alice/.config", "dir"));
+            }
+        },
+        {
+            name: "impermanence home manager persist",
+            skip: noModule,
+            run: () => page(test).stage(model(test).persist("/home/alice/.config", "dir")),
+            until: () => persisted(test, "/home/alice/.config") !== undefined,
+            then: () => {
                 test.check(test.app.changeModel.staged_input(HOME_DIRS) === ".config", "Home Manager list is " + test.app.changeModel.staged_input(HOME_DIRS));
+                test.check(persisted(test, "/home/alice/.config").state === "add", ".config is not marked as staged");
                 test.check(!shown(test, "/home/alice/.config"), ".config still listed as removed");
                 test.shot("12c-impermanence-home");
             },

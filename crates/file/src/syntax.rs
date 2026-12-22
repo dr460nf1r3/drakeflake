@@ -1,5 +1,5 @@
-use drakeflake_exec::Context;
-use drakeflake_plan::{RunError, SYNTAX_CHECK_TIMEOUT, SyntaxError, SyntaxRun, check_syntax_with};
+use drakeflake_exec::{Context, ExecError};
+use drakeflake_plan::{SYNTAX_CHECK_TIMEOUT, SyntaxError, SyntaxRun, check_syntax_with};
 use drakeflake_validate::{parse_expression, wrap_expression};
 
 use crate::error::FileError;
@@ -18,13 +18,12 @@ pub fn check_expression(exec: &Context, text: &str) -> Result<(), FileError> {
     Ok(())
 }
 
-pub fn check_syntax(exec: &Context, text: &str) -> Result<(), SyntaxError> {
+pub fn check_syntax(exec: &Context, text: &str) -> Result<(), SyntaxError<ExecError>> {
     check_syntax_with(text, |program, args, input| {
         exec.command_with_input(program, args, input, SYNTAX_CHECK_TIMEOUT)
             .map(|captured| SyntaxRun {
-                success: captured.success,
+                success: captured.success(),
                 stderr: captured.stderr,
             })
-            .map_err(RunError::from)
     })
 }

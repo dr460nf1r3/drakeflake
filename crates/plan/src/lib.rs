@@ -6,6 +6,7 @@ mod header;
 mod option;
 mod plan;
 mod refusal;
+mod resolve;
 mod root;
 
 mod state;
@@ -16,20 +17,17 @@ mod unique;
 #[cfg(test)]
 mod tests;
 
-pub use header::{
-    FILE_NAME, FILES_PREFIX, HEADER, STATE_PREFIX, generated_files, has_generated_header,
-    state_line,
-};
+pub use header::{FILE_NAME, HEADER, STATE_PREFIX, has_generated_header, header_line, state_line};
 pub use option::{InputMode, ManagedOption, Priority, UnknownMode, UnknownPriority};
-pub use plan::{Rendered, RenderedFile, ValidatedPlan, WritePlan};
+pub use plan::{MAX_PLAN_FILES, ValidatedPlan, WritePlan};
 pub use refusal::Refusal;
+pub use resolve::resolve_parent;
 pub use root::find_flake_root;
-pub use state::{ManagedState, StateError, check_state_line};
+pub use state::{ManagedState, StateError};
 pub use syntax::{
-    RunError, SYNTAX_CHECK_TIMEOUT, SyntaxError, SyntaxRun, check_syntax, check_syntax_with,
+    SYNTAX_CHECK_TIMEOUT, SyntaxError, SyntaxRun, SyntaxRunError, check_syntax, check_syntax_with,
 };
 pub use target::{
-    check_generated_content, check_local_remove_target, check_local_write_target,
-    check_remove_target, check_write_content, check_write_target,
+    check_overwritable_at, check_removable_at, check_write_content, check_write_target,
 };
 pub use unique::next_serial;

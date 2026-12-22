@@ -2,7 +2,6 @@
 
 use std::borrow::Borrow;
 use std::fmt;
-use std::ops::Deref;
 
 use serde::{Deserialize, Serialize};
 
@@ -13,7 +12,7 @@ macro_rules! string_id {
             Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
         )]
         #[serde(transparent)]
-        pub struct $name(pub String);
+        pub struct $name(String);
 
         impl $name {
             #[must_use = "the identifier is only built"]
@@ -48,14 +47,6 @@ macro_rules! string_id {
         impl Borrow<String> for $name {
             fn borrow(&self) -> &String {
                 &self.0
-            }
-        }
-
-        impl Deref for $name {
-            type Target = str;
-
-            fn deref(&self) -> &str {
-                self.as_str()
             }
         }
 
@@ -110,12 +101,6 @@ macro_rules! string_id {
         impl From<&String> for $name {
             fn from(name: &String) -> Self {
                 Self(name.clone())
-            }
-        }
-
-        impl From<&$name> for $name {
-            fn from(name: &$name) -> Self {
-                name.clone()
             }
         }
 

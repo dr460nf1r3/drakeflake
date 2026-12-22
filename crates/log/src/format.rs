@@ -48,8 +48,7 @@ pub fn format_record(
     out
 }
 
-/// UTC ISO 8601 with milliseconds, computed by hand to avoid a time zone
-/// database dependency.
+/// UTC ISO 8601 with milliseconds, computed by hand to avoid a time zone database dependency.
 pub fn timestamp(time: SystemTime) -> String {
     let since = time.duration_since(UNIX_EPOCH).unwrap_or_default();
     let secs = since.as_secs();

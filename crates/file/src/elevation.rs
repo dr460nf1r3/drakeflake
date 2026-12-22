@@ -143,7 +143,10 @@ fn is_setuid_root(path: &Path) -> bool {
 fn is_executable_file(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt as _;
 
-    fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+    const ANY_EXECUTE: u32 = 0o111;
+
+    fs::metadata(path)
+        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & ANY_EXECUTE != 0)
 }
 
 #[cfg(test)]

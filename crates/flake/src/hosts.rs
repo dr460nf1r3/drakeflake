@@ -1,18 +1,19 @@
+use std::ffi::OsStr;
 use std::path::Path;
 
 use drakeflake_exec::SHORT_TIMEOUT;
+use drakeflake_render::HostName;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
-use crate::context::Nix;
+use crate::command::{failure, parse_json, run_nix, run_nix_raw};
 use crate::error::FlakeError;
 use crate::expr::EVAL_VERSION;
 use crate::flake_target::{SystemKind, Target, local_flake_dir, validate_flake, validate_host};
-use crate::nix::{failure, parse_json, run_nix, run_nix_raw};
+use crate::nix::Nix;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Host {
-    pub name: String,
+    pub name: HostName,
     pub kind: SystemKind,
 }
 
@@ -23,16 +24,15 @@ struct HostNames {
 }
 
 impl HostNames {
-    /// The `native` kind first: a name declared under both attributes then
-    /// resolves to the host that can be built and activated here.
+    /// The `native` kind first, so a name declared under both resolves to the host that can be activated here.
     fn into_hosts(self, native: SystemKind) -> Vec<Host> {
         let nixos = self.nixos.into_iter().map(|name| Host {
-            name,
+            name: name.into(),
             kind: SystemKind::NixOs,
         });
 
         let darwin = self.darwin.into_iter().map(|name| Host {
-            name,
+            name: name.into(),
             kind: SystemKind::Darwin,
         });
 
@@ -43,9 +43,19 @@ impl HostNames {
     }
 }
 
-pub fn fingerprint(nix: &Nix, target: &Target) -> Result<String, FlakeError> {
+#[derive(Deserialize)]
+struct Metadata {
+    locked: Locked,
+}
+
+#[derive(Deserialize)]
+struct Locked {
+    #[serde(rename = "narHash")]
+    nar_hash: Option<String>,
+}
+
+pub fn locked_nar_hash(nix: &Nix, target: &Target) -> Result<String, FlakeError> {
     validate_flake(&target.flake)?;
-    validate_host(&target.host)?;
 
     let stdout = run_nix(
         nix,
@@ -54,59 +64,74 @@ pub fn fingerprint(nix: &Nix, target: &Target) -> Result<String, FlakeError> {
         SHORT_TIMEOUT,
     )?;
 
-    let metadata: Value = parse_json(&stdout, "flake metadata")?;
-    let fingerprint = fingerprint_of(&metadata, nix, target)?;
+    nar_hash_of(&stdout)
+}
+
+fn nar_hash_of(stdout: &str) -> Result<String, FlakeError> {
+    let metadata: Metadata = parse_json(stdout, "flake metadata")?;
+
+    metadata.locked.nar_hash.ok_or(FlakeError::NoContentHash)
+}
+
+pub fn fingerprint(nix: &Nix, target: &Target) -> Result<String, FlakeError> {
+    validate_host(target.host.as_str())?;
+    let nar_hash = locked_nar_hash(nix, target)?;
+
+    fingerprint_from(nix, target, &nar_hash)
+}
+
+pub fn fingerprint_from(nix: &Nix, target: &Target, nar_hash: &str) -> Result<String, FlakeError> {
+    validate_host(target.host.as_str())?;
+
+    let worktree = worktree_state(nix, target);
+    let fingerprint = format!(
+        "{nar_hash} {worktree} {}:{} v{EVAL_VERSION}",
+        target.kind.as_str(),
+        target.host
+    );
 
     log::debug!("fingerprint of {}: {fingerprint}", target.flake.trim());
     Ok(fingerprint)
 }
 
-fn fingerprint_of(metadata: &Value, nix: &Nix, target: &Target) -> Result<String, FlakeError> {
-    let nar_hash = metadata
-        .pointer("/locked/narHash")
-        .and_then(Value::as_str)
-        .ok_or(FlakeError::NoContentHash)?;
-
-    let worktree = worktree_state(nix, target);
-
-    Ok(format!(
-        "{nar_hash} {worktree} {}:{} v{EVAL_VERSION}",
-        target.kind.as_str(),
-        target.host
-    ))
-}
-
-/// `narHash` ignores uncommitted edits, so the worktree state is hashed too.
+/// `narHash` ignores uncommitted edits, so the content of tracked edits is hashed too.
 fn worktree_state(nix: &Nix, target: &Target) -> String {
     let Some(dir) = target.local_dir() else {
         return String::new();
     };
 
-    let captured = nix
-        .context()
-        .probe(
-            "git",
-            [
-                std::ffi::OsStr::new("-C"),
-                dir.as_os_str(),
-                std::ffi::OsStr::new("status"),
-                std::ffi::OsStr::new("--porcelain"),
-            ],
-            SHORT_TIMEOUT,
-        )
-        .ok()
-        .filter(|captured| captured.success);
+    // Nix never sees untracked files, so only tracked edits may change the fingerprint.
+    let diffed = nix.context().probe(
+        "git",
+        [
+            OsStr::new("-C"),
+            dir.as_os_str(),
+            OsStr::new("diff"),
+            OsStr::new("--no-ext-diff"),
+            OsStr::new("--no-color"),
+            OsStr::new("--binary"),
+            OsStr::new("HEAD"),
+        ],
+        SHORT_TIMEOUT,
+    );
 
-    let Some(captured) = captured else {
-        return String::new();
-    };
-
-    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-    for byte in captured.stdout.bytes() {
-        hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+    match diffed {
+        Ok(captured) if captured.success() => {
+            format!("{:016x}", drakeflake_fs::fnv1a(captured.stdout.as_bytes()))
+        }
+        Ok(captured) => {
+            log::debug!(
+                "no worktree state for {}: {}",
+                dir.display(),
+                captured.stderr.trim()
+            );
+            String::new()
+        }
+        Err(error) => {
+            log::debug!("no worktree state for {}: {error}", dir.display());
+            String::new()
+        }
     }
-
-    format!("{hash:016x}")
 }
 
 pub fn list_hosts(nix: &Nix, flake: &str) -> Result<Vec<Host>, FlakeError> {
@@ -166,7 +191,7 @@ fn attr_names(
         log::Level::Debug,
     )?;
 
-    if captured.success {
+    if captured.success() {
         return parse_json(&captured.stdout, "host list");
     }
 
@@ -218,7 +243,7 @@ pub fn choose_host(
 
     if let Some(local) = local.and_then(declared) {
         log::debug!(
-            "no host configured; using this machine's host {}",
+            "no host configured. Using this machine's host {}",
             local.name
         );
         return Ok(local);
@@ -228,7 +253,7 @@ pub fn choose_host(
         [] => Err(FlakeError::NoHostsDeclared),
         [only] => {
             log::debug!(
-                "no host configured; using the only declared host {}",
+                "no host configured. Using the only declared host {}",
                 only.name
             );
             Ok(only.clone())

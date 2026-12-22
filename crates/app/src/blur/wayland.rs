@@ -80,7 +80,8 @@ impl Effects {
             unsafe_code,
             reason = "adopts the wl_surface Qt created for a shown window"
         )]
-        // SAFETY: surface is the live wl_surface of a Qt window, forgotten before Qt destroys it.
+        // SAFETY: Qt passes the window's current wl_surface on the GUI thread, and the
+        // handle made from it is dropped before this call returns.
         let id = unsafe { ObjectId::from_ptr(WlSurface::interface(), surface.cast()) }
             .inspect_err(|err| log::warn!("foreign wl_surface: {err}"))
             .ok()?;
@@ -155,7 +156,7 @@ pub(super) fn apply(display: *mut c_void, surface: *mut c_void, enabled: bool) -
     })
 }
 
-/// Qt destroyed the surface, so its effect object is already inert.
+/// Called from Qt's `surfaceDestroyed`. Destroying the effect is valid whether or not its surface is gone already.
 pub(super) fn forget(surface: *mut c_void) {
     EFFECTS.with(|cell| {
         if let Link::Ready(effects) = &mut *cell.borrow_mut() {

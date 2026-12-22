@@ -97,8 +97,14 @@ Item {
         test.app.height = 900;
     }
 
+    // Reading details never evaluates, so a step waiting for a value asks for it.
     function details(name: string): var {
-        return test.app.optionModel.details(name);
+        const info = test.app.optionModel.details(name);
+
+        if (info.valueState === Kinds.valueUnknown)
+            test.app.optionModel.request_value(name);
+
+        return info;
     }
 
     // Start from an item: a window exposes no children list.

@@ -18,7 +18,7 @@ Kirigami.ScrollablePage {
     readonly property bool isFunctionDetails: true
     property string path: ""
     readonly property var info: {
-        page.functions.revision;
+        void page.functions.revision;
         return page.functions.details(page.path);
     }
     readonly property var aliases: page.info.aliases || []

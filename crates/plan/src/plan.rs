@@ -1,87 +1,35 @@
 mod validated;
 
-use std::collections::BTreeMap;
-use std::fs;
+#[cfg(test)]
+mod tests;
+
+use std::borrow::Cow;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use log::{debug, warn};
+use log::warn;
 use serde::{Deserialize, Serialize};
 
 pub use self::validated::ValidatedPlan;
-use crate::header::{generated_files, has_generated_header};
 use crate::refusal::Refusal;
+use crate::resolve::resolve_parent;
 use crate::target::{
-    check_generated_content, check_local_remove_target, check_local_write_target,
+    check_generated_content, check_local_remove_target, check_local_write_target, check_path_shape,
     check_remove_target, check_write_content, check_write_target,
 };
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RenderedFile {
-    pub path: PathBuf,
-    pub text: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Rendered {
-    pub entry: String,
-    pub parts: Vec<RenderedFile>,
-}
+/// Each file costs the helper a root `sync`, so a plan of tiny files must stay bounded.
+pub const MAX_PLAN_FILES: usize = 1024;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WritePlan {
+    /// Swapped in last, since it imports the others. Empty only in a plan that writes nothing.
+    pub entry: PathBuf,
     pub write: BTreeMap<PathBuf, String>,
     pub remove: Vec<PathBuf>,
 }
 
 impl WritePlan {
-    #[must_use = "the plan is only built, nothing is written"]
-    pub fn for_rendered(
-        entry: &Path,
-        rendered: &Rendered,
-        previous_entry: Option<&str>,
-        parts: &Path,
-    ) -> Self {
-        let dir = entry.parent().map_or_else(PathBuf::new, Path::to_path_buf);
-        let mut write: BTreeMap<PathBuf, String> = rendered
-            .parts
-            .iter()
-            .map(|part| (dir.join(&part.path), part.text.clone()))
-            .collect();
-
-        write.insert(entry.to_path_buf(), rendered.entry.clone());
-
-        // A file list in a hand-written file is not ours to act on.
-        let removed = match previous_entry
-            .filter(|text| has_generated_header(text))
-            .map(generated_files)
-        {
-            Some(list) if !list.is_empty() => list
-                .into_iter()
-                .map(|path| dir.join(path))
-                .filter(|path| !write.contains_key(path))
-                .collect(),
-            // No usable file list: a hand-edited or older entry. Remove the
-            // whole parts folder so its stale modules do not stay imported.
-            _ => fs::read_dir(parts)
-                .map(|entries| {
-                    entries
-                        .filter_map(Result::ok)
-                        .map(|found| found.path())
-                        .filter(|path| !write.contains_key(path))
-                        .collect()
-                })
-                .unwrap_or_default(),
-        };
-
-        let plan = Self {
-            write,
-            remove: removed,
-        };
-
-        debug!("planned {}", plan.describe());
-        plan
-    }
-
     pub fn validate(self) -> Result<ValidatedPlan, Refusal> {
         self.check_each(check_write_target, check_write_content, check_remove_target)?;
 
@@ -90,13 +38,54 @@ impl WritePlan {
 
     /// Without the flake rule, since the output file may be configured elsewhere, and without the parse check, which the app already ran.
     pub fn validate_local(self) -> Result<ValidatedPlan, Refusal> {
-        self.check_each(
+        let plan = self.resolved()?;
+
+        plan.check_each(
             check_local_write_target,
             check_generated_content,
             check_local_remove_target,
         )?;
 
-        Ok(ValidatedPlan::new(self))
+        Ok(ValidatedPlan::new(plan))
+    }
+
+    /// Resolved as the helper resolves, so two spellings of one file are refused by both writers.
+    fn resolved(self) -> Result<Self, Refusal> {
+        let resolve = |path: &Path| {
+            check_path_shape(path)
+                .and_then(|()| {
+                    resolve_parent(path).map_err(|err| Refusal::io("resolve", path, err))
+                })
+                .map_err(|err| err.in_file(path))
+        };
+
+        let entry = if self.write.contains_key(&self.entry) {
+            resolve(&self.entry)?
+        } else {
+            self.entry
+        };
+
+        let mut write = BTreeMap::new();
+
+        for (path, text) in self.write {
+            let resolved = resolve(&path)?;
+
+            if write.insert(resolved.clone(), text).is_some() {
+                return Err(Refusal::DuplicateTarget.in_file(&resolved));
+            }
+        }
+
+        let remove = self
+            .remove
+            .iter()
+            .map(|path| resolve(path))
+            .collect::<Result<_, _>>()?;
+
+        Ok(Self {
+            entry,
+            write,
+            remove,
+        })
     }
 
     fn check_each(
@@ -105,8 +94,6 @@ impl WritePlan {
         content: impl Fn(&str) -> Result<(), Refusal>,
         removal: impl Fn(&Path) -> Result<(), Refusal>,
     ) -> Result<(), Refusal> {
-        const MAX_PLAN_FILES: usize = 1024;
-
         let refused = |path: &Path, cause: Refusal| {
             warn!("refused {}: {cause}", path.display());
             cause.in_file(path)
@@ -117,6 +104,10 @@ impl WritePlan {
             return Err(Refusal::TooManyFiles(count));
         }
 
+        if !self.write.is_empty() && !self.write.contains_key(&self.entry) {
+            return Err(refused(&self.entry, Refusal::EntryNotWritten));
+        }
+
         if let Some(path) = self
             .remove
             .iter()
@@ -125,8 +116,7 @@ impl WritePlan {
             return Err(refused(path, Refusal::BothWrittenAndRemoved));
         }
 
-        // Two spellings of one file: on a case-insensitive file system they
-        // are the same file, so only the last text would survive.
+        // On a case-insensitive file system two spellings are one file, so only the last text would survive.
         if let Some(path) = duplicate_target(self.write.keys()) {
             return Err(refused(path, Refusal::DuplicateTarget));
         }
@@ -142,36 +132,21 @@ impl WritePlan {
 
         Ok(())
     }
+}
 
-    fn describe(&self) -> String {
-        let list = |paths: &mut dyn Iterator<Item = &PathBuf>| {
-            paths
-                .map(|path| path.display().to_string())
-                .collect::<Vec<_>>()
-                .join(", ")
-        };
+fn duplicate_target<'a>(mut paths: impl Iterator<Item = &'a PathBuf>) -> Option<&'a PathBuf> {
+    let mut seen = HashSet::new();
 
-        format!(
-            "write [{}], remove [{}]",
-            list(&mut self.write.keys()),
-            list(&mut self.remove.iter())
-        )
-    }
+    paths.find(|path| !seen.insert(fold_case(path)))
 }
 
 /// Compared lower cased, as HFS+ and APFS compare names.
-fn duplicate_target<'a>(paths: impl Iterator<Item = &'a PathBuf>) -> Option<&'a PathBuf> {
-    let mut seen: Vec<String> = Vec::new();
+#[cfg(target_os = "macos")]
+fn fold_case(path: &Path) -> Cow<'_, Path> {
+    Cow::Owned(PathBuf::from(path.to_string_lossy().to_lowercase()))
+}
 
-    for path in paths {
-        let key = path.to_string_lossy().to_lowercase();
-
-        if seen.contains(&key) {
-            return Some(path);
-        }
-
-        seen.push(key);
-    }
-
-    None
+#[cfg(not(target_os = "macos"))]
+const fn fold_case(path: &Path) -> Cow<'_, Path> {
+    Cow::Borrowed(path)
 }

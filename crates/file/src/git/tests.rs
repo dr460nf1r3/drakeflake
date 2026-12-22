@@ -2,7 +2,6 @@ use super::*;
 
 fn ran(success: bool, stdout: &str, stderr: &str) -> Captured {
     Captured {
-        success,
         code: Some(if success { 0 } else { 128 }),
         stdout: stdout.to_owned(),
         stderr: stderr.to_owned(),
@@ -32,7 +31,7 @@ fn only_a_work_tree_goes_on_to_the_tracking_check() {
         ),
     ] {
         assert_eq!(
-            outside_work_tree(&probe, Path::new("/etc/nixos")),
+            outside_work_tree(probe.as_ref(), Path::new("/etc/nixos")),
             expected,
             "{probe:?}"
         );
@@ -41,7 +40,13 @@ fn only_a_work_tree_goes_on_to_the_tracking_check() {
 
 #[test]
 fn ls_files_decides_whether_the_file_is_tracked() {
-    let tracked = |probe| tracking(&probe, Path::new("/etc/nixos"), "drakeflake.nix");
+    let tracked = |probe: Result<Captured, ExecError>| {
+        tracking(
+            probe.as_ref(),
+            Path::new("/etc/nixos"),
+            OsStr::new("drakeflake.nix"),
+        )
+    };
 
     assert_eq!(
         tracked(Ok(ran(true, "drakeflake.nix\n", ""))),
@@ -55,4 +60,32 @@ fn ls_files_decides_whether_the_file_is_tracked() {
         tracked(Err(ExecError::Failed("timed out".to_owned()))),
         GitState::Unknown
     );
+}
+
+#[test]
+fn git_gets_the_raw_file_name_after_a_separator() {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    use drakeflake_exec::testing::{ScriptedRunner, success};
+
+    let name = OsStr::from_bytes(b"-n\xff.nix");
+    let managed = Path::new("/etc/nixos").join(name);
+    let (runner, exec) = ScriptedRunner::answering(vec![
+        Ok(success("true\n")),
+        Ok(success("")),
+        Ok(success("")),
+    ]);
+
+    assert_eq!(git_state(&exec, &managed), GitState::Tracked);
+    git_track(&exec, &managed).unwrap();
+
+    let calls = runner.calls();
+    assert_eq!(calls.len(), 3);
+
+    for call in &calls[1..] {
+        assert_eq!(
+            call.args.iter().rev().take(2).collect::<Vec<_>>(),
+            [name, OsStr::new("--")]
+        );
+    }
 }

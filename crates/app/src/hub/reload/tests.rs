@@ -1,5 +1,10 @@
+use drakeflake_evaluate::cache::Wait;
+use drakeflake_exec::CancelToken;
+use drakeflake_file::PACKAGES_PATH;
+
+use super::names::HOME_USERS;
 use super::*;
-use crate::hub::Generation;
+use crate::hub::LoadGeneration;
 
 fn state(options: &[(&str, &str)], packages: &[&str]) -> ManagedState {
     let options: Map<String, Value> = options
@@ -124,13 +129,19 @@ fn temp_cache() -> (tempfile::TempDir, Cache) {
 fn merged_snapshots_are_written_back_and_failures_leave_the_cache_alone() {
     let (_dir, cache) = temp_cache();
 
-    assert_eq!(
-        merge_into(&cache, VALUES_FILE, "{}", &[]).err(),
-        Some(format!("{VALUES_FILE} is not cached"))
-    );
+    assert!(matches!(
+        merge_into(&cache, VALUES_FILE, "{}", &[]),
+        Err(MergeError::NotCached(name)) if name == VALUES_FILE
+    ));
 
-    cache.write(VALUES_FILE, r#"{"a": {"u": []}}"#);
-    merge_into(&cache, VALUES_FILE, "[1]", &[]).unwrap_err();
+    cache.write(VALUES_FILE, r#"{"a": {"u": []}}"#).unwrap();
+    assert!(matches!(
+        merge_into(&cache, VALUES_FILE, "[1]", &[]),
+        Err(MergeError::NotAnObject {
+            what: "updated",
+            source: _
+        })
+    ));
     assert_eq!(
         cache.read(VALUES_FILE).as_deref(),
         Some(r#"{"a": {"u": []}}"#),
@@ -159,10 +170,12 @@ fn home_manager_users_is_listed_once() {
 #[test]
 fn unselected_users_cached_home_values_are_dropped() {
     let (_dir, cache) = temp_cache();
-    let alice = HomeFiles::of(&UserName::from("alice"));
-    let bob = HomeFiles::of(&UserName::from("bob"));
-    cache.write(&alice.values, "{}");
-    cache.write(&bob.values, "{}");
+    let alice_name = UserName::from("alice");
+    let alice = HomeFiles::of(&alice_name);
+    let bob_name = UserName::from("bob");
+    let bob = HomeFiles::of(&bob_name);
+    cache.write(&alice.values, "{}").unwrap();
+    cache.write(&bob.values, "{}").unwrap();
     let hub = Hub::default();
 
     let homes: BTreeMap<UserName, Vec<OptionName>> = [
@@ -181,11 +194,71 @@ fn unselected_users_cached_home_values_are_dropped() {
         Loader::new(
             hub.services(),
             &hub.nix(),
-            Generation::default(),
+            LoadGeneration::default(),
             &Target::default()
         )
         .refresh_home_selected(&cache, &homes)
     );
     assert_eq!(cache.read(&alice.values), None);
     assert_eq!(cache.read(&bob.values), None);
+}
+
+#[test]
+fn an_older_reload_posts_nothing_once_a_newer_one_began() {
+    let hub = Hub::default();
+    let nix = hub.nix();
+    let target = Target::default();
+    let older = hub.evaluation().begin_reload(CancelToken::new());
+    let loader = Loader::new(hub.services(), &nix, hub.session().generation(), &target)
+        .for_reload(hub.evaluation(), older);
+
+    assert!(loader.post(|mail| mail.post_options(OptionsMsg::Reset)));
+    hub.evaluation().begin_reload(CancelToken::new());
+
+    assert!(!loader.is_current());
+    assert!(!loader.post(|mail| mail.post_options(OptionsMsg::Reset)));
+    assert_eq!(hub.mail.options.take().len(), 1);
+}
+
+#[test]
+fn a_reload_merges_only_into_the_values_checked_before_the_write() {
+    let (_dir, cache) = temp_cache();
+    for name in [
+        VALUES_FILE,
+        drakeflake_evaluate::cache::OPTIONS_FILE,
+        drakeflake_evaluate::cache::PACKAGES_FILE,
+        drakeflake_evaluate::cache::INSTALLED_FILE,
+    ] {
+        cache.write(name, "{}").unwrap();
+    }
+
+    cache.begin_refresh(Wait::No).unwrap().commit("x").unwrap();
+
+    let checked = BeforeWrite {
+        fingerprint: "x".to_owned(),
+        state: state(&[("a.b", "1")], &[]),
+    };
+
+    let replaced = BeforeWrite {
+        fingerprint: "y".to_owned(),
+        ..checked.clone()
+    };
+
+    let refresh = cache.begin_refresh(Wait::No).unwrap();
+
+    assert_eq!(
+        merge_base(Some(checked.clone()), Some(&refresh)),
+        Some(checked.state.clone())
+    );
+    assert_eq!(
+        merge_base(Some(replaced), Some(&refresh)),
+        None,
+        "another evaluation replaced the values after the check"
+    );
+    assert_eq!(
+        merge_base(Some(checked), None),
+        None,
+        "the cache is not locked"
+    );
+    assert_eq!(merge_base(None, Some(&refresh)), None);
 }

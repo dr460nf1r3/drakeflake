@@ -36,8 +36,7 @@ let
       ;
   };
 
-  # with KVM. The switch replaces the running system, so the
-  # system-changing tests get a guest of their own.
+  # The switch replaces the running system, so the system-changing tests get a guest of their own.
   vmTest = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
     vm-test = pkgs.callPackage ./vm-test.nix {
       inherit src functionIndex integrationTests;

@@ -1,9 +1,14 @@
 use super::*;
 
+#[derive(Clone, Copy)]
+enum Plain {
+    Keep,
+    Encode,
+}
+
 fn captured(success: bool, stdout: &str, stderr: &str) -> Captured {
     Captured {
         code: Some(i32::from(!success)),
-        success,
         stdout: stdout.to_owned(),
         stderr: stderr.to_owned(),
     }
@@ -33,8 +38,12 @@ fn ls_remote_failures_show_the_last_line_of_git() {
             Err("main not found upstream".to_owned()),
         ),
         (
-            captured(true, "1111\trefs/heads/main\n", "warning: redirecting"),
-            Ok("1111".to_owned()),
+            captured(
+                true,
+                "1111111111111111111111111111111111111111\trefs/heads/main\n",
+                "warning: redirecting",
+            ),
+            Ok("1111111111111111111111111111111111111111".to_owned()),
         ),
     ];
 
@@ -51,22 +60,28 @@ fn ls_remote_failures_show_the_last_line_of_git() {
 
 #[test]
 fn refs_are_matched_branch_tag_then_literal() {
-    let output = "1111\trefs/tags/v2\n2222\trefs/pull/1/head\nnot a ref line\n";
+    let output = "1111111111111111111111111111111111111111\trefs/tags/v2\n2222222222222222222222222222222222222222\trefs/pull/1/head\nnot a ref line\n";
 
-    assert_eq!(pick_rev(output, Some("v2")).as_deref(), Some("1111"));
+    assert_eq!(
+        pick_rev(output, Some("v2")).as_deref(),
+        Some("1111111111111111111111111111111111111111")
+    );
 
     assert_eq!(
         pick_rev(output, Some("refs/pull/1/head")).as_deref(),
-        Some("2222")
+        Some("2222222222222222222222222222222222222222")
     );
 
-    let both = "3333\trefs/tags/main\n4444\trefs/heads/main\n";
-    assert_eq!(pick_rev(both, Some("main")).as_deref(), Some("4444"));
+    let both = "3333333333333333333333333333333333333333\trefs/tags/main\n4444444444444444444444444444444444444444\trefs/heads/main\n";
+    assert_eq!(
+        pick_rev(both, Some("main")).as_deref(),
+        Some("4444444444444444444444444444444444444444")
+    );
 }
 
 #[test]
 fn an_unlisted_ref_has_no_revision() {
-    let output = "5555\trefs/remotes/origin/main\n6666\trefs/remotes/fork/main\n";
+    let output = "5555555555555555555555555555555555555555\trefs/remotes/origin/main\n6666666666666666666666666666666666666666\trefs/remotes/fork/main\n";
     assert_eq!(pick_rev(output, Some("main")), None);
     assert_eq!(pick_rev("garbage without tabs\n", Some("main")), None);
     assert_eq!(
@@ -127,4 +142,66 @@ fn url_parts() {
     assert_eq!(query_param("https://x.example/a", "rev"), None);
     assert_eq!(query_param("https://x.example/a?revision=1", "rev"), None);
     assert_eq!(release_name("nixexprs.tar.zst"), "nixexprs.tar.zst");
+}
+
+#[test]
+fn only_a_full_commit_hash_is_a_revision() {
+    let sha256 = "a".repeat(64);
+    let listed = |rev: &str| format!("{rev}\trefs/heads/main\n");
+
+    for rev in [
+        "",
+        "abc",
+        "not-a-hash-at-all",
+        &"g".repeat(40),
+        &"a".repeat(41),
+    ] {
+        assert_eq!(pick_rev(&listed(rev), Some("main")), None, "{rev:?}");
+    }
+
+    assert_eq!(
+        pick_rev(&listed(&sha256), Some("main")).as_deref(),
+        Some(sha256.as_str())
+    );
+    assert_eq!(
+        ls_remote_rev(&captured(true, &listed(""), ""), Some("main"))
+            .map_err(|error| error.to_string()),
+        Err("main not found upstream".to_owned())
+    );
+}
+
+fn percent_encode(text: &str, plain: Plain) -> String {
+    text.chars().fold(String::new(), |mut out, ch| {
+        if matches!(plain, Plain::Keep) && ch.is_ascii_alphanumeric() {
+            out.push(ch);
+        } else {
+            for byte in ch.to_string().bytes() {
+                out.push('%');
+                for nibble in [byte >> 4_u8, byte & 0xF_u8] {
+                    out.extend(
+                        char::from_digit(u32::from(nibble), 16)
+                            .map(|digit| digit.to_ascii_uppercase()),
+                    );
+                }
+            }
+        }
+
+        out
+    })
+}
+
+#[test]
+fn percent_decode_reads_back_every_encoded_byte() {
+    let texts = ["", "a b", "100%", "a+b=c&d", "ü/é?#", "%zz", "\u{1f980}"];
+
+    for text in texts {
+        let all = percent_encode(text, Plain::Encode);
+        let encoded = [all.to_lowercase(), all, percent_encode(text, Plain::Keep)];
+
+        for each in encoded {
+            assert_eq!(percent_decode(&each), text, "{each}");
+        }
+    }
+
+    assert_eq!(percent_decode("a+b"), "a b");
 }

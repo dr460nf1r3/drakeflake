@@ -1,12 +1,24 @@
 use tree_sitter::Node;
 
 use crate::finding::Finding;
+use crate::rule::Rule;
 use crate::rules::excerpt;
 use crate::source::{Kind, Lang, Source, Unit};
 
-const RULE: &str = "blank-before-comment";
+/// The groups a QML object lists its members in, in no particular order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Section {
+    Declarations,
+    Signals,
+    Functions,
+    Bindings,
+    Children,
+    Other,
+}
 
-pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
+pub fn check(source: &Source<'_>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+
     for unit in source.units() {
         let first = unit.first();
         if !matches!(unit.kind(), Kind::Line | Kind::Block) || !first.alone {
@@ -40,16 +52,17 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
         findings.push(
             Finding::new(
                 start,
-                RULE,
+                Rule::BlankBeforeComment,
                 format!(
                     "Comment \"{}\" touches the line above.",
                     excerpt(&unit.text())
                 ),
-                "A comment glued to the code above reads as part of it, not as the heading of the step below.",
             )
             .fix("Add a blank line above the comment."),
         );
     }
+
+    findings
 }
 
 fn holds_steps(lang: Lang, kind: &str) -> bool {
@@ -96,7 +109,7 @@ fn neighbour<'t>(
     next
 }
 
-fn section(member: Node<'_>) -> &'static str {
+fn section(member: Node<'_>) -> Section {
     let member = if member.kind() == "ui_annotated_object_member" {
         member.child_by_field_name("definition").unwrap_or(member)
     } else {
@@ -104,12 +117,12 @@ fn section(member: Node<'_>) -> &'static str {
     };
 
     match member.kind() {
-        "ui_property" | "ui_required" => "declarations",
-        "ui_signal" => "signals",
-        "function_declaration" | "generator_function_declaration" => "functions",
-        "ui_binding" | "ui_object_definition_binding" => "bindings",
-        "ui_object_definition" | "ui_inline_component" => "children",
-        _ => "other",
+        "ui_property" | "ui_required" => Section::Declarations,
+        "ui_signal" => Section::Signals,
+        "function_declaration" | "generator_function_declaration" => Section::Functions,
+        "ui_binding" | "ui_object_definition_binding" => Section::Bindings,
+        "ui_object_definition" | "ui_inline_component" => Section::Children,
+        _ => Section::Other,
     }
 }
 

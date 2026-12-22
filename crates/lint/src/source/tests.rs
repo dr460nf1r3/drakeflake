@@ -1,6 +1,6 @@
 use tree_sitter::Point;
 
-use super::{Kind, Lang, Source, looks_like_code, parse};
+use super::{Kind, Lang, Source, check_grammars, looks_like_code, parse};
 
 fn comments(lang: Lang, text: &str) -> Vec<(Kind, Vec<String>, Point, bool)> {
     let prepared = lang.prepare(text);
@@ -79,4 +79,9 @@ fn code_is_told_from_prose() {
         assert!(!looks_like_code(Lang::Rust, prose), "{prose}");
         assert!(!looks_like_code(Lang::Qml, prose), "{prose}");
     }
+}
+
+#[test]
+fn every_grammar_loads() {
+    check_grammars().unwrap();
 }

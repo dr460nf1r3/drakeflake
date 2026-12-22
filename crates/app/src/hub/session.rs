@@ -1,14 +1,16 @@
 //! One lock so a reader never sees a new target next to the old fingerprint.
 
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use drakeflake_config::{LayoutConfig, LayoutMode};
+use drakeflake_exec::CancelToken;
 use drakeflake_flake::Target;
+use drakeflake_plan::ManagedState;
 use drakeflake_render::UserName;
 
 use super::error::HubError;
-use super::ids::{Generation, HomeEpoch};
+use super::ids::{HomeEpoch, LoadGeneration};
 use super::lock;
 
 #[derive(Debug, Clone, Default)]
@@ -22,13 +24,18 @@ pub struct SessionState {
     pub index_key: Option<String>,
     pub package_version: Option<String>,
     pub home_epoch: HomeEpoch,
-    pub generation: Generation,
+    pub generation: LoadGeneration,
     pub auto_commit: bool,
+    /// The staged changes merged into the managed file, kept current by the changes model.
+    pub staged_plan: Arc<ManagedState>,
+    pub load: CancelToken,
 }
 
+#[derive(Debug)]
 pub struct LoadStart {
-    pub generation: Generation,
+    pub generation: LoadGeneration,
     pub same_system: bool,
+    pub token: CancelToken,
 }
 
 #[derive(Debug, Default)]
@@ -42,20 +49,26 @@ impl Session {
         change(&mut lock(&self.state));
     }
 
+    #[cfg(test)]
     #[must_use = "the snapshot is only a copy"]
     pub fn snapshot(&self) -> SessionState {
         lock(&self.state).clone()
+    }
+
+    /// Reads several fields under one lock, so they belong to the same load.
+    pub fn read<T>(&self, pick: impl FnOnce(&SessionState) -> T) -> T {
+        pick(&lock(&self.state))
     }
 
     pub fn target(&self) -> Option<Target> {
         lock(&self.state).target.clone()
     }
 
-    pub fn generation(&self) -> Generation {
+    pub fn generation(&self) -> LoadGeneration {
         lock(&self.state).generation
     }
 
-    pub fn is_current(&self, generation: Generation) -> bool {
+    pub fn is_current(&self, generation: LoadGeneration) -> bool {
         lock(&self.state).generation == generation
     }
 
@@ -65,6 +78,14 @@ impl Session {
 
     pub fn set_auto_commit(&self, enabled: bool) {
         lock(&self.state).auto_commit = enabled;
+    }
+
+    pub fn set_staged_plan(&self, plan: ManagedState) {
+        lock(&self.state).staged_plan = Arc::new(plan);
+    }
+
+    pub fn staged_plan(&self) -> Arc<ManagedState> {
+        Arc::clone(&lock(&self.state).staged_plan)
     }
 
     pub fn set_layout(&self, layout: LayoutConfig) {
@@ -79,8 +100,16 @@ impl Session {
         lock(&self.state).home_user.clone()
     }
 
-    pub fn select_home_user(&self, user: Option<UserName>) -> Option<UserName> {
-        std::mem::replace(&mut lock(&self.state).home_user, user)
+    pub fn select_home_user(&self, generation: LoadGeneration, user: Option<UserName>) -> bool {
+        self.change_if_current(generation, |state| state.home_user = user)
+            .is_some()
+    }
+
+    /// The user picked this one, so no newer load may refuse it.
+    pub fn choose_home_user(&self, user: UserName) -> LoadGeneration {
+        let mut state = lock(&self.state);
+        state.home_user = Some(user);
+        state.generation
     }
 
     #[expect(
@@ -90,7 +119,7 @@ impl Session {
     pub fn while_home_user_is(&self, user: &str, post: impl FnOnce()) -> bool {
         let state = lock(&self.state);
 
-        if state.home_user.as_deref() != Some(user) {
+        if state.home_user.as_ref().map(UserName::as_str) != Some(user) {
             return false;
         }
 
@@ -98,38 +127,59 @@ impl Session {
         true
     }
 
-    pub fn fresh(&self) -> Option<String> {
-        lock(&self.state).fresh.clone()
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the generation stays locked while posting"
+    )]
+    pub fn post_if_current(&self, generation: LoadGeneration, post: impl FnOnce()) -> bool {
+        let state = lock(&self.state);
+
+        if state.generation != generation {
+            return false;
+        }
+
+        post();
+        true
     }
 
-    pub fn mark_fresh(&self, fingerprint: Option<&str>) {
-        lock(&self.state).fresh = fingerprint.map(str::to_owned);
+    pub fn mark_fresh(&self, generation: LoadGeneration, fingerprint: Option<&str>) -> bool {
+        self.change_if_current(generation, |state| {
+            state.fresh = fingerprint.map(str::to_owned);
+        })
+        .is_some()
     }
 
     pub fn index_key(&self) -> Option<String> {
         lock(&self.state).index_key.clone()
     }
 
-    pub fn set_index_key(&self, key: Option<&str>) {
-        lock(&self.state).index_key = key.map(str::to_owned);
+    pub fn set_index_key(&self, generation: LoadGeneration, key: Option<&str>) -> bool {
+        self.change_if_current(generation, |state| {
+            state.index_key = key.map(str::to_owned);
+        })
+        .is_some()
     }
 
     pub fn package_version(&self) -> Option<String> {
         lock(&self.state).package_version.clone()
     }
 
-    pub fn next_home_epoch(&self) -> HomeEpoch {
-        let mut state = lock(&self.state);
-        state.home_epoch = state.home_epoch.next();
-        state.home_epoch
+    pub fn next_home_epoch(&self, generation: LoadGeneration) -> Option<HomeEpoch> {
+        self.change_if_current(generation, |state| {
+            state.home_epoch = state.home_epoch.next();
+            state.home_epoch
+        })
     }
 
     pub fn home_epoch(&self) -> HomeEpoch {
         lock(&self.state).home_epoch
     }
 
-    pub fn set_package_version(&self, version: Option<&str>) {
-        lock(&self.state).package_version = version.map(str::to_owned);
+    pub fn set_package_version(&self, generation: LoadGeneration, version: Option<&str>) -> bool {
+        self.change_if_current(generation, |state| {
+            state.package_version = version.map(str::to_owned);
+        })
+        .is_some()
     }
 
     pub fn set_managed_setting(&self, setting: Option<String>) {
@@ -144,6 +194,8 @@ impl Session {
         let mut state = lock(&self.state);
 
         state.generation = state.generation.next();
+        let token = CancelToken::new();
+        std::mem::replace(&mut state.load, token.clone()).cancel();
         let same_system = is_same_system(state.target.as_ref());
         state.target = None;
         state.fresh = None;
@@ -153,10 +205,25 @@ impl Session {
         LoadStart {
             generation: state.generation,
             same_system,
+            token,
         }
     }
 
-    pub fn store_target_if_current(&self, generation: Generation, target: &Target) -> bool {
+    pub fn cancel_load(&self) {
+        lock(&self.state).load.cancel();
+    }
+
+    #[must_use = "the token is only built"]
+    pub fn scoped_token(&self) -> CancelToken {
+        lock(&self.state).load.child()
+    }
+
+    #[cfg(test)]
+    pub fn load_token(&self) -> CancelToken {
+        lock(&self.state).load.clone()
+    }
+
+    pub fn store_target_if_current(&self, generation: LoadGeneration, target: &Target) -> bool {
         let mut state = lock(&self.state);
 
         if state.generation != generation {
@@ -165,6 +232,16 @@ impl Session {
 
         state.target = Some(target.clone());
         true
+    }
+
+    fn change_if_current<R>(
+        &self,
+        generation: LoadGeneration,
+        change: impl FnOnce(&mut SessionState) -> R,
+    ) -> Option<R> {
+        let mut state = lock(&self.state);
+
+        (state.generation == generation).then(|| change(&mut state))
     }
 
     pub fn note_written_layout(&self) -> bool {

@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use drakeflake_functions::common_indent;
 use rnix::{NodeOrToken, SyntaxKind, SyntaxNode, TextSize};
 
 use crate::xml::RawPos;
@@ -9,7 +10,14 @@ const CODE_LINES: usize = 40;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Comment {
     pub text: String,
-    pub doc: bool,
+    pub kind: CommentKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommentKind {
+    /// A `/** */` doc comment.
+    Doc,
+    Plain,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -78,7 +86,7 @@ impl Sources {
 
         loop {
             if let Some(comment) = comment_before(&current) {
-                if comment.doc {
+                if comment.kind == CommentKind::Doc {
                     return Some(LambdaSite {
                         comment: Some(comment),
                         code: parsed.code(&definition),
@@ -169,12 +177,7 @@ impl Parsed {
         let indent = " ".repeat(start.saturating_sub(line_start));
         let text = format!("{indent}{}", node.text());
         let lines: Vec<&str> = text.lines().collect();
-        let common = lines
-            .iter()
-            .filter(|line| !line.trim().is_empty())
-            .map(|line| line.len() - line.trim_start().len())
-            .min()
-            .unwrap_or(0);
+        let common = common_indent(lines.iter().copied());
 
         let mut shown: Vec<&str> = lines
             .iter()
@@ -258,7 +261,7 @@ fn comment_before(node: &SyntaxNode) -> Option<Comment> {
                 if text.starts_with("/**") && !text.starts_with("/**/") && plain.is_empty() {
                     return Some(Comment {
                         text: doc_text(text),
-                        doc: true,
+                        kind: CommentKind::Doc,
                     });
                 }
 
@@ -276,7 +279,10 @@ fn comment_before(node: &SyntaxNode) -> Option<Comment> {
 
     plain.reverse();
     let text = plain.join("\n").trim().to_owned();
-    (!text.is_empty()).then_some(Comment { text, doc: false })
+    (!text.is_empty()).then_some(Comment {
+        text,
+        kind: CommentKind::Plain,
+    })
 }
 
 pub fn doc_text(comment: &str) -> String {
@@ -306,12 +312,7 @@ fn dedent(text: &str) -> String {
     let mut lines = text.lines();
     let first = lines.next().unwrap_or("").trim();
     let rest: Vec<&str> = lines.collect();
-    let common = rest
-        .iter()
-        .filter(|line| !line.trim().is_empty())
-        .map(|line| line.len() - line.trim_start().len())
-        .min()
-        .unwrap_or(0);
+    let common = common_indent(rest.iter().copied());
 
     std::iter::once(first)
         .chain(

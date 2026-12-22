@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use drakeflake_functions::{Function, Position, signature_from_doc};
 
-use crate::source::{Comment, Sources};
+use crate::source::{Comment, CommentKind, Sources};
 use crate::xml::{Collected, RawPos};
 
 const WRAPPER_LIMIT: usize = 8;
@@ -63,13 +63,18 @@ pub fn assemble(collected: Vec<Collected>, builtins: Vec<Function>, root: &str) 
         })
         .collect();
 
-    entries.extend(builtins.into_iter().map(|function| Entry {
-        doc: (!function.doc.is_empty()).then(|| function.doc.clone()),
-        function,
-        doc_at_lambda: false,
-        plain: None,
-        copies: None,
-        lambda: None,
+    // `finish` writes the doc back from the entry.
+    entries.extend(builtins.into_iter().map(|mut function| {
+        let doc = std::mem::take(&mut function.doc);
+
+        Entry {
+            doc: (!doc.is_empty()).then_some(doc),
+            function,
+            doc_at_lambda: false,
+            plain: None,
+            copies: None,
+            lambda: None,
+        }
     }));
 
     let groups = alias_groups(&entries);
@@ -96,15 +101,17 @@ fn entry(sources: &mut Sources, item: Collected, root: &str) -> Entry {
 
     let attr_comment = attr_site.as_ref().and_then(|site| site.comment.as_ref());
     let lambda_comment = lambda_site.as_ref().and_then(|site| site.comment.as_ref());
-    let attr_doc = text_of(attr_comment, true);
-    let lambda_doc = text_of(lambda_comment, true);
-    let plain = text_of(attr_comment, false).or_else(|| text_of(lambda_comment, false));
+    let attr_doc = text_of(attr_comment, CommentKind::Doc);
+    let lambda_doc = text_of(lambda_comment, CommentKind::Doc);
+    let plain = text_of(attr_comment, CommentKind::Plain)
+        .or_else(|| text_of(lambda_comment, CommentKind::Plain));
+
     let code = lambda_site
         .as_ref()
         .map(|site| site.code.clone())
         .filter(|code| !code.is_empty())
         .or_else(|| attr_site.as_ref().map(|site| site.code.clone()))
-        .unwrap_or_default();
+        .filter(|code| !code.is_empty());
 
     Entry {
         doc_at_lambda: attr_doc.is_none() && lambda_doc.is_some(),
@@ -123,9 +130,9 @@ fn entry(sources: &mut Sources, item: Collected, root: &str) -> Entry {
     }
 }
 
-fn text_of(comment: Option<&Comment>, doc: bool) -> Option<String> {
+fn text_of(comment: Option<&Comment>, kind: CommentKind) -> Option<String> {
     comment
-        .filter(|comment| comment.doc == doc)
+        .filter(|comment| comment.kind == kind)
         .map(|comment| comment.text.clone())
 }
 
@@ -213,7 +220,7 @@ fn finish(entries: &[Entry], groups: &[usize], index: usize) -> Option<Function>
         Some((from, doc)) => {
             function.doc.clone_from(doc);
             if from != function.path {
-                from.clone_into(&mut function.doc_from);
+                function.doc_from = Some(from.to_owned());
             }
         }
         None => function.doc = entry.plain.clone().unwrap_or_default(),

@@ -1,7 +1,6 @@
 use std::path::{Path, PathBuf};
 
 use super::WritePlan;
-use crate::header::state_line;
 
 /// The only thing the writers accept, so a plan cannot reach the disk unchecked.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,7 +21,7 @@ impl ValidatedPlan {
             .write
             .iter()
             .map(|(path, text)| (path.as_path(), text.as_str()))
-            .partition(|(_, text)| state_line(text).is_some());
+            .partition(|(path, _)| *path == self.plan.entry);
 
         parts.into_iter().chain(entries).collect()
     }

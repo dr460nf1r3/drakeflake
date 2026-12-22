@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
-use anyhow::{Context as _, Result};
 use drakeflake_render::OptionName;
 use serde_json::Value;
+
+use crate::error::ParseError;
 
 #[derive(Debug, Default)]
 pub struct ValueSnapshot {
@@ -13,11 +14,11 @@ pub struct ValueSnapshot {
 }
 
 impl ValueSnapshot {
-    pub fn from_json_str(text: &str) -> Result<Self> {
+    pub fn from_json_str(text: &str) -> Result<Self, ParseError> {
         let started = Instant::now();
-        let data: Value = serde_json::from_str(text).context("value snapshot is not valid JSON")?;
+        let data: Value = serde_json::from_str(text).map_err(ParseError::json("value snapshot"))?;
         let Value::Object(map) = data else {
-            anyhow::bail!("value snapshot is not a JSON object");
+            return Err(ParseError::NotAnObject("value snapshot"));
         };
 
         let mut snapshot = Self {
@@ -50,16 +51,12 @@ impl ValueSnapshot {
                 })
                 .unwrap_or_default();
 
-            if files.is_empty() {
-                if let Some(value) = value {
-                    snapshot.values.insert(name, value);
-                }
-            } else {
-                if let Some(value) = value {
-                    snapshot.values.insert(name.clone(), value);
-                }
+            if !files.is_empty() {
+                snapshot.user_files.insert(name.clone(), files);
+            }
 
-                snapshot.user_files.insert(name, files);
+            if let Some(value) = value {
+                snapshot.values.insert(name, value);
             }
         }
 
@@ -84,6 +81,13 @@ impl ValueSnapshot {
         self.user_files.get(name).map_or(&[], Vec::as_slice)
     }
 
+    /// Every option set in the user's files, with those files.
+    pub fn user_set(&self) -> impl Iterator<Item = (&OptionName, &[String])> {
+        self.user_files
+            .iter()
+            .map(|(name, files)| (name, files.as_slice()))
+    }
+
     #[must_use = "the lookup has no other effect"]
     pub fn is_user_set(&self, name: &OptionName) -> bool {
         self.user_files.contains_key(name)
@@ -100,7 +104,7 @@ impl ValueSnapshot {
     }
 
     #[must_use = "counting has no other effect"]
-    pub const fn options(&self) -> usize {
+    pub const fn option_count(&self) -> usize {
         self.entries
     }
 }

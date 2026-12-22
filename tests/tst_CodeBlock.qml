@@ -68,8 +68,7 @@ Item {
             compare(content.color, block.Kirigami.Theme.textColor);
         }
 
-        // Detaching at runtime crashes in the highlighter, so this covers
-        // the creation-time path the pages use instead.
+        // Detaching at runtime crashes in the highlighter, so this covers the creation-time path the pages use.
         function test_plainBlockHasNoHighlighter(): void {
             let block = createTemporaryObject(plainBlockComponent, root);
             verify(!!block, "Component exists");

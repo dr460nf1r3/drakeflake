@@ -9,7 +9,7 @@ use super::*;
 const LOCK: &str = r#"{
   "nodes": {
     "nixpkgs": {
-      "locked": { "type": "github", "owner": "NixOS", "repo": "nixpkgs", "rev": "aaaa", "lastModified": 1, "narHash": "sha256-x" },
+      "locked": { "type": "github", "owner": "NixOS", "repo": "nixpkgs", "rev": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "lastModified": 1, "narHash": "sha256-x" },
       "original": { "type": "github", "owner": "NixOS", "repo": "nixpkgs" }
     },
     "root": { "inputs": { "nixpkgs": "nixpkgs" } }
@@ -20,9 +20,12 @@ const LOCK: &str = r#"{
 
 #[test]
 fn messages_name_the_inputs_or_all() {
-    assert_eq!(describe_inputs(&[]), "all inputs");
+    assert_eq!(describe_inputs(requested(&[])), "all inputs");
     assert_eq!(
-        describe_inputs(&["nixpkgs".to_owned(), "home-manager".to_owned()]),
+        describe_inputs(requested(&[
+            "nixpkgs".to_owned(),
+            "home-manager".to_owned()
+        ])),
         "nixpkgs, home-manager"
     );
 }
@@ -33,12 +36,10 @@ fn updates_need_valid_names_and_a_local_flake() {
     let local = hub_with(Some(local_target(flake.path())));
 
     for bad in ["", "--commit-lock-file", "a b", "../x", "x/y"] {
-        assert_eq!(
-            local
-                .update_lock(vec!["nixpkgs".to_owned(), bad.to_owned()])
-                .map_err(|error| error.to_string()),
-            Err(format!("\"{bad}\" is not an input name"))
-        );
+        assert!(matches!(
+            local.update_lock(vec!["nixpkgs".to_owned(), bad.to_owned()]),
+            Err(HubError::Invalid(reason)) if *reason == format!("\"{bad}\" is not an input name")
+        ));
     }
 
     assert!(
@@ -52,18 +53,14 @@ fn updates_need_valid_names_and_a_local_flake() {
         ..local_target(flake.path())
     }));
 
-    assert_eq!(
-        hub_with(None)
-            .update_lock(Vec::new())
-            .map_err(|error| error.to_string()),
-        Err(not_local.clone())
-    );
-    assert_eq!(
-        remote
-            .update_lock(Vec::new())
-            .map_err(|error| error.to_string()),
-        Err(not_local)
-    );
+    assert!(matches!(
+        hub_with(None).update_lock(Vec::new()),
+        Err(HubError::Invalid(reason)) if *reason == not_local
+    ));
+    assert!(matches!(
+        remote.update_lock(Vec::new()),
+        Err(HubError::Invalid(reason)) if *reason == not_local
+    ));
 }
 
 #[test]
@@ -121,15 +118,23 @@ fn inputs_that_kept_their_old_revision_fail_the_update() {
     let dir = tempfile::tempdir().unwrap();
     let hub = hub_with(None);
     let run = Exclusive::detached(&hub);
-    let expecting = |rev: &str| UpdatePlan {
-        expected: vec![("nixpkgs".to_owned(), rev.to_owned())],
-        ..UpdatePlan::default()
+    let nixpkgs = LockedInput {
+        name: "nixpkgs".to_owned(),
+        ..LockedInput::default()
     };
 
-    assert!(
-        run.verify_update(dir.path(), &expecting("aaaa"))
-            .is_success()
-    );
+    let expecting = |rev: char| {
+        let rev = rev.to_string().repeat(40);
+        let check = UpdateCheck::Available {
+            lock_url: Some(format!("github:NixOS/nixpkgs/{rev}")),
+            rev,
+            compare_url: None,
+        };
+
+        UpdatePlan::new(&[(&nixpkgs, check)], Inputs::All)
+    };
+
+    assert!(!run.verify_update(dir.path(), &expecting('a')).is_success());
     let lines = console_lines(&hub);
     assert!(
         lines.len() == 1
@@ -140,16 +145,10 @@ fn inputs_that_kept_their_old_revision_fail_the_update() {
     );
 
     fs::write(dir.path().join("flake.lock"), LOCK).unwrap();
-    assert!(
-        run.verify_update(dir.path(), &expecting("aaaa"))
-            .is_success()
-    );
+    assert!(run.verify_update(dir.path(), &expecting('a')).is_success());
     assert_eq!(console_lines(&hub), Vec::<String>::new());
 
-    assert!(
-        !run.verify_update(dir.path(), &expecting("bbbb"))
-            .is_success()
-    );
+    assert!(!run.verify_update(dir.path(), &expecting('b')).is_success());
     let stale = console_lines(&hub);
     assert!(
         stale.len() == 1

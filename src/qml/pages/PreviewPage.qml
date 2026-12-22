@@ -13,7 +13,7 @@ Kirigami.Page {
     property string pendingMode: ""
 
     function refresh(): void {
-        page.text = page.app.changeModel.preview(page.app.changeModel.plan_json());
+        page.text = page.app.changeModel.preview();
     }
 
     title: qsTr("Preview")

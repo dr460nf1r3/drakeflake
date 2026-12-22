@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "setup"
+import "../main/helpers.js" as Helpers
 import "../main/kinds.js" as Kinds
 
 Kirigami.ScrollablePage {
@@ -56,7 +57,7 @@ Kirigami.ScrollablePage {
     }
 
     function useSystem(): void {
-        const output = page.effectiveFolder === page.flakeRoot ? "" : page.effectiveFolder + "/";
+        const output = page.effectiveFolder === page.flakeRoot ? "" : Helpers.trimSlash(page.effectiveFolder) + "/";
         page.folderError = page.settingsModel.set_layout(page.layoutMode, page.settingsModel.layout_rules);
 
         if (page.folderError.length > 0)

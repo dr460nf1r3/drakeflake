@@ -4,26 +4,28 @@ use std::path::{Path, PathBuf};
 use drakeflake_file::Elevation;
 use drakeflake_flake::Target;
 
-use super::System;
+use super::{NhElevation, REVIEW_NEEDS_NH, System, probe_nh};
 use crate::hub::argv::{arg, echo};
 use crate::hub::generations::Generation;
 use crate::hub::operations::{Exclusive, Outcome};
-use crate::hub::rebuild::{Rebuild, console_elevation};
+use crate::hub::rebuild::{ACTIVATING, Rebuild, console_elevation};
 use crate::hub::{Mode, find_program, find_root_program, helper_path};
 
 pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -> Outcome {
     let Some(nh) = find_program("nh") else {
-        run.console()
-            .error("Review needs nh (programs.nh.enable = true); use Apply instead.");
+        run.console().error(REVIEW_NEEDS_NH.to_owned());
         return Outcome::Failed;
     };
 
     let elevation = console_elevation(run.console());
     let args = System::NixOs.review_args(
         dir,
-        &target.host,
+        target.host.as_str(),
         mode,
-        elevation.as_ref().map(Elevation::program),
+        NhElevation {
+            program: elevation.as_ref().map(Elevation::program),
+            features: probe_nh(run.nix().context(), &nh, &["os", mode.verb(), "--help"]),
+        },
     );
 
     run.console().log(echo(OsStr::new("nh"), &args));
@@ -36,7 +38,8 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
 
     let Some(helper) = helper else {
         run.console().warn(
-            "The privileged helper was not found; your password is asked for by the rebuild tool.",
+            "The privileged helper was not found. The rebuild tool asks for your password."
+                .to_owned(),
         );
         return rebuild_without_helper(run, request);
     };
@@ -52,8 +55,7 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
 
     let command = activation_command(&elevation, &helper, request.mode, &system);
 
-    run.work_dir()
-        .map_or(Outcome::Failed, |dir| run.stream_quiet(&command, &dir))
+    run.in_work_dir(|dir| run.stream_quiet(ACTIVATING, &command, dir))
 }
 
 pub(super) fn activation_command(
@@ -88,16 +90,25 @@ fn rebuild_without_helper(run: &Exclusive, request: Rebuild<'_>) -> Outcome {
         let features = system.nh_features(run.nix().context(), &nh);
         log::debug!("rebuilding with {}, nh supports {features:?}", nh.display());
 
-        if let (Some(elevation), true) = (&elevation, features.elevation_strategy) {
-            args.push(arg("--elevation-strategy"));
-            args.push(arg(elevation.program()));
-        }
+        args.extend(
+            NhElevation {
+                program: elevation.as_ref().map(Elevation::program),
+                features,
+            }
+            .args(),
+        );
 
         (nh, args)
-    } else if let (Ok(rebuild), Some(elevation)) = (find_root_program(rebuild), &elevation) {
-        let command = rebuild_tool_command(elevation, &rebuild, mode, installable);
-        return run.stream_command(&command, flake_dir);
     } else {
+        match (find_root_program(rebuild), &elevation) {
+            (Ok(rebuild), Some(elevation)) => {
+                let command = rebuild_tool_command(elevation, &rebuild, mode, installable);
+                return run.stream_command(&command, flake_dir);
+            }
+            (Err(error), _) => log::warn!("{rebuild} cannot run as root: {error}"),
+            (Ok(_), None) => log::warn!("no way to get root for {rebuild}"),
+        }
+
         run.console().error(format!(
             "Neither nh nor {rebuild} with a way to get root is available."
         ));
@@ -133,7 +144,7 @@ pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode
 
     let Some(helper) = helper_path() else {
         run.console()
-            .error("The privileged helper is not available; install the packaged app.");
+            .error("The privileged helper is not available. Install the packaged app.".to_owned());
         return Outcome::Failed;
     };
 
@@ -142,25 +153,40 @@ pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode
     };
 
     log::debug!("activating through {}", helper.display());
-    let command = activation_command(&elevation, &helper, mode, Path::new(&generation.path));
+    let announce = format!(
+        "Activating generation {} (asks for administrator rights)…",
+        generation.id
+    );
 
-    run.work_dir()
-        .map_or(Outcome::Failed, |dir| run.stream_quiet(&command, &dir))
+    let command = activation_command(&elevation, &helper, mode, &generation.path);
+
+    run.in_work_dir(|dir| run.stream_quiet(&announce, &command, dir))
 }
 
 fn rollback(run: &Exclusive, nh: &Path, generation: &Generation) -> Outcome {
     log::debug!("switching with {}", nh.display());
 
     let elevation = console_elevation(run.console());
-    let args = rollback_args(generation.id, elevation.as_ref().map(Elevation::program));
+    let args = rollback_args(
+        generation.id,
+        NhElevation {
+            program: elevation.as_ref().map(Elevation::program),
+            features: probe_nh(run.nix().context(), nh, &["os", "rollback", "--help"]),
+        },
+    );
+
+    let announce = format!(
+        "Switching to generation {} (asks for administrator rights)…",
+        generation.id
+    );
+
     let mut command = vec![arg(nh)];
     command.extend(args);
 
-    run.work_dir()
-        .map_or(Outcome::Failed, |dir| run.stream_quiet(&command, &dir))
+    run.in_work_dir(|dir| run.stream_quiet(&announce, &command, dir))
 }
 
-pub(super) fn rollback_args(id: u32, elevation: Option<&Path>) -> Vec<OsString> {
+pub(super) fn rollback_args(id: u32, elevation: NhElevation<'_>) -> Vec<OsString> {
     let mut args = vec![
         arg(System::NixOs.nh_subcommand()),
         arg("rollback"),
@@ -168,9 +194,6 @@ pub(super) fn rollback_args(id: u32, elevation: Option<&Path>) -> Vec<OsString> 
         arg(id.to_string()),
     ];
 
-    if let Some(program) = elevation {
-        args.extend([arg("--elevation-strategy"), arg(program)]);
-    }
-
+    args.extend(elevation.args());
     args
 }

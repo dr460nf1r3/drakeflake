@@ -24,7 +24,7 @@ fn option_trees() {
         ),
         r#"{"home-manager.users.a.programs.git.enable":1}"#
     );
-    assert!(!resolve(SNAPSHOT).contains("__"));
+    assert!(!resolve(SNAPSHOT).unwrap().contains("__CONFIG__"));
 }
 
 #[test]

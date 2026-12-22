@@ -1,9 +1,10 @@
-use drakeflake_plan::{InputMode, ManagedOption, ManagedState, Priority};
+mod settings;
+
+use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
-use serde::Deserialize as _;
 use serde_json::{Value, json};
 
-use super::{SettingsInput, Staged, StagedChanges, check_key, parse_mode, priority_choices};
+use super::{ChangeKey, OptionChange, OptionState, PackageChange, PackageState, StagedChanges};
 
 fn managed() -> ManagedState {
     let mut state = ManagedState::default();
@@ -31,19 +32,18 @@ fn stage(
         .map_err(|error| error.to_string())
 }
 
-fn parse(json: &str) -> SettingsInput {
-    let value: Value = serde_json::from_str(json).unwrap();
-    SettingsInput::deserialize(&value).unwrap()
-}
-
 #[test]
 fn plan_applies_staged_changes() {
     let managed = managed();
     let mut changes = StagedChanges::default();
-    changes.stage_reset(&"a.enable".into(), &managed);
+    changes.stage_reset("a.enable".into(), &managed);
     stage(&mut changes, &managed, "b.port", "80").unwrap();
-    changes.stage_package("git", false, &managed).unwrap();
-    changes.stage_package("pkgs.vim", true, &managed).unwrap();
+    changes
+        .stage_package("git", PackageChange::Remove, &managed)
+        .unwrap();
+    changes
+        .stage_package("pkgs.vim", PackageChange::Add, &managed)
+        .unwrap();
 
     let plan = changes.plan(&managed);
     assert!(!plan.options.contains_key("a.enable"));
@@ -54,65 +54,6 @@ fn plan_applies_staged_changes() {
         managed.packages.contains("git"),
         "the saved state is untouched"
     );
-}
-
-#[test]
-fn settings_are_validated_and_normalized() {
-    let typed = ManagedOption::typed("boolean", "true");
-
-    let option = parse(r#"{"priority":"force","host":" box "}"#)
-        .apply("services.x.enable", typed.clone())
-        .unwrap();
-
-    assert_eq!(option.priority, Some(Priority::Force));
-    assert_eq!(option.host.as_deref(), Some("box"));
-
-    let implicit = parse(r#"{"priority":"override"}"#)
-        .apply("services.x.enable", typed.clone())
-        .unwrap();
-
-    assert_eq!(
-        implicit.priority, None,
-        "the implicit priority is stored as none chosen"
-    );
-
-    let error = |json: &str| {
-        parse(json)
-            .apply("a", typed.clone())
-            .unwrap_err()
-            .to_string()
-    };
-
-    assert_eq!(error(r#"{"priority":"loud"}"#), "Unknown priority \"loud\"");
-    assert_eq!(error(r#"{"mode":"weird"}"#), "Unknown input mode \"weird\"");
-    assert!(error(r#"{"priority":"before"}"#).contains("does not apply"));
-    assert!(
-        parse(r#"{"host":"box"}"#)
-            .apply("networking.hostName", ManagedOption::typed("string", "box"))
-            .is_err(),
-        "the host name cannot depend on itself"
-    );
-
-    let expression = parse(r#"{"mode":"expression"}"#)
-        .apply("a", ManagedOption::typed("string", "config.x"))
-        .unwrap();
-
-    assert_eq!(expression.mode, InputMode::Expression);
-    assert_ne!(check_key(&expression), check_key(&typed));
-}
-
-#[test]
-fn modes_go_through_one_parser() {
-    assert_eq!(parse_mode("").unwrap(), InputMode::Typed);
-    assert_eq!(parse_mode("expression").unwrap(), InputMode::Expression);
-    assert_eq!(
-        parse_mode("weird").unwrap_err().to_string(),
-        "Unknown input mode \"weird\""
-    );
-
-    let typed = priority_choices("list of string", "", InputMode::Typed);
-    assert_eq!(typed.implicit, Priority::Merge);
-    assert!(typed.choices.contains(&Priority::Before));
 }
 
 #[test]
@@ -137,7 +78,7 @@ fn invalid_requests_are_refused_with_their_message() {
     assert!(settings.starts_with("Invalid settings"), "{settings}");
     stage(&mut changes, &managed, "b.port", "eighty").unwrap_err();
     changes
-        .stage_package("not a package", true, &managed)
+        .stage_package("not a package", PackageChange::Add, &managed)
         .unwrap_err();
     assert!(changes.is_empty());
 }
@@ -160,11 +101,14 @@ fn normalize_drops_an_edit_equal_to_the_managed_value() {
     assert!(changes.is_empty());
     assert_eq!(
         changes.option_state(&"a.enable".into(), &managed),
-        "managed"
+        OptionState::Managed
     );
 
     assert!(stage(&mut changes, &managed, "b.port", "1").unwrap());
-    assert_eq!(changes.option_state(&"b.port".into(), &managed), "set");
+    assert_eq!(
+        changes.option_state(&"b.port".into(), &managed),
+        OptionState::Set
+    );
 }
 
 #[test]
@@ -173,13 +117,15 @@ fn normalize_drops_no_ops() {
     let mut changes = StagedChanges::default();
     changes.options.insert(
         "a.enable".into(),
-        Staged::Set(ManagedOption::typed("boolean", "true")),
+        OptionChange::Set(ManagedOption::typed("boolean", "true")),
     );
     changes
         .options
-        .insert("never.managed".into(), Staged::Reset);
-    changes.packages.insert("git".into(), Staged::Add);
-    changes.packages.insert("absent".into(), Staged::Remove);
+        .insert("never.managed".into(), OptionChange::Reset);
+    changes.packages.insert("git".into(), PackageChange::Add);
+    changes
+        .packages
+        .insert("absent".into(), PackageChange::Remove);
 
     changes.normalize(&managed);
 
@@ -192,10 +138,16 @@ fn resets_only_stick_to_managed_options() {
     let mut changes = StagedChanges::default();
     stage(&mut changes, &managed, "b.port", "80").unwrap();
 
-    changes.stage_reset(&"b.port".into(), &managed);
-    assert_eq!(changes.option_state(&"b.port".into(), &managed), "");
-    changes.stage_reset(&"a.enable".into(), &managed);
-    assert_eq!(changes.option_state(&"a.enable".into(), &managed), "reset");
+    changes.stage_reset("b.port".into(), &managed);
+    assert_eq!(
+        changes.option_state(&"b.port".into(), &managed),
+        OptionState::Untouched
+    );
+    changes.stage_reset("a.enable".into(), &managed);
+    assert_eq!(
+        changes.option_state(&"a.enable".into(), &managed),
+        OptionState::Reset
+    );
     assert_eq!(
         changes
             .current_option(&"a.enable".into(), &managed)
@@ -210,16 +162,38 @@ fn packages_are_staged_and_unstaged() {
     let managed = managed();
     let mut changes = StagedChanges::default();
 
-    changes.stage_package("pkgs.vim", true, &managed).unwrap();
-    assert_eq!(changes.package_state(&"vim".into(), &managed), "add");
-    changes.stage_package("git", true, &managed).unwrap();
-    assert_eq!(changes.package_state(&"git".into(), &managed), "managed");
-    changes.stage_package("git", false, &managed).unwrap();
-    assert_eq!(changes.package_state(&"git".into(), &managed), "remove");
+    changes
+        .stage_package("pkgs.vim", PackageChange::Add, &managed)
+        .unwrap();
+    assert_eq!(
+        changes.package_state(&"vim".into(), &managed),
+        PackageState::Add
+    );
+    changes
+        .stage_package("git", PackageChange::Add, &managed)
+        .unwrap();
+    assert_eq!(
+        changes.package_state(&"git".into(), &managed),
+        PackageState::Managed
+    );
+    changes
+        .stage_package("git", PackageChange::Remove, &managed)
+        .unwrap();
+    assert_eq!(
+        changes.package_state(&"git".into(), &managed),
+        PackageState::Remove
+    );
 
-    assert!(changes.unstage("package:vim"));
-    assert!(!changes.unstage("bogus"));
-    assert_eq!(changes.package_state(&"vim".into(), &managed), "");
+    changes.unstage(&ChangeKey::parse("package:vim").unwrap());
+    assert_eq!(ChangeKey::parse("bogus"), None);
+    assert_eq!(
+        ChangeKey::parse("option:a.\"b.c\"").map(|key| key.to_string()),
+        Some("option:a.\"b.c\"".to_owned())
+    );
+    assert_eq!(
+        changes.package_state(&"vim".into(), &managed),
+        PackageState::Untouched
+    );
     changes.clear();
     assert!(changes.is_empty());
 }
@@ -233,7 +207,9 @@ fn restored_edits_never_replace_current_ones() {
     let mut saved = StagedChanges::default();
     stage(&mut saved, &managed, "b.port", "1").unwrap();
     stage(&mut saved, &managed, "c.port", "2").unwrap();
-    saved.stage_package("vim", true, &managed).unwrap();
+    saved
+        .stage_package("vim", PackageChange::Add, &managed)
+        .unwrap();
 
     let restored = StagedChanges::from_value(&serde_json::from_str(&saved.to_json()).unwrap());
     assert_eq!(restored, saved);
@@ -260,7 +236,10 @@ fn restored_edits_never_replace_current_ones() {
         ["c.port"],
         "only the entry that was added needs a check"
     );
-    assert_eq!(changes.package_state(&"vim".into(), &managed), "add");
+    assert_eq!(
+        changes.package_state(&"vim".into(), &managed),
+        PackageState::Add
+    );
 }
 
 #[test]
@@ -312,4 +291,66 @@ fn saving_and_loading_round_trips_and_empty_removes_the_file() {
 
     std::fs::write(&path, "not json").unwrap();
     StagedChanges::load(&path).unwrap_err();
+}
+
+#[test]
+fn saved_changes_keep_their_variant_names() {
+    let mut changes = StagedChanges::default();
+    changes
+        .options
+        .insert("a.enable".into(), OptionChange::Reset);
+    changes.packages.insert("git".into(), PackageChange::Add);
+
+    let json = changes.to_json();
+
+    assert!(json.contains("\"a.enable\":\"Reset\""), "{json}");
+    assert!(json.contains("\"git\":\"Add\""), "{json}");
+
+    let old = serde_json::json!({
+        "options": { "b": { "Set": ManagedOption::typed("boolean", "true") } },
+        "packages": { "vim": "Remove", "odd": "Reset" },
+    });
+
+    let restored = StagedChanges::from_value(&old);
+
+    assert!(matches!(
+        restored.options.get("b"),
+        Some(OptionChange::Set(_))
+    ));
+    assert_eq!(restored.packages.len(), 1, "a package cannot be reset");
+}
+
+#[cfg(unix)]
+#[test]
+fn staged_key_survives_symlinked_flakes() {
+    let flake = tempfile::tempdir().unwrap();
+    let link = flake.path().join("link");
+    std::os::unix::fs::symlink(flake.path(), &link).unwrap();
+
+    let plain = super::staged_key(flake.path().to_str().unwrap(), "host");
+    let linked = super::staged_key(link.to_str().unwrap(), "host");
+    assert_eq!(plain, linked);
+    assert_ne!(plain, super::staged_key("/nonexistent-dir-xyz", "host"));
+}
+
+#[test]
+fn a_restored_value_that_cannot_be_rendered_has_nothing_to_check() {
+    let managed = managed();
+    let mut saved = StagedChanges::default();
+    stage(&mut saved, &managed, "c.port", "2").unwrap();
+
+    let json = saved
+        .to_json()
+        .replace(r#""input":"2""#, r#""input":"two""#);
+
+    let restored = StagedChanges::from_value(&serde_json::from_str(&json).unwrap());
+    let checks = StagedChanges::default().merge(restored, &managed);
+
+    assert_eq!(checks.len(), 1);
+    assert_eq!(
+        checks
+            .first()
+            .and_then(|(_, needed)| needed.nix_value.as_deref()),
+        None
+    );
 }

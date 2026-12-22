@@ -25,7 +25,6 @@ drakeflake-render.workspace = true
 drakeflake-config.workspace = true
 drakeflake-evaluate.workspace = true
 drakeflake-log.workspace = true
-zbus.workspace = true
 log.workspace = true
 qtbridge.workspace = true
 serde.workspace = true
@@ -34,6 +33,8 @@ serde_json.workspace = true
 rustix = { workspace = true, features = ["fs", "pipe", "pty", "process", "termios", "stdio"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# The file chooser portal and the global menu registrar.
+zbus.workspace = true
 wayland-backend.workspace = true
 wayland-client.workspace = true
 wayland-protocols.workspace = true

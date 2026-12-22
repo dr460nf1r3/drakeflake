@@ -2,10 +2,10 @@ use std::path::Path;
 
 use drakeflake_exec::LONG_TIMEOUT;
 
-use crate::context::Nix;
+use crate::command::Query;
 use crate::error::FlakeError;
 use crate::flake_target::Target;
-use crate::nix::Query;
+use crate::nix::Nix;
 
 pub fn module_arg_files(nix: &Nix, target: &Target) -> Result<Vec<String>, FlakeError> {
     target.eval_json(

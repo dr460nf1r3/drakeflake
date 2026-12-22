@@ -1,42 +1,65 @@
 use super::*;
 
-#[test]
-fn nixos_on_linux_has_every_mode() {
-    let nixos = Capabilities::of(SystemKind::NixOs, SystemKind::NixOs);
+const KINDS: [SystemKind; 2] = [SystemKind::NixOs, SystemKind::Darwin];
 
-    assert!(nixos.native && nixos.generations && nixos.images);
-    assert_eq!(
-        nixos.generation_modes,
-        [Mode::Switch, Mode::Test, Mode::Boot]
-    );
-    assert!(nixos.apply.contains(&Mode::Test) && nixos.apply.contains(&Mode::Boot));
-    assert_eq!(nixos.review, [Mode::Switch, Mode::Boot, Mode::Test]);
+fn every_pair() -> impl Iterator<Item = (SystemKind, SystemKind)> {
+    KINDS
+        .into_iter()
+        .flat_map(|kind| KINDS.into_iter().map(move |native| (kind, native)))
 }
 
 #[test]
-fn darwin_on_a_mac_only_builds_and_switches() {
-    let darwin = Capabilities::of(SystemKind::Darwin, SystemKind::Darwin);
+fn saving_works_everywhere_and_everything_else_needs_the_same_platform() {
+    for (kind, native) in every_pair() {
+        let caps = Capabilities::of(kind, native);
+        let case = format!("{kind:?} on {native:?}");
 
-    assert!(darwin.native && darwin.generations && !darwin.images);
-    assert_eq!(darwin.generation_modes, [Mode::Switch]);
-    assert_eq!(darwin.apply, [Mode::Save, Mode::Build, Mode::Switch]);
-    assert_eq!(darwin.review, [Mode::Switch]);
-    assert_eq!(darwin.rebuild, [Mode::Build, Mode::Switch]);
+        assert_eq!(caps.native, kind == native, "{case}");
+        assert_eq!(caps.apply.first(), Some(&Mode::Save), "{case}");
+
+        if !caps.native {
+            assert_eq!(caps.apply, [Mode::Save], "{case}");
+            assert!(caps.review.is_empty() && caps.rebuild.is_empty(), "{case}");
+            assert!(!caps.generations && !caps.images, "{case}");
+        }
+    }
 }
 
 #[test]
-fn the_other_platform_is_save_only() {
-    for (kind, native) in [
-        (SystemKind::Darwin, SystemKind::NixOs),
-        (SystemKind::NixOs, SystemKind::Darwin),
-    ] {
-        let other = Capabilities::of(kind, native);
+fn every_offered_mode_is_one_apply_runs() {
+    for (kind, native) in every_pair() {
+        let caps = Capabilities::of(kind, native);
+        let case = format!("{kind:?} on {native:?}");
 
-        assert!(!other.native && !other.generations && !other.images);
-        assert_eq!(other.generation_modes, Vec::<Mode>::new());
-        assert_eq!(other.apply, [Mode::Save]);
-        assert_eq!(other.review, Vec::<Mode>::new());
-        assert_eq!(other.rebuild, Vec::<Mode>::new());
+        for mode in caps
+            .review
+            .iter()
+            .chain(caps.rebuild)
+            .chain(caps.generation_modes)
+        {
+            assert!(caps.apply.contains(mode), "{case}: {mode:?}");
+        }
+
+        assert!(!caps.rebuild.contains(&Mode::Save), "{case}");
+        assert!(!caps.review.contains(&Mode::Build), "{case}");
+        assert_eq!(
+            caps.generations,
+            !caps.generation_modes.is_empty(),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn only_nixos_builds_images_and_tests_without_switching() {
+    for (kind, native) in every_pair() {
+        let caps = Capabilities::of(kind, native);
+        let full_nixos = kind == SystemKind::NixOs && native == SystemKind::NixOs;
+        let case = format!("{kind:?} on {native:?}");
+
+        assert_eq!(caps.images, full_nixos, "{case}");
+        assert_eq!(caps.apply.contains(&Mode::Test), full_nixos, "{case}");
+        assert_eq!(caps.apply.contains(&Mode::Boot), full_nixos, "{case}");
     }
 }
 

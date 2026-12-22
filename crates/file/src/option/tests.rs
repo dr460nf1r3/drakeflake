@@ -31,7 +31,10 @@ fn implicit_priorities_match_the_old_output() {
 #[test]
 fn priorities_render_their_wrappers() {
     let mut option = ManagedOption::typed("signed integer", "-3");
-    assert_eq!(option.render("a").unwrap().text, "lib.mkOverride 90 (-3)");
+    assert_eq!(
+        option.render("a").unwrap().text,
+        format!("lib.mkOverride {OVERRIDE_PRIORITY} (-3)")
+    );
 
     for (priority, text) in [
         (Priority::Default, "lib.mkDefault (-3)"),
@@ -39,7 +42,7 @@ fn priorities_render_their_wrappers() {
         (Priority::Force, "lib.mkForce (-3)"),
     ] {
         option.priority = Some(priority);
-        assert_eq!(option.render("a").unwrap().text, text);
+        assert_eq!(option.render("a").unwrap().text, text, "{priority:?}");
     }
 
     let mut list = ManagedOption::typed(PORTS, "2222");
@@ -50,7 +53,7 @@ fn priorities_render_their_wrappers() {
         (Priority::Replace, "lib.mkForce [ 2222 ]"),
     ] {
         list.priority = Some(priority);
-        assert_eq!(list.render("a").unwrap().text, text);
+        assert_eq!(list.render("a").unwrap().text, text, "{priority:?}");
     }
 
     list.priority = Some(Priority::Default);
@@ -96,7 +99,7 @@ fn expressions_are_parenthesised() {
         option.render("networking.domain").unwrap(),
         RenderedValue {
             text: "lib.mkForce (config.networking.hostName + \"-vm\")".to_owned(),
-            verbatim: true,
+            lines: Lines::Verbatim,
         }
     );
     assert!(

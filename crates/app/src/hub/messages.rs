@@ -1,5 +1,6 @@
-use std::any::Any;
-use std::collections::HashSet;
+mod errors;
+
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -7,21 +8,28 @@ use std::sync::Arc;
 use drakeflake_functions::FunctionIndex;
 use drakeflake_plan::ManagedState;
 use drakeflake_render::{OptionName, PackageAttr, UserName};
-use drakeflake_store::{OptionIndex, PackageIndex, ValueSnapshot};
+use drakeflake_store::{OptionIndex, OptionTree, PackageIndex, ValueSnapshot};
+pub use errors::{CommandLookupError, EvalError, LockReadError, ManagedError, UnknownMode};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::ids::{ConsoleSession, Generation, HomeEpoch};
-use super::{cleanup, generations, history, portal, setup, term};
+use super::editor::Location;
+use super::ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
+use super::operations::Outcome;
+use super::{cleanup, emulator, generations, history, images, portal, setup};
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub enum OptionsMsg {
     Reset,
     Index(Arc<OptionIndex>),
     IndexError(String),
     Snapshot(Arc<ValueSnapshot>),
     SnapshotError(String),
-    Value(OptionName, Result<Value, String>, Generation),
+    Value {
+        name: OptionName,
+        result: Result<Value, EvalError>,
+        generation: LoadGeneration,
+    },
     /// The Home Manager user changed: `epoch` tells the answers still in
     /// flight for the previous user apart ([`Self::HomeValue`]).
     HomeReset {
@@ -29,20 +37,26 @@ pub enum OptionsMsg {
     },
     HomeValue {
         name: OptionName,
-        result: Result<Value, String>,
-        generation: Generation,
+        result: Result<Value, EvalError>,
+        generation: LoadGeneration,
         epoch: HomeEpoch,
     },
     TreeBuilt {
-        number: u64,
-        tree: Arc<dyn Any + Send + Sync>,
+        number: TreeNumber,
+        tree: Arc<OptionTree>,
+    },
+    /// Where the options of `snapshot` are set, found off the GUI thread.
+    Located {
+        snapshot: Arc<ValueSnapshot>,
+        locations: Arc<HashMap<OptionName, Vec<Location>>>,
     },
 }
 
+#[derive(Debug)]
 pub enum PackagesMsg {
     Details {
         attr: PackageAttr,
-        result: Result<Value, String>,
+        result: Result<Value, EvalError>,
     },
     Reset,
     Index(Arc<PackageIndex>),
@@ -56,47 +70,25 @@ pub enum PackagesMsg {
     CommandIndexReady,
     SetIndex {
         set: String,
-        result: Result<Arc<PackageIndex>, String>,
+        result: Result<Arc<PackageIndex>, drakeflake_evaluate::EvaluateError>,
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CommandLookupError {
-    MissingIndex,
-    Failed(String),
-}
-
-impl From<String> for CommandLookupError {
-    fn from(error: String) -> Self {
-        Self::Failed(error)
-    }
-}
-
-impl From<&str> for CommandLookupError {
-    fn from(error: &str) -> Self {
-        Self::Failed(error.to_owned())
-    }
-}
-
-impl From<drakeflake_exec::ExecError> for CommandLookupError {
-    fn from(error: drakeflake_exec::ExecError) -> Self {
-        Self::Failed(error.to_string())
-    }
-}
-
+#[derive(Debug)]
 pub enum ChangesMsg {
     Reset {
         keep_staged: bool,
     },
-    Managed(Result<ManagedState, String>),
+    Managed(Result<ManagedState, ManagedError>),
     Saved(ManagedState),
     Checked {
         name: OptionName,
         input: String,
-        result: Result<drakeflake_flake::TypeCheck, String>,
+        result: Result<drakeflake_flake::TypeCheck, EvalError>,
     },
 }
 
+#[derive(Debug)]
 pub struct CheckRequest {
     pub name: OptionName,
     pub input: String,
@@ -143,12 +135,13 @@ pub struct Warning {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Prompt {
+pub struct Question {
     pub text: String,
     pub password: bool,
     pub core: String,
 }
 
+#[derive(Debug)]
 pub enum SystemMsg {
     Target(TargetInfo),
     TargetError {
@@ -158,57 +151,68 @@ pub enum SystemMsg {
     },
     Running(bool),
     Finished {
-        ok: bool,
+        outcome: Outcome,
         backup: Option<PathBuf>,
         commit: Option<String>,
     },
     Activities(Vec<String>),
     HomeUsers {
         users: Vec<UserName>,
-        selected: UserName,
+        selected: Option<UserName>,
         error: Option<String>,
     },
     Warnings(Vec<Warning>),
     CheckUi,
 }
 
+#[derive(Debug)]
 pub enum ConsoleMsg {
     Lines(Vec<String>),
     Screen {
         session: ConsoleSession,
-        changes: term::Changes,
+        changes: emulator::Changes,
     },
-    Prompt(Option<Prompt>),
+    Prompt(Option<Question>),
 }
 
+#[derive(Debug)]
 pub enum ImagesMsg {
-    Formats(Result<Vec<String>, String>),
-    Built { format: String, file: String },
+    Formats(Result<Vec<String>, images::ImageError>),
+    Built { format: String, file: PathBuf },
     Saved,
 }
 
+#[derive(Debug)]
 pub enum GenerationsMsg {
     Generations(Vec<generations::Generation>),
     Usage(cleanup::Usage),
     History(Vec<history::HistoryEntry>),
 }
 
+#[derive(Debug)]
 pub enum InputsMsg {
     Flake(String),
-    Lock(Result<Vec<drakeflake_flake::lock::LockedInput>, String>),
+    Lock(Result<Vec<drakeflake_flake::lock::LockedInput>, LockReadError>),
     Checks {
         flake: String,
         checks: Vec<(String, drakeflake_flake::lock::UpdateCheck)>,
     },
-    Updated(bool),
+    Updated(Outcome),
 }
 
+#[derive(Debug)]
 pub enum FunctionsMsg {
     Loaded(Arc<FunctionIndex>),
-    Missing(String),
+    Missing(Option<PathBuf>),
     Failed(String),
 }
 
+pub enum SettingsMsg {
+    /// The D-Bus probe blocks, so it runs off the GUI thread.
+    GlobalMenu(bool),
+}
+
+#[derive(Debug)]
 pub enum SearchMsg {
     Flake {
         query: String,
@@ -217,6 +221,7 @@ pub enum SearchMsg {
     },
 }
 
+#[derive(Debug)]
 pub enum SetupMsg {
     ImportCheck(setup::ImportCheck),
     Picked(portal::Picked),
@@ -232,9 +237,6 @@ pub enum Mode {
     Switch,
     Boot,
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct UnknownMode;
 
 impl FromStr for Mode {
     type Err = UnknownMode;
@@ -268,35 +270,4 @@ impl Mode {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn warnings_serialise_as_before() {
-        for id in [
-            WarningId::Output,
-            WarningId::Remote,
-            WarningId::Missing,
-            WarningId::Outside,
-            WarningId::NotImported,
-            WarningId::Untracked,
-        ] {
-            let warning = Warning {
-                id,
-                text: "text".to_owned(),
-            };
-
-            assert_eq!(
-                serde_json::to_value(&warning).unwrap(),
-                serde_json::json!({ "id": id.as_str(), "text": "text" })
-            );
-        }
-    }
-
-    #[test]
-    fn modes() {
-        assert_eq!("switch".parse(), Ok(Mode::Switch));
-        assert_eq!("nope".parse::<Mode>(), Err(UnknownMode));
-        assert!(!Mode::Build.needs_root());
-    }
-}
+mod tests;

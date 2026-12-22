@@ -5,7 +5,7 @@ mod report;
 use std::io::Read as _;
 use std::sync::Arc;
 
-use super::slot::{TERMINAL_COLUMNS, TERMINAL_ROWS, window_size};
+use super::handle::{TERMINAL_COLUMNS, TERMINAL_ROWS, window_size};
 use super::spawn::spawn_in_pty;
 use super::*;
 use crate::hub::Hub;
@@ -40,54 +40,48 @@ fn ansi_is_stripped() {
     assert_eq!(strip_ansi("\u{1b}"), "");
 }
 
-#[test]
-fn colours_become_spans() {
-    assert_eq!(ansi_to_html("plain <b>", &[]), "plain&nbsp;&lt;b&gt;");
-    assert_eq!(
-        ansi_to_html("\u{1b}[1;32mok\u{1b}[0m done", &[]),
-        "<font color=\"#27ae60\"><b>ok</b></font>&nbsp;done"
-    );
-    assert_eq!(ansi_to_html("\u{1b}[2Kline", &[]), "line");
-    let theme: Vec<String> = (0_u8..8_u8).map(|index| format!("#00000{index}")).collect();
-    assert_eq!(
-        ansi_to_html("\u{1b}[31mred\u{1b}[0m", &theme),
-        "<font color=\"#000001\">red</font>"
-    );
+/// Every text of up to three fragments, so escapes meet each other and their halves.
+fn mixed_texts() -> Vec<String> {
+    const FRAGMENTS: [&str; 12] = [
+        "x",
+        "é",
+        "<b>",
+        "\u{1b}",
+        "\u{1b}[",
+        "\u{1b}[1;31m",
+        "\u{1b}[0m",
+        "\u{1b}]0;title\u{7}",
+        "\u{1b}]8;;u\u{1b}\\",
+        "\u{1b}(B",
+        "\u{7}",
+        "]",
+    ];
+
+    let mut texts = vec![String::new()];
+
+    for _ in 0_u8..3_u8 {
+        let longer: Vec<String> = texts
+            .iter()
+            .flat_map(|text| {
+                FRAGMENTS
+                    .iter()
+                    .map(move |fragment| format!("{text}{fragment}"))
+            })
+            .collect();
+
+        texts.extend(longer);
+    }
+
+    texts
 }
 
 #[test]
-fn palette_entries_outside_hex_colours_fall_back() {
-    let theme = vec!["\"><img src=\"https://example.org/x\">".to_owned()];
+fn stripping_leaves_no_escape_and_changes_nothing_twice() {
+    for text in mixed_texts() {
+        let stripped = strip_ansi(&text);
 
-    assert_eq!(
-        ansi_to_html("\u{1b}[31mred\u{1b}[0m", &theme),
-        "<font color=\"#da4453\">red</font>"
-    );
-}
-
-#[test]
-fn extended_colours_and_resets_map_to_basic_tags() {
-    let mut theme: Vec<String> = (0_i32..8_i32)
-        .map(|index| format!("#00000{index}"))
-        .collect();
-
-    theme[2] = String::new();
-
-    for (text, html) in [
-        ("\u{1b}[38;5;9mx", "<font color=\"#000001\">x</font>"),
-        ("\u{1b}[38;2;255;0;0mx", "<font color=\"#000007\">x</font>"),
-        ("\u{1b}[38mx", "x"),
-        ("\u{1b}[94mx", "<font color=\"#000004\">x</font>"),
-        ("\u{1b}[32mx", "<font color=\"#27ae60\">x</font>"),
-        ("\u{1b}[1mb\u{1b}[22mn", "<b>b</b>n"),
-        (
-            "\u{1b}[1;31mx\u{1b}[39my",
-            "<font color=\"#000001\"><b>x</b></font><b>y</b>",
-        ),
-        ("a & b\u{7}\t", "a&nbsp;&amp;&nbsp;b"),
-        ("\u{1b}[mx", "x"),
-    ] {
-        assert_eq!(ansi_to_html(text, &theme), html, "{text:?}");
+        assert!(!stripped.contains('\u{1b}'), "{text:?} gave {stripped:?}");
+        assert_eq!(strip_ansi(&stripped), stripped, "{text:?}");
     }
 }
 
@@ -177,7 +171,7 @@ fn questions_are_answered_through_the_hub() {
             match message {
                 ConsoleMsg::Prompt(Some(question)) => {
                     asked = question.text;
-                    hub.answer(true);
+                    hub.answer(Answer::Yes);
                 }
                 ConsoleMsg::Screen {
                     changes,
@@ -254,15 +248,13 @@ fn a_gone_reader_does_not_end_the_wait_for_the_program() {
     let started = Instant::now();
     let mut screen = Emulator::new(80, 24);
     let mut display = Display {
-        shown: true,
+        visibility: Visibility::Shown,
         screen: &mut screen,
     };
 
-    let status = Exclusive::detached(&hub)
-        .pump_pty("sleep", &mut child, &receiver, &mut display)
-        .unwrap();
+    let status = Exclusive::detached(&hub).pump_pty("sleep", &mut child, &receiver, &mut display);
 
-    assert!(status.success());
+    assert!(matches!(status, Exit::Status(status) if status.success()));
     assert!(started.elapsed() >= Duration::from_millis(250));
 }
 
@@ -297,14 +289,14 @@ fn the_last_output_of_a_quick_program_is_shown() {
 #[test]
 fn cancel_interrupts_a_running_program() {
     let hub = Arc::new(Hub::default());
-    let run = Arc::new(Exclusive::detached(&hub));
-    let runner = Arc::clone(&run);
+    let run = Exclusive::detached(&hub);
+    let cancel = run.cancel_token();
     let worker = std::thread::spawn(move || {
-        runner.stream_pty(OsStr::new("sleep"), &[arg("30")], Path::new("/"))
+        run.stream_pty(OsStr::new("sleep"), &[arg("30")], Path::new("/"))
     });
 
     std::thread::sleep(Duration::from_millis(500));
-    run.request_cancel();
+    cancel.cancel();
     let started = Instant::now();
 
     while !worker.is_finished() && started.elapsed() < Duration::from_secs(10) {

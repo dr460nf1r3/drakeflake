@@ -1,7 +1,6 @@
 .pragma library
 
-// Model status names the QML side matches on. Rust owns the values
-// (validate types, package search, change checks): compare against these.
+// Rust owns these values (validate types, package search, change checks).
 var editorBool = "bool";
 var editorInt = "int";
 var editorFloat = "float";

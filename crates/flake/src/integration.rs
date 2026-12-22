@@ -10,20 +10,23 @@ fn nix() -> Nix {
 #[cfg(test)]
 mod tests;
 
-#[must_use = "the target is only read, nothing runs yet"]
-fn target() -> Option<Target> {
-    Some(Target {
-        flake: std::env::var("DRAKEFLAKE_TEST_FLAKE").ok()?,
-        host: std::env::var("DRAKEFLAKE_TEST_HOST")
-            .ok()
-            .map(HostName::from)?,
-        kind: SystemKind::NixOs,
-    })
+/// An ignored test run without its fixture must fail, not pass without testing anything.
+fn required(variable: &str) -> String {
+    std::env::var(variable).unwrap_or_else(|_| panic!("set {variable}"))
 }
 
-fn copied_target() -> Option<(Target, tempfile::TempDir)> {
-    let source = std::env::var("DRAKEFLAKE_TEST_FLAKE").ok()?;
-    let host = std::env::var("DRAKEFLAKE_TEST_HOST").ok()?;
+#[must_use = "the target is only read, nothing runs yet"]
+pub fn target() -> Target {
+    Target {
+        flake: required("DRAKEFLAKE_TEST_FLAKE"),
+        host: HostName::from(required("DRAKEFLAKE_TEST_HOST")),
+        kind: SystemKind::NixOs,
+    }
+}
+
+fn copied_target() -> (Target, tempfile::TempDir) {
+    let source = required("DRAKEFLAKE_TEST_FLAKE");
+    let host = required("DRAKEFLAKE_TEST_HOST");
     let parent = tempfile::TempDir::new().expect("temp dir for the fixture copy");
     let dir = parent.path().join("flake");
 
@@ -41,12 +44,12 @@ fn copied_target() -> Option<(Target, tempfile::TempDir)> {
 
     assert!(writable.success(), "chmod the fixture copy failed");
 
-    Some((
+    (
         Target {
             flake: dir.to_string_lossy().into_owned(),
             host: host.into(),
             kind: SystemKind::NixOs,
         },
         parent,
-    ))
+    )
 }

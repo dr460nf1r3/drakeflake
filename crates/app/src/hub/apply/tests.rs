@@ -4,34 +4,45 @@ use drakeflake_plan::{HEADER, WritePlan};
 use super::super::test_support::{console_lines, hub_with, local_target};
 use super::*;
 
+fn single_file_hub(flake: &Path) -> Arc<Hub> {
+    let hub = hub_with(Some(local_target(flake)));
+    hub.set_layout(LayoutConfig {
+        mode: LayoutMode::Single,
+        ..LayoutConfig::default()
+    });
+    hub
+}
+
+fn hello_state() -> ManagedState {
+    let mut state = ManagedState::default();
+    state.packages.insert("hello".into());
+    state
+}
+
 #[test]
 fn nothing_renders_without_a_system() {
-    assert_eq!(
-        hub_with(None)
-            .render_plan(&ManagedState::default())
-            .map(|(path, _)| path),
-        Err(vec!["No system is selected yet".to_owned()])
-    );
+    assert!(matches!(
+        hub_with(None).render_plan(&ManagedState::default()),
+        Err(RenderError::File(HubError::NoTarget))
+    ));
 }
 
 #[test]
 fn unchanged_files_are_neither_backed_up_nor_written() {
     let flake = tempfile::tempdir().unwrap();
-    let hub = hub_with(Some(local_target(flake.path())));
-    hub.set_layout(LayoutConfig {
-        mode: LayoutMode::Single,
-        ..LayoutConfig::default()
-    });
-    let mut state = ManagedState::default();
-    state.packages.insert("hello".into());
+    let hub = single_file_hub(flake.path());
+    let state = hello_state();
 
     let (path, rendered) = hub.render_plan(&state).unwrap();
-    for (file, text) in WritePlan::for_rendered(&path, &rendered, None, Path::new("")).write {
+    for (file, text) in drakeflake_file::write_plan(&path, rendered.clone(), None, None)
+        .unwrap()
+        .write
+    {
         fs::write(file, text).unwrap();
     }
 
     let run = Exclusive::detached(&hub);
-    assert!(run.save_plan(&path, &rendered).is_ok());
+    run.save_plan(&path, rendered).unwrap();
     assert!(
         run.backup_for_test().is_none(),
         "an unchanged file was backed up"
@@ -104,7 +115,7 @@ fn unusable_backups_are_not_restored() {
         ),
         (
             write("valid.bak", &ManagedState::default().render().unwrap()),
-            "Invalid value in the backup: No system is selected yet",
+            "No system is selected yet",
         ),
     ];
 
@@ -124,4 +135,29 @@ fn unusable_backups_are_not_restored() {
         );
         assert_eq!(hub.mail.changes.take().len(), 0, "a failed restore reloads");
     }
+}
+
+#[test]
+fn a_restore_is_saved_like_any_other_save() {
+    let flake = tempfile::tempdir().unwrap();
+    let hub = single_file_hub(flake.path());
+    let state = hello_state();
+    let backup = flake.path().join("old.bak");
+    fs::write(&backup, state.render().unwrap()).unwrap();
+
+    assert_eq!(
+        Exclusive::detached(&hub).run_restore(&backup),
+        Outcome::Succeeded
+    );
+
+    let (path, _) = hub.render_plan(&state).unwrap();
+    assert_eq!(drakeflake_file::load_state(&path).unwrap(), state);
+    assert!(
+        hub.mail
+            .changes
+            .take()
+            .iter()
+            .any(|message| matches!(message, ChangesMsg::Saved(saved) if *saved == state)),
+        "the Changes page learns the restored settings"
+    );
 }

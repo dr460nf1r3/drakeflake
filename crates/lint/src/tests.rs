@@ -3,6 +3,7 @@ use std::path::Path;
 use tree_sitter::Point;
 
 use crate::finding::{Finding, Located};
+use crate::rule::Rule;
 use crate::source::Lang;
 
 #[test]
@@ -23,9 +24,8 @@ fn only_rust_qml_and_javascript_files_are_linted() {
 fn findings_print_one_based_positions_with_why_and_fix() {
     let finding = Finding::new(
         Point { row: 0, column: 4 },
-        "semicolon",
+        Rule::Semicolon,
         "A semicolon in a comment.".to_owned(),
-        "Readers stumble.",
     )
     .fix("End the sentence.");
 
@@ -36,6 +36,6 @@ fn findings_print_one_based_positions_with_why_and_fix() {
 
     assert_eq!(
         located.to_string(),
-        "crates/x/src/lib.rs:1:5: semicolon: A semicolon in a comment.\n    Why: Readers stumble.\n    How to fix: End the sentence."
+        "crates/x/src/lib.rs:1:5: no-comment-semicolon: A semicolon in a comment.\n    Why: Clauses chained with `;` read like generated text and usually pack two thoughts into one line.\n    How to fix: End the sentence."
     );
 }

@@ -2,11 +2,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_flake::{Nix, Target};
-use drakeflake_plan::ManagedState;
 
 use super::apply::render_plan;
+use super::error::state_failure;
 use super::operations::{Exclusive, Outcome, Reporting};
-use super::{Hub, SetupMsg, reload};
+use super::{Hub, HubError, SetupMsg, reload};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImportCheck {
@@ -22,15 +22,21 @@ struct Checked {
 
 impl Exclusive {
     fn write_for_import_check(&self) -> Result<Checked, ImportCheck> {
-        let Some(target) = self.session().target() else {
-            return Err(ImportCheck::Failed("No system is selected yet.".to_owned()));
+        let (target, fingerprint, generation) = self
+            .session()
+            .read(|state| (state.target.clone(), state.fresh.clone(), state.generation));
+
+        let Some(target) = target else {
+            return Err(ImportCheck::Failed(HubError::NoTarget.to_string()));
         };
 
-        let Some(flake_dir) = target.local_dir().and_then(|dir| dir.canonicalize().ok()) else {
-            return Err(ImportCheck::Failed(
-                "The flake is not a local folder.".to_owned(),
-            ));
+        let Some(local) = target.local_dir() else {
+            return Err(ImportCheck::Failed(HubError::NoLocalFlake.to_string()));
         };
+
+        let flake_dir = local.canonicalize().map_err(|err| {
+            ImportCheck::Failed(format!("Cannot open {}: {err}", local.display()))
+        })?;
 
         let path = self
             .session()
@@ -45,31 +51,32 @@ impl Exclusive {
             )));
         };
 
-        let loaded = ManagedState::load(&path);
+        let state = drakeflake_file::load_state(&path)
+            .map_err(|error| ImportCheck::Failed(state_failure(&error)))?;
 
-        let keeps_values = loaded.as_ref().is_ok_and(ManagedState::is_empty)
-            && reload::flake_matches_cache(self.session(), self.nix(), &target);
-
-        let state = loaded.unwrap_or_else(|error| {
-            log::warn!(
-                "cannot read {}: {error}; checking with empty settings",
-                path.display()
-            );
-            ManagedState::default()
+        let keeps_values = fingerprint.as_deref().filter(|fresh| {
+            state.is_empty()
+                && reload::flake_matches_cache(fresh, self.hub().caches(), self.nix(), &target)
         });
 
         let (entry, rendered) = render_plan(self.session(), &state)
-            .map_err(|errors| ImportCheck::Failed(errors.join("\n")))?;
+            .map_err(|errors| ImportCheck::Failed(errors.to_string()))?;
 
-        if self.save_plan(&entry, &rendered).is_err() {
+        if self.save_plan(&entry, rendered).is_err() {
             return Err(ImportCheck::Failed(format!(
-                "Could not write {}; see the console.",
+                "Could not write {}. See the console.",
                 entry.display()
             )));
         }
 
-        if keeps_values {
-            reload::adopt_fingerprint(self.session(), self.nix(), &target);
+        if let Some(fresh) = keeps_values {
+            reload::adopt_fingerprint(
+                self.hub().services(),
+                generation,
+                self.nix(),
+                &target,
+                fresh,
+            );
         }
 
         Ok(Checked { target, relative })
@@ -99,7 +106,8 @@ pub fn check_import(owner: &Arc<Hub>) {
                     let import = {
                         let _activity = hub.console().activity(
                             "import-check",
-                            "Checking that your configuration imports the generated file…",
+                            "Checking that your configuration imports the generated file…"
+                                .to_owned(),
                         );
 
                         evaluate_import(nix, &checked.target, &checked.relative)

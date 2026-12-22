@@ -67,6 +67,23 @@ macro_rules! vec_list_model {
 
 pub(crate) use vec_list_model;
 
+/// `false` when nothing was queued, so there is nothing to notify.
+pub fn handle_all<M, T>(
+    model: &mut M,
+    messages: Vec<T>,
+    mut handle: impl FnMut(&mut M, T),
+) -> bool {
+    if messages.is_empty() {
+        return false;
+    }
+
+    for message in messages {
+        handle(model, message);
+    }
+
+    true
+}
+
 pub fn match_rows<R>(
     matches: &[usize],
     skip: usize,
@@ -83,11 +100,4 @@ pub fn match_rows<R>(
 
 pub fn count_arg(count: i32) -> usize {
     usize::try_from(count).unwrap_or(0)
-}
-
-pub fn top_json<R>((total, rows): (usize, Vec<R>)) -> serde_json::Value
-where
-    R: serde::Serialize,
-{
-    serde_json::json!(super::TopResult { total, rows })
 }

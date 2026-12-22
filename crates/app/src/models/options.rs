@@ -1,3 +1,4 @@
+mod details;
 mod rows;
 #[cfg(test)]
 mod tests;
@@ -5,21 +6,21 @@ mod tree;
 mod tree_job;
 mod values;
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use drakeflake_render::OptionName;
-use drakeflake_store::{OptionIndex, ValueSnapshot};
+use drakeflake_store::{NamespaceCount, OptionIndex, ValueSnapshot};
 use qtbridge::qobject;
 use rows::OptionRow;
 use serde_json::{Value, json};
 use tree::TreeBuild;
 use values::Refresh;
 
-use crate::hub::{HomeEpoch, Hub, Mailbox, Mailboxes, OptionsMsg};
+use crate::hub::editor::Location;
+use crate::hub::{HomeEpoch, Hub, Mailbox, Mailboxes, OptionsMsg, TreeNumber};
 use crate::models::count_i32;
-use crate::models::vec_model::{count_arg, top_json, vec_list_model};
+use crate::models::vec_model::{count_arg, vec_list_model};
 
 #[derive(serde::Serialize)]
 struct NamespaceRow {
@@ -58,10 +59,10 @@ pub struct OptionModel {
     hub: Arc<Hub>,
     view: View,
     index: Arc<OptionIndex>,
-    snapshot: Arc<ValueSnapshot>,
-    has_snapshot: bool,
+    snapshot: Option<Arc<ValueSnapshot>>,
     evaluated: HashMap<OptionName, Result<Value, String>>,
-    pending: RefCell<HashSet<OptionName>>,
+    pending: HashSet<OptionName>,
+    locations: Arc<HashMap<OptionName, Vec<Location>>>,
     matches: Vec<usize>,
     rows: Vec<OptionRow>,
     query: String,
@@ -73,10 +74,12 @@ pub struct OptionModel {
     revision: i32,
     tree_nodes: Vec<OptionRow>,
     tree_positions: HashMap<OptionName, usize>,
+    /// Visible tree rows by option name, rebuilt whenever folders open or close.
+    shown_rows: HashMap<OptionName, usize>,
     collapsed: HashSet<String>,
     next_rows: Vec<OptionRow>,
     tree_build: TreeBuild,
-    tree_generation: u64,
+    tree_generation: TreeNumber,
     home_epoch: HomeEpoch,
     changed_values: Vec<OptionName>,
 }
@@ -165,7 +168,7 @@ impl OptionModel {
     }
 
     pub const fn values_ready(&self) -> bool {
-        self.has_snapshot
+        self.snapshot.is_some()
     }
 
     pub const fn has_more(&self) -> bool {
@@ -253,7 +256,7 @@ impl OptionModel {
 
     #[qslot]
     pub fn top(&self, query: String, count: i32) -> Value {
-        top_json(self.top_matches(query.trim(), count_arg(count)))
+        json!(self.top_matches(query.trim(), count_arg(count)))
     }
 
     #[qslot]
@@ -273,10 +276,9 @@ impl OptionModel {
 
     #[qslot]
     pub fn namespaces(&self) -> Value {
-        let view = self.view;
         namespace_rows(
             self.index
-                .namespaces_by(|info| Self::namespace_of(view, info)),
+                .namespaces_by(|info| self.view.namespace_of(info)),
         )
     }
 
@@ -315,29 +317,30 @@ impl OptionModel {
     pub fn request_value(&mut self, name: String) {
         let name = OptionName::from(name);
 
-        if name.is_empty()
-            || self.pending.borrow().contains(&name)
+        if name.as_str().is_empty()
+            || self.pending.contains(&name)
             || self.index.get(&name).is_none()
+            || self.hub.target().is_none()
         {
             return;
         }
 
         self.evaluated.remove(&name);
-        self.pending.borrow_mut().insert(name.clone());
+        self.pending.insert(name.clone());
         self.hub.request_value(name);
         self.bump();
     }
 
     #[qslot]
     pub fn open_in_editor(&self, file: String, line: i32) {
-        crate::hub::editor::open_and_report(&self.hub, &file, line);
+        crate::hub::editor::open_and_report(&self.hub, file, line);
     }
 }
 
-fn namespace_rows(counts: Vec<(String, usize)>) -> Value {
+fn namespace_rows(counts: Vec<NamespaceCount>) -> Value {
     let rows: Vec<NamespaceRow> = counts
         .into_iter()
-        .map(|(name, count)| NamespaceRow { name, count })
+        .map(|NamespaceCount { name, count }| NamespaceRow { name, count })
         .collect();
 
     json!(rows)

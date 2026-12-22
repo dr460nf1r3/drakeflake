@@ -54,8 +54,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            // Used share of the disk. A plain meter: Breeze's ProgressBar logs
-            // "Cannot read property 'top' of null" while it is resized.
+            // Breeze's ProgressBar logs "Cannot read property 'top' of null" while it is resized.
             Rectangle {
                 Layout.fillWidth: true
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 24

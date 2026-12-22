@@ -65,3 +65,50 @@ fn huge_redraws_replace_the_changed_middle_whole() {
 
     assert_eq!(hunks(&old, &new), vec![hunk(1, 202, 1, 201)]);
 }
+
+/// A fixed-seed generator, so a failing case reproduces.
+fn pick(seed: &mut u64, below: usize) -> usize {
+    *seed = seed
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407);
+    usize::try_from(*seed >> 33_u32).unwrap() % below
+}
+
+fn apply(old: &[&str], new: &[String], hunks: &[Hunk]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut at = 0_usize;
+
+    for hunk in hunks {
+        out.extend(old[at..hunk.old_start].iter().map(|row| (*row).to_owned()));
+        assert_eq!(out.len(), hunk.new_start, "{hunks:?}");
+        out.extend_from_slice(&new[hunk.new_start..hunk.new_start + hunk.added]);
+        at = hunk.old_start + hunk.removed;
+    }
+
+    out.extend(old[at..].iter().map(|row| (*row).to_owned()));
+    out
+}
+
+#[test]
+fn the_hunks_turn_any_old_screen_into_the_new_one() {
+    let mut seed = 7_u64;
+
+    for _ in 0_u32..500_u32 {
+        let old_len = pick(&mut seed, 12);
+        let old: Vec<&str> = std::iter::repeat_with(|| ["a", "b", "c"][pick(&mut seed, 3)])
+            .take(old_len)
+            .collect();
+
+        let new_len = pick(&mut seed, 12);
+        let new: Vec<String> =
+            std::iter::repeat_with(|| ["a", "b", "c"][pick(&mut seed, 3)].to_owned())
+                .take(new_len)
+                .collect();
+
+        assert_eq!(
+            apply(&old, &new, &hunks(&old, &new)),
+            new,
+            "{old:?} to {new:?}"
+        );
+    }
+}

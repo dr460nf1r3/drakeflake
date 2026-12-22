@@ -28,7 +28,7 @@ fn option_messages_reach_every_view_of_their_tree() {
 #[test]
 fn shutdown_cancels_the_load_and_the_running_operation() {
     let hub = Arc::new(Hub::default());
-    let load = hub.evaluation().load_token();
+    let load = hub.session().load_token();
     let wait = Duration::from_secs(10);
     let (release, held) = mpsc::channel::<()>();
     let (started, running) = mpsc::channel::<()>();
@@ -67,4 +67,20 @@ fn a_darwin_host_on_linux_can_only_be_saved() {
     let capabilities = darwin.capabilities();
     assert!(!capabilities.native);
     assert_eq!(capabilities.apply, &[Mode::Save]);
+}
+
+#[test]
+fn shutdown_detaches_every_mailbox() {
+    let hub = Hub::default();
+    hub.shutdown();
+
+    hub.mail.post_options(OptionsMsg::Reset);
+    hub.mail.post_home(OptionsMsg::Reset);
+    hub.mail
+        .persistence
+        .post(persistence::PersistenceMsg::Loaded(Ok(None)));
+
+    assert!(hub.mail.options.take().is_empty());
+    assert!(hub.mail.home_tree.take().is_empty());
+    assert!(hub.mail.persistence.take().is_empty());
 }

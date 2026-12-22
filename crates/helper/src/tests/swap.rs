@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_plan::{HEADER, STATE_PREFIX, ValidatedPlan, WritePlan};
 
+use super::ANYONE;
 use super::refusals::plan_json;
 use crate::apply::apply_json;
 use crate::error::HelperError;
@@ -25,6 +26,10 @@ fn folder() -> (tempfile::TempDir, PathBuf) {
 
 fn validated(writes: &[(&Path, &str)], removes: &[&Path]) -> ValidatedPlan {
     let plan = WritePlan {
+        entry: writes
+            .first()
+            .map(|(path, _)| path.to_path_buf())
+            .unwrap_or_default(),
         write: writes
             .iter()
             .map(|(path, text)| (path.to_path_buf(), format!("{HEADER}{text}")))
@@ -39,21 +44,21 @@ fn validated(writes: &[(&Path, &str)], removes: &[&Path]) -> ValidatedPlan {
 fn a_failed_swap_restores_the_files_already_replaced() {
     let (_dir, root) = folder();
     let first = root.join("a.nix");
-    std::fs::write(&first, "old").unwrap();
+    std::fs::write(&first, HEADER).unwrap();
 
     let staged = [
         (first.as_path(), "new"),
         (root.join("b.nix").as_path(), "new"),
         (root.join("c.nix").as_path(), "new"),
     ]
-    .map(|(path, text)| secure::stage_path(path, text.as_bytes()).unwrap());
+    .map(|(path, text)| secure::stage_path(path, text.as_bytes(), ANYONE).unwrap());
 
     let last = staged.last().unwrap();
     rustix::fs::unlinkat(&last.dir, last.temp.as_str(), rustix::fs::AtFlags::empty()).unwrap();
 
     secure::swap_all(&staged).unwrap_err();
 
-    assert_eq!(std::fs::read_to_string(&first).unwrap(), "old");
+    assert_eq!(std::fs::read_to_string(&first).unwrap(), HEADER);
     assert_eq!(names(&root), ["a.nix"]);
 }
 
@@ -63,11 +68,15 @@ fn a_plan_that_cannot_be_staged_changes_nothing() {
     let first = root.join("a.nix");
     std::fs::write(&first, HEADER).unwrap();
     let alias = root.join("alias");
-    std::os::unix::fs::symlink(&root, &alias).unwrap();
+    std::fs::create_dir_all(&alias).unwrap();
 
     let plan = validated(&[(&first, "new"), (&alias.join("b.nix"), "new")], &[]);
 
-    secure::apply_plan(&plan).unwrap_err();
+    // Swapped for a symlink after validation, as a racing caller would.
+    std::fs::remove_dir(&alias).unwrap();
+    std::os::unix::fs::symlink(&root, &alias).unwrap();
+
+    secure::apply_plan(&plan, ANYONE).unwrap_err();
 
     assert_eq!(std::fs::read_to_string(&first).unwrap(), HEADER);
     assert_eq!(names(&root), ["a.nix", "alias"]);
@@ -82,7 +91,7 @@ fn a_plan_swaps_in_everything_and_removes_afterwards() {
     let entry = root.join("entry.nix");
 
     let plan = validated(&[(&part, "p"), (&entry, "e")], &[&old]);
-    secure::apply_plan(&plan).unwrap();
+    secure::apply_plan(&plan, ANYONE).unwrap();
 
     assert_eq!(names(&root), ["entry.nix", "part.nix"]);
 }
@@ -97,10 +106,10 @@ fn two_spellings_of_one_file_are_refused() {
     let through_alias = alias.join("a.nix");
     let other = format!("{HEADER}# other\n");
 
-    let result = apply_json(&plan_json(
-        &[(&plain, HEADER), (&through_alias, &other)],
-        &[],
-    ));
+    let result = apply_json(
+        &plan_json(&[(&plain, HEADER), (&through_alias, &other)], &[]),
+        ANYONE,
+    );
 
     assert!(matches!(result, Err(HelperError::Refused(_))), "{result:?}");
     assert!(!plain.exists());
@@ -112,7 +121,7 @@ fn a_file_cannot_be_written_and_removed_in_one_plan() {
     std::fs::write(root.join("flake.nix"), "{ outputs = _: { }; }").unwrap();
     let file = root.join("a.nix");
 
-    let result = apply_json(&plan_json(&[(&file, HEADER)], &[&file]));
+    let result = apply_json(&plan_json(&[(&file, HEADER)], &[&file]), ANYONE);
 
     assert!(matches!(result, Err(HelperError::Refused(_))), "{result:?}");
     assert!(!file.exists());
@@ -123,9 +132,10 @@ fn an_oversized_plan_is_reported_as_too_large() {
     let filler = "x".repeat(usize::try_from(MAX_INPUT_BYTES).unwrap());
 
     assert!(matches!(
-        apply_json(&format!(
-            "{{\"write\": {{}}, \"remove\": [], \"pad\": \"{filler}\"}}"
-        )),
+        apply_json(
+            &format!("{{\"write\": {{}}, \"remove\": [], \"pad\": \"{filler}\"}}"),
+            ANYONE
+        ),
         Err(HelperError::PlanTooLarge)
     ));
 }
@@ -139,10 +149,10 @@ fn the_entry_file_is_swapped_in_last() {
     let entry_text = format!("{HEADER}{STATE_PREFIX}{{}}\n{{ }}\n");
     let part_text = format!("{HEADER}{{ }}\n");
 
-    apply_json(&plan_json(
-        &[(&entry, &entry_text), (&part, &part_text)],
-        &[],
-    ))
+    apply_json(
+        &plan_json(&[(&entry, &entry_text), (&part, &part_text)], &[]),
+        ANYONE,
+    )
     .unwrap();
 
     assert_eq!(names(&root), ["a-entry.nix", "flake.nix", "z-part.nix"]);
@@ -164,4 +174,79 @@ fn a_pipe_as_the_lock_file_is_refused_instead_of_blocking() {
     let owner = rustix::process::getuid().as_raw();
 
     secure::read_user_file(&pipe, 1024, Some(owner)).unwrap_err();
+}
+
+#[test]
+fn a_failed_swap_puts_the_removed_files_back() {
+    let (_dir, root) = folder();
+    let removed = root.join("old.nix");
+    std::fs::write(&removed, HEADER).unwrap();
+
+    let staged = [root.join("a.nix"), root.join("b.nix")]
+        .map(|path| secure::stage_path(&path, b"new", ANYONE).unwrap());
+
+    let last = staged.last().unwrap();
+    rustix::fs::unlinkat(&last.dir, last.temp.as_str(), rustix::fs::AtFlags::empty()).unwrap();
+
+    secure::commit(&staged, std::slice::from_ref(&removed), ANYONE).unwrap_err();
+
+    assert_eq!(std::fs::read_to_string(&removed).unwrap(), HEADER);
+    assert_eq!(names(&root), ["old.nix"]);
+}
+
+#[test]
+fn a_failed_removal_changes_nothing() {
+    let (_dir, root) = folder();
+    let target = root.join("a.nix");
+    std::fs::write(&target, HEADER).unwrap();
+    let removed = root.join("old.nix");
+    std::fs::write(&removed, HEADER).unwrap();
+    std::fs::write(root.join("blocker"), "").unwrap();
+
+    let staged = [secure::stage_path(&target, b"new", ANYONE).unwrap()];
+    let removals = [removed.clone(), root.join("blocker/x.nix")];
+
+    secure::commit(&staged, &removals, ANYONE).unwrap_err();
+
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), HEADER);
+    assert_eq!(std::fs::read_to_string(&removed).unwrap(), HEADER);
+    assert_eq!(names(&root), ["a.nix", "blocker", "old.nix"]);
+}
+
+#[test]
+fn an_existing_file_keeps_its_permission_bits() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let (_dir, root) = folder();
+    let private = root.join("private.nix");
+    std::fs::write(&private, HEADER).unwrap();
+    std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o4600)).unwrap();
+    let fresh = root.join("fresh.nix");
+
+    let plan = validated(&[(&private, "p"), (&fresh, "f")], &[]);
+    secure::apply_plan(&plan, ANYONE).unwrap();
+
+    let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o7777;
+    assert_eq!(mode(&private), 0o600);
+    assert_eq!(mode(&fresh), 0o644);
+}
+
+#[test]
+fn only_a_removal_that_happened_takes_its_folder() {
+    let (_dir, root) = folder();
+    let kept = root.join("kept");
+    let emptied = root.join("emptied");
+    std::fs::create_dir_all(&kept).unwrap();
+    std::fs::create_dir_all(&emptied).unwrap();
+    std::fs::write(emptied.join("old.nix"), HEADER).unwrap();
+    let entry = root.join("entry.nix");
+
+    let plan = validated(
+        &[(&entry, "e")],
+        &[&kept.join("absent.nix"), &emptied.join("old.nix")],
+    );
+
+    secure::apply_plan(&plan, ANYONE).unwrap();
+
+    assert_eq!(names(&root), ["entry.nix", "kept"]);
 }

@@ -1,15 +1,20 @@
 mod group;
+mod invocation;
 mod pipe;
 mod redact;
 
 use std::borrow::Cow;
 use std::ffi::{OsStr, OsString};
-use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
-use self::group::{kill_with_parent, own_group, stop};
-use self::pipe::read_pipe;
+use rustix::process::Signal;
+
+pub use self::group::signal_group;
+use self::group::{kill_with_parent, own_group, signal_group_of, stop};
+pub use self::invocation::Invocation;
+use self::pipe::{Collector, Overflowed, read_pipe};
+use self::redact::redact_output;
 pub use self::redact::redact_urls;
 use crate::cancel::CancelToken;
 use crate::error::ExecError;
@@ -20,77 +25,26 @@ pub const POLL_INTERVAL: Duration = Duration::from_millis(50);
 const MIN_POLL: Duration = Duration::from_millis(1);
 /// Grandchildren may keep a finished command's pipes open.
 const PIPE_GRACE: Duration = Duration::from_secs(5);
+const LEFTOVER_GRACE: Duration = Duration::from_secs(1);
 const TAIL_LINES: usize = 4;
 const LOGGED_ARG_CHARS: usize = 160;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Captured {
-    pub success: bool,
+    /// `None` when a signal ended the program.
     pub code: Option<i32>,
     pub stdout: String,
     pub stderr: String,
 }
 
-#[derive(Debug, Clone)]
-pub struct Invocation<'a> {
-    pub program: OsString,
-    pub args: Vec<OsString>,
-    pub input: Option<&'a str>,
-    pub cwd: Option<&'a Path>,
-    pub timeout: Duration,
-    pub cancel: Option<&'a CancelToken>,
-    pub failure: log::Level,
-    pub summarize: fn(&str) -> String,
-}
-
-impl<'a> Invocation<'a> {
-    #[must_use = "the invocation is only built"]
-    pub fn new(
-        program: impl AsRef<OsStr>,
-        args: impl IntoIterator<Item = impl AsRef<OsStr>>,
-        timeout: Duration,
-    ) -> Self {
-        Self {
-            program: program.as_ref().to_owned(),
-            args: args
-                .into_iter()
-                .map(|arg| arg.as_ref().to_owned())
-                .collect(),
-            input: None,
-            cwd: None,
-            timeout,
-            cancel: None,
-            failure: log::Level::Warn,
-            summarize: stderr_tail,
-        }
-    }
-
-    #[must_use = "the invocation is only built"]
-    pub const fn input(mut self, input: &'a str) -> Self {
-        self.input = Some(input);
-        self
-    }
-
-    #[must_use = "the invocation is only built"]
-    pub const fn cwd(mut self, cwd: Option<&'a Path>) -> Self {
-        self.cwd = cwd;
-        self
-    }
-
-    #[must_use = "the invocation is only built"]
-    pub const fn failure(mut self, failure: log::Level) -> Self {
-        self.failure = failure;
-        self
-    }
-
-    #[must_use = "the invocation is only built"]
-    pub const fn summarize(mut self, summarize: fn(&str) -> String) -> Self {
-        self.summarize = summarize;
-        self
+impl Captured {
+    #[must_use = "only reads the exit code"]
+    pub const fn success(&self) -> bool {
+        matches!(self.code, Some(0))
     }
 }
 
-pub fn run_logged(invocation: Invocation<'_>) -> Result<Captured, ExecError> {
+pub fn run_logged(invocation: Invocation<'_>, cancel: &CancelToken) -> Result<Captured, ExecError> {
     let failure = invocation.failure;
     let summarize = invocation.summarize;
     let started = Instant::now();
@@ -101,11 +55,11 @@ pub fn run_logged(invocation: Invocation<'_>) -> Result<Captured, ExecError> {
         log::debug!(target: "command", "run: {line}");
     }
 
-    let result = spawn_and_wait(invocation);
+    let result = spawn_and_wait(invocation, cancel);
     let seconds = started.elapsed().as_secs_f32();
 
     match &result {
-        Ok(captured) if captured.success => {
+        Ok(captured) if captured.success() => {
             log::debug!(target: "command", "{name} finished in {seconds:.1}s");
             log::trace!(target: "command", "{name} stderr:\n{}", captured.stderr);
         }
@@ -159,27 +113,29 @@ fn display_name(program: &OsStr) -> Cow<'_, str> {
     program.to_string_lossy()
 }
 
-fn spawn_and_wait(invocation: Invocation<'_>) -> Result<Captured, ExecError> {
+fn spawn_and_wait(invocation: Invocation<'_>, cancel: &CancelToken) -> Result<Captured, ExecError> {
     let Invocation {
         program,
         args,
         input,
         cwd,
         timeout,
-        cancel,
         failure: _,
         summarize: _,
+        max_output,
+        env,
     } = invocation;
 
     let name = display_name(&program);
     let mut command = Command::new(&program);
+    command.envs(env);
 
     if let Some(dir) = cwd {
         if !dir.is_dir() {
-            return Err(ExecError::Failed(format!(
-                "cannot run {name}: {} is not a directory",
-                dir.display()
-            )));
+            return Err(ExecError::NotADirectory {
+                program: name.into_owned(),
+                dir: dir.to_owned(),
+            });
         }
 
         command.current_dir(dir);
@@ -214,23 +170,60 @@ fn spawn_and_wait(invocation: Invocation<'_>) -> Result<Captured, ExecError> {
         });
     }
 
-    let stdout = read_pipe(child.stdout.take());
-    let stderr = read_pipe(child.stderr.take());
-    let status = wait_for_exit(&mut child, &name, timeout, cancel)?;
+    let limit = max_output.unwrap_or(usize::MAX);
+    let mut stdout = read_pipe(child.stdout.take(), limit);
+    let mut stderr = read_pipe(child.stderr.take(), limit);
+    let leader = child.id();
+    let status = wait_for_exit(child, &name, timeout, cancel)?;
+
+    end_leftovers(leader, &name, &mut stdout, &mut stderr);
 
     Ok(Captured {
-        success: status.success(),
         code: status.code(),
-        stdout: stdout.finish(PIPE_GRACE, &name, "stdout"),
-        stderr: stderr.finish(PIPE_GRACE, &name, "stderr"),
+        stdout: take_output(stdout, &name, "stdout", limit)?,
+        stderr: redact_output(&take_output(stderr, &name, "stderr", limit)?),
     })
 }
 
+fn take_output(
+    collector: Collector,
+    program: &str,
+    pipe: &str,
+    limit: usize,
+) -> Result<String, ExecError> {
+    collector
+        .take(program, pipe)
+        .map_err(|Overflowed| ExecError::OutputTooLarge {
+            program: program.to_owned(),
+            limit,
+        })
+}
+
+/// A grandchild that holds the pipes would otherwise keep the reader threads alive.
+fn end_leftovers(leader: u32, program: &str, stdout: &mut Collector, stderr: &mut Collector) {
+    let mut closed_by = |deadline: Instant| {
+        let first = stdout.closed_by(deadline);
+        stderr.closed_by(deadline) && first
+    };
+
+    if closed_by(Instant::now() + PIPE_GRACE) {
+        return;
+    }
+
+    log::warn!("{program} exited but left processes holding its output, stopping them");
+    signal_group_of(leader, Signal::TERM, program);
+
+    if !closed_by(Instant::now() + LEFTOVER_GRACE) {
+        signal_group_of(leader, Signal::KILL, program);
+        closed_by(Instant::now() + LEFTOVER_GRACE);
+    }
+}
+
 fn wait_for_exit(
-    child: &mut Child,
+    mut child: Child,
     program: &str,
     timeout: Duration,
-    cancel: Option<&CancelToken>,
+    cancel: &CancelToken,
 ) -> Result<ExitStatus, ExecError> {
     let started = Instant::now();
     let mut pause = MIN_POLL;
@@ -243,7 +236,7 @@ fn wait_for_exit(
             return Ok(status);
         }
 
-        let cancelled = cancel.is_some_and(CancelToken::is_cancelled);
+        let cancelled = cancel.is_cancelled();
 
         if cancelled || started.elapsed() > timeout {
             stop(child, program);

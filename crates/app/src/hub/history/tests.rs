@@ -55,11 +55,11 @@ fn differences_read_as_what_restoring_does() {
 #[test]
 fn backup_names_carry_the_save_time() {
     for (name, seconds) in [
-        ("/x/drakeflake.nix.1790822859.3.bak", 1_790_822_859),
-        ("/x/default.nix.1790822859.12.bak", 1_790_822_859),
-        ("/x/drakeflake.nix.12345.3.bak", 0),
-        ("/x/drakeflake.nix.17908x2859.3.bak", 0),
-        ("/x/other", 0),
+        ("/x/drakeflake.nix.1790822859.3.bak", Some(1_790_822_859)),
+        ("/x/default.nix.1790822859.12.bak", Some(1_790_822_859)),
+        ("/x/drakeflake.nix.12345.3.bak", None),
+        ("/x/drakeflake.nix.17908x2859.3.bak", None),
+        ("/x/other", None),
     ] {
         assert_eq!(saved_at(Path::new(name)), seconds, "{name}");
     }
@@ -94,7 +94,7 @@ fn backups_are_listed_newest_first_and_unreadable_ones_skipped() {
 
     assert_eq!(
         entries.iter().map(|found| found.saved).collect::<Vec<_>>(),
-        vec![1_790_000_100, 1_790_000_000]
+        vec![Some(1_790_000_100), Some(1_790_000_000)]
     );
     assert_eq!((entries[0].options, entries[0].packages), (2, 2));
     assert_eq!(entries[0].changes, vec!["b = x", "+ package vim"]);
@@ -114,7 +114,7 @@ fn no_backup_folder_means_no_history() {
 
     assert_eq!(
         entries.iter().map(|found| found.saved).collect::<Vec<_>>(),
-        Vec::<u64>::new()
+        Vec::<Option<u64>>::new()
     );
 }
 

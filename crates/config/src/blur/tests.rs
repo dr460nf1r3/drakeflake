@@ -9,10 +9,10 @@ fn blur_mode_parses_and_resolves() {
     assert_eq!(BlurMode::Auto.as_str(), "auto");
     assert_eq!(BlurMode::default(), BlurMode::Auto);
 
-    assert!(BlurMode::On.resolve(false));
-    assert!(!BlurMode::Off.resolve(true));
-    assert!(BlurMode::Auto.resolve(true));
-    assert!(!BlurMode::Auto.resolve(false));
+    assert!(BlurMode::On.resolve(Session::Other));
+    assert!(!BlurMode::Off.resolve(Session::Wayland));
+    assert!(BlurMode::Auto.resolve(Session::Wayland));
+    assert!(!BlurMode::Auto.resolve(Session::Other));
 }
 
 #[test]

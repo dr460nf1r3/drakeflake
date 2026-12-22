@@ -1,167 +1,100 @@
-use std::ffi::OsStr;
-use std::path::Path;
-use std::time::Duration;
+use std::sync::Arc;
 
-use drakeflake_exec::{Captured, ExecError, Invocation};
-use drakeflake_render::render_string;
+use drakeflake_exec::{CancelToken, Context};
 
-use crate::context::Nix;
-use crate::error::FlakeError;
-use crate::flake_target::Target;
+use crate::pool::Priority;
 
-pub const NIX_FEATURES: [&str; 2] = ["--extra-experimental-features", "nix-command flakes"];
-
-const ERROR_SUMMARY_LINES: usize = 6;
-const TAIL_SUMMARY_LINES: usize = 4;
-
-#[derive(Debug, Clone, Copy)]
-pub struct Query<'a> {
-    pub attr: &'a str,
-    pub apply: Option<&'a str>,
-    pub what: &'a str,
-    pub timeout: Duration,
+#[derive(Clone)]
+pub struct Nix {
+    exec: Context,
+    priority: Arc<Priority>,
 }
 
-impl<'a> Query<'a> {
-    #[must_use = "the query is only built"]
-    pub const fn new(what: &'a str, timeout: Duration) -> Self {
+impl Nix {
+    #[must_use = "the context is only built"]
+    pub fn new(exec: Context) -> Self {
         Self {
-            attr: "",
-            apply: None,
-            what,
-            timeout,
+            exec,
+            priority: Arc::new(Priority::normal()),
         }
     }
 
-    #[must_use = "the query is only built"]
-    pub const fn attr(mut self, attr: &'a str) -> Self {
-        self.attr = attr;
-        self
+    #[must_use = "the context is only built"]
+    pub fn system() -> Self {
+        Self::new(Context::system())
     }
 
-    #[must_use = "the query is only built"]
-    pub const fn apply(mut self, apply: &'a str) -> Self {
-        self.apply = Some(apply);
-        self
+    #[must_use = "only reads the context"]
+    pub const fn context(&self) -> &Context {
+        &self.exec
     }
-}
 
-impl Target {
-    pub fn eval_json<T>(&self, nix: &Nix, query: &Query<'_>) -> Result<T, FlakeError>
-    where
-        T: serde::de::DeserializeOwned,
-    {
-        let installable = format!("{}{}", self.config_ref()?, query.attr);
-        let mut args = vec!["eval", "--json", installable.as_str()];
-        args.extend(query.apply.iter().flat_map(|apply| ["--apply", apply]));
-        let stdout = run_nix(nix, self.local_dir().as_deref(), &args, query.timeout)?;
-
-        parse_json(&stdout, query.what)
+    #[must_use = "only reads the priority"]
+    pub(crate) fn priority(&self) -> &Priority {
+        &self.priority
     }
-}
 
-/// `cwd` should be the flake's directory: Lix resolves relative `git+file:`
-/// inputs (e.g. `./submodule`) against the working directory.
-pub fn run_nix(
-    nix: &Nix,
-    cwd: Option<&Path>,
-    args: impl IntoIterator<Item = impl AsRef<OsStr>>,
-    timeout: Duration,
-) -> Result<String, FlakeError> {
-    let captured = run_nix_raw(nix, cwd, args, timeout, log::Level::Warn)?;
-
-    if captured.success {
-        Ok(captured.stdout)
-    } else {
-        Err(failure(&captured.stderr))
+    #[must_use = "the context is only built"]
+    pub fn with_priority(&self, priority: Priority) -> Self {
+        Self {
+            exec: self.exec.clone(),
+            priority: Arc::new(priority),
+        }
     }
-}
 
-pub fn run_nix_raw(
-    nix: &Nix,
-    cwd: Option<&Path>,
-    args: impl IntoIterator<Item = impl AsRef<OsStr>>,
-    timeout: Duration,
-    failure: log::Level,
-) -> Result<Captured, ExecError> {
-    let features = NIX_FEATURES.iter().map(|arg| OsStr::new(*arg));
-    let given: Vec<_> = args.into_iter().collect();
-    let full = features.chain(given.iter().map(AsRef::as_ref));
-    let invocation = Invocation::new("nix", full, timeout)
-        .cwd(cwd)
-        .failure(failure)
-        .summarize(summarize_error);
+    #[must_use = "the context is only built"]
+    pub fn with_cancel(&self, cancel: CancelToken) -> Self {
+        Self {
+            exec: self.exec.with_cancel(cancel),
+            priority: Arc::clone(&self.priority),
+        }
+    }
 
-    nix.context().run(invocation)
-}
+    #[must_use = "the context is only built"]
+    pub fn child(&self) -> Self {
+        Self {
+            exec: self.exec.child(),
+            priority: Arc::clone(&self.priority),
+        }
+    }
 
-pub fn parse_json<T>(stdout: &str, what: &str) -> Result<T, FlakeError>
-where
-    T: serde::de::DeserializeOwned,
-{
-    serde_json::from_str(stdout).map_err(|source| FlakeError::UnexpectedOutput {
-        what: what.to_owned(),
-        source,
-    })
-}
+    #[must_use = "the context is only built"]
+    pub fn sibling(&self) -> Self {
+        self.with_priority(self.priority.handed_on())
+    }
 
-#[must_use = "the error is only built"]
-pub fn failure(stderr: &str) -> FlakeError {
-    let summary = summarize_error(stderr);
+    #[must_use = "the contexts are only built"]
+    pub fn workers(&self, count: usize) -> Vec<Self> {
+        let workers = std::iter::repeat_with(|| self.sibling())
+            .take(count)
+            .collect();
 
-    match missing_attribute(&summary) {
-        Some(attr) => FlakeError::MissingAttribute { attr, summary },
-        None => FlakeError::Nix(summary),
+        self.priority.release();
+        workers
+    }
+
+    #[must_use = "only reads the priority"]
+    pub fn is_urgent(&self) -> bool {
+        self.priority.is_urgent()
+    }
+
+    pub fn cancel(&self) {
+        self.exec.cancel();
+    }
+
+    #[must_use = "only reads the cancel flag, nothing is cancelled"]
+    pub fn is_cancelled(&self) -> bool {
+        self.exec.is_cancelled()
     }
 }
 
-fn missing_attribute(summary: &str) -> Option<String> {
-    summary.lines().find_map(|line| {
-        let rest = line.trim_start().strip_prefix("error:")?.trim_start();
-        let (name, after) = rest.strip_prefix("attribute '")?.split_once('\'')?;
-        let after = after.trim_start();
-
-        (after.starts_with("missing")
-            || (after.starts_with("in selection path") && after.ends_with("not found")))
-        .then(|| name.to_owned())
-    })
-}
-
-pub fn json_arg(value: &impl serde::Serialize) -> Result<String, FlakeError> {
-    let json = serde_json::to_string(value).map_err(|err| FlakeError::UnexpectedOutput {
-        what: "argument".to_owned(),
-        source: err,
-    })?;
-
-    Ok(format!("(builtins.fromJSON {})", render_string(&json)))
-}
-
-#[must_use = "the summary is only built, nothing is logged"]
-pub fn summarize_error(stderr: &str) -> String {
-    let lines: Vec<&str> = stderr
-        .lines()
-        .map(str::trim_end)
-        .filter(|line| {
-            let text = line.trim_start();
-            !text.is_empty() && !text.starts_with("warning:") && !text.starts_with("trace:")
-        })
-        .collect();
-
-    let summary: Vec<&str> = lines
-        .iter()
-        .rposition(|line| line.trim_start().starts_with("error:"))
-        .map_or_else(
-            || {
-                let tail = lines.len().saturating_sub(TAIL_SUMMARY_LINES);
-                lines.iter().skip(tail).copied().collect()
-            },
-            |position| {
-                let error = lines.iter().skip(position).take(ERROR_SUMMARY_LINES);
-                error.map(|line| line.trim()).collect()
-            },
-        );
-
-    summary.join("\n")
+impl std::fmt::Debug for Nix {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Nix")
+            .field("exec", &self.exec)
+            .field("urgent", &self.priority.is_urgent())
+            .finish()
+    }
 }
 
 #[cfg(test)]

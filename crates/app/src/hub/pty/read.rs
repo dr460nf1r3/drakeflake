@@ -32,7 +32,7 @@ pub(super) fn read_output(mut master: File, sender: mpsc::Sender<Output>) -> Arc
             let mut buffer = [0_u8; READ_BUFFER];
             let mut undecoded: Vec<u8> = Vec::new();
 
-            while !stopped.load(Ordering::SeqCst) {
+            while !stopped.load(Ordering::Relaxed) {
                 let read = match master.read(&mut buffer) {
                     Ok(0) => break,
                     Ok(read) => read,

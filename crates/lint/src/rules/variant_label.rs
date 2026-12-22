@@ -5,20 +5,21 @@ use regex::Regex;
 use super::excerpt;
 use crate::finding::Finding;
 use crate::pattern::re;
+use crate::rule::Rule;
 use crate::source::{Kind, Source};
 use crate::words::WHY_WORDS;
 
-const RULE: &str = "no-variant-label";
-
 static VARIANT: LazyLock<Regex> = LazyLock::new(|| re("`[^`]*`"));
 
-pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
+pub fn check(source: &Source<'_>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+
     for unit in source.units() {
         if !matches!(unit.kind(), Kind::Line | Kind::Block) {
             continue;
         }
 
-        let text = unit.text().split_whitespace().collect::<Vec<_>>().join(" ");
+        let text = unit.flat_text();
         if !VARIANT.is_match(&text) || WHY_WORDS.is_match(&text) {
             continue;
         }
@@ -34,16 +35,17 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
         findings.push(
             Finding::new(
                 unit.start(),
-                RULE,
+                Rule::VariantLabel,
                 format!(
                     "Comment \"{}\" labels a variant the arm names.",
                     excerpt(&text)
                 ),
-                "Backticked variant names restate the match arm and go stale when the arm changes.",
             )
             .fix("Delete it, or rewrite to the reason the variant needs special handling."),
         );
     }
+
+    findings
 }
 
 fn above_match_arm(source: &Source<'_>, unit: &crate::source::Unit<'_, '_>) -> bool {

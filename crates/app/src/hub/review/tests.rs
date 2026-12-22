@@ -1,33 +1,18 @@
 use std::time::{Duration, Instant};
 
-use super::super::ConsoleMsg;
+use super::super::test_support::console_lines;
 use super::*;
-
-fn console_lines(hub: &Hub) -> Vec<String> {
-    hub.mail
-        .console
-        .take()
-        .into_iter()
-        .flat_map(|message| match message {
-            ConsoleMsg::Lines(lines) => lines,
-            ConsoleMsg::Screen {
-                session: _,
-                changes: _,
-            }
-            | ConsoleMsg::Prompt(_) => Vec::new(),
-        })
-        .collect()
-}
 
 #[test]
 fn only_activating_modes_can_be_reviewed() {
     let hub = Arc::new(Hub::default());
 
     for mode in [Mode::Save, Mode::Build] {
-        assert_eq!(
-            hub.review_apply(ManagedState::default(), mode)
-                .map_err(|error| error.to_string()),
-            Err("Only switch, boot and test can be reviewed".to_owned()),
+        assert!(
+            matches!(
+                hub.review_apply(ManagedState::default(), mode),
+                Err(HubError::Invalid(reason)) if reason == "Only switch, boot and test can be reviewed"
+            ),
             "{mode:?}"
         );
     }
@@ -47,5 +32,5 @@ fn reviewing_without_a_system_fails_and_ends_the_operation() {
     }
 
     assert!(!hub.operations().is_running());
-    assert_eq!(console_lines(&hub), vec!["No system is selected yet."]);
+    assert_eq!(console_lines(&hub), vec!["No system is selected yet"]);
 }

@@ -5,6 +5,11 @@ use super::*;
 const OLD: &str = "aaaaaaa1";
 const NEW: &str = "bbbbbbb2";
 
+/// Any command fails, so a check that would reach the network shows up as `Failed`.
+fn offline() -> Context {
+    ScriptedRunner::answering(Vec::new()).1
+}
+
 fn github(pin_base: Option<&str>) -> LockedInput {
     LockedInput {
         name: "nixpkgs".to_owned(),
@@ -36,7 +41,8 @@ fn reason(check: &UpdateCheck) -> &str {
             compare_url: _,
             lock_url: _,
         }
-        | UpdateCheck::Failed { error: _ }) => panic!("expected NotCheckable, got {other:?}"),
+        | UpdateCheck::Failed { error: _ }
+        | UpdateCheck::Cancelled) => panic!("expected NotCheckable, got {other:?}"),
     }
 }
 
@@ -47,7 +53,7 @@ fn an_option_like_input_name_is_not_checkable() {
         ..github(Some("github:NixOS/nixpkgs"))
     };
 
-    let check = check_update(&Context::system(), &input);
+    let check = check_update(&offline(), &input);
 
     assert_eq!(reason(&check), "the input name is not a plain identifier");
 }
@@ -79,6 +85,14 @@ fn a_moved_branch_is_an_update_locked_through_the_pin_base() {
         UpdateCheck::Failed {
             error: "repository not found".to_owned()
         }
+    );
+    assert_eq!(
+        compare_rev(
+            &input,
+            OLD,
+            Err(LockError::Exec(drakeflake_exec::ExecError::Cancelled(None)))
+        ),
+        UpdateCheck::Cancelled
     );
 
     let unpinnable = compare_rev(&github(None), OLD, Ok(NEW.to_owned()));
@@ -163,7 +177,8 @@ fn http_and_https_tarballs_are_locked_by_their_link() {
         } => lock_url,
         other @ (UpdateCheck::UpToDate
         | UpdateCheck::NotCheckable { reason: _ }
-        | UpdateCheck::Failed { error: _ }) => panic!("expected an update, got {other:?}"),
+        | UpdateCheck::Failed { error: _ }
+        | UpdateCheck::Cancelled) => panic!("expected an update, got {other:?}"),
     };
 
     assert!(lock_url("tarball", "https://example.org/x.tar.gz").is_some());
@@ -210,7 +225,7 @@ fn inputs_without_an_upstream_say_why_without_asking() {
         };
 
         assert_eq!(
-            reason(&check_update(&Context::system(), &input)),
+            reason(&check_update(&offline(), &input)),
             expected,
             "{kind}"
         );
@@ -224,28 +239,28 @@ fn inputs_without_an_upstream_say_why_without_asking() {
     };
 
     assert_eq!(
-        reason(&check_update(&Context::system(), &unlocked)),
+        reason(&check_update(&offline(), &unlocked)),
         "source type cannot be checked"
     );
 
     let follows = LockedInput {
-        follows: Some("nixpkgs".to_owned()),
-        pinned: true,
+        kind: InputKind::Follows("nixpkgs".to_owned()),
+        pin: Pin::Fixed("abc".to_owned()),
         ..github(None)
     };
 
     assert_eq!(
-        reason(&check_update(&Context::system(), &follows)),
+        reason(&check_update(&offline(), &follows)),
         "follows another input"
     );
     let pinned = LockedInput {
-        pinned: true,
+        pin: Pin::Fixed("abc".to_owned()),
         remote: Some("https://github.com/o/r.git".to_owned()),
         ..github(None)
     };
 
     assert_eq!(
-        reason(&check_update(&Context::system(), &pinned)),
+        reason(&check_update(&offline(), &pinned)),
         "pinned to a fixed revision"
     );
 }
@@ -261,17 +276,12 @@ fn results_keep_the_input_order_across_parallel_batches() {
         })
         .collect();
 
-    let checks = check_updates(&Context::system(), &inputs);
+    let checks = check_updates(&offline(), &inputs);
 
     assert_eq!(checks.len(), inputs.len());
     for ((input, check), expected) in checks.iter().zip(&inputs) {
-        assert_eq!(input.name, expected.name);
-        assert_eq!(
-            *check,
-            check_update(&Context::system(), input),
-            "{}",
-            input.name
-        );
+        assert_eq!(input.name, expected.name, "{}", expected.name);
+        assert_eq!(*check, check_update(&offline(), input), "{}", input.name);
     }
 }
 

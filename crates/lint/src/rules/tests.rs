@@ -19,8 +19,9 @@ use crate::source::Lang;
 
 fn rules(lang: Lang, text: &str) -> Vec<&'static str> {
     lint_text(lang, text)
+        .unwrap()
         .into_iter()
-        .map(|finding| finding.rule)
+        .map(|finding| finding.rule.name())
         .collect()
 }
 

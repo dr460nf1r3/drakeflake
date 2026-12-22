@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use drakeflake_config::{LayoutConfig, LayoutMode};
@@ -5,20 +6,31 @@ use drakeflake_flake::Nix;
 use drakeflake_plan::ManagedState;
 use drakeflake_render::OptionName;
 
-use super::super::cleanup::Optimise;
+use super::super::cleanup::{Optimise, Retention};
 use super::super::generations::GenerationAction;
-use super::super::{Mode, test_support, try_package};
+use super::super::{Hub, Mode, test_support, try_package};
 use super::{
     copied_hub_target, current_generation, hub_target, lifecycle_target, record_generation,
     recorded_generation, running_generation, vm_guest, wait_for_finish, wait_for_formats,
 };
 
+fn assert_compares(hub: &Arc<Hub>, generation: u32) {
+    hub.generation_action(generation, GenerationAction::Compare)
+        .unwrap();
+    let compared =
+        wait_for_finish(hub, Duration::from_mins(10)).expect("the compare never finished");
+
+    assert!(
+        compared.ok,
+        "the compare failed: {}",
+        compared.console.join("\n")
+    );
+}
+
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_build_tool_hello() {
-    let Some(target) = hub_target() else {
-        return;
-    };
+    let target = hub_target();
 
     let paths = try_package::build_tool(&Nix::system(), &target, "hello").unwrap();
     assert!(!paths.is_empty(), "no output paths for hello");
@@ -31,9 +43,7 @@ fn vm_build_tool_hello() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_image_formats_hub() {
-    let Some(target) = hub_target() else {
-        return;
-    };
+    let target = hub_target();
 
     let hub = test_support::hub_with(Some(target.clone()));
 
@@ -49,7 +59,7 @@ fn vm_image_formats_hub() {
     )
     .unwrap();
 
-    hub.load_image_formats(target.host.to_string());
+    hub.load_image_formats(Some(target.host.to_string()));
     let formats = wait_for_formats(&hub, Duration::from_mins(10))
         .expect("no image formats arrived")
         .unwrap();
@@ -60,9 +70,7 @@ fn vm_image_formats_hub() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_apply_save_restore() {
-    let Some((target, _copy)) = copied_hub_target() else {
-        return;
-    };
+    let (target, _copy) = copied_hub_target();
 
     let hub = test_support::hub_with(Some(target));
 
@@ -129,20 +137,9 @@ fn vm_generations_compare() {
         return;
     }
 
-    let Some(current) = current_generation() else {
-        return;
-    };
+    let current = current_generation().expect("generations are supported but none is current");
 
-    hub.generation_action(current, GenerationAction::Compare)
-        .unwrap();
-    let compared =
-        wait_for_finish(&hub, Duration::from_mins(10)).expect("the compare never finished");
-
-    assert!(
-        compared.ok,
-        "the compare failed: {}",
-        compared.console.join("\n")
-    );
+    assert_compares(&hub, current);
 }
 
 #[test]
@@ -152,9 +149,7 @@ fn vm_lifecycle_step1_switch() {
         return;
     }
 
-    let Some(target) = hub_target() else {
-        return;
-    };
+    let target = hub_target();
 
     let hub = test_support::hub_with(Some(target));
 
@@ -185,16 +180,7 @@ fn vm_lifecycle_step2_compare() {
 
     let first = current_generation().expect("no generation after the switch");
 
-    hub.generation_action(first, GenerationAction::Compare)
-        .unwrap();
-    let compared =
-        wait_for_finish(&hub, Duration::from_mins(10)).expect("the compare never finished");
-
-    assert!(
-        compared.ok,
-        "the compare failed: {}",
-        compared.console.join("\n")
-    );
+    assert_compares(&hub, first);
 
     record_generation("first", first);
 }
@@ -206,9 +192,7 @@ fn vm_lifecycle_step3_second_switch() {
         return;
     }
 
-    let Some(second_target) = lifecycle_target() else {
-        return;
-    };
+    let second_target = lifecycle_target();
 
     let hub = test_support::hub_with(Some(second_target));
 
@@ -283,16 +267,7 @@ fn vm_lifecycle_step6_verify() {
         "the rollback did not activate generation {first}"
     );
 
-    hub.generation_action(first, GenerationAction::Compare)
-        .unwrap();
-    let compared =
-        wait_for_finish(&hub, Duration::from_mins(10)).expect("the compare never finished");
-
-    assert!(
-        compared.ok,
-        "the compare failed: {}",
-        compared.console.join("\n")
-    );
+    assert_compares(&hub, first);
 }
 
 #[test]
@@ -305,7 +280,14 @@ fn vm_cleanup_keep_all() {
     let hub = test_support::hub_with(None);
 
     let before = current_generation().expect("no current generation in the VM");
-    hub.clean_up(100, 36500, Optimise::Skip).unwrap();
+    hub.clean_up(
+        Retention {
+            keep: 100,
+            days: 36500,
+        },
+        Optimise::Skip,
+    )
+    .unwrap();
     let cleaned =
         wait_for_finish(&hub, Duration::from_mins(30)).expect("the cleanup never finished");
 

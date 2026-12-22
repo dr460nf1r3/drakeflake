@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::{PersistPlace, flake_relative};
+use super::{NewPlace, Owner, PersistPlace, PlaceIn, flake_relative};
 use crate::{PersistEntry, PersistKind, PersistScope, PersistSource, Persistence};
 
 const SYSTEM_DIRS: &str = "environment.persistence.\"/persist\".directories";
@@ -24,8 +24,7 @@ fn data() -> Persistence {
 
 fn place(scope: PersistScope, user: &str, storage: &str, kind: PersistKind) -> PersistPlace {
     PersistPlace {
-        scope,
-        user: user.to_owned(),
+        owner: Owner::new(scope, user),
         storage: storage.to_owned(),
         kind,
     }
@@ -89,7 +88,14 @@ fn store_paths_are_shown_relative_to_the_flake() {
         user: String::new(),
     };
 
-    assert_eq!(data().source_of(&entry), "hosts/base.nix");
+    assert_eq!(data().source_of(&entry).as_deref(), Some("hosts/base.nix"));
+
+    let unknown = PersistEntry {
+        entry: "/var/cache".to_owned(),
+        ..entry
+    };
+
+    assert_eq!(data().source_of(&unknown), None);
 }
 
 #[test]
@@ -113,10 +119,18 @@ fn entries_resolve_to_absolute_paths_and_every_place_is_offered() {
 #[test]
 fn new_entries_go_to_the_system_or_the_home_list() {
     let data = data();
-    let home = Some(("alice", "/home/alice"));
+    let home = PlaceIn::Home {
+        user: "alice",
+        folder: "/home/alice",
+    };
 
-    let (place, entry) = data
-        .new_place(None, "/persist", "/var/lib/bar", PersistKind::Dir)
+    let NewPlace { place, entry } = data
+        .new_place(
+            PlaceIn::System,
+            "/persist",
+            "/var/lib/bar",
+            PersistKind::Dir,
+        )
         .unwrap();
 
     assert_eq!(
@@ -124,7 +138,10 @@ fn new_entries_go_to_the_system_or_the_home_list() {
         (SYSTEM_DIRS.to_owned(), "/var/lib/bar")
     );
 
-    let (home_place, home_entry) = data
+    let NewPlace {
+        place: home_place,
+        entry: home_entry,
+    } = data
         .new_place(home, "/persist", "/home/alice/.profile", PersistKind::File)
         .unwrap();
 
@@ -138,11 +155,14 @@ fn new_entries_go_to_the_system_or_the_home_list() {
             .unwrap_err()
     };
 
-    refused(home, "/persist", "/home/alicex/a");
+    assert_eq!(
+        refused(home, "/persist", "/home/alicex/a").to_string(),
+        "/home/alicex/a is not in /home/alice"
+    );
     refused(home, "/persist", "/home/alice");
-    refused(None, "/persist", "/a\nb");
-    refused(None, "/persist", "/a\tb");
-    refused(None, "/persist", "/a\u{7f}b");
-    refused(None, "/persist", "relative");
-    refused(None, "", "/var/lib/bar");
+    refused(PlaceIn::System, "/persist", "/a\nb");
+    refused(PlaceIn::System, "/persist", "/a\tb");
+    refused(PlaceIn::System, "/persist", "/a\u{7f}b");
+    refused(PlaceIn::System, "/persist", "relative");
+    refused(PlaceIn::System, "", "/var/lib/bar");
 }

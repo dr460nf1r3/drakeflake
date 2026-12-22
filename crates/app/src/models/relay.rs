@@ -2,7 +2,7 @@
 
 use crate::hub::Mailbox;
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Relay {
     pub system: Mailbox<SystemNote>,
 }
@@ -13,7 +13,7 @@ impl Relay {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SystemNote {
     Reload,
     LayoutChanged,

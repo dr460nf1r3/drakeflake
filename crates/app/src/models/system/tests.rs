@@ -1,31 +1,18 @@
 use std::path::PathBuf;
 
 use drakeflake_flake::{Host, SystemKind};
-use drakeflake_render::UserName;
+use drakeflake_plan::ManagedState;
+use drakeflake_render::{HostName, UserName};
 use serde_json::json;
 
 use super::SystemModel;
 use super::runs::{Outcome, RunState};
 use super::target::TargetState;
-use crate::hub::{ConsoleMsg, HubError, InputsMsg, Mode, SetupMsg, SystemMsg, TargetInfo};
-
-fn console_lines(model: &SystemModel) -> Vec<String> {
-    model
-        .hub
-        .mail()
-        .console
-        .take()
-        .into_iter()
-        .flat_map(|message| match message {
-            ConsoleMsg::Lines(lines) => lines,
-            ConsoleMsg::Screen {
-                session: _,
-                changes: _,
-            }
-            | ConsoleMsg::Prompt(_) => Vec::new(),
-        })
-        .collect()
-}
+use crate::hub::test_support::console_lines;
+use crate::hub::{
+    HubError, InputsMsg, Mode, Outcome as HubOutcome, SetupMsg, SystemMsg, TargetInfo,
+};
+use crate::startup::Overrides;
 
 fn posted_flakes(model: &SystemModel) -> Vec<String> {
     model
@@ -48,33 +35,33 @@ fn posted_flakes(model: &SystemModel) -> Vec<String> {
 
 fn host(name: &str) -> Host {
     Host {
-        name: name.to_owned(),
+        name: name.into(),
         kind: SystemKind::NixOs,
     }
 }
 
 #[test]
 fn empty_settings_let_the_hub_choose() {
-    let unset = TargetState::from_config(&drakeflake_config::Nix {
+    let unset = TargetState::from(&Overrides::default().apply(&drakeflake_config::Nix {
         flake_path: "/etc/nixos".to_owned(),
         host: None,
         managed_path: None,
-    });
+    }));
 
-    assert_eq!((unset.host_setting(), unset.setting()), (None, None));
+    assert_eq!((unset.host(), unset.managed_setting()), (None, None));
 
-    let chosen = TargetState::from_config(&drakeflake_config::Nix {
+    let chosen = TargetState::from(&Overrides::default().apply(&drakeflake_config::Nix {
         flake_path: "/etc/nixos".to_owned(),
         host: Some("box".into()),
         managed_path: Some("/etc/nixos/out.nix".to_owned()),
-    });
+    }));
 
     assert_eq!(
-        (chosen.host_setting(), chosen.setting()),
         (
-            Some("box".to_owned()),
-            Some("/etc/nixos/out.nix".to_owned())
-        )
+            chosen.host().map(HostName::as_str),
+            chosen.managed_setting()
+        ),
+        (Some("box"), Some("/etc/nixos/out.nix"))
     );
 }
 
@@ -84,43 +71,46 @@ fn restore_is_offered_only_after_a_failed_run_with_a_backup() {
     let mut run = RunState::default();
     assert!(!run.can_restore());
 
-    run.finished(false, Some(backup.clone()), None);
+    run.finished(HubOutcome::Failed, Some(backup.clone()), None);
     assert!(run.can_restore());
 
-    run.finished(false, None, None);
-    assert_eq!(run.last_backup.as_ref(), Some(&backup));
+    run.finished(HubOutcome::Failed, None, None);
+    assert_eq!(run.last_backup(), Some(backup.as_path()));
     assert!(run.can_restore());
 
-    run.running = true;
+    run.mark_running();
     assert!(!run.can_restore(), "not while another run is going");
 
-    run.finished(true, None, None);
-    assert!(run.last_result == Outcome::Ok);
+    run.finished(HubOutcome::Succeeded, None, None);
+    assert_eq!(run.last_result(), Outcome::Ok);
     assert!(!run.can_restore());
 }
 
 #[test]
 fn home_state_follows_the_check() {
     let mut model = SystemModel::default();
-    assert_eq!(model.home_state(), "");
+    assert_eq!(model.home_state(), "unknown");
 
     let cases = [
-        (vec![], None, "none"),
-        (vec!["alice".into()], None, "available"),
+        (vec![], None, ("none", "")),
+        (vec!["alice".into()], None, ("available", "")),
         (
             vec![UserName::from("alice")],
             Some("eval failed"),
-            "error: eval failed",
+            ("error", "eval failed"),
         ),
     ];
 
     for (users, error, expected) in cases {
         model.handle(SystemMsg::HomeUsers {
             users,
-            selected: "alice".into(),
+            selected: Some("alice".into()),
             error: error.map(str::to_owned),
         });
-        assert_eq!(model.home_state(), expected);
+        assert_eq!(
+            (model.home_state().as_str(), model.home_error().as_str()),
+            expected
+        );
         assert_eq!(model.home_user(), "alice");
     }
 }
@@ -133,7 +123,7 @@ fn finished_runs_report_their_outcome() {
     assert_eq!(model.last_result(), "");
 
     model.handle(SystemMsg::Finished {
-        ok: false,
+        outcome: HubOutcome::Failed,
         backup: Some(PathBuf::from("/tmp/b.nix")),
         commit: None,
     });
@@ -149,7 +139,7 @@ fn the_commit_is_visible_with_the_outcome() {
     assert_eq!(model.last_commit(), "");
 
     model.handle(SystemMsg::Finished {
-        ok: true,
+        outcome: HubOutcome::Succeeded,
         backup: None,
         commit: Some("b19350d".to_owned()),
     });
@@ -208,12 +198,18 @@ fn invalid_targets_are_refused_and_the_old_one_kept() {
     ];
 
     for (flake, host_name, managed, expected) in cases {
-        let mut model = SystemModel::default();
-        model.target.flake = "/flakes/a".to_owned();
+        let mut model = SystemModel {
+            target: TargetState::from(&drakeflake_config::Nix {
+                flake_path: "/flakes/a".to_owned(),
+                host: None,
+                managed_path: None,
+            }),
+            ..SystemModel::default()
+        };
 
         model.retarget(flake.to_owned(), host_name.to_owned(), managed.to_owned());
 
-        let lines = console_lines(&model);
+        let lines = console_lines(&model.hub);
         assert!(
             lines.iter().any(|line| line.contains(expected)),
             "{flake:?} {host_name:?} {managed:?}: {lines:?}"
@@ -246,7 +242,7 @@ fn run_slots_report_why_they_cannot_start() {
     assert!(bad_name.contains("is not an input name"), "{bad_name}");
 
     assert!(!model.running());
-    assert_eq!(console_lines(&model), Vec::<String>::new());
+    assert_eq!(console_lines(&model.hub), Vec::<String>::new());
 }
 
 #[test]
@@ -259,7 +255,7 @@ fn bad_generation_actions_go_to_the_console() {
     model.restore_backup();
 
     assert_eq!(
-        console_lines(&model),
+        console_lines(&model.hub),
         [
             "Unknown generation action \"explode\"",
             "Invalid generation -1"
@@ -271,7 +267,7 @@ fn bad_generation_actions_go_to_the_console() {
 #[test]
 fn started_runs_show_as_running() {
     let mut model = SystemModel::default();
-    model.run.last_result = Outcome::Failed;
+    model.run.finished(HubOutcome::Failed, None, None);
 
     assert_eq!(model.started(Err(HubError::invalid("busy"))), "busy");
     assert!(!model.running());
@@ -284,8 +280,9 @@ fn started_runs_show_as_running() {
 #[test]
 fn a_refused_start_keeps_restore_on_offer() {
     let mut model = SystemModel::default();
-    model.run.last_result = Outcome::Failed;
-    model.run.last_backup = Some(PathBuf::from("/tmp/b.nix"));
+    model
+        .run
+        .finished(HubOutcome::Failed, Some(PathBuf::from("/tmp/b.nix")), None);
     assert!(model.can_restore());
 
     assert_ne!(model.start_lock_update(&json!([])), "");
@@ -297,22 +294,31 @@ fn a_refused_start_keeps_restore_on_offer() {
 }
 
 #[test]
-fn apply_plans_are_checked_before_anything_starts() {
+fn apply_takes_the_staged_plan_from_the_hub() {
     let model = SystemModel::default();
-    let plan = json!({ "options": {}, "packages": ["git"] });
+    let mut plan = ManagedState::default();
+    plan.packages.insert("git".into());
+    model.hub.set_staged_plan(plan);
 
-    let (parsed, mode) = model.parse_apply(&plan, "save", |can| can.apply).unwrap();
+    let (parsed, mode) = model.parse_apply("save", |can| can.apply).unwrap();
     assert_eq!(mode, Mode::Save);
     assert!(parsed.packages.contains("git"));
 
-    assert!(model.parse_apply(&plan, "save", |can| can.review).is_none());
-    assert!(
-        model
-            .parse_apply(&json!({ "options": 3_i32 }), "save", |can| can.apply)
-            .is_none()
-    );
-    let lines = console_lines(&model);
-    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(model.parse_apply("save", |can| can.review).is_none());
+    let lines = console_lines(&model.hub);
+    assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].contains("\"save\" is not available"));
-    assert!(lines[1].starts_with("Invalid plan"));
+}
+
+#[test]
+fn a_negative_clean_up_is_refused() {
+    let mut model = SystemModel::default();
+    model.clean_up(-1, 0, false);
+
+    assert!(!model.running());
+    assert!(
+        console_lines(&model.hub)
+            .iter()
+            .any(|line| line.contains("must not be negative"))
+    );
 }

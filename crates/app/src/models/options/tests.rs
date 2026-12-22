@@ -1,9 +1,12 @@
+mod details;
 mod tree;
 mod values;
 
 use std::collections::HashSet;
 
-use super::rows::{OptionRow, short_path, tree_shape};
+use drakeflake_store::NamespaceCount;
+
+use super::rows::{OptionRow, short_path};
 use super::tree::visible_nodes;
 
 #[test]
@@ -20,41 +23,21 @@ fn store_paths_are_shortened() {
 }
 
 #[test]
-fn tree_shape_lists_folders_and_options_depth_first() {
-    let names = ["programs.vim", "services", "services.xserver.enable"];
-    let shape = tree_shape(&names);
-    let paths: Vec<&str> = shape.iter().map(|row| row.path.as_str()).collect();
-    assert_eq!(
-        paths,
-        [
-            "programs",
-            "programs.vim",
-            "services",
-            "services.xserver",
-            "services.xserver.enable"
-        ]
-    );
-
-    let by_path = |path: &str| shape.iter().find(|row| row.path == path).unwrap();
-    assert_eq!(by_path("services").depth, 0);
-    assert!(by_path("services").is_option);
-    assert!(by_path("services").has_children);
-    assert_eq!(by_path("services").option_count, 2);
-    assert!(!by_path("services.xserver").is_option);
-    assert_eq!(by_path("services.xserver.enable").depth, 2);
-    assert!(!by_path("services.xserver.enable").has_children);
-}
-
-#[test]
 fn namespaces_keep_their_json_shape() {
-    let counts = vec![("services".to_owned(), 1234), ("boot".to_owned(), 7)];
-    let rows = super::namespace_rows(counts.clone());
-    let by_hand: Vec<serde_json::Value> = counts
-        .into_iter()
-        .map(|(name, count)| serde_json::json!({ "name": name, "count": count }))
-        .collect();
+    let count = |name: &str, count| NamespaceCount {
+        name: name.to_owned(),
+        count,
+    };
 
-    assert_eq!(rows, serde_json::Value::Array(by_hand));
+    let rows = super::namespace_rows(vec![count("services", 1234), count("boot", 7)]);
+
+    assert_eq!(
+        rows,
+        serde_json::json!([
+            { "name": "services", "count": 1234_usize },
+            { "name": "boot", "count": 7_usize },
+        ])
+    );
 }
 
 #[test]

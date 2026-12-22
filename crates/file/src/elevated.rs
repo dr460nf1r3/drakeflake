@@ -28,7 +28,7 @@ pub fn write_elevated(
 
     let captured = exec.command_with_input(program, args, &json, HELPER_TIMEOUT)?;
 
-    if captured.success {
+    if captured.success() {
         Ok(WriteMethod::Elevated)
     } else {
         Err(helper_failure(&captured))
@@ -40,9 +40,8 @@ fn helper_failure(captured: &Captured) -> FileError {
 
     match captured.code.and_then(|code| u8::try_from(code).ok()) {
         Some(exit::REFUSED) => FileError::HelperRefused(stderr),
-        Some(exit::PKEXEC_NOT_AUTHORIZED | exit::PKEXEC_DISMISSED) => {
-            FileError::AuthenticationDismissed(stderr)
-        }
+        Some(exit::PKEXEC_DISMISSED) => FileError::AuthenticationDismissed,
+        Some(exit::PKEXEC_NOT_AUTHORIZED) => FileError::NotAuthorized(stderr),
         Some(_) | None => FileError::HelperFailed(stderr),
     }
 }

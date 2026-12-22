@@ -7,11 +7,11 @@ use crate::values::eval_value;
 fn host_choice() {
     let hosts = vec![
         Host {
-            name: "a".to_owned(),
+            name: "a".into(),
             kind: SystemKind::NixOs,
         },
         Host {
-            name: "b".to_owned(),
+            name: "b".into(),
             kind: SystemKind::Darwin,
         },
     ];
@@ -73,7 +73,7 @@ fn hosts_of_this_machines_kind_come_first() {
 #[test]
 fn an_empty_preference_falls_back_and_ambiguity_names_the_hosts() {
     let hosts = ["a", "b"].map(|name| Host {
-        name: name.to_owned(),
+        name: name.into(),
         kind: SystemKind::NixOs,
     });
 
@@ -91,7 +91,6 @@ fn an_empty_preference_falls_back_and_ambiguity_names_the_hosts() {
 
 #[test]
 fn fingerprints_tell_hosts_and_kinds_of_one_flake_apart() {
-    let metadata = serde_json::json!({ "locked": { "narHash": "sha256-abc" } });
     let target = |host: &str, kind| Target {
         flake: "/etc/nixos".to_owned(),
         host: host.into(),
@@ -99,7 +98,7 @@ fn fingerprints_tell_hosts_and_kinds_of_one_flake_apart() {
     };
 
     let print =
-        |host, kind| fingerprint_of(&metadata, &Nix::system(), &target(host, kind)).unwrap();
+        |host, kind| fingerprint_from(&Nix::system(), &target(host, kind), "sha256-abc").unwrap();
 
     let box_nixos = print("box", SystemKind::NixOs);
     assert!(box_nixos.starts_with("sha256-abc "), "{box_nixos}");
@@ -109,15 +108,20 @@ fn fingerprints_tell_hosts_and_kinds_of_one_flake_apart() {
     );
     assert_ne!(box_nixos, print("other", SystemKind::NixOs));
     assert_ne!(box_nixos, print("box", SystemKind::Darwin));
+}
 
-    for unhashed in [
-        serde_json::json!({ "locked": {} }),
-        serde_json::json!({ "narHash": "sha256-abc" }),
-    ] {
+#[test]
+fn the_nar_hash_is_read_from_the_locked_metadata() {
+    assert_eq!(
+        nar_hash_of(r#"{ "locked": { "narHash": "sha256-abc" }, "url": "x" }"#).unwrap(),
+        "sha256-abc"
+    );
+
+    for unhashed in [r#"{ "locked": {} }"#, r#"{ "narHash": "sha256-abc" }"#] {
         assert!(
             matches!(
-                fingerprint_of(&unhashed, &Nix::system(), &target("box", SystemKind::NixOs)),
-                Err(FlakeError::NoContentHash)
+                nar_hash_of(unhashed),
+                Err(FlakeError::NoContentHash | FlakeError::UnexpectedOutput { what: _, source: _ })
             ),
             "{unhashed}"
         );
@@ -236,4 +240,35 @@ fn an_evaluation_error_in_one_output_fails_the_listing() {
     let error = list_hosts(&nix, "path:/flake").unwrap_err();
 
     assert!(error.to_string().contains("boom"), "{error}");
+}
+
+#[test]
+fn the_worktree_state_follows_the_content_of_tracked_edits() {
+    let state = |diff: &'static str, ok: bool| {
+        let (runner, exec) = ScriptedRunner::start(move |_| {
+            Ok(if ok {
+                success(diff)
+            } else {
+                failure("not a git repository")
+            })
+        });
+
+        let target = Target {
+            flake: "/flake".to_owned(),
+            host: "box".into(),
+            kind: SystemKind::NixOs,
+        };
+
+        let state = worktree_state(&Nix::new(exec), &target);
+        let calls = runner.calls();
+        assert!(calls[0].has_arg("diff") && calls[0].has_arg("HEAD"));
+        assert!(!calls[0].has_arg("status"), "untracked files would count");
+        state
+    };
+
+    let first = state("-a\n+b\n", true);
+    assert_eq!(first.len(), 16);
+    assert_ne!(first, state("-a\n+c\n", true), "a second edit of one file");
+    assert_eq!(first, state("-a\n+b\n", true));
+    assert_eq!(state("", false), "");
 }

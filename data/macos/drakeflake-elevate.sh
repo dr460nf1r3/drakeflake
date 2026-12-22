@@ -74,8 +74,8 @@ fi
 
 if grep -q -- "-128" "$work/error"; then
   echo "Cancelled in the administrator dialog." >&2
-  # pkexec ends a dismissed dialog with 127, which the app reads the same way.
-  exit 127
+  # pkexec ends a dismissed dialog with 126, which the app reads the same way.
+  exit 126
 fi
 
 cat "$work/error" >&2

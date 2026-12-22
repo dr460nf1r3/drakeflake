@@ -23,7 +23,7 @@ Kirigami.ScrollablePage {
     readonly property var found: {
         if (page.query === "")
             return null;
-        page.options.revision;
+        void page.options.revision;
         return page.options.top(page.query, 30);
     }
     readonly property bool allOpen: page.treeModel.all_open

@@ -3,16 +3,15 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_file::{GitState, WriteMethod};
 
-use super::super::operations::Exclusive;
+use super::super::operations::{Exclusive, Logged, Outcome};
 use super::super::{helper_path, history};
-use super::Logged;
 
 impl Exclusive {
     pub(in crate::hub) fn save_plan(
         &self,
         path: &Path,
-        rendered: &drakeflake_plan::Rendered,
-    ) -> Result<drakeflake_plan::WritePlan, Logged> {
+        rendered: drakeflake_file::Rendered,
+    ) -> Result<drakeflake_plan::WritePlan, Outcome> {
         let previous = fs::read_to_string(path)
             .inspect_err(|err| {
                 if err.kind() != std::io::ErrorKind::NotFound {
@@ -21,9 +20,13 @@ impl Exclusive {
             })
             .ok();
 
-        let parts = PathBuf::from(drakeflake_file::settings_folder(path));
+        let parts = drakeflake_file::settings_folder(path).map(PathBuf::from);
         let mut plan =
-            drakeflake_plan::WritePlan::for_rendered(path, rendered, previous.as_deref(), &parts);
+            drakeflake_file::write_plan(path, rendered, previous.as_deref(), parts.as_deref())
+                .map_err(|error| {
+                    self.console().error(format!("Not writing: {error}"));
+                    Outcome::Failed
+                })?;
 
         self.drop_superseded_entry(path, &mut plan);
 
@@ -44,8 +47,13 @@ impl Exclusive {
         let method =
             drakeflake_file::write_files(self.nix().context(), &plan, helper_path().as_deref())
                 .map_err(|error| {
-                    self.console().error(error.to_string());
-                    Logged
+                    if error.is_cancelled() {
+                        self.console().log(error.to_string());
+                        Outcome::Cancelled
+                    } else {
+                        self.console().error(error.to_string());
+                        Outcome::Failed
+                    }
                 })?;
 
         let how = if method == WriteMethod::Elevated {
@@ -116,11 +124,16 @@ impl Exclusive {
         entry: &Path,
         plan: &mut drakeflake_plan::WritePlan,
     ) {
-        let superseded = drakeflake_file::superseded_files(entry);
-
-        if superseded.is_empty() {
-            return;
-        }
+        let superseded = match drakeflake_file::superseded_files(entry) {
+            Ok(superseded) if !superseded.is_empty() => superseded,
+            Ok(_) => return,
+            Err(error) => {
+                self.console().warn(format!(
+                    "Cannot tell whether an old entry file is still imported: {error}"
+                ));
+                return;
+            }
+        };
 
         let import = entry
             .file_name()
@@ -130,7 +143,7 @@ impl Exclusive {
             .unwrap_or_else(|| entry.to_path_buf());
 
         self.console().warn(format!(
-            "The settings now start at {}; the old entry file is removed. Change your import to {}.",
+            "The settings now start at {}. The old entry file is removed. Change your import to {}.",
             entry.display(),
             import.display()
         ));

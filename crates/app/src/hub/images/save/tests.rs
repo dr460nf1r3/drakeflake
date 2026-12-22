@@ -8,8 +8,9 @@ fn copies_are_writable() {
     std::fs::set_permissions(&image, std::os::unix::fs::PermissionsExt::from_mode(0o444)).unwrap();
     let copy = dir.path().join("copy.iso");
 
-    copy_image(&image.to_string_lossy(), &copy).unwrap();
+    copy_image(&image, &copy).unwrap();
     assert_eq!(std::fs::read_to_string(&copy).unwrap(), "image");
     assert!(!std::fs::metadata(&copy).unwrap().permissions().readonly());
-    assert!(copy_image("/nonexistent/image.iso", &copy).is_err());
+    let refused = copy_image(Path::new("/nonexistent/image.iso"), &copy).unwrap_err();
+    assert_eq!(refused.destination, copy);
 }

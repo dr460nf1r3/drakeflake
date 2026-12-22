@@ -1,24 +1,25 @@
 use std::fmt;
 use std::sync::Arc;
 
+use drakeflake_evaluate::EvaluateError;
 use drakeflake_render::PackageAttr;
-use drakeflake_store::{PackageIndex, PackageInfo};
+use drakeflake_store::{Package, PackageIndex};
 use qtbridge::{QListModelBase as _, QModelItem};
 
 use super::PackageModel;
 use crate::hub::{CommandLookupError, PackagesMsg};
 use crate::models::vec_model::match_rows;
-use crate::models::{PAGE_SIZE, one_line, replace_rows};
+use crate::models::{PAGE_SIZE, TopResult, one_line, replace_rows};
 
 const DESCRIPTION_WIDTH: usize = 200;
 
-pub const COMMAND_IDLE: &str = "";
-pub const COMMAND_SEARCHING: &str = "searching";
-pub const COMMAND_DOWNLOADING: &str = "downloading";
-pub const COMMAND_MISSING_INDEX: &str = "missing-index";
-pub const COMMAND_ERROR: &str = "error";
+const COMMAND_IDLE: &str = "";
+const COMMAND_SEARCHING: &str = "searching";
+const COMMAND_DOWNLOADING: &str = "downloading";
+const COMMAND_MISSING_INDEX: &str = "missing-index";
+const COMMAND_ERROR: &str = "error";
 
-#[derive(Clone, Default, PartialEq, Eq, QModelItem, serde::Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem, serde::Serialize)]
 pub struct PackageRow {
     pub attr: String,
     pub version: String,
@@ -26,20 +27,35 @@ pub struct PackageRow {
     pub installed: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Refresh {
+    Nothing,
+    Search,
+}
+
+impl Refresh {
+    #[must_use = "only picks the variant"]
+    pub const fn when(search: bool) -> Self {
+        if search { Self::Search } else { Self::Nothing }
+    }
+}
+
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub enum CommandState {
+pub enum CommandSearch {
     #[default]
+    Off,
     Idle,
     Searching,
     Downloading,
+    Found(Vec<PackageAttr>),
     MissingIndex,
     Error(String),
 }
 
-impl fmt::Display for CommandState {
+impl fmt::Display for CommandSearch {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Idle => COMMAND_IDLE,
+            Self::Off | Self::Idle | Self::Found(_) => COMMAND_IDLE,
             Self::Searching => COMMAND_SEARCHING,
             Self::Downloading => COMMAND_DOWNLOADING,
             Self::MissingIndex => COMMAND_MISSING_INDEX,
@@ -48,18 +64,28 @@ impl fmt::Display for CommandState {
     }
 }
 
-impl CommandState {
+impl CommandSearch {
+    #[must_use = "the mode is only read"]
+    pub const fn is_on(&self) -> bool {
+        !matches!(self, Self::Off)
+    }
+
     #[must_use = "the message is only read"]
     pub fn error(&self) -> &str {
         match self {
             Self::Error(message) => message,
-            Self::Idle | Self::Searching | Self::Downloading | Self::MissingIndex => "",
+            Self::Off
+            | Self::Idle
+            | Self::Searching
+            | Self::Downloading
+            | Self::Found(_)
+            | Self::MissingIndex => "",
         }
     }
 }
 
 impl PackageModel {
-    fn row_for(&self, info: &PackageInfo) -> PackageRow {
+    fn row_for(&self, info: &Package) -> PackageRow {
         PackageRow {
             attr: info.attr.to_string(),
             version: info.version.clone(),
@@ -69,16 +95,15 @@ impl PackageModel {
     }
 
     pub(super) fn active(&self) -> Arc<PackageIndex> {
-        if self.set.is_empty() {
-            Arc::clone(&self.index)
-        } else {
-            self.set_indexes.get(&self.set).cloned().unwrap_or_default()
-        }
+        self.set.as_ref().map_or_else(
+            || Arc::clone(&self.index),
+            |set| self.set_indexes.get(set).cloned().unwrap_or_default(),
+        )
     }
 
-    pub(super) fn top_matches(&self, query: &str, count: usize) -> (usize, Vec<PackageRow>) {
+    pub(super) fn top_matches(&self, query: &str, count: usize) -> TopResult<PackageRow> {
         if query.is_empty() {
-            return (0, Vec::new());
+            return TopResult::empty();
         }
 
         let matches = self.index.search(query);
@@ -86,7 +111,10 @@ impl PackageModel {
             self.index.entry(position).map(|info| self.row_for(info))
         });
 
-        (matches.len(), rows)
+        TopResult {
+            total: matches.len(),
+            rows,
+        }
     }
 
     pub(super) fn page(&self, skip: usize) -> Vec<PackageRow> {
@@ -101,12 +129,13 @@ impl PackageModel {
         let index = self.active();
         let started = std::time::Instant::now();
 
-        self.matches = if self.command_mode {
-            self.command_attrs
+        self.matches = if let CommandSearch::Found(attrs) = &self.command {
+            attrs
                 .iter()
-                .flatten()
                 .filter_map(|attr| index.position(attr))
                 .collect()
+        } else if self.command.is_on() {
+            Vec::new()
         } else if self.only_installed {
             index
                 .search(&self.query)
@@ -123,11 +152,10 @@ impl PackageModel {
 
         log::debug!(
             "packages{}: {:?} matched {} of {} in {:?}",
-            if self.set.is_empty() {
-                String::new()
-            } else {
-                format!(" ({})", self.set)
-            },
+            self.set
+                .as_ref()
+                .map(|set| format!(" ({set})"))
+                .unwrap_or_default(),
             self.query,
             self.matches.len(),
             index.len(),
@@ -158,16 +186,17 @@ impl PackageModel {
         }
     }
 
-    pub(super) fn handle(&mut self, message: PackagesMsg) -> bool {
+    pub(super) fn handle(&mut self, message: PackagesMsg) -> Refresh {
         match message {
             PackagesMsg::Details { attr, result } => {
                 self.pending.remove(&attr);
-                self.details.insert(attr, result);
-                false
+                self.details
+                    .insert(attr, result.map_err(|error| error.to_string()));
+                Refresh::Nothing
             }
             PackagesMsg::Reset => {
                 self.index = Arc::default();
-                self.set.clear();
+                self.set = None;
                 self.sets.clear();
                 self.set_indexes.clear();
                 self.set_error.clear();
@@ -175,49 +204,57 @@ impl PackageModel {
                 self.details.clear();
                 self.pending.clear();
                 self.error.clear();
-                true
+                Refresh::Search
             }
             PackagesMsg::Index(index) => {
                 log::debug!("package index of {} packages", index.len());
                 self.index = index;
                 self.error.clear();
-                true
+                Refresh::Search
             }
             PackagesMsg::IndexError(error) => {
                 log::warn!("no package index: {error}");
                 self.error = error;
-                false
+                Refresh::Nothing
             }
             PackagesMsg::Sets(sets) => {
                 self.sets = sets;
-                false
+                Refresh::Nothing
             }
             PackagesMsg::Commands { command, result } => self.on_commands(&command, result),
             PackagesMsg::CommandIndexReady => {
                 self.lookup_command();
-                false
+                Refresh::Nothing
             }
-            PackagesMsg::SetIndex { set, result } => match result {
-                Ok(index) => {
-                    log::debug!("package set {set}: {} packages", index.len());
-                    let current = set == self.set;
-                    self.set_indexes.insert(set, index);
-                    current
-                }
-                Err(error) => {
-                    log::warn!("cannot index package set {set}: {error}");
-                    if set == self.set {
-                        self.set_error = error;
-                    }
-
-                    false
-                }
-            },
+            PackagesMsg::SetIndex { set, result } => self.on_set_index(set, result),
             PackagesMsg::Installed(names) => {
                 log::debug!("{} packages installed", names.len());
                 self.installed = names;
                 self.refresh_installed();
-                self.only_installed
+                Refresh::when(self.only_installed)
+            }
+        }
+    }
+
+    fn on_set_index(
+        &mut self,
+        set: String,
+        result: Result<Arc<PackageIndex>, EvaluateError>,
+    ) -> Refresh {
+        match result {
+            Ok(index) => {
+                log::debug!("package set {set}: {} packages", index.len());
+                let current = self.set.as_ref() == Some(&set);
+                self.set_indexes.insert(set, index);
+                Refresh::when(current)
+            }
+            Err(error) => {
+                log::warn!("cannot index package set {set}: {error}");
+                if self.set.as_ref() == Some(&set) {
+                    self.set_error = error.to_string();
+                }
+
+                Refresh::Nothing
             }
         }
     }
@@ -226,46 +263,47 @@ impl PackageModel {
         &mut self,
         command: &str,
         result: Result<Vec<PackageAttr>, CommandLookupError>,
-    ) -> bool {
+    ) -> Refresh {
         if command == self.overview_command {
-            self.overview_commands = result
-                .as_ref()
-                .map(|attrs| attrs.iter().map(PackageAttr::from).collect())
-                .unwrap_or_default();
+            self.overview_commands = match &result {
+                Ok(attrs) => attrs.clone(),
+                Err(error) => {
+                    log::debug!("no overview commands for {command:?}: {error:?}");
+                    Vec::new()
+                }
+            };
         }
 
-        if !self.command_mode || command != self.query.trim() {
-            return false;
+        if !self.command.is_on() || command != self.query.trim() {
+            return Refresh::Nothing;
         }
 
         match result {
-            Ok(attrs) => {
-                self.command_state = CommandState::Idle;
-                self.command_attrs = Some(attrs);
-            }
+            Ok(attrs) => self.command = CommandSearch::Found(attrs),
             Err(error) => {
                 log::debug!("command lookup of {command:?} failed: {error:?}");
-                self.command_state = match error {
-                    CommandLookupError::MissingIndex => CommandState::MissingIndex,
-                    CommandLookupError::Failed(message) => CommandState::Error(message),
+                self.command = match error {
+                    CommandLookupError::MissingIndex => CommandSearch::MissingIndex,
+                    CommandLookupError::Failed(message) => CommandSearch::Error(message),
+                    CommandLookupError::NotAProgramName => {
+                        CommandSearch::Error(CommandLookupError::NotAProgramName.to_string())
+                    }
                 };
-                self.command_attrs = Some(Vec::new());
             }
         }
 
-        true
+        Refresh::Search
     }
 
     pub(super) fn lookup_command(&mut self) {
-        if !self.command_mode {
+        if !self.command.is_on() {
             return;
         }
 
-        self.command_attrs = None;
         if self.query.trim().is_empty() {
-            self.command_state = CommandState::Idle;
+            self.command = CommandSearch::Idle;
         } else {
-            self.command_state = CommandState::Searching;
+            self.command = CommandSearch::Searching;
             self.hub.find_command(self.query.trim().to_owned());
         }
     }

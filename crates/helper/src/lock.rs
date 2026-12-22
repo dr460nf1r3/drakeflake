@@ -20,7 +20,7 @@ pub fn checked_flake_dir(dir: &Path) -> Result<PathBuf, HelperError> {
 
 pub fn check_lock(content: &[u8]) -> Result<(), HelperError> {
     let lock: serde_json::Value =
-        serde_json::from_slice(content).map_err(|err| HelperError::InvalidLock(err.to_string()))?;
+        serde_json::from_slice(content).map_err(HelperError::InvalidLock)?;
 
     let valid = lock.get("version").is_some_and(serde_json::Value::is_u64)
         && lock.get("root").is_some_and(serde_json::Value::is_string)
@@ -29,9 +29,7 @@ pub fn check_lock(content: &[u8]) -> Result<(), HelperError> {
     if valid {
         Ok(())
     } else {
-        Err(HelperError::InvalidLock(
-            "missing version, root or nodes".to_owned(),
-        ))
+        Err(HelperError::IncompleteLock)
     }
 }
 
@@ -59,8 +57,10 @@ pub fn install_lock(dir: &Path, lock_file: &Path, owner: Option<u32>) -> Result<
     check_lock(&content)?;
 
     let target = dir.join("flake.lock");
-    secure::write_file(&target, &content).map_err(|source| HelperError::WriteLock {
-        path: target,
-        source,
+    secure::write_file(&target, &content, secure::Trusted::of_caller(owner)).map_err(|source| {
+        HelperError::WriteLock {
+            path: target,
+            source,
+        }
     })
 }

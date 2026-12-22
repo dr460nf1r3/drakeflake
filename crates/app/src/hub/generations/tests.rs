@@ -1,6 +1,7 @@
 use std::os::unix::fs::symlink;
 
 use drakeflake_flake::{SystemKind, Target};
+use serde_json::json;
 
 use super::*;
 
@@ -59,12 +60,12 @@ fn running_and_booted_systems_are_marked() {
     );
     let (newest, oldest) = (&listed[0], &listed[1]);
     assert!(newest.current && !newest.running && !newest.booted);
-    assert_eq!(newest.kernel, "firmware");
+    assert_eq!(newest.kernel.as_deref(), Some("firmware"));
     assert_eq!(newest.specialisations, Vec::<String>::new());
     assert!(!oldest.current && oldest.running && oldest.booted);
     assert_eq!(oldest.running_specialisation.as_deref(), Some("gaming"));
-    assert_eq!(oldest.kernel, "Linux 6.6.1");
-    assert_eq!(oldest.path, system_a.to_string_lossy());
+    assert_eq!(oldest.kernel.as_deref(), Some("Linux 6.6.1"));
+    assert_eq!(oldest.path, system_a);
 
     let plain = generations_in(
         &profiles,
@@ -103,10 +104,12 @@ fn generations_of_another_platform_are_not_touched() {
     });
 
     for action in [GenerationAction::Compare, GenerationAction::Switch] {
-        assert_eq!(
-            hub.generation_action(1, action)
-                .map_err(|error| error.to_string()),
-            Err("This machine's generations are not this host's.".to_owned())
+        assert!(
+            matches!(
+                hub.generation_action(1, action),
+                Err(HubError::Invalid(reason)) if reason == "This machine's generations are not this host's."
+            ),
+            "{action:?}"
         );
     }
 
@@ -137,8 +140,11 @@ fn reads_profiles() {
         vec![8, 7]
     );
     assert!(generations[0].current && !generations[1].current);
-    assert_eq!(generations[0].version, "26.11.20261001");
-    assert_eq!(generations[0].kernel, "Linux 7.2.8-cachyos");
+    assert_eq!(generations[0].version.as_deref(), Some("26.11.20261001"));
+    assert_eq!(
+        generations[0].kernel.as_deref(),
+        Some("Linux 7.2.8-cachyos")
+    );
     assert_eq!(generations[0].specialisations, vec!["gaming".to_owned()]);
 }
 
@@ -153,8 +159,24 @@ fn generation_actions() {
 }
 
 #[test]
-fn live_profiles_do_not_fail() {
-    let _generations = list_generations(Path::new(PROFILES));
+fn live_profiles_are_listed_newest_first_with_one_current() {
+    let generations = list_generations(Path::new(PROFILES));
+
+    assert!(
+        generations.windows(2).all(|pair| match pair {
+            [newer, older] => newer.id > older.id,
+            _ => true,
+        }),
+        "{generations:?}"
+    );
+    assert!(
+        generations
+            .iter()
+            .filter(|generation| generation.current)
+            .count()
+            <= 1,
+        "{generations:?}"
+    );
 }
 
 #[test]
@@ -174,4 +196,51 @@ fn version_from_nixos_or_darwin() {
 fn only_activations_have_a_mode() {
     assert_eq!(GenerationAction::Compare.mode(), None);
     assert_eq!(GenerationAction::Boot.mode(), Some(Mode::Boot));
+}
+
+#[test]
+fn one_generation_is_found_by_its_number() {
+    let dir = tempfile::tempdir().unwrap();
+    let (profiles, system_a, _) = profiles(dir.path());
+
+    let found = generation_by_id(&profiles, 1).unwrap();
+    assert_eq!((found.id, found.path.as_path()), (1, system_a.as_path()));
+    assert!(generation_by_id(&profiles, 2).is_some_and(|current| current.current));
+    assert_eq!(generation_by_id(&profiles, 3), None, "a collected system");
+    assert_eq!(generation_by_id(&profiles, 9), None);
+}
+
+#[test]
+fn qml_gets_the_path_as_text() {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let dir = tempfile::tempdir().unwrap();
+    let (profiles, system_a, _) = profiles(dir.path());
+    let found = generation_by_id(&profiles, 1).unwrap();
+    assert_eq!(
+        serde_json::to_value(&found).unwrap()["path"],
+        system_a.to_string_lossy().as_ref()
+    );
+
+    let odd = Generation {
+        path: PathBuf::from(std::ffi::OsStr::from_bytes(b"/nix/store/\xff-system")),
+        ..found
+    };
+
+    assert_eq!(
+        serde_json::to_value(&odd).unwrap()["path"],
+        "/nix/store/\u{fffd}-system"
+    );
+
+    let unknown = serde_json::to_value(Generation {
+        version: None,
+        kernel: None,
+        ..odd
+    })
+    .unwrap();
+
+    assert_eq!(
+        (&unknown["version"], &unknown["kernel"]),
+        (&json!(""), &json!(""))
+    );
 }

@@ -10,7 +10,7 @@ fn git(dir: &Path, args: &[&str]) {
         .command("git", &full, GIT_TIMEOUT)
         .unwrap();
 
-    assert!(captured.success, "{args:?}: {}", captured.stderr);
+    assert!(captured.success(), "{args:?}: {}", captured.stderr);
 }
 
 fn names(dir: &Path) -> Vec<String> {

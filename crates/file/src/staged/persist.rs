@@ -5,7 +5,7 @@ use std::path::Path;
 use serde::Deserialize as _;
 use serde_json::{Value, json};
 
-use super::{Staged, StagedChanges};
+use super::StagedChanges;
 
 impl StagedChanges {
     #[must_use = "only builds the text"]
@@ -50,9 +50,10 @@ impl StagedChanges {
     }
 }
 
-fn parse_field<MapKey>(saved: &Value, field: &str) -> BTreeMap<MapKey, Staged>
+fn parse_field<MapKey, Change>(saved: &Value, field: &str) -> BTreeMap<MapKey, Change>
 where
     MapKey: Ord + for<'de> serde::Deserialize<'de>,
+    Change: for<'de> serde::Deserialize<'de>,
 {
     let Some(value) = saved.get(field) else {
         return BTreeMap::new();
@@ -73,7 +74,7 @@ where
             }
         };
 
-        match Staged::deserialize(&raw_value) {
+        match Change::deserialize(&raw_value) {
             Ok(staged) => {
                 kept.insert(key, staged);
             }

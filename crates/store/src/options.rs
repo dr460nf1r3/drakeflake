@@ -1,14 +1,15 @@
-use std::collections::{BTreeMap, HashMap};
+use std::cmp::Reverse;
+use std::collections::BTreeMap;
 use std::time::Instant;
 
-use anyhow::{Context as _, Result};
-use drakeflake_render::OptionName;
+use drakeflake_render::{OptionName, attr_separators};
 use serde_json::{Map, Value};
 
+use crate::error::ParseError;
 use crate::search::{Haystacks, rank};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct OptionInfo {
+pub struct OptionDecl {
     pub name: OptionName,
     pub description: String,
     pub type_name: String,
@@ -19,43 +20,45 @@ pub struct OptionInfo {
     pub templated: bool,
 }
 
-impl OptionInfo {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamespaceCount {
+    pub name: String,
+    pub count: usize,
+}
+
+impl OptionDecl {
     #[must_use = "the summary is only computed"]
     pub fn summary(&self) -> String {
         let first = self.description.split("\n\n").next().unwrap_or_default();
-        let mut joined = String::new();
-
-        for word in first.split_whitespace() {
-            if !joined.is_empty() {
-                joined.push(' ');
-            }
-
-            joined.push_str(word);
-        }
+        let joined = first.split_whitespace().collect::<Vec<_>>().join(" ");
 
         strip_roles(&joined)
     }
 
     #[must_use = "the namespace is only computed"]
     pub fn namespace(&self) -> &str {
-        self.name.as_str().split('.').next().unwrap_or_default()
+        let name = self.name.as_str();
+
+        attr_separators(name)
+            .first()
+            .and_then(|&dot| name.get(..dot))
+            .unwrap_or(name)
     }
 }
 
 #[derive(Debug, Default)]
 pub struct OptionIndex {
-    entries: Vec<OptionInfo>,
+    entries: Vec<OptionDecl>,
     haystacks: Haystacks,
-    by_name: HashMap<OptionName, usize>,
 }
 
 impl OptionIndex {
-    pub fn from_json_str(text: &str) -> Result<Self> {
+    pub fn from_json_str(text: &str) -> Result<Self, ParseError> {
         let started = Instant::now();
-        let data: Value = serde_json::from_str(text).context("options.json is not valid JSON")?;
+        let data: Value = serde_json::from_str(text).map_err(ParseError::json("options.json"))?;
         let map = data
             .as_object()
-            .context("options.json is not a JSON object")?;
+            .ok_or(ParseError::NotAnObject("options.json"))?;
 
         let index = Self::from_map(map);
 
@@ -70,17 +73,16 @@ impl OptionIndex {
     }
 
     fn from_map(map: &Map<String, Value>) -> Self {
-        let mut entries: Vec<OptionInfo> = map
+        let entries: Vec<OptionDecl> = map
             .iter()
             .filter_map(|(name, entry)| parse_option(name, entry.as_object()?))
             .collect();
 
-        entries.sort_by(|left, right| left.name.cmp(&right.name));
         Self::from_entries(entries)
     }
 
     #[must_use = "building the index is costly and has no other effect"]
-    pub fn from_entries(mut entries: Vec<OptionInfo>) -> Self {
+    pub fn from_entries(mut entries: Vec<OptionDecl>) -> Self {
         entries.sort_by(|left, right| left.name.cmp(&right.name));
         let haystacks = Haystacks::new(
             entries
@@ -88,17 +90,7 @@ impl OptionIndex {
                 .map(|entry| (entry.name.as_str(), entry.description.as_str())),
         );
 
-        let by_name = entries
-            .iter()
-            .enumerate()
-            .map(|(index, entry)| (entry.name.clone(), index))
-            .collect();
-
-        Self {
-            entries,
-            haystacks,
-            by_name,
-        }
+        Self { entries, haystacks }
     }
 
     #[must_use = "counting has no other effect"]
@@ -112,18 +104,22 @@ impl OptionIndex {
     }
 
     #[must_use = "the lookup has no other effect"]
-    pub fn entry(&self, index: usize) -> Option<&OptionInfo> {
+    pub fn entry(&self, index: usize) -> Option<&OptionDecl> {
         self.entries.get(index)
     }
 
     #[must_use = "the lookup has no other effect"]
-    pub fn get(&self, name: &OptionName) -> Option<&OptionInfo> {
-        let index = self.by_name.get(name)?;
-        self.entries.get(*index)
+    pub fn get(&self, name: &OptionName) -> Option<&OptionDecl> {
+        let index = self
+            .entries
+            .binary_search_by(|entry| entry.name.cmp(name))
+            .ok()?;
+
+        self.entries.get(index)
     }
 
     #[must_use = "the ranked matches are the only result of the search"]
-    pub fn search(&self, query: &str, keep: impl Fn(&OptionInfo) -> bool) -> Vec<usize> {
+    pub fn search(&self, query: &str, keep: impl Fn(&OptionDecl) -> bool) -> Vec<usize> {
         rank(query, self.entries.len(), |index| {
             self.entries
                 .get(index)
@@ -134,27 +130,31 @@ impl OptionIndex {
     }
 
     #[must_use = "counting the namespaces has no other effect"]
-    pub fn namespaces(&self) -> Vec<(String, usize)> {
-        self.namespaces_by(OptionInfo::namespace)
+    pub fn namespaces(&self) -> Vec<NamespaceCount> {
+        self.namespaces_by(OptionDecl::namespace)
     }
 
     #[must_use = "counting the namespaces has no other effect"]
     pub fn namespaces_by<'a>(
         &'a self,
-        key: impl Fn(&'a OptionInfo) -> &'a str,
-    ) -> Vec<(String, usize)> {
+        key: impl Fn(&'a OptionDecl) -> &'a str,
+    ) -> Vec<NamespaceCount> {
         let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
 
         for entry in &self.entries {
             *counts.entry(key(entry)).or_default() += 1;
         }
 
-        let mut sorted: Vec<(String, usize)> = counts
+        let mut sorted: Vec<NamespaceCount> = counts
             .into_iter()
-            .map(|(name, count)| (name.to_owned(), count))
+            .map(|(name, count)| NamespaceCount {
+                name: name.to_owned(),
+                count,
+            })
             .collect();
 
-        sorted.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
+        // Stable, so equal counts keep the name order of the map.
+        sorted.sort_by_key(|entry| Reverse(entry.count));
         sorted
     }
 }
@@ -190,12 +190,12 @@ pub fn strip_roles(text: &str) -> String {
     out
 }
 
-fn parse_option(name: &str, entry: &Map<String, Value>) -> Option<OptionInfo> {
+fn parse_option(name: &str, entry: &Map<String, Value>) -> Option<OptionDecl> {
     if name.is_empty() || name.starts_with('_') {
         return None;
     }
 
-    Some(OptionInfo {
+    Some(OptionDecl {
         name: OptionName::new(name),
         description: doc_text(entry.get("description")).unwrap_or_default(),
         type_name: entry

@@ -32,3 +32,42 @@ fn urls_inside_longer_arguments_are_found() {
         "fetchTarball \"https://***@h.example/x.tar.gz?token=***"
     );
 }
+
+#[test]
+fn output_keeps_its_lines_and_hides_credentials() {
+    assert_eq!(
+        redact_output("fatal: https://user:token@host.example/r.git\n  not found\n"),
+        "fatal: https://***@host.example/r.git\n  not found\n"
+    );
+    assert_eq!(redact_output(""), "");
+}
+
+#[test]
+fn generated_urls_keep_no_secrets_and_redact_once() {
+    let schemes = ["https", "http", "git+ssh", "github"];
+    let users = ["", "user:pass@", "pass@", "a:b:pass@"];
+    let hosts = ["host.example", "10.0.0.1:8080", "[::1]"];
+    let tails = [
+        "",
+        "/",
+        "/a/b",
+        "/a?token=pass",
+        "?x=pass&y",
+        "/p?k=pass#frag",
+    ];
+
+    for scheme in schemes {
+        for user in users {
+            for host in hosts {
+                for tail in tails {
+                    let text = format!("fetching {scheme}://{user}{host}{tail} now");
+                    let once = redact_urls(&text);
+
+                    assert!(!once.contains("pass"), "{text:?} -> {once:?}");
+                    assert_eq!(redact_urls(&once), once, "{text:?}");
+                    assert_eq!(redact_output(&once), once, "{text:?}");
+                }
+            }
+        }
+    }
+}

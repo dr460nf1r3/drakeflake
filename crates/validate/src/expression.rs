@@ -1,38 +1,18 @@
 //! The text is embedded as `(EXPR)`, so rnix checks it cannot leave that slot. `nix-instantiate` has the final say.
 
+mod token;
+
 use drakeflake_render::delimiters;
 use rnix::{ParseError, SyntaxKind, TextRange, ast};
 
+use self::token::token_text;
 use crate::error::{ExpressionError, Position};
 use crate::source::site_at;
 
 const CONTEXT: &str = "{ config, lib, pkgs, ... }:\n";
 
-fn token_text(kind: SyntaxKind) -> String {
-    let name = format!("{kind:?}");
-    let short = name
-        .strip_prefix("TOKEN_")
-        .or_else(|| name.strip_prefix("NODE_"))
-        .unwrap_or(&name);
-
-    match short {
-        "L_PAREN" => "\"(\"".to_owned(),
-        "R_PAREN" => "\")\"".to_owned(),
-        "L_BRACK" => "\"[\"".to_owned(),
-        "R_BRACK" => "\"]\"".to_owned(),
-        "L_BRACE" => "\"{\"".to_owned(),
-        "R_BRACE" => "\"}\"".to_owned(),
-        "SEMICOLON" => "\";\"".to_owned(),
-        "ASSIGN" => "\"=\"".to_owned(),
-        "COLON" => "\":\"".to_owned(),
-        "COMMA" => "\",\"".to_owned(),
-        "DOT" => "\".\"".to_owned(),
-        other => other.to_lowercase().replace('_', " "),
-    }
-}
-
 fn wanted_text(kinds: &[SyntaxKind]) -> String {
-    let names: Vec<String> = kinds.iter().copied().map(token_text).collect();
+    let names: Vec<&str> = kinds.iter().copied().map(token_text).collect();
     names.join(", ")
 }
 

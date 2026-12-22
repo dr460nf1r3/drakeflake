@@ -3,17 +3,6 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use crate::file::rotate;
 use crate::format::{Style, format_record, timestamp};
-use crate::{LEVELS, LevelFilter, parse_level};
-
-#[test]
-fn levels_parse() {
-    assert_eq!(parse_level("Debug"), Some(LevelFilter::Debug));
-    assert_eq!(parse_level("warning"), Some(LevelFilter::Warn));
-    assert_eq!(parse_level("loud"), None);
-    assert_eq!(parse_level(" OFF\n"), Some(LevelFilter::Off));
-    assert_eq!(parse_level(""), None);
-    assert!(LEVELS.iter().all(|name| parse_level(name).is_some()));
-}
 
 #[test]
 fn timestamps_are_utc_iso() {

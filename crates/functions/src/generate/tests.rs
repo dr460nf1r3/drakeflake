@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::source::{Sources, doc_text};
+use crate::source::{CommentKind, Sources, doc_text};
 use crate::xml::{Collected, RawPos, collected};
 use crate::{assemble, builtins};
 
@@ -37,6 +37,9 @@ const DEFAULT: &str = "{
   inherit (builtins) add;
 }
 ";
+
+/// The bytes an installed app reads back, so a change here needs a new `FORMAT_VERSION`.
+const INDEX: &str = r#"[{"path":"builtins.add","doc":"Return the sum.","args":["e1","e2"],"builtin":true,"aliases":["lib.add"]},{"path":"builtins.fetchClosure","args":["args"],"builtin":true,"experimental":"fetch-closure"},{"path":"lib.add","doc":"Return the sum.","doc_from":"builtins.add","attr":{"file":"default.nix","line":3,"column":22},"aliases":["builtins.add"]},{"path":"lib.concatStrings","doc":"Concatenate a list of strings.\n\n# Type\n\n```\nconcatStrings :: [String] -> String\n```","doc_from":"lib.strings.concatStrings","signature":"concatStrings :: [String] -> String","attr":{"file":"default.nix","line":2,"column":21},"aliases":["lib.strings.concatStrings"]},{"path":"lib.strings.concatSep","doc":"Join with a separator.","attr":{"file":"strings.nix","line":17,"column":3},"lambda":{"file":"strings.nix","line":17,"column":15},"code":"concatSep = sep: list: builtins.concatStringsSep sep list;"},{"path":"lib.strings.concatStrings","doc":"Concatenate a list of strings.\n\n# Type\n\n```\nconcatStrings :: [String] -> String\n```","signature":"concatStrings :: [String] -> String","attr":{"file":"strings.nix","line":12,"column":3},"aliases":["lib.concatStrings"],"code":"concatStrings = builtins.concatStringsSep \"\";"},{"path":"lib.strings.plain","doc":"Only a plain comment.","attr":{"file":"strings.nix","line":20,"column":3},"lambda":{"file":"strings.nix","line":20,"column":11},"code":"plain = x: x;"}]"#;
 
 fn write(dir: &Path, name: &str, text: &str) -> String {
     let path = dir.join(name);
@@ -136,7 +139,7 @@ fn xml_without_a_list_or_a_path_is_refused() {
             "an entry has no path",
         ),
     ] {
-        assert_eq!(collected(text).unwrap_err().to_string(), error);
+        assert_eq!(collected(text).unwrap_err().to_string(), error, "{text}");
     }
 }
 
@@ -157,11 +160,9 @@ fn comments_are_found_at_attributes_and_lambdas() {
 
     let concat = sources.attr(&position(&file, 12, 3));
     let comment = concat.as_ref().and_then(|site| site.comment.clone());
-    assert!(
-        comment
-            .as_ref()
-            .is_some_and(|comment| comment.doc && comment.text.starts_with("Concatenate"))
-    );
+    assert!(comment.as_ref().is_some_and(|comment| {
+        comment.kind == CommentKind::Doc && comment.text.starts_with("Concatenate")
+    }));
     assert_eq!(concat.and_then(|site| site.copies), None);
 
     let separated = sources.lambda(&position(&file, 17, 15));
@@ -177,15 +178,15 @@ fn comments_are_found_at_attributes_and_lambdas() {
         .and_then(|site| site.comment);
 
     assert_eq!(
-        plain.map(|found| (found.doc, found.text)),
-        Some((false, "Only a plain comment.".to_owned()))
+        plain.map(|found| (found.kind, found.text)),
+        Some((CommentKind::Plain, "Only a plain comment.".to_owned()))
     );
 
     let wrapped = sources
         .lambda(&position(&file, 24, 5))
         .and_then(|site| site.comment);
 
-    assert!(wrapped.is_some_and(|found| found.doc));
+    assert!(wrapped.is_some_and(|found| found.kind == CommentKind::Doc));
 
     assert!(sources.lambda(&position(&file, 99, 1)).is_none());
     assert!(
@@ -248,11 +249,11 @@ fn aliases_share_the_documentation() {
 
     let alias = find("lib.concatStrings");
     assert_eq!(
-        alias.map(|item| item.doc_from.as_str()),
+        alias.and_then(|item| item.doc_from.as_deref()),
         Some("lib.strings.concatStrings")
     );
     assert_eq!(
-        alias.map(|item| item.signature.as_str()),
+        alias.and_then(|item| item.signature.as_deref()),
         Some("concatStrings :: [String] -> String")
     );
     assert_eq!(
@@ -273,7 +274,10 @@ fn aliases_share_the_documentation() {
     );
 
     let add = find("lib.add");
-    assert_eq!(add.map(|item| item.doc_from.as_str()), Some("builtins.add"));
+    assert_eq!(
+        add.and_then(|item| item.doc_from.as_deref()),
+        Some("builtins.add")
+    );
     assert_eq!(
         find("builtins.add").map(|item| item.aliases.clone()),
         Some(vec!["lib.add".to_owned()])
@@ -299,11 +303,9 @@ fn builtins_skip_constants_and_link_the_manual() {
         map.map(|function| function.doc.as_str()),
         Some("See [operators](https://nix.dev/manual/nix/latest/language/operators.html#update).")
     );
-    assert!(
-        found
-            .iter()
-            .any(|function| function.experimental == "fetch-closure" && function.builtin)
-    );
+    assert!(found.iter().any(
+        |function| function.experimental.as_deref() == Some("fetch-closure") && function.builtin
+    ));
 }
 
 #[test]
@@ -340,4 +342,38 @@ fn arguments_need_values_and_the_required_paths() {
         let message = format!("{:#}", parse(args).unwrap_err());
         assert!(message.starts_with(error), "{args:?}: {message}");
     }
+}
+
+#[test]
+fn the_index_format_stays_byte_identical() {
+    let dir = tempfile::tempdir().unwrap();
+    let strings = write(dir.path(), "strings.nix", STRINGS);
+    let default = write(dir.path(), "default.nix", DEFAULT);
+    let root = dir.path().to_string_lossy().into_owned();
+    let builtin = builtins::parse(
+        r#"{"add": {"args": ["e1", "e2"], "doc": "Return the sum."}, "fetchClosure": {"args": ["args"], "doc": "", "experimental-feature": "fetch-closure"}}"#,
+    )
+    .unwrap();
+
+    let functions = assemble::assemble(
+        vec![
+            entry("lib.strings.concatStrings", position(&strings, 12, 3), None),
+            entry("lib.concatStrings", position(&default, 2, 21), None),
+            entry(
+                "lib.strings.concatSep",
+                position(&strings, 17, 3),
+                Some(position(&strings, 17, 15)),
+            ),
+            entry(
+                "lib.strings.plain",
+                position(&strings, 20, 3),
+                Some(position(&strings, 20, 11)),
+            ),
+            entry("lib.add", position(&default, 3, 22), None),
+        ],
+        builtin,
+        &root,
+    );
+
+    assert_eq!(serde_json::to_string(&functions).unwrap(), INDEX);
 }

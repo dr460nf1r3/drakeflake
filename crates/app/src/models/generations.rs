@@ -8,6 +8,7 @@ use crate::hub::cleanup::Usage;
 use crate::hub::generations::Generation;
 use crate::hub::history::HistoryEntry;
 use crate::hub::{GenerationsMsg, Hub};
+use crate::models::vec_model::handle_all;
 
 struct Scanned<T> {
     value: Option<T>,
@@ -111,15 +112,9 @@ impl GenerationsModel {
     pub fn drain(&mut self) {
         let messages = self.hub.mail().generations.take();
 
-        if messages.is_empty() {
-            return;
+        if handle_all(self, messages, Self::handle) {
+            self.state_changed();
         }
-
-        for message in messages {
-            self.handle(message);
-        }
-
-        self.state_changed();
     }
 
     #[qslot]
@@ -147,7 +142,7 @@ impl GenerationsModel {
     pub fn remove_tried(&self) {
         let count = crate::hub::cleanup::remove_tried();
         self.hub.log(format!(
-            "Removed {count} tried package(s); the next clean-up frees their space."
+            "Removed {count} tried package(s). The next clean-up frees their space."
         ));
     }
 }

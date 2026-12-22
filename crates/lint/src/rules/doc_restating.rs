@@ -5,10 +5,9 @@ use regex::Regex;
 
 use crate::finding::Finding;
 use crate::pattern::re;
+use crate::rule::Rule;
 use crate::source::{Kind, Source, Unit};
 use crate::words::{WHY_WORDS, identifier_words, prose_words};
-
-const RULE: &str = "no-restating-doc";
 
 const GENERIC: &[&str] = &[
     "method",
@@ -66,7 +65,9 @@ static PARAM_TAG: LazyLock<Regex> =
     LazyLock::new(|| re(r"^@param\s+(?:\{[^}]*\}\s+)?\[?([\w$.]+)\S*\s*(?:-\s*)?(.*)$"));
 static RETURNS_TAG: LazyLock<Regex> = LazyLock::new(|| re(r"^@returns?\s+(?:\{[^}]*\}\s+)?(.*)$"));
 
-pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
+pub fn check(source: &Source<'_>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+
     for unit in source
         .units()
         .iter()
@@ -86,19 +87,22 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
             findings.push(
                 Finding::new(
                     unit.start(),
-                    RULE,
+                    Rule::DocRepeatsName,
                     format!("The doc description of `{name}` only repeats its name."),
-                    "A doc comment that restates the signature costs reading time and adds nothing the editor does not already show.",
                 )
                 .fix("Delete it, or say what the name cannot: preconditions, side effects, units, the rule behind it."),
             );
         }
 
-        check_tags(unit, &name_words, findings);
+        findings.extend(check_tags(unit, &name_words));
     }
+
+    findings
 }
 
-fn check_tags(unit: &Unit<'_, '_>, name_words: &HashSet<String>, findings: &mut Vec<Finding>) {
+fn check_tags(unit: &Unit<'_, '_>, name_words: &HashSet<String>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+
     for line in unit.lines() {
         let text = line.text.trim();
 
@@ -114,9 +118,8 @@ fn check_tags(unit: &Unit<'_, '_>, name_words: &HashSet<String>, findings: &mut 
                 findings.push(
                     Finding::new(
                         line.at,
-                        RULE,
+                        Rule::ParamRepeatsName,
                         format!("`@param {name}` only repeats the parameter name."),
-                        "The name and type already say this.",
                     )
                     .fix("Delete the tag, or say what is not obvious: allowed values, units, where it comes from, what happens when it is empty."),
                 );
@@ -131,23 +134,22 @@ fn check_tags(unit: &Unit<'_, '_>, name_words: &HashSet<String>, findings: &mut 
                 findings.push(
                     Finding::new(
                         line.at,
-                        RULE,
+                        Rule::EmptyReturns,
                         format!("`@returns {what}` says nothing about the result."),
-                        "The return type already says this.",
                     )
                     .fix("Delete the tag, or describe the result: its shape, ordering, units, or when it is empty."),
                 );
             }
         }
     }
+
+    findings
 }
 
 fn description(unit: &Unit<'_, '_>) -> String {
     unit.lines()
+        .take_while(|line| !line.opens_section())
         .map(|line| line.text.trim())
-        .take_while(|text| {
-            !(text.starts_with("# ") || text.starts_with('@') || text.starts_with("```"))
-        })
         .collect::<Vec<_>>()
         .join(" ")
 }

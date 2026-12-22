@@ -12,6 +12,7 @@ mod secure;
 #[cfg(test)]
 mod tests;
 
+use std::ffi::OsString;
 use std::io::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
@@ -20,28 +21,35 @@ use error::HelperError;
 
 const MAX_INPUT_BYTES: u64 = 4 * 1024 * 1024;
 const SYSTEM_PROFILE: &str = "/nix/var/nix/profiles/system";
-/// pkexec resets `PATH`. NixOS tools live here.
-const SYSTEM_PATH: &str = "/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin";
 
 const USAGE: &str = "usage: drakeflake-helper apply | activate <switch|boot|test> <store-path> | install-lock <flake-dir> <lock-file> | scan-ephemeral [<btrfs-subvolume>]";
 
 fn main() -> ExitCode {
-    #[expect(
-        unsafe_code,
-        reason = "PATH set as the first statement, before any other thread exists"
-    )]
-    // SAFETY: first statement of `main`, so no other thread can read the environment.
-    unsafe {
-        std::env::set_var("PATH", SYSTEM_PATH);
-    };
-
     // pkexec keeps the caller's umask, and root's files must never be writable by others.
     rustix::process::umask(rustix::fs::Mode::from_raw_mode(0o022));
 
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let result = utf8_args(std::env::args_os().skip(1)).map_or(Err(HelperError::Usage), |args| {
+        let refs: Vec<&str> = args.iter().map(String::as_str).collect();
 
-    let result = match refs.as_slice() {
+        dispatch(&refs)
+    });
+
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            note(&error.to_string());
+            ExitCode::from(error.exit_code())
+        }
+    }
+}
+
+/// The caller chooses argv, so bytes that are not UTF-8 are a usage error, not a panic.
+fn utf8_args(args: impl Iterator<Item = OsString>) -> Option<Vec<String>> {
+    args.map(|arg| arg.into_string().ok()).collect()
+}
+
+fn dispatch(args: &[&str]) -> Result<(), HelperError> {
+    match args {
         ["apply"] => apply::apply(),
         ["activate", mode, system] => activate::activate(mode, Path::new(system)),
         ["install-lock", dir, lock_file] => {
@@ -52,18 +60,8 @@ fn main() -> ExitCode {
         #[cfg(target_os = "linux")]
         ["scan-ephemeral", subvolume] => scan::scan_ephemeral(Some(subvolume)),
         #[cfg(not(target_os = "linux"))]
-        ["scan-ephemeral", ..] => Err(HelperError::ScanFailed(
-            "only a Linux root is wiped on reboot".to_owned(),
-        )),
+        ["scan-ephemeral", ..] => Err(HelperError::ScanFailed(error::ScanFailure::NotLinux)),
         _ => Err(HelperError::Usage),
-    };
-
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            note(&error.to_string());
-            ExitCode::from(error.exit_code())
-        }
     }
 }
 

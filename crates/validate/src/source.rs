@@ -1,6 +1,10 @@
-use drakeflake_render::OptionName;
-use rnix::ast::{self, HasEntry};
+mod lines;
+
+use drakeflake_render::{OptionName, split_option_name};
+use rnix::ast::{self, HasEntry as _};
 use rowan::ast::AstNode as _;
+
+pub use self::lines::LineIndex;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Site {
@@ -9,8 +13,8 @@ pub struct Site {
 }
 
 struct Walk<'a> {
-    text: &'a str,
-    target: &'a [&'a str],
+    lines: LineIndex<'a>,
+    target: &'a [String],
     sites: &'a mut Vec<Site>,
 }
 
@@ -57,7 +61,7 @@ impl Walk<'_> {
         }
     }
 
-    fn entries(&mut self, set: &impl HasEntry, prefix: &[String]) {
+    fn entries(&mut self, set: &ast::AttrSet, prefix: &[String]) {
         for entry in set.entries() {
             match entry {
                 ast::Entry::AttrpathValue(binding) => self.binding(&binding, prefix),
@@ -114,11 +118,11 @@ impl Walk<'_> {
                 .target
                 .iter()
                 .zip(path)
-                .all(|(wanted, name)| *wanted == name);
+                .all(|(wanted, name)| wanted == name);
 
         if defines {
             self.sites
-                .push(site_at(self.text, usize::from(node.text_range().start())));
+                .push(self.lines.site(usize::from(node.text_range().start())));
         }
     }
 
@@ -133,12 +137,12 @@ impl Walk<'_> {
 
 #[must_use = "parsing the file has no other effect"]
 pub fn definition_sites(text: &str, option: &OptionName) -> Vec<Site> {
-    let target: Vec<&str> = option.split('.').collect();
+    let target = split_option_name(option.as_str());
     let mut sites = Vec::new();
 
     if let Some(expr) = rnix::Root::parse(text).tree().expr() {
         let mut walk = Walk {
-            text,
+            lines: LineIndex::new(text),
             target: &target,
             sites: &mut sites,
         };
@@ -177,15 +181,7 @@ pub fn attr_name(attr: &ast::Attr) -> Option<String> {
 
 #[must_use = "the site is only computed"]
 pub fn site_at(text: &str, offset: usize) -> Site {
-    let before = text.get(..offset).unwrap_or(text);
-    let line = before.matches('\n').count() + 1;
-    let column = before
-        .rsplit('\n')
-        .next()
-        .map_or(0, |last| last.chars().count())
-        + 1;
-
-    Site { line, column }
+    LineIndex::new(text).site(offset)
 }
 
 fn collect_imports(expr: &ast::Expr, paths: &mut Vec<String>) {

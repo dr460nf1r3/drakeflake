@@ -66,7 +66,7 @@ rec {
       chmod +x $out/bin/qmake $out/bin/qmake6 $out/bin/qtpaths $out/bin/qtpaths6
     '';
 
-  # qmllint. Kirigami's wrapper has no QML files itself: use the real one.
+  # Kirigami's wrapper has no QML files itself, so the real module is listed.
   qmlModules = [
     pkgs.kdePackages.kirigami.unwrapped
     pkgs.kdePackages.qqc2-desktop-style

@@ -88,3 +88,61 @@ fn a_rule_built_in_code_stays_strict() {
     LayoutRule::new("services", "/abs.nix").unwrap_err();
     LayoutRule::new("services", "../x.nix").unwrap_err();
 }
+
+#[test]
+fn a_bad_rule_line_names_its_line_and_problem() {
+    assert_eq!(
+        LayoutConfig::parse_rules("\nservices"),
+        Err(RulesTextError::MissingEquals { line: 2 })
+    );
+
+    let error = LayoutConfig::parse_rules("a = ok.nix\nb = /etc/x.nix").unwrap_err();
+
+    assert_eq!(
+        error,
+        RulesTextError::Rule {
+            line: 2,
+            error: LayoutRuleError::NotRelative("/etc/x.nix".to_owned()),
+        }
+    );
+    assert_eq!(
+        error.to_string(),
+        "line 2: \"/etc/x.nix\" must be a relative file name"
+    );
+}
+
+#[test]
+fn generated_rules_survive_a_round_trip_through_text() {
+    let prefixes = ["services", "services.openssh", "networking.firewall.enable"];
+    let files = ["x.nix", "remote-access", "./dir/y.nix", "a_b-c"];
+    let pads = ["", " ", "\t"];
+
+    for prefix in prefixes {
+        for file in files {
+            for pad in pads {
+                let text =
+                    format!("# note\n{pad}{prefix}{pad}={pad}{file}{pad}# why\n\nservices = s");
+
+                let rules = LayoutConfig::parse_rules(&text).unwrap();
+                let config = LayoutConfig {
+                    mode: LayoutMode::Single,
+                    rules,
+                };
+
+                let listed = config.rules_text();
+                let again = LayoutConfig::parse_rules(&listed).unwrap();
+
+                assert_eq!(again, config.rules, "{text:?}");
+                assert_eq!(
+                    LayoutConfig {
+                        mode: LayoutMode::Single,
+                        rules: again,
+                    }
+                    .rules_text(),
+                    listed,
+                    "{text:?}"
+                );
+            }
+        }
+    }
+}

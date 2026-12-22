@@ -63,7 +63,7 @@ pub fn search_flake(owner: &Arc<Hub>, query: String) {
     });
 }
 
-pub fn search_dir(
+fn search_dir(
     exec: &Context,
     dir: &Path,
     query: &str,
@@ -75,6 +75,14 @@ pub fn search_dir(
         if !current() {
             return None;
         }
+
+        let Some(path) = file.to_str().map(str::to_owned) else {
+            log::debug!(
+                "source search skips {}: the name is not UTF-8",
+                file.display()
+            );
+            continue;
+        };
 
         let Some(text) = read_source(&file) else {
             continue;
@@ -90,7 +98,7 @@ pub fn search_dir(
             drakeflake_validate::search_source(&text, query)
                 .into_iter()
                 .map(|hit| FlakeHit {
-                    file: file.to_string_lossy().into_owned(),
+                    file: path.clone(),
                     display: display.clone(),
                     line: hit.line,
                     kind: hit.kind.into(),

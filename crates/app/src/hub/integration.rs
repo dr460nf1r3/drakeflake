@@ -21,20 +21,22 @@ struct Finished {
     console: Vec<String>,
 }
 
-#[must_use = "the target is only read, nothing runs yet"]
-fn hub_target() -> Option<Target> {
-    Some(Target {
-        flake: std::env::var("DRAKEFLAKE_TEST_FLAKE").ok()?,
-        host: std::env::var("DRAKEFLAKE_TEST_HOST")
-            .ok()
-            .map(HostName::from)?,
-        kind: SystemKind::NixOs,
-    })
+fn required(variable: &str) -> String {
+    std::env::var(variable).unwrap_or_else(|_| panic!("set {variable}"))
 }
 
-fn copied_hub_target() -> Option<(Target, tempfile::TempDir)> {
-    let source = std::env::var("DRAKEFLAKE_TEST_FLAKE").ok()?;
-    let host = std::env::var("DRAKEFLAKE_TEST_HOST").ok()?;
+#[must_use = "the target is only read, nothing runs yet"]
+fn hub_target() -> Target {
+    Target {
+        flake: required("DRAKEFLAKE_TEST_FLAKE"),
+        host: HostName::from(required("DRAKEFLAKE_TEST_HOST")),
+        kind: SystemKind::NixOs,
+    }
+}
+
+fn copied_hub_target() -> (Target, tempfile::TempDir) {
+    let source = required("DRAKEFLAKE_TEST_FLAKE");
+    let host = required("DRAKEFLAKE_TEST_HOST");
     let parent = tempfile::TempDir::new().expect("temp dir for the fixture copy");
     let dir = parent.path().join("flake");
 
@@ -52,23 +54,23 @@ fn copied_hub_target() -> Option<(Target, tempfile::TempDir)> {
 
     assert!(writable.success(), "chmod the fixture copy failed");
 
-    Some((
+    (
         Target {
             flake: dir.to_string_lossy().into_owned(),
             host: host.into(),
             kind: SystemKind::NixOs,
         },
         parent,
-    ))
+    )
 }
 
 #[must_use = "the target is only read, nothing runs yet"]
-fn lifecycle_target() -> Option<Target> {
-    Some(Target {
-        flake: std::env::var("DRAKEFLAKE_TEST_LIFECYCLE_FLAKE").ok()?,
+fn lifecycle_target() -> Target {
+    Target {
+        flake: required("DRAKEFLAKE_TEST_LIFECYCLE_FLAKE"),
         host: "lifecyclehost".into(),
         kind: SystemKind::NixOs,
-    })
+    }
 }
 
 #[must_use = "only switches the system when true"]
@@ -160,7 +162,7 @@ fn wait_for_finish(hub: &Hub, timeout: Duration) -> Option<Finished> {
     let (ok, backup) = poll(timeout, || {
         for message in hub.mail.console.take() {
             match message {
-                ConsoleMsg::Prompt(_) => hub.answer(true),
+                ConsoleMsg::Prompt(_) => hub.answer(super::Answer::Yes),
                 ConsoleMsg::Lines(mut lines) => console.append(&mut lines),
                 ConsoleMsg::Screen {
                     session: _,
@@ -175,12 +177,12 @@ fn wait_for_finish(hub: &Hub, timeout: Duration) -> Option<Finished> {
 
         hub.mail.system.take().into_iter().find_map(|message| {
             if let SystemMsg::Finished {
-                ok,
+                outcome,
                 backup,
                 commit: _,
             } = message
             {
-                Some((ok, backup))
+                Some((outcome.is_success(), backup))
             } else {
                 None
             }
@@ -194,7 +196,10 @@ fn wait_for_finish(hub: &Hub, timeout: Duration) -> Option<Finished> {
     })
 }
 
-fn wait_for_formats(hub: &Hub, timeout: Duration) -> Option<Result<Vec<String>, String>> {
+fn wait_for_formats(
+    hub: &Hub,
+    timeout: Duration,
+) -> Option<Result<Vec<String>, super::images::ImageError>> {
     poll(timeout, || {
         hub.mail.images.take().into_iter().find_map(|message| {
             if let ImagesMsg::Formats(result) = message {

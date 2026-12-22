@@ -13,17 +13,15 @@ fn main() {
     use drakeflake_tray_core::State;
     use ksni::blocking::TrayMethods as _;
 
-    let nix = drakeflake_tray_core::start("drakeflake-tray");
+    let nix = match drakeflake_tray_core::start("drakeflake-tray") {
+        drakeflake_tray_core::Start::Tray(nix) => nix,
+        drakeflake_tray_core::Start::CheckOnce(code) => std::process::exit(code),
+    };
 
     // Held (locked) until the process exits: one tray per user session.
     let _instance = drakeflake_tray_core::single_instance_or_exit();
 
-    if let Err(error) = std::thread::Builder::new().name("watch".to_owned()).spawn({
-        let nix = nix.clone();
-        move || drakeflake_tray_core::watch::run(&nix, watch::open)
-    }) {
-        drakeflake_log::warn!("cannot start the flake watch: {error}");
-    }
+    drakeflake_tray_core::watch::start(&nix, watch::open);
 
     let (requests, receiver) = mpsc::channel();
     let icon = tray::Tray {
@@ -46,6 +44,8 @@ fn main() {
         }
     };
 
+    let exec = nix.context().clone();
+
     drakeflake_tray_core::run(
         &nix,
         &receiver,
@@ -53,7 +53,7 @@ fn main() {
             let state = state.clone();
             handle.update(move |shown| shown.state = state);
         },
-        notify::notify,
+        |summary, body| notify::notify(&exec, summary, body),
     );
     handle.shutdown().wait();
 }

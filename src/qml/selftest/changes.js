@@ -17,11 +17,10 @@ function review(test) {
             name: "preview",
             run: () => {
                 test.shot("09-changes");
-                const text = test.app.changeModel.preview(test.app.changeModel.plan_json());
+                const text = test.app.changeModel.preview();
                 test.log("preview:\n" + text);
                 test.check(text.indexOf('networking.hostName = lib.mkOverride 90 "selftest-host";') >= 0, "preview misses hostName");
                 test.check(text.indexOf("pkgs.hello") >= 0, "preview misses hello");
-                test.check(test.app.changeModel.preview("not json").indexOf("Invalid plan") >= 0, "bad plan not reported");
             }
         },
         {
@@ -100,10 +99,10 @@ function apply(test) {
             name: "split layout written",
             skip: () => test.applyMode === "",
             run: () => {
-                test.log("files after save:\n" + test.app.changeModel.preview(test.app.changeModel.plan_json()).split("\n").filter(l => l.startsWith("### ")).join("\n"));
-                test.check(test.app.changeModel.preview(test.app.changeModel.plan_json()).indexOf("### drakeflake/services/openssh.nix") >= 0, "default layout does not split by area and module");
+                test.log("files after save:\n" + test.app.changeModel.preview().split("\n").filter(l => l.startsWith("### ")).join("\n"));
+                test.check(test.app.changeModel.preview().indexOf("### drakeflake/services/openssh.nix") >= 0, "default layout does not split by area and module");
                 if (test.app.systemModel.home_users.length > 0)
-                    test.check(test.app.changeModel.preview(test.app.changeModel.plan_json()).indexOf("### drakeflake/home-manager/alice/programs/git.nix") >= 0, "Home Manager settings do not follow the layout");
+                    test.check(test.app.changeModel.preview().indexOf("### drakeflake/home-manager/alice/programs/git.nix") >= 0, "Home Manager settings do not follow the layout");
             }
         },
         {

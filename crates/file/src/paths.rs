@@ -1,50 +1,72 @@
+use std::ffi::OsStr;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use drakeflake_config::LayoutMode;
-use drakeflake_plan::{FILE_NAME, generated_files, has_generated_header};
+use drakeflake_plan::{FILE_NAME, has_generated_header};
 
 use crate::error::FileError;
+use crate::file_list::generated_files;
+use crate::rendered::generated_parts;
 
 /// Split layouts get a folder entry of their own, so the folder can be imported.
 pub const FOLDER_ENTRY: &str = "default.nix";
 pub const DEFAULT_FOLDER: &str = "drakeflake";
 
+/// The parts folder relative to the entry's folder, `None` when the parts sit beside a folder entry.
 #[must_use = "the folder is only computed"]
-pub fn settings_folder(entry: &Path) -> String {
+pub fn settings_folder(entry: &Path) -> Option<String> {
     if entry.file_name().is_some_and(|name| name == FOLDER_ENTRY) {
-        return String::new();
+        return None;
     }
 
-    entry.file_stem().map_or_else(
+    Some(entry.file_stem().map_or_else(
         || DEFAULT_FOLDER.to_owned(),
         |stem| stem.to_string_lossy().into_owned(),
-    )
+    ))
 }
 
 /// Importing both entries would define everything twice, so the other one is replaced. Only generated files are returned.
-#[must_use = "the files are only listed, nothing is removed"]
-pub fn superseded_files(entry: &Path) -> Vec<PathBuf> {
+pub fn superseded_files(entry: &Path) -> Result<Vec<PathBuf>, FileError> {
     let Some(dir) = entry.parent() else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
 
-    [FILE_NAME, FOLDER_ENTRY]
-        .iter()
-        .map(|name| dir.join(name))
-        .filter(|other| other != entry)
-        .filter_map(|other| {
-            let text = fs::read_to_string(&other).ok()?;
-            has_generated_header(&text).then(|| {
-                generated_files(&text)
-                    .into_iter()
-                    .map(|part| dir.join(part))
-                    .chain([other])
-                    .collect::<Vec<_>>()
-            })
-        })
-        .flatten()
-        .collect()
+    let mut superseded = Vec::new();
+
+    for other in [FILE_NAME, FOLDER_ENTRY].map(|name| dir.join(name)) {
+        if other == entry {
+            continue;
+        }
+
+        let text = match fs::read_to_string(&other) {
+            Ok(text) => text,
+            Err(error) if error.kind() == ErrorKind::NotFound => continue,
+            Err(source) => {
+                return Err(FileError::Read {
+                    path: other,
+                    source,
+                });
+            }
+        };
+
+        if has_generated_header(&text) {
+            // Parts beside a folder entry without a file list cannot be told apart from other files, so they stay.
+            let parts = match (generated_files(&text), settings_folder(&other)) {
+                (Some(list), _) => list.into_iter().map(|part| dir.join(part)).collect(),
+                (None, Some(folder)) => {
+                    generated_parts(&dir.join(folder)).map_err(FileError::Refused)?
+                }
+                (None, None) => Vec::new(),
+            };
+
+            superseded.extend(parts);
+            superseded.push(other);
+        }
+    }
+
+    Ok(superseded)
 }
 
 #[must_use = "the path is only computed, nothing is created"]
@@ -74,31 +96,25 @@ pub fn resolve_managed_path(
     }
 
     if text.ends_with('/') {
-        let entry = if mode == LayoutMode::Single {
-            FILE_NAME
-        } else {
-            FOLDER_ENTRY
-        };
-
-        return Ok(path.join(entry));
+        return Ok(path.join(entry_name(mode)));
     }
 
-    // `symlink_metadata`: a symlinked folder is read as the link, not the
-    // target, so the resolved path stays the one that was configured.
+    // A symlinked folder is read as the link, so the resolved path stays the configured one.
     if fs::symlink_metadata(&path).is_ok_and(|meta| meta.is_dir()) {
-        let entry = if mode == LayoutMode::Single {
-            FILE_NAME
-        } else {
-            FOLDER_ENTRY
-        };
-
-        return Ok(path.join(entry));
+        return Ok(path.join(entry_name(mode)));
     }
 
     if path.extension().is_some_and(|ext| ext == "nix") {
         Ok(path)
     } else {
         Err(FileError::OutputNotNix(text.to_owned()))
+    }
+}
+
+const fn entry_name(mode: LayoutMode) -> &'static str {
+    match mode {
+        LayoutMode::Single => FILE_NAME,
+        LayoutMode::Area | LayoutMode::AreaModule => FOLDER_ENTRY,
     }
 }
 
@@ -125,8 +141,9 @@ pub fn resolve_existing(path: &Path) -> PathBuf {
 }
 
 pub fn file_name_of(path: &Path) -> String {
-    path.file_name().map_or_else(
-        || FILE_NAME.to_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    )
+    raw_file_name_of(path).to_string_lossy().into_owned()
+}
+
+pub fn raw_file_name_of(path: &Path) -> &OsStr {
+    path.file_name().unwrap_or_else(|| OsStr::new(FILE_NAME))
 }

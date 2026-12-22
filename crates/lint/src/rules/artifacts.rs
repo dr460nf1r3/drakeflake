@@ -5,9 +5,8 @@ use regex::Regex;
 use super::excerpt;
 use crate::finding::Finding;
 use crate::pattern::re;
+use crate::rule::Rule;
 use crate::source::{Lang, Source};
-
-const RULE: &str = "no-llm-artifacts";
 
 static ARTIFACT: LazyLock<Regex> = LazyLock::new(|| {
     re(concat!(
@@ -25,16 +24,17 @@ static ARTIFACT: LazyLock<Regex> = LazyLock::new(|| {
 });
 static NOT_IMPLEMENTED: LazyLock<Regex> = LazyLock::new(|| re("(?i)not( yet)? implemented"));
 
-pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
+pub fn check(source: &Source<'_>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+
     for comment in source.comments.iter().filter(|comment| !comment.directive) {
         let text = comment.text();
         if ARTIFACT.is_match(&text) {
             findings.push(
                 Finding::new(
                     comment.start(),
-                    RULE,
+                    Rule::Placeholder,
                     format!("Placeholder comment \"{}\".", excerpt(&text)),
-                    "Elision markers mean code was skipped or truncated. The file may be incomplete.",
                 )
                 .fix("Write the missing code or delete the comment."),
             );
@@ -42,7 +42,7 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
     }
 
     if source.lang == Lang::Rust {
-        return;
+        return findings;
     }
 
     for throw in source.nodes_of_kind("throw_statement") {
@@ -57,12 +57,13 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
             findings.push(
                 Finding::new(
                     throw.start_position(),
-                    RULE,
+                    Rule::Stub,
                     "This function only throws \"not implemented\".".to_owned(),
-                    "Stubs load and pass review but fail at runtime.",
                 )
                 .fix("Implement it, or remove it and its callers until it is needed."),
             );
         }
     }
+
+    findings
 }

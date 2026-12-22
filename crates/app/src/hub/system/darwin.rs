@@ -4,12 +4,12 @@ use std::path::Path;
 use drakeflake_file::Elevation;
 use drakeflake_flake::Target;
 
-use super::System;
 use super::nixos::rebuild_tool_command;
+use super::{REVIEW_NEEDS_NH, System};
 use crate::hub::argv::arg;
-use crate::hub::generations::Generation;
+use crate::hub::generations::{CURRENT_SYSTEM, Generation};
 use crate::hub::operations::{Exclusive, Outcome};
-use crate::hub::rebuild::{Rebuild, console_elevation};
+use crate::hub::rebuild::{ACTIVATING, Rebuild, console_elevation};
 use crate::hub::{Mode, find_program, find_root_program, in_store};
 
 pub(super) const DARWIN_SYSTEM_PROFILE: &str = "/nix/var/nix/profiles/system";
@@ -19,12 +19,12 @@ pub(super) const DARWIN_SWITCH_SCRIPT: &str = "export HOME=/var/root; nix=\"$1\"
 const DARWIN_CONFIRM_SCRIPT: &str =
     "printf 'Apply the config?'; read -r answer; [ \"$answer\" = y ] || [ \"$answer\" = Y ]";
 
-fn switch_only(run: &Exclusive, mode: Mode) -> bool {
+fn ensure_switch(run: &Exclusive, mode: Mode) -> bool {
     let only_switch = mode == Mode::Switch;
 
     if !only_switch {
         run.console()
-            .error("nix-darwin hosts can only be switched.");
+            .error("nix-darwin hosts can only be switched.".to_owned());
     }
 
     only_switch
@@ -38,7 +38,7 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
         flake_dir,
     } = request;
 
-    if !switch_only(run, mode) {
+    if !ensure_switch(run, mode) {
         return Outcome::Failed;
     }
 
@@ -58,7 +58,7 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
     let rebuild = match find_root_program(system.rebuild_program()) {
         Ok(rebuild) => rebuild,
         Err(error) => {
-            run.console().error(error);
+            run.console().error(error.to_string());
             return Outcome::Failed;
         }
     };
@@ -68,13 +68,12 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
 }
 
 pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -> Outcome {
-    if !switch_only(run, mode) {
+    if !ensure_switch(run, mode) {
         return Outcome::Failed;
     }
 
     let Some(nh) = find_program("nh") else {
-        run.console()
-            .error("Review needs nh (programs.nh.enable = true); use Apply instead.");
+        run.console().error(REVIEW_NEEDS_NH.to_owned());
         return Outcome::Failed;
     };
 
@@ -87,8 +86,8 @@ pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -
 
     if !system.nh_features(run.nix().context(), &nh).diff {
         run.console()
-            .log("Changes from the running system to the rebuilt one:");
-        let shown = run.diff_systems(Path::new("/run/current-system"), &built);
+            .log("Changes from the running system to the rebuilt one:".to_owned());
+        let shown = run.diff_systems(Path::new(CURRENT_SYSTEM), &built);
         if !shown.is_success() {
             return shown;
         }
@@ -101,7 +100,7 @@ pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -
     );
 
     if !confirmed.is_success() {
-        run.console().log("Not applying.");
+        run.console().log("Not applying.".to_owned());
         return confirmed;
     }
 
@@ -109,14 +108,14 @@ pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -
 }
 
 pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode: Mode) -> Outcome {
-    if !switch_only(run, mode) {
+    if !ensure_switch(run, mode) {
         return Outcome::Failed;
     }
 
     let rebuild = match find_root_program(System::Darwin.rebuild_program()) {
         Ok(rebuild) => rebuild,
         Err(error) => {
-            run.console().error(error);
+            run.console().error(error.to_string());
             return Outcome::Failed;
         }
     };
@@ -126,8 +125,16 @@ pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode
     };
 
     let command = switch_generation_command(&elevation, &rebuild, generation.id);
-    run.work_dir()
-        .map_or(Outcome::Failed, |dir| run.stream_quiet(&command, &dir))
+    run.in_work_dir(|dir| {
+        run.stream_quiet(
+            &format!(
+                "Switching to generation {} (asks for administrator rights)…",
+                generation.id
+            ),
+            &command,
+            dir,
+        )
+    })
 }
 
 pub(super) fn switch_generation_command(
@@ -153,13 +160,13 @@ fn activate(run: &Exclusive, system: &Path, workdir: &Path) -> Outcome {
     let (nix, built) = match programs {
         Ok(programs) => programs,
         Err(error) => {
-            run.console().error(error);
+            run.console().error(error.to_string());
             return Outcome::Failed;
         }
     };
 
     let command = activation_command(&elevation, &nix, &built);
-    run.stream_quiet(&command, workdir)
+    run.stream_quiet(ACTIVATING, &command, workdir)
 }
 
 pub(super) fn activation_command(

@@ -6,9 +6,8 @@ use tree_sitter::Node;
 use super::excerpt;
 use crate::finding::Finding;
 use crate::pattern::re;
+use crate::rule::Rule;
 use crate::source::{Lang, Source};
-
-const RULE: &str = "no-untranslated-text";
 
 static WORD: LazyLock<Regex> = LazyLock::new(|| re(r"\p{L}{2,}"));
 static TAG: LazyLock<Regex> = LazyLock::new(|| re("<[^>]*>"));
@@ -25,9 +24,11 @@ const LABELS: &[&str] = &[
     "header",
 ];
 
-pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
+pub fn check(source: &Source<'_>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+
     if source.lang != Lang::Qml {
-        return;
+        return findings;
     }
 
     for binding in source.nodes_of_kind("ui_binding") {
@@ -53,14 +54,15 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
             findings.push(
                 Finding::new(
                     string.start_position(),
-                    RULE,
+                    Rule::Untranslated,
                     format!("Untranslated `{name}: {}`.", excerpt(text)),
-                    "Literal labels are shown in one language only.",
                 )
                 .fix("Wrap the text in `qsTr(\"…\")` (with `.arg()` for values), so it lands in the translation files."),
             );
         }
     }
+
+    findings
 }
 
 fn strings_shown<'t>(source: &Source<'t>, value: Node<'t>) -> Vec<Node<'t>> {

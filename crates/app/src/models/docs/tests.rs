@@ -102,7 +102,7 @@ fn local_images_resolve_against_the_guide() {
         vec![Block::Image {
             source: format!("file://{BASE}/images/overview.png"),
             alt: "The Overview".to_owned(),
-            width: 0,
+            width: None,
             natural_width: 0,
             natural_height: 0,
         }]
@@ -112,7 +112,7 @@ fn local_images_resolve_against_the_guide() {
         vec![Block::Image {
             source: format!("file://{BASE}/images/logo.svg"),
             alt: "Logo".to_owned(),
-            width: 160,
+            width: Some(160),
             natural_width: 0,
             natural_height: 0,
         }]
@@ -131,9 +131,30 @@ fn png_images_carry_their_size_for_the_reserved_space() {
         vec![Block::Image {
             source: format!("file://{}/images/shot.png", dir.path().display()),
             alt: "Shot".to_owned(),
-            width: 0,
+            width: None,
             natural_width: 320,
             natural_height: 200,
+        }]
+    );
+}
+
+#[test]
+fn a_cut_short_png_has_no_size() {
+    let dir = tempfile::tempdir().unwrap();
+    let images = dir.path().join("images");
+    std::fs::create_dir_all(&images).unwrap();
+    let mut cut = png(320, 200);
+    cut.truncate(30);
+    std::fs::write(images.join("cut.png"), cut).unwrap();
+
+    assert_eq!(
+        page("x.md", "![Cut](images/cut.png)", dir.path()).blocks,
+        vec![Block::Image {
+            source: format!("file://{}/images/cut.png", dir.path().display()),
+            alt: "Cut".to_owned(),
+            width: None,
+            natural_width: 0,
+            natural_height: 0,
         }]
     );
 }
@@ -204,7 +225,7 @@ fn an_image_ends_a_quote() {
             Block::Image {
                 source: format!("file://{BASE}/images/shot.png"),
                 alt: "Shot".to_owned(),
-                width: 0,
+                width: None,
                 natural_width: 0,
                 natural_height: 0,
             },

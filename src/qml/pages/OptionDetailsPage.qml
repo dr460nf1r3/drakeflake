@@ -18,19 +18,19 @@ Kirigami.ScrollablePage {
     readonly property bool isOptionDetails: true
     property string optionName: ""
     readonly property var info: {
-        page.options.revision;
-        page.changes.revision;
+        void page.options.revision;
+        void page.changes.revision;
 
         return page.options.details(page.optionName);
     }
     readonly property bool known: page.info.name !== undefined
     readonly property bool editable: page.known && !page.info.readOnly && !page.info.templated
     readonly property string stagedState: {
-        page.changes.revision;
+        void page.changes.revision;
         return page.changes.option_state(page.optionName);
     }
     readonly property string savedInput: {
-        page.changes.revision;
+        void page.changes.revision;
 
         const staged = page.changes.staged_input(page.optionName);
         if (page.stagedState !== "" && page.stagedState !== "reset")
@@ -38,15 +38,15 @@ Kirigami.ScrollablePage {
         return page.info.valueInput !== undefined && page.info.valueInput !== null ? page.info.valueInput : "";
     }
     readonly property var stagedSettings: {
-        page.changes.revision;
+        void page.changes.revision;
         return page.stagedState === "set" || page.stagedState === "managed" ? page.changes.staged_settings(page.optionName) : {};
     }
     readonly property string checkStatus: {
-        page.changes.revision;
+        void page.changes.revision;
         return page.stagedState === "set" ? page.changes.check_status(page.optionName) : "";
     }
     readonly property string checkMessage: {
-        page.changes.revision;
+        void page.changes.revision;
         return page.changes.check_message(page.optionName);
     }
     property string editText: ""
@@ -72,7 +72,7 @@ Kirigami.ScrollablePage {
     readonly property string shownPriority: page.priority.length > 0 ? page.priority : page.priorityInfo.implicit
     readonly property bool hostScopeAllowed: page.known && page.changes.host_scope_allowed(page.optionName)
     readonly property var hostInfo: {
-        page.app.optionModel.revision;
+        void page.app.optionModel.revision;
 
         return page.app.optionModel.details("networking.hostName");
     }

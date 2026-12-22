@@ -130,7 +130,7 @@ Kirigami.ScrollablePage {
             required property string defined_in
             required property bool read_only
             readonly property string stagedState: {
-                page.changes.revision;
+                void page.changes.revision;
                 return page.changes.option_state(row.name);
             }
 
@@ -230,15 +230,15 @@ Kirigami.ScrollablePage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
-            icon.name: page.configured.values_error.length > 0 || page.homeState.startsWith("error") ? "data-error" : page.homeState === "none" ? "user" : "view-list-details"
+            icon.name: page.configured.values_error.length > 0 || page.homeState === "error" ? "data-error" : page.homeState === "none" ? "user" : "view-list-details"
             text: {
                 if (page.system.target_error.length > 0)
                     return qsTr("No system selected");
-                if (page.homeState === "")
+                if (page.homeState === "unknown")
                     return qsTr("Checking for Home Manager…");
                 if (page.homeState === "none")
                     return qsTr("Home Manager is not set up on this host");
-                if (page.homeState.startsWith("error"))
+                if (page.homeState === "error")
                     return qsTr("Could not check for Home Manager");
                 if (page.configured.values_error.length > 0)
                     return qsTr("Could not evaluate your configuration");
@@ -249,12 +249,12 @@ Kirigami.ScrollablePage {
             explanation: {
                 if (page.system.target_error.length > 0)
                     return page.system.target_error;
-                if (page.homeState === "")
+                if (page.homeState === "unknown")
                     return qsTr("The host's configuration is being read.");
                 if (page.homeState === "none")
                     return qsTr("Import Home Manager as a system module in your flake (home-manager.nixosModules.home-manager, or darwinModules on a Mac) and set up a user under home-manager.users. Their settings then show here.");
-                if (page.homeState.startsWith("error"))
-                    return page.homeState.slice("error: ".length);
+                if (page.homeState === "error")
+                    return page.system.home_error;
                 if (page.configured.values_error.length > 0)
                     return page.configured.values_error;
                 if (!page.configured.values_ready)

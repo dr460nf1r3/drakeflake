@@ -5,17 +5,38 @@ mod env;
 mod hash;
 mod private;
 
-use std::fmt;
 use std::path::PathBuf;
+use std::{fmt, io};
 
-pub use atomic::{atomic_write, sibling, stage};
+pub use atomic::{NewFile, atomic_write, sibling, stage};
 use env::{Env, Kind};
-pub use hash::{FNV_OFFSET, fnv1a, fnv1a_from};
+pub use hash::{FNV_OFFSET, fnv1a, fnv1a_from, fnv1a_hex};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct DirsError {
-    pub path: PathBuf,
-    pub reason: String,
+    pub(crate) path: PathBuf,
+    pub(crate) reason: Unsafe,
+}
+
+#[derive(Debug)]
+enum Unsafe {
+    Create(io::Error),
+    Inspect(io::Error),
+    NotAFolder,
+    OtherOwner,
+    OpenToOthers,
+}
+
+impl fmt::Display for Unsafe {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Create(err) => write!(f, "cannot be created ({err})"),
+            Self::Inspect(err) => write!(f, "cannot be inspected ({err})"),
+            Self::NotAFolder => f.write_str("is not a real folder"),
+            Self::OtherOwner => f.write_str("belongs to another user"),
+            Self::OpenToOthers => f.write_str("can be entered by other users"),
+        }
+    }
 }
 
 impl fmt::Display for DirsError {
@@ -29,7 +50,14 @@ impl fmt::Display for DirsError {
     }
 }
 
-impl std::error::Error for DirsError {}
+impl std::error::Error for DirsError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match &self.reason {
+            Unsafe::Create(err) | Unsafe::Inspect(err) => Some(err),
+            Unsafe::NotAFolder | Unsafe::OtherOwner | Unsafe::OpenToOthers => None,
+        }
+    }
+}
 
 #[must_use = "only reads the environment"]
 pub fn home_dir() -> Option<PathBuf> {

@@ -7,11 +7,13 @@ use drakeflake_render::OptionName;
 use super::ChangeModel;
 use crate::hub::CheckRequest;
 
-pub const CHECK_PENDING: &str = "pending";
-pub const CHECK_OK: &str = "ok";
-pub const CHECK_INVALID: &str = "invalid";
-pub const CHECK_FAILED: &str = "failed";
-pub const CHECK_UNKNOWN: &str = "unknown";
+const CHECK_PENDING: &str = "pending";
+const CHECK_OK: &str = "ok";
+const CHECK_INVALID: &str = "invalid";
+const CHECK_FAILED: &str = "failed";
+const CHECK_UNKNOWN: &str = "unknown";
+
+const UNRENDERED: &str = "The restored value cannot be read. Enter it again";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CheckState {
@@ -40,7 +42,7 @@ impl CheckState {
             Self::Done(TypeCheck::Invalid(type_name)) => format!("Not a valid {type_name}"),
             Self::Done(TypeCheck::Failed(message)) | Self::Error(message) => message.clone(),
             Self::Done(TypeCheck::Unknown) => {
-                "The option type could not be checked; the build will validate it".to_owned()
+                "The option type could not be checked. The build will validate it".to_owned()
             }
         }
     }
@@ -74,7 +76,18 @@ impl ChangeModel {
             .count()
     }
 
-    pub(super) fn request_check(&mut self, name: &OptionName, input: String, nix_value: String) {
+    pub(super) fn request_check(
+        &mut self,
+        name: &OptionName,
+        input: String,
+        nix_value: Option<String>,
+    ) {
+        let Some(nix_value) = nix_value else {
+            let state = CheckState::Error(UNRENDERED.to_owned());
+            self.checks.insert(name.clone(), (input, state));
+            return;
+        };
+
         self.checks
             .insert(name.clone(), (input.clone(), CheckState::Pending));
         self.hub.request_check(CheckRequest {

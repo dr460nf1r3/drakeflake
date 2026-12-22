@@ -113,3 +113,25 @@ fn a_logger_without_a_folder_reports_why_and_drops_lines() {
     logger.write_line("lost\n");
     log::Log::flush(&logger);
 }
+
+#[test]
+fn a_poisoned_lock_keeps_the_log_going() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("app.log");
+    let logger = FileLogger::open(path.clone());
+
+    std::thread::scope(|scope| {
+        scope
+            .spawn(|| {
+                let _guard = logger.sink.lock().unwrap();
+                std::panic::resume_unwind(Box::new("poison"));
+            })
+            .join()
+            .unwrap_err();
+    });
+
+    assert!(logger.sink.is_poisoned());
+    logger.write_line("after\n");
+
+    assert_eq!(fs::read_to_string(&path).unwrap(), "after\n");
+}

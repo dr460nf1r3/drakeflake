@@ -116,3 +116,66 @@ fn rendered_attribute_paths_split_back() {
 
     assert_eq!(split_option_name(&joined), parts);
 }
+
+#[test]
+fn relative_paths_fall_back_to_a_string_when_a_literal_cannot_hold_them() {
+    assert_eq!(
+        render_relative_path("drakeflake/a-b_c+1.nix"),
+        "./drakeflake/a-b_c+1.nix"
+    );
+    assert_eq!(
+        render_relative_path("my settings/a.nix"),
+        "(./. + \"/my settings/a.nix\")"
+    );
+    assert_eq!(
+        render_relative_path("odd\"${x}/a.nix"),
+        "(./. + \"/odd\\\"\\${x}/a.nix\")"
+    );
+    assert_eq!(render_relative_path("a//b.nix"), "(./. + \"/a//b.nix\")");
+}
+
+#[test]
+fn separators_skip_dots_inside_quoted_parts() {
+    let name = "boot.kernel.sysctl.\"net.core.rmem_max\"";
+    let separators = attr_separators(name);
+
+    assert_eq!(separators, vec![4, 11, 18]);
+    assert_eq!(separators.len() + 1, split_option_name(name).len());
+    assert_eq!(attr_separators("a.\"b\\\".c\".d"), vec![1, 9]);
+    assert_eq!(attr_separators(""), Vec::<usize>::new());
+}
+
+/// Every string of up to three characters from an alphabet that holds each escape and separator.
+fn short_strings() -> Vec<String> {
+    const ALPHABET: [char; 12] = [
+        'a', '-', '\'', '.', '"', '\\', '$', '{', '\n', '\r', '\t', 'é',
+    ];
+
+    let mut strings = vec![String::new()];
+    let mut longest = vec![String::new()];
+
+    for _ in 0..3_u8 {
+        longest = longest
+            .iter()
+            .flat_map(|prefix| ALPHABET.iter().map(move |ch| format!("{prefix}{ch}")))
+            .collect();
+        strings.extend(longest.iter().cloned());
+    }
+
+    strings
+}
+
+#[test]
+fn split_option_name_reads_back_every_rendered_attr_path() {
+    for part in short_strings() {
+        let parts = vec![part.clone(), "b".to_owned(), part];
+        let name = parts
+            .iter()
+            .map(|each| render_attr_name(each))
+            .collect::<Vec<_>>()
+            .join(".");
+
+        assert_eq!(split_option_name(&name), parts, "{name:?}");
+        assert_eq!(attr_separators(&name).len(), 2, "{name:?}");
+    }
+}

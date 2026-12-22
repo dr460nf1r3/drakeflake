@@ -3,14 +3,16 @@ mod scanned;
 use std::collections::BTreeMap;
 
 use drakeflake_file::{LIST_TYPE, list_input};
-use drakeflake_flake::{PersistEntry, PersistKind, PersistScope, PersistSource, Persistence};
+use drakeflake_flake::{
+    PersistEntry, PersistKind, PersistScope, PersistSource, Persistence, RowState,
+};
 use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
 use serde_json::json;
 
-use super::state::{persist_kind, push_absent};
-use super::view::{self, RowState};
-use super::{Load, Shown};
+use super::error::PersistError;
+use super::state::{persist_kind, persisted_rows, push_absent};
+use super::{Load, Shown, UnknownScope};
 
 const SYSTEM_DIRS: &str = "environment.persistence.\"/persist\".directories";
 const HOME_FILES: &str = "home-manager.users.alice.home.persistence.\"/persist\".files";
@@ -92,7 +94,7 @@ fn rows_tell_generated_entries_from_locked_and_staged_ones() {
         (HOME_FILES, &[".bashrc", ".profile"]),
     ]);
 
-    let rows = view::persisted_rows(&data(), &saved, &plan);
+    let rows = persisted_rows(&data(), &saved, &plan);
 
     let row = |path: &str| rows.iter().find(|row| row.path == path).unwrap();
 
@@ -123,7 +125,7 @@ fn rows_tell_generated_entries_from_locked_and_staged_ones() {
 fn rows_reach_qml_with_the_strings_it_compares() {
     let saved = state(&[(SYSTEM_DIRS, &["/var/lib/foo"])]);
     let plan = state(&[(HOME_FILES, &[".profile"])]);
-    let rows = json!(view::persisted_rows(&data(), &saved, &plan));
+    let rows = json!(persisted_rows(&data(), &saved, &plan));
 
     let field = |path: &str, name: &str| {
         rows.as_array()
@@ -150,12 +152,18 @@ fn slot_strings_are_parsed_into_kinds_and_scopes() {
     assert_eq!(persist_kind("file"), Ok(PersistKind::File));
     assert_eq!(persist_kind("link"), Ok(PersistKind::File));
     assert_eq!(persist_kind("other"), Ok(PersistKind::File));
-    persist_kind("folder").unwrap_err();
+    assert!(matches!(
+        persist_kind("folder"),
+        Err(PersistError::UnknownKind { kind, reason: _ }) if kind == "folder"
+    ));
     persist_kind("").unwrap_err();
 
-    assert_eq!(Shown::parse("home"), Shown::Home);
-    assert_eq!(Shown::parse("system"), Shown::System);
-    assert_eq!(Shown::parse("else"), Shown::System);
+    assert_eq!("home".parse(), Ok(Shown::Home));
+    assert_eq!("system".parse(), Ok(Shown::System));
+    assert_eq!(
+        "else".parse::<Shown>(),
+        Err(UnknownScope("else".to_owned()))
+    );
     assert_eq!(
         (Shown::Home.to_string(), Shown::System.to_string()),
         ("home".to_owned(), "system".to_owned())

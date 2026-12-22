@@ -36,6 +36,11 @@ Code is in `crates/file/src/{module,option}.rs`.
   hostName itself.
 - A split layout writes `default.nix` plus a folder. Switching layouts removes
   the other entry.
+- Stale and superseded parts come from the entry's `# drakeflake-files:` list.
+  Without a list, only a dedicated parts folder is searched
+  (`rendered/stale.rs`), never the folder of a `default.nix` entry, which may be
+  the flake root. That search skips symlinks and any folder holding another
+  entry.
 - Source questions use the syntax tree (`drakeflake_validate::definition_sites`,
   `drakeflake_file::is_imported`), never text search.
 

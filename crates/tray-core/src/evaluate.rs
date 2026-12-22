@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use drakeflake_config::Config;
-use drakeflake_evaluate::cache::Cache;
+use drakeflake_evaluate::{Cache, Refreshed};
 use drakeflake_flake::{
     FlakeError, Nix, Target, choose_host, list_hosts, local_hostname, normalize_flake,
 };
@@ -75,7 +75,8 @@ const fn lower_priority() {}
 
 fn run(nix: &Nix, config: &Config) -> Result<(), EvaluationError> {
     let target = resolve_target(nix, config)?;
-    let fingerprint = drakeflake_flake::fingerprint(nix, &target)?;
+    let nar_hash = drakeflake_flake::locked_nar_hash(nix, &target)?;
+    let fingerprint = drakeflake_flake::fingerprint_from(nix, &target, &nar_hash)?;
 
     if Cache::for_target(&target).is_current(Some(fingerprint.as_str())) {
         drakeflake_log::info!("the flake is unchanged since the last evaluation");
@@ -94,13 +95,20 @@ fn run(nix: &Nix, config: &Config) -> Result<(), EvaluationError> {
         config.layout.mode,
     );
 
+    let index_key = drakeflake_flake::option_index_key(nix, &target, &generated, Some(&nar_hash));
     let progress = |line: &str| drakeflake_log::debug!("{line}");
 
-    if drakeflake_evaluate::refresh(nix, &target, &fingerprint, &generated, &progress) {
-        drakeflake_log::info!("background evaluation finished");
-        Ok(())
-    } else {
-        Err(EvaluationError::Incomplete)
+    match drakeflake_evaluate::refresh(nix, &target, &fingerprint, index_key.as_deref(), &progress)
+    {
+        Refreshed::Complete => {
+            drakeflake_log::info!("background evaluation finished");
+            Ok(())
+        }
+        Refreshed::Busy => {
+            drakeflake_log::info!("another evaluation of this flake is running, skipping");
+            Ok(())
+        }
+        Refreshed::Incomplete => Err(EvaluationError::Incomplete),
     }
 }
 
@@ -108,11 +116,15 @@ fn resolve_target(nix: &Nix, config: &Config) -> Result<Target, FlakeError> {
     let flake = normalize_flake(&config.nix.flake_path);
     let hosts = list_hosts(nix, &flake)?;
     let local = local_hostname();
-    let host = choose_host(&hosts, config.nix.host.as_deref(), local.as_deref())?;
+    let host = choose_host(
+        &hosts,
+        config.nix.host.as_ref().map(AsRef::<str>::as_ref),
+        local.as_deref(),
+    )?;
 
     Ok(Target {
         flake,
-        host: host.name.into(),
+        host: host.name,
         kind: host.kind,
     })
 }

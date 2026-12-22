@@ -4,5 +4,7 @@ pub const USAGE: u8 = 2;
 pub const REFUSED: u8 = 3;
 pub const IO: u8 = 4;
 pub const TOOL: u8 = 5;
-pub const PKEXEC_NOT_AUTHORIZED: u8 = 126;
-pub const PKEXEC_DISMISSED: u8 = 127;
+/// pkexec(1): the user dismissed the authentication dialog.
+pub const PKEXEC_DISMISSED: u8 = 126;
+/// pkexec(1): not authorized, or an error occurred.
+pub const PKEXEC_NOT_AUTHORIZED: u8 = 127;

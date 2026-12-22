@@ -1,17 +1,23 @@
 //! Listing hosts evaluates the flake outputs, which copies the flake into the store
 //! and burns CPU on every start.
 
-use drakeflake_evaluate::cache::{Cache, HOSTS_FILE};
+use drakeflake_evaluate::cache::HOSTS_FILE;
 use drakeflake_flake::{FlakeError, Host, Nix};
 use serde::{Deserialize, Serialize};
 
-use super::load::CacheUse;
+use super::CacheUse;
 use super::services::Services;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 struct CachedHosts {
     key: String,
     hosts: Vec<Host>,
+}
+
+#[derive(Serialize)]
+struct HostsToCache<'a> {
+    key: &'a str,
+    hosts: &'a [Host],
 }
 
 pub(super) fn hosts_of(
@@ -22,7 +28,7 @@ pub(super) fn hosts_of(
 ) -> Result<Vec<Host>, FlakeError> {
     let generated = services.session.generated_paths_of(flake);
     let key = drakeflake_flake::hosts_key(nix.context(), flake, &generated);
-    let cache = Cache::for_flake(flake);
+    let cache = services.caches.for_flake(flake);
 
     if let Some(key) = key.as_deref()
         && cache_use == CacheUse::Reuse
@@ -37,19 +43,21 @@ pub(super) fn hosts_of(
     let hosts = {
         let _activity = services
             .console
-            .activity("target", "Reading hosts from the flake…");
+            .activity("target", "Reading hosts from the flake…".to_owned());
 
         drakeflake_flake::list_hosts(nix, flake)?
     };
 
     if let Some(key) = key {
-        let cached = CachedHosts {
-            key,
-            hosts: hosts.clone(),
+        let cached = HostsToCache {
+            key: &key,
+            hosts: &hosts,
         };
 
         match serde_json::to_string(&cached) {
-            Ok(text) => cache.write(HOSTS_FILE, &text),
+            Ok(text) => {
+                cache.write(HOSTS_FILE, &text).ok();
+            }
             Err(error) => log::warn!("cannot cache the hosts of {flake}: {error}"),
         }
     }

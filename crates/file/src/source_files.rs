@@ -42,7 +42,7 @@ fn git_nix_files(exec: &Context, dir: &Path) -> Option<Vec<PathBuf>> {
             GIT_TIMEOUT,
         )
         .ok()
-        .filter(|captured| captured.success)?;
+        .filter(drakeflake_exec::Captured::success)?;
 
     Some(
         captured

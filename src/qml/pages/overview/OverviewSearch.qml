@@ -235,8 +235,7 @@ ColumnLayout {
                     id: scrollBar
                 }
 
-                // Smooth wheel scrolling like the pages (a plain ListView
-                // jumps a whole step per wheel notch).
+                // A plain ListView jumps a whole step per wheel notch.
                 Kirigami.WheelHandler {
                     target: results
                     filterMouseEvents: true

@@ -4,17 +4,19 @@ use std::time::{Duration, Instant};
 
 use drakeflake_flake::Nix;
 
-use super::{Event, QUIET, RECHECK, Settle, Source, is_skipped, watch};
+use super::{Event, QUIET, RECHECK, Settle, Source, WatchError, is_skipped, watch};
 
-struct Scripted(std::collections::VecDeque<Result<Event, String>>);
+struct Scripted(std::collections::VecDeque<Result<Event, WatchError>>);
 
 impl Source for Scripted {
-    fn wait(&mut self, _timeout: Duration) -> Result<Event, String> {
+    fn wait(&mut self, _timeout: Duration) -> Result<Event, WatchError> {
         self.0.pop_front().unwrap_or(Ok(Event::RootGone))
     }
 }
 
-fn scripted(events: Vec<Result<Event, String>>) -> impl Fn(&Path) -> Result<Scripted, String> {
+fn scripted(
+    events: Vec<Result<Event, WatchError>>,
+) -> impl Fn(&Path) -> Result<Scripted, WatchError> {
     move |_folder| Ok(Scripted(events.clone().into()))
 }
 
@@ -71,10 +73,10 @@ fn a_failing_watch_keeps_the_change_that_was_waiting() {
     let ended = watch(
         &mut settle,
         Path::new("/flake"),
-        &scripted(vec![Ok(Event::Changed), Err("stream ended".to_owned())]),
+        &scripted(vec![Ok(Event::Changed), Err(WatchError::Ended)]),
     );
 
-    assert_eq!(ended, Err("stream ended".to_owned()));
+    assert_eq!(ended, Err(WatchError::Ended));
     assert!(settle.pending().is_some());
 }
 
@@ -83,9 +85,24 @@ fn a_watch_that_cannot_start_reports_why() {
     let mut settle = Settle::new(Nix::system(), None);
 
     let ended = watch(&mut settle, Path::new("/flake"), &|_folder: &Path| {
-        Err::<Scripted, _>("no inotify".to_owned())
+        Err::<Scripted, _>(WatchError::Unavailable("no inotify".to_owned()))
     });
 
-    assert_eq!(ended, Err("no inotify".to_owned()));
+    assert_eq!(ended, Err(WatchError::Unavailable("no inotify".to_owned())));
     assert_eq!(settle.pending(), None);
+}
+
+#[test]
+fn watch_errors_name_the_folder() {
+    let missing = WatchError::Missing(Path::new("/flake").to_owned());
+    let folder = WatchError::Folder {
+        path: Path::new("/flake/hosts").to_owned(),
+        reason: "No space left on device".to_owned(),
+    };
+
+    assert_eq!(missing.to_string(), "/flake does not exist");
+    assert_eq!(
+        folder.to_string(),
+        "cannot watch /flake/hosts: No space left on device"
+    );
 }

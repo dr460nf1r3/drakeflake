@@ -1,3 +1,4 @@
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use super::*;
@@ -14,6 +15,23 @@ fn logged(program: &str, args: &[&str]) -> String {
         OsStr::new(program),
         &args.iter().map(OsString::from).collect::<Vec<_>>(),
     )
+}
+
+fn surviving_grandchild(pid_file: &Path) -> Option<rustix::process::Pid> {
+    let pid = std::fs::read_to_string(pid_file)
+        .unwrap()
+        .trim()
+        .parse::<i32>()
+        .unwrap();
+
+    let pid = rustix::process::Pid::from_raw(pid).unwrap();
+
+    let gone = (0_u8..60).any(|_| {
+        std::thread::sleep(Duration::from_millis(50));
+        rustix::process::test_kill_process(pid).is_err()
+    });
+
+    (!gone).then_some(pid)
 }
 
 #[test]
@@ -45,7 +63,7 @@ fn commands_time_out_and_report_missing_binaries() {
     assert_eq!(piped.stdout, "from stdin");
 
     let ok = context.command("echo", ["hi"], SHORT_TIMEOUT).unwrap();
-    assert!(ok.success);
+    assert!(ok.success());
     assert_eq!(ok.stdout.trim(), "hi");
 }
 
@@ -116,9 +134,12 @@ fn a_working_directory_that_is_not_a_directory_is_an_error() {
 
     let err = system().run(invocation).unwrap_err();
 
-    assert!(
-        err.to_string().contains("/nonexistent-drakeflake-dir"),
-        "{err}"
+    assert_eq!(
+        err,
+        ExecError::NotADirectory {
+            program: "true".to_owned(),
+            dir: PathBuf::from("/nonexistent-drakeflake-dir"),
+        }
     );
 }
 
@@ -132,20 +153,11 @@ fn a_timeout_stops_the_grandchildren_too() {
         .command("sh", ["-c", &script], Duration::from_secs(1))
         .unwrap_err();
 
-    let pid = std::fs::read_to_string(&pid_file)
-        .unwrap()
-        .trim()
-        .parse::<i32>()
-        .unwrap();
-
-    let pid = rustix::process::Pid::from_raw(pid).unwrap();
-
-    let gone = (0_u8..60).any(|_| {
-        std::thread::sleep(Duration::from_millis(50));
-        rustix::process::test_kill_process(pid).is_err()
-    });
-
-    assert!(gone, "the grandchild {pid:?} survived the timeout");
+    assert_eq!(
+        surviving_grandchild(&pid_file),
+        None,
+        "a grandchild survived the timeout"
+    );
 }
 
 #[test]
@@ -187,4 +199,93 @@ fn an_argument_that_is_not_utf8_reaches_the_child_unchanged() {
     let captured = system().command("sh", &args, SHORT_TIMEOUT).unwrap();
 
     assert_eq!(captured.stdout.trim(), "61 ff fe 7a");
+}
+
+#[test]
+fn signalling_a_group_reaches_it_and_ignores_a_gone_one() {
+    use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
+
+    let mut child = Command::new("sleep")
+        .arg("10")
+        .process_group(0)
+        .spawn()
+        .unwrap();
+
+    signal_group(&child, Signal::TERM, "sleep");
+    let status = child.wait().unwrap();
+
+    assert_eq!(status.signal(), Some(15_i32));
+    signal_group(&child, Signal::KILL, "sleep");
+}
+
+#[test]
+fn stderr_that_leaves_exec_hides_url_credentials() {
+    let script = "echo 'fatal: https://user:token@host.example/r.git' >&2\necho next >&2; exit 1";
+    let captured = system()
+        .command("sh", ["-c", script], SHORT_TIMEOUT)
+        .unwrap();
+
+    assert_eq!(
+        captured.stderr,
+        "fatal: https://***@host.example/r.git\nnext\n"
+    );
+}
+
+#[test]
+fn a_grandchild_holding_stdout_after_a_normal_exit_is_stopped() {
+    let dir = tempfile::tempdir().unwrap();
+    let pid_file = dir.path().join("pid");
+    let script = format!("sleep 30 & echo $! > {}; echo out", pid_file.display());
+    let started = Instant::now();
+
+    let captured = system()
+        .command("sh", ["-c", &script], SHORT_TIMEOUT)
+        .unwrap();
+
+    assert!(started.elapsed() < Duration::from_secs(9));
+    assert_eq!(captured.stdout, "out\n");
+    assert_eq!(
+        surviving_grandchild(&pid_file),
+        None,
+        "a grandchild survived"
+    );
+}
+
+#[test]
+fn output_past_the_limit_is_a_typed_error() {
+    let big = Invocation::new("head", ["-c", "9999", "/dev/zero"], SHORT_TIMEOUT);
+    let err = system().run(big.max_output(1000)).unwrap_err();
+
+    assert_eq!(
+        err,
+        ExecError::OutputTooLarge {
+            program: "head".to_owned(),
+            limit: 1000,
+        }
+    );
+
+    let small = Invocation::new("echo", ["fits"], SHORT_TIMEOUT).max_output(1000);
+
+    assert_eq!(system().run(small).unwrap().stdout, "fits\n");
+}
+
+#[test]
+fn variables_set_on_an_invocation_reach_the_program() {
+    let invocation =
+        Invocation::new("sh", ["-c", "printf %s \"$LC_ALL\""], SHORT_TIMEOUT).env("LC_ALL", "C");
+
+    assert_eq!(system().run(invocation).unwrap().stdout, "C");
+}
+
+#[test]
+fn only_exit_code_zero_is_success() {
+    let ended = |code| Captured {
+        code,
+        stdout: String::new(),
+        stderr: String::new(),
+    };
+
+    assert!(ended(Some(0_i32)).success());
+    assert!(!ended(Some(1_i32)).success());
+    assert!(!ended(None).success());
 }

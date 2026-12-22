@@ -1,13 +1,13 @@
 use std::time::Instant;
 
-use anyhow::{Context as _, Result};
 use drakeflake_render::PackageAttr;
 use serde_json::Value;
 
+use crate::error::ParseError;
 use crate::search::{Haystacks, rank};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PackageInfo {
+pub struct Package {
     pub attr: PackageAttr,
     pub version: String,
     pub description: String,
@@ -15,29 +15,28 @@ pub struct PackageInfo {
 
 #[derive(Debug, Default)]
 pub struct PackageIndex {
-    entries: Vec<PackageInfo>,
+    entries: Vec<Package>,
     haystacks: Haystacks,
 }
 
 impl PackageIndex {
-    pub fn from_json_str(text: &str) -> Result<Self> {
+    pub fn from_json_str(text: &str) -> Result<Self, ParseError> {
         let started = Instant::now();
-        let data: Value = serde_json::from_str(text).context("package index is not valid JSON")?;
+        let data: Value = serde_json::from_str(text).map_err(ParseError::json("package index"))?;
         let map = data
             .as_object()
-            .context("package index is not a JSON object")?;
+            .ok_or(ParseError::NotAnObject("package index"))?;
 
-        let mut entries: Vec<PackageInfo> = map
+        let entries: Vec<Package> = map
             .iter()
             .filter(|(_, entry)| entry.is_object())
-            .map(|(attr, entry)| PackageInfo {
+            .map(|(attr, entry)| Package {
                 attr: PackageAttr::new(attr),
                 version: str_field(entry, "v"),
                 description: str_field(entry, "d"),
             })
             .collect();
 
-        entries.sort_by(|left, right| left.attr.cmp(&right.attr));
         let index = Self::from_entries(entries);
 
         log::debug!(
@@ -51,7 +50,7 @@ impl PackageIndex {
     }
 
     #[must_use = "building the index is costly and has no other effect"]
-    pub fn from_entries(mut entries: Vec<PackageInfo>) -> Self {
+    pub fn from_entries(mut entries: Vec<Package>) -> Self {
         entries.sort_by(|left, right| left.attr.cmp(&right.attr));
         let haystacks = Haystacks::new(
             entries
@@ -73,7 +72,7 @@ impl PackageIndex {
     }
 
     #[must_use = "the lookup has no other effect"]
-    pub fn entry(&self, index: usize) -> Option<&PackageInfo> {
+    pub fn entry(&self, index: usize) -> Option<&Package> {
         self.entries.get(index)
     }
 
@@ -85,7 +84,7 @@ impl PackageIndex {
     }
 
     #[must_use = "the lookup has no other effect"]
-    pub fn entry_by_attr(&self, attr: &PackageAttr) -> Option<&PackageInfo> {
+    pub fn entry_by_attr(&self, attr: &PackageAttr) -> Option<&Package> {
         let index = self.position(attr)?;
         self.entries.get(index)
     }

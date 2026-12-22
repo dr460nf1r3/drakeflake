@@ -1,9 +1,11 @@
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use drakeflake_fs::fnv1a;
+use drakeflake_fs::fnv1a_hex;
 use drakeflake_plan::ManagedState;
 use serde::Serialize;
+
+use super::listing::readable;
 
 /// Backup names carry the save time as seconds since the epoch, at least this many
 /// digits, which sets it apart from the sequence number.
@@ -11,18 +13,17 @@ const MIN_SECONDS_DIGITS: usize = 9;
 
 #[derive(Debug, Serialize)]
 pub struct HistoryEntry {
-    pub file: String,
-    pub saved: u64,
+    #[serde(serialize_with = "super::qml_path::lossy")]
+    pub file: PathBuf,
+    #[serde(serialize_with = "super::qml_path::or_zero")]
+    pub saved: Option<u64>,
     pub options: usize,
     pub packages: usize,
     pub changes: Vec<String>,
 }
 
 pub fn history_dir(entry: &Path) -> Result<PathBuf, drakeflake_fs::DirsError> {
-    Ok(drakeflake_file::backup_dir()?.join(format!(
-        "{:016x}",
-        fnv1a(entry.to_string_lossy().as_bytes())
-    )))
+    Ok(drakeflake_file::backup_dir()?.join(fnv1a_hex(entry.to_string_lossy().as_bytes())))
 }
 
 #[must_use = "only reads the backups, nothing is restored"]
@@ -50,8 +51,7 @@ fn list_backups(dir: &Path, entry: &Path, current: &ManagedState) -> Vec<History
         }
     };
 
-    let mut entries: Vec<HistoryEntry> = files
-        .filter_map(Result::ok)
+    let mut entries: Vec<HistoryEntry> = readable(files, dir)
         .map(|file| file.path())
         .filter(|path| path.extension().is_some_and(|ext| ext == "bak"))
         .filter_map(|path| {
@@ -62,7 +62,7 @@ fn list_backups(dir: &Path, entry: &Path, current: &ManagedState) -> Vec<History
                 options: state.options.len(),
                 packages: state.packages.len(),
                 changes: differences(current, &state),
-                file: path.to_string_lossy().into_owned(),
+                file: path,
             })
         })
         .collect();
@@ -90,17 +90,12 @@ fn read_backup(path: &Path) -> Option<ManagedState> {
     }
 }
 
-fn saved_at(path: &Path) -> u64 {
-    path.file_name()
-        .and_then(|name| {
-            name.to_string_lossy()
-                .split('.')
-                .find(|part| {
-                    part.len() >= MIN_SECONDS_DIGITS && part.chars().all(|ch| ch.is_ascii_digit())
-                })
-                .and_then(|seconds| seconds.parse().ok())
-        })
-        .unwrap_or(0)
+fn saved_at(path: &Path) -> Option<u64> {
+    path.file_name()?
+        .to_string_lossy()
+        .split('.')
+        .find(|part| part.len() >= MIN_SECONDS_DIGITS && part.chars().all(|ch| ch.is_ascii_digit()))
+        .and_then(|seconds| seconds.parse().ok())
 }
 
 fn differences(current: &ManagedState, earlier: &ManagedState) -> Vec<String> {

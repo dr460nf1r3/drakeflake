@@ -30,6 +30,12 @@ Item {
             compare(Helpers.docText("::: {.warning}"), "**warning:**");
         }
 
+        function test_trimSlashKeepsTheRootJoinable(): void {
+            compare(Helpers.trimSlash("/") + "/", "/");
+            compare(Helpers.trimSlash("/etc/nixos/") + "/", "/etc/nixos/");
+            compare(Helpers.trimSlash("/etc/nixos"), "/etc/nixos");
+        }
+
         function test_escapeHtml(): void {
             compare(Helpers.escapeHtml('<a href="x&y">'), '&lt;a href=&quot;x&amp;y&quot;&gt;');
         }

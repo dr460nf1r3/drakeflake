@@ -3,11 +3,13 @@ mod comment;
 #[cfg(test)]
 mod tests;
 
+use std::borrow::Cow;
+use std::fmt;
 use std::path::Path;
 
 pub use code::looks_like_code;
-pub use comment::{Comment, Kind, Unit};
-use tree_sitter::{Language, Node, Parser, Point, Tree};
+pub use comment::{Comment, Kind, Unit, flatten};
+use tree_sitter::{Language, LanguageError, Node, Parser, Point, Tree};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lang {
@@ -33,7 +35,35 @@ pub struct Source<'t> {
     pub lines: Vec<&'t str>,
 }
 
+#[derive(Debug)]
+pub enum ParseError {
+    Grammar { lang: Lang, source: LanguageError },
+    NoTree(Lang),
+}
+
+impl fmt::Display for ParseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Grammar { lang, source } => {
+                write!(f, "cannot load the {} grammar: {source}", lang.name())
+            }
+            Self::NoTree(lang) => write!(f, "the {} parser gave no syntax tree", lang.name()),
+        }
+    }
+}
+
+impl std::error::Error for ParseError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Grammar { lang: _, source } => Some(source),
+            Self::NoTree(_) => None,
+        }
+    }
+}
+
 impl Lang {
+    const ALL: [Self; 3] = [Self::Rust, Self::Qml, Self::Js];
+
     pub fn of(path: &Path) -> Option<Self> {
         match path.extension()?.to_str()? {
             "rs" => Some(Self::Rust),
@@ -43,14 +73,14 @@ impl Lang {
         }
     }
 
-    /// QML JavaScript starts with `.pragma` and `.import` lines that plain
-    /// JavaScript lacks. Blanking them keeps every offset in place.
-    pub fn prepare(self, text: &str) -> String {
+    /// Blanks the QML-only `.pragma` and `.import` lines, which keeps every offset in place.
+    pub fn prepare(self, text: &str) -> Cow<'_, str> {
         if self != Self::Js {
-            return text.to_owned();
+            return Cow::Borrowed(text);
         }
 
-        text.split('\n')
+        let blanked = text
+            .split('\n')
             .map(|line| {
                 if line.starts_with('.') {
                     " ".repeat(line.len())
@@ -59,7 +89,17 @@ impl Lang {
                 }
             })
             .collect::<Vec<_>>()
-            .join("\n")
+            .join("\n");
+
+        Cow::Owned(blanked)
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Rust => "Rust",
+            Self::Qml => "QML",
+            Self::Js => "JavaScript",
+        }
     }
 
     fn grammar(self) -> Language {
@@ -212,10 +252,27 @@ impl<'t> Source<'t> {
     }
 }
 
-pub fn parse(lang: Lang, text: &str) -> Option<Tree> {
+pub fn parse(lang: Lang, text: &str) -> Result<Tree, ParseError> {
+    parser(lang)?
+        .parse(text, None)
+        .ok_or(ParseError::NoTree(lang))
+}
+
+/// Checked once up front, since a rule that cannot parse a snippet only treats it as prose.
+pub fn check_grammars() -> Result<(), ParseError> {
+    Lang::ALL
+        .into_iter()
+        .try_for_each(|lang| parser(lang).map(drop))
+}
+
+fn parser(lang: Lang) -> Result<Parser, ParseError> {
     let mut parser = Parser::new();
-    parser.set_language(&lang.grammar()).ok()?;
-    parser.parse(text, None)
+
+    parser
+        .set_language(&lang.grammar())
+        .map_err(|source| ParseError::Grammar { lang, source })?;
+
+    Ok(parser)
 }
 
 fn ancestors(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {

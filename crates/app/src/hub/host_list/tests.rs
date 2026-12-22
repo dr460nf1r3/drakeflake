@@ -4,18 +4,20 @@ use super::*;
 
 #[test]
 fn cached_hosts_round_trip() {
-    let cached = CachedHosts {
-        key: "hosts v4 nixos 3 files 0123".to_owned(),
-        hosts: vec![
-            Host {
-                name: "box".to_owned(),
-                kind: SystemKind::NixOs,
-            },
-            Host {
-                name: "mac".to_owned(),
-                kind: SystemKind::Darwin,
-            },
-        ],
+    let hosts = vec![
+        Host {
+            name: "box".into(),
+            kind: SystemKind::NixOs,
+        },
+        Host {
+            name: "mac".into(),
+            kind: SystemKind::Darwin,
+        },
+    ];
+
+    let cached = HostsToCache {
+        key: "hosts v4 nixos 3 files 0123",
+        hosts: &hosts,
     };
 
     let text = serde_json::to_string(&cached).unwrap();
@@ -23,5 +25,5 @@ fn cached_hosts_round_trip() {
 
     let read: CachedHosts = serde_json::from_str(&text).unwrap();
     assert_eq!(read.key, cached.key);
-    assert_eq!(read.hosts, cached.hosts);
+    assert_eq!(read.hosts, hosts);
 }

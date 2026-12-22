@@ -81,7 +81,7 @@ appears at the top of the System section. See
   after **Reload data**. The status bar shows steps such as "Building the
   option index…".
 
-> **Note:** **Rebuild caches** deletes the cache folder of this flake and host
+> **Note:** **Rebuild caches** empties the cache folder of this flake and host
 > under `~/.cache/drakeflake/` (or `$XDG_CACHE_HOME/drakeflake/`). Your flake
 > is not touched. The next load evaluates everything
 > again, which takes longer than a load from the cache.
@@ -289,7 +289,7 @@ watch_flake = false        # evaluate the flake when its files change
 ### Environment variables
 
 For testing and special setups, these variables override the saved settings
-when the app starts:
+for one run. Blank values count as unset, and the saved settings stay unchanged:
 
 | Variable                          | Effect                                                                                  |
 | --------------------------------- | --------------------------------------------------------------------------------------- |
@@ -307,18 +307,19 @@ when the app starts:
 These variables point the app at its own parts. The package sets what it needs
 itself, so you normally leave them unset.
 
-| Variable                  | Effect                                                                                                                                                                                        |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DRAKEFLAKE_HELPER`       | Absolute path of the root helper. Unset: `../libexec/drakeflake-helper` next to the app, or `drakeflake-helper` in the same folder. A path that is not an absolute path to a file is ignored. |
-| `DRAKEFLAKE_ELEVATE`      | macOS only: the program the app runs every root command through. It shows the administrator dialog. Unset: `drakeflake-elevate` next to the app.                                              |
-| `DRAKEFLAKE_ICON_DIR`     | Folder the tray takes its icons from. Unset: the package's `share/icons` (Linux) or `share/drakeflake/tray` (macOS).                                                                          |
-| `DRAKEFLAKE_QML_DIR`      | Folder with the app's QML files (`Main.qml`). The package's wrapper sets it to its `share/drakeflake/qml`. Unset: the source tree, for development builds.                                    |
-| `DRAKEFLAKE_DOCS_DIR`     | Folder with the user guide's Markdown pages. The package's wrapper sets it to its `share/drakeflake/docs`. Unset: `docs/src` of the source tree, for development builds.                      |
-| `DRAKEFLAKE_ICON_RCC_DIR` | macOS only: folder with the icon theme bundles `breeze.rcc` and `breeze-dark.rcc`. The package's wrapper sets it. Unset: the folder baked in at build time, if any.                           |
+| Variable                  | Effect                                                                                                                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DRAKEFLAKE_HELPER`       | Debug builds only: absolute path of the root helper. Otherwise `../libexec/drakeflake-helper` next to the app or `drakeflake-helper` in its folder, in the Nix store for a release build. |
+| `DRAKEFLAKE_ELEVATE`      | macOS only: the program the app runs every root command through. It shows the administrator dialog. Unset: `drakeflake-elevate` next to the app.                                          |
+| `DRAKEFLAKE_ICON_DIR`     | Folder the tray takes its icons from. Unset: the package's `share/icons` (Linux) or `share/drakeflake/tray` (macOS).                                                                      |
+| `DRAKEFLAKE_QML_DIR`      | Folder with the app's QML files (`Main.qml`). The package's wrapper sets it to its `share/drakeflake/qml`. Unset: the source tree, for development builds.                                |
+| `DRAKEFLAKE_DOCS_DIR`     | Folder with the user guide's Markdown pages. The package's wrapper sets it to its `share/drakeflake/docs`. Unset: `docs/src` of the source tree, for development builds.                  |
+| `DRAKEFLAKE_ICON_RCC_DIR` | macOS only: folder with the icon theme bundles `breeze.rcc` and `breeze-dark.rcc`. The package's wrapper sets it. Unset: the folder baked in at build time, if any.                       |
 
-> **Warning:** `DRAKEFLAKE_HELPER` chooses which program runs as root once you
-> enter your password. `DRAKEFLAKE_ELEVATE` chooses the program that receives
-> every command meant for root on a Mac. Only set them to programs you trust.
+> **Warning:** In a debug build, `DRAKEFLAKE_HELPER` chooses which program runs
+> as root once you enter your password. `DRAKEFLAKE_ELEVATE` chooses the
+> program that receives every command meant for root on a Mac. Only set them to
+> programs you trust.
 > With `pkexec` a helper at another path does not match the app's polkit
 > actions, so the password prompt is the generic one instead of the app's own
 > (see [Privacy and security](security.md)).

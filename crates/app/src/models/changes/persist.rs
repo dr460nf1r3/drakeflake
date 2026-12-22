@@ -1,27 +1,20 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use drakeflake_file::StagedChanges;
+use drakeflake_file::{StagedChanges, StagedSource, StoredStaged};
 use drakeflake_plan::ManagedState;
 
-use super::ChangeModel;
+use super::{ChangeModel, ManagedRead};
 use crate::hub::ChangesMsg;
 
 impl ChangeModel {
     fn staged_file(&self) -> Option<PathBuf> {
         let target = self.hub.target()?;
-        staged_path(&staged_key(&target.flake, &target.host))
-    }
-
-    fn legacy_staged_file(&self) -> Option<PathBuf> {
-        let target = self.hub.target()?;
-        let key = format!("{}#{}", target.flake.trim(), target.host);
-        (key != staged_key(&target.flake, &target.host))
-            .then(|| staged_path(&key))
-            .flatten()
+        drakeflake_file::staged_file(&target.flake, target.host.as_str())
     }
 
     pub(super) fn persist(&mut self) {
-        if !self.loaded || !self.restored || self.changes == self.saved {
+        if self.managed_read == ManagedRead::Pending || !self.restored || self.changes == self.saved
+        {
             return;
         }
 
@@ -47,55 +40,47 @@ impl ChangeModel {
     }
 
     fn restore_staged(&mut self) {
-        let Some(file) = self.staged_file() else {
+        let Some(target) = self.hub.target() else {
+            return;
+        };
+
+        let Some(file) = drakeflake_file::staged_file(&target.flake, target.host.as_str()) else {
             return;
         };
 
         self.restored = true;
         self.saved = StagedChanges::default();
 
-        let (restored, migrated) = match read_staged(&file) {
-            Read::Found(restored) => {
-                self.saved = restored.clone();
-                (restored, None)
-            }
-            Read::Missing => {
-                let Some(legacy) = self.legacy_staged_file() else {
-                    return;
-                };
+        let Some(StoredStaged { changes, source }) =
+            drakeflake_file::read_staged(&target.flake, target.host.as_str(), &file)
+        else {
+            return;
+        };
 
-                match read_staged(&legacy) {
-                    Read::Found(restored) => (restored, Some(legacy)),
-                    Read::Missing | Read::Unreadable => return,
-                }
+        let from = match &source {
+            StagedSource::Current => {
+                self.saved = changes.clone();
+                file.as_path()
             }
-            Read::Unreadable => return,
+            StagedSource::Legacy(legacy) => legacy.as_path(),
         };
 
         log::info!(
             "restored {} staged options, {} packages from {}",
-            restored.options().len(),
-            restored.packages().len(),
-            migrated.as_deref().unwrap_or(&file).display()
+            changes.options().len(),
+            changes.packages().len(),
+            from.display()
         );
 
-        self.merge_staged(restored);
+        self.merge_staged(changes);
 
-        if let Some(legacy) = migrated
-            && let Err(error) = std::fs::remove_file(&legacy)
-            && error.kind() != std::io::ErrorKind::NotFound
-        {
-            log::warn!(
-                "cannot remove the migrated staged edits {}: {error}",
-                legacy.display()
-            );
+        if let StagedSource::Legacy(legacy) = &source {
+            drakeflake_file::remove_migrated(legacy);
         }
     }
 
     pub(super) fn merge_staged(&mut self, restored: StagedChanges) {
-        let managed = self.managed.clone();
-
-        for (name, needed) in self.changes.merge(restored, &managed) {
+        for (name, needed) in self.changes.merge(restored, &self.managed) {
             self.request_check(&name, needed.key, needed.nix_value);
         }
     }
@@ -104,8 +89,7 @@ impl ChangeModel {
         match message {
             ChangesMsg::Reset { keep_staged } => {
                 self.managed = ManagedState::default();
-                self.managed_error.clear();
-                self.loaded = false;
+                self.managed_read = ManagedRead::Pending;
 
                 if !keep_staged {
                     log::debug!(
@@ -128,8 +112,8 @@ impl ChangeModel {
             }
             ChangesMsg::Managed(Err(error)) => {
                 log::warn!("cannot read the managed file: {error}");
-                self.set_managed(ManagedState::default());
-                self.managed_error = error;
+                self.managed = ManagedState::default();
+                self.managed_read = ManagedRead::Failed(error.to_string());
             }
             ChangesMsg::Saved(plan) => {
                 log::info!(
@@ -143,46 +127,12 @@ impl ChangeModel {
                 name,
                 input,
                 result,
-            } => self.on_checked(name, input, result),
+            } => self.on_checked(name, input, result.map_err(|error| error.to_string())),
         }
     }
 
     fn set_managed(&mut self, state: ManagedState) {
         self.managed = state;
-        self.managed_error.clear();
-        self.loaded = true;
+        self.managed_read = ManagedRead::Done;
     }
-}
-
-enum Read {
-    Missing,
-    Unreadable,
-    Found(StagedChanges),
-}
-
-fn read_staged(file: &Path) -> Read {
-    match StagedChanges::load(file) {
-        Ok(Some(found)) => Read::Found(found),
-        Ok(None) => Read::Missing,
-        Err(error) => {
-            log::warn!("cannot read the staged edits {}: {error}", file.display());
-            Read::Unreadable
-        }
-    }
-}
-
-pub(super) fn staged_path(key: &str) -> Option<PathBuf> {
-    let dir = drakeflake_file::staged_dir()
-        .inspect_err(|err| log::warn!("staged edits are not kept: {err}"))
-        .ok()?;
-
-    Some(dir.join(format!(
-        "{:016x}.json",
-        drakeflake_fs::fnv1a(key.as_bytes())
-    )))
-}
-
-pub(super) fn staged_key(flake: &str, host: &str) -> String {
-    let dir = drakeflake_file::resolve_existing(Path::new(flake.trim()));
-    format!("{}#{}", dir.display(), host)
 }

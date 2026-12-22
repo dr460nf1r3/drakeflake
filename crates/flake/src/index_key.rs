@@ -11,15 +11,16 @@ use crate::flake_target::{SystemKind, Target, local_flake_dir};
 
 const FILE_LIMIT: usize = 20_000;
 
+/// A remote flake has no files to hash, so its locked `narHash` keys the index.
 #[must_use = "hashing the sources is wasted if the key is dropped"]
 pub fn option_index_key(
-    exec: &Context,
-    nix: &crate::context::Nix,
+    nix: &crate::nix::Nix,
     target: &Target,
     generated: &[PathBuf],
+    nar_hash: Option<&str>,
 ) -> Option<String> {
     if let Some(dir) = target.local_dir().and_then(|dir| dir.canonicalize().ok()) {
-        let (files, hash) = source_hash(exec, &dir, generated);
+        let (files, hash) = source_hash(nix.context(), &dir, generated);
 
         let key = format!(
             "index v{EVAL_VERSION} {}:{} {files} files {hash:016x}",
@@ -31,44 +32,15 @@ pub fn option_index_key(
         return Some(key);
     }
 
-    let nar_hash = remote_nar_hash(nix, target)?;
-
     let key = format!(
-        "index v{EVAL_VERSION} {}:{} nar {nar_hash}",
+        "index v{EVAL_VERSION} {}:{} nar {}",
         target.kind.as_str(),
-        target.host
+        target.host,
+        nar_hash?
     );
 
     log::debug!("option index key of {}: {key}", target.flake.trim());
     Some(key)
-}
-
-fn remote_nar_hash(nix: &crate::context::Nix, target: &Target) -> Option<String> {
-    let dir = target.local_dir();
-
-    let stdout = crate::nix::run_nix(
-        nix,
-        dir.as_deref(),
-        ["flake", "metadata", "--json", target.flake.trim()],
-        SHORT_TIMEOUT,
-    )
-    .inspect_err(|error| log::debug!("cannot get narHash of {}: {error}", target.flake.trim()))
-    .ok()?;
-
-    let metadata: serde_json::Value = serde_json::from_str(&stdout)
-        .inspect_err(|error| {
-            log::debug!(
-                "flake metadata of {} is not JSON: {error}",
-                target.flake.trim()
-            );
-        })
-        .ok()?;
-
-    let nar_hash = metadata
-        .pointer("/locked/narHash")
-        .and_then(serde_json::Value::as_str)?;
-
-    Some(nar_hash.to_owned())
 }
 
 /// The list is ordered by this machine's kind, so that is part of the key too.
@@ -143,7 +115,7 @@ fn flake_files(exec: &Context, dir: &Path) -> Vec<PathBuf> {
             SHORT_TIMEOUT,
         )
         .ok()
-        .filter(|captured| captured.success);
+        .filter(drakeflake_exec::Captured::success);
 
     if let Some(captured) = tracked {
         return captured
@@ -154,7 +126,7 @@ fn flake_files(exec: &Context, dir: &Path) -> Vec<PathBuf> {
             .collect();
     }
 
-    log::debug!("{} is not a git checkout; listing its files", dir.display());
+    log::debug!("{} is not a git checkout. Listing its files", dir.display());
     walk_files(dir)
 }
 

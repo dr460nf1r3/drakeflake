@@ -1,6 +1,9 @@
-use rustix::fs::inotify::{self, CreateFlags};
+use std::os::fd::AsFd as _;
 
-use super::Tree;
+use drakeflake_tray_core::watch::Event;
+use rustix::fs::inotify::{self, CreateFlags, ReadFlags};
+
+use super::{Tree, needs_new_tree, open};
 
 #[test]
 fn the_watch_covers_the_flake_folders_but_not_hidden_or_build_ones() {
@@ -11,7 +14,7 @@ fn the_watch_covers_the_flake_folders_but_not_hidden_or_build_ones() {
 
     let fd = inotify::init(CreateFlags::CLOEXEC | CreateFlags::NONBLOCK).unwrap();
     let mut tree = Tree::default();
-    tree.add(&fd, root.path()).unwrap();
+    tree.add(fd.as_fd(), root.path()).unwrap();
 
     let mut watched: Vec<String> = tree
         .folders
@@ -35,7 +38,30 @@ fn a_folder_that_vanished_is_skipped() {
     let fd = inotify::init(CreateFlags::CLOEXEC | CreateFlags::NONBLOCK).unwrap();
     let mut tree = Tree::default();
 
-    tree.add(&fd, &root.path().join("gone")).unwrap();
+    tree.add(fd.as_fd(), &root.path().join("gone")).unwrap();
 
     assert!(tree.folders.is_empty());
+}
+
+#[test]
+fn an_overflow_or_a_lost_root_builds_the_tree_anew() {
+    assert!(needs_new_tree(ReadFlags::QUEUE_OVERFLOW, false));
+    assert!(needs_new_tree(ReadFlags::DELETE_SELF, true));
+    assert!(needs_new_tree(ReadFlags::MOVE_SELF, true));
+    assert!(!needs_new_tree(ReadFlags::DELETE_SELF, false));
+    assert!(!needs_new_tree(ReadFlags::MODIFY, true));
+}
+
+#[test]
+fn changes_to_skipped_names_are_no_change() {
+    let root = tempfile::tempdir().unwrap();
+    let mut watch = open(root.path()).unwrap();
+    let mut drained = || watch.drain().unwrap();
+
+    std::fs::write(root.path().join(".flake.nix.swp"), "x").unwrap();
+    std::os::unix::fs::symlink("/nix/store", root.path().join("result")).unwrap();
+    assert!(matches!(drained(), Event::Quiet));
+
+    std::fs::write(root.path().join("flake.nix"), "{ }").unwrap();
+    assert!(matches!(drained(), Event::Changed));
 }

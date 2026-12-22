@@ -7,10 +7,9 @@ use drakeflake_exec::{ExecError, LONG_TIMEOUT};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::context::Nix;
+use crate::command::{failure, json_arg, parse_json, run_nix_raw};
 use crate::error::FlakeError;
-use crate::expr::resolve;
-use crate::nix::{failure, json_arg, parse_json, run_nix_raw};
+use crate::nix::Nix;
 use crate::parallel::par_map;
 use crate::pool::{eval_jobs, eval_slot, lock};
 use crate::tree::flatten_options;
@@ -23,6 +22,27 @@ const FRAME_MARKERS: [&str; 2] = [
 ];
 
 pub type OnSkip<'a> = &'a (dyn Fn(&str, usize) + Sync);
+
+/// The entries left out because they fail to evaluate, and who hears of each new one with the count so far.
+pub struct Skips<'a> {
+    pub list: Vec<String>,
+    pub on_skip: OnSkip<'a>,
+}
+
+impl<'a> Skips<'a> {
+    #[must_use = "only builds the skip list"]
+    pub const fn new(list: Vec<String>, on_skip: OnSkip<'a>) -> Self {
+        Self { list, on_skip }
+    }
+
+    #[must_use = "only builds the skip list"]
+    pub fn quiet(list: Vec<String>) -> Self {
+        Self {
+            list,
+            on_skip: &ignore_skip,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Shard {
@@ -43,16 +63,31 @@ impl std::fmt::Display for Shard {
     }
 }
 
+/// What a retry skips: `Degrade` first tries the entry without its value (`~name`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Broken {
+    Degrade,
+    Skip,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Output {
+    Walker,
+    Flat,
+}
+
 #[derive(Clone, Copy)]
 pub struct EvalJob<'a> {
     pub what: &'a str,
     pub installable: &'a str,
     pub cwd: Option<&'a Path>,
     pub template: &'a str,
-    pub degrade: bool,
-    pub walker: bool,
+    pub broken: Broken,
+    pub output: Output,
     pub split: usize,
 }
+
+const fn ignore_skip(_: &str, _: usize) {}
 
 /// Walker output nests keys that extend each other, so the deepest frame of the chain is the broken entry.
 #[must_use = "stderr is only parsed"]
@@ -85,10 +120,10 @@ fn unquote_attr(text: &str) -> String {
         )
 }
 
-fn next_skip(skip: &[String], name: &str, degrade: bool) -> Option<String> {
+fn next_skip(skip: &[String], name: &str, broken: Broken) -> Option<String> {
     let bare = format!("~{name}");
 
-    if degrade && !skip.contains(&bare) {
+    if broken == Broken::Degrade && !skip.contains(&bare) {
         Some(bare)
     } else if !skip.iter().any(|entry| entry == name) {
         Some(name.to_owned())
@@ -104,7 +139,7 @@ pub fn eval_with_retries(
     skip: &mut Vec<String>,
     on_skip: &dyn Fn(&str),
 ) -> Result<String, FlakeError> {
-    let template = resolve(job.template);
+    let template = job.template;
     let shard_arg = json_arg(shard)?;
 
     for round in 1..=MAX_RETRIES {
@@ -132,12 +167,12 @@ pub fn eval_with_retries(
             log::Level::Debug,
         )?;
 
-        if captured.success {
+        if captured.success() {
             return Ok(captured.stdout);
         }
 
         let Some(entry) =
-            failing_attribute(&captured.stderr).and_then(|bad| next_skip(skip, &bad, job.degrade))
+            failing_attribute(&captured.stderr).and_then(|bad| next_skip(skip, &bad, job.broken))
         else {
             let error = failure(&captured.stderr);
             log::warn!("shard {shard}: evaluation failed and names nothing to skip: {error}");
@@ -161,19 +196,21 @@ pub fn eval_with_retries(
 fn eval_sharded(
     nix: &Nix,
     job: EvalJob<'_>,
-    skip: &mut Vec<String>,
-    on_skip: OnSkip<'_>,
+    skips: &mut Skips<'_>,
 ) -> Result<Vec<String>, FlakeError> {
+    let on_skip = skips.on_skip;
     let count = eval_jobs() * job.split.max(1);
-    let total = AtomicUsize::new(skip.len());
-    let shared = Mutex::new(std::mem::take(skip));
+
+    // Relaxed: the count only numbers the progress messages.
+    let total = AtomicUsize::new(skips.list.len());
+    let shared = Mutex::new(std::mem::take(&mut skips.list));
     let workers = nix.child().workers(count);
 
     let run_shard = |index: usize, worker: &Nix| {
         let mut local = lock(&shared).clone();
         let selection = Shard { index, count };
         let result = eval_with_retries(worker, job, &selection, &mut local, &|entry| {
-            on_skip(entry, total.fetch_add(1, Ordering::SeqCst) + 1);
+            on_skip(entry, total.fetch_add(1, Ordering::Relaxed) + 1);
         });
 
         let mut merged = lock(&shared);
@@ -186,37 +223,28 @@ fn eval_sharded(
         result
     };
 
-    let results = run_shards(workers, job.what, &run_shard);
+    let results = run_shards(workers, &run_shard);
 
-    *skip = shared.into_inner().unwrap_or_else(PoisonError::into_inner);
+    skips.list = shared.into_inner().unwrap_or_else(PoisonError::into_inner);
     first_failure(results)
 }
 
 /// The first real failure cancels the siblings, which would otherwise run to their long timeout.
 fn run_shards(
     workers: Vec<Nix>,
-    what: &str,
     work: &(dyn Fn(usize, &Nix) -> Result<String, FlakeError> + Sync),
 ) -> Vec<Result<String, FlakeError>> {
     let threads = workers.len();
 
-    par_map(
-        workers,
-        threads,
-        |index, worker| {
-            let result = work(index, &worker);
+    par_map(workers, threads, |index, worker| {
+        let result = work(index, &worker);
 
-            if result.as_ref().is_err_and(|error| !error.is_cancelled()) {
-                worker.cancel();
-            }
+        if result.as_ref().is_err_and(|error| !error.is_cancelled()) {
+            worker.cancel();
+        }
 
-            result
-        },
-        |_| {
-            log::warn!("{what}: an evaluation thread panicked");
-            Err(FlakeError::ThreadCrashed("an evaluation thread"))
-        },
-    )
+        result
+    })
 }
 
 /// All outputs, or the first real error: a sibling stopped because of it
@@ -241,13 +269,13 @@ fn first_failure(results: Vec<Result<String, FlakeError>>) -> Result<Vec<String>
 pub fn eval_merged(
     nix: &Nix,
     job: EvalJob<'_>,
-    skip: &mut Vec<String>,
-    on_skip: OnSkip<'_>,
+    skips: &mut Skips<'_>,
 ) -> Result<Map<String, Value>, FlakeError> {
     let started = Instant::now();
-    let skipped_before = skip.len();
-    let outputs = eval_sharded(nix, job, skip, on_skip)?;
-    let merged = merge_shards(&outputs, job.walker)?;
+    let skipped_before = skips.list.len();
+    let outputs = eval_sharded(nix, job, skips)?;
+    let skip = &skips.list;
+    let merged = merge_shards(&outputs, job.output)?;
 
     log::info!(
         "evaluated {} {} in {:.1}s ({} shards, {} newly skipped, {} skipped in total)",
@@ -265,13 +293,13 @@ pub fn eval_merged(
     Ok(merged)
 }
 
-pub fn merge_shards(outputs: &[String], walker: bool) -> Result<Map<String, Value>, FlakeError> {
+pub fn merge_shards(outputs: &[String], shape: Output) -> Result<Map<String, Value>, FlakeError> {
     let mut merged = Map::new();
 
     for output in outputs {
         let value: Value = parse_json(output, "evaluation")?;
 
-        if walker {
+        if shape == Output::Walker {
             merged.extend(flatten_options(value));
         } else if let Value::Object(map) = value {
             merged.extend(map);

@@ -1,10 +1,10 @@
 use std::fmt;
 use std::io::Read as _;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use log::debug;
+use log::{debug, warn};
 
 pub const SYNTAX_CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
@@ -12,22 +12,23 @@ const POLL_INTERVAL: Duration = Duration::from_millis(50);
 const PIPE_GRACE: Duration = Duration::from_secs(5);
 const PARSER: &str = "nix-instantiate";
 
-/// Boxed, so the app's runner keeps its own error type and a cancelled run stays recognisable.
-pub type RunError = Box<dyn std::error::Error + Send + Sync>;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyntaxRun {
     pub success: bool,
     pub stderr: String,
 }
 
+/// Generic over the runner's error, so the app keeps `ExecError` and a cancelled run stays recognisable.
 #[derive(Debug)]
-pub enum SyntaxError {
+pub enum SyntaxError<E = SyntaxRunError> {
     Invalid(String),
-    Run(RunError),
+    Run(E),
 }
 
-impl fmt::Display for SyntaxError {
+impl<E> fmt::Display for SyntaxError<E>
+where
+    E: fmt::Display,
+{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Invalid(message) => f.write_str(message),
@@ -36,11 +37,14 @@ impl fmt::Display for SyntaxError {
     }
 }
 
-impl std::error::Error for SyntaxError {
+impl<E> std::error::Error for SyntaxError<E>
+where
+    E: std::error::Error + 'static,
+{
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Invalid(_) => None,
-            Self::Run(error) => Some(error.as_ref()),
+            Self::Run(error) => Some(error),
         }
     }
 }
@@ -86,10 +90,10 @@ impl std::error::Error for SyntaxRunError {
 }
 
 /// The text goes over stdin, so no file with a guessable name is ever written.
-pub fn check_syntax_with(
+pub fn check_syntax_with<E>(
     text: &str,
-    run: impl FnOnce(&str, &[&str], &str) -> Result<SyntaxRun, RunError>,
-) -> Result<(), SyntaxError> {
+    run: impl FnOnce(&str, &[&str], &str) -> Result<SyntaxRun, E>,
+) -> Result<(), SyntaxError<E>> {
     let finished = run(PARSER, &["--parse", "-"], text).map_err(SyntaxError::Run)?;
 
     if finished.success {
@@ -103,7 +107,7 @@ pub fn check_syntax_with(
 
 pub fn check_syntax(text: &str) -> Result<(), SyntaxError> {
     check_syntax_with(text, |program, args, input| {
-        run_with_timeout(program, args, input, SYNTAX_CHECK_TIMEOUT).map_err(RunError::from)
+        run_with_timeout(program, args, input, SYNTAX_CHECK_TIMEOUT)
     })
 }
 
@@ -129,14 +133,7 @@ fn run_with_timeout(
 
     // Read concurrently: a parser blocked on a full pipe would never exit.
     std::thread::spawn(move || {
-        let mut buffer = Vec::new();
-        if let Some(mut pipe) = pipe {
-            pipe.read_to_end(&mut buffer).ok();
-        }
-
-        sender
-            .send(String::from_utf8_lossy(&buffer).into_owned())
-            .ok();
+        sender.send(read_stderr(pipe)).ok();
     });
 
     // Written from a thread as well: a parser that stops reading must not
@@ -144,8 +141,10 @@ fn run_with_timeout(
     let feed = child.stdin.take();
     let text = input.to_owned();
     std::thread::spawn(move || {
-        if let Some(mut writer) = feed {
-            std::io::Write::write_all(&mut writer, text.as_bytes()).ok();
+        if let Some(mut writer) = feed
+            && let Err(err) = std::io::Write::write_all(&mut writer, text.as_bytes())
+        {
+            warn!("cannot pass the text to {PARSER}: {err}");
         }
     });
 
@@ -155,8 +154,7 @@ fn run_with_timeout(
             Ok(Some(status)) => break status,
             Ok(None) => {}
             Err(source) => {
-                child.kill().ok();
-                child.wait().ok();
+                reap(&mut child, program);
                 return Err(SyntaxRunError::Wait {
                     program: program.to_owned(),
                     source,
@@ -165,8 +163,7 @@ fn run_with_timeout(
         }
 
         if started.elapsed() > timeout {
-            child.kill().ok();
-            child.wait().ok();
+            reap(&mut child, program);
             return Err(SyntaxRunError::Timeout {
                 program: program.to_owned(),
                 after: timeout,
@@ -178,6 +175,32 @@ fn run_with_timeout(
 
     Ok(SyntaxRun {
         success: status.success(),
-        stderr: receiver.recv_timeout(PIPE_GRACE).unwrap_or_default(),
+        stderr: receiver.recv_timeout(PIPE_GRACE).unwrap_or_else(|err| {
+            warn!("no stderr from {program}: {err}");
+            String::new()
+        }),
     })
+}
+
+/// The run already failed, so a parser that cannot be stopped or reaped is only worth a log line.
+fn reap(child: &mut Child, program: &str) {
+    if let Err(err) = child.kill() {
+        debug!("cannot stop {program}: {err}");
+    }
+
+    if let Err(err) = child.wait() {
+        debug!("cannot reap {program}: {err}");
+    }
+}
+
+fn read_stderr(pipe: Option<std::process::ChildStderr>) -> String {
+    let mut buffer = Vec::new();
+
+    if let Some(mut pipe) = pipe
+        && let Err(err) = pipe.read_to_end(&mut buffer)
+    {
+        warn!("cannot read the stderr of {PARSER}: {err}");
+    }
+
+    String::from_utf8_lossy(&buffer).into_owned()
 }

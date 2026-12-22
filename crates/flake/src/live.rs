@@ -1,8 +1,9 @@
 use std::time::Instant;
 
-use drakeflake_render::{HostName, OptionName, PackageAttr, UserName};
+use drakeflake_render::{OptionName, PackageAttr, UserName};
 use serde_json::{Map, Value};
 
+use crate::integration::target;
 use crate::*;
 
 fn nix() -> Nix {
@@ -13,33 +14,16 @@ fn report(what: &'static str) -> impl Fn(&str, usize) + Sync {
     move |name, count| eprintln!("{what} skip #{count}: {name}")
 }
 
-fn target() -> Option<Target> {
-    Some(Target {
-        flake: std::env::var("DRAKEFLAKE_TEST_FLAKE").ok()?,
-        host: std::env::var("DRAKEFLAKE_TEST_HOST")
-            .ok()
-            .map(HostName::from)?,
-        ..Default::default()
-    })
-}
-
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST"]
 fn live_docs() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
-    let mut skip = Vec::new();
+    let on_skip = report("docs");
+    let mut skips = Skips::new(Vec::new(), &on_skip);
     let started = Instant::now();
-    let docs = eval_options_doc(
-        &nix(),
-        &target,
-        &OptionTree::System,
-        &mut skip,
-        &report("docs"),
-    )
-    .unwrap();
+    let docs = eval_options_doc(&nix(), &target, &OptionTree::System, &mut skips).unwrap();
+    let skip = skips.list;
 
     let docs: Map<String, Value> = serde_json::from_str(&docs).unwrap();
     eprintln!(
@@ -58,9 +42,7 @@ fn live_docs() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST"]
 fn live_fingerprint_is_stable() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let first = fingerprint(&nix(), &target).unwrap();
     assert!(first.starts_with("sha256-"), "{first}");
@@ -82,9 +64,7 @@ fn live_fingerprint_is_stable() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST"]
 fn live_type_checks() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let check =
         |name: &str, value: &str| check_value(&nix(), &target, &OptionName::from(name), value);
@@ -141,7 +121,7 @@ fn live_type_checks() {
 fn assert_home_manager_values(target: &Target, tree: &OptionTree) {
     let values_started = Instant::now();
     let values: Map<String, Value> = serde_json::from_str(
-        &snapshot_values(&nix(), target, tree, &mut Vec::new(), &|_, _| {}).unwrap(),
+        &snapshot_values(&nix(), target, tree, &mut Skips::quiet(Vec::new())).unwrap(),
     )
     .unwrap();
 
@@ -189,7 +169,7 @@ fn live_home_manager() {
 
     let started = Instant::now();
     let docs: Map<String, Value> = serde_json::from_str(
-        &eval_options_doc(&nix, &target, &tree, &mut Vec::new(), &|_, _| {}).unwrap(),
+        &eval_options_doc(&nix, &target, &tree, &mut Skips::quiet(Vec::new())).unwrap(),
     )
     .unwrap();
 
@@ -223,9 +203,7 @@ fn live_home_manager() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST"]
 fn live_selected_values() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let names = [
         "networking.hostName",
@@ -263,13 +241,13 @@ fn live_selected_values() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST"]
 fn live_packages_snapshot() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
-    let mut skip = Vec::new();
+    let on_package_skip = report("packages");
+    let mut skips = Skips::new(Vec::new(), &on_package_skip);
     let started = Instant::now();
-    let packages = package_index(&nix(), &target, &mut skip, &report("packages")).unwrap();
+    let packages = package_index(&nix(), &target, &mut skips).unwrap();
+    let skip = skips.list;
     eprintln!(
         "packages: {} bytes in {:?}, skipped {:?}",
         packages.len(),
@@ -277,23 +255,17 @@ fn live_packages_snapshot() {
         skip
     );
 
-    let mut values_skip = Vec::new();
+    let on_value_skip = report("values");
+    let mut values_skip = Skips::new(Vec::new(), &on_value_skip);
     let values_started = Instant::now();
-    let snapshot = snapshot_values(
-        &nix(),
-        &target,
-        &OptionTree::System,
-        &mut values_skip,
-        &report("values"),
-    )
-    .unwrap();
+    let snapshot = snapshot_values(&nix(), &target, &OptionTree::System, &mut values_skip).unwrap();
 
     let snapshot: Map<String, Value> = serde_json::from_str(&snapshot).unwrap();
     eprintln!(
         "values: {} options in {:?}, skipped {} ",
         snapshot.len(),
         values_started.elapsed(),
-        values_skip.len()
+        values_skip.list.len()
     );
     assert!(snapshot.contains_key("networking.hostName"));
 }
@@ -301,9 +273,7 @@ fn live_packages_snapshot() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST"]
 fn live_flake_roundtrip() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let hosts = list_hosts(&nix(), &target.flake).unwrap();
     assert!(hosts.iter().any(|host| host.name == target.host));
@@ -317,28 +287,19 @@ fn live_flake_roundtrip() {
     let installed = installed_packages(&nix(), &target).unwrap();
     assert_ne!(installed, Vec::<PackageAttr>::new());
 
-    let mut skip = Vec::new();
-    let packages = package_index(&nix(), &target, &mut skip, &|_, _| {}).unwrap();
+    let packages = package_index(&nix(), &target, &mut Skips::quiet(Vec::new())).unwrap();
     assert!(packages.len() > 1000);
 
-    let mut values_skip = Vec::new();
+    let on_skip = report("values");
+    let mut values_skip = Skips::new(Vec::new(), &on_skip);
     let started = Instant::now();
-    let snapshot = snapshot_values(
-        &nix(),
-        &target,
-        &OptionTree::System,
-        &mut values_skip,
-        &|name, count| {
-            eprintln!("skip #{count}: {name}");
-        },
-    )
-    .unwrap();
+    let snapshot = snapshot_values(&nix(), &target, &OptionTree::System, &mut values_skip).unwrap();
 
     eprintln!(
         "snapshot {} bytes in {:?}, skipped {}",
         snapshot.len(),
         started.elapsed(),
-        values_skip.len()
+        values_skip.list.len()
     );
     assert!(snapshot.contains("networking.hostName"));
 }
@@ -346,11 +307,9 @@ fn live_flake_roundtrip() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST"]
 fn live_package_sets() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
-    let sets = package_sets(&nix(), &target, &mut Vec::new()).unwrap();
+    let sets = package_sets(&nix(), &target, &mut Skips::quiet(Vec::new())).unwrap();
     assert!(
         sets.iter()
             .any(|set| set == "python3Packages" || set.starts_with("python3"))
@@ -361,10 +320,10 @@ fn live_package_sets() {
         .find(|set| set.as_str() == "vimPlugins")
         .unwrap();
 
-    let text = package_set_index(&nix(), &target, set, &mut Vec::new(), &|_, _| {}).unwrap();
+    let text = package_set_index(&nix(), &target, set, &mut Skips::quiet(Vec::new())).unwrap();
     let index = serde_json::from_str::<Value>(&text).unwrap();
     let count = index.as_object().map_or(0, Map::len);
     println!("{set}: {count} packages");
     assert!(count > 100);
-    package_set_index(&nix(), &target, "a.b", &mut Vec::new(), &|_, _| {}).unwrap_err();
+    package_set_index(&nix(), &target, "a.b", &mut Skips::quiet(Vec::new())).unwrap_err();
 }

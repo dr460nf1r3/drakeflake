@@ -1,3 +1,4 @@
+mod render_error;
 mod save;
 #[cfg(test)]
 mod tests;
@@ -9,12 +10,11 @@ use std::sync::Arc;
 use drakeflake_file::ManagedStateExt as _;
 use drakeflake_flake::Target;
 use drakeflake_plan::ManagedState;
+pub use render_error::RenderError;
 
 use super::operations::{Exclusive, Outcome, Reporting};
 use super::session::Session;
 use super::{ChangesMsg, Hub, HubError, Mode, reload, target};
-
-pub struct Logged;
 
 impl Exclusive {
     pub(super) fn save_and_rebuild(
@@ -24,7 +24,7 @@ impl Exclusive {
         rebuild: impl FnOnce(&Self, &Target) -> Outcome,
     ) -> Outcome {
         let Some(target) = self.session().target() else {
-            self.console().error("No system is selected yet.");
+            self.console().error(HubError::NoTarget.to_string());
             return Outcome::Failed;
         };
 
@@ -32,9 +32,10 @@ impl Exclusive {
             return Outcome::Failed;
         };
 
-        let previous = reload::state_before_write(self.session(), self.nix(), &path);
-        let Ok(written) = self.save_plan(&path, &rendered) else {
-            return Outcome::Failed;
+        let previous = reload::state_before_write(self.hub().services(), self.nix(), &path);
+        let written = match self.save_plan(&path, rendered) {
+            Ok(written) => written,
+            Err(outcome) => return outcome,
         };
 
         let prepared = super::commit::prepare(self, &target);
@@ -51,8 +52,14 @@ impl Exclusive {
 
         let outcome = rebuild(self, &target);
 
-        if let Some(dir) = prepared.dir.filter(|_| outcome.is_success()) {
-            super::commit::commit_applied(self, &dir, previous.as_ref(), plan);
+        if outcome.is_success() {
+            super::commit::commit_applied(
+                self,
+                &prepared,
+                &written,
+                previous.as_ref().map(|before| &before.state),
+                plan,
+            );
         }
 
         outcome
@@ -63,11 +70,11 @@ impl Exclusive {
         target: &Target,
         plan: &ManagedState,
         mode: Mode,
-    ) -> Option<(PathBuf, drakeflake_plan::Rendered)> {
+    ) -> Option<(PathBuf, drakeflake_file::Rendered)> {
         let (path, rendered) = match render_plan(self.session(), plan) {
             Ok(result) => result,
             Err(errors) => {
-                for error in errors {
+                for error in errors.messages() {
                     self.console().error(format!("Invalid value: {error}"));
                 }
 
@@ -123,27 +130,14 @@ impl Exclusive {
             }
         };
 
-        let Ok((path, rendered)) = render_plan(self.session(), &state).map_err(|errors| {
-            for error in errors {
-                self.console()
-                    .error(format!("Invalid value in the backup: {error}"));
-            }
-        }) else {
-            return Outcome::Failed;
-        };
+        let outcome = self.save_and_rebuild(&state, Mode::Save, |_, _| Outcome::Succeeded);
 
-        let previous = reload::state_before_write(self.session(), self.nix(), &path);
-        if self.save_plan(&path, &rendered).is_err() {
-            return Outcome::Failed;
+        if outcome.is_success() {
+            self.console()
+                .log(format!("Restored the settings from {}", backup.display()));
         }
 
-        self.console()
-            .log(format!("Restored the settings from {}", backup.display()));
-        self.mail().changes.post(ChangesMsg::Managed(
-            ManagedState::load(&path).map_err(|error| error.to_string()),
-        ));
-        reload::reload_after_write(self.hub(), self.nix(), previous, state);
-        Outcome::Succeeded
+        outcome
     }
 }
 
@@ -169,7 +163,11 @@ pub fn restore(hub: &Arc<Hub>, backup: PathBuf) -> Result<(), HubError> {
 
 pub fn track_in_git(hub: &Arc<Hub>) -> Result<(), HubError> {
     hub.spawn_exclusive("git", Reporting::Hidden, |run| {
-        let Some(target) = run.session().target() else {
+        let (generation, target) = run
+            .session()
+            .read(|state| (state.generation, state.target.clone()));
+
+        let Some(target) = target else {
             log::warn!("git add requested without a selected system");
             return Outcome::Failed;
         };
@@ -196,7 +194,7 @@ pub fn track_in_git(hub: &Arc<Hub>) -> Result<(), HubError> {
             }
         };
 
-        target::check(run.hub().services(), run.nix(), &target);
+        target::check(run.hub().services(), run.nix(), generation, &target);
         outcome
     })
 }
@@ -204,15 +202,13 @@ pub fn track_in_git(hub: &Arc<Hub>) -> Result<(), HubError> {
 pub fn render_plan(
     session: &Session,
     plan: &ManagedState,
-) -> Result<(PathBuf, drakeflake_plan::Rendered), Vec<String>> {
-    let path = session
-        .managed_file()
-        .map_err(|error| vec![error.to_string()])?;
+) -> Result<(PathBuf, drakeflake_file::Rendered), RenderError> {
+    let path = session.managed_file().map_err(RenderError::File)?;
 
     let layout = session.layout();
     let rendered = plan
-        .render_layout(&layout, &drakeflake_file::settings_folder(&path))
-        .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>())?;
+        .render_layout(&layout, drakeflake_file::settings_folder(&path).as_deref())
+        .map_err(RenderError::Values)?;
 
     Ok((path, rendered))
 }

@@ -41,10 +41,43 @@ const KIRIGAMI_INLINE_MESSAGE: &str = include_str!(concat!(
     "/../../src/qml/kirigami/InlineMessage.qml"
 ));
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Appearance {
+    Light,
+    #[cfg_attr(
+        not(any(test, target_os = "macos")),
+        expect(dead_code, reason = "only macOS reads a dark appearance")
+    )]
+    Dark,
+}
+
+impl Appearance {
+    #[must_use = "the name is only read"]
+    #[cfg_attr(
+        not(any(test, target_os = "macos")),
+        expect(dead_code, reason = "only the macOS symbol cache is named by it")
+    )]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Light => "light",
+            Self::Dark => "dark",
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[derive(Debug, Clone, Copy)]
+struct SymbolImage<'a> {
+    symbol: &'a str,
+    size: u32,
+    scale: u32,
+    appearance: Appearance,
+}
+
 /// Kirigami reads `Theme.qml` only from the first import path with `org/kde/kirigami`, so our mirror must come first.
 #[cfg(target_os = "macos")]
 pub fn add_kirigami_theme() {
-    let Ok(root) = crate::hub::Cache::root() else {
+    let Ok(root) = drakeflake_fs::cache_dir() else {
         log::warn!("no cache folder: the Kirigami theme is not mirrored");
         return;
     };
@@ -70,17 +103,7 @@ pub fn add_kirigami_theme() {
 
     let current = std::env::var_os("QML_IMPORT_PATH").unwrap_or_default();
     let paths = std::iter::once(mirror).chain(std::env::split_paths(&current));
-    #[expect(
-        unsafe_code,
-        reason = "environment set before any other thread starts (set_var is unsafe in Rust 2024)"
-    )]
-    // SAFETY: called from `main` before any other thread is started.
-    unsafe {
-        std::env::set_var(
-            "QML_IMPORT_PATH",
-            std::env::join_paths(paths).unwrap_or_default(),
-        );
-    }
+    crate::environment::set_path_env("QML_IMPORT_PATH", paths);
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -101,13 +124,15 @@ fn kirigami_mirror(
     kirigami: &std::path::Path,
     cache: &std::path::Path,
 ) -> std::io::Result<std::path::PathBuf> {
-    use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+    let key = [
+        kirigami.as_os_str().as_encoded_bytes(),
+        KIRIGAMI_THEME.as_bytes(),
+        KIRIGAMI_INLINE_MESSAGE.as_bytes(),
+    ]
+    .join(&0_u8);
 
-    let mut hasher = DefaultHasher::new();
-    kirigami.hash(&mut hasher);
-    KIRIGAMI_THEME.hash(&mut hasher);
-    KIRIGAMI_INLINE_MESSAGE.hash(&mut hasher);
-    let mirror = cache.join(format!("{:016x}", hasher.finish()));
+    let mirror = cache.join(drakeflake_fs::fnv1a_hex(&key));
+
     if mirror.join("org/kde/kirigami/qmldir").is_file() {
         return Ok(mirror);
     }
@@ -195,7 +220,7 @@ fn fill_mirror(kirigami: &std::path::Path, base: &std::path::Path) -> std::io::R
 
 #[cfg(target_os = "macos")]
 pub fn prepare() {
-    if let (Some(home), Ok(root)) = (drakeflake_fs::home_dir(), crate::hub::Cache::root()) {
+    if let (Some(home), Ok(root)) = (drakeflake_fs::home_dir(), drakeflake_fs::cache_dir()) {
         drop_stale_qml_cache(
             &root.join("style-resources"),
             &home.join("Library/Caches/DrakeFlake/qmlcache"),
@@ -209,9 +234,10 @@ pub fn prepare() {
 
     #[expect(
         unsafe_code,
-        reason = "one Qt call without arguments at startup, before threads exist"
+        reason = "one Qt call without arguments at startup, before the application exists"
     )]
-    // SAFETY: only sets Qt's default surface format, single-threaded at startup.
+    // SAFETY: only sets Qt's default surface format. It runs on the main thread
+    // before the application exists, and no other thread calls into Qt.
     unsafe {
         drakeflake_window_alpha();
     }
@@ -223,7 +249,7 @@ pub const fn prepare() {}
 /// Qt reuses compiled QML of `qrc:` files although a new build changed them.
 #[cfg(any(test, target_os = "macos"))]
 fn drop_stale_qml_cache(marker: &std::path::Path, qml_cache: &std::path::Path, style: &[u8]) {
-    let key = format!("{:016x}", drakeflake_fs::fnv1a(style));
+    let key = drakeflake_fs::fnv1a_hex(style);
 
     if std::fs::read_to_string(marker).is_ok_and(|seen| seen == key) {
         return;
@@ -265,14 +291,21 @@ pub fn register_system_theme() {
 pub const fn register_system_theme() {}
 
 #[cfg(target_os = "macos")]
-pub fn symbol_theme(dark: bool) -> Option<std::path::PathBuf> {
-    let root = crate::hub::Cache::root()
+pub fn symbol_theme(appearance: Appearance) -> Option<std::path::PathBuf> {
+    let root = drakeflake_fs::cache_dir()
         .inspect_err(|err| log::warn!("no SF Symbols theme: {err}"))
         .ok()?;
 
-    let dir = symbols::search_dir(&root, dark);
+    let dir = symbols::search_dir(&root, appearance);
     let render = |symbol: &str, size: u32, scale: u32, path: &std::path::Path| {
-        render_symbol(symbol, size, scale, dark, path)
+        let image = SymbolImage {
+            symbol,
+            size,
+            scale,
+            appearance,
+        };
+
+        render_symbol(&image, path)
     };
 
     match symbols::install(&dir, render) {
@@ -285,14 +318,15 @@ pub fn symbol_theme(dark: bool) -> Option<std::path::PathBuf> {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub const fn symbol_theme(_dark: bool) -> Option<std::path::PathBuf> {
+pub const fn symbol_theme(_appearance: Appearance) -> Option<std::path::PathBuf> {
     None
 }
 
 #[cfg(target_os = "macos")]
-fn render_symbol(symbol: &str, size: u32, scale: u32, dark: bool, path: &std::path::Path) -> bool {
+fn render_symbol(image: &SymbolImage<'_>, path: &std::path::Path) -> bool {
+    let dark = image.appearance == Appearance::Dark;
     let (Ok(symbol), Ok(path)) = (
-        std::ffi::CString::new(symbol),
+        std::ffi::CString::new(image.symbol),
         std::ffi::CString::new(path.as_os_str().as_encoded_bytes()),
     ) else {
         return false;
@@ -301,7 +335,13 @@ fn render_symbol(symbol: &str, size: u32, scale: u32, dark: bool, path: &std::pa
     #[expect(unsafe_code, reason = "one AppKit drawing into a new bitmap per call")]
     // SAFETY: both strings are NUL-terminated and outlive the call.
     unsafe {
-        drakeflake_render_symbol(symbol.as_ptr(), size, scale, dark, path.as_ptr())
+        drakeflake_render_symbol(
+            symbol.as_ptr(),
+            image.size,
+            image.scale,
+            dark,
+            path.as_ptr(),
+        )
     }
 }
 

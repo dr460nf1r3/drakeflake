@@ -1,11 +1,12 @@
 use crate::finding::Finding;
+use crate::rule::Rule;
 use crate::source::{Lang, Source};
 
-const RULE: &str = "separate-statements";
+pub fn check(source: &Source<'_>) -> Vec<Finding> {
+    let mut findings = Vec::new();
 
-pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
     if source.lang != Lang::Rust {
-        return;
+        return findings;
     }
 
     for block in source.nodes_of_kind("block") {
@@ -24,18 +25,19 @@ pub fn check(source: &Source<'_>, findings: &mut Vec<Finding>) {
                 findings.push(
                     Finding::new(
                         next.start_position(),
-                        RULE,
+                        Rule::SeparateStatements,
                         format!(
                             "Multiline {} touches the next statement.",
                             describe(prev.kind())
                         ),
-                        "Cramped steps blur together and hide where one step ends.",
                     )
                     .fix("Add a blank line between them."),
                 );
             }
         }
     }
+
+    findings
 }
 
 fn needs_space(source: &Source<'_>, prev: tree_sitter::Node<'_>) -> bool {

@@ -16,7 +16,35 @@ pub struct Geometry {
     pub height: Option<i32>,
 }
 
-#[derive(Default)]
+impl Geometry {
+    #[must_use = "the geometry is the only result"]
+    pub const fn placed(x: i32, y: i32, width: i32, height: i32) -> Self {
+        Self {
+            x: Some(x),
+            y: Some(y),
+            width: Some(width),
+            height: Some(height),
+        }
+    }
+
+    #[must_use = "a rejected geometry would be saved"]
+    pub fn is_valid(&self) -> bool {
+        let (Some(x), Some(y), Some(width), Some(height)) =
+            (self.x, self.y, self.width, self.height)
+        else {
+            return false;
+        };
+
+        width > 0_i32
+            && height > 0_i32
+            && width <= MAX_GEOMETRY
+            && height <= MAX_GEOMETRY
+            && (-MAX_GEOMETRY..=MAX_GEOMETRY).contains(&x)
+            && (-MAX_GEOMETRY..=MAX_GEOMETRY).contains(&y)
+    }
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct WindowState {
     geometry: Geometry,
 }
@@ -52,7 +80,7 @@ fn path() -> Result<PathBuf, drakeflake_fs::DirsError> {
 }
 
 #[must_use = "the loaded geometry is lost"]
-pub fn load_from(path: &Path) -> Geometry {
+fn load_from(path: &Path) -> Geometry {
     let text = match std::fs::read(path) {
         Ok(text) => text,
         // A denied read recurs on the next save, so it is worth a debug line.
@@ -72,33 +100,11 @@ pub fn load_from(path: &Path) -> Geometry {
     }
 }
 
-pub fn save_to(geometry: &Geometry, path: &Path) -> std::io::Result<()> {
+fn save_to(geometry: &Geometry, path: &Path) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
 
     let text = serde_json::to_string_pretty(geometry).map_err(std::io::Error::other)?;
-
-    // A crash mid-write must not leave a truncated file behind.
-    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
-    std::fs::write(&tmp, text)?;
-    if let Err(err) = std::fs::rename(&tmp, path) {
-        if let Err(cleanup) = std::fs::remove_file(&tmp) {
-            log::debug!("leftover window geometry {} kept: {cleanup}", tmp.display());
-        }
-
-        return Err(err);
-    }
-
-    Ok(())
-}
-
-#[must_use = "a rejected geometry would be saved"]
-pub fn geometry_valid(x: i32, y: i32, width: i32, height: i32) -> bool {
-    width > 0_i32
-        && height > 0_i32
-        && width <= MAX_GEOMETRY
-        && height <= MAX_GEOMETRY
-        && (-MAX_GEOMETRY..=MAX_GEOMETRY).contains(&x)
-        && (-MAX_GEOMETRY..=MAX_GEOMETRY).contains(&y)
+    drakeflake_fs::atomic_write(path, &text)
 }

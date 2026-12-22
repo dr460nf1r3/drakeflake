@@ -1,38 +1,39 @@
 use std::path::Path;
 
-use anyhow::{Context as _, Result};
 use drakeflake_fs::atomic_write;
+use toml::{Table, Value};
 
 use crate::Config;
+use crate::error::ConfigError;
+use crate::layout::dropped_rules;
 
-pub fn save_to(config: &Config, path: &Path) -> Result<()> {
+pub fn save_to(config: &Config, path: &Path) -> Result<(), ConfigError> {
     write_config(config, path)
         .inspect(|()| log::debug!("config saved to {}", path.display()))
-        .inspect_err(|err| log::error!("cannot save config: {err:#}"))
+        .inspect_err(|err| log::error!("cannot save config: {err}"))
 }
 
-fn write_config(config: &Config, path: &Path) -> Result<()> {
+fn write_config(config: &Config, path: &Path) -> Result<(), ConfigError> {
     refuse_to_replace_broken(path)?;
 
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .with_context(|| format!("cannot create {}", parent.display()))?;
+        std::fs::create_dir_all(parent).map_err(|source| ConfigError::CreateDir {
+            path: parent.to_owned(),
+            source,
+        })?;
     }
 
-    let text = toml::to_string_pretty(config).context("cannot encode config")?;
+    let text = toml::to_string_pretty(config).map_err(ConfigError::Encode)?;
 
-    atomic_write(path, &text).with_context(|| format!("cannot write {}", path.display()))
+    atomic_write(path, &text).map_err(|source| ConfigError::Write {
+        path: path.to_owned(),
+        source,
+    })
 }
 
-fn refuse_to_replace_broken(path: &Path) -> Result<()> {
+fn refuse_to_replace_broken(path: &Path) -> Result<(), ConfigError> {
     match std::fs::read_to_string(path) {
-        Ok(text) => toml::from_str::<Config>(&text).map(drop).map_err(|err| {
-            anyhow::anyhow!(
-                "{} exists but cannot be parsed, so settings are not saved: {err}. \
-                 Fix or remove the file",
-                path.display()
-            )
-        }),
+        Ok(text) => refuse_to_lose_settings(&text, path),
         // A parent that is no directory fails later with a clearer message.
         Err(err)
             if matches!(
@@ -42,10 +43,78 @@ fn refuse_to_replace_broken(path: &Path) -> Result<()> {
         {
             Ok(())
         }
-        Err(err) => Err(anyhow::anyhow!(
-            "{} exists but cannot be read, so settings are not saved: {err}. \
-             Fix or remove the file",
-            path.display()
-        )),
+        Err(source) => Err(ConfigError::UnreadableExisting {
+            path: path.to_owned(),
+            source,
+        }),
     }
 }
+
+/// Saving writes only what was understood, so anything else in the file would be lost.
+fn refuse_to_lose_settings(text: &str, path: &Path) -> Result<(), ConfigError> {
+    let config =
+        toml::from_str::<Config>(text).map_err(|source| ConfigError::UnparsableExisting {
+            path: path.to_owned(),
+            source,
+        })?;
+
+    let mut lost = dropped_rules(text);
+    lost.extend(
+        unknown_keys(text, &config)
+            .into_iter()
+            .map(|key| format!("Unknown setting {key} in config.toml.")),
+    );
+
+    if lost.is_empty() {
+        return Ok(());
+    }
+
+    Err(ConfigError::WouldLose {
+        path: path.to_owned(),
+        lost,
+    })
+}
+
+fn unknown_keys(text: &str, config: &Config) -> Vec<String> {
+    let (Ok(file), Ok(Value::Table(known))) =
+        (toml::from_str::<Table>(text), Value::try_from(config))
+    else {
+        return Vec::new();
+    };
+
+    let mut found = Vec::new();
+    collect_unknown(&file, &known, "", &mut found);
+
+    found
+}
+
+fn collect_unknown(file: &Table, known: &Table, prefix: &str, found: &mut Vec<String>) {
+    for (key, value) in file {
+        let name = if prefix.is_empty() {
+            key.clone()
+        } else {
+            format!("{prefix}.{key}")
+        };
+
+        match (value, known.get(key)) {
+            (_, None) => found.push(name),
+            (Value::Table(inner), Some(Value::Table(known_inner))) => {
+                collect_unknown(inner, known_inner, &name, found);
+            }
+            (Value::Array(items), Some(Value::Array(known_items)))
+                if items.len() == known_items.len() =>
+            {
+                for (index, pair) in items.iter().zip(known_items).enumerate() {
+                    if let (Value::Table(inner), Value::Table(known_inner)) = pair {
+                        let entry = format!("{name}[{}]", index + 1);
+                        collect_unknown(inner, known_inner, &entry, found);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

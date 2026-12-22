@@ -80,6 +80,15 @@ fn is_regular(path: &Path, kind: fs::FileType) -> bool {
     }
 }
 
+/// The cheap name check runs first, so most files are never parsed.
+fn file_imports(path: &Path, wanted: &[String], dir: &Path, managed: &Path) -> bool {
+    let Ok(text) = fs::read_to_string(path) else {
+        return false;
+    };
+
+    wanted.iter().any(|needle| text.contains(needle.as_str())) && imports_file(&text, dir, managed)
+}
+
 #[must_use = "only checks the imports, nothing is changed"]
 pub fn is_imported(flake_dir: &Path, managed: &Path) -> bool {
     let wanted = wanted_names(managed);
@@ -131,14 +140,11 @@ pub fn is_imported(flake_dir: &Path, managed: &Path) -> bool {
                 continue;
             }
 
-            if is_regular(&path, kind)
+            let nix_file = is_regular(&path, kind)
                 && path.extension().is_some_and(|ext| ext == "nix")
-                && path != *managed
-                && fs::read_to_string(&path).is_ok_and(|text| {
-                    wanted.iter().any(|needle| text.contains(needle.as_str()))
-                        && imports_file(&text, &file_dir, managed)
-                })
-            {
+                && path != *managed;
+
+            if nix_file && file_imports(&path, &wanted, &file_dir, managed) {
                 debug!("{} imports {}", path.display(), managed.display());
                 return true;
             }

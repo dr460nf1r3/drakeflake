@@ -4,6 +4,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "settings"
+import "../main/helpers.js" as Helpers
 
 Kirigami.ScrollablePage {
     id: page
@@ -100,7 +101,7 @@ Kirigami.ScrollablePage {
         title: qsTr("Choose the folder for drakeflake.nix")
         startFolder: systemSection.startFolder
 
-        onPicked: path => systemSection.setOutput(path + "/")
+        onPicked: path => systemSection.setOutput(Helpers.trimSlash(path) + "/")
     }
 
     PortalPicker {

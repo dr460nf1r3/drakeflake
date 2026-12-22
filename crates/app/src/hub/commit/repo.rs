@@ -2,11 +2,12 @@
 mod tests;
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::fmt;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use drakeflake_exec::Context;
-use drakeflake_file::{GitState, outside_work_tree};
+use drakeflake_exec::{Captured, Context, ExecError};
+use drakeflake_file::{GitState, outside_work_tree, resolve_existing};
 use drakeflake_flake::lock::{LockedInput, parse_lock, read_lock};
 
 use crate::hub::argv::arg;
@@ -15,59 +16,147 @@ const GIT_TIMEOUT: Duration = Duration::from_secs(20);
 
 const FALLBACK_NAME: &str = "DrakeFlake";
 
-pub fn ensure_repository(exec: &Context, dir: &Path) -> Result<bool, String> {
+#[derive(Debug)]
+pub enum GitError {
+    Run(ExecError),
+    Failed(String),
+}
+
+impl fmt::Display for GitError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Run(error) => error.fmt(f),
+            Self::Failed(stderr) => f.write_str(stderr),
+        }
+    }
+}
+
+impl std::error::Error for GitError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Run(error) => Some(error),
+            Self::Failed(_) => None,
+        }
+    }
+}
+
+impl GitError {
+    fn failed(captured: &Captured) -> Self {
+        Self::Failed(captured.stderr.trim().to_owned())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Repository {
+    Existing,
+    Created,
+}
+
+pub fn ensure_repository(exec: &Context, dir: &Path) -> Result<Repository, GitError> {
     let probe = exec.probe(
         "git",
         git_in(dir, &["rev-parse", "--is-inside-work-tree"]),
         GIT_TIMEOUT,
     );
 
-    match outside_work_tree(&probe, dir) {
-        None => Ok(false),
+    match outside_work_tree(probe.as_ref(), dir) {
+        None => Ok(Repository::Existing),
         Some(GitState::NotARepository) => {
             let created = exec
                 .command("git", git_in(dir, &["init", "-q"]), GIT_TIMEOUT)
-                .map_err(|error| error.to_string())?;
+                .map_err(GitError::Run)?;
 
-            if created.success {
+            if created.success() {
                 log::info!("created a git repository in {}", dir.display());
-                Ok(true)
+                Ok(Repository::Created)
             } else {
-                Err(created.stderr.trim().to_owned())
+                Err(GitError::failed(&created))
             }
         }
-        Some(_) => Err(probe.map_or_else(
-            |error| error.to_string(),
-            |captured| captured.stderr.trim().to_owned(),
-        )),
+        Some(_) => Err(probe.map_or_else(GitError::Run, |captured| GitError::failed(&captured))),
     }
 }
 
-pub fn stage_all(exec: &Context, dir: &Path) -> Result<Vec<String>, String> {
-    let added = exec
-        .command("git", git_in(dir, &["add", "-A", "--", "."]), GIT_TIMEOUT)
-        .map_err(|error| error.to_string())?;
+pub fn stage_all(exec: &Context, dir: &Path) -> Result<Vec<OsString>, GitError> {
+    let folder = [arg(".")];
+    run_git(exec, &git_paths(dir, &["add", "-A"], &folder))?;
+    staged_names(exec, dir, &folder)
+}
 
-    if !added.success {
-        return Err(added.stderr.trim().to_owned());
+pub fn stage_files(
+    exec: &Context,
+    dir: &Path,
+    written: &[&Path],
+    removed: &[PathBuf],
+) -> Result<Vec<OsString>, GitError> {
+    let written = relative_inside(dir, written.iter().copied());
+    let removed = relative_inside(dir, removed.iter().map(PathBuf::as_path));
+
+    if !written.is_empty() {
+        run_git(exec, &git_paths(dir, &["add"], &written))?;
     }
 
-    let staged = exec
-        .command(
-            "git",
-            git_in(
-                dir,
-                &["diff", "--cached", "--name-only", "--relative", "--", "."],
-            ),
-            GIT_TIMEOUT,
-        )
-        .map_err(|error| error.to_string())?;
-
-    if !staged.success {
-        return Err(staged.stderr.trim().to_owned());
+    if !removed.is_empty() {
+        run_git(
+            exec,
+            &git_paths(dir, &["rm", "--cached", "--ignore-unmatch", "-q"], &removed),
+        )?;
     }
 
-    Ok(staged.stdout.lines().map(str::to_owned).collect())
+    let touched: Vec<OsString> = written.into_iter().chain(removed).collect();
+    if touched.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    staged_names(exec, dir, &touched)
+}
+
+fn relative_inside<'a>(dir: &Path, files: impl Iterator<Item = &'a Path>) -> Vec<OsString> {
+    let root = resolve_existing(dir);
+
+    files
+        .filter_map(|file| {
+            let relative = resolve_existing(file).strip_prefix(&root).ok().map(arg);
+            if relative.is_none() {
+                log::debug!(
+                    "not committing {}: outside {}",
+                    file.display(),
+                    dir.display()
+                );
+            }
+
+            relative
+        })
+        .collect()
+}
+
+fn staged_names(exec: &Context, dir: &Path, paths: &[OsString]) -> Result<Vec<OsString>, GitError> {
+    let staged = run_git(
+        exec,
+        &git_paths(
+            dir,
+            &["diff", "--cached", "--name-only", "-z", "--relative"],
+            paths,
+        ),
+    )?;
+
+    Ok(staged
+        .split('\0')
+        .filter(|name| !name.is_empty())
+        .map(arg)
+        .collect())
+}
+
+fn run_git(exec: &Context, args: &[OsString]) -> Result<String, GitError> {
+    let captured = exec
+        .command("git", args, GIT_TIMEOUT)
+        .map_err(GitError::Run)?;
+
+    if captured.success() {
+        Ok(captured.stdout)
+    } else {
+        Err(GitError::failed(&captured))
+    }
 }
 
 pub fn commit_staged(
@@ -75,10 +164,11 @@ pub fn commit_staged(
     dir: &Path,
     subject: &str,
     body: &str,
-) -> Result<String, String> {
+    paths: &[OsString],
+) -> Result<String, GitError> {
     let configured = |key: &str| {
         exec.probe("git", git_in(dir, &["config", key]), GIT_TIMEOUT)
-            .is_ok_and(|captured| captured.success && !captured.stdout.trim().is_empty())
+            .is_ok_and(|captured| captured.success() && !captured.stdout.trim().is_empty())
     };
 
     let identity = fallback_identity(
@@ -87,25 +177,22 @@ pub fn commit_staged(
         drakeflake_flake::local_hostname().as_deref(),
     );
 
-    let mut args = git_in(dir, &[]);
+    let mut args = git_in(dir, &["--literal-pathspecs"]);
     args.extend(identity.iter().map(arg));
-    args.extend(["commit", "-m", subject, "-m", body, "--", "."].map(arg));
+    args.extend(["commit", "-m", subject, "-m", body, "--"].map(arg));
+    args.extend(paths.iter().cloned());
 
-    let captured = exec
-        .command("git", &args, GIT_TIMEOUT)
-        .map_err(|error| error.to_string())?;
+    let stdout = run_git(exec, &args)?;
 
-    if captured.success {
-        Ok(captured
-            .stdout
-            .lines()
-            .next()
-            .unwrap_or_default()
-            .trim()
-            .to_owned())
-    } else {
-        Err(captured.stderr.trim().to_owned())
-    }
+    Ok(stdout.lines().next().unwrap_or_default().trim().to_owned())
+}
+
+fn git_paths(dir: &Path, rest: &[&str], paths: &[OsString]) -> Vec<OsString> {
+    let mut args = git_in(dir, &["--literal-pathspecs"]);
+    args.extend(rest.iter().map(arg));
+    args.push(arg("--"));
+    args.extend(paths.iter().cloned());
+    args
 }
 
 fn git_in(dir: &Path, rest: &[&str]) -> Vec<OsString> {
@@ -132,19 +219,30 @@ fn fallback_identity(has_name: bool, has_email: bool, host: Option<&str>) -> Vec
 
 #[must_use = "only reads the committed lock, nothing is changed"]
 pub fn head_lock(exec: &Context, dir: &Path) -> Option<Vec<LockedInput>> {
-    let shown = exec
-        .probe(
-            "git",
-            git_in(dir, &["show", "HEAD:./flake.lock"]),
-            GIT_TIMEOUT,
-        )
-        .ok()
-        .filter(|captured| captured.success)?;
+    let shown = match exec.probe(
+        "git",
+        git_in(dir, &["show", "HEAD:./flake.lock"]),
+        GIT_TIMEOUT,
+    ) {
+        Ok(shown) if shown.success() => shown,
+        Ok(shown) => {
+            log::debug!("no flake.lock at HEAD: {}", shown.stderr.trim());
+            return None;
+        }
+        Err(error) => {
+            log::warn!("cannot read flake.lock at HEAD: {error}");
+            return None;
+        }
+    };
 
-    parse_lock(&shown.stdout).ok()
+    parse_lock(&shown.stdout)
+        .inspect_err(|error| log::warn!("flake.lock at HEAD is not readable: {error}"))
+        .ok()
 }
 
 #[must_use = "only reads the lock, nothing is changed"]
-pub fn worktree_lock(dir: &Path) -> Vec<LockedInput> {
-    read_lock(dir).unwrap_or_default()
+pub fn worktree_lock(dir: &Path) -> Option<Vec<LockedInput>> {
+    read_lock(dir)
+        .inspect_err(|error| log::warn!("commit message leaves out the lock: {error}"))
+        .ok()
 }

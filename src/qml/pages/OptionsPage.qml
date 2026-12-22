@@ -111,7 +111,7 @@ Kirigami.ScrollablePage {
             required property bool user_set
             required property bool read_only
             readonly property string stagedState: {
-                page.changes.revision;
+                void page.changes.revision;
                 return page.changes.option_state(row.name);
             }
 

@@ -15,7 +15,7 @@ Kirigami.ScrollablePage {
     readonly property var system: page.app.systemModel
     readonly property var warnings: page.system.warnings
     readonly property var managed: {
-        page.changes.revision;
+        void page.changes.revision;
 
         return page.changes.managed_list();
     }

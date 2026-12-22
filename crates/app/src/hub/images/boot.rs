@@ -1,4 +1,5 @@
 use std::ffi::OsString;
+use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -7,30 +8,57 @@ use drakeflake_flake::Nix;
 use super::super::argv::{arg, echo};
 use super::super::services::Services;
 use super::super::session::Session;
-use super::super::{Hub, find_program, terminal, try_package};
+use super::super::{Hub, HubError, find_program, terminal, try_package};
 
 const VM_MEMORY_MIB: &str = "4096";
 const VM_CPUS: &str = "2";
 
-pub fn start_image(owner: &Arc<Hub>, file: String, format: String) {
+#[derive(Debug)]
+enum BootError {
+    Hub(HubError),
+    BuildQemu(try_package::BuildError),
+    NoQemu(String),
+    Launch(terminal::LaunchError),
+}
+
+impl fmt::Display for BootError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Hub(error) => error.fmt(f),
+            Self::BuildQemu(error) => error.fmt(f),
+            Self::NoQemu(name) => write!(f, "QEMU has no {name}"),
+            Self::Launch(error) => error.fmt(f),
+        }
+    }
+}
+
+pub fn start_image(owner: &Arc<Hub>, file: PathBuf, format: String) {
     owner.spawn_background("image-start", move |hub, nix| {
         match boot_image(hub.services(), nix, &file, &format) {
-            Ok(()) => log::info!("starting image {file} in a VM"),
+            Ok(()) => log::info!("starting image {} in a VM", file.display()),
             Err(error) => {
-                log::error!("cannot start image {file}: {error}");
+                log::error!("cannot start image {}: {error}", file.display());
                 hub.log_error(format!("Could not start the image: {error}"));
             }
         }
     });
 }
 
-fn boot_image(services: Services<'_>, nix: &Nix, file: &str, format: &str) -> Result<(), String> {
+fn boot_image(
+    services: Services<'_>,
+    nix: &Nix,
+    file: &Path,
+    format: &str,
+) -> Result<(), BootError> {
     let mut command = vm_command(&qemu(services, nix)?, file);
     if is_efi_format(format) {
         if let Some(firmware) = ovmf(services.session, nix) {
             command.extend([arg("-bios"), arg(firmware)]);
         } else {
-            log::warn!("no UEFI firmware (OVMF) found: booting {file} without it");
+            log::warn!(
+                "no UEFI firmware (OVMF) found: booting {} without it",
+                file.display()
+            );
         }
     }
 
@@ -38,10 +66,10 @@ fn boot_image(services: Services<'_>, nix: &Nix, file: &str, format: &str) -> Re
         services.console.log(echo(program, args));
     }
 
-    terminal::spawn_detached(&command)
+    terminal::spawn_detached(&command).map_err(BootError::Launch)
 }
 
-fn qemu(services: Services<'_>, nix: &Nix) -> Result<PathBuf, String> {
+fn qemu(services: Services<'_>, nix: &Nix) -> Result<PathBuf, BootError> {
     let name = format!("qemu-system-{}", std::env::consts::ARCH);
     if let Some(path) = find_program(&name) {
         log::debug!("qemu: {}", path.display());
@@ -51,19 +79,23 @@ fn qemu(services: Services<'_>, nix: &Nix) -> Result<PathBuf, String> {
     let target = services
         .session
         .target()
-        .ok_or("No system is selected yet")?;
+        .ok_or(BootError::Hub(HubError::NoTarget))?;
 
     log::debug!("{name} not on PATH: building qemu_kvm");
     let built = {
-        let _activity = services.console.activity("qemu", "Getting QEMU…");
+        let _activity = services
+            .console
+            .activity("qemu", "Getting QEMU…".to_owned());
+
         try_package::build_tool(nix, &target, "qemu_kvm")
     };
 
-    built?
+    built
+        .map_err(BootError::BuildQemu)?
         .into_iter()
         .map(|path| path.join("bin").join(&name))
         .find(|path| path.is_file())
-        .ok_or_else(|| format!("QEMU has no {name}"))
+        .ok_or_else(|| BootError::NoQemu(name.clone()))
 }
 
 fn ovmf(session: &Session, nix: &Nix) -> Option<PathBuf> {
@@ -80,7 +112,7 @@ fn is_efi_format(format: &str) -> bool {
     format == "efi" || format.ends_with("-efi")
 }
 
-fn vm_command(qemu: &Path, file: &str) -> Vec<OsString> {
+fn vm_command(qemu: &Path, file: &Path) -> Vec<OsString> {
     let mut command = vec![
         arg(qemu),
         arg("-enable-kvm"),
@@ -92,24 +124,33 @@ fn vm_command(qemu: &Path, file: &str) -> Vec<OsString> {
         arg("DrakeFlake image"),
     ];
 
-    let is_iso = Path::new(file)
+    let is_iso = file
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("iso"));
 
     if is_iso {
         command.extend([arg("-cdrom"), arg(file)]);
     } else {
-        command.extend([
-            arg("-drive"),
-            arg(format!("file={},snapshot=on", qemu_value(file))),
-        ]);
+        command.extend([arg("-drive"), drive(file)]);
     }
 
     command
 }
 
-fn qemu_value(text: &str) -> String {
-    text.replace(',', ",,")
+fn drive(file: &Path) -> OsString {
+    use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
+
+    let mut value = b"file=".to_vec();
+    for &byte in file.as_os_str().as_bytes() {
+        if byte == b',' {
+            value.push(b',');
+        }
+
+        value.push(byte);
+    }
+
+    value.extend_from_slice(b",snapshot=on");
+    OsString::from_vec(value)
 }
 
 #[cfg(test)]

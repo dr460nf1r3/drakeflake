@@ -13,31 +13,42 @@ fn exits_are_reported_as_success_failure_or_cancel() {
 
     for (status, cancelled, outcome, line) in [
         (
-            Some(success),
+            Exit::Status(success),
             false,
             Outcome::Succeeded,
             Some("Finished successfully."),
         ),
         (
-            Some(success),
+            Exit::Status(success),
             true,
             Outcome::Succeeded,
             Some("Finished successfully."),
         ),
         (
-            Some(failure),
+            Exit::Status(failure),
             false,
             Outcome::Failed,
             Some("Failed (exit status: 1)."),
         ),
         (
-            Some(failure),
+            Exit::Status(failure),
             true,
             Outcome::Cancelled,
             Some("Cancelled (exit status: 1)."),
         ),
-        (None, false, Outcome::Failed, None),
-        (None, true, Outcome::Cancelled, Some("Cancelled.")),
+        (Exit::NotStarted, false, Outcome::Failed, None),
+        (
+            Exit::NotStarted,
+            true,
+            Outcome::Cancelled,
+            Some("Cancelled."),
+        ),
+        (
+            Exit::Abandoned(42),
+            true,
+            Outcome::Failed,
+            Some("Gave up waiting. The program is still running (pid 42)."),
+        ),
     ] {
         let hub = Arc::new(Hub::default());
         let run = Exclusive::detached(&hub);

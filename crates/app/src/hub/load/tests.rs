@@ -1,14 +1,18 @@
+mod cache;
+
 use std::fs;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
+use drakeflake_evaluate::parse_json;
 use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_flake::{FlakeError, SystemKind};
 use drakeflake_plan::ManagedState;
 
 use super::*;
-use crate::hub::{Generation, Mode, SystemMsg};
+use crate::hub::{LoadGeneration, Mode, SystemMsg};
 
 fn target(flake: &str, host: &str) -> Target {
     Target {
@@ -40,11 +44,11 @@ fn staged_edits_survive_only_a_reload_of_the_same_system() {
 
 #[test]
 fn parsed_json_keeps_its_text_and_errors_pass_through() {
-    let parse = |text: &str| text.parse::<u32>();
+    let parse = |text: &str| OptionIndex::from_json_str(text).map(|index| index.entry(0).is_none());
 
     assert_eq!(
-        parse_json(Ok::<_, EvaluateError>("7".to_owned()), parse).unwrap(),
-        ("7".to_owned(), 7)
+        parse_json(Ok::<_, EvaluateError>("{}".to_owned()), parse).unwrap(),
+        ("{}".to_owned(), true)
     );
 
     let failed = parse_json(
@@ -68,7 +72,7 @@ fn the_cache_is_shown_and_reports_whether_it_had_an_index() {
     let hub = Hub::default();
     let nix = hub.nix();
     let target = Target::default();
-    let loader = Loader::new(hub.services(), &nix, Generation::default(), &target);
+    let loader = Loader::new(hub.services(), &nix, LoadGeneration::default(), &target);
 
     assert!(!loader.load_cached(&cache));
     assert_eq!(
@@ -146,7 +150,7 @@ fn a_load_whose_package_step_fails_keeps_the_results_of_the_others() {
     };
 
     let nix = hub.nix();
-    Loader::new(hub.services(), &nix, Generation::default(), &target)
+    Loader::new(hub.services(), &nix, LoadGeneration::default(), &target)
         .load_data(&cache, CacheUse::Rebuild);
 
     let packages = hub.mail.packages.take();
@@ -275,25 +279,30 @@ fn is_untracked_error(message: &PackagesMsg) -> bool {
     matches!(message, PackagesMsg::IndexError(error) if error.contains("not tracked by Git"))
 }
 
-#[test]
-fn a_repository_created_by_a_save_restarts_the_load_that_failed_without_it() {
-    let flake = tempfile::tempdir().unwrap();
-    let initialized = Arc::new(AtomicBool::new(false));
-    let scripted = Arc::clone(&initialized);
+fn saving_hub(
+    flake: &Path,
+    initialized: &Arc<AtomicBool>,
+) -> (Arc<ScriptedRunner>, Arc<Hub>, Target) {
+    let scripted = Arc::clone(initialized);
     let (runner, exec) =
         ScriptedRunner::start(move |call| Ok(flake_without_a_repository(&scripted, call)));
 
     let hub = Arc::new(Hub::with_context(exec));
-    let target = Target {
-        flake: flake.path().to_string_lossy().into_owned(),
-        host: "box".into(),
-        kind: SystemKind::NixOs,
-    };
+    let target = target(&flake.to_string_lossy(), "box");
 
     hub.session().update(|state| {
         state.target = Some(target.clone());
         state.auto_commit = true;
     });
+
+    (runner, hub, target)
+}
+
+#[test]
+fn a_repository_created_by_a_save_restarts_the_load_that_failed_without_it() {
+    let flake = tempfile::tempdir().unwrap();
+    let initialized = Arc::new(AtomicBool::new(false));
+    let (runner, hub, target) = saving_hub(flake.path(), &initialized);
 
     hub.restart_load();
     let before = packages_until(&hub, is_untracked_error);
@@ -309,7 +318,7 @@ fn a_repository_created_by_a_save_restarts_the_load_that_failed_without_it() {
     assert!(finished.iter().any(|message| matches!(
         message,
         SystemMsg::Finished {
-            ok: true,
+            outcome: crate::hub::Outcome::Succeeded,
             backup: _,
             commit: _,
         }
@@ -326,29 +335,20 @@ fn a_repository_created_by_a_save_restarts_the_load_that_failed_without_it() {
         after.len()
     );
 
-    Cache::for_target(&target).clear();
-    Cache::for_flake(&target.flake).clear();
+    let cached = |cache: Cache| cache.dir().is_some_and(Path::exists);
+    assert!(cached(hub.caches().for_target(&target)));
+    assert!(cached(hub.caches().for_flake(&target.flake)));
+    assert!(
+        !cached(Cache::for_target(&target)),
+        "the user's cache stays untouched"
+    );
 }
 
 #[test]
 fn a_save_in_an_existing_repository_leaves_the_load_alone() {
     let flake = tempfile::tempdir().unwrap();
     let initialized = Arc::new(AtomicBool::new(true));
-    let scripted = Arc::clone(&initialized);
-    let (runner, exec) =
-        ScriptedRunner::start(move |call| Ok(flake_without_a_repository(&scripted, call)));
-
-    let hub = Arc::new(Hub::with_context(exec));
-    let target = Target {
-        flake: flake.path().to_string_lossy().into_owned(),
-        host: "box".into(),
-        kind: SystemKind::NixOs,
-    };
-
-    hub.session().update(|state| {
-        state.target = Some(target.clone());
-        state.auto_commit = true;
-    });
+    let (runner, hub, _) = saving_hub(flake.path(), &initialized);
 
     hub.apply(ManagedState::default(), Mode::Save).unwrap();
     crate::hub::test_support::system_until_finished(&hub);
@@ -356,7 +356,7 @@ fn a_save_in_an_existing_repository_leaves_the_load_alone() {
     let generation = hub.session().generation();
     assert_eq!(
         generation,
-        Generation::default(),
+        LoadGeneration::default(),
         "a load was started although the repository existed"
     );
     assert!(
@@ -366,6 +366,4 @@ fn a_save_in_an_existing_repository_leaves_the_load_alone() {
             .any(|call| call.program == "git" && call.has_arg("init")),
         "git init ran in a repository"
     );
-
-    Cache::for_target(&target).clear();
 }

@@ -2,14 +2,13 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use anyhow::{Context as _, Result, bail};
 use drakeflake_store::{Haystacks, rank};
 use serde::{Deserialize, Serialize};
 
+use crate::error::IndexError;
 use crate::signature::{Shape, TypeKind};
 
-/// Bumped whenever the file's meaning changes, so an app never shows half of
-/// an index it does not understand.
+/// Bumped whenever the file's meaning changes, so an app never shows half of an index it does not understand.
 pub const FORMAT_VERSION: u32 = 1;
 
 const PATH_VARIABLE: &str = "DRAKEFLAKE_FUNCTION_INDEX";
@@ -42,16 +41,16 @@ pub struct Function {
     pub path: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub doc: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub doc_from: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub signature: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub doc_from: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<String>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub builtin: bool,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub experimental: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub experimental: Option<String>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub impure: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -60,8 +59,8 @@ pub struct Function {
     pub lambda: Option<Position>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub aliases: Vec<String>,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,6 +85,13 @@ pub struct Namespace {
     pub card: bool,
 }
 
+/// Functions in a namespace or any namespace below it, and those right in it.
+#[derive(Default)]
+struct Counts {
+    total: usize,
+    direct: usize,
+}
+
 #[derive(Debug, Default)]
 pub struct FunctionIndex {
     source: Source,
@@ -97,10 +103,11 @@ pub struct FunctionIndex {
 
 impl Function {
     #[must_use = "the namespace is only computed"]
-    pub fn namespace(&self) -> &str {
+    pub fn namespace(&self) -> Option<&str> {
         self.path
             .rsplit_once('.')
-            .map_or("", |(namespace, _)| namespace)
+            .map(|(namespace, _)| namespace)
+            .filter(|namespace| !namespace.is_empty())
     }
 }
 
@@ -136,20 +143,13 @@ impl Filter {
 }
 
 impl FunctionIndex {
-    pub fn from_json_str(text: &str) -> Result<Self> {
+    pub fn from_json_str(text: &str) -> Result<Self, IndexError> {
         let started = Instant::now();
-        let header: Header =
-            serde_json::from_str(text).context("the function index is not valid JSON")?;
-
-        if header.version != FORMAT_VERSION {
-            bail!(
-                "the function index has format {}, this program reads format {FORMAT_VERSION}",
-                header.version
-            );
-        }
-
-        let file: IndexFile =
-            serde_json::from_str(text).context("the function index is not valid JSON")?;
+        let file = match serde_json::from_str::<IndexFile>(text) {
+            Ok(file) if file.version == FORMAT_VERSION => file,
+            Ok(file) => return Err(IndexError::Format(file.version)),
+            Err(error) => return Err(newer_format(text).unwrap_or(IndexError::Json(error))),
+        };
 
         let index = Self::from_file(file);
         log::debug!(
@@ -161,9 +161,11 @@ impl FunctionIndex {
         Ok(index)
     }
 
-    pub fn load(path: &Path) -> Result<Self> {
-        let text = std::fs::read_to_string(path)
-            .with_context(|| format!("cannot read {}", path.display()))?;
+    pub fn load(path: &Path) -> Result<Self, IndexError> {
+        let text = std::fs::read_to_string(path).map_err(|source| IndexError::Read {
+            path: path.to_owned(),
+            source,
+        })?;
 
         Self::from_json_str(&text)
     }
@@ -181,13 +183,24 @@ impl FunctionIndex {
 
         let shapes = functions
             .iter()
-            .map(|function| Shape::of(&function.signature))
+            .map(|function| {
+                function
+                    .signature
+                    .as_deref()
+                    .map(Shape::of)
+                    .unwrap_or_default()
+            })
             .collect();
 
         let descriptions: Vec<String> = functions
             .iter()
             .zip(&summaries)
-            .map(|(function, summary)| format!("{summary} {}", function.signature))
+            .map(|(function, summary)| {
+                format!(
+                    "{summary} {}",
+                    function.signature.as_deref().unwrap_or_default()
+                )
+            })
             .collect();
 
         let haystacks = Haystacks::new(
@@ -227,8 +240,11 @@ impl FunctionIndex {
     }
 
     #[must_use = "the lookup has no other effect"]
-    pub fn summary(&self, index: usize) -> &str {
-        self.summaries.get(index).map_or("", String::as_str)
+    pub fn summary(&self, index: usize) -> Option<&str> {
+        self.summaries
+            .get(index)
+            .map(String::as_str)
+            .filter(|summary| !summary.is_empty())
     }
 
     #[must_use = "the lookup has no other effect"]
@@ -264,28 +280,27 @@ impl FunctionIndex {
 
     #[must_use = "counting the namespaces has no other effect"]
     pub fn namespaces(&self) -> Vec<Namespace> {
-        let mut counts: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+        let mut counts: BTreeMap<&str, Counts> = BTreeMap::new();
 
         for function in &self.functions {
-            let namespace = function.namespace();
-            if namespace.is_empty() {
+            let Some(namespace) = function.namespace() else {
                 continue;
-            }
+            };
 
-            counts.entry(namespace).or_default().1 += 1;
+            counts.entry(namespace).or_default().direct += 1;
 
             for (end, _) in namespace.match_indices('.').chain([(namespace.len(), "")]) {
                 if let Some(prefix) = namespace.get(..end) {
-                    counts.entry(prefix).or_default().0 += 1;
+                    counts.entry(prefix).or_default().total += 1;
                 }
             }
         }
 
         counts
             .into_iter()
-            .map(|(name, (count, direct))| Namespace {
+            .map(|(name, Counts { total, direct })| Namespace {
                 name: name.to_owned(),
-                count,
+                count: total,
                 direct,
                 card: direct >= CARD_MINIMUM,
             })
@@ -315,4 +330,12 @@ fn summary(doc: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+/// Another format may have changed any field, so only its version is read to name it.
+fn newer_format(text: &str) -> Option<IndexError> {
+    serde_json::from_str::<Header>(text)
+        .ok()
+        .filter(|header| header.version != FORMAT_VERSION)
+        .map(|header| IndexError::Format(header.version))
 }

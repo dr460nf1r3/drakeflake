@@ -1,24 +1,24 @@
+mod error;
 mod state;
 mod tree;
-mod view;
 
 #[cfg(test)]
 mod tests;
 
 use std::collections::BTreeSet;
 use std::fmt;
+use std::str::FromStr;
 use std::sync::Arc;
 
-use drakeflake_flake::Persistence;
+use drakeflake_flake::{PersistedRow, Persistence};
 use drakeflake_plan::ManagedState;
 use qtbridge::qobject;
-use serde::Deserialize as _;
 use serde_json::{Value, json};
 use tree::EphemeralRow;
-use view::PersistedRow;
 
 use crate::hub::Hub;
 use crate::hub::persistence::{PersistenceMsg, Scan};
+use crate::models::vec_model::handle_all;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum Load {
@@ -45,7 +45,7 @@ pub struct PersistenceModel {
     saved: ManagedState,
     plan: ManagedState,
     scope: Shown,
-    user: String,
+    user: Option<String>,
     storage: String,
     scanning: bool,
     scan_error: String,
@@ -81,12 +81,23 @@ impl Load {
     }
 }
 
-impl Shown {
-    fn parse(scope: &str) -> Self {
-        if scope == "home" {
-            Self::Home
-        } else {
-            Self::System
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct UnknownScope(String);
+
+impl fmt::Display for UnknownScope {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "unknown persistence scope \"{}\"", self.0)
+    }
+}
+
+impl FromStr for Shown {
+    type Err = UnknownScope;
+
+    fn from_str(scope: &str) -> Result<Self, Self::Err> {
+        match scope {
+            "system" => Ok(Self::System),
+            "home" => Ok(Self::Home),
+            _ => Err(UnknownScope(scope.to_owned())),
         }
     }
 }
@@ -225,15 +236,9 @@ impl PersistenceModel {
     pub fn drain(&mut self) {
         let messages = self.hub.mail().persistence.take();
 
-        if messages.is_empty() {
-            return;
+        if handle_all(self, messages, Self::handle) {
+            self.rebuild();
         }
-
-        for message in messages {
-            self.handle(message);
-        }
-
-        self.rebuild();
     }
 
     #[qslot]
@@ -259,8 +264,15 @@ impl PersistenceModel {
 
     #[qslot]
     pub fn set_scope(&mut self, scope: String, user: String) {
-        self.scope = Shown::parse(&scope);
-        self.user = user;
+        match scope.parse() {
+            Ok(shown) => self.scope = shown,
+            Err(error) => {
+                log::warn!("ignoring the scope change: {error}");
+                return;
+            }
+        }
+
+        self.user = (!user.is_empty()).then_some(user);
         self.expanded.clear();
         self.rebuild();
     }
@@ -269,22 +281,6 @@ impl PersistenceModel {
     pub fn set_storage(&mut self, storage: String) {
         self.storage = storage;
         self.state_changed();
-    }
-
-    #[qslot]
-    pub fn set_changes(&mut self, saved: Value, plan: Value) {
-        let states = ManagedState::deserialize(&saved)
-            .and_then(|saved_state| Ok((saved_state, ManagedState::deserialize(&plan)?)));
-
-        match states {
-            Ok((saved_state, plan_state)) => {
-                self.saved = saved_state;
-                self.plan = plan_state;
-                self.rebuild();
-            }
-            // An empty state in its place would drop the other staged entries on the next edit.
-            Err(error) => log::warn!("keeping the last staged changes: {error}"),
-        }
     }
 
     #[qslot]
@@ -304,7 +300,7 @@ impl PersistenceModel {
             Ok((place, entry)) => self.edit(&place.option(), |entries| {
                 state::push_absent(entries, entry);
             }),
-            Err(error) => json!({ "error": error }),
+            Err(error) => json!({ "error": error.to_string() }),
         }
     }
 

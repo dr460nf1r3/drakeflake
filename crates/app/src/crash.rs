@@ -1,11 +1,11 @@
 use std::io::Write as _;
 use std::path::PathBuf;
 
-use crate::hub::Cache;
-
 #[must_use = "the path is only computed, nothing is written there"]
 pub fn crash_log_path() -> Option<PathBuf> {
-    Cache::root().ok().map(|root| root.join("crash.log"))
+    drakeflake_fs::cache_dir()
+        .ok()
+        .map(|root| root.join("crash.log"))
 }
 
 pub fn install_panic_hook() {

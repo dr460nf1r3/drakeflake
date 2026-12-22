@@ -1,7 +1,8 @@
 use drakeflake_render::{NixValue, is_identifier};
 
 use crate::error::InputError;
-use crate::types::{Editor, OptionType, choice_text};
+use crate::expression::parse_expression;
+use crate::option_type::{Editor, OptionType, choice_text};
 
 #[must_use = "the parsed value is the only result"]
 pub fn parse_input(ty: &OptionType, text: &str) -> Result<NixValue, InputError> {
@@ -129,54 +130,7 @@ fn parse_list(element: &Editor, text: &str) -> Result<NixValue, InputError> {
         .map(NixValue::List)
 }
 
+/// The same slot check as the expression editor, so strings and comments cannot hide a closing bracket.
 fn parse_raw(text: &str) -> Result<String, InputError> {
-    let trimmed = text.trim();
-
-    if trimmed.is_empty() {
-        return Err(InputError::EmptyExpression);
-    }
-
-    let mut stack = Vec::new();
-    let mut in_string = false;
-    let mut escaped = false;
-
-    for ch in trimmed.chars() {
-        if in_string {
-            match (escaped, ch) {
-                (true, _) => escaped = false,
-                (false, '\\') => escaped = true,
-                (false, '"') => in_string = false,
-                _ => {}
-            }
-
-            continue;
-        }
-
-        match ch {
-            '"' => in_string = true,
-            '(' | '[' | '{' => stack.push(ch),
-            ')' | ']' | '}' => {
-                let expected = match ch {
-                    ')' => '(',
-                    ']' => '[',
-                    _ => '{',
-                };
-
-                if stack.pop() != Some(expected) {
-                    return Err(InputError::Unbalanced(ch));
-                }
-            }
-            _ => {}
-        }
-    }
-
-    if in_string {
-        return Err(InputError::UnterminatedString);
-    }
-
-    if let Some(open) = stack.pop() {
-        return Err(InputError::Unclosed(open));
-    }
-
-    Ok(trimmed.to_owned())
+    parse_expression(text).map_err(InputError::Expression)
 }

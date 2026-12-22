@@ -147,8 +147,8 @@ function universal(test) {
                 system.generation_action(-1, "bogus-action")
                 test.check(!system.running, "a refused generation action runs")
                 const result = system.last_result
-                system.apply(test.app.changeModel.plan_json(), "bogus-mode")
-                system.review_apply(test.app.changeModel.plan_json(), "bogus-mode")
+                system.apply("bogus-mode")
+                system.review_apply("bogus-mode")
                 test.check(system.last_result === result, "a refused apply changed the result")
                 test.check(system.rebuild("bogus-mode") !== "", "a bogus rebuild mode accepted")
                 test.check(system.update_lock("bogus-scalar") !== "", "a bogus input list accepted")

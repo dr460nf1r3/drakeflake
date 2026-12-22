@@ -9,7 +9,7 @@ use super::SystemModel;
 use crate::hub::generations::GenerationAction;
 use crate::hub::{Capabilities, HubError, Mode};
 
-#[derive(Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
     #[default]
     Unknown,
@@ -27,23 +27,68 @@ impl fmt::Display for Outcome {
     }
 }
 
-#[derive(Default)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RunState {
-    pub running: bool,
-    pub last_result: Outcome,
-    pub last_backup: Option<PathBuf>,
-    pub last_commit: Option<String>,
+    running: bool,
+    last_result: Outcome,
+    last_backup: Option<PathBuf>,
+    last_commit: Option<String>,
 }
 
 impl RunState {
+    pub const fn running(&self) -> bool {
+        self.running
+    }
+
+    pub const fn last_result(&self) -> Outcome {
+        self.last_result
+    }
+
+    pub fn last_commit(&self) -> Option<&str> {
+        self.last_commit.as_deref()
+    }
+
+    #[cfg(test)]
+    pub fn last_backup(&self) -> Option<&std::path::Path> {
+        self.last_backup.as_deref()
+    }
+
+    pub const fn mark_running(&mut self) {
+        self.running = true;
+    }
+
+    pub const fn mark_idle(&mut self) {
+        self.running = false;
+    }
+
+    pub fn start(&mut self) {
+        self.last_result = Outcome::Unknown;
+        self.last_commit = None;
+        self.running = true;
+    }
+
+    pub fn forget(&mut self) {
+        self.last_backup = None;
+        self.last_result = Outcome::Unknown;
+    }
+
     pub fn can_restore(&self) -> bool {
         !self.running && self.last_result == Outcome::Failed && self.last_backup.is_some()
     }
 
-    pub fn finished(&mut self, ok: bool, backup: Option<PathBuf>, commit: Option<String>) {
+    pub fn finished(
+        &mut self,
+        outcome: crate::hub::Outcome,
+        backup: Option<PathBuf>,
+        commit: Option<String>,
+    ) {
         self.running = false;
         self.last_commit = commit;
-        self.last_result = if ok { Outcome::Ok } else { Outcome::Failed };
+        self.last_result = if outcome.is_success() {
+            Outcome::Ok
+        } else {
+            Outcome::Failed
+        };
 
         match &backup {
             Some(file) => log::info!(
@@ -65,11 +110,7 @@ impl RunState {
 impl SystemModel {
     pub(super) fn run_started(&mut self, result: Result<(), HubError>) {
         match result {
-            Ok(()) => {
-                self.run.last_result = Outcome::Unknown;
-                self.run.last_commit = None;
-                self.run.running = true;
-            }
+            Ok(()) => self.run.start(),
             Err(error) => self.hub.log_error(error.to_string()),
         }
     }
@@ -77,9 +118,7 @@ impl SystemModel {
     pub(super) fn started(&mut self, result: Result<(), HubError>) -> String {
         let error = match result {
             Ok(()) => {
-                self.run.last_result = Outcome::Unknown;
-                self.run.last_commit = None;
-                self.run.running = true;
+                self.run.start();
                 String::new()
             }
             Err(error) => {
@@ -92,9 +131,9 @@ impl SystemModel {
         error
     }
 
+    /// The plan comes from the hub, where the changes model keeps the staged edits.
     pub(super) fn parse_apply(
         &self,
-        plan: &Value,
         mode: &str,
         allowed: fn(Capabilities) -> &'static [Mode],
     ) -> Option<(ManagedState, Mode)> {
@@ -105,20 +144,13 @@ impl SystemModel {
             return None;
         };
 
-        match ManagedState::deserialize(plan) {
-            Ok(plan) => {
-                log::info!(
-                    "{mode} requested: {} options, {} packages in the plan",
-                    plan.options.len(),
-                    plan.packages.len()
-                );
-                Some((plan, parsed))
-            }
-            Err(err) => {
-                self.hub.log_error(format!("Invalid plan: {err}"));
-                None
-            }
-        }
+        let plan = ManagedState::clone(&self.hub.staged_plan());
+        log::info!(
+            "{mode} requested: {} options, {} packages in the plan",
+            plan.options.len(),
+            plan.packages.len()
+        );
+        Some((plan, parsed))
     }
 }
 
@@ -167,9 +199,9 @@ impl SystemModel {
 
         let result = parsed
             .and_then(|parsed| {
-                let id = u32::try_from(id)
-                    .ok()
-                    .ok_or_else(|| HubError::invalid(format!("Invalid generation {id}")))?;
+                let id = u32::try_from(id).map_err(|_out_of_range| {
+                    HubError::invalid(format!("Invalid generation {id}"))
+                })?;
 
                 self.hub.generation_action(id, parsed)
             })
@@ -185,27 +217,4 @@ pub fn parse_mode(text: &str, allowed: &[Mode]) -> Option<Mode> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn modes_per_run() {
-        use drakeflake_flake::SystemKind;
-
-        let nixos = Capabilities::of(SystemKind::NixOs, SystemKind::NixOs);
-        assert_eq!(parse_mode("save", nixos.apply), Some(Mode::Save));
-        assert_eq!(parse_mode("switch", nixos.review), Some(Mode::Switch));
-        assert_eq!(parse_mode("build", nixos.review), None);
-        assert_eq!(parse_mode("save", nixos.review), None);
-        assert_eq!(parse_mode("save", nixos.rebuild), None);
-        assert_eq!(parse_mode("boot", nixos.rebuild), Some(Mode::Boot));
-        assert_eq!(parse_mode("nope", nixos.apply), None);
-
-        let darwin = Capabilities::of(SystemKind::Darwin, SystemKind::Darwin);
-        assert_eq!(parse_mode("test", darwin.apply), None);
-        assert_eq!(parse_mode("boot", darwin.review), None);
-        let elsewhere = Capabilities::of(SystemKind::Darwin, SystemKind::NixOs);
-        assert_eq!(parse_mode("switch", elsewhere.apply), None);
-        assert_eq!(parse_mode("save", elsewhere.apply), Some(Mode::Save));
-    }
-}
+mod tests;

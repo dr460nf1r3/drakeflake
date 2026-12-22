@@ -26,6 +26,17 @@ pub struct Element {
     pub children: Vec<Self>,
 }
 
+struct Tag<'a> {
+    element: Element,
+    kind: TagKind,
+    after: &'a str,
+}
+
+enum TagKind {
+    Open,
+    SelfClosing,
+}
+
 impl Element {
     fn attribute(&self, name: &str) -> Option<&str> {
         self.attributes.get(name).map(String::as_str)
@@ -132,16 +143,21 @@ pub fn parse(text: &str) -> Result<Element> {
                 .children
                 .push(element);
         } else {
-            let (element, closed, after) = tag(rest)?;
+            let Tag {
+                element,
+                kind,
+                after,
+            } = tag(rest)?;
+
             rest = after;
-            if closed {
-                stack
+
+            match kind {
+                TagKind::SelfClosing => stack
                     .last_mut()
                     .context("an element outside the document")?
                     .children
-                    .push(element);
-            } else {
-                stack.push(element);
+                    .push(element),
+                TagKind::Open => stack.push(element),
             }
         }
     }
@@ -156,7 +172,7 @@ pub fn parse(text: &str) -> Result<Element> {
     }
 }
 
-fn tag(text: &str) -> Result<(Element, bool, &str)> {
+fn tag(text: &str) -> Result<Tag<'_>> {
     let name_end = text
         .find(|ch: char| ch.is_whitespace() || ch == '>' || ch == '/')
         .context("a tag does not end")?;
@@ -172,11 +188,19 @@ fn tag(text: &str) -> Result<(Element, bool, &str)> {
         rest = rest.trim_start();
 
         if let Some(after) = rest.strip_prefix("/>") {
-            return Ok((element, true, after));
+            return Ok(Tag {
+                element,
+                kind: TagKind::SelfClosing,
+                after,
+            });
         }
 
         if let Some(after) = rest.strip_prefix('>') {
-            return Ok((element, false, after));
+            return Ok(Tag {
+                element,
+                kind: TagKind::Open,
+                after,
+            });
         }
 
         let (key, after) = rest.split_once('=').context("an attribute has no value")?;
@@ -237,3 +261,6 @@ fn unescape(text: &str) -> String {
     result.push_str(rest);
     result
 }
+
+#[cfg(test)]
+mod tests;

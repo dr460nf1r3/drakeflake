@@ -42,5 +42,7 @@ fn only_permission_errors_are_worth_elevating_for() {
 #[test]
 fn a_cancelled_run_stays_recognisable() {
     assert!(FileError::from(ExecError::Cancelled(None)).is_cancelled());
+    assert!(FileError::from(SyntaxError::Run(ExecError::Cancelled(None))).is_cancelled());
+    assert!(!FileError::from(SyntaxError::<ExecError>::Invalid("bad".to_owned())).is_cancelled());
     assert!(!FileError::EmptyHost.is_cancelled());
 }

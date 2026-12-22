@@ -80,3 +80,22 @@ fn hit_kinds_serialise_as_the_words_qml_compares() {
     assert_eq!(serde_json::to_value(FlakeHitKind::Value).unwrap(), "value");
     assert!(FlakeHitKind::Attribute < FlakeHitKind::Value);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_file_whose_name_is_not_utf8_is_skipped() {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let dir = flake();
+    let name = std::ffi::OsStr::from_bytes(b"caf\xe9.nix");
+    fs::write(
+        dir.path().join(name),
+        "{ services.openssh.enable = true; }\n",
+    )
+    .unwrap();
+
+    let (total, hits) = search_dir(&Context::system(), dir.path(), "openssh", || true).unwrap();
+
+    assert_eq!(total, 2);
+    assert!(hits.iter().all(|hit| hit.display == "hosts/laptop.nix"));
+}

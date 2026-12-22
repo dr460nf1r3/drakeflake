@@ -2,7 +2,7 @@
 use std::path::{Path, PathBuf};
 
 #[cfg(any(test, target_os = "macos"))]
-pub const SYMBOLS: &[(&str, &str)] = &[
+const SYMBOLS: &[(&str, &str)] = &[
     ("arrow-down", "arrow.down"),
     ("checkmark", "checkmark"),
     ("code-context", "chevron.left.forwardslash.chevron.right"),
@@ -99,7 +99,7 @@ const RENDER_VERSION: u32 = 1;
 const PAIR_SEPARATOR: char = '\n';
 
 #[cfg(any(test, target_os = "macos"))]
-pub fn search_dir(cache: &Path, dark: bool) -> PathBuf {
+pub fn search_dir(cache: &Path, appearance: super::Appearance) -> PathBuf {
     let mut key = RENDER_VERSION.to_string();
 
     for (name, symbol) in SYMBOLS {
@@ -109,7 +109,7 @@ pub fn search_dir(cache: &Path, dark: bool) -> PathBuf {
         key.push_str(symbol);
     }
 
-    let variant = if dark { "dark" } else { "light" };
+    let variant = appearance.as_str();
     cache.join("icons").join(format!(
         "sf-{variant}-{:016x}",
         drakeflake_fs::fnv1a(key.as_bytes())
@@ -126,7 +126,7 @@ pub fn folder(size: u32, scale: u32) -> String {
 }
 
 #[cfg(any(test, target_os = "macos"))]
-pub fn index_theme() -> String {
+fn index_theme() -> String {
     let folders: Vec<(u32, u32)> = SIZES
         .iter()
         .flat_map(|size| SCALES.iter().map(move |scale| (*size, *scale)))

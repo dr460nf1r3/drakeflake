@@ -2,11 +2,11 @@ use drakeflake_exec::SHORT_TIMEOUT;
 use drakeflake_render::split_option_name;
 use serde_json::{Map, Value};
 
-use crate::context::Nix;
+use crate::command::{Query, json_arg};
 use crate::error::FlakeError;
-use crate::expr::{CHECK, VALUE, VALUES, resolve};
+use crate::expr::{CHECK, VALUE, VALUES, fill, resolve};
 use crate::flake_target::Target;
-use crate::nix::{Query, json_arg};
+use crate::nix::Nix;
 use crate::options::WantedOption;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,10 +23,10 @@ pub fn check_value(
     option_name: &drakeflake_render::OptionName,
     nix_value: &str,
 ) -> Result<TypeCheck, FlakeError> {
-    let loc = split_option_name(option_name);
+    let loc = split_option_name(option_name.as_str());
     let apply = format!(
         "({}) {}",
-        CHECK.replace("__VALUE__", nix_value),
+        fill(CHECK, &[("__VALUE__", nix_value)])?,
         json_arg(&loc)?
     );
 
@@ -61,8 +61,8 @@ pub fn eval_value(
     target: &Target,
     option_name: &drakeflake_render::OptionName,
 ) -> Result<Value, FlakeError> {
-    let loc = split_option_name(option_name);
-    let apply = format!("({}) {}", resolve(VALUE), json_arg(&loc)?);
+    let loc = split_option_name(option_name.as_str());
+    let apply = format!("({}) {}", resolve(VALUE)?, json_arg(&loc)?);
 
     target.eval_json(nix, &Query::new("value", SHORT_TIMEOUT).apply(&apply))
 }
@@ -75,10 +75,10 @@ pub fn eval_values(
 ) -> Result<Map<String, Value>, FlakeError> {
     let wanted: Vec<WantedOption> = option_names
         .iter()
-        .map(|name| WantedOption::new(name, split_option_name(name)))
+        .map(|name| WantedOption::new(name.as_str(), split_option_name(name.as_str())))
         .collect();
 
-    let apply = format!("({}) {}", resolve(VALUES), json_arg(&wanted)?);
+    let apply = format!("({}) {}", resolve(VALUES)?, json_arg(&wanted)?);
 
     target.eval_json(nix, &Query::new("values", SHORT_TIMEOUT).apply(&apply))
 }

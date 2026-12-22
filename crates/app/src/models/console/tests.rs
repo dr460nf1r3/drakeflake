@@ -2,8 +2,8 @@ use qtbridge::QListModel as _;
 use serde_json::json;
 
 use super::{ConsoleModel, MAX_LOG_LINES};
-use crate::hub::term::Changes;
-use crate::hub::{ConsoleMsg, ConsoleSession, Prompt};
+use crate::hub::emulator::Changes;
+use crate::hub::{ConsoleMsg, ConsoleSession, Question};
 
 fn post(model: &mut ConsoleModel, message: ConsoleMsg) {
     model.hub.mail().console.post(message);
@@ -52,18 +52,18 @@ fn old_lines_are_dropped_beyond_the_limit() {
     post(&mut model, ConsoleMsg::Lines(many));
 
     assert_eq!(model.log.len(), MAX_LOG_LINES);
-    assert_eq!(model.log.first().map(|line| line.text.as_str()), Some("2"));
+    assert_eq!(model.log.front().map(|line| line.text.as_str()), Some("2"));
 }
 
 #[test]
 fn clearing_forgets_the_live_block() {
     let mut model = ConsoleModel::default();
     lines(&mut model, &["note"]);
-    screen(&mut model, ConsoleSession(1), 0, &["a", "b"], 2);
+    screen(&mut model, ConsoleSession::from(1), 0, &["a", "b"], 2);
     model.clear_log();
 
-    screen(&mut model, ConsoleSession(1), 0, &["a", "b"], 2);
-    screen(&mut model, ConsoleSession(1), 0, &["a", "c"], 2);
+    screen(&mut model, ConsoleSession::from(1), 0, &["a", "b"], 2);
+    screen(&mut model, ConsoleSession::from(1), 0, &["a", "c"], 2);
     assert_eq!(shown(&model), ["a", "c"]);
 }
 
@@ -71,7 +71,7 @@ fn clearing_forgets_the_live_block() {
 fn dropped_lines_move_the_live_block_up() {
     let mut model = ConsoleModel::default();
     lines(&mut model, &["n1", "n2", "n3"]);
-    screen(&mut model, ConsoleSession(1), 0, &["a", "b"], 2);
+    screen(&mut model, ConsoleSession::from(1), 0, &["a", "b"], 2);
     let filler: Vec<String> = (0..MAX_LOG_LINES - 5).map(|n| n.to_string()).collect();
     post(&mut model, ConsoleMsg::Lines(filler));
     assert_eq!(model.log.len(), MAX_LOG_LINES);
@@ -79,7 +79,7 @@ fn dropped_lines_move_the_live_block_up() {
     lines(&mut model, &["x", "y"]);
     assert_eq!(model.screen_block.map(|block| block.base), Some(1));
 
-    screen(&mut model, ConsoleSession(1), 0, &["a", "c"], 2);
+    screen(&mut model, ConsoleSession::from(1), 0, &["a", "c"], 2);
     assert_eq!(model.log.len(), MAX_LOG_LINES);
     assert_eq!(shown(&model).get(1..3), Some(["a", "c"].as_slice()));
 }
@@ -88,14 +88,20 @@ fn dropped_lines_move_the_live_block_up() {
 fn a_live_display_redraws_its_own_rows() {
     let mut model = ConsoleModel::default();
     lines(&mut model, &["note"]);
-    screen(&mut model, ConsoleSession(1), 0, &["tree", "clock 1s"], 2);
-    screen(&mut model, ConsoleSession(1), 1, &["clock 2s"], 2);
+    screen(
+        &mut model,
+        ConsoleSession::from(1),
+        0,
+        &["tree", "clock 1s"],
+        2,
+    );
+    screen(&mut model, ConsoleSession::from(1), 1, &["clock 2s"], 2);
     assert_eq!(shown(&model), ["note", "tree", "clock 2s"]);
 
     lines(&mut model, &["after"]);
     screen(
         &mut model,
-        ConsoleSession(1),
+        ConsoleSession::from(1),
         0,
         &["build a", "tree", "clock 3s"],
         3,
@@ -105,10 +111,10 @@ fn a_live_display_redraws_its_own_rows() {
         ["note", "build a", "tree", "clock 3s", "after"]
     );
 
-    screen(&mut model, ConsoleSession(1), 0, &["tree"], 1);
+    screen(&mut model, ConsoleSession::from(1), 0, &["tree"], 1);
     assert_eq!(shown(&model), ["note", "tree", "after"]);
 
-    screen(&mut model, ConsoleSession(2), 0, &["tree"], 1);
+    screen(&mut model, ConsoleSession::from(2), 0, &["tree"], 1);
     assert_eq!(shown(&model), ["note", "tree", "after", "tree"]);
 }
 
@@ -118,7 +124,7 @@ fn program_output_is_recoloured_with_the_theme() {
     lines(&mut model, &["plain"]);
     screen(
         &mut model,
-        ConsoleSession(1),
+        ConsoleSession::from(1),
         0,
         &["\u{1b}[31mred\u{1b}[0m"],
         1,
@@ -156,7 +162,7 @@ fn program_output_is_recoloured_with_the_theme() {
 #[test]
 fn answering_closes_the_question() {
     let mut model = ConsoleModel::default();
-    let question = Prompt {
+    let question = Question {
         text: "Password for root:".to_owned(),
         password: true,
         core: "Password for root".to_owned(),
@@ -166,11 +172,12 @@ fn answering_closes_the_question() {
     assert!(model.prompt_password());
     assert_eq!(model.prompt_core(), "Password for root");
 
-    model.answer(false);
+    model.answer(crate::hub::Answer::No);
     assert_eq!(
         (model.prompt(), model.prompt_core()),
         (String::new(), String::new())
     );
+    assert!(!model.prompt_password());
     post(&mut model, ConsoleMsg::Prompt(None));
     assert!(!model.prompt_password());
 }

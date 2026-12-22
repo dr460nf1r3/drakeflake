@@ -9,7 +9,6 @@ publish.workspace = true
 [dependencies]
 serde.workspace = true
 toml.workspace = true
-anyhow.workspace = true
 log.workspace = true
 drakeflake-fs.workspace = true
 drakeflake-render.workspace = true

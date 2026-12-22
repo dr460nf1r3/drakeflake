@@ -1,8 +1,9 @@
+use drakeflake_render::render_attr_name;
 use rnix::SyntaxNode;
 use rnix::ast::{self, HasEntry as _};
 use rowan::ast::AstNode as _;
 
-use crate::source::{attr_name, site_at};
+use crate::source::{LineIndex, attr_name};
 
 const SNIPPET_LENGTH: usize = 80;
 
@@ -29,7 +30,7 @@ struct Scope {
 }
 
 struct Search<'a> {
-    text: &'a str,
+    lines: LineIndex<'a>,
     needle: &'a str,
     hits: Vec<SourceHit>,
 }
@@ -73,20 +74,20 @@ impl Search<'_> {
                 attrpath
                     .attrs()
                     .map(|attr| {
-                        attr_name(&attr).unwrap_or_else(|| attr.syntax().text().to_string())
+                        attr_name(&attr).map_or_else(
+                            || attr.syntax().text().to_string(),
+                            |name| render_attr_name(&name),
+                        )
                     })
                     .collect()
             })
             .unwrap_or_default();
 
+        let own_text = scope.path_matched.then(|| own.join("."));
         let mut path = scope.path.clone();
-        path.extend(own.iter().cloned());
+        path.extend(own);
         let joined = path.join(".");
-        let matched = if scope.path_matched {
-            self.matches(&own.join("."))
-        } else {
-            self.matches(&joined)
-        };
+        let matched = self.matches(own_text.as_deref().unwrap_or(&joined));
 
         let value = binding.value();
         let mut inner = Scope {
@@ -116,7 +117,7 @@ impl Search<'_> {
 
     fn inherit(&mut self, inherit: &ast::Inherit, scope: &Scope) {
         for attr in inherit.attrs() {
-            let Some(name) = attr_name(&attr) else {
+            let Some(name) = attr_name(&attr).map(|name| render_attr_name(&name)) else {
                 continue;
             };
 
@@ -166,7 +167,7 @@ impl Search<'_> {
     }
 
     fn line_of(&self, node: &SyntaxNode) -> usize {
-        site_at(self.text, usize::from(node.text_range().start())).line
+        self.lines.site(usize::from(node.text_range().start())).line
     }
 }
 
@@ -180,7 +181,7 @@ pub fn search_source(text: &str, query: &str) -> Vec<SourceHit> {
 
     let root = rnix::Root::parse(text).tree();
     let mut search = Search {
-        text,
+        lines: LineIndex::new(text),
         needle: &needle,
         hits: Vec::new(),
     };

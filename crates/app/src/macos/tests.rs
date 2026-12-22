@@ -134,7 +134,15 @@ fn symbols_render_at_retina_size() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("go-next.png");
 
-    assert!(render_symbol("chevron.forward", 16, 2, true, &file));
+    assert!(render_symbol(
+        &SymbolImage {
+            symbol: "chevron.forward",
+            size: 16,
+            scale: 2,
+            appearance: Appearance::Dark,
+        },
+        &file
+    ));
 
     let png = fs::read(&file).unwrap();
 
@@ -149,10 +157,12 @@ fn unknown_symbols_are_reported() {
     let dir = tempfile::tempdir().unwrap();
 
     assert!(!render_symbol(
-        "no.such.symbol.x",
-        16,
-        1,
-        false,
+        &SymbolImage {
+            symbol: "no.such.symbol.x",
+            size: 16,
+            scale: 1,
+            appearance: Appearance::Light,
+        },
         &dir.path().join("x.png")
     ));
 }

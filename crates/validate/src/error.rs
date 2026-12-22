@@ -13,10 +13,7 @@ pub enum InputError {
     NotOneOf(Vec<String>),
     NotPackage(String),
     Item { number: usize, cause: Box<Self> },
-    EmptyExpression,
-    Unbalanced(char),
-    UnterminatedString,
-    Unclosed(char),
+    Expression(ExpressionError),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,10 +50,7 @@ impl fmt::Display for InputError {
                 write!(f, "\"{text}\" is not a package attribute name")
             }
             Self::Item { number, cause } => write!(f, "Item {number}: {cause}"),
-            Self::EmptyExpression => f.write_str("Enter a Nix expression"),
-            Self::Unbalanced(ch) => write!(f, "Unbalanced \"{ch}\""),
-            Self::UnterminatedString => f.write_str("Unterminated string"),
-            Self::Unclosed(ch) => write!(f, "Unclosed \"{ch}\""),
+            Self::Expression(error) => error.fmt(f),
         }
     }
 }
@@ -80,6 +74,7 @@ impl std::error::Error for InputError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Item { number: _, cause } => Some(cause.as_ref()),
+            Self::Expression(error) => Some(error),
             Self::NotBool(_)
             | Self::NotWholeNumber(_)
             | Self::BelowMinimum {
@@ -93,11 +88,7 @@ impl std::error::Error for InputError {
             | Self::NotNumber(_)
             | Self::RelativePath
             | Self::NotOneOf(_)
-            | Self::NotPackage(_)
-            | Self::EmptyExpression
-            | Self::Unbalanced(_)
-            | Self::UnterminatedString
-            | Self::Unclosed(_) => None,
+            | Self::NotPackage(_) => None,
         }
     }
 }

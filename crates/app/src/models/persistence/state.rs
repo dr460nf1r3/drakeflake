@@ -1,13 +1,29 @@
 use drakeflake_file::{LIST_TYPE, list_input, listed};
-use drakeflake_flake::{PersistKind, PersistPlace, PersistScope};
-use drakeflake_scan::EntryKind;
-use serde::Deserialize as _;
+use drakeflake_flake::{
+    PersistKind, PersistPlace, PersistScope, PersistedRow, Persistence, PlaceIn, RowState,
+};
+use drakeflake_plan::ManagedState;
+use drakeflake_scan::{EntryKind, Kept};
 use serde::de::value::{Error as ValueError, StrDeserializer};
+use serde::{Deserialize as _, Serialize};
 use serde_json::{Value, json};
 
-use super::tree::{self, Kept};
-use super::view::{self, PersistedRow, RowState};
-use super::{Load, PersistenceModel, PersistenceMsg, Shown};
+use super::error::PersistError;
+use super::{Load, PersistenceModel, PersistenceMsg, Shown, tree};
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum ListEdit<'a> {
+    Staged {
+        name: &'a str,
+        #[serde(rename = "type")]
+        type_name: &'static str,
+        input: String,
+    },
+    Refused {
+        error: String,
+    },
+}
 
 impl PersistenceModel {
     pub(super) fn handle(&mut self, message: PersistenceMsg) {
@@ -21,7 +37,7 @@ impl PersistenceModel {
                         self.data = data;
                     }
                     Err(error) => {
-                        self.error = error;
+                        self.error = error.to_string();
                         self.data = None;
                     }
                 }
@@ -36,6 +52,10 @@ impl PersistenceModel {
                     self.storage = storages.first().cloned().unwrap_or_default();
                 }
             }
+            PersistenceMsg::Changes { saved, plan } => {
+                self.saved = saved;
+                self.plan = plan;
+            }
             PersistenceMsg::Scanned(result) => {
                 self.scanning = false;
 
@@ -44,7 +64,7 @@ impl PersistenceModel {
                         self.scan_error.clear();
                         self.scan = Some(scan);
                     }
-                    Err(error) => self.scan_error = error,
+                    Err(error) => self.scan_error = error.to_string(),
                 }
             }
         }
@@ -54,16 +74,16 @@ impl PersistenceModel {
         self.rows = self
             .data
             .as_ref()
-            .map(|data| view::persisted_rows(data, &self.saved, &self.plan))
+            .map(|data| persisted_rows(data, &self.saved, &self.plan))
             .unwrap_or_default();
 
         let base = self.base_path().map(str::to_owned);
-        let kept = Kept::new(
-            self.rows
-                .iter()
-                .filter(|row| row.state != RowState::Remove)
-                .map(|row| (row.path.as_str(), row.kind)),
-        );
+        let kept: Kept<'_> = self
+            .rows
+            .iter()
+            .filter(|row| row.state != RowState::Remove)
+            .map(|row| (row.path.as_str(), entry_kind(row.kind)))
+            .collect();
 
         let filtered = self
             .scan
@@ -71,7 +91,7 @@ impl PersistenceModel {
             .zip(base.as_deref())
             .and_then(|(scan, at)| {
                 let node = tree::find(&scan.tree, at)?;
-                Some((tree::without_kept(node, at, &kept)?, at))
+                Some((drakeflake_scan::without_kept(node, at, &kept)?, at))
             });
 
         self.ephemeral_size = filtered.as_ref().map_or(0, |(node, _)| node.size);
@@ -89,7 +109,7 @@ impl PersistenceModel {
                 .data
                 .as_ref()?
                 .homes
-                .get(&self.user)
+                .get(self.user.as_ref()?)
                 .map(String::as_str),
         }
     }
@@ -97,7 +117,9 @@ impl PersistenceModel {
     pub(super) fn in_scope(&self, row: &PersistedRow) -> bool {
         match (self.scope, row.scope) {
             (Shown::System, PersistScope::System) => true,
-            (Shown::Home, PersistScope::User | PersistScope::Home) => row.user == self.user,
+            (Shown::Home, PersistScope::User | PersistScope::Home) => {
+                self.user.as_deref() == Some(row.user.as_str())
+            }
             (Shown::System, PersistScope::User | PersistScope::Home)
             | (Shown::Home, PersistScope::System) => false,
         }
@@ -107,41 +129,71 @@ impl PersistenceModel {
         &self,
         path: &str,
         kind: PersistKind,
-    ) -> Result<(PersistPlace, String), String> {
-        let data = self
-            .data
-            .as_ref()
-            .ok_or("The impermanence module is not loaded")?;
+    ) -> Result<(PersistPlace, String), PersistError> {
+        let data = self.data.as_ref().ok_or(PersistError::NotLoaded)?;
 
-        let home = match self.scope {
-            Shown::System => None,
+        let place_in = match self.scope {
+            Shown::System => PlaceIn::System,
             Shown::Home => {
+                let user = self.user.as_deref().ok_or(PersistError::NoUser)?;
                 let folder = self
                     .base_path()
-                    .ok_or_else(|| format!("The home folder of {} is not known", self.user))?;
+                    .ok_or_else(|| PersistError::UnknownHome(user.to_owned()))?;
 
-                Some((self.user.as_str(), folder))
+                PlaceIn::Home { user, folder }
             }
         };
 
-        data.new_place(home, &self.storage, path, kind)
+        data.new_place(place_in, &self.storage, path, kind)
+            .map(|new| (new.place, new.entry))
+            .map_err(PersistError::Place)
     }
 
     pub(super) fn edit(&self, option: &str, change: impl FnOnce(&mut Vec<String>)) -> Value {
         let Some(mut entries) = listed(&self.plan, option) else {
-            return json!({
-                "error": format!("{option} is set in a form this page cannot change. Edit it on the Options page.")
+            return json!(ListEdit::Refused {
+                error: format!(
+                    "{option} is set in a form this page cannot change. Edit it on the Options page."
+                ),
             });
         };
 
         change(&mut entries);
-        json!({ "name": option, "type": LIST_TYPE, "input": list_input(&entries) })
+        json!(ListEdit::Staged {
+            name: option,
+            type_name: LIST_TYPE,
+            input: list_input(&entries),
+        })
     }
 }
 
-pub(super) fn persist_kind(kind: &str) -> Result<PersistKind, String> {
-    let scanned = EntryKind::deserialize(StrDeserializer::<ValueError>::new(kind))
-        .map_err(|err| format!("\"{}\" is not a kind of entry: {err}", kind.escape_debug()))?;
+pub(super) fn persisted_rows(
+    data: &Persistence,
+    saved: &ManagedState,
+    plan: &ManagedState,
+) -> Vec<PersistedRow> {
+    drakeflake_flake::persisted_rows(
+        data,
+        |option| listed(saved, option),
+        |option| listed(plan, option),
+    )
+}
+
+const fn entry_kind(kind: PersistKind) -> EntryKind {
+    match kind {
+        PersistKind::Dir => EntryKind::Dir,
+        PersistKind::File => EntryKind::File,
+    }
+}
+
+pub(super) fn persist_kind(kind: &str) -> Result<PersistKind, PersistError> {
+    let scanned =
+        EntryKind::deserialize(StrDeserializer::<ValueError>::new(kind)).map_err(|err| {
+            PersistError::UnknownKind {
+                kind: kind.to_owned(),
+                reason: err.to_string(),
+            }
+        })?;
 
     Ok(match scanned {
         EntryKind::Dir => PersistKind::Dir,

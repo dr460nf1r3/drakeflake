@@ -92,7 +92,7 @@ ColumnLayout {
                 GuideImage {
                     source: block.modelData.source
                     alt: block.modelData.alt
-                    preferredWidth: block.modelData.width
+                    preferredWidth: block.modelData.width ?? 0
                     naturalWidth: block.modelData.natural_width
                     naturalHeight: block.modelData.natural_height
                 }

@@ -31,9 +31,7 @@ fn only_program_names_are_looked_up() {
     for command in ["", "/usr/bin/rg", "../rg", "rg --help", "rg\n"] {
         assert_eq!(
             locate(hub.services(), &hub.nix(), command),
-            Err(CommandLookupError::Failed(
-                "Type the name of a program, e.g. rg".to_owned()
-            )),
+            Err(CommandLookupError::NotAProgramName),
             "{command:?}"
         );
     }

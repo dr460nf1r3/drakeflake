@@ -69,9 +69,10 @@ fn block_problem_names_the_block() {
     let findings = crate::rules::lint_text(
         Lang::Rust,
         "fn f() {\n    if ready {\n        go();\n    }\n    let next = 1;\n}\n",
-    );
+    )
+    .unwrap();
 
-    let hit = findings.iter().find(|finding| finding.rule == RULE);
+    let hit = findings.iter().find(|finding| finding.rule.name() == RULE);
     assert_eq!(
         hit.map(|finding| finding.problem.as_str()),
         Some("Multiline block touches the next statement.")
@@ -89,9 +90,10 @@ fn findings_point_at_the_next_statement() {
     let findings = crate::rules::lint_text(
         Lang::Rust,
         "fn f() {\n    let map = data\n        .as_object()?;\n    let next = 1;\n}\n",
-    );
+    )
+    .unwrap();
 
-    let hit = findings.iter().find(|finding| finding.rule == RULE);
+    let hit = findings.iter().find(|finding| finding.rule.name() == RULE);
     assert_eq!(
         hit.map(|finding| (finding.at.row, finding.at.column)),
         Some((3, 4))

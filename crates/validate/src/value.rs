@@ -1,7 +1,10 @@
 use drakeflake_render::{NixValue, render_attr_name, render_value};
 use serde_json::Value;
 
-use crate::types::{Editor, OptionType};
+use crate::option_type::{Editor, OptionType};
+
+/// The key `simplify.nix` puts in place of a value that failed to evaluate.
+pub const ERROR_KEY: &str = "_drakeflakeError";
 
 #[must_use = "the converted text is the only result"]
 pub fn value_to_input(ty: &OptionType, value: &Value) -> Option<String> {
@@ -9,7 +12,16 @@ pub fn value_to_input(ty: &OptionType, value: &Value) -> Option<String> {
         return ty.nullable.then(|| "null".to_owned());
     }
 
-    match &ty.editor {
+    editor_input(&ty.editor, value)
+}
+
+/// List elements are never nullable, so a null element has no input.
+fn editor_input(editor: &Editor, value: &Value) -> Option<String> {
+    if value.is_null() {
+        return None;
+    }
+
+    match editor {
         Editor::Bool => value.as_bool().map(|flag| flag.to_string()),
         Editor::Int { min: _, max: _ } => value.as_i64().map(|number| number.to_string()),
         Editor::Float => value.as_f64().map(|number| number.to_string()),
@@ -30,14 +42,9 @@ pub fn value_to_input(ty: &OptionType, value: &Value) -> Option<String> {
                 " "
             };
 
-            let element_type = OptionType {
-                nullable: false,
-                editor: (**element).clone(),
-            };
-
             items
                 .iter()
-                .map(|item| value_to_input(&element_type, item))
+                .map(|item| editor_input(element, item))
                 .collect::<Option<Vec<_>>>()
                 .map(|parts| parts.join(separator))
         }
@@ -101,7 +108,7 @@ fn display_inner(value: &Value, indent: usize) -> String {
                 return format!("«{kind}»");
             }
 
-            if map.contains_key("_drakeflakeError") {
+            if map.contains_key(ERROR_KEY) {
                 return "«evaluation error»".to_owned();
             }
 

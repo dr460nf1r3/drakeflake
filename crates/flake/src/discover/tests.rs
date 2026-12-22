@@ -2,11 +2,17 @@ use super::*;
 
 const SYSTEM_FLAKE: &str = "{ outputs = _: { darwinConfigurations = { }; }; }";
 
-fn below(home: &Path, found: &[PathBuf]) -> Vec<String> {
-    let home = home.canonicalize().unwrap();
-    found
+fn found_after_planting(home: &Path, dirs: &[&str]) -> Vec<String> {
+    for dir in dirs {
+        let dir = home.join(dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("flake.nix"), SYSTEM_FLAKE).unwrap();
+    }
+
+    let canonical = home.canonicalize().unwrap();
+    find_system_flakes(Some(home))
         .iter()
-        .filter_map(|dir| dir.strip_prefix(&home).ok())
+        .filter_map(|dir| dir.strip_prefix(&canonical).ok())
         .map(|dir| dir.to_string_lossy().into_owned())
         .collect()
 }
@@ -14,21 +20,19 @@ fn below(home: &Path, found: &[PathBuf]) -> Vec<String> {
 #[test]
 fn the_scan_stops_at_its_depth_and_skips_build_folders() {
     let home = tempfile::tempdir().unwrap();
-    for dir in [
-        "a/b/c",
-        "a/b/c/d",
-        "node_modules/pkg",
-        "target",
-        "code/result",
-        ".config/sys",
-        ".dotfiles/mac",
-    ] {
-        let dir = home.path().join(dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("flake.nix"), SYSTEM_FLAKE).unwrap();
-    }
+    let mut found = found_after_planting(
+        home.path(),
+        &[
+            "a/b/c",
+            "a/b/c/d",
+            "node_modules/pkg",
+            "target",
+            "code/result",
+            ".config/sys",
+            ".dotfiles/mac",
+        ],
+    );
 
-    let mut found = below(home.path(), &find_system_flakes(Some(home.path())));
     found.sort();
 
     assert_eq!(found, [".config/sys", ".dotfiles/mac", "a/b/c"]);
@@ -37,13 +41,7 @@ fn the_scan_stops_at_its_depth_and_skips_build_folders() {
 #[test]
 fn usual_folders_come_first_and_only_once() {
     let home = tempfile::tempdir().unwrap();
-    for dir in ["aaa", "nixos", ".config/nixos"] {
-        let dir = home.path().join(dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("flake.nix"), SYSTEM_FLAKE).unwrap();
-    }
-
-    let found = below(home.path(), &find_system_flakes(Some(home.path())));
+    let found = found_after_planting(home.path(), &["aaa", "nixos", ".config/nixos"]);
 
     assert_eq!(found, ["nixos", ".config/nixos", "aaa"]);
 }

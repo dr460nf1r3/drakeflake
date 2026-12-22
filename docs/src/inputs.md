@@ -224,8 +224,8 @@ same cache the app reads, so the app opens with current data.
 
 On Linux the evaluation runs at the lowest CPU priority, so your work keeps its
 speed. It does not lower the disk priority, so a large evaluation can still slow
-disk-heavy work. On a Mac it runs at the normal priority. Changes in hidden
-folders and in `result` and `target` do not count. It needs the tray to run (see
+disk-heavy work. On a Mac it runs at the normal priority. Changes to hidden
+files and folders and to `result` and `target` do not count. It needs the tray to run (see
 [Starting the tray](#starting-the-tray)), and the app shows the result the next
 time the app loads the flake (**Refresh** or a restart).
 

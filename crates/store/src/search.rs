@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 // Points per query word, by how well it matches. Only the order of the tiers
 // matters: each one must beat any realistic sum of the weaker ones.
 const EXACT_NAME: i64 = 1000;
@@ -107,6 +109,6 @@ pub fn rank<'a>(
         })
         .collect();
 
-    scored.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.1.cmp(&right.1)));
+    scored.sort_by_key(|&(points, index)| (Reverse(points), index));
     scored.into_iter().map(|(_, index)| index).collect()
 }

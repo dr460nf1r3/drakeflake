@@ -73,7 +73,11 @@ fn imported_folders_map_to_their_default_nix() {
     for other in &found[1..] {
         assert!(!other.local, "{other:?}");
         assert_eq!(other.line, 1, "unreadable files open at the top");
-        assert_eq!(other.display, other.file, "shown as found");
+        assert_eq!(
+            other.display,
+            other.file.to_string_lossy(),
+            "shown as found"
+        );
     }
 }
 
@@ -123,12 +127,23 @@ fn only_absolute_nix_files_are_opened() {
         "/nix/store/abc-x/share/x.desktop",
         "/tmp/run.sh",
         "/tmp/nix",
-        "relative.nix",
-        "-g.nix",
     ] {
         assert!(
-            open_in_editor(&Context::system(), file, 1).is_err(),
+            matches!(
+                open_in_editor(&Context::system(), file, 1),
+                Err(OpenError::NotNix(_))
+            ),
             "{file}"
+        );
+    }
+
+    for file in ["relative.nix", "-g.nix"] {
+        let refused = open_in_editor(&Context::system(), file, 1).unwrap_err();
+
+        assert!(matches!(refused, OpenError::NotAbsolute(_)), "{file}");
+        assert_eq!(
+            refused.to_string(),
+            format!("Could not open {file}: not an absolute path")
         );
     }
 }
@@ -199,4 +214,22 @@ fn other_mac_apps_open_the_file_without_a_line() {
     assert!(open("com.apple.TextEdit"));
 
     assert!(open("com.microsoft.VSCode"));
+}
+
+#[test]
+fn opening_runs_off_the_calling_thread_and_reports_on_the_console() {
+    let hub = Arc::new(Hub::default());
+    open_and_report(&hub, "relative.nix".to_owned(), 3);
+
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    let mut lines = Vec::new();
+    while lines.is_empty() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+        lines = crate::hub::test_support::console_lines(&hub);
+    }
+
+    assert_eq!(
+        lines,
+        vec!["Could not open relative.nix: not an absolute path".to_owned()]
+    );
 }

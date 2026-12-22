@@ -2,8 +2,11 @@ use std::io::Write as _;
 use std::path::Path;
 
 use super::*;
+use crate::load::load_with_notes;
+use crate::theme::theme_name_from_kdeglobals;
+use crate::tray::lock_held;
 
-fn write_temp(content: &str) -> tempfile::NamedTempFile {
+pub fn write_temp(content: &str) -> tempfile::NamedTempFile {
     let mut file = tempfile::NamedTempFile::new().unwrap();
     file.write_all(content.as_bytes()).unwrap();
     file
@@ -18,7 +21,7 @@ fn full_config() {
     let config = load_from(file.path()).unwrap();
 
     assert_eq!(config.nix.flake_path, "/home/user/nixos");
-    assert_eq!(config.nix.host.as_deref(), Some("laptop"));
+    assert_eq!(config.nix.host, Some("laptop".into()));
     assert_eq!(config.general.highlight_theme, "Nord");
 }
 
@@ -40,7 +43,7 @@ fn partial_config_fills_defaults() {
     let config = load_from(file.path()).unwrap();
 
     assert_eq!(config.nix.flake_path, default_flake_path());
-    assert_eq!(config.nix.host.as_deref(), Some("server"));
+    assert_eq!(config.nix.host, Some("server".into()));
 }
 
 #[test]
@@ -98,7 +101,7 @@ fn roundtrip() {
     let config = Config {
         general: General {
             highlight_theme: "Monokai".to_owned(),
-            log_level: "debug".to_owned(),
+            log_level: LevelFilter::Debug,
             blur: BlurMode::Off,
             auto_commit: false,
         },
@@ -129,7 +132,7 @@ fn roundtrip() {
     assert_eq!(back.nix.flake_path, "/home/user/nixos");
     assert_eq!(back.general.highlight_theme, "Monokai");
     assert_eq!(back.general.blur, BlurMode::Off);
-    assert_eq!(back.nix.host.as_deref(), Some("laptop"));
+    assert_eq!(back.nix.host, Some("laptop".into()));
     assert_eq!(
         back.nix.managed_path.as_deref(),
         Some("/home/user/nixos/modules/settings.nix")
@@ -153,103 +156,6 @@ fn broken_toml_errors() {
     let result = load_from(file.path());
 
     result.unwrap_err();
-}
-
-#[test]
-fn tray_reports_default_on_and_can_be_switched_off() {
-    let file = write_temp("[tray]\nlow_space = false\n");
-    let mut config = load_from(file.path()).unwrap();
-
-    assert!(config.tray.restart && config.tray.failed_services && config.tray.staged);
-    assert!(!config.tray.low_space);
-
-    assert!(config.tray.set("staged", false));
-    assert!(!config.tray.set("unknown", false));
-    assert!(!config.tray.staged);
-    assert_eq!(Report::ALL.len(), 6);
-    assert_eq!(
-        config.tray.check_every(),
-        std::time::Duration::from_hours(6)
-    );
-    assert!(config.tray.set_interval("check_hours", 12));
-    assert!(!config.tray.set_interval("check_hours", 0));
-    assert!(!config.tray.set_interval("health_minutes", 61));
-    assert_eq!(
-        config.tray.check_every(),
-        std::time::Duration::from_hours(12)
-    );
-    config.tray.health_minutes = 0;
-    assert_eq!(
-        config.tray.health_every(),
-        std::time::Duration::from_mins(1)
-    );
-
-    let text = toml::to_string(&config).unwrap();
-    assert!(
-        text.contains("[tray]") && text.contains("staged = false"),
-        "{text}"
-    );
-}
-
-#[test]
-fn each_report_switch_changes_only_its_own_field() {
-    type Switch = (&'static str, bool, fn(&mut Tray));
-
-    let cases: [Switch; 6] = [
-        ("updates", false, |tray| tray.updates = false),
-        ("restart", false, |tray| tray.restart = false),
-        ("failed_services", false, |tray| {
-            tray.failed_services = false;
-        }),
-        ("low_space", false, |tray| tray.low_space = false),
-        ("staged", false, |tray| tray.staged = false),
-        ("watch_flake", true, |tray| tray.watch_flake = true),
-    ];
-
-    for (name, value, change) in cases {
-        let mut switched = Tray::default();
-        assert!(switched.set(name, value), "{name} is not a known switch");
-        let mut expected = Tray::default();
-        change(&mut expected);
-        assert_eq!(switched, expected, "{name}");
-    }
-
-    assert_eq!(cases.map(|(name, _, _)| name), Report::ALL.map(Report::key));
-
-    for report in Report::ALL {
-        assert_eq!(Report::from_key(report.key()), Some(report));
-        assert_eq!(
-            Tray::default().enabled(report),
-            report != Report::WatchFlake
-        );
-    }
-}
-
-#[test]
-fn hand_edited_intervals_are_clamped_to_their_range() {
-    let file = write_temp("[tray]\ncheck_hours = 1000\nhealth_minutes = 0\n");
-    let tray = load_from(file.path()).unwrap().tray;
-
-    assert_eq!(tray.check_every(), std::time::Duration::from_hours(168));
-    assert_eq!(tray.health_every(), std::time::Duration::from_mins(1));
-
-    let mut edited = Tray::default();
-    for (name, value, accepted) in [
-        ("check_hours", 1, true),
-        ("check_hours", 168, true),
-        ("check_hours", 169, false),
-        ("health_minutes", 60, true),
-        ("health_minutes", 0, false),
-        ("updates", 1, false),
-    ] {
-        assert_eq!(
-            edited.set_interval(name, value),
-            accepted,
-            "{name} = {value}"
-        );
-    }
-
-    assert_eq!((edited.check_hours, edited.health_minutes), (168, 60));
 }
 
 #[test]
@@ -293,7 +199,11 @@ fn a_broken_file_is_never_overwritten() {
     let message = format!("{error:#}");
 
     assert!(message.contains(&path.display().to_string()), "{message}");
-    assert!(message.contains("Fix or remove"), "{message}");
+    assert!(
+        message.contains("cannot be parsed, so settings are not saved: "),
+        "{message}"
+    );
+    assert!(!message.contains("Fix or remove"), "{message}");
     assert_eq!(std::fs::read_to_string(&path).unwrap(), broken);
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 }
@@ -307,10 +217,18 @@ fn saving_creates_a_missing_file_and_replaces_a_valid_one() {
     save_to(&config, &path).unwrap();
     assert!(path.exists());
 
-    config.general.log_level = "debug".to_owned();
+    config.general.log_level = LevelFilter::Debug;
     save_to(&config, &path).unwrap();
 
-    assert_eq!(load_from(&path).unwrap().general.log_level, "debug");
+    assert_eq!(
+        load_from(&path).unwrap().general.log_level,
+        LevelFilter::Debug
+    );
+    assert!(
+        std::fs::read_to_string(&path)
+            .unwrap()
+            .contains("log_level = \"debug\""),
+    );
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 }
 
@@ -369,28 +287,20 @@ fn a_bad_layout_rule_is_dropped_and_the_rest_of_the_config_loads() {
 }
 
 #[test]
-fn a_config_with_a_bad_rule_can_still_be_saved() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("config.toml");
-    std::fs::write(
-        &path,
-        "[[layout.rules]]\nprefix = \"services\"\nfile = \"../x.nix\"\n",
-    )
-    .unwrap();
-
-    let (config, notes) = load_with_notes(&path).unwrap();
-    assert_eq!(notes.len(), 1);
-
-    save_to(&config, &path).unwrap();
-
-    let (_, after) = load_with_notes(&path).unwrap();
-    assert_eq!(after, Vec::<String>::new());
-}
-
-#[test]
 fn layout_modes_round_trip_through_their_names() {
     let modes = [LayoutMode::Single, LayoutMode::Area, LayoutMode::AreaModule];
     assert_eq!(modes.map(|mode| mode.to_string().parse()), modes.map(Ok));
     assert_eq!(LayoutMode::AreaModule.to_string(), "area-module");
     assert_eq!("nope".parse::<LayoutMode>(), Err(UnknownLayoutMode));
+}
+
+#[test]
+fn the_tray_probe_sees_an_exclusive_lock_and_leaves_it_free() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("drakeflake-tray.lock");
+    let tray = std::fs::File::create(&path).unwrap();
+
+    assert!(!lock_held(&path));
+    tray.try_lock().unwrap();
+    assert!(lock_held(&path));
 }

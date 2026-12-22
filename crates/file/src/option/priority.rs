@@ -1,5 +1,9 @@
+use std::borrow::Cow;
+
 use drakeflake_plan::Priority;
 use drakeflake_validate::ValueShape;
+
+use super::OVERRIDE_PRIORITY;
 
 pub const fn choices(shape: ValueShape) -> &'static [Priority] {
     match shape {
@@ -28,13 +32,13 @@ pub fn apply(priority: Priority, value: String) -> String {
     }
 }
 
-const fn wrapper(priority: Priority) -> Option<&'static str> {
+fn wrapper(priority: Priority) -> Option<Cow<'static, str>> {
     match priority {
         Priority::Normal | Priority::Merge => None,
-        Priority::Default => Some("lib.mkDefault"),
-        Priority::Override => Some("lib.mkOverride 90"),
-        Priority::Force | Priority::Replace => Some("lib.mkForce"),
-        Priority::Before => Some("lib.mkBefore"),
-        Priority::After => Some("lib.mkAfter"),
+        Priority::Default => Some(Cow::Borrowed("lib.mkDefault")),
+        Priority::Override => Some(Cow::Owned(format!("lib.mkOverride {OVERRIDE_PRIORITY}"))),
+        Priority::Force | Priority::Replace => Some(Cow::Borrowed("lib.mkForce")),
+        Priority::Before => Some(Cow::Borrowed("lib.mkBefore")),
+        Priority::After => Some(Cow::Borrowed("lib.mkAfter")),
     }
 }

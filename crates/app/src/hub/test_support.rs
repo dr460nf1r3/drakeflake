@@ -1,11 +1,32 @@
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use drakeflake_flake::{SystemKind, Target};
+use drakeflake_plan::{ManagedOption, ManagedState};
+use drakeflake_render::OptionName;
 
 use super::{ConsoleMsg, Hub, SystemMsg};
+
+pub fn bool_option(input: &str) -> ManagedOption {
+    ManagedOption {
+        type_name: "bool".to_owned(),
+        input: input.to_owned(),
+        ..ManagedOption::default()
+    }
+}
+
+pub fn bool_state(entries: &[(&str, &str)]) -> ManagedState {
+    ManagedState {
+        options: entries
+            .iter()
+            .map(|(name, input)| (OptionName::from(*name), bool_option(input)))
+            .collect(),
+        packages: BTreeSet::new(),
+    }
+}
 
 pub fn hub_with(target: Option<Target>) -> Arc<Hub> {
     let hub = Arc::new(Hub::default());
@@ -54,7 +75,7 @@ pub fn system_until_finished(hub: &Hub) -> Vec<SystemMsg> {
             matches!(
                 message,
                 SystemMsg::Finished {
-                    ok: _,
+                    outcome: _,
                     backup: _,
                     commit: _
                 }

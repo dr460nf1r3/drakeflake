@@ -1,8 +1,8 @@
 mod ansi;
 mod cancel;
+mod handle;
 mod question;
 mod read;
-mod slot;
 mod spawn;
 #[cfg(test)]
 mod tests;
@@ -10,20 +10,20 @@ mod tests;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::{Child, ExitStatus};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-pub use ansi::{ansi_to_html, strip_ansi};
+pub use ansi::strip_ansi;
 use cancel::Cancellation;
-use question::{looks_like_password_prompt, looks_like_question, question_core};
+pub use handle::{Answer, Pty};
+use question::{Offered, looks_like_password_prompt, looks_like_question, question_core};
 use read::{Output, read_output};
-pub use slot::Pty;
 use spawn::spawn_in_pty;
 
+use super::emulator::Emulator;
 use super::operations::{Exclusive, Outcome};
-use super::term::Emulator;
-use super::{ConsoleMsg, Prompt};
+use super::{ConsoleMsg, Question};
 
 const PROMPT_QUIET: Duration = Duration::from_millis(250);
 
@@ -33,17 +33,30 @@ const FRAME_INTERVAL: Duration = Duration::from_millis(50);
 
 const EXIT_GRACE: Duration = Duration::from_millis(500);
 
-static NEXT_SESSION: AtomicU64 = AtomicU64::new(1);
+static SESSIONS: super::ids::Sequence = super::ids::Sequence::new();
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Exit {
+    Status(ExitStatus),
+    NotStarted,
+    Abandoned(u32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Visibility {
+    Shown,
+    Quiet,
+}
 
 struct Display<'a> {
-    shown: bool,
+    visibility: Visibility,
     screen: &'a mut Emulator,
 }
 
 impl Exclusive {
     pub(super) fn stream_pty(&self, program: &OsStr, args: &[OsString], workdir: &Path) -> Outcome {
-        let (status, _) = self.run_pty(program, args, workdir, true);
-        self.report_exit(status)
+        let (exit, _) = self.run_pty(program, args, workdir, Visibility::Shown);
+        self.report_exit(exit)
     }
 
     pub(super) fn stream_pty_quiet(
@@ -52,13 +65,13 @@ impl Exclusive {
         args: &[OsString],
         workdir: &Path,
     ) -> Outcome {
-        let (status, screen) = self.run_pty(program, args, workdir, false);
+        let (exit, screen) = self.run_pty(program, args, workdir, Visibility::Quiet);
 
-        if !self.is_cancelled() && status.as_ref().is_none_or(|status| !status.success()) {
+        if !self.is_cancelled() && !matches!(exit, Exit::Status(status) if status.success()) {
             self.show_final(&screen);
         }
 
-        self.report_exit(status)
+        self.report_exit(exit)
     }
 
     fn run_pty(
@@ -66,8 +79,8 @@ impl Exclusive {
         program: &OsStr,
         args: &[OsString],
         workdir: &Path,
-        shown: bool,
-    ) -> (Option<ExitStatus>, Emulator) {
+        visibility: Visibility,
+    ) -> (Exit, Emulator) {
         let name = program.to_string_lossy();
         let program_name = &*name;
         let size = self.pty().size();
@@ -78,7 +91,7 @@ impl Exclusive {
             Err(err) => {
                 self.console()
                     .error(format!("Cannot start {program_name}: {err}"));
-                return (None, screen);
+                return (Exit::NotStarted, screen);
             }
         };
 
@@ -97,17 +110,24 @@ impl Exclusive {
         let (sender, receiver) = mpsc::channel();
         let stop_reader = read_output(master, sender);
         let mut display = Display {
-            shown,
+            visibility,
             screen: &mut screen,
         };
 
-        let status = self.pump_pty(program_name, &mut child, &receiver, &mut display);
-        log::debug!("{program_name} exited: {status:?}");
+        let exit = self.pump_pty(program_name, &mut child, &receiver, &mut display);
+        log::debug!("{program_name} exited: {exit:?}");
 
-        stop_reader.store(true, Ordering::SeqCst);
+        if matches!(exit, Exit::Abandoned(_))
+            && let Err(err) = super::terminal::reap(child)
+        {
+            log::warn!("cannot wait for {program_name} in the background: {err}");
+        }
+
+        // Relaxed: the flag only ends the loop, the bytes travel through the channel.
+        stop_reader.store(true, Ordering::Relaxed);
         self.pty().detach();
         self.mail().console.post(ConsoleMsg::Prompt(None));
-        (status, screen)
+        (exit, screen)
     }
 
     fn pump_pty(
@@ -116,11 +136,11 @@ impl Exclusive {
         child: &mut Child,
         receiver: &mpsc::Receiver<Output>,
         display: &mut Display<'_>,
-    ) -> Option<ExitStatus> {
-        let session = super::ids::ConsoleSession(NEXT_SESSION.fetch_add(1, Ordering::Relaxed));
+    ) -> Exit {
+        let session = super::ids::ConsoleSession::issue(&SESSIONS);
         let mut last_output = Instant::now();
         let mut last_shown = Instant::now();
-        let mut prompted = String::new();
+        let mut prompted = Offered::default();
         let mut cancellation = Cancellation::default();
         let mut reader_open = true;
 
@@ -148,7 +168,7 @@ impl Exclusive {
                 std::thread::sleep(wait);
             }
 
-            if display.shown && last_shown.elapsed() >= FRAME_INTERVAL {
+            if display.visibility == Visibility::Shown && last_shown.elapsed() >= FRAME_INTERVAL {
                 self.show(session, display.screen);
                 last_shown = Instant::now();
             }
@@ -161,7 +181,7 @@ impl Exclusive {
                 .resize(usize::from(size.ws_col), usize::from(size.ws_row));
 
             if self.poll_cancellation(program, child, &mut cancellation) {
-                return None;
+                return Exit::Abandoned(child.id());
             }
 
             match child.try_wait() {
@@ -170,18 +190,18 @@ impl Exclusive {
                         drain_after_exit(display.screen, receiver);
                     }
 
-                    if display.shown {
+                    if display.visibility == Visibility::Shown {
                         self.show(session, display.screen);
                     }
 
                     log_screen(program, display.screen, status.success());
-                    return Some(status);
+                    return Exit::Status(status);
                 }
                 Ok(None) => {}
                 Err(err) => {
                     self.console()
                         .error(format!("Waiting for {program} failed: {err}"));
-                    return None;
+                    return Exit::Abandoned(child.id());
                 }
             }
         }
@@ -210,7 +230,7 @@ impl Exclusive {
 
         if cancellation.overdue(Instant::now()) {
             self.console().error(format!(
-                "{program} did not stop after SIGKILL; giving up waiting for it"
+                "{program} did not stop after SIGKILL. Giving up waiting for it"
             ));
             return true;
         }
@@ -231,7 +251,7 @@ impl Exclusive {
         }
     }
 
-    fn offer_question(&self, screen: &Emulator, last_output: Instant, prompted: &mut String) {
+    fn offer_question(&self, screen: &Emulator, last_output: Instant, prompted: &mut Offered) {
         let question = screen
             .unfinished_line()
             .map(|line| strip_ansi(&line).trim().to_owned())
@@ -241,11 +261,11 @@ impl Exclusive {
 
         if last_output.elapsed() >= PROMPT_QUIET
             && (password || looks_like_question(&question))
-            && question != *prompted
+            && prompted.is_new(&question, last_output)
         {
             log::debug!("question detected (password: {password}): {question}");
-            prompted.clone_from(&question);
-            self.mail().console.post(ConsoleMsg::Prompt(Some(Prompt {
+            prompted.record(&question, last_output);
+            self.mail().console.post(ConsoleMsg::Prompt(Some(Question {
                 core: question_core(&question),
                 text: question,
                 password,
@@ -253,25 +273,31 @@ impl Exclusive {
         }
     }
 
-    fn report_exit(&self, status: Option<ExitStatus>) -> Outcome {
-        match status {
-            Some(status) if status.success() => {
-                self.console().log("Finished successfully.");
+    fn report_exit(&self, exit: Exit) -> Outcome {
+        match exit {
+            Exit::Status(status) if status.success() => {
+                self.console().log("Finished successfully.".to_owned());
                 Outcome::Succeeded
             }
-            Some(status) if self.is_cancelled() => {
+            Exit::Status(status) if self.is_cancelled() => {
                 self.console().warn(format!("Cancelled ({status})."));
                 Outcome::Cancelled
             }
-            Some(status) => {
+            Exit::Status(status) => {
                 self.console().error(format!("Failed ({status})."));
                 Outcome::Failed
             }
-            None if self.is_cancelled() => {
-                self.console().warn("Cancelled.");
+            Exit::NotStarted if self.is_cancelled() => {
+                self.console().warn("Cancelled.".to_owned());
                 Outcome::Cancelled
             }
-            None => Outcome::Failed,
+            Exit::NotStarted => Outcome::Failed,
+            Exit::Abandoned(pid) => {
+                self.console().error(format!(
+                    "Gave up waiting. The program is still running (pid {pid})."
+                ));
+                Outcome::Failed
+            }
         }
     }
 }

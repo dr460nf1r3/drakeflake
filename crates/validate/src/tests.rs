@@ -73,11 +73,11 @@ fn enums() {
 fn bool_words() {
     let ty = parse_type("boolean");
     for word in ["true", "yes", "on", "1", " TRUE "] {
-        assert_eq!(parse_input(&ty, word), Ok(NixValue::Bool(true)));
+        assert_eq!(parse_input(&ty, word), Ok(NixValue::Bool(true)), "{word}");
     }
 
     for word in ["false", "no", "off", "0"] {
-        assert_eq!(parse_input(&ty, word), Ok(NixValue::Bool(false)));
+        assert_eq!(parse_input(&ty, word), Ok(NixValue::Bool(false)), "{word}");
     }
 
     parse_input(&ty, "maybe").unwrap_err();
@@ -154,6 +154,24 @@ fn packages_paths_raw() {
     parse_input(&raw, "[ ) ").unwrap_err();
     parse_input(&raw, "\"open").unwrap_err();
     parse_input(&raw, "   ").unwrap_err();
+}
+
+#[test]
+fn raw_input_cannot_hide_a_binding_in_a_string_or_comment() {
+    let raw = parse_type("attribute set of string");
+
+    for escape in ["'' \" '' ) ; evil = ( '' \" ''", "{ } # )\n; evil = ("] {
+        assert!(
+            matches!(parse_input(&raw, escape), Err(InputError::Expression(_))),
+            "{escape}"
+        );
+    }
+
+    assert_eq!(
+        parse_input(&raw, "''a)''"),
+        Ok(NixValue::Raw("''a)''".into()))
+    );
+    parse_input(&raw, "{ a = \"(\"; } # ]").unwrap();
 }
 
 #[test]
@@ -268,5 +286,51 @@ fn input_errors_keep_their_wording() {
         InputError::NotOneOf(vec!["a".to_owned(), "b".to_owned()]).to_string(),
         "Must be one of: a, b"
     );
-    assert_eq!(InputError::Unclosed('{').to_string(), "Unclosed \"{\"");
+    assert_eq!(
+        InputError::Expression(ExpressionError::Empty).to_string(),
+        "Enter a Nix expression"
+    );
+}
+
+/// Every string of up to three characters from an alphabet that holds each escape Nix knows.
+fn short_strings() -> Vec<String> {
+    const ALPHABET: [char; 10] = ['a', '"', '\\', '$', '{', '}', '\n', '\r', '\t', 'é'];
+
+    let mut strings = vec![String::new()];
+    let mut longest = vec![String::new()];
+
+    for _ in 0..3_u8 {
+        longest = longest
+            .iter()
+            .flat_map(|prefix| ALPHABET.iter().map(move |ch| format!("{prefix}{ch}")))
+            .collect();
+        strings.extend(longest.iter().cloned());
+    }
+
+    strings
+}
+
+#[test]
+fn rnix_reads_back_every_rendered_string() {
+    use rnix::ast;
+
+    for text in short_strings() {
+        let rendered = drakeflake_render::render_string(&text);
+        let parsed = rnix::Root::parse(&rendered);
+        let Some(ast::Expr::Str(string)) = parsed.tree().expr() else {
+            panic!("{rendered} is not a string");
+        };
+
+        let read: String = string
+            .normalized_parts()
+            .into_iter()
+            .map(|part| match part {
+                ast::InterpolPart::Literal(literal) => literal,
+                ast::InterpolPart::Interpolation(_) => panic!("{rendered} interpolates"),
+            })
+            .collect();
+
+        assert!(parsed.errors().is_empty(), "{rendered}");
+        assert_eq!(read, text, "{rendered}");
+    }
 }

@@ -3,7 +3,7 @@ use drakeflake_plan::ManagedState;
 use serde_json::{Value, json};
 
 use super::model_with_managed;
-use crate::hub::ChangesMsg;
+use crate::hub::{ChangesMsg, HubError, ManagedError};
 use crate::models::changes::ChangeModel;
 
 fn stage(model: &mut ChangeModel, name: &str, input: &str, settings: Value) -> String {
@@ -177,7 +177,9 @@ fn hub_messages_update_the_managed_state() {
     assert!(!model.ready());
     assert_eq!(model.option_state("b.port".to_owned()), "set");
 
-    model.handle(ChangesMsg::Managed(Err("unreadable".to_owned())));
+    model.handle(ChangesMsg::Managed(Err(ManagedError::File(
+        HubError::invalid("unreadable"),
+    ))));
     assert_eq!(
         (model.ready(), model.error()),
         (false, "unreadable".to_owned())
@@ -197,9 +199,6 @@ fn hub_messages_update_the_managed_state() {
 #[test]
 fn previews_explain_why_they_cannot_render() {
     let model = model_with_managed();
-    let invalid = model.preview(json!({ "options": 3_i32 }));
-    assert!(invalid.starts_with("# Invalid plan: "), "{invalid}");
-
-    let no_system = model.preview(model.plan_json());
+    let no_system = model.preview();
     assert_eq!(no_system, "# Cannot render:\n# No system is selected yet");
 }

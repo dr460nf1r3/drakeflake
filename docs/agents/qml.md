@@ -10,6 +10,9 @@
 - Models never borrow each other. Cross-model work goes through `hub::Mailbox`.
 - Structured data is `serde_json::Value`. QML never parses or stringifies model
   data. QML numbers are floats, so pass integers that must stay integers as `i32`.
+- A binding that calls a model slot depends on the model's `revision` through
+  `void model.revision;`. A bare `model.revision;` keeps the dependency too, but
+  qmllint reports it as `confusing-expression-statement`.
 - Bump `API_VERSION` (`models/system.rs`) and `expectedApi` (`Main.qml`) when QML
   uses new slots or properties. An older binary then shows the rebuild banner.
 - Icons are freedesktop action names that exist in Breeze. No `-symbolic`, and

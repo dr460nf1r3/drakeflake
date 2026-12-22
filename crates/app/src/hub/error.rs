@@ -2,6 +2,7 @@ use std::error::Error;
 use std::fmt;
 
 use drakeflake_file::FileError;
+use drakeflake_plan::StateError;
 
 #[derive(Debug)]
 pub enum HubError {
@@ -46,6 +47,16 @@ impl From<FileError> for HubError {
         } else {
             Self::Library(Box::new(error))
         }
+    }
+}
+
+/// The library error says what is wrong. What the user can do about it belongs here.
+pub fn state_failure(error: &StateError) -> String {
+    match error {
+        StateError::NotGenerated(_) => {
+            format!("{error}. Move or rename it, or choose another output file in Settings.")
+        }
+        StateError::Corrupt(_) | StateError::Read { path: _, source: _ } => error.to_string(),
     }
 }
 

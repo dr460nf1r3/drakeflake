@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use drakeflake_exec::{Context, redact_urls};
 
 use super::remote::{immutable_link, query_param, release_name, remote_rev, without_query};
-use super::{InputKind, LockedInput, UpdateCheck, is_input_name};
+use super::{InputKind, LockedInput, Pin, UpdateCheck, is_input_name};
 use crate::error::LockError;
 use crate::parallel::par_map;
 
@@ -16,20 +16,9 @@ pub fn check_updates<'a>(
     inputs: &'a [LockedInput],
 ) -> Vec<(&'a LockedInput, UpdateCheck)> {
     let started = Instant::now();
-    let checks = par_map(
-        inputs.iter().collect(),
-        MAX_PARALLEL_CHECKS,
-        |_, input| check_update(exec, input),
-        |index| {
-            log::warn!(
-                "{}: the update check panicked",
-                inputs.get(index).map_or("an input", |input| &input.name)
-            );
-            UpdateCheck::Failed {
-                error: "the check crashed".to_owned(),
-            }
-        },
-    );
+    let checks = par_map(inputs.iter().collect(), MAX_PARALLEL_CHECKS, |_, input| {
+        check_update(exec, input)
+    });
 
     let checked: Vec<(&LockedInput, UpdateCheck)> = inputs.iter().zip(checks).collect();
 
@@ -57,7 +46,9 @@ fn log_checks(checked: &[(&LockedInput, UpdateCheck)], elapsed: Duration) {
                 );
                 continue;
             }
-            UpdateCheck::UpToDate | UpdateCheck::NotCheckable { reason: _ } => {}
+            UpdateCheck::UpToDate
+            | UpdateCheck::NotCheckable { reason: _ }
+            | UpdateCheck::Cancelled => {}
         }
 
         log::debug!("{}: {}", input.name, redact_urls(&format!("{check:?}")));
@@ -80,11 +71,11 @@ pub fn check_update(exec: &Context, input: &LockedInput) -> UpdateCheck {
         return not_checkable("the input name is not a plain identifier");
     }
 
-    if input.follows.is_some() {
+    if input.kind.follows().is_some() {
         return not_checkable("follows another input");
     }
 
-    if input.pinned {
+    if matches!(input.pin, Pin::Fixed(_)) {
         return not_checkable("pinned to a fixed revision");
     }
 
@@ -105,7 +96,8 @@ pub fn check_update(exec: &Context, input: &LockedInput) -> UpdateCheck {
             | InputKind::Sourcehut
             | InputKind::Tarball
             | InputKind::File
-            | InputKind::Follows
+            | InputKind::Follows(_)
+            | InputKind::Untyped
             | InputKind::Other(_) => "source type cannot be checked",
         });
     };
@@ -132,9 +124,17 @@ fn compare_rev(
                 .map(|base| format!("{base}/{latest}")),
             rev: latest,
         },
-        Err(error) => UpdateCheck::Failed {
+        Err(error) => failed(&error),
+    }
+}
+
+fn failed(error: &LockError) -> UpdateCheck {
+    if error.is_cancelled() {
+        UpdateCheck::Cancelled
+    } else {
+        UpdateCheck::Failed {
             error: error.to_string(),
-        },
+        }
     }
 }
 
@@ -150,11 +150,7 @@ fn compare_tarball(input: &LockedInput, link: Result<Option<String>, LockError>)
                 reason: "the server does not say which version it serves".to_owned(),
             };
         }
-        Err(error) => {
-            return UpdateCheck::Failed {
-                error: error.to_string(),
-            };
-        }
+        Err(error) => return failed(&error),
     };
 
     let latest = query_param(&link, "rev");
@@ -163,7 +159,7 @@ fn compare_tarball(input: &LockedInput, link: Result<Option<String>, LockError>)
         latest == locked
     } else {
         log::debug!(
-            "{}: no revision to compare; comparing tarball URLs",
+            "{}: no revision to compare. Comparing tarball URLs",
             input.name
         );
         input

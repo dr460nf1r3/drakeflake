@@ -2,6 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::*;
+use crate::mounts::parse_mountinfo;
 
 fn tree(root: &Path, files: &[&str]) {
     for file in files {
@@ -129,7 +130,10 @@ fn the_topmost_mount_names_the_root_file_system() {
 
     assert_eq!(
         mount_source(text, Path::new("/")),
-        Some(("btrfs".to_owned(), "/dev/mapper/crypt".to_owned()))
+        Some(MountSource {
+            kind: "btrfs".to_owned(),
+            device: "/dev/mapper/crypt".to_owned(),
+        })
     );
     assert_eq!(mount_source(text, Path::new("/boot")), None);
 }
@@ -295,4 +299,94 @@ fn symlinks_are_listed_not_followed() {
         child(&root, "loop").map(|node| node.kind),
         Some(EntryKind::Link)
     );
+}
+
+#[test]
+fn a_folder_swapped_after_it_was_inspected_is_not_opened() {
+    use std::os::fd::AsFd as _;
+
+    let temp = tempfile::tempdir().unwrap();
+    tree(temp.path(), &["inspected/", "other/"]);
+    let parent = rustix::fs::open(temp.path(), walk::DIR_FLAGS, rustix::fs::Mode::empty()).unwrap();
+    let seen =
+        rustix::fs::statat(&parent, "inspected", rustix::fs::AtFlags::SYMLINK_NOFOLLOW).unwrap();
+
+    let name = std::ffi::OsStr::new("inspected");
+
+    walk::open_same(parent.as_fd(), name, &seen).unwrap();
+
+    fs::rename(temp.path().join("inspected"), temp.path().join("moved")).unwrap();
+    fs::rename(temp.path().join("other"), temp.path().join("inspected")).unwrap();
+    walk::open_same(parent.as_fd(), name, &seen).unwrap_err();
+
+    fs::remove_dir(temp.path().join("inspected")).unwrap();
+    std::os::unix::fs::symlink(temp.path().join("moved"), temp.path().join("inspected")).unwrap();
+    walk::open_same(parent.as_fd(), name, &seen).unwrap_err();
+}
+
+#[test]
+fn an_unreadable_root_names_the_path_and_keeps_the_io_error() {
+    let missing = Path::new("/nonexistent-drakeflake-scan-root");
+    let error = scan(missing, None, &[], ScanLimits::default()).unwrap_err();
+
+    assert!(
+        matches!(&error, ScanError::Open { path, source } if path == missing && source.kind() == std::io::ErrorKind::NotFound),
+        "{error:?}"
+    );
+    assert!(std::error::Error::source(&error).is_some());
+}
+
+#[test]
+fn an_unreadable_snapshot_entry_is_hidden_not_shown_as_wiped() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let temp = tempfile::tempdir().unwrap();
+    let live = temp.path().join("live");
+    let blank = temp.path().join("blank");
+    tree(&live, &["etc/hosts"]);
+    tree(&blank, &["etc/hosts"]);
+    fs::set_permissions(blank.join("etc"), fs::Permissions::from_mode(0o400)).unwrap();
+
+    // Root reads past the missing search right, so there is nothing to test.
+    if fs::symlink_metadata(blank.join("etc/hosts")).is_ok() {
+        return;
+    }
+
+    let root = scan(&live, Some(&blank), &[], ScanLimits::default()).unwrap();
+    fs::set_permissions(blank.join("etc"), fs::Permissions::from_mode(0o700)).unwrap();
+
+    let etc = child(&root, "etc").unwrap();
+    assert!(child(etc, "hosts").is_none());
+    assert_eq!(etc.hidden, 1);
+}
+
+#[test]
+fn generated_mount_points_survive_the_kernel_escaping() {
+    let pieces = ["a", " ", "\t", "\n", "\\", "ü", "7"];
+    let escape = |name: &str| {
+        name.chars()
+            .map(|ch| match ch {
+                ' ' | '\t' | '\n' | '\\' => format!("\\{:03o}", u32::from(ch)),
+                other => other.to_string(),
+            })
+            .collect::<String>()
+    };
+
+    for first in pieces {
+        for second in pieces {
+            for third in pieces {
+                let name = format!("{first}{second}{third}");
+                let line = format!(
+                    "31 22 0:31 / /mnt/{} rw - ext4 /dev/sdb1 rw\n",
+                    escape(&name)
+                );
+
+                assert_eq!(
+                    parse_mountinfo(&line),
+                    [PathBuf::from(format!("/mnt/{name}"))],
+                    "{name:?}"
+                );
+            }
+        }
+    }
 }

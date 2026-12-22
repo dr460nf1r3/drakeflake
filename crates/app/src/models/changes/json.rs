@@ -1,5 +1,6 @@
 use drakeflake_file::{ManagedOptionExt as _, parse_mode, priority_choices};
 use drakeflake_plan::{InputMode, ManagedOption};
+use drakeflake_render::HostName;
 use serde_json::{Value, json};
 
 pub fn settings_value(option: &ManagedOption) -> Value {
@@ -7,7 +8,7 @@ pub fn settings_value(option: &ManagedOption) -> Value {
         "mode": option.mode.to_string(),
         "priority": option.priority.map(|priority| priority.to_string()).unwrap_or_default(),
         "effectivePriority": option.effective_priority().to_string(),
-        "host": option.host.clone().unwrap_or_default(),
+        "host": option.host.as_ref().map_or("", HostName::as_str),
     })
 }
 

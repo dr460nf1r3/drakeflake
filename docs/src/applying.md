@@ -223,11 +223,13 @@ page shows a warning with a **Track in git** button.
 ### Automatic commits
 
 With **Commit the changes on apply** on (the default), every successful apply
-commits all changes in the flake folder:
+commits the generated files it wrote or removed, and `flake.lock` when the
+rebuild changed it. Your other changes in the flake folder stay uncommitted:
 
 - The subject is `drakeflake: update config`. The body lists the changed
   settings and re-pinned inputs, for example `- nixpkgs: 1a2b3c4 -> 5d6e7f8`.
-- A flake without a git repository gets one first.
+- A flake without a git repository gets one first, and its first commit holds
+  the whole flake folder.
 - In a larger repository, only the flake folder is committed.
 - Without a git name and email, the author is
   `DrakeFlake <drakeflake@your-hostname>`.
@@ -260,9 +262,10 @@ To go back to an earlier state:
    **Console**.
 3. Rebuild to use them, for example with **Apply** on the Changes page.
 
-> **Note:** **Restore** does not ask first. It only writes the generated file,
-> so your running system changes only when you rebuild. To undo a restore,
-> restore the state it replaced.
+> **Note:** **Restore** does not ask first. It saves the generated file like
+> **Save** does, with the same checks and the same automatic commit, so your
+> running system changes only when you rebuild. To undo a restore, restore the
+> state it replaced.
 
 The backups are stored outside the flake, in
 `~/.local/state/drakeflake/backups/` (or under `$XDG_STATE_HOME` when it is

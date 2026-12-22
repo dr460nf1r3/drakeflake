@@ -49,7 +49,16 @@ fn local_dirs() {
     assert_eq!(local_flake_dir("github:owner/repo"), None);
     assert_eq!(
         local_flake_dir(" path:/srv/cfg?dir=hosts "),
-        Some(PathBuf::from("/srv/cfg"))
+        Some(PathBuf::from("/srv/cfg/hosts"))
+    );
+    assert_eq!(
+        local_flake_dir("git+file:///srv/cfg?ref=main&dir=hosts/laptop#box"),
+        Some(PathBuf::from("/srv/cfg/hosts/laptop"))
+    );
+    assert_eq!(
+        local_flake_dir("path:/srv/cfg?dir=/etc"),
+        Some(PathBuf::from("/srv/cfg")),
+        "an absolute dir would leave the flake"
     );
     assert_eq!(
         local_flake_dir("/srv/cfg#box"),
@@ -58,15 +67,12 @@ fn local_dirs() {
 
     assert_eq!(local_flake_dir("./cfg"), None);
     assert_eq!(local_flake_dir("path:cfg"), None);
-    if let Some(home) = std::env::var_os("HOME") {
-        assert_eq!(
-            local_flake_dir("~/nixos"),
-            Some(Path::new(&home).join("nixos"))
-        );
+    if let Some(home) = drakeflake_fs::home_dir() {
+        assert_eq!(local_flake_dir("~/nixos"), Some(home.join("nixos")));
     }
 
-    assert_eq!(get_flake_ref(" path:/srv/cfg "), "/srv/cfg");
-    assert_eq!(get_flake_ref(" github:o/r "), "github:o/r");
+    assert_eq!(flake_ref(" path:/srv/cfg "), "/srv/cfg");
+    assert_eq!(flake_ref(" github:o/r "), "github:o/r");
 }
 
 #[test]
@@ -133,13 +139,13 @@ fn get_flake_ref_resolves_symlinks() {
         let link = root.join("link");
         std::os::unix::fs::symlink(&target, &link).unwrap();
         assert_eq!(
-            get_flake_ref(&link.to_string_lossy()),
+            flake_ref(&link.to_string_lossy()),
             canonical.to_string_lossy()
         );
     }
 
-    assert_eq!(get_flake_ref(" /nonexistent-dir "), "/nonexistent-dir");
-    assert_eq!(get_flake_ref("github:owner/repo"), "github:owner/repo");
+    assert_eq!(flake_ref(" /nonexistent-dir "), "/nonexistent-dir");
+    assert_eq!(flake_ref("github:owner/repo"), "github:owner/repo");
 
     std::fs::remove_dir_all(&root).ok();
 }
@@ -209,4 +215,10 @@ fn a_path_without_a_utf8_form_is_told_apart() {
         Path::new("/etc/nixos"),
         Some(Path::new("/etc/nixos"))
     ));
+}
+
+#[test]
+fn system_kinds_display_their_names() {
+    assert_eq!(SystemKind::NixOs.to_string(), "nixos");
+    assert_eq!(SystemKind::Darwin.to_string(), "darwin");
 }

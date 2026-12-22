@@ -1,3 +1,4 @@
+use std::fmt;
 use std::path::{Path, PathBuf};
 
 use drakeflake_config::{DEFAULT_DARWIN_FLAKE_PATH, DEFAULT_FLAKE_PATH};
@@ -5,6 +6,7 @@ use drakeflake_plan::find_flake_root;
 use drakeflake_render::HostName;
 
 use crate::error::{FlakeError, FlakeProblem, HostProblem};
+use crate::lock::query_param;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -49,6 +51,12 @@ impl SystemKind {
     }
 }
 
+impl fmt::Display for SystemKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Target {
     pub flake: String,
@@ -59,7 +67,7 @@ pub struct Target {
 impl Target {
     pub fn config_ref(&self) -> Result<String, FlakeError> {
         validate_flake(&self.flake)?;
-        validate_host(&self.host)?;
+        validate_host(self.host.as_str())?;
 
         Ok(format!(
             "{}#{}.\"{}\"",
@@ -77,7 +85,7 @@ impl Target {
 
 /// Local folders canonicalized: `getFlake` rejects symlink components.
 #[must_use = "the reference is only computed"]
-pub fn get_flake_ref(flake: &str) -> String {
+pub fn flake_ref(flake: &str) -> String {
     local_flake_dir(flake).map_or_else(
         || flake.trim().to_owned(),
         |dir| reference_text(&dir.canonicalize().unwrap_or(dir)),
@@ -124,7 +132,7 @@ pub fn normalize_flake(flake: &str) -> String {
     };
 
     log::info!(
-        "{} has no flake.nix; using the enclosing flake {}",
+        "{} has no flake.nix. Using the enclosing flake {}",
         dir.display(),
         root.display()
     );
@@ -134,19 +142,25 @@ pub fn normalize_flake(flake: &str) -> String {
 #[must_use = "the path is only computed"]
 pub fn local_flake_dir(flake: &str) -> Option<PathBuf> {
     let trimmed = flake.trim();
-    let path = trimmed
+    let reference = trimmed.split('#').next().unwrap_or(trimmed);
+    let path = reference
         .strip_prefix("path:")
-        .or_else(|| trimmed.strip_prefix("git+file://"))
-        .unwrap_or(trimmed);
+        .or_else(|| reference.strip_prefix("git+file://"))
+        .unwrap_or(reference);
 
-    let path = path.split(['?', '#']).next().unwrap_or(path);
+    let path = path.split('?').next().unwrap_or(path);
 
-    if path.starts_with('/') {
-        Some(PathBuf::from(path))
-    } else if let Some(rest) = path.strip_prefix("~/") {
-        std::env::var_os("HOME").map(|home| Path::new(&home).join(rest))
+    let root = if path.starts_with('/') {
+        PathBuf::from(path)
     } else {
-        None
+        let rest = path.strip_prefix("~/")?;
+        drakeflake_fs::home_dir()?.join(rest)
+    };
+
+    // `dir` names the folder that holds flake.nix inside the repository.
+    match query_param(reference, "dir") {
+        Some(dir) if Path::new(&dir).is_relative() => Some(root.join(dir)),
+        _ => Some(root),
     }
 }
 

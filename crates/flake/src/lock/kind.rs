@@ -1,9 +1,12 @@
 use std::fmt;
 
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum InputKind {
+    /// The lock names no fetcher type.
+    #[default]
+    Untyped,
     Github,
     Gitlab,
     Sourcehut,
@@ -12,14 +15,9 @@ pub enum InputKind {
     Tarball,
     File,
     Indirect,
-    Follows,
+    /// Holds the path of the followed input, such as `nixpkgs` or `hm/nixpkgs`.
+    Follows(String),
     Other(String),
-}
-
-impl Default for InputKind {
-    fn default() -> Self {
-        Self::Other(String::new())
-    }
 }
 
 impl InputKind {
@@ -34,9 +32,27 @@ impl InputKind {
             Self::Tarball => "tarball",
             Self::File => "file",
             Self::Indirect => "indirect",
-            Self::Follows => "follows",
+            Self::Follows(_) => "follows",
+            Self::Untyped => "",
 
             Self::Other(name) => name,
+        }
+    }
+
+    #[must_use = "only reads the kind"]
+    pub fn follows(&self) -> Option<&str> {
+        match self {
+            Self::Follows(path) => Some(path),
+            Self::Untyped
+            | Self::Github
+            | Self::Gitlab
+            | Self::Sourcehut
+            | Self::Git
+            | Self::Path
+            | Self::Tarball
+            | Self::File
+            | Self::Indirect
+            | Self::Other(_) => None,
         }
     }
 
@@ -57,7 +73,7 @@ impl From<&str> for InputKind {
             "tarball" => Self::Tarball,
             "file" => Self::File,
             "indirect" => Self::Indirect,
-            "follows" => Self::Follows,
+            "" => Self::Untyped,
 
             other => Self::Other(other.to_owned()),
         }
@@ -67,6 +83,15 @@ impl From<&str> for InputKind {
 impl fmt::Display for InputKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for InputKind {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        String::deserialize(deserializer).map(|name| Self::from(name.as_str()))
     }
 }
 

@@ -11,15 +11,15 @@ pub const COMMIT_SUBJECT: &str = "drakeflake: update config";
 const MAX_BULLETS: usize = 20;
 
 #[must_use = "the message is only built, nothing is committed"]
-pub fn commit_message(
+pub fn commit_body(
     previous: Option<&ManagedState>,
     plan: &ManagedState,
     old_lock: Option<&[LockedInput]>,
-    new_lock: &[LockedInput],
-) -> (String, String) {
+    new_lock: Option<&[LockedInput]>,
+) -> String {
     let mut bullets = option_bullets(previous, plan);
     bullets.extend(lock_bullets(old_lock, new_lock));
-    (COMMIT_SUBJECT.to_owned(), bullets.join("\n"))
+    bullets.join("\n")
 }
 
 fn option_bullets(previous: Option<&ManagedState>, plan: &ManagedState) -> Vec<String> {
@@ -49,12 +49,10 @@ fn option_bullets(previous: Option<&ManagedState>, plan: &ManagedState) -> Vec<S
         .collect();
 
     if before.packages != plan.packages {
-        let change = if before.packages.is_empty() || plan.packages.is_empty() {
-            if plan.packages.is_empty() {
-                "removed"
-            } else {
-                "added"
-            }
+        let change = if plan.packages.is_empty() {
+            "removed"
+        } else if before.packages.is_empty() {
+            "added"
         } else {
             "changed"
         };
@@ -66,12 +64,15 @@ fn option_bullets(previous: Option<&ManagedState>, plan: &ManagedState) -> Vec<S
     cap(bullets)
 }
 
-fn lock_bullets(old_lock: Option<&[LockedInput]>, new_lock: &[LockedInput]) -> Vec<String> {
-    let Some(before) = old_lock else {
+fn locked(input: &LockedInput) -> (Option<&str>, Option<&str>) {
+    (input.rev.as_deref(), input.locked_url.as_deref())
+}
+
+fn lock_bullets(old_lock: Option<&[LockedInput]>, new_lock: Option<&[LockedInput]>) -> Vec<String> {
+    let (Some(before), Some(new_lock)) = (old_lock, new_lock) else {
         return Vec::new();
     };
 
-    let locked = |input: &LockedInput| (input.rev.clone(), input.locked_url.clone());
     let mut bullets = Vec::new();
 
     for input in new_lock {

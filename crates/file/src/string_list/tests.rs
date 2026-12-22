@@ -38,6 +38,7 @@ fn other_forms_are_left_alone() {
     };
 
     for option in [expression, hosted] {
-        assert_eq!(listed(&state_with(option), OPTION), None);
+        let message = format!("{option:?}");
+        assert_eq!(listed(&state_with(option), OPTION), None, "{message}");
     }
 }

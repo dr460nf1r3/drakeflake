@@ -102,6 +102,15 @@ Item {
             compare(row.inputState, "failed");
         }
 
+        function test_cancelledCheckShowsLikeUnknown(): void {
+            let data = baseData();
+            data.check = {
+                state: "cancelled"
+            };
+            let row = rowWith(data, false);
+            compare(row.inputState, "unknown");
+        }
+
         function test_missingCheckAndNestedDefault(): void {
             let data = baseData();
             delete data.check;

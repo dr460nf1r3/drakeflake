@@ -2,7 +2,8 @@ use std::time::Instant;
 
 use serde_json::Value;
 
-use crate::{OptionIndex, OptionName, PackageAttr, PackageIndex, ValueSnapshot, strip_roles};
+use crate::options::strip_roles;
+use crate::{NamespaceCount, OptionIndex, OptionName, PackageAttr, PackageIndex, ValueSnapshot};
 
 fn fixture() -> OptionIndex {
     OptionIndex::from_json_str(
@@ -98,7 +99,13 @@ fn roles_are_stripped() {
 #[test]
 fn namespaces_counted() {
     let index = fixture();
-    assert_eq!(index.namespaces()[0], ("services".to_owned(), 4));
+    assert_eq!(
+        index.namespaces().first(),
+        Some(&NamespaceCount {
+            name: "services".to_owned(),
+            count: 4
+        })
+    );
 }
 
 #[test]
@@ -185,7 +192,7 @@ fn snapshot_without_values_of_undefined_options() {
     )
     .unwrap();
 
-    assert_eq!(snapshot.options(), 3);
+    assert_eq!(snapshot.option_count(), 3);
     assert_eq!(snapshot.len(), 2);
     assert_eq!(
         snapshot.value(&option_name("a.b")),
@@ -240,4 +247,50 @@ fn real_packages_json_search() {
     let hits = index.search("firefox");
     println!("{} packages, {} hits for firefox", index.len(), hits.len());
     assert_ne!(hits, Vec::<usize>::new());
+}
+
+#[test]
+fn a_parse_error_keeps_the_json_error_as_its_source() {
+    use std::error::Error as _;
+
+    let error = OptionIndex::from_json_str("{").unwrap_err();
+
+    assert!(error.source().is_some());
+    assert!(
+        error
+            .to_string()
+            .starts_with("options.json is not valid JSON: ")
+    );
+    assert!(
+        ValueSnapshot::from_json_str("null")
+            .unwrap_err()
+            .source()
+            .is_none()
+    );
+}
+
+#[test]
+fn a_quoted_first_segment_is_one_namespace() {
+    let index = OptionIndex::from_json_str(
+        r#"{
+            "\"my.app\".enable": {"type": "boolean"},
+            "\"my.app\".port": {"type": "integer"},
+            "plain": {"type": "boolean"}
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(
+        index.namespaces(),
+        [
+            NamespaceCount {
+                name: "\"my.app\"".to_owned(),
+                count: 2
+            },
+            NamespaceCount {
+                name: "plain".to_owned(),
+                count: 1
+            }
+        ]
+    );
 }

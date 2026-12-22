@@ -38,6 +38,22 @@ impl TypeKind {
         Self::Any,
     ];
 
+    #[must_use = "only names the kind"]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::String => "string",
+            Self::Number => "number",
+            Self::Bool => "bool",
+            Self::Path => "path",
+            Self::List => "list",
+            Self::Attrset => "attrset",
+            Self::Function => "function",
+            Self::Derivation => "derivation",
+            Self::Null => "null",
+            Self::Any => "any",
+        }
+    }
+
     fn of(text: &str) -> Self {
         let text = text.trim();
 
@@ -81,23 +97,20 @@ impl TypeKind {
 
 impl fmt::Display for TypeKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::String => "string",
-            Self::Number => "number",
-            Self::Bool => "bool",
-            Self::Path => "path",
-            Self::List => "list",
-            Self::Attrset => "attrset",
-            Self::Function => "function",
-            Self::Derivation => "derivation",
-            Self::Null => "null",
-            Self::Any => "any",
-        })
+        f.write_str(self.as_str())
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnknownTypeKind;
+
+impl fmt::Display for UnknownTypeKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("unknown type kind")
+    }
+}
+
+impl std::error::Error for UnknownTypeKind {}
 
 impl FromStr for TypeKind {
     type Err = UnknownTypeKind;
@@ -105,7 +118,7 @@ impl FromStr for TypeKind {
     fn from_str(name: &str) -> Result<Self, Self::Err> {
         Self::ALL
             .into_iter()
-            .find(|kind| kind.to_string() == name)
+            .find(|kind| kind.as_str() == name)
             .ok_or(UnknownTypeKind)
     }
 }
@@ -115,8 +128,7 @@ impl Shape {
     pub fn of(signature: &str) -> Self {
         let flat = signature.split_whitespace().collect::<Vec<_>>().join(" ");
 
-        // Only a `::` outside brackets names the function: `{ a :: Int } -> X`
-        // has no name.
+        // Only a `::` outside brackets names the function, so `{ a :: Int } -> X` has no name.
         let body = top_level_colons(&flat)
             .and_then(|at| flat.get(at + 2..))
             .unwrap_or(flat.as_str());
@@ -183,7 +195,7 @@ fn split_arrows(text: &str) -> Vec<&str> {
 }
 
 #[must_use = "extracting the signature has no other effect"]
-pub fn signature_from_doc(doc: &str) -> String {
+pub fn signature_from_doc(doc: &str) -> Option<String> {
     let mut lines = doc
         .lines()
         .skip_while(|line| !is_type_heading(line))
@@ -198,7 +210,7 @@ pub fn signature_from_doc(doc: &str) -> String {
         }
 
         if trimmed.starts_with('#') {
-            return String::new();
+            return None;
         }
     }
 
@@ -213,7 +225,7 @@ pub fn signature_from_doc(doc: &str) -> String {
         }
     }
 
-    signature.join(" ")
+    (!signature.is_empty()).then(|| signature.join(" "))
 }
 
 fn is_type_heading(line: &str) -> bool {

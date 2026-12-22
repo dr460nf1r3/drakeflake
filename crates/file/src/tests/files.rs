@@ -4,13 +4,11 @@ use std::path::{Path, PathBuf};
 use drakeflake_config::{LayoutConfig, LayoutMode};
 use drakeflake_exec::Context;
 use drakeflake_fs::atomic_write;
-use drakeflake_plan::{
-    FILE_NAME, HEADER, ManagedState, Rendered, WritePlan, check_write_content, check_write_target,
-};
+use drakeflake_plan::{FILE_NAME, HEADER, ManagedState, check_write_content, check_write_target};
 
-use super::{find_in_path, sample};
+use super::{find_in_path, require_nix_instantiate, sample};
 use crate::imports::imports_file;
-use crate::*;
+use crate::{Rendered, *};
 
 #[test]
 fn load_missing_and_foreign_files() {
@@ -19,14 +17,14 @@ fn load_missing_and_foreign_files() {
     fs::create_dir_all(&dir).unwrap();
     let path = managed_path(&dir);
 
-    assert_eq!(ManagedState::load(&path).unwrap(), ManagedState::default());
+    assert_eq!(load_state(&path).unwrap(), ManagedState::default());
 
     fs::write(&path, "{ ... }: { }").unwrap();
-    ManagedState::load(&path).unwrap_err();
+    load_state(&path).unwrap_err();
 
     let state = sample();
     atomic_write(&path, &state.render().unwrap()).unwrap();
-    assert_eq!(ManagedState::load(&path).unwrap(), state);
+    assert_eq!(load_state(&path).unwrap(), state);
 
     let backups = dir.join("backups");
     let made = backup_to(&path, &backups).unwrap().unwrap();
@@ -123,17 +121,20 @@ fn a_layout_change_supersedes_the_other_entry() {
     let old_entry = dir.path().join(FILE_NAME);
     let state = sample();
     let rendered = state
-        .render_layout(&LayoutConfig::default(), &settings_folder(&old_entry))
+        .render_layout(
+            &LayoutConfig::default(),
+            settings_folder(&old_entry).as_deref(),
+        )
         .unwrap();
 
     fs::write(&old_entry, &rendered.entry).unwrap();
 
-    let superseded = superseded_files(&dir.path().join(FOLDER_ENTRY));
+    let superseded = superseded_files(&dir.path().join(FOLDER_ENTRY)).unwrap();
 
     assert!(superseded.contains(&old_entry));
     assert!(superseded.len() > 1, "its parts go too: {superseded:?}");
     assert!(
-        superseded_files(&old_entry).is_empty(),
+        superseded_files(&old_entry).unwrap().is_empty(),
         "no default.nix yet"
     );
     assert_eq!(
@@ -157,6 +158,19 @@ fn a_layout_change_supersedes_the_other_entry() {
 }
 
 #[test]
+fn an_unreadable_other_entry_is_an_error_not_a_missing_file() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir_all(dir.path().join(FILE_NAME)).unwrap();
+
+    let error = superseded_files(&dir.path().join(FOLDER_ENTRY)).unwrap_err();
+
+    assert!(
+        matches!(&error, FileError::Read { path, source: _ } if path.ends_with(FILE_NAME)),
+        "{error}"
+    );
+}
+
+#[test]
 fn write_plan_applies_directly() {
     let temp = tempfile::tempdir().unwrap();
     let flake = temp.path().to_path_buf();
@@ -165,13 +179,13 @@ fn write_plan_applies_directly() {
     let entry = flake.join(FILE_NAME);
 
     let split = sample()
-        .render_layout(&LayoutConfig::default(), "drakeflake")
+        .render_layout(&LayoutConfig::default(), Some("drakeflake"))
         .unwrap();
 
-    let plan = WritePlan::for_rendered(&entry, &split, None, &flake.join("drakeflake"));
-    if let Err(err) = plan.clone().validate() {
-        assert!(err.to_string().contains("nix-instantiate"), "{err}");
-    }
+    let plan = write_plan(&entry, split.clone(), None, Some(Path::new("drakeflake"))).unwrap();
+
+    require_nix_instantiate();
+    plan.clone().validate().unwrap();
 
     assert_eq!(
         write_files(&Context::system(), &plan, None).unwrap(),
@@ -184,12 +198,13 @@ fn write_plan_applies_directly() {
         parts: Vec::new(),
     };
 
-    let back = WritePlan::for_rendered(
+    let back = write_plan(
         &entry,
-        &single,
+        single,
         Some(&split.entry),
-        &flake.join("drakeflake"),
-    );
+        Some(Path::new("drakeflake")),
+    )
+    .unwrap();
 
     assert_eq!(
         write_files(&Context::system(), &back, None).unwrap(),
@@ -238,9 +253,8 @@ fn helper_write_content_is_restricted() {
     assert!(check_write_content("{ }").is_err());
     assert!(check_write_content(&format!("{HEADER}{{ {{")).is_err());
 
-    if find_in_path("nix-instantiate").is_some() {
-        check_write_content(&sample().render().unwrap()).unwrap();
-    }
+    require_nix_instantiate();
+    check_write_content(&sample().render().unwrap()).unwrap();
 }
 
 #[test]

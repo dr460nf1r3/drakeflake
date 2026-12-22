@@ -1,28 +1,30 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_config::LayoutConfig;
 use drakeflake_flake::Target;
 use drakeflake_plan::ManagedState;
+use drakeflake_store::ValueSnapshot;
 
-use super::cleanup::Optimise;
-use super::load::CacheUse;
+use super::cleanup::{Optimise, Retention};
+use super::evaluation::Locations;
+use super::load::LoadRequest;
 use super::{
-    Capabilities, CheckRequest, Generation, Hub, HubError, Mode, apply, cleanup, commands,
-    flake_search, functions, generations, home, images, load, lock, package_sets, persistence,
-    portal, rebuild, review, scans, setup, target, try_package, values,
+    Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, RenderError, apply, cleanup,
+    commands, editor, flake_search, functions, generations, home, images, load, lock, package_sets,
+    persistence, portal, rebuild, review, scans, setup, target, try_package, values,
 };
 
 impl Hub {
-    pub fn log(&self, line: impl Into<String>) {
+    pub fn log(&self, line: String) {
         self.console().log(line);
     }
 
-    pub fn log_warn(&self, line: impl Into<String>) {
+    pub fn log_warn(&self, line: String) {
         self.console().warn(line);
     }
 
-    pub fn log_error(&self, line: impl Into<String>) {
+    pub fn log_error(&self, line: String) {
         self.console().error(line);
     }
 
@@ -34,7 +36,20 @@ impl Hub {
         Capabilities::selected(self.session())
     }
 
-    pub fn is_current(&self, generation: Generation) -> bool {
+    /// Reads the option sources of `snapshot` once for all option views.
+    pub fn locate_options(
+        &self,
+        snapshot: &Arc<ValueSnapshot>,
+        flake_dir: Option<&Path>,
+    ) -> Arc<Locations> {
+        self.evaluation()
+            .located()
+            .get_or_locate(snapshot, flake_dir, || {
+                editor::locate_all(snapshot, flake_dir)
+            })
+    }
+
+    pub fn is_current(&self, generation: LoadGeneration) -> bool {
         self.session().is_current(generation)
     }
 
@@ -52,20 +67,14 @@ impl Hub {
 
     pub fn cancel_apply(&self) {
         if self.operations().cancel() {
-            self.log("Cancelling…");
+            self.log("Cancelling…".to_owned());
         }
     }
 }
 
 impl Hub {
-    pub fn start(
-        self: &Arc<Self>,
-        flake: String,
-        preferred_host: Option<String>,
-        managed_setting: Option<String>,
-        cache_use: CacheUse,
-    ) {
-        load::start(self, flake, preferred_host, managed_setting, cache_use);
+    pub fn start(self: &Arc<Self>, request: LoadRequest) {
+        load::start(self, request);
     }
 
     pub fn restart_load(self: &Arc<Self>) {
@@ -90,6 +99,14 @@ impl Hub {
 }
 
 impl Hub {
+    pub fn set_staged_plan(&self, plan: ManagedState) {
+        self.session().set_staged_plan(plan);
+    }
+
+    pub fn staged_plan(&self) -> Arc<ManagedState> {
+        self.session().staged_plan()
+    }
+
     pub fn apply(self: &Arc<Self>, plan: ManagedState, mode: Mode) -> Result<(), HubError> {
         apply::start(self, plan, mode)
     }
@@ -120,14 +137,17 @@ impl Hub {
 
     pub fn clean_up(
         self: &Arc<Self>,
-        keep: u32,
-        days: u32,
+        retention: Retention,
         optimise: Optimise,
     ) -> Result<(), HubError> {
-        cleanup::clean_up(self, keep, days, optimise)
+        cleanup::clean_up(self, retention, optimise)
     }
 
-    pub fn build_image(self: &Arc<Self>, host: &str, format: String) -> Result<(), HubError> {
+    pub fn build_image(
+        self: &Arc<Self>,
+        host: Option<&str>,
+        format: String,
+    ) -> Result<(), HubError> {
         images::build_image(self, host, format)
     }
 
@@ -137,21 +157,21 @@ impl Hub {
         }
     }
 
-    pub fn load_lock(self: &Arc<Self>, flake: String, check: bool) {
-        lock::load(self, flake, check);
+    pub fn load_lock(self: &Arc<Self>, flake: String, upstream: super::Upstream) {
+        lock::load(self, flake, upstream);
     }
 
     pub fn render_plan(
         &self,
         plan: &ManagedState,
-    ) -> Result<(PathBuf, drakeflake_plan::Rendered), Vec<String>> {
+    ) -> Result<(PathBuf, drakeflake_file::Rendered), RenderError> {
         apply::render_plan(self.session(), plan)
     }
 }
 
 impl Hub {
-    pub fn answer(&self, yes: bool) {
-        self.operations().pty().answer(&self.mail().console, yes);
+    pub fn answer(&self, answer: super::Answer) {
+        self.operations().pty().answer(&self.mail().console, answer);
     }
 
     pub fn answer_secret(&self, secret: &str) {
@@ -174,34 +194,24 @@ impl Hub {
         flake_search::search_flake(self, query);
     }
 
-    pub fn pick(
-        self: &Arc<Self>,
-        purpose: String,
-        title: String,
-        pick: portal::Pick,
-        start: PathBuf,
-    ) {
-        portal::pick(self, purpose, title, pick, start);
+    pub fn pick(self: &Arc<Self>, request: portal::PickRequest) {
+        portal::pick(self, request);
     }
 
-    pub fn save_image(self: &Arc<Self>, file: String, destination: PathBuf) {
+    pub fn save_image(self: &Arc<Self>, file: PathBuf, destination: PathBuf) {
         images::save_image(self, file, destination);
     }
 
-    pub fn start_image(self: &Arc<Self>, file: String, format: String) {
+    pub fn start_image(self: &Arc<Self>, file: PathBuf, format: String) {
         images::start_image(self, file, format);
     }
 
-    pub fn load_image_formats(self: &Arc<Self>, host: String) {
+    pub fn load_image_formats(self: &Arc<Self>, host: Option<String>) {
         images::load_image_formats(self, host);
     }
 
     pub fn find_command(self: &Arc<Self>, command: String) {
         commands::find_command(self, command);
-    }
-
-    pub fn commands_ready() -> bool {
-        commands::ready()
     }
 
     pub fn download_command_index(self: &Arc<Self>) {

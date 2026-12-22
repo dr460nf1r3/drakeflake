@@ -26,9 +26,10 @@ fn problem_names_what_is_missing() {
     let findings = crate::rules::lint_text(
         Lang::Qml,
         "Item {\n    function shot(name, wait: int) {\n        go(name, wait);\n    }\n}\n",
-    );
+    )
+    .unwrap();
 
-    let hit = findings.iter().find(|finding| finding.rule == RULE);
+    let hit = findings.iter().find(|finding| finding.rule.name() == RULE);
     assert_eq!(
         hit.map(|finding| finding.problem.as_str()),
         Some("Function `shot` has no type for `name`, the result.")

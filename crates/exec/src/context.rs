@@ -15,7 +15,7 @@ pub struct Context {
 
 impl Context {
     #[must_use = "the context is only built"]
-    pub fn new(runner: Arc<dyn Runner>) -> Self {
+    pub(crate) fn new(runner: Arc<dyn Runner>) -> Self {
         Self {
             runner,
             cancel: CancelToken::new(),
@@ -55,12 +55,7 @@ impl Context {
     }
 
     pub fn run(&self, invocation: Invocation<'_>) -> Result<Captured, ExecError> {
-        let cancel = invocation.cancel.unwrap_or(&self.cancel);
-
-        self.runner.run(Invocation {
-            cancel: Some(cancel),
-            ..invocation
-        })
+        self.runner.run(invocation, &self.cancel)
     }
 
     pub fn command(

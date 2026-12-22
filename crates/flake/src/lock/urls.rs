@@ -1,6 +1,31 @@
 use super::kind::InputKind;
 use super::parse::Attrs;
 
+const GITHUB: Forge = Forge {
+    host: "github.com",
+    commit_infix: "commit/",
+    git_suffix: ".git",
+};
+
+const GITLAB: Forge = Forge {
+    host: "gitlab.com",
+    commit_infix: "-/commit/",
+    git_suffix: ".git",
+};
+
+const SOURCEHUT: Forge = Forge {
+    host: "git.sr.ht",
+    commit_infix: "commit/",
+    git_suffix: "",
+};
+
+/// The address parts of one forge. A `host` in the lock wins over the one here.
+struct Forge {
+    host: &'static str,
+    commit_infix: &'static str,
+    git_suffix: &'static str,
+}
+
 pub struct Urls {
     pub web: Option<String>,
     pub commit: Option<String>,
@@ -18,9 +43,9 @@ impl Urls {
         let rev = locked.rev.as_deref();
 
         match kind {
-            InputKind::Github => Self::forge(locked, rev, ("github.com", "commit/", ".git")),
-            InputKind::Gitlab => Self::forge(locked, rev, ("gitlab.com", "-/commit/", ".git")),
-            InputKind::Sourcehut => Self::forge(locked, rev, ("git.sr.ht", "commit/", "")),
+            InputKind::Github => Self::forge(locked, rev, &GITHUB),
+            InputKind::Gitlab => Self::forge(locked, rev, &GITLAB),
+            InputKind::Sourcehut => Self::forge(locked, rev, &SOURCEHUT),
             InputKind::Git => Self::git(
                 original
                     .url
@@ -31,27 +56,25 @@ impl Urls {
             InputKind::Tarball | InputKind::File => {
                 Self::tarball(original.url.as_deref().unwrap_or_default(), rev)
             }
-            InputKind::Path | InputKind::Indirect | InputKind::Follows | InputKind::Other(_) => {
-                Self::NONE
-            }
+            InputKind::Untyped
+            | InputKind::Path
+            | InputKind::Indirect
+            | InputKind::Follows(_)
+            | InputKind::Other(_) => Self::NONE,
         }
     }
 
-    fn forge(
-        locked: &Attrs,
-        rev: Option<&str>,
-        (default_host, commit_infix, git_suffix): (&str, &str, &str),
-    ) -> Self {
+    fn forge(locked: &Attrs, rev: Option<&str>, forge: &Forge) -> Self {
         let web = format!(
             "https://{}/{}/{}",
-            locked.host.as_deref().unwrap_or(default_host),
+            locked.host.as_deref().unwrap_or(forge.host),
             unescape_slashes(locked.owner.as_deref().unwrap_or_default()),
             locked.repo.as_deref().unwrap_or_default()
         );
 
         Self {
-            commit: rev.map(|rev| format!("{web}/{commit_infix}{rev}")),
-            remote: Some(format!("{web}{git_suffix}")),
+            commit: rev.map(|rev| format!("{web}/{}{rev}", forge.commit_infix)),
+            remote: Some(format!("{web}{}", forge.git_suffix)),
             web: Some(web),
         }
     }

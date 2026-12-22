@@ -3,11 +3,13 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use drakeflake_render::OptionName;
+use drakeflake_store::OptionTree;
 use qtbridge::QListModelBase as _;
 
 use super::OptionModel;
 use super::rows::OptionRow;
-use super::tree_job::BuiltTree;
+use crate::hub::TreeNumber;
 
 /// Built only once its page shows it, so startup does not pay for it.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -15,7 +17,7 @@ pub(super) enum TreeBuild {
     #[default]
     Unseen,
     Stale,
-    Building(u64),
+    Building(TreeNumber),
     Shown,
 }
 
@@ -40,16 +42,16 @@ impl OptionModel {
     }
 
     /// Values evaluated while the build ran are missing from it.
-    pub(super) fn apply_built_tree(&mut self, number: u64, built: Arc<BuiltTree>) {
+    pub(super) fn apply_built_tree(&mut self, number: TreeNumber, tree: Arc<OptionTree>) {
         if self.tree_build != TreeBuild::Building(number) {
             log::debug!("{:?}: tree build {number} superseded", self.view);
             return;
         }
 
-        let built = Arc::try_unwrap(built).unwrap_or_else(|shared| (*shared).clone());
+        let OptionTree { nodes, positions } = Arc::unwrap_or_clone(tree);
         self.tree_build = TreeBuild::Shown;
-        self.tree_nodes = built.nodes;
-        self.tree_positions = built.positions;
+        self.tree_nodes = nodes.into_iter().map(OptionRow::from).collect();
+        self.tree_positions = positions;
         self.changed_values = self.evaluated.keys().cloned().collect();
         self.show_tree();
         self.update_tree_values();
@@ -66,7 +68,7 @@ impl OptionModel {
             };
 
             let value = self.value_text(info);
-            let user_set = self.snapshot.is_user_set(&name);
+            let user_set = self.row_values().is_user_set(&name);
             let Some(node) = self.tree_nodes.get_mut(position) else {
                 continue;
             };
@@ -75,7 +77,7 @@ impl OptionModel {
             node.user_set = user_set;
             let node = node.clone();
 
-            let shown = self.rows.iter().position(|row| row.name == name);
+            let shown = self.shown_rows.get(&name).copied();
             if let Some((row, open)) = shown.and_then(|row| Some((row, self.rows.get(row)?.open))) {
                 self.set(row, OptionRow { open, ..node });
             }
@@ -91,6 +93,13 @@ impl OptionModel {
 
         // `reset_unnotified` swaps these in between the reset signals.
         self.next_rows = visible_nodes(&self.tree_nodes, &self.collapsed);
+        self.shown_rows = self
+            .next_rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.is_option)
+            .map(|(position, row)| (OptionName::from(&row.name), position))
+            .collect();
         self.reset();
         self.bump();
     }

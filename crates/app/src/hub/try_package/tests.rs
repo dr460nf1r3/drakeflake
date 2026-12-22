@@ -139,44 +139,47 @@ fn launches_prefer_a_visible_app_then_a_shell() {
 #[test]
 fn packages_without_programs_are_reported_not_started() {
     assert_eq!(
-        start("zlib", &Launch::Nothing),
-        Ok("zlib has no programs to run (it is a library or data package).".to_owned())
+        start("zlib", &Launch::Nothing).unwrap(),
+        "zlib has no programs to run (it is a library or data package)."
     );
 }
 
 #[test]
 fn bad_attributes_and_missing_systems_are_refused_before_building() {
     let hub = Arc::new(Hub::default());
-    let target = drakeflake_flake::Target {
+    let target = Target {
         flake: "/etc/nixos".to_owned(),
         host: "laptop".into(),
         ..Default::default()
     };
 
+    assert!(matches!(
+        hub.try_package("--impure".to_owned()),
+        Err(HubError::Invalid(reason)) if reason == "\"--impure\" is not a package attribute"
+    ));
+    assert!(matches!(
+        hub.try_package("hello".to_owned()),
+        Err(HubError::NoTarget)
+    ));
+
+    let refused = build_tool(&Nix::system(), &target, "nix-index; rm -rf /").unwrap_err();
+    assert!(matches!(&refused, BuildError::NotAttribute(attr) if attr == "nix-index; rm -rf /"));
     assert_eq!(
-        hub.try_package("--impure".to_owned())
-            .map_err(|error| error.to_string()),
-        Err("\"--impure\" is not a package attribute".to_owned())
-    );
-    assert_eq!(
-        hub.try_package("hello".to_owned())
-            .map_err(|error| error.to_string()),
-        Err("No system is selected yet".to_owned())
-    );
-    assert_eq!(
-        build_tool(&Nix::system(), &target, "nix-index; rm -rf /"),
-        Err("\"nix-index; rm -rf /\" is not a package attribute".to_owned())
+        refused.to_string(),
+        "\"nix-index; rm -rf /\" is not a package attribute"
     );
     assert!(
-        build_tool(
-            &Nix::system(),
-            &drakeflake_flake::Target {
-                host: HostName::default(),
-                ..target
-            },
-            "nix-index"
-        )
-        .is_err(),
+        matches!(
+            build_tool(
+                &Nix::system(),
+                &Target {
+                    host: HostName::default(),
+                    ..target
+                },
+                "nix-index"
+            ),
+            Err(BuildError::Installable(_))
+        ),
         "an unusable target is not built from"
     );
 }
@@ -184,29 +187,16 @@ fn bad_attributes_and_missing_systems_are_refused_before_building() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST (builds hello and xterm)"]
 fn live_launch_kinds() {
-    let (Ok(flake), Ok(host)) = (
-        std::env::var("DRAKEFLAKE_TEST_FLAKE"),
-        std::env::var("DRAKEFLAKE_TEST_HOST"),
-    ) else {
-        return;
-    };
+    let flake = std::env::var("DRAKEFLAKE_TEST_FLAKE").expect("set DRAKEFLAKE_TEST_FLAKE");
+    let host = std::env::var("DRAKEFLAKE_TEST_HOST").expect("set DRAKEFLAKE_TEST_HOST");
 
-    let target = drakeflake_flake::Target {
+    let target = Target {
         flake,
         host: host.into(),
         ..Default::default()
     };
 
-    let build = |attr: &str| {
-        let installable = format!("{}.pkgs.{attr}", target.config_ref().unwrap());
-        build_for_trying(
-            &Nix::system(),
-            &installable,
-            target.local_dir().as_deref(),
-            attr,
-        )
-        .unwrap()
-    };
+    let build = |attr: &str| build_for_trying(&Nix::system(), &target, attr).unwrap();
 
     let hello = launch_for(&build("hello"));
     assert!(matches!(hello, Launch::Shell { bins: _ }));

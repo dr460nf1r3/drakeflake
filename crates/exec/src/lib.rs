@@ -8,8 +8,7 @@ pub mod testing;
 
 pub use cancel::CancelToken;
 pub use context::Context;
-pub use error::ExecError;
+pub use error::{ExecError, OsCause};
 pub use process::{
-    Captured, Invocation, LONG_TIMEOUT, POLL_INTERVAL, SHORT_TIMEOUT, redact_urls, stderr_tail,
+    Captured, Invocation, LONG_TIMEOUT, POLL_INTERVAL, SHORT_TIMEOUT, redact_urls, signal_group,
 };
-pub use runner::{Runner, SystemRunner};

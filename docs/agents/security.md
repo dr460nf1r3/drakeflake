@@ -28,8 +28,18 @@ User-facing text is in `docs/src/security.md`.
 - One polkit action per subcommand. `apply`, `activate` and `install-lock` are
   `auth_admin` without keep. Only `scan-ephemeral` is `auth_admin_keep`.
 - `apply` validates paths once, stages every file under a temp name, swaps them
-  in with the entry last, and rolls back on failure. The walk uses `openat` with
-  `O_NOFOLLOW` (`helper/src/secure.rs`).
+  in with the entry last, and rolls back on failure. Removals are renamed aside
+  first and put back on failure too. The walk uses `openat` with
+  `O_NOFOLLOW` (`helper/src/secure.rs`). Each target is checked again on the
+  folder descriptor the write or removal uses (`check_overwritable_at`,
+  `check_removable_at`), so a file swapped after validation is refused with the
+  refusal exit code. As root it enters only folders of
+  root or the caller (`PKEXEC_UID`, `SUDO_UID`), refuses world-writable folders
+  without the sticky bit, and `fchown`s what it creates to the folder's owner.
+  An unprivileged run skips these checks (`secure/owner.rs`).
+- Both writers resolve the plan's paths once (`drakeflake_plan::resolve_parent`)
+  and refuse two spellings of one file. A replaced file keeps its permission bits
+  (the helper drops set-id and sticky bits), and a new file is 0644.
 - Writer and helper take only a `ValidatedPlan` (`WritePlan::validate` or
   `validate_local`).
 - `install-lock` refuses without `PKEXEC_UID` or `SUDO_UID`.
@@ -40,5 +50,5 @@ User-facing text is in `docs/src/security.md`.
 ## Exit codes
 
 `drakeflake_plan::exit`: 0 done, 2 usage, 3 refused, 4 I/O, 5 a program failed.
-The helper never uses pkexec's 126 or 127. `drakeflake-elevate` ends a cancelled
-dialog with 127.
+The helper never uses pkexec's 126 (dialog dismissed, a cancel) or 127 (not
+authorized). `drakeflake-elevate` ends a cancelled dialog with 126.

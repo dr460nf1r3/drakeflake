@@ -1,6 +1,6 @@
 use crate::{
     Block, FORMAT_VERSION, Filter, Function, FunctionIndex, IndexFile, Position, Shape, Source,
-    TypeKind, UnknownTypeKind, blocks, signature_from_doc,
+    TypeKind, TypeSection, UnknownTypeKind, blocks, signature_from_doc,
 };
 
 const CONCAT_DOC: &str = "Concatenate a list of strings.
@@ -50,11 +50,14 @@ fn index() -> FunctionIndex {
 #[test]
 fn signature_comes_from_the_type_section() {
     assert_eq!(
-        signature_from_doc(CONCAT_DOC),
-        "concatStrings :: [String] -> String"
+        signature_from_doc(CONCAT_DOC).as_deref(),
+        Some("concatStrings :: [String] -> String")
     );
-    assert_eq!(signature_from_doc("No type here.\n\n```nix\nx\n```"), "");
-    assert_eq!(signature_from_doc("# Type\n\n# Examples\n```\nx\n```"), "");
+    assert_eq!(signature_from_doc("No type here.\n\n```nix\nx\n```"), None);
+    assert_eq!(
+        signature_from_doc("# Type\n\n# Examples\n```\nx\n```"),
+        None
+    );
 }
 
 #[test]
@@ -79,11 +82,12 @@ fn shapes_compare_the_first_argument_and_the_result() {
     assert_eq!("attrset".parse(), Ok(TypeKind::Attrset));
     assert_eq!(TypeKind::Attrset.to_string(), "attrset");
     assert_eq!("nope".parse::<TypeKind>(), Err(UnknownTypeKind));
+    assert_eq!(UnknownTypeKind.to_string(), "unknown type kind");
 }
 
 #[test]
 fn blocks_split_headings_text_and_code() {
-    let found = blocks(CONCAT_DOC, "concatStrings :: [String] -> String");
+    let found = blocks(CONCAT_DOC, TypeSection::Hide);
 
     assert_eq!(
         found,
@@ -109,7 +113,7 @@ fn blocks_split_headings_text_and_code() {
 
 #[test]
 fn blocks_keep_the_type_section_without_a_signature() {
-    let found = blocks(CONCAT_DOC, "");
+    let found = blocks(CONCAT_DOC, TypeSection::Keep);
     assert!(found.contains(&Block::Heading {
         level: 1,
         text: "Type".to_owned()
@@ -120,7 +124,7 @@ fn blocks_keep_the_type_section_without_a_signature() {
 fn blocks_label_notes_and_empty_function_links() {
     let found = blocks(
         "::: {.note}\nSee [](#function-library-lib.lists.map).\n:::",
-        "",
+        TypeSection::Keep,
     );
 
     assert_eq!(
@@ -237,7 +241,7 @@ fn lookups_stay_aligned_after_sorting_and_deduplicating() {
 
     assert_eq!(index.len(), 3);
     let zip = index.position("lib.zip").unwrap();
-    assert_eq!(index.summary(zip), "Zip.");
+    assert_eq!(index.summary(zip), Some("Zip."));
     assert_eq!(index.shape(zip).takes, Some(TypeKind::List));
     assert_eq!(
         index
@@ -246,7 +250,7 @@ fn lookups_stay_aligned_after_sorting_and_deduplicating() {
         Some("Add two numbers.")
     );
     assert_eq!(index.position("lib.missing"), None);
-    assert_eq!(index.summary(99), "");
+    assert_eq!(index.summary(99), None);
 }
 
 #[test]
@@ -262,14 +266,14 @@ fn summaries_are_the_first_paragraph_on_one_line() {
         ],
     });
 
-    let summaries: Vec<&str> = (0..index.len()).map(|at| index.summary(at)).collect();
+    let summaries: Vec<Option<&str>> = (0..index.len()).map(|at| index.summary(at)).collect();
     assert_eq!(
         summaries,
         [
-            "First line second line.",
-            "Before the code",
-            "Before the note",
-            ""
+            Some("First line second line."),
+            Some("Before the code"),
+            Some("Before the note"),
+            None
         ]
     );
 }

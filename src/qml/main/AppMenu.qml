@@ -45,13 +45,19 @@ Controls.MenuBar {
         return mirrored;
     }
 
+    // Once the window exists, which the global menu attaches to. The registrar probe answers after startup.
+    function exportWhenReady(): void {
+        if (menu.exported && menu.globalMenu === null)
+            Qt.callLater(() => {
+                if (menu.globalMenu === null)
+                    menu.globalMenu = menu.mirror();
+            });
+    }
+
     visible: !menu.exported && !menu.hiddenForShot
 
-    Component.onCompleted: {
-        // Once the window exists, which the global menu attaches to.
-        if (menu.exported)
-            Qt.callLater(() => menu.globalMenu = menu.mirror());
-    }
+    onExportedChanged: menu.exportWhenReady()
+    Component.onCompleted: menu.exportWhenReady()
 
     Controls.Menu {
         title: qsTr("File")

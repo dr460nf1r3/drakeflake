@@ -15,6 +15,9 @@ pub static WHY_WORDS: LazyLock<Regex> = LazyLock::new(|| {
     )
 });
 
+const QUARTERS: usize = 4;
+const MOSTLY_QUARTERS: usize = 3;
+
 const STOPWORDS: &[&str] = &[
     "a",
     "an",
@@ -308,10 +311,6 @@ pub fn code_words(leaves: &[Leaf<'_>]) -> HashSet<String> {
         if leaf.kind.contains("identifier") || keyword || is_literal_word(leaf.kind) {
             words.extend(identifier_words(leaf.text));
         }
-
-        if leaf.text == "new" {
-            words.insert("create".to_owned());
-        }
     }
 
     words
@@ -319,7 +318,7 @@ pub fn code_words(leaves: &[Leaf<'_>]) -> HashSet<String> {
 
 pub fn mostly_covered(words: &[String], known: &HashSet<String>) -> bool {
     let covered = words.iter().filter(|word| known.contains(*word)).count();
-    !words.is_empty() && covered * 4 >= words.len() * 3
+    !words.is_empty() && covered * QUARTERS >= words.len() * MOSTLY_QUARTERS
 }
 
 fn is_literal_word(kind: &str) -> bool {

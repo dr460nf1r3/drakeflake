@@ -2,16 +2,14 @@ use std::sync::Arc;
 
 use drakeflake_file::GitState;
 use drakeflake_flake::{Nix, Target};
-use drakeflake_plan::ManagedState;
 
 use super::console::Console;
 use super::host_list::hosts_of;
-use super::ids::Generation;
-use super::load::CacheUse;
+use super::ids::LoadGeneration;
 use super::services::Services;
-use super::{ChangesMsg, Hub, SystemMsg, TargetInfo, Warning, WarningId};
+use super::{CacheUse, ChangesMsg, Hub, ManagedError, SystemMsg, TargetInfo, Warning, WarningId};
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct Requested<'a> {
     pub flake: &'a str,
     pub preferred_host: Option<&'a str>,
@@ -21,7 +19,7 @@ pub struct Requested<'a> {
 pub(super) fn resolve(
     services: Services<'_>,
     nix: &Nix,
-    generation: Generation,
+    generation: LoadGeneration,
     asked: Requested<'_>,
 ) -> Option<Target> {
     let Requested {
@@ -34,16 +32,13 @@ pub(super) fn resolve(
 
     if flake != requested.trim() {
         services.console.warn(format!(
-            "{requested} contains no flake.nix; using the enclosing flake {flake}"
+            "{requested} contains no flake.nix. Using the enclosing flake {flake}"
         ));
     }
 
     if flake.starts_with('/') && !std::path::Path::new(&flake).exists() {
-        services.mail.system.post(SystemMsg::TargetError {
-            flake: flake.clone(),
-            hosts: Vec::new(),
-            error: format!("The flake folder {flake} does not exist."),
-        });
+        let error = format!("The flake folder {flake} does not exist.");
+        post_target_error(services, generation, flake, Vec::new(), error);
         return None;
     }
 
@@ -54,25 +49,26 @@ pub(super) fn resolve(
         return None;
     }
 
-    let host = choose_host(services.console, &hosts, preferred);
-    let hosts = hosts.unwrap_or_default();
+    let (host, hosts) = match hosts {
+        Ok(list) => (choose_host(services.console, Ok(&list), preferred), list),
+        Err(error) => (
+            choose_host(services.console, Err(error), preferred),
+            Vec::new(),
+        ),
+    };
 
     let host = match host {
         Ok(host) => host,
         Err(error) => {
             log::error!("no usable host in {flake}: {error}");
-            services.mail.system.post(SystemMsg::TargetError {
-                flake,
-                hosts,
-                error,
-            });
+            post_target_error(services, generation, flake, hosts, error.to_string());
             return None;
         }
     };
 
     let target = Target {
         flake,
-        host: host.name.into(),
+        host: host.name,
         kind: host.kind,
     };
 
@@ -84,8 +80,24 @@ pub(super) fn resolve(
         return None;
     }
 
-    announce(services, nix, &target, hosts);
+    announce(services, nix, generation, &target, hosts);
     Some(target)
+}
+
+fn post_target_error(
+    services: Services<'_>,
+    generation: LoadGeneration,
+    flake: String,
+    hosts: Vec<drakeflake_flake::Host>,
+    error: String,
+) {
+    services.session.post_if_current(generation, || {
+        services.mail.system.post(SystemMsg::TargetError {
+            flake,
+            hosts,
+            error,
+        });
+    });
 }
 
 pub(super) fn set_managed(
@@ -96,8 +108,12 @@ pub(super) fn set_managed(
     hub.session().set_managed_setting(managed_setting);
 
     hub.spawn_background("managed", move |hub, nix| {
-        if let Some(target) = hub.session().target() {
-            announce(hub.services(), nix, &target, hosts);
+        let (generation, target) = hub
+            .session()
+            .read(|state| (state.generation, state.target.clone()));
+
+        if let Some(target) = target {
+            announce(hub.services(), nix, generation, &target, hosts);
         } else {
             log::warn!("output path changed while no system is loaded");
         }
@@ -107,6 +123,7 @@ pub(super) fn set_managed(
 fn announce(
     services: Services<'_>,
     nix: &Nix,
+    generation: LoadGeneration,
     target: &Target,
     hosts: Vec<drakeflake_flake::Host>,
 ) {
@@ -125,28 +142,31 @@ fn announce(
         ),
     }
 
-    services.mail.system.post(SystemMsg::Target(TargetInfo {
+    let info = TargetInfo {
         flake: target.flake.clone(),
         host: target.host.to_string(),
         kind: target.kind,
         hosts,
         managed_path: managed.as_ref().ok().cloned(),
-    }));
+    };
 
-    services.mail.changes.post(ChangesMsg::Managed(
-        managed
-            .map_err(|error| error.to_string())
-            .and_then(|path| ManagedState::load(&path).map_err(|error| error.to_string())),
-    ));
+    let state = managed
+        .map_err(ManagedError::File)
+        .and_then(|path| drakeflake_file::load_state(&path).map_err(ManagedError::State));
 
-    check(services, nix, target);
+    services.session.post_if_current(generation, || {
+        services.mail.system.post(SystemMsg::Target(info));
+        services.mail.changes.post(ChangesMsg::Managed(state));
+    });
+
+    check(services, nix, generation, target);
 }
 
 fn choose_host(
     console: &Console,
-    hosts: &Result<Vec<drakeflake_flake::Host>, drakeflake_flake::FlakeError>,
+    hosts: Result<&[drakeflake_flake::Host], drakeflake_flake::FlakeError>,
     preferred: Option<&str>,
-) -> Result<drakeflake_flake::Host, String> {
+) -> Result<drakeflake_flake::Host, drakeflake_flake::FlakeError> {
     match hosts {
         Ok(list) => {
             let local = drakeflake_flake::local_hostname();
@@ -155,22 +175,26 @@ fn choose_host(
                 local.as_deref()
             );
             drakeflake_flake::choose_host(list, preferred, local.as_deref())
-                .map_err(|error| error.to_string())
         }
         Err(error) => match preferred {
             Some(name) if drakeflake_flake::validate_host(name).is_ok() => {
-                console.warn(format!("Could not list hosts ({error}); trying \"{name}\""));
+                console.warn(format!("Could not list hosts ({error}). Trying \"{name}\""));
                 Ok(drakeflake_flake::Host {
-                    name: name.to_owned(),
+                    name: name.into(),
                     kind: drakeflake_flake::SystemKind::native(),
                 })
             }
-            _ => Err(error.to_string()),
+            _ => Err(error),
         },
     }
 }
 
-pub(super) fn check(services: Services<'_>, nix: &Nix, target: &Target) {
+pub(super) fn check(
+    services: Services<'_>,
+    nix: &Nix,
+    generation: LoadGeneration,
+    target: &Target,
+) {
     let mut warnings = Vec::new();
     let managed = services.session.managed_file();
 
@@ -224,7 +248,9 @@ pub(super) fn check(services: Services<'_>, nix: &Nix, target: &Target) {
         }
     }
 
-    services.mail.system.post(SystemMsg::Warnings(warnings));
+    services.session.post_if_current(generation, || {
+        services.mail.system.post(SystemMsg::Warnings(warnings));
+    });
 }
 
 #[cfg(test)]

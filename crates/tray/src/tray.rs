@@ -1,6 +1,8 @@
 use std::sync::mpsc;
 
-use drakeflake_tray_core::{Request, State, menu_lines, open_link, open_manager};
+use drakeflake_tray_core::{
+    InputLine, MenuLines, Request, State, menu_lines, open_link, open_manager,
+};
 use ksni::menu::StandardItem;
 use ksni::{MenuItem, Status, ToolTip};
 
@@ -67,7 +69,7 @@ impl ksni::Tray for Tray {
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
-        let (notes, inputs) = menu_lines(&self.state);
+        let MenuLines { notes, inputs } = menu_lines(&self.state);
         let mut items: Vec<MenuItem<Self>> = notes
             .into_iter()
             .map(|note| {
@@ -80,7 +82,7 @@ impl ksni::Tray for Tray {
             })
             .collect();
 
-        items.extend(inputs.into_iter().map(|(label, link)| {
+        items.extend(inputs.into_iter().map(|InputLine { label, link }| {
             StandardItem {
                 label,
                 enabled: link.is_some(),
@@ -108,7 +110,7 @@ impl ksni::Tray for Tray {
             StandardItem {
                 label: "Check for updates now".to_owned(),
                 icon_name: "view-refresh".to_owned(),
-                enabled: !self.state.checking,
+                enabled: !self.state.is_checking(),
                 activate: Box::new(|tray: &mut Self| tray.request(Request::Check)),
                 ..StandardItem::default()
             }

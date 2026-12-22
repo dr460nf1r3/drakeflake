@@ -6,7 +6,7 @@ mod tests;
 mod xml;
 
 use std::io::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail};
@@ -15,7 +15,7 @@ use drakeflake_functions::{FORMAT_VERSION, IndexFile, Source};
 #[derive(Debug, Default)]
 struct Args {
     positions: PathBuf,
-    builtins: PathBuf,
+    builtins: Option<PathBuf>,
     nixpkgs: String,
     rev: String,
     date: i64,
@@ -50,7 +50,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args> {
 
         match flag.as_str() {
             "--positions" => parsed.positions = value.into(),
-            "--builtins" => parsed.builtins = value.into(),
+            "--builtins" => parsed.builtins = Some(value.into()),
             "--nixpkgs" => parsed.nixpkgs = value,
             "--rev" => parsed.rev = value,
             "--date" => parsed.date = value.parse().context("--date is not a number")?,
@@ -68,15 +68,14 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args> {
 }
 
 fn run(args: &Args) -> Result<usize> {
-    let read = |path: &PathBuf| {
+    let read = |path: &Path| {
         std::fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))
     };
 
     let collected = xml::collected(&read(&args.positions)?)?;
-    let builtins = if args.builtins.as_os_str().is_empty() {
-        Vec::new()
-    } else {
-        builtins::parse(&read(&args.builtins)?)?
+    let builtins = match &args.builtins {
+        Some(path) => builtins::parse(&read(path)?)?,
+        None => Vec::new(),
     };
 
     let functions = assemble::assemble(collected, builtins, args.nixpkgs.trim_end_matches('/'));

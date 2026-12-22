@@ -2,7 +2,6 @@ use super::*;
 
 fn ended(code: Option<i32>, stderr: &str) -> Captured {
     Captured {
-        success: false,
         code,
         stdout: String::new(),
         stderr: stderr.to_owned(),
@@ -18,13 +17,14 @@ fn the_exit_code_says_who_ended_the_run() {
 
     assert!(matches!(&refused, FileError::HelperRefused(text) if text.ends_with("plan: x")));
 
-    for code in [126_i32, 127_i32] {
-        let dismissed = helper_failure(&ended(Some(code), "Error: Not authorized"));
-        assert!(
-            matches!(dismissed, FileError::AuthenticationDismissed(_)),
-            "{code}"
-        );
-    }
+    // pkexec(1): 126 is a dismissed dialog, 127 a refusal or an error.
+    let dismissed = helper_failure(&ended(Some(126_i32), ""));
+    assert!(matches!(dismissed, FileError::AuthenticationDismissed));
+    assert!(dismissed.is_cancelled());
+
+    let denied = helper_failure(&ended(Some(127_i32), "Error: Not authorized"));
+    assert!(matches!(&denied, FileError::NotAuthorized(text) if text == "Error: Not authorized"));
+    assert!(!denied.is_cancelled());
 
     for code in [Some(1_i32), Some(4_i32), Some(5_i32), None] {
         assert!(
@@ -41,10 +41,11 @@ fn the_exit_code_says_who_ended_the_run() {
 fn the_message_stays_the_same_for_every_class() {
     let message = "could not write the settings with administrator rights: boom";
 
-    for code in [3_i32, 126_i32, 4_i32] {
+    for code in [3_i32, 127_i32, 4_i32] {
         assert_eq!(
             helper_failure(&ended(Some(code), " boom\n")).to_string(),
-            message
+            message,
+            "{code}"
         );
     }
 }

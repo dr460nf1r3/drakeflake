@@ -143,3 +143,37 @@ fn lists_literal_imports() {
         vec!["./drakeflake.nix", "../modules/x.nix", "./extra.nix"]
     );
 }
+
+#[test]
+fn quoted_names_with_dots_are_one_part() {
+    let text = "{\n  boot.kernel.sysctl.\"net.ipv4.ip_forward\" = 1;\n  boot.kernel.sysctl = {\n    \"net.ipv4.ip_forward\" = 1;\n  };\n}\n";
+
+    assert_eq!(
+        lines(text, "boot.kernel.sysctl.\"net.ipv4.ip_forward\""),
+        vec![2, 4]
+    );
+    assert_eq!(
+        lines(text, "boot.kernel.sysctl.net.ipv4.ip_forward"),
+        Vec::<usize>::new()
+    );
+}
+
+#[test]
+fn the_line_index_agrees_with_a_scan_from_the_start() {
+    let text = "a\n\nää = 1;\r\n  b = 2;";
+    let lines = LineIndex::new(text);
+
+    for offset in 0..=text.len() + 2 {
+        let before = text.get(..offset).unwrap_or(text);
+        let expected = Site {
+            line: before.matches('\n').count() + 1,
+            column: before
+                .rsplit('\n')
+                .next()
+                .map_or(0, |last| last.chars().count())
+                + 1,
+        };
+
+        assert_eq!(lines.site(offset), expected, "{offset}");
+    }
+}

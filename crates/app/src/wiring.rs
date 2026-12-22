@@ -6,7 +6,7 @@ use qtbridge::{QApp, QmlMethodInvoker, QmlObject};
 
 use crate::hub::Hub;
 use crate::models::changes::ChangeModel;
-use crate::models::config::SavedConfig;
+use crate::models::config::{SaveTo, SavedConfig};
 use crate::models::console::ConsoleModel;
 use crate::models::docs::DocsModel;
 use crate::models::functions::FunctionModel;
@@ -21,7 +21,7 @@ use crate::models::search::SearchModel;
 use crate::models::settings::SettingsModel;
 use crate::models::setup::SetupModel;
 use crate::models::system::SystemModel;
-use crate::startup::Startup;
+use crate::startup::{Launch, Startup};
 
 pub struct Models {
     options: Rc<RefCell<OptionModel>>,
@@ -46,8 +46,15 @@ pub struct Models {
 
 impl Models {
     pub fn new(hub: &Arc<Hub>, relay: &Arc<Relay>, startup: Startup) -> Self {
-        let flake = startup.config.nix.flake_path.clone();
-        let config = Rc::new(SavedConfig::new(Arc::clone(hub), startup.config));
+        let launch = startup.launch();
+        let (config, overrides) = startup.into_parts();
+        let flake = overrides.apply(&config.nix).flake_path;
+        let config = Rc::new(SavedConfig::new(
+            Arc::clone(hub),
+            config,
+            overrides,
+            SaveTo::UserConfig,
+        ));
 
         Self {
             options: shared(OptionModel::new(Arc::clone(hub))),
@@ -63,7 +70,7 @@ impl Models {
                 Rc::clone(&config),
             )),
             console: shared(ConsoleModel::new(Arc::clone(hub))),
-            setup: shared(SetupModel::new(Arc::clone(hub), startup.setup)),
+            setup: shared(SetupModel::new(Arc::clone(hub), launch)),
             inputs: shared(InputsModel::new(Arc::clone(hub), Arc::clone(relay), flake)),
             images: shared(ImagesModel::new(Arc::clone(hub))),
             generations: shared(GenerationsModel::new(Arc::clone(hub))),
@@ -100,7 +107,7 @@ impl Models {
             .set_initial_object("persistenceModel", Rc::clone(&self.persistence));
     }
 
-    pub fn attach(&self, hub: &Hub, relay: &Relay, start: bool) {
+    pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
         let mail = hub.mail();
         let mut busy = 0_u32;
         let mut connect = |invoker: Option<QmlMethodInvoker>, attach: &dyn Fn(QmlMethodInvoker)| {
@@ -128,14 +135,16 @@ impl Models {
         connect(invoker(&self.persistence), &|it| {
             mail.persistence.attach(it);
         });
+        connect(invoker(&self.settings), &|it| mail.settings.attach(it));
 
-        if start {
+        match launch {
             // Queued: runs once the event loop is up, independent of QML.
-            connect(invoker(&self.system), &|it| {
+            Launch::Load => connect(invoker(&self.system), &|it| {
                 it.invoke_method("start");
-            });
-        } else {
-            log::info!("first start without a usable flake: showing the setup assistant");
+            }),
+            Launch::Setup => {
+                log::info!("first start without a usable flake: showing the setup assistant");
+            }
         }
 
         if busy > 0_u32 {

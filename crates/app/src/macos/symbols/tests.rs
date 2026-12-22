@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::fs;
 
 use super::*;
+use crate::macos::Appearance;
 
 const PROPERTIES: &[&str] = &["icon.name:", "source:", "icon:", "iconName:"];
 
@@ -123,8 +124,11 @@ fn the_theme_inherits_breeze_and_lists_every_folder() {
 fn light_and_dark_get_their_own_folders() {
     let cache = Path::new("/cache");
 
-    assert_ne!(search_dir(cache, true), search_dir(cache, false));
-    assert!(search_dir(cache, true).starts_with("/cache/icons"));
+    assert_ne!(
+        search_dir(cache, Appearance::Dark),
+        search_dir(cache, Appearance::Light)
+    );
+    assert!(search_dir(cache, Appearance::Dark).starts_with("/cache/icons"));
 }
 
 #[test]

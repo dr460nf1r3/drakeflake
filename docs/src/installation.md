@@ -1,8 +1,5 @@
 # Installation and requirements
 
-This page lists what DrakeFlake needs and shows how to install it system-wide
-or run it from a checkout.
-
 ## What you need
 
 - **NixOS on x86_64 or aarch64, or macOS on Apple silicon with nix-darwin.**

@@ -3,6 +3,11 @@
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io::Write as _;
 use std::path::Path;
+use std::time::{Duration, Instant};
+
+/// The app probes the lock with a shared lock at launch, when the autostarted tray starts too.
+const PATIENCE: Duration = Duration::from_secs(1);
+const RETRY_EVERY: Duration = Duration::from_millis(50);
 
 enum NotStarted {
     AlreadyRunning,
@@ -13,10 +18,10 @@ fn claim_single_instance() -> Result<File, NotStarted> {
     let path = drakeflake_config::tray_lock_path()
         .map_err(|error| NotStarted::NoLock(error.to_string()))?;
 
-    claim(&path)
+    claim(&path, PATIENCE)
 }
 
-fn claim(path: &Path) -> Result<File, NotStarted> {
+fn claim(path: &Path, patience: Duration) -> Result<File, NotStarted> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|error| {
             NotStarted::NoLock(format!("cannot create {}: {error}", dir.display()))
@@ -30,7 +35,20 @@ fn claim(path: &Path) -> Result<File, NotStarted> {
         .open(path)
         .map_err(|error| NotStarted::NoLock(format!("cannot open {}: {error}", path.display())))?;
 
-    match file.try_lock() {
+    let deadline = Instant::now() + patience;
+
+    loop {
+        match file.try_lock() {
+            Err(TryLockError::WouldBlock) if Instant::now() < deadline => {
+                std::thread::sleep(RETRY_EVERY);
+            }
+            other => return locked(other, file, path),
+        }
+    }
+}
+
+fn locked(attempt: Result<(), TryLockError>, file: File, path: &Path) -> Result<File, NotStarted> {
+    match attempt {
         Ok(()) => {
             drakeflake_log::debug!("holding the tray lock {}", path.display());
             Ok(file)
@@ -48,7 +66,7 @@ pub fn single_instance_or_exit() -> File {
     match claim_single_instance() {
         Ok(lock) => lock,
         Err(NotStarted::AlreadyRunning) => {
-            drakeflake_log::info!("another tray is already running; exiting");
+            drakeflake_log::info!("another tray is already running. Exiting");
 
             // The log already has it, so a closed stderr loses nothing.
             writeln!(std::io::stderr(), "drakeflake-tray: already running").ok();

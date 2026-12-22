@@ -20,13 +20,13 @@ GridLayout {
     readonly property var packages: tiles.app.packageModel
     readonly property bool optionsLoading: tiles.hasTarget && tiles.options.size === 0 && tiles.options.error === ""
     readonly property string homeState: tiles.app.systemModel.home_state
-    readonly property bool homeBusy: tiles.hasTarget && (tiles.homeState === "" || (tiles.homeState === "available" && tiles.app.homeModel.size === 0))
+    readonly property bool homeBusy: tiles.hasTarget && (tiles.homeState === "unknown" || (tiles.homeState === "available" && tiles.app.homeModel.size === 0))
     readonly property string homeNote: {
         if (tiles.homeState === "none")
             return qsTr("Not set up on this host");
-        if (tiles.homeState.startsWith("error"))
+        if (tiles.homeState === "error")
             return qsTr("Could not check");
-        if (tiles.homeState === "")
+        if (tiles.homeState === "unknown")
             return tiles.hasTarget ? qsTr("Checking…") : "";
         return tiles.homeBusy ? qsTr("Loading %1…").arg(tiles.app.systemModel.home_user) : tiles.app.systemModel.home_user;
     }

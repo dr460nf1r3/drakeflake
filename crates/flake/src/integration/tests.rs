@@ -5,16 +5,14 @@ use drakeflake_render::{OptionName, PackageAttr};
 use serde_json::Value;
 
 use super::{copied_target, nix, target};
+use crate::command::{Query, run_nix};
 use crate::lock::{UpdateCheck, check_updates, read_lock};
-use crate::nix::Query;
-use crate::{SystemKind, Target, eval_value, package_meta, run_nix};
+use crate::{SystemKind, Target, eval_value, package_meta};
 
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_eval_hostname() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let value = eval_value(&nix(), &target, &OptionName::from("networking.hostName")).unwrap();
     assert_eq!(value, Value::String(target.host.to_string()));
@@ -23,9 +21,7 @@ fn vm_eval_hostname() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_build_hello() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let installable = format!("{}.pkgs.hello", target.config_ref().unwrap());
     let dir = tempfile::TempDir::new().expect("temp dir for the out-link");
@@ -64,9 +60,7 @@ fn vm_build_hello() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_image_formats_listed() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let formats: Vec<String> = target
         .eval_json(
@@ -85,9 +79,7 @@ fn vm_image_formats_listed() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_package_meta_hello() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let hello = package_meta(&nix(), &target, &PackageAttr::from("hello")).unwrap();
     assert_eq!(hello["mainProgram"], "hello");
@@ -96,9 +88,7 @@ fn vm_package_meta_hello() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE with network"]
 fn vm_lock_check_runs() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let Some(dir) = target.local_dir() else {
         return;
@@ -123,9 +113,7 @@ fn vm_lock_check_runs() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_toplevels_seeded() {
-    let Some(target) = target() else {
-        return;
-    };
+    let target = target();
 
     let second = std::env::var("DRAKEFLAKE_TEST_LIFECYCLE_FLAKE")
         .ok()
@@ -155,9 +143,7 @@ fn vm_toplevels_seeded() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and DRAKEFLAKE_TEST_HOST with network"]
 fn vm_flake_update_copy() {
-    let Some((target, _copy)) = copied_target() else {
-        return;
-    };
+    let (target, _copy) = copied_target();
 
     let Some(dir) = target.local_dir() else {
         return;

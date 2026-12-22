@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::{fmt, io};
 
 use drakeflake_flake::FlakeError;
+use drakeflake_store::ParseError;
 
 #[derive(Debug)]
 pub enum EvaluateError {
@@ -10,12 +11,13 @@ pub enum EvaluateError {
         path: PathBuf,
         source: io::Error,
     },
-    Parse(String),
+    Parse(ParseError),
     Fallback {
         build: Box<FlakeError>,
         eval: Box<FlakeError>,
     },
     Encode(serde_json::Error),
+    CacheWrite(io::Error),
 }
 
 impl EvaluateError {
@@ -24,7 +26,10 @@ impl EvaluateError {
         match self {
             Self::Flake(error) => error.is_cancelled(),
             Self::Fallback { build: _, eval } => eval.is_cancelled(),
-            Self::Read { path: _, source: _ } | Self::Parse(_) | Self::Encode(_) => false,
+            Self::Read { path: _, source: _ }
+            | Self::Parse(_)
+            | Self::Encode(_)
+            | Self::CacheWrite(_) => false,
         }
     }
 }
@@ -36,9 +41,10 @@ impl fmt::Display for EvaluateError {
             Self::Read { path, source } => {
                 write!(f, "cannot read {}: {source}", path.display())
             }
-            Self::Parse(message) => f.write_str(message),
+            Self::Parse(error) => error.fmt(f),
             Self::Fallback { build, eval } => write!(f, "{build}\n{eval}"),
             Self::Encode(error) => write!(f, "cannot encode the persisted entries: {error}"),
+            Self::CacheWrite(error) => write!(f, "cannot write the cache: {error}"),
         }
     }
 }
@@ -50,7 +56,8 @@ impl std::error::Error for EvaluateError {
             Self::Read { path: _, source } => Some(source),
             Self::Fallback { build: _, eval } => Some(eval.as_ref()),
             Self::Encode(error) => Some(error),
-            Self::Parse(_) => None,
+            Self::CacheWrite(error) => Some(error),
+            Self::Parse(error) => Some(error),
         }
     }
 }

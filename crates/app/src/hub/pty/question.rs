@@ -1,3 +1,22 @@
+use std::time::Instant;
+
+#[derive(Default)]
+pub struct Offered {
+    question: String,
+    output: Option<Instant>,
+}
+
+impl Offered {
+    pub fn is_new(&self, question: &str, output: Instant) -> bool {
+        self.question != question || self.output != Some(output)
+    }
+
+    pub fn record(&mut self, question: &str, output: Instant) {
+        question.clone_into(&mut self.question);
+        self.output = Some(output);
+    }
+}
+
 pub fn looks_like_password_prompt(text: &str) -> bool {
     let lower = text.trim().to_ascii_lowercase();
     lower.contains("password") && (lower.ends_with(':') || lower.ends_with(": "))

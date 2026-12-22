@@ -1,33 +1,59 @@
+mod fallback;
+
 use std::ffi::{OsStr, OsString};
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use serde::Serialize;
+use serde::ser::SerializeStruct as _;
+use serde::{Serialize, Serializer};
 
 use super::argv::{arg, echo};
+use super::listing::{list, readable};
 use super::operations::{Exclusive, Outcome, Reporting};
+use super::programs::NIX_STORE;
 use super::rebuild::console_elevation;
-use super::{Cache, Hub, HubError, find_program, find_root_program, generations};
+use super::system::{NhElevation, probe_nh};
+use super::{Hub, HubError, find_program, generations};
 
-#[derive(Debug, Serialize)]
+#[derive(Debug)]
 pub struct Usage {
-    pub total: u64,
-    pub free: u64,
+    pub space: Option<StoreSpace>,
     pub generations: usize,
     pub tried: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Retention {
+    pub keep: u32,
+    pub days: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StoreSpace {
+    pub total: u64,
+    pub free: u64,
+}
+
+/// QML reads an unknown size as 0 bytes.
+impl Serialize for Usage {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let space = self.space.unwrap_or(StoreSpace { total: 0, free: 0 });
+        let mut usage = serializer.serialize_struct("Usage", 4)?;
+        usage.serialize_field("total", &space.total)?;
+        usage.serialize_field("free", &space.free)?;
+        usage.serialize_field("generations", &self.generations)?;
+        usage.serialize_field("tried", &self.tried)?;
+        usage.end()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Optimise {
     Run,
     Skip,
-}
-
-impl From<bool> for Optimise {
-    fn from(run: bool) -> Self {
-        if run { Self::Run } else { Self::Skip }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,36 +63,18 @@ enum Confirm {
 }
 
 impl Exclusive {
-    fn clean(&self, keep: u32, days: u32, optimise: Optimise) -> Outcome {
+    fn clean(&self, retention: Retention, optimise: Optimise) -> Outcome {
         let elevation = console_elevation(self.console());
 
         let Some(nh) = find_program("nh") else {
             let Some(elevation) = elevation else {
-                self.console()
-                    .error("Cleaning up needs nh, or a way to get root (pkexec, run0 or sudo).");
+                self.console().error(
+                    "Cleaning up needs nh, or a way to get root (pkexec, run0 or sudo).".to_owned(),
+                );
                 return Outcome::Failed;
             };
 
-            let collector = match find_root_program("nix-collect-garbage") {
-                Ok(collector) => collector,
-                Err(error) => {
-                    self.console().error(error);
-                    return Outcome::Failed;
-                }
-            };
-
-            log::warn!(
-                "nh not found: falling back to nix-collect-garbage (keep and optimise ignored)"
-            );
-            let mut command = elevation.prefix();
-            command.extend([
-                arg(&collector),
-                arg("--delete-older-than"),
-                arg(format!("{days}d")),
-            ]);
-            return self
-                .work_dir()
-                .map_or(Outcome::Failed, |dir| self.stream_command(&command, &dir));
+            return self.clean_without_nh(&elevation, retention);
         };
 
         let program = elevation.as_ref().map(drakeflake_file::Elevation::program);
@@ -77,57 +85,47 @@ impl Exclusive {
             Confirm::Ask
         };
 
-        let args = clean_args(keep, days, optimise, program, confirm);
+        let elevation_args = NhElevation {
+            program,
+            features: probe_nh(self.nix().context(), &nh, &["clean", "all", "--help"]),
+        };
+
+        let args = clean_args(retention, optimise, elevation_args, confirm);
         self.console().log(echo(OsStr::new("nh"), &args));
-        self.work_dir().map_or(Outcome::Failed, |dir| {
-            self.stream_pty(nh.as_os_str(), &args, &dir)
-        })
+        self.in_work_dir(|dir| self.stream_pty(nh.as_os_str(), &args, dir))
     }
 }
 
-pub fn clean_up(hub: &Arc<Hub>, keep: u32, days: u32, optimise: Optimise) -> Result<(), HubError> {
+pub fn clean_up(hub: &Arc<Hub>, retention: Retention, optimise: Optimise) -> Result<(), HubError> {
     hub.spawn_exclusive("cleanup", Reporting::Shown, move |run| {
-        run.clean(keep, days, optimise)
+        run.clean(retention, optimise)
     })
 }
 
 #[must_use = "only measures the store, nothing is cleaned"]
 pub fn usage() -> Usage {
-    let (total, free) = rustix::fs::statvfs("/nix/store").map_or_else(
-        |err| {
-            log::warn!("cannot read the size of /nix/store: {err}");
-            (0, 0)
-        },
-        |stats| {
-            (
-                stats.f_blocks.saturating_mul(stats.f_frsize),
-                stats.f_bavail.saturating_mul(stats.f_frsize),
-            )
-        },
-    );
+    let space = rustix::fs::statvfs(NIX_STORE)
+        .inspect_err(|err| log::warn!("cannot read the size of /nix/store: {err}"))
+        .ok()
+        .map(|stats| StoreSpace {
+            total: stats.f_blocks.saturating_mul(stats.f_frsize),
+            free: stats.f_bavail.saturating_mul(stats.f_frsize),
+        });
 
     Usage {
-        total,
-        free,
+        space,
         generations: generations::list_generations(Path::new(generations::PROFILES)).len(),
         tried: tried_dir()
-            .and_then(|dir| links_in(&dir))
+            .and_then(|dir| list(&dir))
             .map_or(0, Iterator::count),
     }
 }
 
-fn links_in(dir: &Path) -> Option<std::fs::ReadDir> {
-    std::fs::read_dir(dir)
-        .inspect_err(|err| {
-            if err.kind() != ErrorKind::NotFound {
-                log::warn!("cannot list {}: {err}", dir.display());
-            }
-        })
-        .ok()
-}
-
 fn tried_dir() -> Option<PathBuf> {
-    Cache::root().ok().map(|root| root.join("try"))
+    drakeflake_fs::cache_dir()
+        .inspect_err(|err| log::warn!("no cache folder for tried packages: {err}"))
+        .ok()
+        .map(|root| root.join("try"))
 }
 
 #[must_use = "the number of removed links is what the user is told"]
@@ -136,12 +134,11 @@ pub fn remove_tried() -> usize {
 }
 
 fn remove_links(dir: &Path) -> usize {
-    let Some(entries) = links_in(dir) else {
+    let Some(entries) = list(dir) else {
         return 0;
     };
 
-    let removed = entries
-        .filter_map(Result::ok)
+    let removed = readable(entries, dir)
         .filter(|entry| {
             let path = entry.path();
             std::fs::remove_file(&path)
@@ -155,10 +152,9 @@ fn remove_links(dir: &Path) -> usize {
 }
 
 fn clean_args(
-    keep: u32,
-    days: u32,
+    Retention { keep, days }: Retention,
     optimise: Optimise,
-    elevation: Option<&Path>,
+    elevation: NhElevation<'_>,
     confirm: Confirm,
 ) -> Vec<OsString> {
     let mut args = vec![
@@ -178,9 +174,7 @@ fn clean_args(
         args.push(arg("--optimise"));
     }
 
-    if let Some(program) = elevation {
-        args.extend([arg("--elevation-strategy"), arg(program)]);
-    }
+    args.extend(elevation.args());
 
     args
 }

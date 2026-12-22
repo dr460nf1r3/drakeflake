@@ -110,8 +110,8 @@ fn macos_resources(libexecs: &str) {
     };
 
     let qrc = out.join("macos.qrc");
-    if std::fs::write(&qrc, manifest).is_err() {
-        fail("cannot write the macOS resource list");
+    if let Err(error) = std::fs::write(&qrc, manifest) {
+        fail(&format!("cannot write the macOS resource list: {error}"));
     }
 
     let status = std::process::Command::new(format!("{libexecs}/rcc"))
@@ -129,8 +129,10 @@ fn macos_resources(libexecs: &str) {
 
 fn emit(directive: &str) {
     let line = format!("{directive}\n");
-    if std::io::stdout().write_all(line.as_bytes()).is_err() {
-        fail("cannot write a cargo directive to stdout");
+    if let Err(error) = std::io::stdout().write_all(line.as_bytes()) {
+        fail(&format!(
+            "cannot write a cargo directive to stdout: {error}"
+        ));
     }
 }
 

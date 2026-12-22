@@ -1,11 +1,13 @@
 use std::path::Path;
 
 use drakeflake_exec::Context;
+use drakeflake_exec::testing::ScriptedRunner;
 
 use super::check::{check_update, compare_url};
 use super::parse::parse_lock;
 use super::remote::{parse_immutable_link, pick_rev, query_param, release_name};
 use super::*;
+use crate::error::LockError;
 
 const LOCK: &str = r#"{
   "nodes": {
@@ -38,6 +40,11 @@ const LOCK: &str = r#"{
   "version": 7
 }"#;
 
+/// Any command fails, so a check that would reach the network shows up as `Failed`.
+fn offline() -> Context {
+    ScriptedRunner::answering(Vec::new()).1
+}
+
 fn input<'a>(inputs: &'a [LockedInput], name: &str) -> &'a LockedInput {
     inputs.iter().find(|input| input.name == name).unwrap()
 }
@@ -66,8 +73,8 @@ fn parses_direct_inputs() {
     assert!(home.nested[0].follows_root);
     assert_eq!(home.last_modified, Some(1_700_000_000));
 
-    assert!(input(&inputs, "pinned").pinned);
-    assert_eq!(input(&inputs, "stable").follows.as_deref(), Some("nixpkgs"));
+    assert!(matches!(input(&inputs, "pinned").pin, Pin::Fixed(_)));
+    assert_eq!(input(&inputs, "stable").kind.follows(), Some("nixpkgs"));
 
     let subsystem = input(&inputs, "subsystem");
     assert_eq!(
@@ -148,7 +155,7 @@ fn unchecked_inputs_say_why() {
     for name in ["pinned", "local", "stable"] {
         assert!(
             matches!(
-                check_update(&Context::system(), input(&inputs, name)),
+                check_update(&offline(), input(&inputs, name)),
                 UpdateCheck::NotCheckable { reason: _ }
             ),
             "{name}"
@@ -158,10 +165,19 @@ fn unchecked_inputs_say_why() {
 
 #[test]
 fn picks_branch_then_tag() {
-    let output = "1111\trefs/heads/main\n2222\trefs/tags/v1\n3333\trefs/tags/v1^{}\n4444\tHEAD\n";
-    assert_eq!(pick_rev(output, Some("main")).as_deref(), Some("1111"));
-    assert_eq!(pick_rev(output, Some("v1")).as_deref(), Some("3333"));
-    assert_eq!(pick_rev(output, None).as_deref(), Some("4444"));
+    let output = "1111111111111111111111111111111111111111\trefs/heads/main\n2222222222222222222222222222222222222222\trefs/tags/v1\n3333333333333333333333333333333333333333\trefs/tags/v1^{}\n4444444444444444444444444444444444444444\tHEAD\n";
+    assert_eq!(
+        pick_rev(output, Some("main")).as_deref(),
+        Some("1111111111111111111111111111111111111111")
+    );
+    assert_eq!(
+        pick_rev(output, Some("v1")).as_deref(),
+        Some("3333333333333333333333333333333333333333")
+    );
+    assert_eq!(
+        pick_rev(output, None).as_deref(),
+        Some("4444444444444444444444444444444444444444")
+    );
     assert_eq!(pick_rev("", None), None);
 }
 
@@ -230,4 +246,38 @@ fn live_check_updates() {
             .iter()
             .any(|(_, check)| !matches!(check, UpdateCheck::Failed { error: _ }))
     );
+}
+
+#[test]
+fn a_cancelled_lock_command_is_a_cancelled_flake_error() {
+    let cancelled =
+        crate::FlakeError::Lock(LockError::Exec(drakeflake_exec::ExecError::Cancelled(None)));
+
+    assert!(cancelled.is_cancelled());
+}
+
+#[test]
+fn the_input_row_keeps_its_flat_shape() {
+    let follows = LockedInput {
+        name: "stable".to_owned(),
+        kind: InputKind::Follows("nixpkgs".to_owned()),
+        remote: Some("https://example.org/r.git".to_owned()),
+        ..LockedInput::default()
+    };
+
+    let row = serde_json::to_value(&follows).unwrap();
+
+    assert_eq!(row["kind"], "follows");
+    assert_eq!(row["follows"], "nixpkgs");
+    assert_eq!(row["pinned"], false);
+    assert!(row.get("remote").is_none() && row.get("pin").is_none());
+
+    let pinned = LockedInput {
+        pin: Pin::Fixed("abc".to_owned()),
+        ..LockedInput::default()
+    };
+
+    let pinned_row = serde_json::to_value(&pinned).unwrap();
+    assert_eq!(pinned_row["pinned"], true);
+    assert_eq!(pinned_row["follows"], serde_json::Value::Null);
 }

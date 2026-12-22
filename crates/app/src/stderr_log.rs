@@ -1,10 +1,24 @@
 use std::fs::File;
-use std::io::{BufRead as _, BufReader, Write as _};
+use std::io::{BufRead, BufReader, Read as _, Write as _};
 use std::os::fd::{AsFd as _, OwnedFd};
 
 use log::Level;
 
 const MARK: char = '\u{1}';
+
+/// Output without newlines is logged in pieces of this size instead of piling up.
+const MAX_LINE: usize = 64 * 1024;
+
+/// Gives stderr back to the terminal when the copy ends, also by a panic.
+struct Restore(File);
+
+impl Drop for Restore {
+    fn drop(&mut self) {
+        if let Err(error) = rustix::stdio::dup2_stderr(&self.0) {
+            log::warn!("cannot give stderr back to the terminal: {error}");
+        }
+    }
+}
 
 #[must_use = "the pattern only takes effect once set in the environment"]
 pub fn qt_message_pattern() -> String {
@@ -50,7 +64,7 @@ pub fn capture() {
 
     if let Err(error) = spawned {
         // Nobody would drain the pipe: writers would block once it is full.
-        log::warn!("stderr not captured: no copying thread ({error}); discarding it");
+        log::warn!("stderr not captured: no copying thread ({error}). Discarding it");
         restore_unowned();
     }
 }
@@ -63,19 +77,19 @@ fn restore_unowned() {
         .and_then(|null| rustix::stdio::dup2_stderr(&null).map_err(std::io::Error::from));
 
     if let Err(error) = restored {
-        log::warn!("stderr is a pipe nobody reads ({error}); writes to it may block");
+        log::warn!("stderr is a pipe nobody reads ({error}). Writes to it may block");
     }
 }
 
 fn copy_lines(reader: OwnedFd, original: OwnedFd) {
-    let mut terminal = File::from(original);
+    let mut terminal = Restore(File::from(original));
 
     let mut input = BufReader::new(File::from(reader));
     let mut bytes = Vec::new();
 
     loop {
         bytes.clear();
-        match input.read_until(b'\n', &mut bytes) {
+        match read_line(&mut input, &mut bytes) {
             Ok(0) => break,
             Ok(_) => {}
             Err(error) => {
@@ -92,13 +106,16 @@ fn copy_lines(reader: OwnedFd, original: OwnedFd) {
             continue;
         }
 
-        writeln!(terminal, "{text}").ok();
+        writeln!(terminal.0, "{text}").ok();
         log::log!(target: drakeflake_log::STDERR_TARGET, level, "{text}");
     }
+}
 
-    if let Err(error) = rustix::stdio::dup2_stderr(&terminal) {
-        log::warn!("cannot give stderr back to the terminal: {error}");
-    }
+fn read_line(input: &mut impl BufRead, bytes: &mut Vec<u8>) -> std::io::Result<usize> {
+    input
+        .by_ref()
+        .take(u64::try_from(MAX_LINE).unwrap_or(u64::MAX))
+        .read_until(b'\n', bytes)
 }
 
 fn line_level(line: &str) -> (Level, &str) {
@@ -133,50 +150,4 @@ fn split_tag(line: &str) -> (Option<Level>, &str) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn qt_tags_become_levels() {
-        assert_eq!(
-            split_tag("\u{1}warning\u{1}qml: Binding loop"),
-            (Some(Level::Warn), "qml: Binding loop")
-        );
-        assert_eq!(split_tag("\u{1}critical\u{1}x"), (Some(Level::Error), "x"));
-        assert_eq!(split_tag("plain text"), (None, "plain text"));
-    }
-
-    #[test]
-    fn lines_lose_their_ending_and_untagged_ones_are_info() {
-        let cases = [
-            ("\u{1}warning\u{1}qml: x\r\n", Level::Warn, "qml: x"),
-            ("\u{1}debug\u{1}y\n", Level::Debug, "y"),
-            ("child output\n", Level::Info, "child output"),
-            ("\u{1}warning half\n", Level::Info, "\u{1}warning half"),
-            ("\n", Level::Info, ""),
-        ];
-
-        for (line, level, text) in cases {
-            assert_eq!(line_level(line), (level, text), "{line:?}");
-        }
-    }
-
-    #[test]
-    fn only_exact_known_noise_is_hidden() {
-        assert!(is_known_noise("qmlRegisterType requires absolute URLs."));
-        assert!(is_known_noise(
-            "Unknown type of change in KGlobalSettings::slotNotifyChange:  7"
-        ));
-        assert!(!is_known_noise("qml: Binding loop detected"));
-    }
-
-    #[test]
-    fn pattern_matches_the_parser() {
-        let rendered = qt_message_pattern()
-            .replace("%{type}", "info")
-            .replace("%{if-category}%{category}: %{endif}", "")
-            .replace("%{message}", "hello");
-
-        assert_eq!(split_tag(&rendered), (Some(Level::Info), "hello"));
-    }
-}
+mod tests;

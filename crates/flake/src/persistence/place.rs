@@ -2,6 +2,7 @@
 mod tests;
 
 use std::borrow::Cow;
+use std::fmt;
 
 use drakeflake_render::render_attr_name;
 
@@ -9,18 +10,86 @@ use super::{PersistEntry, PersistKind, PersistScope, Persistence};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PersistPlace {
-    pub scope: PersistScope,
-    pub user: String,
+    pub owner: Owner,
     pub storage: String,
     pub kind: PersistKind,
 }
+
+/// The list a place belongs to: the system's, or a user's through impermanence or Home Manager.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Owner {
+    System,
+    User(String),
+    Home(String),
+}
+
+impl Owner {
+    #[must_use = "only builds the owner"]
+    pub fn new(scope: PersistScope, user: &str) -> Self {
+        match scope {
+            PersistScope::System => Self::System,
+            PersistScope::User => Self::User(user.to_owned()),
+            PersistScope::Home => Self::Home(user.to_owned()),
+        }
+    }
+
+    #[must_use = "only reads the scope"]
+    pub const fn scope(&self) -> PersistScope {
+        match self {
+            Self::System => PersistScope::System,
+            Self::User(_) => PersistScope::User,
+            Self::Home(_) => PersistScope::Home,
+        }
+    }
+
+    #[must_use = "only reads the user"]
+    pub fn user(&self) -> Option<&str> {
+        match self {
+            Self::System => None,
+            Self::User(user) | Self::Home(user) => Some(user),
+        }
+    }
+}
+
+/// Where a new entry goes: the system lists, or the lists of a user whose home is `folder`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlaceIn<'a> {
+    System,
+    Home { user: &'a str, folder: &'a str },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewPlace {
+    pub place: PersistPlace,
+    pub entry: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlaceError {
+    NotPersistable(String),
+    NoStorage,
+    OutsideHome { path: String, folder: String },
+}
+
+impl fmt::Display for PlaceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotPersistable(path) => {
+                write!(f, "\"{}\" cannot be persisted", path.escape_debug())
+            }
+            Self::NoStorage => f.write_str("No storage location is selected"),
+            Self::OutsideHome { path, folder } => write!(f, "{path} is not in {folder}"),
+        }
+    }
+}
+
+impl std::error::Error for PlaceError {}
 
 impl PersistPlace {
     #[must_use = "only derives the place"]
     pub fn of(entry: &PersistEntry) -> Self {
         Self {
-            scope: entry.scope,
-            user: entry.user.clone(),
+            owner: Owner::new(entry.scope, &entry.user),
             storage: entry.storage.clone(),
             kind: entry.kind,
         }
@@ -34,14 +103,17 @@ impl PersistPlace {
         };
 
         let storage = render_attr_name(&self.storage);
-        let user = render_attr_name(&self.user);
 
-        match self.scope {
-            PersistScope::System => format!("environment.persistence.{storage}.{list}"),
-            PersistScope::User => format!("environment.persistence.{storage}.users.{user}.{list}"),
-            PersistScope::Home => {
-                format!("home-manager.users.{user}.home.persistence.{storage}.{list}")
-            }
+        match &self.owner {
+            Owner::System => format!("environment.persistence.{storage}.{list}"),
+            Owner::User(user) => format!(
+                "environment.persistence.{storage}.users.{}.{list}",
+                render_attr_name(user)
+            ),
+            Owner::Home(user) => format!(
+                "home-manager.users.{}.home.persistence.{storage}.{list}",
+                render_attr_name(user)
+            ),
         }
     }
 }
@@ -49,22 +121,22 @@ impl PersistPlace {
 impl Persistence {
     #[must_use = "only builds the places"]
     pub fn places(&self) -> Vec<PersistPlace> {
-        let mut places = Vec::new();
+        // Per storage and kind: the system list, then two lists per user.
+        let mut places = Vec::with_capacity(self.storages.len() * 2 * (1 + 2 * self.homes.len()));
 
         for storage in &self.storages {
             for kind in [PersistKind::Dir, PersistKind::File] {
-                let place = |scope: PersistScope, user: &str| PersistPlace {
-                    scope,
-                    user: user.to_owned(),
+                let place = |owner: Owner| PersistPlace {
+                    owner,
                     storage: storage.clone(),
                     kind,
                 };
 
-                places.push(place(PersistScope::System, ""));
+                places.push(place(Owner::System));
 
                 for user in self.homes.keys() {
-                    places.push(place(PersistScope::User, user));
-                    places.push(place(PersistScope::Home, user));
+                    places.push(place(Owner::User(user.clone())));
+                    places.push(place(Owner::Home(user.clone())));
                 }
             }
         }
@@ -74,11 +146,11 @@ impl Persistence {
 
     #[must_use = "only builds the path"]
     pub fn absolute(&self, place: &PersistPlace, entry: &str) -> String {
-        match place.scope {
-            PersistScope::System => entry.to_owned(),
-            PersistScope::User | PersistScope::Home => {
-                let home = self.homes.get(&place.user).map_or_else(
-                    || Cow::Owned(format!("/home/{}", place.user)),
+        match &place.owner {
+            Owner::System => entry.to_owned(),
+            Owner::User(user) | Owner::Home(user) => {
+                let home = self.homes.get(user).map_or_else(
+                    || Cow::Owned(format!("/home/{user}")),
                     |home| Cow::Borrowed(home.as_str()),
                 );
 
@@ -92,7 +164,7 @@ impl Persistence {
     }
 
     #[must_use = "only looks the file up"]
-    pub fn source_of(&self, entry: &PersistEntry) -> String {
+    pub fn source_of(&self, entry: &PersistEntry) -> Option<String> {
         self.sources
             .iter()
             .find(|source| {
@@ -102,55 +174,61 @@ impl Persistence {
                     && source.entry == entry.entry
             })
             .map(|source| flake_relative(&source.file))
-            .unwrap_or_default()
     }
 
     pub fn new_place(
         &self,
-        home: Option<(&str, &str)>,
+        place_in: PlaceIn<'_>,
         storage: &str,
         path: &str,
         kind: PersistKind,
-    ) -> Result<(PersistPlace, String), String> {
+    ) -> Result<NewPlace, PlaceError> {
         if path.chars().any(char::is_control) || !path.starts_with('/') {
-            return Err(format!("\"{}\" cannot be persisted", path.escape_debug()));
+            return Err(PlaceError::NotPersistable(path.to_owned()));
         }
 
         if storage.is_empty() {
-            return Err("No storage location is selected".to_owned());
+            return Err(PlaceError::NoStorage);
         }
 
-        let Some((user, folder)) = home else {
+        let PlaceIn::Home { user, folder } = place_in else {
             let place = PersistPlace {
-                scope: PersistScope::System,
-                user: String::new(),
+                owner: Owner::System,
                 storage: storage.to_owned(),
                 kind,
             };
 
-            return Ok((place, path.to_owned()));
+            return Ok(NewPlace {
+                place,
+                entry: path.to_owned(),
+            });
         };
 
         let entry = path
             .strip_prefix(folder.trim_end_matches('/'))
             .and_then(|rest| rest.strip_prefix('/'))
             .filter(|rest| !rest.is_empty())
-            .ok_or_else(|| format!("{path} is not in {folder}"))?;
+            .ok_or_else(|| PlaceError::OutsideHome {
+                path: path.to_owned(),
+                folder: folder.to_owned(),
+            })?;
 
         let home_module = self.home_module.get(user).copied().unwrap_or(false);
 
         let place = PersistPlace {
-            scope: if home_module {
-                PersistScope::Home
+            owner: if home_module {
+                Owner::Home(user.to_owned())
             } else {
-                PersistScope::User
+                Owner::User(user.to_owned())
             },
-            user: user.to_owned(),
             storage: storage.to_owned(),
             kind,
         };
 
-        Ok((place, entry.to_owned()))
+        Ok(NewPlace {
+            place,
+            entry: entry.to_owned(),
+        })
     }
 }
 

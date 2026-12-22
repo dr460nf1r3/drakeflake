@@ -1,10 +1,6 @@
-use std::collections::BTreeSet;
-
-use drakeflake_plan::{ManagedOption, ManagedState};
-use drakeflake_render::OptionName;
-
-use super::super::message::{COMMIT_SUBJECT, commit_message};
+use super::super::message::{COMMIT_SUBJECT, commit_body};
 use super::*;
+use crate::hub::test_support::bool_state;
 
 const LOCK: &str = r#"{
     "nodes": {
@@ -15,24 +11,6 @@ const LOCK: &str = r#"{
     "version": 7
 }"#;
 
-fn option(input: &str) -> ManagedOption {
-    ManagedOption {
-        type_name: "bool".to_owned(),
-        input: input.to_owned(),
-        ..ManagedOption::default()
-    }
-}
-
-fn state(entries: &[(&str, &str)]) -> ManagedState {
-    ManagedState {
-        options: entries
-            .iter()
-            .map(|(name, input)| (OptionName::from(*name), option(input)))
-            .collect(),
-        packages: BTreeSet::new(),
-    }
-}
-
 fn git(dir: &Path, args: &[&str]) -> String {
     let dir = dir.to_string_lossy();
     let mut full = vec!["-C", &dir];
@@ -41,7 +19,7 @@ fn git(dir: &Path, args: &[&str]) -> String {
         .command("git", &full, GIT_TIMEOUT)
         .unwrap();
 
-    assert!(captured.success, "{args:?}: {}", captured.stderr);
+    assert!(captured.success(), "{args:?}: {}", captured.stderr);
     captured.stdout
 }
 
@@ -67,23 +45,28 @@ fn staging_and_committing_round_trip() {
 
     let staged = stage_all(&Context::system(), path).unwrap();
 
-    assert_eq!(staged, vec!["drakeflake.nix".to_owned()]);
+    assert_eq!(staged, vec![arg("drakeflake.nix")]);
 
-    let before = state(&[("a.old", "true")]);
-    let after = state(&[("a.old", "true"), ("a.new", "true")]);
+    let before = bool_state(&[("a.old", "true")]);
+    let after = bool_state(&[("a.old", "true"), ("a.new", "true")]);
     let old_lock = head_lock(&Context::system(), path).unwrap();
-    let (subject, mut body) =
-        commit_message(Some(&before), &after, Some(&old_lock), &worktree_lock(path));
+    let mut body = commit_body(
+        Some(&before),
+        &after,
+        Some(&old_lock),
+        worktree_lock(path).as_deref(),
+    );
 
     if body.is_empty() {
         body = staged
             .iter()
-            .map(|file| format!("- {file} updated"))
+            .map(|file| format!("- {} updated", file.to_string_lossy()))
             .collect::<Vec<_>>()
             .join("\n");
     }
 
-    let summary = commit_staged(&Context::system(), path, &subject, &body).unwrap();
+    let summary =
+        commit_staged(&Context::system(), path, COMMIT_SUBJECT, &body, &[arg(".")]).unwrap();
 
     assert!(summary.contains("drakeflake: update config"), "{summary}");
 
@@ -98,7 +81,7 @@ fn clean_checkout_stages_nothing() {
 
     assert_eq!(
         stage_all(&Context::system(), dir.path()).unwrap(),
-        Vec::<String>::new()
+        Vec::<OsString>::new()
     );
 }
 
@@ -112,14 +95,26 @@ fn committed_lock_is_read_back() {
 }
 
 #[test]
+fn a_broken_worktree_lock_is_unknown_not_empty() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("flake.lock"), "not json").unwrap();
+
+    assert_eq!(worktree_lock(dir.path()), None);
+}
+
+#[test]
 fn a_folder_without_repository_gets_one_and_its_first_commit() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path();
     std::fs::write(path.join("flake.nix"), "{ outputs = _: { }; }\n").unwrap();
 
-    assert!(ensure_repository(&Context::system(), path).unwrap());
-    assert!(
-        !ensure_repository(&Context::system(), path).unwrap(),
+    assert_eq!(
+        ensure_repository(&Context::system(), path).unwrap(),
+        Repository::Created
+    );
+    assert_eq!(
+        ensure_repository(&Context::system(), path).unwrap(),
+        Repository::Existing,
         "created twice"
     );
 
@@ -129,7 +124,7 @@ fn a_folder_without_repository_gets_one_and_its_first_commit() {
 
     assert_eq!(
         stage_all(&Context::system(), path).unwrap(),
-        vec!["flake.nix".to_owned()]
+        vec![arg("flake.nix")]
     );
     assert_eq!(head_lock(&Context::system(), path), None);
 
@@ -138,6 +133,7 @@ fn a_folder_without_repository_gets_one_and_its_first_commit() {
         path,
         COMMIT_SUBJECT,
         "- flake.nix updated",
+        &[arg(".")],
     )
     .unwrap();
 
@@ -158,10 +154,13 @@ fn only_the_flake_folder_is_staged_and_committed() {
     std::fs::write(path.join("notes.txt"), "mine\n").unwrap();
     git(path, &["add", "notes.txt"]);
 
-    assert!(!ensure_repository(&Context::system(), &flake).unwrap());
+    assert_eq!(
+        ensure_repository(&Context::system(), &flake).unwrap(),
+        Repository::Existing
+    );
     assert_eq!(
         stage_all(&Context::system(), &flake).unwrap(),
-        vec!["flake.nix".to_owned()]
+        vec![arg("flake.nix")]
     );
 
     commit_staged(
@@ -169,6 +168,7 @@ fn only_the_flake_folder_is_staged_and_committed() {
         &flake,
         COMMIT_SUBJECT,
         "- flake.nix updated",
+        &[arg(".")],
     )
     .unwrap();
 
@@ -235,6 +235,7 @@ fn a_repository_without_identity_commits_as_drakeflake() {
         path,
         COMMIT_SUBJECT,
         "- drakeflake.nix updated",
+        &[arg(".")],
     )
     .unwrap();
 
@@ -246,9 +247,7 @@ fn a_repository_without_identity_commits_as_drakeflake() {
 #[test]
 #[ignore = "needs DRAKEFLAKE_TEST_FLAKE and git"]
 fn vm_git_roundtrip() {
-    let Ok(source) = std::env::var("DRAKEFLAKE_TEST_FLAKE") else {
-        return;
-    };
+    let source = std::env::var("DRAKEFLAKE_TEST_FLAKE").expect("set DRAKEFLAKE_TEST_FLAKE");
 
     let parent = tempfile::tempdir().unwrap();
     let dir = parent.path().join("flake");
@@ -263,12 +262,14 @@ fn vm_git_roundtrip() {
         assert!(status.success(), "{program} the fixture copy failed");
     }
 
-    assert!(
+    assert_eq!(
         ensure_repository(&Context::system(), &dir).unwrap(),
+        Repository::Created,
         "no repository created"
     );
-    assert!(
-        !ensure_repository(&Context::system(), &dir).unwrap(),
+    assert_eq!(
+        ensure_repository(&Context::system(), &dir).unwrap(),
+        Repository::Existing,
         "existing repository remade"
     );
 
@@ -284,6 +285,7 @@ fn vm_git_roundtrip() {
         &dir,
         "integration test",
         "vm_git_roundtrip",
+        &[arg(".")],
     )
     .unwrap();
 
@@ -294,5 +296,59 @@ fn vm_git_roundtrip() {
     assert!(
         locked.iter().any(|input| input.name == "nixpkgs"),
         "{locked:?}"
+    );
+}
+
+#[test]
+fn only_the_written_files_are_staged_and_committed() {
+    let dir = repo_with_lock();
+    let path = dir.path();
+    let parts = path.join("drakeflake");
+    std::fs::create_dir_all(&parts).unwrap();
+    std::fs::write(parts.join("old*.nix"), "{ }\n").unwrap();
+    git(path, &["add", "-A"]);
+    git(path, &["commit", "-qm", "parts"]);
+
+    std::fs::write(path.join("drakeflake.nix"), "{ a = 1; }\n").unwrap();
+    std::fs::write(parts.join("new.nix"), "{ b = 1; }\n").unwrap();
+    std::fs::remove_file(parts.join("old*.nix")).unwrap();
+    std::fs::write(path.join("flake.lock"), "{}\n").unwrap();
+    std::fs::write(path.join("half-done.nix"), "{ c = \n").unwrap();
+
+    let staged = stage_files(
+        &Context::system(),
+        path,
+        &[&path.join("drakeflake.nix"), &parts.join("new.nix")],
+        &[parts.join("old*.nix"), parts.join("never-tracked.nix")],
+    )
+    .unwrap();
+
+    assert_eq!(
+        staged,
+        vec![
+            arg("drakeflake.nix"),
+            arg("drakeflake/new.nix"),
+            arg("drakeflake/old*.nix")
+        ]
+    );
+
+    commit_staged(
+        &Context::system(),
+        path,
+        COMMIT_SUBJECT,
+        "- update",
+        &staged,
+    )
+    .unwrap();
+
+    assert_eq!(
+        git(path, &["status", "--porcelain"]),
+        " M flake.lock\n?? half-done.nix\n",
+        "the user's own work stays out of the commit"
+    );
+    assert_eq!(
+        stage_files(&Context::system(), path, &[Path::new("/etc/hosts")], &[]).unwrap(),
+        Vec::<OsString>::new(),
+        "a file outside the flake is skipped"
     );
 }

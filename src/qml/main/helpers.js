@@ -193,6 +193,11 @@ function shortRev(rev) {
     return rev ? rev.slice(0, 12) : "";
 }
 
+// The root folder is "/", so joining it with "/" would give "//".
+function trimSlash(folder) {
+    return folder.replace(/\/+$/, "");
+}
+
 function count(n) {
     return n.toLocaleString(Qt.locale(), "f", 0);
 }

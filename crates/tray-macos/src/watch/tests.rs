@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use ::notify::event::{AccessKind, CreateKind, Event, EventKind};
 
-use super::{in_skipped_folder, is_change};
+use super::{is_change, is_skipped_path};
 
 fn roots() -> [PathBuf; 2] {
     [
@@ -18,20 +18,22 @@ fn hidden_folders_and_build_outputs_are_skipped_below_either_root() {
         "/private/var/flake/.direnv/bin/nix",
         "/var/flake/target/debug/build",
         "/var/flake/hosts/result/bin",
+        "/var/flake/result",
+        "/var/flake/.flake.nix.swp",
+        "/var/flake/.envrc",
     ] {
-        assert!(in_skipped_folder(Path::new(path), &roots()), "{path}");
+        assert!(is_skipped_path(Path::new(path), &roots()), "{path}");
     }
 }
 
 #[test]
-fn files_of_the_flake_count_even_when_hidden() {
+fn files_of_the_flake_count() {
     for path in [
         "/var/flake/flake.nix",
         "/private/var/flake/modules/desktop.nix",
-        "/var/flake/.envrc",
         "/elsewhere/.git/index",
     ] {
-        assert!(!in_skipped_folder(Path::new(path), &roots()), "{path}");
+        assert!(!is_skipped_path(Path::new(path), &roots()), "{path}");
     }
 }
 

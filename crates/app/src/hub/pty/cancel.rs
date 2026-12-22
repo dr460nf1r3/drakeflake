@@ -3,7 +3,8 @@ use std::io::Write as _;
 use std::process::Child;
 use std::time::{Duration, Instant};
 
-use rustix::process::{Pid, Signal};
+use drakeflake_exec::signal_group;
+use rustix::process::Signal;
 
 const TERM_AFTER: Duration = Duration::from_secs(1);
 
@@ -62,11 +63,11 @@ impl Cancellation {
             }
             Stage::Terminate => {
                 log::debug!("cancelled: {program} ignored Ctrl-C, sending SIGTERM");
-                signal_group(program, child, Signal::TERM);
+                signal_group(child, Signal::TERM, program);
             }
             Stage::Kill => {
                 log::warn!("cancelled: {program} ignored SIGTERM, sending SIGKILL");
-                signal_group(program, child, Signal::KILL);
+                signal_group(child, Signal::KILL, program);
 
                 if let Err(err) = child.kill() {
                     log::debug!("cannot kill {program} directly: {err}");
@@ -86,17 +87,6 @@ impl Cancellation {
 fn send_interrupt(master: &mut File) -> std::io::Result<()> {
     master.write_all(&[INTERRUPT])?;
     master.flush()
-}
-
-fn signal_group(program: &str, child: &Child, signal: Signal) {
-    let Some(group) = i32::try_from(child.id()).ok().and_then(Pid::from_raw) else {
-        log::warn!("{program} has no usable process id");
-        return;
-    };
-
-    if let Err(err) = rustix::process::kill_process_group(group, signal) {
-        log::warn!("cannot signal the process group of {program}: {err}");
-    }
 }
 
 #[cfg(test)]

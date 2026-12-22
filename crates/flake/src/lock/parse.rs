@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::kind::InputKind;
 use super::urls::Urls;
-use super::{LockedInput, NestedInput};
+use super::{LockedInput, NestedInput, Pin};
 use crate::error::LockError;
 
 const LOCK_VERSION: u32 = 7;
@@ -37,7 +37,7 @@ enum InputRef {
 #[serde(rename_all = "camelCase", default)]
 pub(super) struct Attrs {
     #[serde(rename = "type")]
-    pub kind: Option<String>,
+    pub kind: Option<InputKind>,
     pub owner: Option<String>,
     pub repo: Option<String>,
     pub host: Option<String>,
@@ -90,8 +90,7 @@ pub fn parse_lock(text: &str) -> Result<Vec<LockedInput>, LockError> {
         described.push(match target {
             InputRef::Follows(path) => LockedInput {
                 name: name.clone(),
-                kind: InputKind::Follows,
-                follows: Some(path.join("/")),
+                kind: InputKind::Follows(path.join("/")),
                 ..LockedInput::default()
             },
             InputRef::Node(key) => describe(name, node_of(&nodes, name, key)?),
@@ -156,7 +155,7 @@ fn nested_inputs(
                 } else {
                     described
                         .iter()
-                        .find(|root| root.follows.is_none() && same_repository(root, &child))
+                        .find(|root| root.kind.follows().is_none() && same_repository(root, &child))
                         .map(|root| root.name.clone())
                 };
 
@@ -190,11 +189,7 @@ fn describe(name: &str, node: &Node) -> LockedInput {
     let empty = Attrs::default();
     let locked = node.locked.as_ref().unwrap_or(&empty);
     let original = node.original.as_ref().unwrap_or(&empty);
-    let kind = locked
-        .kind
-        .as_deref()
-        .map(InputKind::from)
-        .unwrap_or_default();
+    let kind = locked.kind.clone().unwrap_or_default();
 
     let urls = Urls::for_node(&kind, locked, original);
 
@@ -208,11 +203,10 @@ fn describe(name: &str, node: &Node) -> LockedInput {
         remote: urls.remote,
         locked_url: locked.url.clone(),
         pin_base: pin_base(&kind, node.original.as_ref()),
-        pinned: original.rev.is_some(),
+        pin: original.rev.clone().map_or(Pin::Floating, Pin::Fixed),
         nested: Vec::new(),
         rev: locked.rev.clone(),
         kind,
-        follows: None,
     }
 }
 
@@ -257,7 +251,8 @@ fn source_text(kind: &InputKind, original: &Attrs) -> String {
         InputKind::Git
         | InputKind::Tarball
         | InputKind::File
-        | InputKind::Follows
+        | InputKind::Follows(_)
+        | InputKind::Untyped
         | InputKind::Other(_) => match (original.url.as_deref(), reference) {
             (Some(url), Some(reference)) => format!("{url}?ref={reference}"),
             (Some(url), None) => url.to_owned(),

@@ -101,7 +101,7 @@ Kirigami.ScrollablePage {
             position: Kirigami.InlineMessage.Position.Header
             visible: page.consoleModel.prompt.length > 0 && !page.consoleModel.prompt_password
             type: Kirigami.MessageType.Warning
-            text: Helpers.richText(page.consoleModel.prompt)
+            text: Helpers.richText(page.consoleModel.prompt_core.length > 0 ? page.consoleModel.prompt_core : page.consoleModel.prompt)
 
             actions: [
                 Kirigami.Action {

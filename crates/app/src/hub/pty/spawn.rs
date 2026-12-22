@@ -33,6 +33,7 @@ pub(super) fn spawn_in_pty(
     size: rustix::termios::Winsize,
 ) -> std::io::Result<(Child, File)> {
     use std::os::unix::ffi::OsStrExt as _;
+    use std::os::unix::fs::OpenOptionsExt as _;
     use std::os::unix::process::CommandExt as _;
 
     use rustix::pty::{grantpt, ptsname, unlockpt};
@@ -51,6 +52,7 @@ pub(super) fn spawn_in_pty(
     let slave = File::options()
         .read(true)
         .write(true)
+        .custom_flags(rustix::fs::OFlags::NOCTTY.bits().cast_signed())
         .open(Path::new(OsStr::from_bytes(name.to_bytes())))
         .map_err(|err| stage_error("open a terminal slave", err))?;
 

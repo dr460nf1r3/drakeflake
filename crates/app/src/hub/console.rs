@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use drakeflake_evaluate::cache::Cache;
-use drakeflake_flake::OnSkip;
+use drakeflake_evaluate::{Cache, Skipped};
+use drakeflake_flake::{OnSkip, Skips};
 
+use super::steps::Evaluated;
 use super::{ConsoleMsg, Mailboxes, SystemMsg, lock};
 
 /// Ends its entry on drop, so an early return or a panic never leaves the status bar busy.
@@ -27,7 +28,7 @@ impl Drop for ActivityGuard<'_> {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct Progress<'a> {
     pub key: &'static str,
     pub label: &'a str,
@@ -53,16 +54,16 @@ impl Console {
         }
     }
 
-    pub fn log(&self, line: impl Into<String>) {
-        self.line(log::Level::Info, line.into());
+    pub fn log(&self, line: String) {
+        self.line(log::Level::Info, line);
     }
 
-    pub fn warn(&self, line: impl Into<String>) {
-        self.line(log::Level::Warn, line.into());
+    pub fn warn(&self, line: String) {
+        self.line(log::Level::Warn, line);
     }
 
-    pub fn error(&self, line: impl Into<String>) {
-        self.line(log::Level::Error, line.into());
+    pub fn error(&self, line: String) {
+        self.line(log::Level::Error, line);
     }
 
     fn line(&self, level: log::Level, line: String) {
@@ -70,14 +71,14 @@ impl Console {
         self.mail.console.post(ConsoleMsg::Lines(vec![line]));
     }
 
-    pub fn activity(&self, key: &'static str, text: impl Into<String>) -> ActivityGuard<'_> {
+    pub fn activity(&self, key: &'static str, text: String) -> ActivityGuard<'_> {
         let id = {
             let mut activities = lock(&self.activities);
             activities.next_id += 1;
             activities.next_id
         };
 
-        self.set_activity(id, key, Some(text.into()));
+        self.set_activity(id, key, Some(text));
         ActivityGuard {
             console: self,
             id,
@@ -116,7 +117,9 @@ impl Console {
         progress: Option<Progress<'_>>,
         run: impl FnOnce(OnSkip<'_>) -> T,
     ) -> T {
-        let activity = progress.map(|shown| (self.activity(shown.key, shown.label), shown));
+        let activity =
+            progress.map(|shown| (self.activity(shown.key, shown.label.to_owned()), shown));
+
         let on_skip = |_: &str, count: usize| {
             if let Some((guard, shown)) = &activity {
                 guard.update(format!(
@@ -129,13 +132,13 @@ impl Console {
         run(&on_skip)
     }
 
-    pub fn evaluate_skipping<T>(
+    pub fn evaluate_skipping(
         &self,
         cache: &Cache,
         file: &str,
         progress: Option<Progress<'_>>,
-        evaluate: impl FnOnce(&mut Vec<String>, OnSkip<'_>) -> T,
-    ) -> (T, Vec<String>) {
+        evaluate: impl FnOnce(&mut Skips<'_>) -> Evaluated,
+    ) -> (Evaluated, Vec<Skipped>) {
         self.with_progress(progress, |on_skip| {
             drakeflake_evaluate::evaluate_skipping(cache, file, evaluate, on_skip)
         })

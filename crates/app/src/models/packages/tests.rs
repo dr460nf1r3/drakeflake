@@ -1,23 +1,25 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use drakeflake_evaluate::EvaluateError;
+use drakeflake_flake::FlakeError;
 use drakeflake_render::PackageAttr;
-use drakeflake_store::{PackageIndex, PackageInfo};
+use drakeflake_store::{Package, PackageIndex};
 use serde_json::json;
 
 use super::PackageModel;
-use super::search::CommandState;
-use crate::hub::{CommandLookupError, PackagesMsg};
+use super::search::{CommandSearch, Refresh};
+use crate::hub::{CommandLookupError, EvalError, PackagesMsg};
 use crate::models::PAGE_SIZE;
 
 fn looked_up(result: Result<Vec<PackageAttr>, CommandLookupError>) -> PackageModel {
     let mut model = PackageModel {
-        command_mode: true,
+        command: CommandSearch::Idle,
         query: "rg".to_owned(),
         ..PackageModel::default()
     };
 
-    assert!(model.on_commands("rg", result));
+    assert_eq!(model.on_commands("rg", result), Refresh::Search);
     model
 }
 
@@ -25,7 +27,7 @@ fn index(attrs: &[&str]) -> Arc<PackageIndex> {
     Arc::new(PackageIndex::from_entries(
         attrs
             .iter()
-            .map(|attr| PackageInfo {
+            .map(|attr| Package {
                 attr: (*attr).into(),
                 version: "1.0".to_owned(),
                 description: format!("{attr}\n  tool"),
@@ -44,11 +46,15 @@ fn shown(model: &PackageModel) -> Vec<(String, bool)> {
 
 fn with_index() -> PackageModel {
     let mut model = PackageModel::default();
-    assert!(model.handle(PackagesMsg::Index(index(&["bat", "fd", "git", "ripgrep"]))));
-    assert!(
-        !model.handle(PackagesMsg::Installed(HashSet::from([PackageAttr::from(
+    assert_eq!(
+        model.handle(PackagesMsg::Index(index(&["bat", "fd", "git", "ripgrep"]))),
+        Refresh::Search
+    );
+    assert_eq!(
+        model.handle(PackagesMsg::Installed(HashSet::from([PackageAttr::from(
             "git"
-        )])))
+        )]))),
+        Refresh::Nothing
     );
     model.refresh();
     model
@@ -57,7 +63,10 @@ fn with_index() -> PackageModel {
 #[test]
 fn command_states_for_qml() {
     let found = looked_up(Ok(vec![PackageAttr::from("ripgrep")]));
-    assert_eq!(found.command_state, CommandState::Idle);
+    assert_eq!(
+        found.command,
+        CommandSearch::Found(vec![PackageAttr::from("ripgrep")])
+    );
     assert_eq!(
         (found.command_state(), found.command_error()),
         (String::new(), String::new())
@@ -75,13 +84,16 @@ fn command_states_for_qml() {
 #[test]
 fn stale_lookups_are_ignored() {
     let mut model = PackageModel {
-        command_mode: true,
+        command: CommandSearch::Idle,
         query: "fd".to_owned(),
         ..PackageModel::default()
     };
 
-    assert!(!model.on_commands("rg", Err(CommandLookupError::MissingIndex)));
-    assert_eq!(model.command_state, CommandState::Idle);
+    assert_eq!(
+        model.on_commands("rg", Err(CommandLookupError::MissingIndex)),
+        Refresh::Nothing
+    );
+    assert_eq!(model.command, CommandSearch::Idle);
 }
 
 #[test]
@@ -102,7 +114,7 @@ fn search_modes_pick_their_packages() {
         (model.total(), model.command_state()),
         (0_i32, String::new())
     );
-    model.command_attrs = Some(vec![
+    model.command = CommandSearch::Found(vec![
         PackageAttr::from("ripgrep"),
         PackageAttr::from("gone"),
     ]);
@@ -117,7 +129,7 @@ fn installed_flags_follow_the_installed_list() {
         "fd",
     )])));
 
-    assert!(!research);
+    assert_eq!(research, Refresh::Nothing);
     assert_eq!(
         shown(&model),
         [
@@ -129,7 +141,10 @@ fn installed_flags_follow_the_installed_list() {
     );
 
     model.only_installed = true;
-    assert!(model.handle(PackagesMsg::Installed(HashSet::new())));
+    assert_eq!(
+        model.handle(PackagesMsg::Installed(HashSet::new())),
+        Refresh::Search
+    );
 }
 
 #[test]
@@ -139,24 +154,24 @@ fn package_sets_are_searched_once_indexed() {
     model.set_package_set("nope".to_owned());
     assert_eq!(model.package_set(), "");
 
-    model.set = "python3Packages".to_owned();
+    model.set = Some("python3Packages".to_owned());
     assert!(model.set_loading());
     assert_eq!(model.active().len(), 0);
 
     let other = PackagesMsg::SetIndex {
         set: "perlPackages".to_owned(),
-        result: Err("broken".to_owned()),
+        result: Err(EvaluateError::from(FlakeError::Nix("broken".to_owned()))),
     };
 
-    assert!(!model.handle(other));
+    assert_eq!(model.handle(other), Refresh::Nothing);
     assert_eq!(model.set_error(), "");
 
     let failed = PackagesMsg::SetIndex {
         set: "python3Packages".to_owned(),
-        result: Err("broken".to_owned()),
+        result: Err(EvaluateError::from(FlakeError::Nix("broken".to_owned()))),
     };
 
-    assert!(!model.handle(failed));
+    assert_eq!(model.handle(failed), Refresh::Nothing);
     assert!(!model.set_loading());
     assert_eq!(model.set_error(), "broken");
 
@@ -165,7 +180,7 @@ fn package_sets_are_searched_once_indexed() {
         result: Ok(index(&["numpy"])),
     };
 
-    assert!(model.handle(loaded));
+    assert_eq!(model.handle(loaded), Refresh::Search);
     assert!(model.is_known("numpy".to_owned()) && model.is_known("git".to_owned()));
     model.refresh();
     assert_eq!(shown(&model), [("numpy".to_owned(), false)]);
@@ -184,10 +199,10 @@ fn details_follow_the_request() {
 
     let failed = PackagesMsg::Details {
         attr: PackageAttr::from("git"),
-        result: Err("no meta".to_owned()),
+        result: Err(EvalError::from(FlakeError::Nix("no meta".to_owned()))),
     };
 
-    assert!(!model.handle(failed));
+    assert_eq!(model.handle(failed), Refresh::Nothing);
     assert_eq!(state(&model), "error");
     assert_eq!(model.pending, HashSet::new());
 
@@ -209,7 +224,7 @@ fn rows_arrive_one_page_at_a_time() {
     assert_eq!(model.rows.len(), PAGE_SIZE + 20);
     assert!(!model.has_more());
 
-    assert!(model.handle(PackagesMsg::Reset));
+    assert_eq!(model.handle(PackagesMsg::Reset), Refresh::Search);
     model.refresh();
     assert_eq!((model.total(), model.size()), (0_i32, 0_i32));
 }
@@ -225,7 +240,10 @@ fn the_overview_lookup_ignores_failures() {
 
     model.find_overview_command("not a program".to_owned());
     assert_eq!(model.overview_command, "not a program");
-    assert!(!model.on_commands("rg", Ok(vec![PackageAttr::from("ripgrep")])));
+    assert_eq!(
+        model.on_commands("rg", Ok(vec![PackageAttr::from("ripgrep")])),
+        Refresh::Nothing
+    );
     assert_eq!(model.overview_commands, Vec::<PackageAttr>::new());
 
     model.overview_command = "rg".to_owned();

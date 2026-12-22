@@ -96,7 +96,7 @@ function steps(test) {
             run: () => {
                 test.shot("09g-changes-settings");
                 const host = test.details("networking.hostName").valueInput;
-                const text = test.app.changeModel.preview(test.app.changeModel.plan_json());
+                const text = test.app.changeModel.preview();
                 test.log("settings preview:\n" + text);
                 for (const expected of ["services.openssh = {", "ports = lib.mkBefore [ 2222 ];", "authorizedKeysFiles = ([ \"/etc/ssh/keys/${config.networking.hostName}\" ]);", "(lib.mkIf (config.networking.hostName == \"" + host + "\") {", "services.openssh.enable = lib.mkForce false;"])
                     test.check(text.indexOf(expected) >= 0, "preview misses: " + expected);

@@ -1,7 +1,7 @@
+use crate::error::FlakeError;
 use crate::tree::OptionTree;
 
-/// Bump whenever an evaluation expression changes, so cached results from an
-/// older app version are not reused.
+/// Bump on every expression change, so cached results of an older app version are not reused.
 pub const EVAL_VERSION: u32 = 4;
 
 pub const UNDOCUMENTED: &str = "(This option's documentation could not be evaluated.)";
@@ -45,18 +45,86 @@ pub const OPTIONS_DOC: &str = include_str!("expr/options-doc.nix");
 /// Forces the manual on over every module, so the option index ignores the user's docs settings.
 pub const MANUAL: &str = include_str!("expr/manual.nix");
 
-#[must_use = "the template is not changed in place"]
-pub fn resolve(template: &str) -> String {
-    // Fragments first: they contain the placeholders below.
-    template
-        .replace("__SIMPLIFY__", SIMPLIFY)
-        .replace("__WALK__", WALK)
-        .replace("__USER_FILES__", USER_FILES)
-        .replace("__SHARD__", SHARD)
-        .replace("__TREE__", &OptionTree::System.options_expr())
-        .replace("__CONFIG__", &OptionTree::System.config_expr())
-        .replace("__DEFAULTS__", "true")
-        .replace("__FRAMEWORK_ROOTS__", "[ ]")
+/// Fragments are code shipped with the app and may hold placeholders themselves.
+const FRAGMENTS: [(&str, &str); 4] = [
+    ("__SIMPLIFY__", SIMPLIFY),
+    ("__WALK__", WALK),
+    ("__USER_FILES__", USER_FILES),
+    ("__SHARD__", SHARD),
+];
+
+const MAX_NESTING: usize = 4;
+
+/// Values are copied verbatim and never searched, so text in a flake path or user name stays text.
+pub fn fill(template: &str, values: &[(&str, &str)]) -> Result<String, FlakeError> {
+    let mut filled = String::with_capacity(template.len());
+    fill_into(&mut filled, template, values, 0)?;
+    Ok(filled)
+}
+
+/// Fills the option tree placeholders of the system configuration.
+pub fn resolve(template: &str) -> Result<String, FlakeError> {
+    OptionTree::System.specialise(template, &[])
+}
+
+fn fill_into(
+    filled: &mut String,
+    template: &str,
+    values: &[(&str, &str)],
+    depth: usize,
+) -> Result<(), FlakeError> {
+    let mut rest = template;
+
+    while let Some((before, name, after)) = next_placeholder(rest) {
+        filled.push_str(before);
+
+        if let Some((_, fragment)) = FRAGMENTS.iter().find(|(key, _)| *key == name) {
+            if depth >= MAX_NESTING {
+                return Err(unfilled(name));
+            }
+
+            fill_into(filled, fragment, values, depth.saturating_add(1))?;
+        } else if let Some((_, value)) = values.iter().find(|(key, _)| *key == name) {
+            filled.push_str(value);
+        } else {
+            return Err(unfilled(name));
+        }
+
+        rest = after;
+    }
+
+    filled.push_str(rest);
+    Ok(())
+}
+
+/// A placeholder is `__` and upper case letters or `_` up to the closing `__`.
+fn next_placeholder(text: &str) -> Option<(&str, &str, &str)> {
+    let mut search = 0;
+
+    loop {
+        let start = search + text.get(search..)?.find("__")?;
+        let body = text.get(start + 2..)?;
+        let length = body
+            .find(|ch: char| !(ch.is_ascii_uppercase() || ch == '_'))
+            .unwrap_or(body.len());
+
+        let run = body.get(..length)?;
+
+        if run.len() > 2
+            && run.ends_with("__")
+            && run.starts_with(|ch: char| ch.is_ascii_uppercase())
+        {
+            let end = start + 2 + length;
+            return Some((text.get(..start)?, text.get(start..end)?, text.get(end..)?));
+        }
+
+        search = start + 2;
+    }
+}
+
+fn unfilled(name: &str) -> FlakeError {
+    debug_assert!(false, "the placeholder {name} has no value");
+    FlakeError::UnfilledPlaceholder(name.to_owned())
 }
 
 #[cfg(test)]

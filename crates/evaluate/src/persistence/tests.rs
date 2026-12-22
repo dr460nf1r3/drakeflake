@@ -5,7 +5,7 @@ fn cache_with(text: Option<&str>) -> (tempfile::TempDir, Cache) {
     let cache = Cache::at(dir.path().join("host"));
 
     if let Some(text) = text {
-        cache.write(PERSISTENCE_FILE, text);
+        cache.write(PERSISTENCE_FILE, text).unwrap();
     }
 
     (dir, cache)

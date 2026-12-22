@@ -1,10 +1,11 @@
 use std::path::PathBuf;
 
+use drakeflake_file::resolve_existing;
 use serde_json::json;
 
-use super::{SetupModel, effective_folder, normalize_folder, picked_value, resolve_existing};
+use super::{SetupModel, effective_folder, normalize_folder, picked_value};
 use crate::hub::SetupMsg;
-use crate::hub::portal::{Outcome, Picked};
+use crate::hub::portal::{Choice, Picked};
 use crate::hub::setup::ImportCheck;
 
 fn post(model: &mut SetupModel, message: SetupMsg) {
@@ -41,7 +42,7 @@ fn scans_and_choosers_report_through_the_mailbox() {
 
     let picked = || Picked {
         purpose: "flake".to_owned(),
-        outcome: Outcome::Cancelled,
+        outcome: Choice::Cancelled,
     };
 
     post(&mut model, SetupMsg::Picked(picked()));
@@ -100,13 +101,13 @@ fn folders_compare_through_symlinks_and_missing_parts() {
 fn picked_keeps_its_json_shape() {
     let cases = [
         (
-            Outcome::Chosen(PathBuf::from("/etc/nixos")),
+            Choice::Chosen(PathBuf::from("/etc/nixos")),
             Some("/etc/nixos"),
             None,
         ),
-        (Outcome::Cancelled, None, None),
+        (Choice::Cancelled, None, None),
         (
-            Outcome::Unavailable("no portal".to_owned()),
+            Choice::Unavailable("no portal".to_owned()),
             None,
             Some("no portal"),
         ),
@@ -132,9 +133,11 @@ fn picked_keeps_its_json_shape() {
 }
 
 #[test]
-fn folders_are_normalised_like_before() {
+fn folders_are_normalised_and_the_root_stays() {
     assert_eq!(normalize_folder("  /etc/nixos//  "), "/etc/nixos");
-    assert_eq!(normalize_folder("/"), "");
+    assert_eq!(normalize_folder("/"), "/");
+    assert_eq!(normalize_folder(" /// "), "/");
+    assert_eq!(normalize_folder("  "), "");
     assert_eq!(normalize_folder("relative/"), "relative");
 
     assert_eq!(effective_folder("  ", "/etc/nixos"), "/etc/nixos");
@@ -142,5 +145,5 @@ fn folders_are_normalised_like_before() {
         effective_folder("/etc/nixos/hosts/", "/etc/nixos"),
         "/etc/nixos/hosts"
     );
-    assert_eq!(effective_folder("/", "/etc/nixos"), "");
+    assert_eq!(effective_folder("/", "/etc/nixos"), "/");
 }

@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -10,10 +11,9 @@ use super::pty::Pty;
 use super::session::Session;
 use super::{Hub, Mailbox, Mailboxes, SystemMsg, lock};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
     Succeeded,
-    #[default]
     Failed,
     Cancelled,
 }
@@ -25,6 +25,16 @@ impl Outcome {
 
     pub fn then(self, next: impl FnOnce() -> Self) -> Self {
         if self.is_success() { next() } else { self }
+    }
+}
+
+/// The failure is already on the Console, so the caller only stops.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Logged;
+
+impl From<Logged> for Outcome {
+    fn from(Logged: Logged) -> Self {
+        Self::Failed
     }
 }
 
@@ -116,7 +126,7 @@ impl Operations {
 
         if end.reporting == Reporting::Shown {
             end.system.post(SystemMsg::Finished {
-                ok: end.outcome.is_success(),
+                outcome: end.outcome,
                 backup: end.backup,
                 commit: end.commit,
             });
@@ -133,15 +143,12 @@ struct Ending<'a> {
     system: &'a Mailbox<SystemMsg>,
 }
 
-type Backup = Arc<Mutex<Option<PathBuf>>>;
-type Committed = Arc<Mutex<Option<String>>>;
-
 pub struct Exclusive {
     hub: Arc<Hub>,
     cancel: CancelToken,
     nix: Nix,
-    backup: Backup,
-    commit: Committed,
+    backup: Cell<Option<PathBuf>>,
+    commit: Cell<Option<String>>,
 }
 
 impl Exclusive {
@@ -174,11 +181,11 @@ impl Exclusive {
     }
 
     pub fn record_backup(&self, file: PathBuf) {
-        *lock(&self.backup) = Some(file);
+        self.backup.set(Some(file));
     }
 
     pub fn record_commit(&self, summary: String) {
-        *lock(&self.commit) = Some(summary);
+        self.commit.set(Some(summary));
     }
 
     #[cfg(test)]
@@ -187,28 +194,34 @@ impl Exclusive {
             hub: Arc::clone(hub),
             cancel: CancelToken::new(),
             nix: hub.nix(),
-            backup: Backup::default(),
-            commit: Committed::default(),
+            backup: Cell::default(),
+            commit: Cell::default(),
         }
     }
 
     #[cfg(test)]
     pub fn backup_for_test(&self) -> Option<PathBuf> {
-        lock(&self.backup).clone()
+        let backup = self.backup.take();
+        self.backup.set(backup.clone());
+        backup
     }
 
     #[cfg(test)]
     pub fn request_cancel(&self) {
         self.cancel.cancel();
     }
+
+    #[cfg(test)]
+    pub fn cancel_token(&self) -> CancelToken {
+        self.cancel.clone()
+    }
 }
 
+/// Owns the run so that a panicking job still ends the operation when the closure unwinds.
 struct Finish {
-    hub: Arc<Hub>,
+    run: Exclusive,
     id: u64,
     outcome: Outcome,
-    backup: Backup,
-    commit: Committed,
     reporting: Reporting,
 }
 
@@ -220,17 +233,16 @@ impl Finish {
 
 impl Drop for Finish {
     fn drop(&mut self) {
-        let outcome = std::mem::take(&mut self.outcome);
-        let backup = lock(&self.backup).take();
-        let commit = lock(&self.commit).take();
+        let outcome = std::mem::replace(&mut self.outcome, Outcome::Failed);
+        let hub = &self.run.hub;
 
-        self.hub.operations().finish(Ending {
+        hub.operations().finish(Ending {
             id: self.id,
             outcome,
-            backup,
-            commit,
+            backup: self.run.backup.take(),
+            commit: self.run.commit.take(),
             reporting: self.reporting,
-            system: &self.hub.mail().system,
+            system: &hub.mail().system,
         });
     }
 }
@@ -246,29 +258,21 @@ pub fn start(
     log::debug!("{name}: started");
 
     let operation = name.to_owned();
-    let backup = Backup::default();
-    let commit = Committed::default();
     let mut finish = Finish {
-        hub: Arc::clone(hub),
+        run: Exclusive {
+            hub: Arc::clone(hub),
+            nix: hub.nix_with(cancel.clone()),
+            cancel,
+            backup: Cell::default(),
+            commit: Cell::default(),
+        },
         id,
         outcome: Outcome::Failed,
-        backup: Arc::clone(&backup),
-        commit: Arc::clone(&commit),
         reporting,
     };
 
-    let nix = hub.nix_with(cancel.clone());
-
-    super::launch(hub, name, nix, move |hub, nix| {
-        let run = Exclusive {
-            hub: Arc::clone(hub),
-            cancel,
-            nix: nix.clone(),
-            backup,
-            commit,
-        };
-
-        let outcome = job(&run);
+    super::launch(hub, name, move |_| {
+        let outcome = job(&finish.run);
         finish.complete(outcome);
 
         match outcome {

@@ -91,9 +91,11 @@ uses any more. Old boot menu entries disappear with the next rebuild.
 
 Differences by setup:
 
-- Without nh, the app runs `nix-collect-garbage --delete-older-than` with the
-  number of days instead, as root. The number of generations to keep and the
-  deduplication are then ignored, and there is no **Yes**/**No** question.
+- Without nh, the app deletes the old system generations as root with
+  `nix-env --delete-generations`, keeping the newest ones and the recent ones
+  like nh does. It then runs `nix-collect-garbage`. User and Home Manager
+  profiles are left alone, the store is not deduplicated, and there is no
+  **Yes**/**No** question.
 - Without nh and without a way to get root (`pkexec`, `run0` or `sudo`),
   cleanup cannot run and the console says so.
 - On a Mac, nh cannot ask its question in the console. The macOS administrator

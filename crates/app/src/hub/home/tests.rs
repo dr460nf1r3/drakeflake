@@ -1,8 +1,10 @@
 use std::fs;
 
-use super::super::test_support::local_target;
+use drakeflake_exec::testing::{ScriptedRunner, failure};
+
+use super::super::test_support::{console_lines, local_target};
 use super::*;
-use crate::hub::Generation;
+use crate::hub::LoadGeneration;
 use crate::hub::load::Loader;
 
 #[test]
@@ -20,22 +22,22 @@ fn the_shown_user_stays_while_the_host_still_has_it() {
     for (previous, login, expected) in cases {
         assert_eq!(
             pick_home_user(&users, previous.clone(), login.clone()),
-            expected,
+            Some(UserName::from(expected)),
             "{previous:?} {login:?}"
         );
     }
 
-    assert_eq!(pick_home_user(&[], some("bob"), some("bob")), "");
+    assert_eq!(pick_home_user(&[], some("bob"), some("bob")), None);
 }
 
 #[test]
 fn a_superseded_user_posts_nothing() {
     let hub = Hub::default();
-    hub.session().select_home_user(Some(UserName::from("bob")));
+    hub.session().choose_home_user(UserName::from("bob"));
 
     let nix = hub.nix();
     let target = Target::default();
-    let loader = Loader::new(hub.services(), &nix, Generation::default(), &target);
+    let loader = Loader::new(hub.services(), &nix, LoadGeneration::default(), &target);
 
     assert!(!loader.post_home_for("alice", vec![OptionsMsg::Reset]));
     assert!(loader.post_home_for("bob", vec![OptionsMsg::Reset]));
@@ -44,9 +46,12 @@ fn a_superseded_user_posts_nothing() {
 
 #[test]
 fn every_user_has_cache_files_of_their_own() {
-    let alice = HomeFiles::of(&UserName::from("alice"));
-    let bob = HomeFiles::of(&UserName::from("bob"));
-    let odd = HomeFiles::of(&UserName::from("../../etc"));
+    let alice_name = UserName::from("alice");
+    let alice = HomeFiles::of(&alice_name);
+    let bob_name = UserName::from("bob");
+    let bob = HomeFiles::of(&bob_name);
+    let odd_name = UserName::from("../../etc");
+    let odd = HomeFiles::of(&odd_name);
 
     assert_ne!(alice.docs, bob.docs);
     assert_ne!(alice.values, bob.values);
@@ -70,7 +75,8 @@ fn reused_home_data_comes_from_the_cache_alone() {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::at(dir.path().to_path_buf());
 
-    let files = HomeFiles::of(&UserName::from("alice"));
+    let files_name = UserName::from("alice");
+    let files = HomeFiles::of(&files_name);
     fs::write(dir.path().join(&files.docs), "{\"docs\":1}").unwrap();
     fs::write(dir.path().join(&files.values), "{\"values\":1}").unwrap();
 
@@ -78,11 +84,25 @@ fn reused_home_data_comes_from_the_cache_alone() {
     let (docs, values) = Loader::new(
         hub.services(),
         &hub.nix(),
-        Generation::default(),
+        LoadGeneration::default(),
         &local_target(dir.path()),
     )
-    .home_data(&cache, &files, HomeData::Cached);
+    .home_data(&cache, &files, HomeCache::Cached);
 
     assert_eq!(docs.unwrap(), "{\"docs\":1}");
     assert_eq!(values.unwrap(), "{\"values\":1}");
+}
+
+#[test]
+fn a_superseded_load_does_not_report_a_failed_home_manager_check() {
+    let (_runner, exec) = ScriptedRunner::start(|_| Ok(failure("error: boom")));
+    let hub = Hub::with_context(exec);
+    let nix = hub.nix();
+    let target = Target::default();
+    let stale = hub.session().generation();
+    hub.session().begin_load(None, |_| false);
+
+    assert!(!Loader::new(hub.services(), &nix, stale, &target).load_home(HomeCache::Evaluate));
+    assert_eq!(console_lines(&hub), Vec::<String>::new());
+    assert!(hub.mail.system.take().is_empty());
 }

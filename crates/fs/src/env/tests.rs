@@ -20,18 +20,18 @@ fn defaults_live_below_home() {
     let env = env(temp.path());
 
     assert_eq!(
-        env.app_dir(Kind::Config),
-        Ok(PathBuf::from("/home/ada/.config/drakeflake"))
+        env.app_dir(Kind::Config).ok(),
+        Some(PathBuf::from("/home/ada/.config/drakeflake"))
     );
     assert_eq!(
-        env.app_dir(Kind::State),
-        Ok(PathBuf::from("/home/ada/.local/state/drakeflake"))
+        env.app_dir(Kind::State).ok(),
+        Some(PathBuf::from("/home/ada/.local/state/drakeflake"))
     );
     assert_eq!(
-        env.app_dir(Kind::Cache),
-        Ok(PathBuf::from("/home/ada/.cache/drakeflake"))
+        env.app_dir(Kind::Cache).ok(),
+        Some(PathBuf::from("/home/ada/.cache/drakeflake"))
     );
-    assert_eq!(env.runtime(), env.app_dir(Kind::State));
+    assert_eq!(env.runtime().ok(), env.app_dir(Kind::State).ok());
 }
 
 #[test]
@@ -47,12 +47,18 @@ fn absolute_xdg_variables_win() {
     };
 
     assert_eq!(
-        env.app_dir(Kind::Config),
-        Ok("/xdg/config/drakeflake".into())
+        env.app_dir(Kind::Config).ok(),
+        Some("/xdg/config/drakeflake".into())
     );
-    assert_eq!(env.app_dir(Kind::State), Ok("/xdg/state/drakeflake".into()));
-    assert_eq!(env.app_dir(Kind::Cache), Ok("/xdg/cache/drakeflake".into()));
-    assert_eq!(env.runtime(), Ok("/run/user/7".into()));
+    assert_eq!(
+        env.app_dir(Kind::State).ok(),
+        Some("/xdg/state/drakeflake".into())
+    );
+    assert_eq!(
+        env.app_dir(Kind::Cache).ok(),
+        Some("/xdg/cache/drakeflake".into())
+    );
+    assert_eq!(env.runtime().ok(), Some("/run/user/7".into()));
 }
 
 #[test]
@@ -67,14 +73,14 @@ fn relative_or_empty_variables_are_ignored() {
     };
 
     assert_eq!(
-        env.app_dir(Kind::Config),
-        Ok("/home/ada/.config/drakeflake".into())
+        env.app_dir(Kind::Config).ok(),
+        Some("/home/ada/.config/drakeflake".into())
     );
     assert_eq!(
-        env.app_dir(Kind::State),
-        Ok("/home/ada/.local/state/drakeflake".into())
+        env.app_dir(Kind::State).ok(),
+        Some("/home/ada/.local/state/drakeflake".into())
     );
-    assert_eq!(env.runtime(), env.app_dir(Kind::State));
+    assert_eq!(env.runtime().ok(), env.app_dir(Kind::State).ok());
 }
 
 #[test]
@@ -103,9 +109,9 @@ fn without_home_the_private_folder_is_used() {
 
     let private = temp.path().join(format!("drakeflake-{}", env.uid));
 
-    assert_eq!(env.app_dir(Kind::State), Ok(private.join("state")));
-    assert_eq!(env.app_dir(Kind::Cache), Ok(private.join("cache")));
-    assert_eq!(env.runtime(), Ok(private.join("state")));
+    assert_eq!(env.app_dir(Kind::State).ok(), Some(private.join("state")));
+    assert_eq!(env.app_dir(Kind::Cache).ok(), Some(private.join("cache")));
+    assert_eq!(env.runtime().ok(), Some(private.join("state")));
 
     let mode = std::fs::metadata(&private).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o700);

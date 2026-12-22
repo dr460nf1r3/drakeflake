@@ -14,17 +14,13 @@ fn update(name: &str) -> InputUpdate {
 fn notifies_once_per_new_set_of_updates() {
     let shown = RefCell::new(Vec::new());
     let notify = |summary: &str, body: &str| shown.borrow_mut().push(format!("{summary}: {body}"));
-    let mut notified = Vec::new();
+    let mut notified = Notified::default();
 
-    report(&Ok(vec![update("nixpkgs")]), &mut notified, notify);
-    report(&Ok(vec![update("nixpkgs")]), &mut notified, notify);
-    report(&Err(CheckError::NotLocal), &mut notified, notify);
-    report(&Ok(Vec::new()), &mut notified, notify);
-    report(
-        &Ok(vec![update("nixpkgs"), update("sops-nix")]),
-        &mut notified,
-        notify,
-    );
+    notified.report(&Ok(vec![update("nixpkgs")]), notify);
+    notified.report(&Ok(vec![update("nixpkgs")]), notify);
+    notified.report(&Err(CheckError::NotLocal), notify);
+    notified.report(&Ok(Vec::new()), notify);
+    notified.report(&Ok(vec![update("nixpkgs"), update("sops-nix")]), notify);
 
     assert_eq!(
         *shown.borrow(),
@@ -39,11 +35,11 @@ fn notifies_once_per_new_set_of_updates() {
 fn an_input_updated_in_between_is_announced_again() {
     let shown = RefCell::new(0_u32);
     let notify = |_: &str, _: &str| *shown.borrow_mut() += 1;
-    let mut notified = Vec::new();
+    let mut notified = Notified::default();
 
-    report(&Ok(vec![update("nixpkgs")]), &mut notified, notify);
-    report(&Ok(Vec::new()), &mut notified, notify);
-    report(&Ok(vec![update("nixpkgs")]), &mut notified, notify);
+    notified.report(&Ok(vec![update("nixpkgs")]), notify);
+    notified.report(&Ok(Vec::new()), notify);
+    notified.report(&Ok(vec![update("nixpkgs")]), notify);
 
     assert_eq!(*shown.borrow(), 2);
 }
@@ -52,11 +48,11 @@ fn an_input_updated_in_between_is_announced_again() {
 fn a_failed_check_keeps_what_was_announced() {
     let shown = RefCell::new(0_u32);
     let notify = |_: &str, _: &str| *shown.borrow_mut() += 1;
-    let mut notified = Vec::new();
+    let mut notified = Notified::default();
 
-    report(&Ok(vec![update("nixpkgs")]), &mut notified, notify);
-    report(&Err(CheckError::NotLocal), &mut notified, notify);
-    report(&Ok(vec![update("nixpkgs")]), &mut notified, notify);
+    notified.report(&Ok(vec![update("nixpkgs")]), notify);
+    notified.report(&Err(CheckError::NotLocal), notify);
+    notified.report(&Ok(vec![update("nixpkgs")]), notify);
 
     assert_eq!(*shown.borrow(), 1);
 }

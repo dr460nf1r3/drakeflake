@@ -1,12 +1,25 @@
 //! Splits the guide into blocks because Qt's Markdown cannot do notes, scaled images or the app's code view.
 
 use std::collections::HashMap;
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::str::Lines;
 
 use serde::Serialize;
 
 const FENCES: [&str; 2] = ["```", "~~~"];
+
+/// A PNG file starts with these bytes, then its IHDR chunk.
+const PNG_SIGNATURE: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
+/// The IHDR chunk: its data length, which is always 13, and its type.
+const IHDR_LENGTH: [u8; 4] = [0, 0, 0, 13];
+const IHDR_TYPE: [u8; 4] = *b"IHDR";
+const IHDR_LENGTH_AT: usize = 8;
+const IHDR_TYPE_AT: usize = 12;
+const WIDTH_AT: usize = 16;
+const HEIGHT_AT: usize = 20;
+/// The signature and the whole IHDR chunk, its checksum included.
+const PNG_HEAD: usize = 33;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(super) struct Entry {
@@ -33,7 +46,7 @@ pub(super) enum Block {
     Image {
         source: String,
         alt: String,
-        width: u32,
+        width: Option<u32>,
         natural_width: u32,
         natural_height: u32,
     },
@@ -283,13 +296,13 @@ fn heading(line: &str) -> Option<(u8, &str)> {
 fn image(line: &str, base: &Path) -> Option<Block> {
     let (alt, source, width) = if let Some(rest) = line.strip_prefix("![") {
         let (alt, rest) = rest.split_once("](")?;
-        (alt.to_owned(), rest.strip_suffix(')')?.to_owned(), 0)
+        (alt.to_owned(), rest.strip_suffix(')')?.to_owned(), None)
     } else if line.starts_with("<img ") && line.ends_with('>') {
         let width = attribute(line, "width").and_then(|w| w.parse().ok());
         (
             attribute(line, "alt").unwrap_or_default().to_owned(),
             attribute(line, "src")?.to_owned(),
-            width.unwrap_or(0),
+            width,
         )
     } else {
         return None;
@@ -300,7 +313,7 @@ fn image(line: &str, base: &Path) -> Option<Block> {
             let (natural_width, natural_height) = png_dimensions(&path).unwrap_or_default();
 
             Block::Image {
-                source: format!("file://{}", path.display()),
+                source: crate::hub::qml_path::file_url(&path),
                 alt,
                 width,
                 natural_width,
@@ -311,7 +324,7 @@ fn image(line: &str, base: &Path) -> Option<Block> {
     })
 }
 
-/// The URL is not percent-encoded, so nothing may decode to `..` or cut it short.
+/// Only plain relative paths below the guide folder, so no image reaches outside it.
 fn local_file(source: &str, base: &Path) -> Option<PathBuf> {
     let safe = !source.is_empty()
         && !source.starts_with('/')
@@ -322,21 +335,22 @@ fn local_file(source: &str, base: &Path) -> Option<PathBuf> {
 }
 
 fn png_dimensions(path: &Path) -> Option<(u32, u32)> {
-    let bytes = std::fs::read(path).ok()?;
-    let head = bytes.get(..33)?;
-    let (signature, head) = head.split_at(8);
-    let (length, head) = head.split_at(4);
-    let (kind, size) = head.split_at(4);
+    let mut head = [0_u8; PNG_HEAD];
+    std::fs::File::open(path)
+        .and_then(|mut file| file.read_exact(&mut head))
+        .ok()?;
 
-    if signature != [137_u8, 80, 78, 71, 13, 10, 26, 10]
-        || kind != [73_u8, 72, 68, 82]
-        || length != [0_u8, 0, 0, 13]
+    let bytes = |at: usize| -> Option<[u8; 4]> { head.get(at..at + 4)?.try_into().ok() };
+
+    if head.get(..IHDR_LENGTH_AT)? != PNG_SIGNATURE
+        || bytes(IHDR_LENGTH_AT)? != IHDR_LENGTH
+        || bytes(IHDR_TYPE_AT)? != IHDR_TYPE
     {
         return None;
     }
 
-    let width = u32::from_be_bytes(size.get(..4)?.try_into().ok()?);
-    let height = u32::from_be_bytes(size.get(4..8)?.try_into().ok()?);
+    let width = u32::from_be_bytes(bytes(WIDTH_AT)?);
+    let height = u32::from_be_bytes(bytes(HEIGHT_AT)?);
 
     (width > 0 && height > 0).then_some((width, height))
 }

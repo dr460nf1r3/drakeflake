@@ -5,22 +5,23 @@ use std::sync::Arc;
 use drakeflake_flake::{Nix, Target};
 
 use super::super::argv::{arg, echo};
+use super::super::listing::readable;
 use super::super::operations::{Exclusive, Outcome, Reporting};
-use super::super::{Cache, Hub, HubError, ImagesMsg};
+use super::super::{Hub, HubError, ImagesMsg};
 use super::{image_target, is_format_name};
 
 impl Exclusive {
     fn build_image(&self, target: &Target, format: String) -> Outcome {
-        let reference = match target.config_ref() {
-            Ok(reference) => reference,
+        let installable = match target.installable(&format!(".config.system.build.images.{format}"))
+        {
+            Ok(installable) => installable,
             Err(error) => {
                 self.console().error(error.to_string());
                 return Outcome::Failed;
             }
         };
 
-        let installable = format!("{reference}.config.system.build.images.{format}");
-        let root = match Cache::root() {
+        let root = match drakeflake_fs::cache_dir() {
             Ok(root) => root,
             Err(error) => {
                 self.console().error(error.to_string());
@@ -50,7 +51,7 @@ impl Exclusive {
 
         let Some(file) = image_file(self.nix(), target, &installable, &link) else {
             self.console()
-                .error("The build finished but produced no image file.");
+                .error("The build finished but produced no image file.".to_owned());
             return Outcome::Failed;
         };
 
@@ -60,15 +61,12 @@ impl Exclusive {
             "image size: {} bytes",
             std::fs::metadata(&file).map_or(0, |meta| meta.len())
         );
-        self.mail().images.post(ImagesMsg::Built {
-            format,
-            file: file.to_string_lossy().into_owned(),
-        });
+        self.mail().images.post(ImagesMsg::Built { format, file });
         Outcome::Succeeded
     }
 }
 
-pub fn build_image(hub: &Arc<Hub>, host: &str, format: String) -> Result<(), HubError> {
+pub fn build_image(hub: &Arc<Hub>, host: Option<&str>, format: String) -> Result<(), HubError> {
     if !is_format_name(&format) {
         return Err(HubError::invalid(format!(
             "\"{format}\" is not an image format"
@@ -83,15 +81,15 @@ pub fn build_image(hub: &Arc<Hub>, host: &str, format: String) -> Result<(), Hub
 }
 
 fn image_file(nix: &Nix, target: &Target, installable: &str, link: &Path) -> Option<PathBuf> {
-    let declared = drakeflake_flake::run_nix(
-        nix,
-        target.local_dir().as_deref(),
-        ["eval", "--raw", &format!("{installable}.passthru.filePath")],
-        drakeflake_exec::SHORT_TIMEOUT,
-    )
-    .inspect_err(|error| log::debug!("image has no declared filePath: {error}"))
-    .ok()
-    .and_then(|relative| inside_output(link, relative.trim()));
+    let declared = target
+        .run_nix(
+            nix,
+            ["eval", "--raw", &format!("{installable}.passthru.filePath")],
+            drakeflake_exec::SHORT_TIMEOUT,
+        )
+        .inspect_err(|error| log::debug!("image has no declared filePath: {error}"))
+        .ok()
+        .and_then(|relative| inside_output(link, relative.trim()));
 
     declared.or_else(|| {
         log::debug!("using the largest file of {}", link.display());
@@ -101,7 +99,7 @@ fn image_file(nix: &Nix, target: &Target, installable: &str, link: &Path) -> Opt
 
 fn inside_output(link: &Path, relative: &str) -> Option<PathBuf> {
     let output = canonical_or_log(link)?;
-    let file = output.join(relative).canonicalize().ok()?;
+    let file = canonical_or_log(&output.join(relative))?;
 
     if file.starts_with(&output) && file.is_file() {
         Some(file)
@@ -131,40 +129,47 @@ fn build_args(installable: &str, link: &Path) -> Vec<OsString> {
         .collect()
 }
 
-fn largest_file(dir: &Path) -> Option<PathBuf> {
-    largest_file_at(dir, 0)
+fn largest_file(output: &Path) -> Option<PathBuf> {
+    let root = canonical_or_log(output)?;
+
+    if root.is_file() {
+        return Some(root);
+    }
+
+    largest_file_at(&root, &root, 0).map(|(_, path)| path)
 }
 
-fn largest_file_at(dir: &Path, depth: usize) -> Option<PathBuf> {
+fn largest_file_at(root: &Path, dir: &Path, depth: usize) -> Option<(u64, PathBuf)> {
     const MAX_DEPTH: usize = 32;
 
     if depth > MAX_DEPTH {
         return None;
     }
 
-    if dir.is_file() && !dir.is_symlink() {
-        return Some(dir.to_path_buf());
-    }
+    let entries = std::fs::read_dir(dir)
+        .inspect_err(|err| log::warn!("cannot list {}: {err}", dir.display()))
+        .ok()?;
 
-    if dir.is_symlink() {
-        return std::fs::symlink_metadata(dir)
-            .ok()
-            .filter(std::fs::Metadata::is_file)
-            .map(|_| dir.to_path_buf());
-    }
+    readable(entries, dir)
+        .filter_map(|entry| {
+            let path = entry.path();
 
-    std::fs::read_dir(dir)
-        .ok()?
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter_map(|path| {
-            if path.is_dir() && !path.is_symlink() {
-                largest_file_at(&path, depth + 1)
-            } else {
-                Some(path)
+            if entry.file_type().ok()?.is_dir() {
+                return largest_file_at(root, &path, depth + 1);
             }
+
+            let real = path
+                .canonicalize()
+                .ok()
+                .filter(|real| real.starts_with(root))?;
+
+            let meta = std::fs::metadata(&real)
+                .ok()
+                .filter(std::fs::Metadata::is_file)?;
+
+            Some((meta.len(), real))
         })
-        .max_by_key(|path| std::fs::metadata(path).map_or(0, |meta| meta.len()))
+        .max_by_key(|(len, _)| *len)
 }
 
 #[cfg(test)]

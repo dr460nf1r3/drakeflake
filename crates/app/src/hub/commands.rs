@@ -1,3 +1,6 @@
+mod error;
+
+use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -6,9 +9,11 @@ use std::time::Duration;
 
 use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
+use drakeflake_fs::DirsError;
+use error::{DownloadError, LocatorError};
 
 use super::services::Services;
-use super::{Cache, CommandLookupError, Hub, PackagesMsg, find_program, try_package};
+use super::{CommandLookupError, Hub, PackagesMsg, find_program, try_package};
 
 const LOCATE_TIMEOUT: Duration = Duration::from_secs(60);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
@@ -23,7 +28,7 @@ pub fn find_command(owner: &Arc<Hub>, command: String) {
             Err(CommandLookupError::MissingIndex) => {
                 log::debug!("command {command}: no nix-index database");
             }
-            Err(CommandLookupError::Failed(error)) => {
+            Err(error @ (CommandLookupError::NotAProgramName | CommandLookupError::Failed(_))) => {
                 log::warn!("command {command}: lookup failed: {error}");
             }
         }
@@ -46,11 +51,13 @@ fn locate(
     command: &str,
 ) -> Result<Vec<String>, CommandLookupError> {
     if command.is_empty() || command.contains('/') || command.chars().any(char::is_whitespace) {
-        return Err("Type the name of a program, e.g. rg".into());
+        return Err(CommandLookupError::NotAProgramName);
     }
 
     let database = database_dir().ok_or(CommandLookupError::MissingIndex)?;
-    let locate = nix_locate(services, nix)?;
+    let locate =
+        nix_locate(services, nix).map_err(|error| CommandLookupError::Failed(error.to_string()))?;
+
     log::debug!(
         "looking up {command} with {} in {}",
         locate.display(),
@@ -67,43 +74,41 @@ fn locate(
     ];
 
     let captured = nix.context().command(&locate, args, LOCATE_TIMEOUT)?;
-    if !captured.success {
-        return Err(captured.stderr.trim().into());
+    if !captured.success() {
+        return Err(CommandLookupError::Failed(
+            captured.stderr.trim().to_owned(),
+        ));
     }
 
     Ok(attributes(&captured.stdout))
 }
 
-pub fn ready() -> bool {
+pub fn commands_ready() -> bool {
     database_dir().is_some() && find_program("nix-locate").is_some()
 }
 
-fn nix_locate(services: Services<'_>, nix: &Nix) -> Result<PathBuf, String> {
+fn nix_locate(services: Services<'_>, nix: &Nix) -> Result<PathBuf, LocatorError> {
     if let Some(path) = find_program("nix-locate") {
         return Ok(path);
     }
 
-    let target = services
-        .session
-        .target()
-        .ok_or("No system is selected yet")?;
+    let target = services.session.target().ok_or(LocatorError::NoTarget)?;
 
     log::debug!("nix-locate not on PATH: building nix-index");
     let built = {
         let _activity = services
             .console
-            .activity("find-command", "Getting nix-locate…");
+            .activity("find-command", "Getting nix-locate…".to_owned());
 
         try_package::build_tool(nix, &target, "nix-index")
     };
 
-    let bin = built?
+    built
+        .map_err(LocatorError::Build)?
         .into_iter()
         .map(|path| path.join("bin/nix-locate"))
         .find(|path| path.is_file())
-        .ok_or("nix-index has no nix-locate")?;
-
-    Ok(bin)
+        .ok_or(LocatorError::NoLocate)
 }
 
 pub fn download_command_index(owner: &Arc<Hub>) {
@@ -111,14 +116,14 @@ pub fn download_command_index(owner: &Arc<Hub>) {
         let result = {
             let _activity = hub
                 .console()
-                .activity("command-index", "Downloading the command index…");
+                .activity("command-index", "Downloading the command index…".to_owned());
 
             download_database(nix.context())
         };
 
         match result {
             Ok(()) => {
-                hub.log("Command index downloaded.");
+                hub.log("Command index downloaded.".to_owned());
                 hub.mail.packages.post(PackagesMsg::CommandIndexReady);
             }
             Err(error) => {
@@ -140,26 +145,30 @@ fn database_url() -> String {
     )
 }
 
-fn own_database_dir() -> Result<PathBuf, String> {
-    Ok(Cache::root()
-        .map_err(|err| err.to_string())?
-        .join("nix-index"))
+fn own_database_dir() -> Result<PathBuf, DirsError> {
+    Ok(drakeflake_fs::cache_dir()?.join("nix-index"))
 }
 
 fn database_dir() -> Option<PathBuf> {
     let home_default =
         std::env::var_os("HOME").map(|home| Path::new(&home).join(".cache/nix-index"));
 
-    [own_database_dir().ok(), home_default]
+    let own = own_database_dir()
+        .inspect_err(|err| log::warn!("no own nix-index folder: {err}"))
+        .ok();
+
+    [own, home_default]
         .into_iter()
         .flatten()
         .find(|dir| dir.join("files").is_file())
 }
 
-fn download_database(exec: &Context) -> Result<(), String> {
-    let dir = own_database_dir()?;
-    std::fs::create_dir_all(&dir)
-        .map_err(|err| format!("cannot create {}: {err}", dir.display()))?;
+fn download_database(exec: &Context) -> Result<(), DownloadError> {
+    let dir = own_database_dir().map_err(DownloadError::NoCache)?;
+    std::fs::create_dir_all(&dir).map_err(|source| DownloadError::CreateDir {
+        dir: dir.clone(),
+        source,
+    })?;
     let partial = dir.join("files.part");
     let url = database_url();
     log::debug!("downloading {url} to {}", dir.display());
@@ -182,20 +191,20 @@ fn download_database(exec: &Context) -> Result<(), String> {
             ],
             DOWNLOAD_TIMEOUT,
         )
-        .map_err(|error| error.to_string())?;
+        .map_err(DownloadError::Run)?;
 
-    if !captured.success {
+    if !captured.success() {
         if let Err(err) = std::fs::remove_file(&partial)
             && err.kind() != ErrorKind::NotFound
         {
             log::warn!("cannot remove {}: {err}", partial.display());
         }
 
-        return Err(captured.stderr.trim().to_owned());
+        return Err(DownloadError::Failed(captured.stderr.trim().to_owned()));
     }
 
     let database = dir.join("files");
-    std::fs::rename(&partial, &database).map_err(|err| err.to_string())?;
+    std::fs::rename(&partial, &database).map_err(DownloadError::Rename)?;
     log::debug!(
         "command index downloaded: {} ({} bytes)",
         database.display(),
@@ -205,24 +214,18 @@ fn download_database(exec: &Context) -> Result<(), String> {
 }
 
 fn attributes(listing: &str) -> Vec<String> {
-    let mut found: Vec<String> = Vec::new();
-
-    for line in listing
+    let mut seen = HashSet::new();
+    listing
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
-    {
-        let attr = match line.rsplit_once('.') {
+        .map(|line| match line.rsplit_once('.') {
             Some((attr, output)) if OUTPUTS.contains(&output) => attr,
             _ => line,
-        };
-
-        if !found.iter().any(|known| known == attr) {
-            found.push(attr.to_owned());
-        }
-    }
-
-    found
+        })
+        .filter(|attr| seen.insert(*attr))
+        .map(str::to_owned)
+        .collect()
 }
 
 #[cfg(test)]

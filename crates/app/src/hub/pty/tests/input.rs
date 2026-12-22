@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::super::spawn::open_master;
 use super::super::*;
-use crate::hub::Hub;
+use crate::hub::{Answer, Hub};
 
 fn attached_terminal(hub: &Hub) -> std::io::BufReader<File> {
     use rustix::pty::{grantpt, ptsname, unlockpt};
@@ -37,7 +37,7 @@ fn read_line(terminal: &mut std::io::BufReader<File>) -> String {
     line
 }
 
-fn prompts(hub: &Hub) -> Vec<Option<Prompt>> {
+fn prompts(hub: &Hub) -> Vec<Option<Question>> {
     hub.mail
         .console
         .take()
@@ -60,7 +60,7 @@ fn passwords_go_only_to_a_terminal_that_hides_them() {
 
     set_echo(&terminal, true);
     hub.answer_secret("not-sent");
-    hub.answer(true);
+    hub.answer(Answer::Yes);
     assert_eq!(
         read_line(&mut terminal),
         "y\n",
@@ -82,7 +82,7 @@ fn passwords_go_only_to_a_terminal_that_hides_them() {
 fn answers_without_a_program_only_close_the_question() {
     let hub = Hub::default();
 
-    hub.answer(false);
+    hub.answer(Answer::No);
     hub.answer_secret("hunter2");
 
     assert_eq!(prompts(&hub), vec![None; 2]);
@@ -93,14 +93,14 @@ fn quiet_questions_are_offered_once() {
     let hub = Arc::new(Hub::default());
     let run = Exclusive::detached(&hub);
     let quiet = Instant::now().checked_sub(PROMPT_QUIET * 2).unwrap();
-    let mut prompted = String::new();
+    let mut prompted = Offered::default();
     let mut screen = Emulator::new(140, 40);
 
     screen.feed("building\r\nApply the config? [y/N] ");
     run.offer_question(&screen, Instant::now(), &mut prompted);
     assert_eq!(
         prompts(&hub),
-        Vec::<Option<Prompt>>::new(),
+        Vec::<Option<Question>>::new(),
         "output is still coming"
     );
 
@@ -108,7 +108,7 @@ fn quiet_questions_are_offered_once() {
     run.offer_question(&screen, quiet, &mut prompted);
     assert_eq!(
         prompts(&hub),
-        vec![Some(Prompt {
+        vec![Some(Question {
             text: "Apply the config? [y/N]".to_owned(),
             password: false,
             core: "Apply the config?".to_owned(),
@@ -119,7 +119,7 @@ fn quiet_questions_are_offered_once() {
     run.offer_question(&screen, quiet, &mut prompted);
     assert_eq!(
         prompts(&hub),
-        Vec::<Option<Prompt>>::new(),
+        Vec::<Option<Question>>::new(),
         "no unfinished line"
     );
 }
@@ -132,23 +132,49 @@ fn password_prompts_in_echoing_output_are_not_offered() {
     let mut screen = Emulator::new(140, 40);
     screen.feed("[sudo] password for nico: ");
 
-    run.offer_question(&screen, quiet, &mut String::new());
+    run.offer_question(&screen, quiet, &mut Offered::default());
     assert_eq!(
         prompts(&hub),
-        Vec::<Option<Prompt>>::new(),
+        Vec::<Option<Question>>::new(),
         "no program reads it"
     );
 
     let terminal = attached_terminal(&hub);
     set_echo(&terminal, false);
-    run.offer_question(&screen, quiet, &mut String::new());
+    run.offer_question(&screen, quiet, &mut Offered::default());
+    assert_eq!(prompts(&hub), vec![Some(sudo_prompt())]);
+}
+
+fn sudo_prompt() -> Question {
+    Question {
+        text: "[sudo] password for nico:".to_owned(),
+        password: true,
+        core: "[sudo] password for nico:".to_owned(),
+    }
+}
+
+#[test]
+fn wrong_password_then_the_same_prompt_again_is_offered() {
+    let hub = Arc::new(Hub::default());
+    let run = Exclusive::detached(&hub);
+    let first = Instant::now().checked_sub(PROMPT_QUIET * 4).unwrap();
+    let second = Instant::now().checked_sub(PROMPT_QUIET * 2).unwrap();
+    let mut prompted = Offered::default();
+    let mut screen = Emulator::new(140, 40);
+    let terminal = attached_terminal(&hub);
+    set_echo(&terminal, false);
+
+    screen.feed("[sudo] password for nico: ");
+    run.offer_question(&screen, first, &mut prompted);
+    run.offer_question(&screen, first, &mut prompted);
+    assert_eq!(prompts(&hub), vec![Some(sudo_prompt())]);
+
+    screen.feed("\r\nSorry, try again.\r\n[sudo] password for nico: ");
+    run.offer_question(&screen, second, &mut prompted);
     assert_eq!(
         prompts(&hub),
-        vec![Some(Prompt {
-            text: "[sudo] password for nico:".to_owned(),
-            password: true,
-            core: "[sudo] password for nico:".to_owned(),
-        })]
+        vec![Some(sudo_prompt())],
+        "the prompt came back"
     );
 }
 

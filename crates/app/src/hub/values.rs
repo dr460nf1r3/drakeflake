@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use drakeflake_exec::Context;
@@ -7,31 +6,34 @@ use drakeflake_plan::InputMode;
 use drakeflake_render::{OptionName, PackageAttr};
 use serde_json::Value;
 
-use super::ids::{Generation, HomeEpoch};
-use super::{ChangesMsg, CheckRequest, Hub, HubError, OptionsMsg, PackagesMsg};
+use super::evaluation::{CheckJob, PackageRequest, ValueRequest};
+use super::{ChangesMsg, CheckRequest, EvalError, Hub, OptionsMsg, PackagesMsg};
 use crate::hub::evaluation::WORKER_IDLE;
 
 pub fn request_check(owner: &Arc<Hub>, request: CheckRequest) {
     let generation = owner.session().generation();
-    let Some(receiver) = owner
-        .evaluation()
-        .checks()
-        .send_or_start((generation, request))
-    else {
+    let Some(receiver) = owner.evaluation().checks().send_or_start(CheckJob {
+        generation,
+        request,
+    }) else {
         return;
     };
 
     owner.spawn_persistent("checks", move |hub, job_nix| {
         loop {
-            let Ok(first) = receiver.recv_timeout(WORKER_IDLE) else {
+            let Some(first) = hub.evaluation().checks().next(&receiver, WORKER_IDLE) else {
                 return;
             };
 
-            let scoped = job_nix.with_cancel(hub.evaluation().scoped_token());
-            let nix = &scoped;
+            let nix = &job_nix.with_cancel(hub.session().scoped_token());
             let pending = std::iter::once(first).chain(receiver.try_iter());
 
-            for (queued_generation, queued) in newest_per_option(pending) {
+            for job in newest_by_key(pending, |job| job.request.name.clone()) {
+                let CheckJob {
+                    generation: queued_generation,
+                    request: queued,
+                } = job;
+
                 if !hub.is_current(queued_generation) {
                     continue;
                 }
@@ -49,7 +51,7 @@ pub fn request_check(owner: &Arc<Hub>, request: CheckRequest) {
                     hub.mail.changes.post(ChangesMsg::Checked {
                         name: queued.name,
                         input: queued.input,
-                        result: Err(HubError::NoTarget.to_string()),
+                        result: Err(EvalError::NoTarget),
                     });
                     continue;
                 };
@@ -62,7 +64,7 @@ pub fn request_check(owner: &Arc<Hub>, request: CheckRequest) {
                     hub.mail.changes.post(ChangesMsg::Checked {
                         name: queued.name,
                         input: queued.input,
-                        result: result.map_err(|error| error.to_string()),
+                        result: result.map_err(EvalError::from),
                     });
                 }
             }
@@ -75,37 +77,40 @@ pub fn request_package(owner: &Arc<Hub>, attr: PackageAttr) {
     let Some(receiver) = owner
         .evaluation()
         .packages()
-        .send_or_start((generation, attr))
+        .send_or_start(PackageRequest { generation, attr })
     else {
         return;
     };
 
     owner.spawn_persistent("package", move |hub, job_nix| {
         loop {
-            let Ok(first) = receiver.recv_timeout(WORKER_IDLE) else {
+            let Some(first) = hub.evaluation().packages().next(&receiver, WORKER_IDLE) else {
                 return;
             };
 
-            let scoped = job_nix.with_cancel(hub.evaluation().scoped_token());
-            let nix = &scoped;
+            let nix = &job_nix.with_cancel(hub.session().scoped_token());
             let pending = std::iter::once(first).chain(receiver.try_iter());
 
-            for (queued_generation, queued_attr) in newest_per_package(pending) {
-                if !hub.is_current(queued_generation) {
+            for request in newest_by_key(pending, |request| request.attr.clone()) {
+                if !hub.is_current(request.generation) {
                     continue;
                 }
 
                 let Some(target) = hub.target() else {
-                    return;
+                    hub.mail.packages.post(PackagesMsg::Details {
+                        attr: request.attr,
+                        result: Err(EvalError::NoTarget),
+                    });
+                    continue;
                 };
 
-                log::debug!("reading the metadata of package {queued_attr}");
-                let result = drakeflake_flake::package_meta(nix, &target, &queued_attr);
+                log::debug!("reading the metadata of package {}", request.attr);
+                let result = drakeflake_flake::package_meta(nix, &target, &request.attr);
 
-                if hub.is_current(queued_generation) {
+                if hub.is_current(request.generation) {
                     hub.mail.packages.post(PackagesMsg::Details {
-                        attr: queued_attr,
-                        result: result.map_err(|error| error.to_string()),
+                        attr: request.attr,
+                        result: result.map_err(EvalError::from),
                     });
                 }
             }
@@ -116,52 +121,55 @@ pub fn request_package(owner: &Arc<Hub>, attr: PackageAttr) {
 pub fn request_value(owner: &Arc<Hub>, name: OptionName) {
     let generation = owner.session().generation();
     let epoch = owner.session().home_epoch();
-    let Some(receiver) = owner
-        .evaluation()
-        .values()
-        .send_or_start((generation, epoch, name))
-    else {
+    let Some(receiver) = owner.evaluation().values().send_or_start(ValueRequest {
+        generation,
+        epoch,
+        name,
+    }) else {
         return;
     };
 
     owner.spawn_persistent("values", move |hub, job_nix| {
         loop {
-            let Ok(first) = receiver.recv_timeout(WORKER_IDLE) else {
+            let Some(first) = hub.evaluation().values().next(&receiver, WORKER_IDLE) else {
                 return;
             };
 
-            let scoped = job_nix.with_cancel(hub.evaluation().scoped_token());
-            let nix = &scoped;
-            let mut pending = vec![first];
-            pending.extend(receiver.try_iter());
-            let mut epochs: HashMap<OptionName, HomeEpoch> = HashMap::new();
-            let mut names: Vec<OptionName> = Vec::new();
-            let mut current = None;
+            let nix = &job_nix.with_cancel(hub.session().scoped_token());
+            let pending = std::iter::once(first).chain(receiver.try_iter());
+            let requests: Vec<ValueRequest> =
+                newest_by_key(pending, |request| request.name.clone())
+                    .into_iter()
+                    .filter(|request| hub.is_current(request.generation))
+                    .collect();
 
-            for (queued_generation, queued_epoch, queued_name) in pending {
-                if !hub.is_current(queued_generation) || epochs.contains_key(&queued_name) {
-                    continue;
-                }
-
-                current.get_or_insert(queued_generation);
-                epochs.insert(queued_name.clone(), queued_epoch);
-                names.push(queued_name);
-            }
-
-            let (Some(current), Some(target)) = (current, hub.target()) else {
+            let Some(current) = requests.first().map(|request| request.generation) else {
                 continue;
             };
 
-            for (evaluated, result) in evaluate_values(nix, &target, names) {
+            let names: Vec<OptionName> = requests
+                .iter()
+                .map(|request| request.name.clone())
+                .collect();
+
+            let results = hub.target().map_or_else(
+                || vec![Err(EvalError::NoTarget); names.len()],
+                |target| evaluate_values(nix, &target, &names),
+            );
+
+            for (request, result) in requests.into_iter().zip(results) {
                 if hub.is_current(current) {
                     hub.mail.post_home(OptionsMsg::HomeValue {
-                        epoch: epochs.get(&evaluated).copied().unwrap_or_default(),
-                        name: evaluated.clone(),
+                        epoch: request.epoch,
+                        name: request.name.clone(),
                         result: result.clone(),
                         generation: current,
                     });
-                    hub.mail
-                        .post_options(OptionsMsg::Value(evaluated, result, current));
+                    hub.mail.post_options(OptionsMsg::Value {
+                        name: request.name,
+                        result,
+                        generation: current,
+                    });
                 }
             }
         }
@@ -177,49 +185,35 @@ fn expression_syntax_error(exec: &Context, key: &str) -> Option<String> {
         .map(|error| error.to_string())
 }
 
-fn newest_per_option(
-    pending: impl IntoIterator<Item = (Generation, CheckRequest)>,
-) -> Vec<(Generation, CheckRequest)> {
-    let mut latest: Vec<(Generation, CheckRequest)> = Vec::new();
+/// Keeps the last item per key, in the order the last ones arrived.
+fn newest_by_key<T, K>(pending: impl IntoIterator<Item = T>, key: impl Fn(&T) -> K) -> Vec<T>
+where
+    K: PartialEq,
+{
+    let mut latest: Vec<T> = Vec::new();
     for item in pending {
-        latest.retain(|(_, queued)| queued.name != item.1.name);
+        let wanted = key(&item);
+        latest.retain(|queued| key(queued) != wanted);
         latest.push(item);
     }
 
     latest
 }
 
-fn newest_per_package(
-    pending: impl IntoIterator<Item = (Generation, PackageAttr)>,
-) -> Vec<(Generation, PackageAttr)> {
-    let mut latest: Vec<(Generation, PackageAttr)> = Vec::new();
-    for item in pending {
-        latest.retain(|(_, queued)| queued != &item.1);
-        latest.push(item);
-    }
-
-    latest
-}
-
+/// One result per name, in the order of `names`.
 fn evaluate_values(
     nix: &Nix,
     target: &Target,
-    names: Vec<OptionName>,
-) -> Vec<(OptionName, Result<Value, String>)> {
+    names: &[OptionName],
+) -> Vec<Result<Value, EvalError>> {
     if names.len() > 1 {
         log::debug!("evaluating the values of {}", names.join(", "));
 
-        match drakeflake_flake::eval_values(nix, target, &names) {
+        match drakeflake_flake::eval_values(nix, target, names) {
             Ok(mut values) => {
                 return names
-                    .into_iter()
-                    .map(|name| {
-                        let value = values
-                            .remove(name.as_str())
-                            .ok_or_else(|| "the value was not evaluated".to_owned());
-
-                        (name, value)
-                    })
+                    .iter()
+                    .map(|name| values.remove(name.as_str()).ok_or(EvalError::NotEvaluated))
                     .collect();
             }
             Err(error) => log::debug!("evaluating values together failed: {error}"),
@@ -227,13 +221,10 @@ fn evaluate_values(
     }
 
     names
-        .into_iter()
+        .iter()
         .map(|name| {
             log::debug!("evaluating the value of {name}");
-            let result =
-                drakeflake_flake::eval_value(nix, target, &name).map_err(|error| error.to_string());
-
-            (name, result)
+            drakeflake_flake::eval_value(nix, target, name).map_err(EvalError::from)
         })
         .collect()
 }

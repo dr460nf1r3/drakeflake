@@ -35,8 +35,8 @@ pub fn parse(text: &str) -> Result<Vec<Function>> {
                 experimental: entry
                     .get("experimental-feature")
                     .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned(),
+                    .filter(|feature| !feature.is_empty())
+                    .map(str::to_owned),
                 impure: entry
                     .get("impure-only")
                     .and_then(Value::as_bool)

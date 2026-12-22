@@ -37,8 +37,8 @@ fn code_in_comments_passes() {
 
 #[test]
 fn findings_point_at_the_semicolon() {
-    let findings = crate::rules::lint_text(Lang::Rust, "fn f() {}\n    // One; two.\n");
-    let semicolon = findings.iter().find(|finding| finding.rule == RULE);
+    let findings = crate::rules::lint_text(Lang::Rust, "fn f() {}\n    // One; two.\n").unwrap();
+    let semicolon = findings.iter().find(|finding| finding.rule.name() == RULE);
     assert_eq!(
         semicolon.map(|finding| (finding.at.row, finding.at.column)),
         Some((1, 10))

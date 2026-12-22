@@ -1,10 +1,15 @@
 //! Runs every minute, so each check stays cheap: file reads, one `statvfs` or one `systemctl` call.
 
 use std::path::Path;
+use std::time::Duration;
+
+use drakeflake_exec::Context;
+use drakeflake_file::StagedChanges;
 
 const GIB: u64 = 1024 * 1024 * 1024;
 const LOW_SPACE: u64 = 5 * GIB;
 const BOOT_PARTS: [&str; 3] = ["kernel", "initrd", "kernel-modules"];
+const SYSTEMCTL_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Health {
@@ -16,10 +21,14 @@ pub struct Health {
 
 impl Health {
     #[must_use = "this only reads the findings, the tray shows them"]
-    pub fn read(reports: drakeflake_config::Tray) -> Self {
-        let space = rustix::fs::statvfs("/nix/store")
-            .ok()
-            .filter(|_| reports.low_space)
+    pub fn read(reports: drakeflake_config::Tray, exec: &Context) -> Self {
+        let space = reports
+            .low_space
+            .then(|| rustix::fs::statvfs("/nix/store"))
+            .and_then(|stat| {
+                stat.inspect_err(|err| drakeflake_log::warn!("free space not checked: {err}"))
+                    .ok()
+            })
             .map(|stat| {
                 (
                     stat.f_bavail.saturating_mul(stat.f_frsize),
@@ -41,7 +50,7 @@ impl Health {
                 0
             },
             failed_units: if reports.failed_services {
-                failed_units()
+                failed_units(exec)
             } else {
                 Vec::new()
             },
@@ -123,42 +132,56 @@ pub fn restart_needed(booted: &Path, current: &Path) -> bool {
             current.join(part).canonicalize(),
         ) {
             (Ok(booted), Ok(current)) => booted != current,
-            _ => false,
+            (Err(err), _) | (_, Err(err)) => {
+                drakeflake_log::debug!("{part} not compared for a restart: {err}");
+                false
+            }
         }
     })
 }
 
 #[must_use = "this only counts the files"]
 pub fn staged_edits(dir: &Path) -> usize {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return 0;
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return 0,
+        Err(err) => {
+            drakeflake_log::warn!("staged edits not counted: {}: {err}", dir.display());
+            return 0;
+        }
     };
 
     entries
-        .filter_map(Result::ok)
-        .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "json"))
-        .filter_map(|entry| std::fs::read_to_string(entry.path()).ok())
-        .filter_map(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-        .map(|saved| {
-            ["options", "packages"]
-                .iter()
-                .filter_map(|field| saved.get(field)?.as_object().map(serde_json::Map::len))
-                .sum::<usize>()
+        .filter_map(|entry| {
+            entry
+                .inspect_err(|err| drakeflake_log::warn!("staged edits skipped: {err}"))
+                .ok()
         })
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .filter_map(|path| {
+            StagedChanges::load(&path)
+                .inspect_err(|err| {
+                    drakeflake_log::warn!("staged edits in {} not counted: {err}", path.display());
+                })
+                .ok()
+                .flatten()
+        })
+        .map(|changes| changes.options().len() + changes.packages().len())
         .sum()
 }
 
-fn failed_units() -> Vec<String> {
+fn failed_units(exec: &Context) -> Vec<String> {
     if !cfg!(target_os = "linux") {
         return Vec::new();
     }
 
-    std::process::Command::new("systemctl")
-        .args(["--failed", "--no-legend", "--plain", "--type=service"])
-        .output()
+    let args = ["--failed", "--no-legend", "--plain", "--type=service"];
+
+    exec.probe("systemctl", args, SYSTEMCTL_TIMEOUT)
         .ok()
-        .filter(|out| out.status.success())
-        .map(|out| failed_units_in(&String::from_utf8_lossy(&out.stdout)))
+        .filter(drakeflake_exec::Captured::success)
+        .map(|captured| failed_units_in(&captured.stdout))
         .unwrap_or_default()
 }
 

@@ -1,24 +1,25 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::Arc;
+use std::collections::HashMap;
 
-use drakeflake_render::OptionName;
-use drakeflake_store::{OptionInfo, ValueSnapshot};
-use drakeflake_validate::{display_value, parse_type};
+use drakeflake_render::{OptionName, attr_separators};
+use drakeflake_store::{OptionDecl, OptionText, TreeNode, ValueSnapshot};
+use drakeflake_validate::{ERROR_KEY, display_value, parse_type};
 use qtbridge::{QListModelBase as _, QModelItem};
 use serde_json::Value;
 
 use super::{OptionModel, View};
+use crate::hub::NIX_STORE;
 use crate::models::vec_model::match_rows;
-use crate::models::{PAGE_SIZE, one_line, replace_rows};
+use crate::models::{PAGE_SIZE, TopResult, count_i32, one_line, replace_rows};
 
 const VALUE_WIDTH: usize = 60;
 const SUMMARY_WIDTH: usize = 160;
+const HOME_AREA_PART: usize = 3;
 
 #[expect(
     clippy::struct_excessive_bools,
     reason = "each field is a role of the QML list models"
 )]
-#[derive(Clone, Default, PartialEq, Eq, QModelItem, serde::Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem, serde::Serialize)]
 pub struct OptionRow {
     pub name: String,
     pub summary: String,
@@ -36,32 +37,37 @@ pub struct OptionRow {
     pub open: bool,
 }
 
-pub(super) struct TreeShape {
-    pub(super) path: String,
-    pub(super) depth: usize,
-    pub(super) is_option: bool,
-    pub(super) has_children: bool,
-    pub(super) option_count: usize,
-}
-
 pub(super) struct RowValues<'a> {
-    pub(super) snapshot: &'a ValueSnapshot,
+    pub(super) snapshot: Option<&'a ValueSnapshot>,
     pub(super) evaluated: &'a HashMap<OptionName, Result<Value, String>>,
-    pub(super) has_snapshot: bool,
 }
 
-impl RowValues<'_> {
+impl<'a> RowValues<'a> {
+    pub(super) fn snapshot_value(&self, name: &OptionName) -> Option<&'a Value> {
+        self.snapshot?.value(name)
+    }
+
+    pub(super) fn is_user_set(&self, name: &OptionName) -> bool {
+        self.snapshot
+            .is_some_and(|snapshot| snapshot.is_user_set(name))
+    }
+
+    pub(super) fn user_files(&self, name: &OptionName) -> &'a [String] {
+        self.snapshot
+            .map_or(&[], |snapshot| snapshot.user_files(name))
+    }
+
     fn current_value(&self, name: &OptionName) -> Option<&Value> {
         match self.evaluated.get(name) {
             Some(Ok(value)) => Some(value),
             Some(Err(_)) => None,
-            None => self.snapshot.value(name),
+            None => self.snapshot_value(name),
         }
     }
 
-    pub(super) fn value_text(&self, info: &OptionInfo) -> String {
-        let undefined = self.has_snapshot
-            && !self.snapshot.is_user_set(&info.name)
+    pub(super) fn value_text(&self, info: &OptionDecl) -> String {
+        let undefined = self.snapshot.is_some()
+            && !self.is_user_set(&info.name)
             && !self.evaluated.contains_key(&info.name);
 
         match self.current_value(&info.name) {
@@ -75,66 +81,112 @@ impl RowValues<'_> {
         }
     }
 
-    pub(super) fn row_for(&self, info: &OptionInfo) -> OptionRow {
-        let value = self.value_text(info);
-
-        OptionRow {
-            name: info.name.to_string(),
+    pub(super) fn text_for(&self, info: &OptionDecl) -> OptionText {
+        OptionText {
             summary: one_line(&info.summary(), SUMMARY_WIDTH),
             type_name: info.type_name.clone(),
             kind: parse_type(&info.type_name).kind().to_owned(),
-            value,
-            user_set: self.snapshot.is_user_set(&info.name),
+            value: self.value_text(info),
+            user_set: self.is_user_set(&info.name),
             read_only: info.read_only || info.templated,
-            defined_in: match self.snapshot.user_files(&info.name) {
+            defined_in: match self.user_files(&info.name) {
                 [] => String::new(),
                 [only] => short_path(only).to_owned(),
                 [first, rest @ ..] => format!("{} (+{})", short_path(first), rest.len()),
             },
-            ..OptionRow::default()
+        }
+    }
+
+    pub(super) fn row_for(&self, info: &OptionDecl) -> OptionRow {
+        OptionRow::with_text(info.name.to_string(), self.text_for(info))
+    }
+}
+
+impl OptionRow {
+    fn with_text(name: String, text: OptionText) -> Self {
+        let OptionText {
+            summary,
+            type_name,
+            kind,
+            value,
+            user_set,
+            read_only,
+            defined_in,
+        } = text;
+
+        Self {
+            name,
+            summary,
+            type_name,
+            kind,
+            value,
+            user_set,
+            read_only,
+            defined_in,
+            ..Self::default()
+        }
+    }
+}
+
+impl From<TreeNode> for OptionRow {
+    fn from(node: TreeNode) -> Self {
+        let TreeNode { shape, text } = node;
+
+        Self {
+            label: shape.label,
+            depth: count_i32(shape.depth),
+            is_option: shape.is_option,
+            has_children: shape.has_children,
+            option_count: count_i32(shape.option_count),
+            open: true,
+            ..Self::with_text(shape.path, text)
+        }
+    }
+}
+
+impl View {
+    pub(super) fn namespace_of(self, info: &OptionDecl) -> &str {
+        match self {
+            Self::Home | Self::HomeTree => attr_part(info.name.as_str()),
+            Self::Search | Self::Configured | Self::Tree => info.namespace(),
         }
     }
 }
 
 impl OptionModel {
-    pub(super) fn namespace_of(view: View, info: &OptionInfo) -> &str {
-        match view {
-            View::Home | View::HomeTree => info.name.split('.').nth(3).unwrap_or_default(),
-            View::Search | View::Configured | View::Tree => info.namespace(),
-        }
-    }
-
     pub(super) fn row_values(&self) -> RowValues<'_> {
         RowValues {
-            snapshot: &self.snapshot,
+            snapshot: self.snapshot.as_deref(),
             evaluated: &self.evaluated,
-            has_snapshot: self.has_snapshot,
         }
     }
 
-    pub(super) fn value_text(&self, info: &OptionInfo) -> String {
+    pub(super) fn value_text(&self, info: &OptionDecl) -> String {
         self.row_values().value_text(info)
     }
 
-    pub(super) fn row_for(&self, info: &OptionInfo) -> OptionRow {
+    pub(super) fn row_for(&self, info: &OptionDecl) -> OptionRow {
         self.row_values().row_for(info)
     }
 
-    pub(super) fn top_matches(&self, query: &str, count: usize) -> (usize, Vec<OptionRow>) {
+    pub(super) fn top_matches(&self, query: &str, count: usize) -> TopResult<OptionRow> {
         if query.is_empty() {
-            return (0, Vec::new());
+            return TopResult::empty();
         }
 
         let only_user = self.view == View::Configured;
         let matches = self.index.search(query, |info| {
-            !info.templated && (!only_user || self.snapshot.is_user_set(&info.name))
+            !info.templated && (!only_user || self.row_values().is_user_set(&info.name))
         });
 
         let rows = match_rows(&matches, 0, count, |position| {
             self.index.entry(position).map(|info| self.row_for(info))
         });
 
-        (matches.len(), rows)
+        TopResult {
+            total: matches.len(),
+            rows,
+        }
     }
 
     pub(super) fn page(&self, skip: usize) -> Vec<OptionRow> {
@@ -149,25 +201,21 @@ impl OptionModel {
             return;
         }
 
-        let index = Arc::clone(&self.index);
-        let snapshot = Arc::clone(&self.snapshot);
-        let namespace = self.namespace.clone();
-        let only_user = self.only_user;
-        let show_templated = self.show_templated;
         let view = self.view;
         let started = std::time::Instant::now();
+        let values = self.row_values();
 
-        self.matches = index.search(&self.query, |info| {
-            (show_templated || !info.templated)
-                && (namespace.is_empty() || Self::namespace_of(view, info) == namespace)
-                && (!only_user || snapshot.is_user_set(&info.name))
+        self.matches = self.index.search(&self.query, |info| {
+            (self.show_templated || !info.templated)
+                && (self.namespace.is_empty() || view.namespace_of(info) == self.namespace)
+                && (!self.only_user || values.is_user_set(&info.name))
         });
 
         log::debug!(
             "{view:?} options: {:?} matched {} of {} in {:?}",
             self.query,
             self.matches.len(),
-            index.len(),
+            self.index.len(),
             started.elapsed()
         );
         let rows = self.page(0);
@@ -202,43 +250,27 @@ impl OptionModel {
 }
 
 pub(super) fn short_path(path: &str) -> &str {
-    path.strip_prefix("/nix/store/")
+    path.strip_prefix(NIX_STORE)
+        .and_then(|rest| rest.strip_prefix('/'))
         .and_then(|rest| rest.split_once('/'))
         .map_or(path, |(_, relative)| relative)
 }
 
-pub(super) fn tree_shape(names: &[&str]) -> Vec<TreeShape> {
-    let known: HashSet<&str> = names.iter().copied().collect();
-    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut kids: HashSet<&str> = HashSet::new();
-    let mut paths: BTreeSet<&str> = BTreeSet::new();
-    for name in names {
-        for (index, _) in name.match_indices('.') {
-            let Some(folder) = name.get(..index) else {
-                continue;
-            };
+/// The raw text of part `HOME_AREA_PART` of an option name, quotes included.
+fn attr_part(name: &str) -> &str {
+    let separators = attr_separators(name);
+    let Some(&dot) = separators.get(HOME_AREA_PART - 1) else {
+        return "";
+    };
 
-            *counts.entry(folder).or_default() += 1;
-            kids.insert(folder);
-            paths.insert(folder);
-        }
+    let end = separators
+        .get(HOME_AREA_PART)
+        .copied()
+        .unwrap_or(name.len());
 
-        *counts.entry(name).or_default() += 1;
-        paths.insert(name);
-    }
-
-    paths
-        .into_iter()
-        .map(|path| TreeShape {
-            path: path.to_owned(),
-            depth: path.matches('.').count(),
-            is_option: known.contains(path),
-            has_children: kids.contains(path),
-            option_count: counts.get(path).copied().unwrap_or(0),
-        })
-        .collect()
+    name.get(dot + 1..end).unwrap_or_default()
 }
 
 pub(super) fn is_error(value: &Value) -> bool {
-    value.get("_drakeflakeError").is_some()
+    value.get(ERROR_KEY).is_some()
 }

@@ -1,49 +1,55 @@
 mod diff;
+mod html;
 mod screen;
 #[cfg(test)]
 mod tests;
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 
 use qtbridge::{QListModel, QListModelBase as _, QModelItem, qobject};
 use serde::Deserialize as _;
 use serde_json::Value;
 
-use crate::hub::{ConsoleSession, Hub};
+use crate::hub::{Answer, ConsoleSession, Hub};
 use crate::models::count_i32;
+use crate::models::vec_model::handle_all;
 
 const MAX_LOG_LINES: usize = 5000;
 
-#[derive(Clone, Default, QModelItem)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem)]
 pub struct LogLine {
     pub text: String,
     pub html: String,
     pub raw: String,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct ScreenBlock {
     session: ConsoleSession,
     base: usize,
     rows: usize,
 }
 
-#[derive(Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PromptKind {
-    #[default]
     YesNo,
     Password,
+}
+
+struct ActivePrompt {
+    text: String,
+    core: String,
+    kind: PromptKind,
 }
 
 #[derive(Default)]
 pub struct ConsoleModel {
     hub: Arc<Hub>,
-    log: Vec<LogLine>,
+    log: VecDeque<LogLine>,
     palette: Vec<String>,
     screen_block: Option<ScreenBlock>,
-    prompt: String,
-    prompt_core: String,
-    prompt_kind: PromptKind,
+    prompt: Option<ActivePrompt>,
 }
 
 impl QListModel for ConsoleModel {
@@ -67,7 +73,7 @@ impl QListModel for ConsoleModel {
     }
 
     fn push_unnotified(&mut self, value: Self::Item) {
-        self.log.insert(0, value);
+        self.log.push_front(value);
     }
 
     fn insert_unnotified(&mut self, index: usize, value: Self::Item) {
@@ -76,14 +82,13 @@ impl QListModel for ConsoleModel {
     }
 
     fn pop_unnotified(&mut self) -> Option<Self::Item> {
-        (!self.log.is_empty()).then(|| self.log.remove(0))
+        self.log.pop_front()
     }
 
     fn remove_unnotified(&mut self, index: usize) -> Self::Item {
-        match self.row(index) {
-            Some(position) => self.log.remove(position),
-            None => LogLine::default(),
-        }
+        self.row(index)
+            .and_then(|position| self.log.remove(position))
+            .unwrap_or_default()
     }
 
     fn reset_unnotified(&mut self) {
@@ -117,15 +122,23 @@ impl ConsoleModel {
     }
 
     pub fn prompt(&self) -> String {
-        self.prompt.clone()
+        self.prompt
+            .as_ref()
+            .map(|prompt| prompt.text.clone())
+            .unwrap_or_default()
     }
 
     pub fn prompt_core(&self) -> String {
-        self.prompt_core.clone()
+        self.prompt
+            .as_ref()
+            .map(|prompt| prompt.core.clone())
+            .unwrap_or_default()
     }
 
     pub fn prompt_password(&self) -> bool {
-        self.prompt_kind == PromptKind::Password
+        self.prompt
+            .as_ref()
+            .is_some_and(|prompt| prompt.kind == PromptKind::Password)
     }
 
     #[qsignal]
@@ -135,36 +148,29 @@ impl ConsoleModel {
     pub fn drain(&mut self) {
         let messages = self.hub.mail().console.take();
 
-        if messages.is_empty() {
-            return;
+        if handle_all(self, messages, Self::handle) {
+            self.state_changed();
         }
-
-        for message in messages {
-            self.handle(message);
-        }
-
-        self.state_changed();
     }
 
     /// Answer the running program's password prompt (the text is never logged).
     #[qslot]
     pub fn answer_password(&mut self, password: String) {
-        log::info!("password sent for {:?}", self.prompt);
-        self.prompt.clear();
-        self.prompt_core.clear();
+        let prompt = self.prompt.take().map(|prompt| prompt.text);
+        log::info!("password sent for {prompt:?}");
         self.hub.answer_secret(&password);
         self.state_changed();
     }
 
     #[qslot]
     pub fn answer_yes(&mut self) {
-        self.answer(true);
+        self.answer(Answer::Yes);
         self.state_changed();
     }
 
     #[qslot]
     pub fn answer_no(&mut self) {
-        self.answer(false);
+        self.answer(Answer::No);
         self.state_changed();
     }
 
@@ -190,7 +196,7 @@ impl ConsoleModel {
     #[qslot]
     pub fn set_console_palette(&mut self, palette: Value) {
         let palette = Vec::<String>::deserialize(&palette).unwrap_or_else(|error| {
-            log::warn!("invalid console palette from QML ({error}); using default colours");
+            log::warn!("invalid console palette from QML ({error}). Using default colours");
             Vec::new()
         });
 

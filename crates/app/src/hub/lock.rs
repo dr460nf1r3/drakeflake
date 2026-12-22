@@ -2,34 +2,42 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_flake::lock::{LockedInput, UpdateCheck, UpdatePlan};
+use drakeflake_flake::lock::{Inputs, LockedInput, UpdateCheck, UpdatePlan};
 
 use super::argv::{arg, echo};
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Logged, Outcome, Reporting};
 use super::rebuild::console_elevation;
-use super::{Hub, HubError, InputsMsg, helper_path};
+use super::{Hub, HubError, InputsMsg, LockReadError, helper_path};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Upstream {
+    Check,
+    Skip,
+}
 
 impl Exclusive {
-    fn update_lock(&self, dir: &Path, names: &[String]) -> Outcome {
+    fn update_lock(&self, dir: &Path, inputs: Inputs<'_>) -> Outcome {
         self.console().log(format!(
             "Updating {} in {}",
-            describe_inputs(names),
+            describe_inputs(inputs),
             dir.join("flake.lock").display()
         ));
 
-        let Some(plan) = self.plan_update(dir, names) else {
-            return Outcome::Failed;
+        let plan = match self.plan_update(dir, inputs) {
+            Ok(plan) => plan,
+            Err(outcome) => return outcome,
         };
 
         if plan.is_empty() {
-            self.console().log("Everything is up to date.");
+            self.console().log("Everything is up to date.".to_owned());
             return Outcome::Succeeded;
         }
 
         // The update always runs as the user: as root, `nix` would fetch any
         // input the flake names (`path:/etc/shadow`) into the readable store.
-        let Ok(output) = self.lock_output(dir) else {
-            return Outcome::Failed;
+        let output = match self.lock_output(dir) {
+            Ok(output) => output,
+            Err(logged) => return logged.into(),
         };
 
         let mut args: Vec<OsString> = drakeflake_flake::NIX_FEATURES
@@ -74,7 +82,7 @@ impl Exclusive {
         done.then(|| self.verify_update(dir, &plan))
     }
 
-    fn lock_output(&self, dir: &Path) -> Result<Option<PathBuf>, Outcome> {
+    fn lock_output(&self, dir: &Path) -> Result<Option<PathBuf>, Logged> {
         if lock_writable(dir) {
             return Ok(None);
         }
@@ -86,30 +94,36 @@ impl Exclusive {
             Err(error) => {
                 self.console()
                     .error(format!("Not updating the lock: {error}"));
-                Err(Outcome::Failed)
+                Err(Logged)
             }
         }
     }
 
-    fn plan_update(&self, dir: &Path, names: &[String]) -> Option<UpdatePlan> {
-        let inputs = drakeflake_flake::lock::read_lock(dir)
-            .inspect_err(|error| {
-                self.console()
-                    .error(format!("Cannot read flake.lock: {error}"));
-            })
-            .ok()?;
+    fn plan_update(&self, dir: &Path, inputs: Inputs<'_>) -> Result<UpdatePlan, Outcome> {
+        let locked = drakeflake_flake::lock::read_lock(dir).map_err(|error| {
+            self.console()
+                .error(format!("Cannot read flake.lock: {error}"));
+            Outcome::Failed
+        })?;
 
         let checked = {
             let _activity = self
                 .console()
-                .activity("lock", "Checking flake inputs for updates…");
+                .activity("lock", "Checking flake inputs for updates…".to_owned());
 
-            drakeflake_flake::lock::check_updates(self.nix().context(), &inputs)
+            drakeflake_flake::lock::check_updates(self.nix().context(), &locked)
         };
 
-        let plan = UpdatePlan::new(&checked, names);
+        if checked
+            .iter()
+            .any(|(_, check)| *check == UpdateCheck::Cancelled)
+        {
+            return Err(Outcome::Cancelled);
+        }
+
+        let plan = UpdatePlan::new(&checked, inputs);
         log::debug!("lock update plan: {plan:?}");
-        Some(plan)
+        Ok(plan)
     }
 
     fn verify_update(&self, dir: &Path, plan: &UpdatePlan) -> Outcome {
@@ -117,8 +131,8 @@ impl Exclusive {
             Ok(after) => after,
             Err(error) => {
                 self.console()
-                    .warn(format!("Cannot read the updated flake.lock: {error}"));
-                return Outcome::Succeeded;
+                    .error(format!("Cannot read the updated flake.lock: {error}"));
+                return Outcome::Failed;
             }
         };
 
@@ -128,7 +142,7 @@ impl Exclusive {
             Outcome::Succeeded
         } else {
             self.console().error(format!(
-                "Not updated: {}. Nix kept its cached version (for GitHub inputs usually because GitHub's API rate limit was reached; an access token in nix.conf raises it).",
+                "Not updated: {}. Nix kept its cached version. For GitHub inputs this usually means that GitHub's API rate limit was reached. An access token in nix.conf raises it.",
                 stale.join(", ")
             ));
             Outcome::Failed
@@ -139,7 +153,7 @@ impl Exclusive {
         let (Some(helper), Some(elevation)) = (helper_path(), console_elevation(self.console()))
         else {
             self.console().error(
-                "flake.lock is not writable and the privileged helper is not available; update it with `sudo nix flake update` in the flake directory.",
+                "flake.lock is not writable and the privileged helper is not available. Update it with `sudo nix flake update` in the flake directory.".to_owned(),
             );
             return Outcome::Failed;
         };
@@ -149,13 +163,11 @@ impl Exclusive {
         let mut command = elevation.prefix();
         command.extend([arg(&helper), arg("install-lock"), arg(dir), arg(new_lock)]);
 
-        self.work_dir().map_or(Outcome::Failed, |workdir| {
-            self.stream_command(&command, &workdir)
-        })
+        self.in_work_dir(|workdir| self.stream_command(&command, workdir))
     }
 }
 
-pub fn load(hub: &Arc<Hub>, flake: String, check: bool) {
+pub fn load(hub: &Arc<Hub>, flake: String, upstream: Upstream) {
     hub.spawn_persistent("lock", move |hub, nix| {
         let result = read_flake_lock(&flake);
         match &result {
@@ -163,14 +175,19 @@ pub fn load(hub: &Arc<Hub>, flake: String, check: bool) {
             Err(error) => log::warn!("cannot read flake.lock of {flake}: {error}"),
         }
 
-        let to_check = result.as_ref().ok().filter(|_| check).cloned();
+        let to_check = result
+            .as_ref()
+            .ok()
+            .filter(|_| upstream == Upstream::Check)
+            .cloned();
+
         hub.mail.inputs.post(InputsMsg::Lock(result));
 
         if let Some(inputs) = to_check {
             let checked = {
                 let _activity = hub
                     .console()
-                    .activity("lock", "Checking flake inputs for updates…");
+                    .activity("lock", "Checking flake inputs for updates…".to_owned());
 
                 drakeflake_flake::lock::check_updates(nix.context(), &inputs)
             };
@@ -201,31 +218,37 @@ pub fn update(hub: &Arc<Hub>, names: Vec<String>) -> Result<(), HubError> {
         })?;
 
     hub.spawn_exclusive("update-lock", Reporting::Shown, move |run| {
-        let outcome = run.update_lock(&dir, &names);
+        let inputs = requested(&names);
+        let outcome = run.update_lock(&dir, inputs);
         if outcome.is_success() {
-            log::info!("lock updated: {}", describe_inputs(&names));
+            log::info!("lock updated: {}", describe_inputs(inputs));
         }
 
-        run.mail()
-            .inputs
-            .post(InputsMsg::Updated(outcome.is_success()));
+        run.mail().inputs.post(InputsMsg::Updated(outcome));
         outcome
     })
 }
 
-fn describe_inputs(names: &[String]) -> String {
+/// The page asks for every input with an empty list.
+const fn requested(names: &[String]) -> Inputs<'_> {
     if names.is_empty() {
-        "all inputs".to_owned()
+        Inputs::All
     } else {
-        names.join(", ")
+        Inputs::Named(names)
     }
 }
 
-fn read_flake_lock(flake: &str) -> Result<Vec<LockedInput>, String> {
-    let dir = drakeflake_flake::local_flake_dir(flake)
-        .ok_or("Flake inputs can only be managed for a local flake directory.")?;
+fn describe_inputs(inputs: Inputs<'_>) -> String {
+    match inputs {
+        Inputs::All => "all inputs".to_owned(),
+        Inputs::Named(names) => names.join(", "),
+    }
+}
 
-    drakeflake_flake::lock::read_lock(&dir).map_err(|error| error.to_string())
+fn read_flake_lock(flake: &str) -> Result<Vec<LockedInput>, LockReadError> {
+    let dir = drakeflake_flake::local_flake_dir(flake).ok_or(LockReadError::NotLocal)?;
+
+    drakeflake_flake::lock::read_lock(&dir).map_err(LockReadError::Read)
 }
 
 fn lock_writable(dir: &Path) -> bool {

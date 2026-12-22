@@ -1,11 +1,16 @@
+mod error;
+
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_flake::Nix;
+use drakeflake_flake::{Nix, Target};
+pub use error::BuildError;
+use error::TryError;
 
 use super::argv::arg;
-use super::{Cache, Hub, HubError, terminal};
+use super::listing::{list, readable};
+use super::{Hub, HubError, terminal};
 
 const EXEC_SHELL: &str = "exec \"${SHELL:-sh}\"";
 
@@ -30,12 +35,9 @@ pub fn try_package(owner: &Arc<Hub>, attr: String) -> Result<(), HubError> {
     }
 
     let target = owner.target().ok_or(HubError::NoTarget)?;
-    let installable = format!(
-        "{}.pkgs.{attr}",
-        target
-            .config_ref()
-            .map_err(|error| HubError::Library(Box::new(error)))?
-    );
+    target
+        .config_ref()
+        .map_err(|error| HubError::Library(Box::new(error)))?;
 
     owner.spawn_background("try", move |hub, nix| {
         let built = {
@@ -43,83 +45,71 @@ pub fn try_package(owner: &Arc<Hub>, attr: String) -> Result<(), HubError> {
                 .console()
                 .activity("try", format!("Fetching {attr} to try it…"));
 
-            build_for_trying(nix, &installable, target.local_dir().as_deref(), &attr)
+            build_for_trying(nix, &target, &attr)
         };
 
         let outcome = built
-            .map_err(|error| format!("Could not build {attr} to try it: {error}"))
+            .map_err(|source| TryError::Build {
+                attr: attr.clone(),
+                source,
+            })
             .and_then(|paths| start(&attr, &launch_for(&paths)));
 
         match outcome {
             Ok(message) => hub.log(message),
-            Err(error) => hub.log_error(error),
+            Err(error) => hub.log_error(error.to_string()),
         }
     });
 
     Ok(())
 }
 
-fn build_for_trying(
-    nix: &Nix,
-    installable: &str,
-    cwd: Option<&Path>,
-    attr: &str,
-) -> Result<Vec<PathBuf>, String> {
-    let root = Cache::root().map_err(|err| err.to_string())?;
+fn build_for_trying(nix: &Nix, target: &Target, attr: &str) -> Result<Vec<PathBuf>, BuildError> {
+    let root = drakeflake_fs::cache_dir().map_err(BuildError::NoCache)?;
 
-    build_linked(nix, installable, cwd, &root.join("try"), attr)
+    build_linked(nix, target, attr, &root.join("try"))
 }
 
-pub fn build_tool(
-    nix: &Nix,
-    target: &drakeflake_flake::Target,
-    attr: &str,
-) -> Result<Vec<PathBuf>, String> {
+pub fn build_tool(nix: &Nix, target: &Target, attr: &str) -> Result<Vec<PathBuf>, BuildError> {
     if !is_attr_path(attr) {
-        return Err(format!("\"{attr}\" is not a package attribute"));
+        return Err(BuildError::NotAttribute(attr.to_owned()));
     }
 
-    let installable = format!(
-        "{}.pkgs.{attr}",
-        target.config_ref().map_err(|error| error.to_string())?
-    );
+    let root = drakeflake_fs::cache_dir().map_err(BuildError::NoCache)?;
 
-    let root = Cache::root().map_err(|err| err.to_string())?;
-
-    build_linked(
-        nix,
-        &installable,
-        target.local_dir().as_deref(),
-        &root.join("tools"),
-        attr,
-    )
+    build_linked(nix, target, attr, &root.join("tools"))
 }
 
 fn build_linked(
     nix: &Nix,
-    installable: &str,
-    cwd: Option<&Path>,
-    dir: &Path,
+    target: &Target,
     attr: &str,
-) -> Result<Vec<PathBuf>, String> {
-    std::fs::create_dir_all(dir)
-        .map_err(|err| format!("cannot create {}: {err}", dir.display()))?;
+    dir: &Path,
+) -> Result<Vec<PathBuf>, BuildError> {
+    let installable = target
+        .installable(&format!(".pkgs.{attr}"))
+        .map_err(BuildError::Installable)?;
+
+    std::fs::create_dir_all(dir).map_err(|source| BuildError::LinkDir {
+        dir: dir.to_path_buf(),
+        source,
+    })?;
     let link = dir.join(attr);
     log::debug!("building {installable} linked at {}", link.display());
 
-    let output = drakeflake_flake::run_nix(
-        nix,
-        cwd,
-        [
-            arg("build"),
-            arg(installable),
-            arg("--out-link"),
-            arg(&link),
-            arg("--print-out-paths"),
-        ],
-        drakeflake_exec::LONG_TIMEOUT,
-    )
-    .map_err(|error| error.to_string())?;
+    let output = target
+        .run_nix(
+            nix,
+            [
+                arg("build"),
+                arg(&installable),
+                arg("--out-link"),
+                arg(&link),
+                arg("--print-out-paths"),
+            ],
+            drakeflake_exec::LONG_TIMEOUT,
+        )
+        .map_err(BuildError::Build)?;
 
     let paths: Vec<PathBuf> = output
         .lines()
@@ -134,9 +124,9 @@ fn build_linked(
 
 fn launch_for(paths: &[PathBuf]) -> Launch {
     let desktop = paths.iter().find_map(|path| {
-        let entries = std::fs::read_dir(path.join("share/applications")).ok()?;
-        entries
-            .filter_map(Result::ok)
+        let dir = path.join("share/applications");
+
+        readable(list(&dir)?, &dir)
             .map(|entry| entry.path())
             .filter(|file| file.extension().is_some_and(|ext| ext == "desktop"))
             .filter_map(|file| {
@@ -213,7 +203,7 @@ fn parse_desktop_entry(text: &str, package: &Path) -> Option<Launch> {
     })
 }
 
-fn start(attr: &str, launch: &Launch) -> Result<String, String> {
+fn start(attr: &str, launch: &Launch) -> Result<String, TryError> {
     match launch {
         Launch::App {
             name,
@@ -221,7 +211,10 @@ fn start(attr: &str, launch: &Launch) -> Result<String, String> {
             terminal: false,
         } => terminal::spawn_detached(command)
             .map(|()| format!("Started {name} from {attr} (not installed)."))
-            .map_err(|error| format!("Could not start {name}: {error}")),
+            .map_err(|source| TryError::Start {
+                name: name.clone(),
+                source,
+            }),
         Launch::App {
             command,
             name: _,
@@ -237,10 +230,13 @@ fn start(attr: &str, launch: &Launch) -> Result<String, String> {
     }
 }
 
-fn report(attr: &str, opened: Result<(), String>) -> Result<String, String> {
+fn report(attr: &str, opened: Result<(), terminal::LaunchError>) -> Result<String, TryError> {
     opened
         .map(|()| format!("Opened a terminal to try {attr} (not installed)."))
-        .map_err(|error| format!("Could not open a terminal to try {attr}: {error}"))
+        .map_err(|source| TryError::Terminal {
+            attr: attr.to_owned(),
+            source,
+        })
 }
 
 fn shell_script(attr: &str, bins: &[PathBuf]) -> String {

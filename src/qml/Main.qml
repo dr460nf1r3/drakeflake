@@ -33,7 +33,7 @@ Kirigami.ApplicationWindow {
     property var docsModel: null
     property var persistenceModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 32
+    readonly property int expectedApi: 34
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -222,12 +222,12 @@ Kirigami.ApplicationWindow {
     }
 
     function reviewApply(mode: string): void {
-        root.systemModel.review_apply(root.changeModel.plan_json(), mode);
+        root.systemModel.review_apply(mode);
         root.showSection("log");
     }
 
     function startApply(mode: string): void {
-        root.systemModel.apply(root.changeModel.plan_json(), mode);
+        root.systemModel.apply(mode);
         root.showSection("log");
     }
 

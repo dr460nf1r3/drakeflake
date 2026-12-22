@@ -1,3 +1,4 @@
+mod details;
 mod search;
 #[cfg(test)]
 mod tests;
@@ -8,24 +9,22 @@ use std::sync::Arc;
 use drakeflake_render::PackageAttr;
 use drakeflake_store::PackageIndex;
 use qtbridge::qobject;
-use search::{CommandState, PackageRow};
+use search::{CommandSearch, PackageRow, Refresh};
 use serde_json::{Value, json};
 
 use crate::hub::Hub;
 use crate::models::count_i32;
-use crate::models::vec_model::{count_arg, top_json, vec_list_model};
+use crate::models::vec_model::{count_arg, handle_all, vec_list_model};
 
 #[derive(Default)]
 pub struct PackageModel {
     hub: Arc<Hub>,
     index: Arc<PackageIndex>,
-    set: String,
+    set: Option<String>,
     sets: Vec<String>,
     set_indexes: HashMap<String, Arc<PackageIndex>>,
     set_error: String,
-    command_mode: bool,
-    command_attrs: Option<Vec<PackageAttr>>,
-    command_state: CommandState,
+    command: CommandSearch,
     overview_command: String,
     overview_commands: Vec<PackageAttr>,
     installed: HashSet<PackageAttr>,
@@ -110,25 +109,26 @@ impl PackageModel {
     }
 
     pub fn package_set(&self) -> String {
-        self.set.clone()
+        self.set.clone().unwrap_or_default()
     }
 
     pub fn set_loading(&self) -> bool {
-        !self.set.is_empty()
-            && !self.set_indexes.contains_key(&self.set)
+        self.set
+            .as_ref()
+            .is_some_and(|set| !self.set_indexes.contains_key(set))
             && self.set_error.is_empty()
     }
 
     pub const fn command_mode(&self) -> bool {
-        self.command_mode
+        self.command.is_on()
     }
 
     pub fn command_state(&self) -> String {
-        self.command_state.to_string()
+        self.command.to_string()
     }
 
     pub fn command_error(&self) -> String {
-        self.command_state.error().to_owned()
+        self.command.error().to_owned()
     }
 
     pub fn overview_commands(&self) -> Value {
@@ -149,29 +149,24 @@ impl PackageModel {
     #[qslot]
     pub fn drain(&mut self) {
         let messages = self.hub.mail().packages.take();
+        log::debug!("packages mailbox: {} messages", messages.len());
+        let mut refresh = Refresh::Nothing;
 
-        if messages.is_empty() {
+        if !handle_all(self, messages, |model, message| {
+            refresh = refresh.max(model.handle(message));
+        }) {
             return;
         }
 
-        log::debug!("packages mailbox: {} messages", messages.len());
-
-        let mut research = false;
-
-        for message in messages {
-            research |= self.handle(message);
-        }
-
-        if research {
-            self.refresh();
-        } else {
-            self.bump();
+        match refresh {
+            Refresh::Search => self.refresh(),
+            Refresh::Nothing => self.bump(),
         }
     }
 
     #[qslot]
     pub fn top(&self, query: String, count: i32) -> Value {
-        top_json(self.top_matches(query.trim(), count_arg(count)))
+        json!(self.top_matches(query.trim(), count_arg(count)))
     }
 
     #[qslot]
@@ -188,7 +183,7 @@ impl PackageModel {
         if !command.is_empty()
             && !command.contains('/')
             && !command.contains(char::is_whitespace)
-            && Hub::commands_ready()
+            && crate::hub::commands_ready()
         {
             self.hub.find_command(command);
         }
@@ -205,11 +200,13 @@ impl PackageModel {
 
     #[qslot]
     pub fn set_command_mode(&mut self, enabled: bool) {
-        if self.command_mode != enabled {
+        if self.command.is_on() != enabled {
             log::debug!("search by command: {enabled}");
-            self.command_mode = enabled;
-            self.command_attrs = None;
-            self.command_state = CommandState::Idle;
+            self.command = if enabled {
+                CommandSearch::Idle
+            } else {
+                CommandSearch::Off
+            };
             self.lookup_command();
             self.refresh();
         }
@@ -217,8 +214,12 @@ impl PackageModel {
 
     #[qslot]
     pub fn download_command_index(&mut self) {
+        if !self.command.is_on() {
+            return;
+        }
+
         log::info!("downloading the command index");
-        self.command_state = CommandState::Downloading;
+        self.command = CommandSearch::Downloading;
         self.hub.download_command_index();
         self.bump();
     }
@@ -251,29 +252,7 @@ impl PackageModel {
 
     #[qslot]
     pub fn details(&self, attr: String) -> Value {
-        let attr = PackageAttr::from(attr);
-        let active = self.active();
-        let summary = active
-            .entry_by_attr(&attr)
-            .or_else(|| self.index.entry_by_attr(&attr))
-            .map(|info| json!({ "version": info.version, "description": info.description }));
-
-        let (state, meta, error) = match self.details.get(&attr) {
-            Some(Ok(meta)) => ("ready", meta.clone(), String::new()),
-            Some(Err(error)) => ("error", Value::Null, error.clone()),
-            None if self.pending.contains(&attr) => ("loading", Value::Null, String::new()),
-            None => ("unknown", Value::Null, String::new()),
-        };
-
-        json!({
-            "attr": attr,
-            "known": summary.is_some(),
-            "summary": summary,
-            "installed": self.installed.contains(&attr),
-            "state": state,
-            "meta": meta,
-            "error": error,
-        })
+        self.details_value(&PackageAttr::from(attr))
     }
 
     #[qslot]
@@ -283,11 +262,12 @@ impl PackageModel {
 
     #[qslot]
     pub fn set_package_set(&mut self, set: String) {
+        let set = (!set.is_empty()).then_some(set);
         if set == self.set {
             return;
         }
 
-        if !set.is_empty() && !self.sets.contains(&set) {
+        if let Some(set) = set.as_ref().filter(|set| !self.sets.contains(set)) {
             log::warn!("ignoring unknown package set {set:?}");
             return;
         }
@@ -296,7 +276,10 @@ impl PackageModel {
 
         self.set_error.clear();
 
-        if !set.is_empty() && !self.set_indexes.contains_key(&set) {
+        if let Some(set) = set
+            .as_ref()
+            .filter(|set| !self.set_indexes.contains_key(*set))
+        {
             self.hub.request_package_set(set.clone());
         }
 

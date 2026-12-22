@@ -1,12 +1,17 @@
 mod message;
 mod repo;
+#[cfg(test)]
+mod tests;
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use drakeflake_flake::Target;
-use drakeflake_plan::ManagedState;
-use message::commit_message;
-use repo::{commit_staged, ensure_repository, head_lock, stage_all, worktree_lock};
+use drakeflake_plan::{ManagedState, WritePlan};
+use message::{COMMIT_SUBJECT, commit_body};
+use repo::{
+    Repository, commit_staged, ensure_repository, head_lock, stage_all, stage_files, worktree_lock,
+};
 
 use super::operations::Exclusive;
 
@@ -14,6 +19,23 @@ use super::operations::Exclusive;
 pub struct Prepared {
     pub dir: Option<PathBuf>,
     pub created_repository: bool,
+    pub lock: Option<Vec<u8>>,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Scope<'a> {
+    Folder,
+    Written(&'a WritePlan),
+}
+
+impl Prepared {
+    const fn scope<'a>(&self, written: &'a WritePlan) -> Scope<'a> {
+        if self.created_repository {
+            Scope::Folder
+        } else {
+            Scope::Written(written)
+        }
+    }
 }
 
 pub fn prepare(run: &Exclusive, target: &Target) -> Prepared {
@@ -27,13 +49,15 @@ pub fn prepare(run: &Exclusive, target: &Target) -> Prepared {
     };
 
     let context = run.nix().context();
+    let lock = std::fs::read(dir.join("flake.lock")).ok();
 
     match ensure_repository(context, &dir) {
-        Ok(false) => Prepared {
+        Ok(Repository::Existing) => Prepared {
             dir: Some(dir),
             created_repository: false,
+            lock,
         },
-        Ok(true) => {
+        Ok(Repository::Created) => {
             run.console()
                 .log(format!("Created a git repository in {}", dir.display()));
 
@@ -41,6 +65,7 @@ pub fn prepare(run: &Exclusive, target: &Target) -> Prepared {
                 Ok(_) => Prepared {
                     dir: Some(dir),
                     created_repository: true,
+                    lock,
                 },
                 Err(error) => {
                     run.console()
@@ -48,6 +73,7 @@ pub fn prepare(run: &Exclusive, target: &Target) -> Prepared {
                     Prepared {
                         dir: None,
                         created_repository: true,
+                        lock,
                     }
                 }
             }
@@ -63,16 +89,43 @@ pub fn prepare(run: &Exclusive, target: &Target) -> Prepared {
 
 pub fn commit_applied(
     run: &Exclusive,
-    dir: &Path,
+    prepared: &Prepared,
+    written: &WritePlan,
     previous: Option<&ManagedState>,
     plan: &ManagedState,
 ) {
+    let Some(dir) = prepared.dir.as_deref() else {
+        return;
+    };
+
     let context = run.nix().context();
     let old_lock = head_lock(context, dir);
-    let (subject, mut body) =
-        commit_message(previous, plan, old_lock.as_deref(), &worktree_lock(dir));
+    let scope = prepared.scope(written);
 
-    let staged = match stage_all(context, dir) {
+    let (staged, new_lock) = match scope {
+        Scope::Folder => (stage_all(context, dir), worktree_lock(dir)),
+        Scope::Written(applied) => {
+            let lock = dir.join("flake.lock");
+            let lock_changed = std::fs::read(&lock).ok() != prepared.lock;
+            let mut files: Vec<&Path> = applied.write.keys().map(PathBuf::as_path).collect();
+
+            if lock_changed {
+                files.push(&lock);
+            }
+
+            let new_lock = if lock_changed {
+                worktree_lock(dir)
+            } else {
+                old_lock.clone()
+            };
+
+            (stage_files(context, dir, &files, &applied.remove), new_lock)
+        }
+    };
+
+    let mut body = commit_body(previous, plan, old_lock.as_deref(), new_lock.as_deref());
+
+    let staged = match staged {
         Ok(staged) => staged,
         Err(error) => {
             run.console()
@@ -89,12 +142,17 @@ pub fn commit_applied(
     if body.is_empty() {
         body = staged
             .iter()
-            .map(|file| format!("- {file} updated"))
+            .map(|file| format!("- {} updated", file.to_string_lossy()))
             .collect::<Vec<_>>()
             .join("\n");
     }
 
-    match commit_staged(context, dir, &subject, &body) {
+    let paths = match scope {
+        Scope::Folder => vec![OsString::from(".")],
+        Scope::Written(_) => staged,
+    };
+
+    match commit_staged(context, dir, COMMIT_SUBJECT, &body, &paths) {
         Ok(summary) => {
             run.console()
                 .log(format!("Committed the changes ({summary})"));

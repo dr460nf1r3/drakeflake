@@ -42,7 +42,7 @@ function steps(test) {
                 test.check(test.app.changeModel.count === test.stagedBefore, "staged edits were not restored");
                 test.app.changeModel.clear();
                 test.check(test.app.changeModel.stage_option("services.openssh.enable", "boolean", "true") === "", "stage failed");
-                const preview = test.app.changeModel.preview(test.app.changeModel.plan_json());
+                const preview = test.app.changeModel.preview();
                 test.check(preview.indexOf("/modules/default.nix") >= 0 && preview.indexOf("    ./services/openssh.nix") >= 0, "parts are not beside default.nix:\n" + preview.substring(0, 800));
                 test.app.startApply("save");
             },

@@ -5,10 +5,6 @@ use zbus::names::BusName;
 const REGISTRAR: &str = "com.canonical.AppMenu.Registrar";
 
 pub fn available() -> bool {
-    if cfg!(target_os = "macos") {
-        return false;
-    }
-
     // The labs.platform bar crashes without a display and the self-test inherits the session bus.
     if is_headless_qpa(&std::env::var("QT_QPA_PLATFORM").unwrap_or_default()) {
         log::debug!("no global menu without a display");
