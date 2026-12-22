@@ -11,32 +11,32 @@ import QtQuick.NativeStyle as NativeStyle
 // (`ScrollBar` comes from `import QtQuick.Controls.macOS`: another macOS-only module)
 
 T.ScrollView {
-    id: control
+    id: scrollView
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
-    rightPadding: control.ScrollBar.vertical.implicitWidth + control.padding
-    bottomPadding: control.effectiveScrollBarHeight + control.padding
+    rightPadding: scrollView.ScrollBar.vertical.implicitWidth + scrollView.padding
+    bottomPadding: scrollView.effectiveScrollBarHeight + scrollView.padding
 
     ScrollBar.vertical: ScrollBar {
-        parent: control
-        x: control.mirrored ? 0 : control.width - width
+        parent: scrollView
+        x: scrollView.mirrored ? 0 : scrollView.width - width
         y: 0
-        height: control.height - (control.ScrollBar.horizontal.visible ? control.ScrollBar.horizontal.height : 0)
-        active: control.ScrollBar.horizontal.active
+        height: scrollView.height - (scrollView.ScrollBar.horizontal.visible ? scrollView.ScrollBar.horizontal.height : 0)
+        active: scrollView.ScrollBar.horizontal.active
 
         NativeStyle.ScrollViewCorner {
             y: parent.height
-            control: control
-            visible: control.ScrollBar.horizontal.visible
+            control: scrollView
+            visible: scrollView.ScrollBar.horizontal.visible
             useNinePatchImage: false
         }
     }
     ScrollBar.horizontal: ScrollBar {
-        parent: control
+        parent: scrollView
         x: 0
-        y: control.height - height
-        width: control.width - (control.ScrollBar.vertical.visible ? control.ScrollBar.vertical.width : 0)
-        active: control.ScrollBar.vertical.active
+        y: scrollView.height - height
+        width: scrollView.width - (scrollView.ScrollBar.vertical.visible ? scrollView.ScrollBar.vertical.width : 0)
+        active: scrollView.ScrollBar.vertical.active
     }
 }
