@@ -29,6 +29,10 @@ function parse(text) {
     };
 }
 
+function fileName(name) {
+    return name.toLowerCase().replace(/\s+/g, "-") + ".theme";
+}
+
 function finish(name, colors) {
     read[name] = colors;
     const callbacks = waiting[name] || [];
@@ -38,7 +42,7 @@ function finish(name, colors) {
         done(colors);
 }
 
-function colors(name, done) {
+function colors(name, file, done) {
     if (name in read) {
         done(read[name]);
         return;
@@ -64,7 +68,7 @@ function colors(name, done) {
         }
         finish(name, parsed);
     };
-    request.open("GET", "qrc:/org.kde.syntax-highlighting/themes/" + name.toLowerCase().replace(/\s+/g, "-") + ".theme");
+    request.open("GET", file || "qrc:/org.kde.syntax-highlighting/themes/" + fileName(name));
     request.send();
 }
 

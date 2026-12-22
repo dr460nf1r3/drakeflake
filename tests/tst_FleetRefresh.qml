@@ -38,6 +38,7 @@ Item {
 
             function check_all(): string {
                 fake.checks += 1;
+                fake.nodes = fake.nodes.slice();
                 return "";
             }
 
@@ -56,6 +57,10 @@ Item {
     }
 
     TestCase {
+        function init(): void {
+            failOnWarning(/Binding loop/);
+        }
+
         function make(mode: string, pageOpen: bool, extra: var): var {
             const fleet = createTemporaryObject(fleetComponent, root, Object.assign({
                 settings: {
@@ -81,7 +86,7 @@ Item {
             verify(!made.refresh.active);
 
             made.fleet.loading = false;
-            compare(made.fleet.checks, 1);
+            tryCompare(made.fleet, "checks", 1);
             verify(made.refresh.active);
         }
 
@@ -112,7 +117,7 @@ Item {
 
             made.refresh.pageOpen = true;
             verify(made.refresh.active);
-            compare(made.fleet.checks, 1);
+            tryCompare(made.fleet, "checks", 1);
         }
 
         function test_offNeverChecks(): void {

@@ -23,7 +23,8 @@ Item {
 
     visible: false
 
-    onActiveChanged: refresh.checkIfDue()
+    // The check changes what `ready` reads, so it waits until the binding is done.
+    onActiveChanged: Qt.callLater(refresh.checkIfDue)
     // Check now and Check all restart the interval too.
     onCheckingChanged: {
         if (refresh.checking && timer.running)

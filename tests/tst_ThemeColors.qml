@@ -69,6 +69,13 @@ Item {
             compare(second.background, first.background);
         }
 
+        function test_anInstalledThemeIsReadFromItsFile(): void {
+            let found = null;
+            ThemeCache.colors("Custom", Qt.resolvedUrl("fixtures/themes/custom.theme").toString(), colors => found = colors);
+            tryVerify(() => found !== null);
+            compare(found.background, "#101010");
+        }
+
         function test_parseReadsEditorAndTextColours(): void {
             const parsed = ThemeCache.parse(JSON.stringify({
                 "editor-colors": {
