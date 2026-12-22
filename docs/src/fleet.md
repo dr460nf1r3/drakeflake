@@ -35,6 +35,8 @@ later start shows the list without running colmena again.
 
 The page shows the nodes as a table, one row for each node:
 
+![The Fleet page with four nodes after a check](images/fleet.png)
+
 | Column       | Shows                                                                                                                  |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | (box)        | whether the node is checked for a [deploy](#deploy)                                                                    |
@@ -116,6 +118,8 @@ does not open the details. Several rows can be open at once. **Expand all** in
 the toolbar opens every row, and **Collapse all** closes them. The open rows
 stay open while the status changes, the order changes or a filter hides them,
 but not after a restart.
+
+![The open details of the node alpha](images/fleet-details.png)
 
 The details show:
 
@@ -427,6 +431,9 @@ stays.
 
 To deploy, check the box at the start of each node row you want, then click
 **Deploy…** in the toolbar. With no box checked, the sheet offers every node.
+
+![The deploy sheet for one node](images/fleet-deploy.png)
+
 The sheet shows:
 
 - the nodes it deploys, and below them each node it leaves out with the
@@ -723,6 +730,8 @@ with plain colmena, or whose record was removed, has no **Roll back…**. Undo
 such a deploy by deploying the previous state of the flake, or on the node
 itself.
 
+![The roll back sheet with the recorded system](images/fleet-rollback.png)
+
 The sheet shows the node, the time of the record and the full store path of
 the system it goes back to. Nothing runs until you click **Roll back**.
 Pressing Enter does not start it. What the roll back does depends on the goal
@@ -787,6 +796,8 @@ get no button.
   flake as it is on disk.
 
 ### The install sheet
+
+![The install sheet of the node alpha](images/fleet-install.png)
 
 The sheet opens with the target of the hive: **Target host:** is the node's
 `targetHost`, **User:** is `root` and **Port:** is its `targetPort` or 22. Change
