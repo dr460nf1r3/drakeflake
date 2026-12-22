@@ -29,13 +29,13 @@ rec {
     ];
     # Darwin keeps headers in `<Module>.framework/Headers`, and the -F
     # flag qt-build-utils wants never reaches the compiler through cc.
-    # Mirror them as `include/<Module>`.
+    # Mirror them as `include/<Module>`, in place of Qt's forwarding headers,
+    # which include themselves without -F.
     postBuild = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
       for framework in "$out"/lib/*.framework; do
         module=$(basename "$framework" .framework)
-        if [ ! -e "$out/include/$module" ]; then
-          ln -s "../lib/$module.framework/Headers" "$out/include/$module"
-        fi
+        rm -rf "$out/include/$module"
+        ln -s "../lib/$module.framework/Headers" "$out/include/$module"
       done
     '';
   };
