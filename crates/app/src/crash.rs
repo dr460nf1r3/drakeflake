@@ -18,7 +18,7 @@ fn hook(
     crash_log: impl Fn() -> Option<PathBuf> + Send + Sync + 'static,
 ) -> impl Fn(&PanicHookInfo<'_>) + Send + Sync + 'static {
     move |info| {
-        log::error!(target: "panic", "{info}");
+        log::error!(target: drakeflake_log::PANIC_TARGET, "{info}");
         if let Some(path) = crash_log() {
             write_crash_log(&path, info);
         }

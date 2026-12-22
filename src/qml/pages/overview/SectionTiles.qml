@@ -160,9 +160,12 @@ TileGrid {
                 radius: Kirigami.Units.cornerRadius
                 border.width: 1
                 border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
-                shadow.size: tiles.app.vibrancy ? 0 : Kirigami.Units.gridUnit
-                shadow.color: Qt.rgba(0, 0, 0, 0.05)
-                shadow.yOffset: 2
+
+                shadow {
+                    size: tiles.app.vibrancy ? 0 : Kirigami.Units.gridUnit
+                    color: Qt.rgba(0, 0, 0, 0.05)
+                    yOffset: 2
+                }
             }
             contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing

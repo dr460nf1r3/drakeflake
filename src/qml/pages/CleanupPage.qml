@@ -16,6 +16,8 @@ Kirigami.ScrollablePage {
     readonly property var generationsModel: page.app.generationsModel
     readonly property var info: page.generationsModel.cleanup_info
     readonly property bool reading: page.generationsModel.cleanup_loading && page.info.total === undefined
+    // The system model notifies for every property, so only the end of a run rescans.
+    readonly property bool running: page.system.running
     readonly property real usedShare: Math.min(1, Math.max(0, ((page.info.total || 0) - (page.info.free || 0)) / (page.info.total || 1)))
 
     function reload(): void {
@@ -24,16 +26,11 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Cleanup")
 
-    Component.onCompleted: page.reload()
-
-    Connections {
-        function onState_changed(): void {
-            if (!page.system.running)
-                page.reload();
-        }
-
-        target: page.system
+    onRunningChanged: {
+        if (!page.running)
+            page.reload();
     }
+    Component.onCompleted: page.reload()
 
     GridLayout {
         columns: 2

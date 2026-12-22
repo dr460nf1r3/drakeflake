@@ -69,6 +69,10 @@ ListView {
         }
     }
 
+    ClearSelection {
+        view: results
+    }
+
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4

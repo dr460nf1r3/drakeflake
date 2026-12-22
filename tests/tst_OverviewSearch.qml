@@ -86,6 +86,22 @@ Item {
             compare(grouped.more, "");
         }
 
+        function test_selectionFollowsItsRowWhenResultsArrive(): void {
+            const item = name => ({
+                        title: name,
+                        open: {
+                            kind: "option",
+                            name: name
+                        }
+                    });
+            const before = Search.rows([Search.group("options", "Options", [item("a"), item("b")], 2, "", null)]);
+            const after = Search.rows([Search.group("pages", "Pages", [item("page")], 1, "", null), Search.group("options", "Options", [item("a"), item("b")], 2, "", null)]);
+            compare(Search.keptIndex(before, 2, after), 4);
+            compare(Search.keptIndex(before, -1, after), 1);
+            const gone = Search.rows([Search.group("options", "Options", [item("c")], 1, "", null)]);
+            compare(Search.keptIndex(before, 2, gone), 1);
+        }
+
         function test_rowsSkipEmptyGroups(): void {
             let full = Search.group("a", "A", [
                 {

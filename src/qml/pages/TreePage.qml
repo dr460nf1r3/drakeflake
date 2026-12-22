@@ -29,7 +29,8 @@ Kirigami.Page {
         return page.options.top(page.query, page.searchLimit);
     }
     readonly property bool allOpen: page.treeModel.all_open
-    property real keptContentY: 0
+    property int keptRow: -1
+    property real keptOffset: 0
 
     function reset(): void {
         page.query = "";
@@ -38,6 +39,13 @@ Kirigami.Page {
 
     function focusSearch(): void {
         search.forceActiveFocus();
+    }
+
+    function restorePlace(): void {
+        if (page.keptRow < 0 || page.keptRow >= tree.count)
+            return;
+        tree.positionViewAtIndex(page.keptRow, ListView.Beginning);
+        tree.contentY += page.keptOffset;
     }
 
     title: qsTr("Tree View")
@@ -122,11 +130,14 @@ Kirigami.Page {
 
     Connections {
         function onModelAboutToBeReset(): void {
-            page.keptContentY = tree.contentY;
+            const top = tree.itemAt(0, tree.contentY);
+            page.keptRow = tree.indexAt(0, tree.contentY);
+            page.keptOffset = top ? tree.contentY - top.y : 0;
         }
 
+        // The ListView may handle the same reset after this and go back to its first row.
         function onModelReset(): void {
-            tree.contentY = Math.min(page.keptContentY, Math.max(0, tree.contentHeight - tree.height));
+            Qt.callLater(page.restorePlace);
         }
 
         target: page.treeModel
@@ -289,6 +300,9 @@ Kirigami.Page {
                         event.accepted = false;
                 }
             }
+
+            // The other scope's tree would start at its first row. Folding keeps the row, so a reset keeps it too.
+            onModelChanged: tree.currentIndex = -1
         }
     }
 

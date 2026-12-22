@@ -134,6 +134,10 @@ Item {
             mouseClick(nullCheck);
             tryCompare(editedSpy, "count", 1);
             compare(editedSpy.signalArguments[0][0], "null");
+            compare(field.text, "hello");
+            editor.text = "null";
+            compare(field.enabled, false);
+            compare(field.text, "");
         }
 
         function test_boolSwitchReports(): void {
@@ -147,6 +151,7 @@ Item {
             verify(!!boolSwitch, "Object exists");
             editedSpy.target = editor;
             editedSpy.clear();
+            verify(waitForRendering(editor));
             mouseClick(boolSwitch);
             tryCompare(editedSpy, "count", 1);
             compare(editedSpy.signalArguments[0][0], "true");
@@ -165,6 +170,7 @@ Item {
             verify(!!spin, "Object exists");
             editedSpy.target = editor;
             editedSpy.clear();
+            verify(waitForRendering(editor));
             mouseClick(spin.up.indicator);
             tryCompare(editedSpy, "count", 1);
             compare(editedSpy.signalArguments[0][0], "6");
@@ -183,8 +189,9 @@ Item {
             verify(!!enumCombo, "Object exists");
             editedSpy.target = editor;
             editedSpy.clear();
-            enumCombo.currentIndex = 1;
-            enumCombo.activated(1);
+            verify(waitForRendering(editor));
+            enumCombo.forceActiveFocus();
+            keyClick(Qt.Key_Down);
             tryCompare(editedSpy, "count", 1);
             compare(editedSpy.signalArguments[0][0], "b");
         }

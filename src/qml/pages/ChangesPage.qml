@@ -24,12 +24,22 @@ Kirigami.ScrollablePage {
     readonly property bool checksClear: page.changes.checks_pending === 0 && page.changes.checks_failed === 0
     readonly property bool canApply: page.changes.ready && page.system.target_ready && !page.system.running && page.checksClear
     readonly property var can: page.system.capabilities
+    property string removeError: ""
 
     function applyPrimary(): void {
         if (!page.canApply)
             return;
 
         page.app.startApply("save");
+    }
+
+    function removeManaged(kind: string, name: string): void {
+        page.removeError = "";
+
+        if (kind === "package")
+            page.removeError = page.changes.stage_package(name, false);
+        else
+            page.changes.stage_reset(name);
     }
 
     title: qsTr("Changes")
@@ -231,6 +241,25 @@ Kirigami.ScrollablePage {
             text: qsTr("Already saved in drakeflake.nix. Removing an entry hands the setting back to the rest of your configuration.")
         }
 
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            objectName: "managedRemoveError"
+            visible: page.removeError.length > 0
+            type: Kirigami.MessageType.Error
+            text: Helpers.richText(page.removeError)
+
+            // The built-in close button writes `visible` and ends its binding.
+            actions: [
+                Kirigami.Action {
+                    text: qsTr("Dismiss")
+                    icon.name: "dialog-close"
+                    displayHint: Kirigami.DisplayHint.IconOnly
+
+                    onTriggered: page.removeError = ""
+                }
+            ]
+        }
+
         Repeater {
             model: page.managed
 
@@ -259,20 +288,18 @@ Kirigami.ScrollablePage {
                 Controls.ToolButton {
                     id: removeButton
 
-                    icon.name: "edit-delete"
-                    icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                    icon.height: Kirigami.Units.iconSizes.sizeForLabels
                     text: qsTr("Remove")
                     display: Controls.AbstractButton.IconOnly
                     Controls.ToolTip.visible: removeButton.hovered
                     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                     Controls.ToolTip.text: qsTr("Stage removal")
 
-                    onClicked: {
-                        if (entry.modelData.kind === "package")
-                            page.changes.stage_package(entry.modelData.name, false);
-                        else
-                            page.changes.stage_reset(entry.modelData.name);
+                    onClicked: page.removeManaged(entry.modelData.kind, entry.modelData.name)
+
+                    icon {
+                        name: "edit-delete"
+                        width: Kirigami.Units.iconSizes.sizeForLabels
+                        height: Kirigami.Units.iconSizes.sizeForLabels
                     }
                 }
             }

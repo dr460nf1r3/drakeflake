@@ -14,6 +14,11 @@ SettingsSection {
     required property bool macos
     readonly property var tray: section.settingsModel.tray_settings
     readonly property real labelWidth: Math.max(trayLabel.implicitWidth, updatesLabel.implicitWidth, watchLabel.implicitWidth, reportsLabel.implicitWidth)
+    property string intervalError: ""
+
+    function setInterval(name: string, value: int): void {
+        section.intervalError = section.settingsModel.set_tray_interval(name, value);
+    }
 
     // The spin boxes show their unit in the field, so typed text may carry it too.
     function leadingNumber(text: string, fallback: int): int {
@@ -98,7 +103,7 @@ SettingsSection {
                 regularExpression: /\d{1,3}\D*/
             }
 
-            onValueModified: section.settingsModel.set_tray_interval("check_hours", hoursBox.value)
+            onValueModified: section.setInterval("check_hours", hoursBox.value)
         }
     }
 
@@ -187,8 +192,18 @@ SettingsSection {
                     regularExpression: /\d{1,3}\D*/
                 }
 
-                onValueModified: section.settingsModel.set_tray_interval("health_minutes", minutesBox.value)
+                onValueModified: section.setInterval("health_minutes", minutesBox.value)
             }
+        }
+
+        Controls.Label {
+            objectName: "trayIntervalError"
+            Layout.fillWidth: true
+            visible: section.intervalError.length > 0
+            text: section.intervalError
+            textFormat: Text.PlainText
+            color: Kirigami.Theme.negativeTextColor
+            wrapMode: Text.Wrap
         }
     }
 }

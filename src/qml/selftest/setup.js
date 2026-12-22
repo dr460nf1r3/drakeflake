@@ -70,6 +70,18 @@ function steps(test) {
             delay: 500
         },
         {
+            name: "setup: another chosen flake blocks Next until it is loaded",
+            run: () => {
+                const setup = test.app.setupItem;
+                const loaded = setup.loadedFlake;
+                test.check(setup.canContinue, "Next is off for the loaded flake");
+                setup.loadedFlake = loaded + "-other";
+                test.check(!setup.canContinue, "Next stays on for a flake that is not loaded");
+                setup.loadedFlake = loaded;
+                test.check(setup.canContinue, "Next stays off after the flake is loaded again");
+            }
+        },
+        {
             name: "setup: next and check the import",
             run: () => {
                 const setup = test.app.setupItem;
@@ -104,6 +116,25 @@ function steps(test) {
                 test.shot("10f-setup-import");
             },
             delay: 500
+        },
+        {
+            name: "setup: another output folder updates the import line",
+            run: () => {
+                const system = test.app.systemModel;
+                system.retarget(system.flake, system.host, system.flake + "/parts/");
+            },
+            timeout: 30000,
+            until: () => test.findChild(test.app.setupItem, "importLine").text.indexOf("parts") >= 0,
+            then: () => test.check(test.app.systemModel.target_ready, "a new output folder reloaded the target")
+        },
+        {
+            name: "setup: the output folder back at the top",
+            run: () => {
+                const system = test.app.systemModel;
+                system.retarget(system.flake, system.host, "");
+            },
+            timeout: 30000,
+            until: () => test.findChild(test.app.setupItem, "importLine").text === test.app.setupModel.import_line() && test.app.setupModel.import_line().indexOf("parts") < 0
         },
         {
             name: "setup: finish",

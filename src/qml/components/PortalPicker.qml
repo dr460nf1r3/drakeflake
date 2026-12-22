@@ -34,6 +34,11 @@ Item {
         return decodeURIComponent(fileUrl.toString().replace(/^file:\/\//, ""));
     }
 
+    // An empty folder leaves the start to the dialog.
+    function folderUrl(path: string): string {
+        return path.length > 0 ? "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/") : "";
+    }
+
     function take(): void {
         const reply = picker.answer();
 
@@ -66,7 +71,7 @@ Item {
         id: folderFallback
 
         title: picker.title
-        currentFolder: "file://" + picker.startFolder
+        currentFolder: picker.folderUrl(picker.startFolder)
 
         onAccepted: picker.picked(picker.localPath(folderFallback.selectedFolder))
     }
@@ -78,7 +83,7 @@ Item {
         fileMode: Dialogs.FileDialog.SaveFile
         nameFilters: picker.nameFilters
         defaultSuffix: picker.defaultSuffix
-        currentFolder: "file://" + picker.startFolder
+        currentFolder: picker.folderUrl(picker.startFolder)
 
         onAccepted: picker.picked(picker.localPath(fileFallback.selectedFile))
     }

@@ -18,8 +18,6 @@ ColumnLayout {
     spacing: Kirigami.Units.smallSpacing
 
     Controls.ComboBox {
-        id: scopeBox
-
         objectName: "scopeBox"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 12
         textRole: "text"

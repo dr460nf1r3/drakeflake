@@ -64,7 +64,9 @@ Item {
         }
 
         function groupByKey(groups: var, key: string): var {
-            return groups.find(group => group.key === key);
+            const found = groups.find(group => group.key === key);
+            verify(found !== undefined, "no group " + key);
+            return found;
         }
 
         function test_optionGroupConfigured(): void {
@@ -311,7 +313,7 @@ Item {
             let groups = Search.groups(app, "");
             compare(groupByKey(groups, "home").title, qsTr("Home Manager · %1").arg("alice"));
             app.homeModel.size = 0;
-            compare(groupByKey(Search.groups(app, ""), "home"), undefined);
+            verify(!Search.groups(app, "").some(group => group.key === "home"), "a home group without Home Manager options");
         }
 
         function test_optionGroupEmpty(): void {

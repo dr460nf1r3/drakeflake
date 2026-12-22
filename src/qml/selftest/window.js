@@ -52,6 +52,29 @@ function steps(test) {
             delay: 800
         },
         {
+            name: "hide the menu bar for the drawer header",
+            run: () => {
+                test.app.menuBar.hiddenForShot = true;
+            },
+            until: () => !test.app.menuBar.visible,
+            delay: 500
+        },
+        {
+            name: "drawer header keeps its height without a menu bar",
+            run: () => {
+                const header = test.app.globalDrawer.header;
+                const page = test.app.pageStack.items[0];
+                const toolbar = page ? page.globalToolBarItem : null;
+                const logo = test.findChild(header, "drawerLogo");
+                test.checkHeadersAligned("hidden menu bar");
+                test.check(toolbar !== null && Math.abs(header.height - toolbar.height) <= 1, "hidden menu bar: drawer header is " + header.height + " px, the page toolbar " + (toolbar ? toolbar.height : "missing"));
+                test.check(logo !== null && logo.width >= test.smallIcon, "hidden menu bar: the logo is " + (logo ? logo.width : "missing") + " px wide");
+                test.app.menuBar.hiddenForShot = false;
+            },
+            until: () => test.app.menuBar.visible,
+            delay: 500
+        },
+        {
             name: "drawer header lines up with the page toolbar",
             run: () => {
                 test.check(test.app.menuBar.visible && test.app.menuBar.height > 0, "the menu bar is hidden");

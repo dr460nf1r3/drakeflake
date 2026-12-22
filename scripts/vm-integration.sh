@@ -21,8 +21,8 @@ export DRAKEFLAKE_TEST_LIFECYCLE_FLAKE="$dir/lifecycle-flake"
 
 # The seed check needs the second system in the store without a substituter.
 nix build "$dir/lifecycle-flake#nixosConfigurations.lifecyclehost.config.system.build.toplevel" \
-  --out-link "$dir/lifecycle-system" --print-out-paths >/dev/null
+	--out-link "$dir/lifecycle-system" --print-out-paths >/dev/null
 
 cd "$repo"
 cargo nextest run --workspace --profile ci --run-ignored ignored-only --no-fail-fast \
-  -p drakeflake-flake -p drakeflake-file -p drakeflake-plan -p drakeflake-app -p drakeflake-store
+	-p drakeflake-flake -p drakeflake-file -p drakeflake-plan -p drakeflake-app -p drakeflake-store

@@ -73,6 +73,45 @@ function steps(test) {
             run: () => test.shot("09j-actions")
         },
         {
+            name: "a recommendation that cannot be staged says why",
+            run: () => {
+                const page = test.app.pageStack.items[0];
+                const staged = test.app.changeModel.count;
+                page.follow({
+                    option: "services.openssh.ports",
+                    input: "22 <b>nope</b>",
+                    also: [
+                        {
+                            option: "services.openssh.enable",
+                            type: "boolean",
+                            input: "maybe"
+                        }
+                    ]
+                });
+                const message = test.findChild(page, "recommendationError");
+                test.check(test.app.section === "actions", "a failed recommendation left the actions page for " + test.app.section);
+                test.check(test.app.changeModel.count === staged, "a failed recommendation staged " + (test.app.changeModel.count - staged) + " changes");
+                test.check(message !== null && message.visible, "a failed recommendation shows no error");
+                test.check(message.text.indexOf("services.openssh.ports") >= 0 && message.text.indexOf("services.openssh.enable") >= 0, "the error misses an option: " + message.text);
+                test.check(message.text.indexOf("<b>") < 0, "the error shows markup: " + message.text);
+            },
+            delay: 800
+        },
+        {
+            name: "screenshot actions error",
+            run: () => test.shot("09j-actions-error")
+        },
+        {
+            name: "the next recommendation clears the error",
+            run: () => {
+                const page = test.app.pageStack.items[0];
+                page.follow({
+                    section: "actions"
+                });
+                test.check(!test.findChild(page, "recommendationError").visible, "the error stayed after the next recommendation");
+            }
+        },
+        {
             name: "cleanup page",
             run: () => {
                 test.app.showSection("cleanup");

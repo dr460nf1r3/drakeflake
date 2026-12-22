@@ -35,6 +35,7 @@ Item {
     property int stagedBefore: 0
     property string scratchFlake: ""
     property int scratchStaged: 0
+    readonly property real smallIcon: Kirigami.Units.iconSizes.smallMedium
     readonly property int savedCount: test.app && test.app.systemModel.home_users.length > 0 ? 4 : 3
     readonly property string dir: test.app ? test.app.systemModel.selftest("dir") : ""
     readonly property string applyMode: test.app ? test.app.systemModel.selftest("apply") : ""

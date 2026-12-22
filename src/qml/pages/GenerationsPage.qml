@@ -16,6 +16,8 @@ Kirigami.ScrollablePage {
     readonly property var modes: page.system.capabilities.generation_modes
     readonly property var generationsModel: page.app.generationsModel
     readonly property var generations: page.generationsModel.generations
+    // The system model notifies for every property, so only the end of a run reloads.
+    readonly property bool running: page.system.running
 
     function reload(): void {
         page.generationsModel.load_generations();
@@ -39,16 +41,11 @@ Kirigami.ScrollablePage {
         }
     ]
 
-    Component.onCompleted: page.reload()
-
-    Connections {
-        function onState_changed(): void {
-            if (!page.system.running)
-                page.reload();
-        }
-
-        target: page.system
+    onRunningChanged: {
+        if (!page.running)
+            page.reload();
     }
+    Component.onCompleted: page.reload()
 
     ListView {
         id: list

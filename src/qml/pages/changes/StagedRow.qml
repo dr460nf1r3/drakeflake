@@ -102,9 +102,6 @@ Controls.ItemDelegate {
         Controls.ToolButton {
             id: unstageButton
 
-            icon.name: "edit-undo"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             text: qsTr("Unstage")
             display: Controls.AbstractButton.IconOnly
             Controls.ToolTip.visible: unstageButton.hovered
@@ -112,6 +109,12 @@ Controls.ItemDelegate {
             Controls.ToolTip.text: unstageButton.text
 
             onClicked: row.unstageRequested()
+
+            icon {
+                name: "edit-undo"
+                width: Kirigami.Units.iconSizes.sizeForLabels
+                height: Kirigami.Units.iconSizes.sizeForLabels
+            }
         }
     }
 

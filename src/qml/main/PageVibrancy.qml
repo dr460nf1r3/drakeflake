@@ -21,6 +21,10 @@ QtObject {
         vibrancy.apply(page);
     }
 
+    function untrack(page: var): void {
+        vibrancy.saved.delete(page);
+    }
+
     function apply(page: var): void {
         const state = vibrancy.saved.get(page);
 

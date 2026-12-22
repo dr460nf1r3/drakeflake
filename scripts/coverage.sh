@@ -17,11 +17,11 @@ failed=()
 cargo nextest run --workspace --profile ci || failed+=("tests")
 
 if [ -n "$suites" ]; then
-  cargo build --bin drakeflake
-  for suite in $suites; do
-    SELFTEST_BINARY="$CARGO_TARGET_DIR/debug/drakeflake" \
-      "$repo/scripts/selftest.sh" "$suite" "coverage-$suite" || failed+=("selftest $suite")
-  done
+	cargo build --bin drakeflake
+	for suite in $suites; do
+		SELFTEST_BINARY="$CARGO_TARGET_DIR/debug/drakeflake" \
+			"$repo/scripts/selftest.sh" "$suite" "coverage-$suite" || failed+=("selftest $suite")
+	done
 fi
 
 mkdir -p "$out"
@@ -34,6 +34,6 @@ printf '%s\n' "$summary"
 # line-rate, which counts lines differently and would not match the summary.
 awk '$1 == "TOTAL" { print "Line coverage: " $10 }' <<<"$summary"
 if [ ${#failed[@]} -gt 0 ]; then
-  echo "Failed while measuring (the report covers what ran): ${failed[*]}" >&2
+	echo "Failed while measuring (the report covers what ran): ${failed[*]}" >&2
 fi
 echo "Report: $out/cobertura.xml, $out/html/index.html"

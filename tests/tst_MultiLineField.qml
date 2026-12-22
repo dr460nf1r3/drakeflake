@@ -126,6 +126,33 @@ Item {
             compare(chain.field.text, "");
         }
 
+        function test_menuEditsReportWithoutFocus(): void {
+            let chain = createTemporaryObject(chainComponent, root);
+            verify(!!chain, "Component exists");
+            chain.field.text = "from the menu";
+            textEditedSpy.target = chain.field;
+            textEditedSpy.clear();
+            chain.after.forceActiveFocus();
+            compare(chain.field.editing, false);
+            let menu = findChild(chain.field, "fieldMenuPopup");
+            verify(!!menu, "Object exists");
+            let actions = {};
+            for (let i = 0; i < menu.count; ++i) {
+                const action = menu.actionAt(i);
+                if (action)
+                    actions[action.text] = action;
+            }
+            actions["Select All"].trigger();
+            actions["Cut"].trigger();
+            compare(chain.field.text, "");
+            compare(textEditedSpy.count, 1);
+            compare(textEditedSpy.signalArguments[0][0], "");
+            actions["Undo"].trigger();
+            compare(chain.field.text, "from the menu");
+            compare(textEditedSpy.count, 2);
+            compare(textEditedSpy.signalArguments[1][0], "from the menu");
+        }
+
         name: "MultiLineFieldTests"
         when: windowShown
     }

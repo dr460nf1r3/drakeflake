@@ -16,6 +16,9 @@ Kirigami.ScrollablePage {
     readonly property var generationsModel: page.app.generationsModel
     readonly property var entries: page.generationsModel.history
     readonly property int shownChanges: 8
+    // The system model notifies for every property, so only the end of a run or another target reloads.
+    readonly property bool running: page.system.running
+    readonly property string managedPath: page.system.managed_path
 
     function reload(): void {
         page.generationsModel.load_history();
@@ -34,16 +37,12 @@ Kirigami.ScrollablePage {
         }
     ]
 
-    Component.onCompleted: page.reload()
-
-    Connections {
-        function onState_changed(): void {
-            if (!page.system.running)
-                page.reload();
-        }
-
-        target: page.system
+    onRunningChanged: {
+        if (!page.running)
+            page.reload();
     }
+    onManagedPathChanged: page.reload()
+    Component.onCompleted: page.reload()
 
     ListView {
         id: list

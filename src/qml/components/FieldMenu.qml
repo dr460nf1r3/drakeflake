@@ -12,6 +12,16 @@ Item {
     required property var target
     readonly property alias selectAllAction: selectAllAction
 
+    // The menu holds the focus while it runs an action, so a target that reports only focused edits needs this.
+    signal edited
+
+    function runEdit(change: var): void {
+        const before = fieldMenu.target.text;
+        change();
+        if (fieldMenu.target.text !== before)
+            fieldMenu.edited();
+    }
+
     MouseArea {
         parent: fieldMenu.target
         anchors.fill: parent
@@ -23,18 +33,20 @@ Item {
     Controls.Menu {
         id: menu
 
+        objectName: "fieldMenuPopup"
+
         Controls.Action {
             text: qsTr("Undo")
             enabled: Helpers.canEditText(fieldMenu.target, "undo")
 
-            onTriggered: fieldMenu.target.undo()
+            onTriggered: fieldMenu.runEdit(() => fieldMenu.target.undo())
         }
 
         Controls.Action {
             text: qsTr("Redo")
             enabled: Helpers.canEditText(fieldMenu.target, "redo")
 
-            onTriggered: fieldMenu.target.redo()
+            onTriggered: fieldMenu.runEdit(() => fieldMenu.target.redo())
         }
 
         Controls.MenuSeparator {
@@ -44,7 +56,7 @@ Item {
             text: qsTr("Cut")
             enabled: Helpers.canEditText(fieldMenu.target, "cut")
 
-            onTriggered: fieldMenu.target.cut()
+            onTriggered: fieldMenu.runEdit(() => fieldMenu.target.cut())
         }
 
         Controls.Action {
@@ -58,7 +70,7 @@ Item {
             text: qsTr("Paste")
             enabled: Helpers.canEditText(fieldMenu.target, "paste")
 
-            onTriggered: fieldMenu.target.paste()
+            onTriggered: fieldMenu.runEdit(() => fieldMenu.target.paste())
         }
 
         Controls.Action {

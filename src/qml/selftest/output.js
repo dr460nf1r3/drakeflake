@@ -97,6 +97,23 @@ function steps(test) {
                 test.check(c.managed_count === managed, "managed count changed")
                 test.check(c.count === staged, "staged count changed")
             }
+        },
+        {
+            name: "a refused removal on the changes page says why",
+            skip: () => test.applyMode === "",
+            run: () => {
+                test.app.showSection("changes");
+                const page = test.app.pageStack.items[0];
+                const staged = test.app.changeModel.count;
+                page.removeManaged("package", "<b>no such</b> package");
+                const message = test.findChild(page, "managedRemoveError");
+                test.check(message !== null && message.visible, "a refused removal shows no error");
+                test.check(message.text.indexOf("<b>") < 0, "the removal error shows markup: " + message.text);
+                test.check(test.app.changeModel.count === staged, "a refused removal staged a change");
+                page.removeManaged("package", "hello");
+                test.check(!message.visible, "the error stayed after a removal that worked");
+                test.app.changeModel.unstage("package:hello");
+            }
         }
     ];
 }

@@ -87,6 +87,16 @@ function flakeSource(test) {
             }
         },
         {
+            name: "flake search: selection stays when results arrive",
+            run: () => {
+                search().move(1);
+                search().move(1);
+                const chosen = Results.rowKey(search().rows[search().current]);
+                search().update();
+                test.check(Results.rowKey(search().rows[search().current]) === chosen, "the selection moved off " + chosen + " when results arrived");
+            }
+        },
+        {
             name: "screenshot flake search",
             run: () => test.shot("01d-overview-flake-search"),
             delay: 800
@@ -99,6 +109,7 @@ function flakeSource(test) {
             then: () => {
                 const hit = test.app.searchModel.flake_hits.hits.find(found => found.kind === "value" && found.path === "environment.systemPackages");
                 test.check(hit !== undefined, "pkgs.git not found as a value: " + JSON.stringify(test.app.searchModel.flake_hits));
+                test.check(search().current === search().rows.findIndex(row => !row.header), "a new query kept the selection of the old one at " + search().current);
             }
         },
         {

@@ -26,6 +26,7 @@ Item {
         property string managed_path: "/etc/nixos/drakeflake.nix"
         property string managed_setting: ""
         property string target_error: ""
+        property int retargets: 0
         property var capabilities: ({
                 default_flake: "/etc/nixos"
             })
@@ -33,6 +34,7 @@ Item {
         signal state_changed
 
         function retarget(flake: string, host: string, managed: string): void {
+            fakeSystem.retargets += 1;
         }
 
         function reload(): void {
@@ -92,6 +94,20 @@ Item {
             box.editText = "gamma";
             fakeSystem.state_changed();
             compare(box.editText, "gamma");
+        }
+
+        function test_enterWithoutAFlakeDoesNotRetarget(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            const flake = findChild(section, "settingsFlake");
+            const output = findChild(section, "settingsOutput");
+            fakeSystem.retargets = 0;
+            flake.text = "  ";
+            flake.accepted();
+            output.accepted();
+            compare(fakeSystem.retargets, 0);
+            flake.text = "/etc/nixos";
+            output.accepted();
+            compare(fakeSystem.retargets, 1);
         }
 
         name: "SystemSectionTests"

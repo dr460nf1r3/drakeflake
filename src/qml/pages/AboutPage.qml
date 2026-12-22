@@ -91,14 +91,17 @@ Kirigami.ScrollablePage {
                     required property var modelData
 
                     text: link.modelData.text
-                    icon.name: link.modelData.icon
-                    icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                    icon.height: Kirigami.Units.iconSizes.sizeForLabels
                     Controls.ToolTip.visible: link.hovered
                     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                     Controls.ToolTip.text: link.modelData.url
 
                     onClicked: page.app.openExternal(link.modelData.url)
+
+                    icon {
+                        name: link.modelData.icon
+                        width: Kirigami.Units.iconSizes.sizeForLabels
+                        height: Kirigami.Units.iconSizes.sizeForLabels
+                    }
                 }
             }
         }

@@ -65,19 +65,16 @@ impl Exclusive {
         self.console().log(echo(OsStr::new("nix"), &args));
         let updated = self.stream_pty(OsStr::new("nix"), &args, dir);
 
-        let done = output.map_or_else(
-            || updated,
-            |output| {
-                let installed = updated.then(|| self.install_lock(dir, &output));
-                if let Err(error) = std::fs::remove_file(&output)
-                    && error.kind() != std::io::ErrorKind::NotFound
-                {
-                    log::warn!("cannot remove {}: {error}", output.display());
-                }
+        let done = output.map_or(updated, |output| {
+            let installed = updated.then(|| self.install_lock(dir, &output));
+            if let Err(error) = std::fs::remove_file(&output)
+                && error.kind() != std::io::ErrorKind::NotFound
+            {
+                log::warn!("cannot remove {}: {error}", output.display());
+            }
 
-                installed
-            },
-        );
+            installed
+        });
 
         done.then(|| self.verify_update(dir, &plan))
     }

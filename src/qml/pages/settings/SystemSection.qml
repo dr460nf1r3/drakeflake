@@ -18,6 +18,7 @@ SettingsSection {
     readonly property string defaultFlake: section.system.capabilities.default_flake
     readonly property real labelWidth: Math.max(flakeLabel.implicitWidth, hostLabel.implicitWidth, outputLabel.implicitWidth, writesToLabel.implicitWidth)
     readonly property string startFolder: flakeField.text.trim() || section.defaultFlake
+    readonly property bool canUse: flakeField.text.trim().length > 0
 
     signal browseFlake
     signal chooseOutputFile
@@ -30,6 +31,11 @@ SettingsSection {
 
     function setOutput(path: string): void {
         outputField.text = path;
+    }
+
+    function useSystem(): void {
+        if (section.canUse)
+            section.system.retarget(flakeField.text, hostBox.editText, outputField.text);
     }
 
     Kirigami.InlineMessage {
@@ -59,13 +65,14 @@ SettingsSection {
         Controls.TextField {
             id: flakeField
 
+            objectName: "settingsFlake"
             Layout.fillWidth: true
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             text: section.system.flake
             placeholderText: section.defaultFlake
             font.family: Kirigami.Theme.fixedWidthFont.family
 
-            onAccepted: apply.clicked()
+            onAccepted: section.useSystem()
         }
 
         LabelButton {
@@ -135,13 +142,14 @@ SettingsSection {
         Controls.TextField {
             id: outputField
 
+            objectName: "settingsOutput"
             Layout.fillWidth: true
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             text: section.system.managed_setting
             placeholderText: qsTr("%1/drakeflake.nix (default)").arg(Helpers.trimSlash(section.setupModel.normalize_folder(section.startFolder)))
             font.family: Kirigami.Theme.fixedWidthFont.family
 
-            onAccepted: apply.clicked()
+            onAccepted: section.useSystem()
         }
 
         LabelButton {
@@ -218,9 +226,9 @@ SettingsSection {
             text: qsTr("Use this system")
             icon.name: "dialog-ok-apply"
             highlighted: true
-            enabled: flakeField.text.trim().length > 0
+            enabled: section.canUse
 
-            onClicked: section.system.retarget(flakeField.text, hostBox.editText, outputField.text)
+            onClicked: section.useSystem()
         }
 
         LabelButton {

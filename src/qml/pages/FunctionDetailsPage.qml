@@ -192,11 +192,14 @@ Kirigami.ScrollablePage {
                     text: alias.modelData
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     flat: true
-                    icon.name: "code-function"
-                    icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                    icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
                     onClicked: page.app.showFunction(alias.modelData)
+
+                    icon {
+                        name: "code-function"
+                        width: Kirigami.Units.iconSizes.sizeForLabels
+                        height: Kirigami.Units.iconSizes.sizeForLabels
+                    }
                 }
             }
         }

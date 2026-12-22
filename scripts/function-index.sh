@@ -6,8 +6,8 @@ output=${1:-$repo/target/share/drakeflake/functions.json}
 generator="$repo/target/${PROFILE:-${SELFTEST_PROFILE:-debug}}/drakeflake-function-index"
 
 if [ ! -x "$generator" ]; then
-  cargo build --manifest-path "$repo/Cargo.toml" -p drakeflake-functions --bin drakeflake-function-index
-  generator="$repo/target/debug/drakeflake-function-index"
+	cargo build --manifest-path "$repo/Cargo.toml" -p drakeflake-functions --bin drakeflake-function-index
+	generator="$repo/target/debug/drakeflake-function-index"
 fi
 
 # `--raw` prints no final newline, which `read` would report as a failure.

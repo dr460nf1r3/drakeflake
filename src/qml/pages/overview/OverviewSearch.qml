@@ -18,6 +18,8 @@ ColumnLayout {
     property var groups: []
     property var rows: []
     property int current: -1
+    property string shownQuery: ""
+    property bool picked: false
     property string message: ""
     // The function index may arrive after the query was typed.
     readonly property bool functionsReady: search.app.functionModel.state === Kinds.functionsReady
@@ -40,12 +42,19 @@ ColumnLayout {
             search.groups = [];
             search.rows = [];
             search.current = -1;
+            search.shownQuery = "";
             dropdown.close();
             return;
         }
+
+        // A new query, or one whose selection the user never moved, starts at its first result.
+        const kept = search.picked && search.shownQuery === search.query;
+        const before = kept ? search.rows : [];
+        search.picked = kept;
         search.groups = Results.groups(search.app, search.query);
         search.rows = Results.rows(search.groups);
-        search.current = search.rows.findIndex(row => !row.header);
+        search.current = Results.keptIndex(before, search.current, search.rows);
+        search.shownQuery = search.query;
 
         if (search.rows.length > 0)
             dropdown.open();
@@ -62,6 +71,7 @@ ColumnLayout {
 
         if (next >= 0 && next < search.rows.length) {
             search.current = next;
+            search.picked = true;
             results.positionViewAtIndex(next, ListView.Contain);
         }
     }
@@ -212,9 +222,12 @@ ColumnLayout {
                 radius: Kirigami.Units.cornerRadius
                 border.width: 1
                 border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.25)
-                shadow.size: Kirigami.Units.largeSpacing * 2
-                shadow.yOffset: Kirigami.Units.smallSpacing / 2
-                shadow.color: Qt.rgba(0, 0, 0, 0.18)
+
+                shadow {
+                    size: Kirigami.Units.largeSpacing * 2
+                    yOffset: Kirigami.Units.smallSpacing / 2
+                    color: Qt.rgba(0, 0, 0, 0.18)
+                }
             }
             contentItem: ListView {
                 id: results

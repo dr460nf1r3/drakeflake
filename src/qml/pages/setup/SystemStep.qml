@@ -190,7 +190,9 @@ GridLayout {
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         visible: step.flakeLoaded && step.hostList.length > 0
         model: step.hostNames
-        currentIndex: Math.max(0, step.hostNames.indexOf(step.host))
+        // With several hosts and none matching this machine, no host is chosen yet, so none is shown as chosen.
+        currentIndex: step.hostNames.indexOf(step.host)
+        displayText: hostBox.currentIndex < 0 ? qsTr("Choose…") : hostBox.currentText
 
         onActivated: step.hostChosen(hostBox.currentText)
     }
@@ -335,6 +337,7 @@ GridLayout {
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.75
+            textFormat: Text.PlainText
             text: qsTr("You can change this and add your own rules later in Settings.")
         }
     }

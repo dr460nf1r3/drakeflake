@@ -243,7 +243,6 @@ Kirigami.ScrollablePage {
 
         ChangeActions {
             Layout.fillWidth: true
-            app: page.app
             editable: page.editable
             expressionMode: page.expressionMode
             kind: page.info.kind || ""

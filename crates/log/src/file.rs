@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::SystemTime;
 
-use crate::STDERR_TARGET;
 use crate::format::{Style, format_record};
 use crate::terminal::echo;
+use crate::{PANIC_TARGET, STDERR_TARGET};
 
 const MAX_SIZE: u64 = 5 * 1024 * 1024;
 /// After a failed rotation the file grows this much before the next try.
@@ -96,7 +96,7 @@ impl log::Log for FileLogger {
         let (level, target) = (record.level(), record.target());
 
         self.write_line(&format_record(time, level, target, &message, Style::Plain));
-        if target != STDERR_TARGET {
+        if echoes(target) {
             echo(time, level, target, &message);
         }
     }
@@ -109,6 +109,10 @@ impl log::Log for FileLogger {
             sink.file.flush().ok();
         }
     }
+}
+
+fn echoes(target: &str) -> bool {
+    target != STDERR_TARGET && target != PANIC_TARGET
 }
 
 /// Logs can hold paths and URLs, so only the user may read them.

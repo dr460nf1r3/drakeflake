@@ -92,17 +92,32 @@ Item {
             compare(picker.localPath("file:///a%20b/c.nix"), "/a b/c.nix");
         }
 
+        function test_folderUrlEncodesThePath(): void {
+            let picker = pickerWithStub(true)[1];
+            compare(picker.folderUrl("/a b/#1?%"), "file:///a%20b/%231%3F%25");
+            compare(picker.localPath(picker.folderUrl("/a b/#1?%")), "/a b/#1?%");
+            compare(picker.folderUrl(""), "");
+        }
+
         function test_staleReplyIgnored(): void {
-            let created = pickerWithStub(true);
-            let stub = created[0];
-            let picker = created[1];
-            pickedSpy.target = picker;
-            pickedSpy.clear();
+            let stub = createTemporaryObject(setupStubComponent, root);
+            verify(!!stub, "Component exists");
             stub.picked = {
-                serial: 0,
+                serial: 5,
                 purpose: "import",
                 path: "/stale"
             };
+            let picker = createTemporaryObject(portalPickerComponent, root, {
+                setupModel: stub,
+                purpose: "import",
+                title: "Pick",
+                folder: true,
+                suggestedName: "drakeflake.nix",
+                startFolder: "/tmp"
+            });
+            verify(!!picker, "Component exists");
+            pickedSpy.target = picker;
+            pickedSpy.clear();
             stub.state_changed();
             compare(pickedSpy.count, 0);
         }

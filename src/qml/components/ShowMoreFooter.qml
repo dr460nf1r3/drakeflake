@@ -19,10 +19,13 @@ Item {
         anchors.centerIn: parent
         visible: footer.source.has_more
         text: qsTr("Show more (%1 left)").arg(footer.source.total - footer.shown)
-        icon.name: "go-down"
-        icon.width: Kirigami.Units.iconSizes.sizeForLabels
-        icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
         onClicked: footer.source.load_more()
+
+        icon {
+            name: "go-down"
+            width: Kirigami.Units.iconSizes.sizeForLabels
+            height: Kirigami.Units.iconSizes.sizeForLabels
+        }
     }
 }

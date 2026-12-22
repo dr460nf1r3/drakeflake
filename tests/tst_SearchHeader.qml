@@ -43,7 +43,7 @@ Item {
 
         function test_clearMakesTheBackgroundTransparent(): void {
             const header = createTemporaryObject(headerComponent, root);
-            compare(header.background.color, Kirigami.Theme.backgroundColor);
+            compare(header.background.color, header.Kirigami.Theme.backgroundColor);
             header.clear = true;
             compare(header.background.color, Qt.rgba(0, 0, 0, 0));
         }

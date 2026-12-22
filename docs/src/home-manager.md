@@ -34,8 +34,8 @@ check fails, see [Troubleshooting](troubleshooting.md).
 
 The page works like the [Options](options.md) page. It has a search field, the
 area filter, **Set in my configuration** and **Include `<name>` templates**.
-Rows show **managed** for options the generated file sets and **staged** for
-options with a pending change.
+Rows show **managed** for options the generated file sets, **staged** for
+options with a pending change and **read-only** for options you cannot set.
 
 Names are shown relative to the user. You see `programs.git.enable` instead of
 `home-manager.users.alice.programs.git.enable`.

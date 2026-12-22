@@ -194,6 +194,10 @@ Each suggestion has one button:
 | **Open**              | Goes to the page that handles it.                                                             |
 | **Show them**         | Opens the first option concerned on the Options page.                                         |
 
+If a setting cannot be staged, **Stage this change** stays on the Actions page
+and shows an error above the suggestions with the option name and the reason.
+Settings of the same suggestion that could be staged stay staged.
+
 When there is nothing to suggest, the page says "Nothing to recommend: your
 configuration already does all of this."
 

@@ -61,12 +61,17 @@ read and the folder for the generated files exists inside the flake.
 If the folder holds no `flake.nix`, and no folder above it does either, the
 assistant warns **There is no flake.nix in this folder or above it.**
 
+If you choose another flake after the first one was read, the host and folder
+settings are hidden and **Next** stays disabled until you click **Use this
+flake** again.
+
 ![Choosing the system flake](images/setup-flake.png)
 
 ### Choose the host
 
 Choose the configuration of this machine under **Host:**. When a host's name
-matches this computer's host name, it is preselected.
+matches this computer's host name, or the flake declares only one host, it is
+preselected. Otherwise the field shows **Choose…** until you pick a host.
 
 ### Choose where the generated files go
 

@@ -37,13 +37,16 @@ Controls.Button {
     }
 
     text: picker.currentLabel
-    icon.name: "arrow-down"
-    icon.width: Kirigami.Units.iconSizes.sizeForLabels
-    icon.height: Kirigami.Units.iconSizes.sizeForLabels
     LayoutMirroring.enabled: true
     LayoutMirroring.childrenInherit: false
 
     onClicked: popup.open()
+
+    icon {
+        name: "arrow-down"
+        width: Kirigami.Units.iconSizes.sizeForLabels
+        height: Kirigami.Units.iconSizes.sizeForLabels
+    }
 
     Controls.Popup {
         id: popup

@@ -66,6 +66,26 @@ Item {
             compare(rowWith("a.b", "", "").stagedState, "");
         }
 
+        function findNamed(item: var, name: string): var {
+            if (item.objectName === name)
+                return item;
+            for (const child of item.children) {
+                const found = findNamed(child, name);
+                if (found)
+                    return found;
+            }
+            return null;
+        }
+
+        function test_readOnlyOptionsAreTagged(): void {
+            const row = rowWith("system.stateVersion", "", "");
+            const tag = findNamed(row, "readOnlyTag");
+            verify(!!tag);
+            verify(!tag.visible);
+            row.read_only = true;
+            verify(tag.visible);
+        }
+
         function test_clickOpensTheFullName(): void {
             const row = rowWith("home-manager.users.alice.programs.git.enable", "home-manager.users.alice.", "");
             openedSpy.target = row;

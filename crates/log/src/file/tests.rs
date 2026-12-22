@@ -138,3 +138,10 @@ fn a_poisoned_lock_keeps_the_log_going() {
 
     assert_eq!(fs::read_to_string(&path).unwrap(), "after\n");
 }
+
+#[test]
+fn panic_and_stderr_records_stay_off_the_terminal() {
+    assert!(!echoes(PANIC_TARGET));
+    assert!(!echoes(STDERR_TARGET));
+    assert!(echoes("drakeflake::hub"));
+}

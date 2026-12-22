@@ -125,9 +125,12 @@ Item {
                     elide: Text.ElideRight
                     opacity: trailing.flag ? 1 : 0.75
                     color: trailing.text === "true" ? Kirigami.Theme.positiveTextColor : trailing.text === "false" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
-                    font.family: row.item && row.item.mono ? Kirigami.Theme.fixedWidthFont.family : Kirigami.Theme.defaultFont.family
-                    font.weight: trailing.flag ? Font.DemiBold : Font.Normal
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+
+                    font {
+                        family: row.item && row.item.mono ? Kirigami.Theme.fixedWidthFont.family : Kirigami.Theme.defaultFont.family
+                        weight: trailing.flag ? Font.DemiBold : Font.Normal
+                        pointSize: Kirigami.Theme.smallFont.pointSize
+                    }
                 }
 
                 Item {

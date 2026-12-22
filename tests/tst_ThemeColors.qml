@@ -40,10 +40,14 @@ Item {
         }
 
         function test_emptyThemeNameStaysUnloaded(): void {
-            let colors = createTemporaryObject(themeColorsComponent, root);
+            let colors = createTemporaryObject(themeColorsComponent, root, {
+                themeName: "Breeze Dark"
+            });
             verify(!!colors, "Component exists");
+            tryCompare(colors, "loaded", true);
             colors.themeName = "";
             verify(!colors.loaded);
+            compare(colors.ansi.length, 0);
             compare(colors.background, '#00000000');
         }
 

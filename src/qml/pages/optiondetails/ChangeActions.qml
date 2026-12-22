@@ -12,7 +12,6 @@ import "../../main/kinds.js" as Kinds
 ColumnLayout {
     id: changeActions
 
-    required property var app
     required property bool editable
     required property bool expressionMode
     required property string kind

@@ -32,7 +32,8 @@ Kirigami.ScrollablePage {
     property int folderRevision: 0
     readonly property bool folderExists: page.folderRevision >= 0 && page.effectiveFolder.length > 0 && page.setupModel.folder_exists(page.effectiveFolder)
     readonly property bool folderInFlake: page.folderRevision >= 0 && page.flakeRoot.length > 0 && page.setupModel.folder_in_flake(page.effectiveFolder, page.flakeRoot)
-    readonly property bool canContinue: page.system.target_ready && page.loadedFlake.length > 0 && page.folderInFlake && page.folderExists
+    readonly property bool flakeCurrent: page.loadedFlake.length > 0 && page.flakeRoot === page.loadedFlake
+    readonly property bool canContinue: page.system.target_ready && page.flakeCurrent && page.folderInFlake && page.folderExists
     property string folderError: ""
     property string layoutMode: page.settingsModel.layout_mode
     property bool autoCommit: page.settingsModel.auto_commit
@@ -164,7 +165,7 @@ Kirigami.ScrollablePage {
                 candidates: page.candidates
                 flakePath: page.flakePath
                 flakeRoot: page.flakeRoot
-                flakeLoaded: page.loadedFlake.length > 0
+                flakeLoaded: page.flakeCurrent
                 loading: page.loading
                 targetReady: page.system.target_ready
                 targetError: page.system.target_error

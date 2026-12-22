@@ -45,6 +45,7 @@ ColumnLayout {
         }
 
         Controls.Label {
+            textFormat: Text.PlainText
             text: qsTr("Looking for system flakes…")
         }
     }

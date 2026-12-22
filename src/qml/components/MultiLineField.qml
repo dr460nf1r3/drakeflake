@@ -53,7 +53,11 @@ Rectangle {
     }
 
     FieldMenu {
+        objectName: "fieldMenu"
         target: edit
+
+        onEdited: if (!edit.activeFocus)
+            field.textEdited(edit.text)
     }
 
     Controls.Label {

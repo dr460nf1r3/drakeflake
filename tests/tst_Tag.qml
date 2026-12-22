@@ -47,6 +47,7 @@ Item {
             verify(!!tag, "Component exists");
             let hover = findChild(tag, "hover");
             verify(!!hover, "Object exists");
+            verify(waitForRendering(tag));
             mouseMove(tag, tag.width / 2, tag.height / 2);
             tryCompare(hover, "hovered", true);
         }

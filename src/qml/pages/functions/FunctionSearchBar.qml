@@ -110,9 +110,6 @@ Controls.Control {
                 visible: bar.filtered
                 display: Controls.AbstractButton.IconOnly
                 text: qsTr("Clear filters")
-                icon.name: "edit-clear-all"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
                 Accessible.name: clearFilters.text
                 Controls.ToolTip.visible: clearFilters.hovered
                 Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
@@ -122,6 +119,12 @@ Controls.Control {
                     bar.functions.set_namespace("");
                     bar.functions.set_takes("");
                     bar.functions.set_returns("");
+                }
+
+                icon {
+                    name: "edit-clear-all"
+                    width: Kirigami.Units.iconSizes.sizeForLabels
+                    height: Kirigami.Units.iconSizes.sizeForLabels
                 }
             }
         }

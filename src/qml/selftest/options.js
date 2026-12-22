@@ -71,6 +71,26 @@ function basics(test) {
             delay: 500
         },
         {
+            name: "list edits from the field menu reach the page",
+            run: () => {
+                const page = test.app.pageStack.currentItem;
+                const menu = test.findChild(test.findChild(page, "area"), "fieldMenu");
+                test.check(menu !== null, "the list editor has no field menu");
+                const before = page.editText;
+                test.check(before.length > 0, "the ports list is empty");
+                test.app.globalDrawer.forceActiveFocus();
+                menu.target.selectAll();
+                menu.runEdit(() => menu.target.cut());
+                test.check(page.dirty && page.editText === "", "a cut from the menu left the page at " + JSON.stringify(page.editText));
+                menu.runEdit(() => menu.target.undo());
+                test.check(page.editText === before, "an undo from the menu left the page at " + JSON.stringify(page.editText));
+                page.resetEditor();
+                menu.target.deselect();
+                menu.runEdit(() => menu.target.copy());
+                test.check(!page.dirty, "a copy from the menu marked the page as changed");
+            }
+        },
+        {
             name: "details enum",
             run: () => test.app.showOption("services.openssh.settings.PermitRootLogin"),
             delay: 1500
@@ -246,6 +266,30 @@ function tree(test) {
                 test.check(servicesOpen > collapsed, "opening services added no rows");
                 test.check(list.count === full && test.app.treeModel.all_open, "expand all did not restore the tree");
             }
+        },
+        {
+            name: "tree keeps its place over a reload",
+            run: () => {
+                const list = test.findChild(test.app.pageStack.items[0], "optionTree");
+                list.contentY = Math.min(4000, list.contentHeight - list.height);
+                list.returnToBounds();
+
+                // Content positions are estimates after a reset, so the place is the top row.
+                const before = list.indexAt(0, list.contentY);
+                test.app.treeModel.expand_all();
+                Qt.callLater(() => {
+                    const after = list.indexAt(0, list.contentY);
+                    test.check(before > 0 && after === before, "after a reload the tree shows row " + after + " at the top instead of " + before);
+                });
+            },
+            delay: 500
+        },
+        {
+            name: "tree back to the top",
+            run: () => {
+                test.findChild(test.app.pageStack.items[0], "optionTree").positionViewAtBeginning();
+            },
+            delay: 300
         },
         {
             name: "screenshot tree",

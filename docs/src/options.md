@@ -264,8 +264,8 @@ many options your configuration sets on this host.
 
 - Type into **Filter configured options…** to narrow the list.
 - Click an option to open its details.
-- Tags show **managed** for options the generated file sets and **staged** for
-  options with a pending change.
+- Tags show **managed** for options the generated file sets, **staged** for
+  options with a pending change and **read-only** for options you cannot set.
 - **Refresh** re-evaluates options and values.
 
 The first run can take several minutes and shows

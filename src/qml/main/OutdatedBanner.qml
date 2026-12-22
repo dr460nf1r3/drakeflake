@@ -12,7 +12,7 @@ Item {
     required property real topClearance
 
     visible: banner.outdated
-    height: visible ? outdatedMessage.implicitHeight + banner.topClearance : 0
+    height: banner.visible ? outdatedMessage.implicitHeight + banner.topClearance : 0
 
     Kirigami.InlineMessage {
         id: outdatedMessage

@@ -319,6 +319,8 @@ function universal(test) {
 }
 
 function extras(test) {
+    let pagesBefore = 0
+
     return [
         {
             name: "edge: every section opens",
@@ -328,6 +330,27 @@ function extras(test) {
                     test.check(test.app.section === section, "section shows " + test.app.section)
                 }
                 test.app.showSection("options")
+            },
+            delay: 500
+        },
+        {
+            name: "edge: open and close details twenty times",
+            run: () => {
+                pagesBefore = test.app.pageStack.children.length
+                for (let round = 0; round < 20; ++round) {
+                    test.app.showOption(round % 2 === 0 ? "services.openssh.enable" : "networking.hostName")
+                    test.app.pageStack.pop()
+                }
+            },
+            delay: 1000
+        },
+        {
+            name: "edge: closed details pages are gone",
+            run: () => {
+                gc()
+                const after = test.app.pageStack.children.length
+                test.log("page stack children: " + pagesBefore + " before, " + after + " after 20 rounds")
+                test.check(after <= pagesBefore + 1, "closed details pages pile up: " + pagesBefore + " → " + after)
             },
             delay: 500
         },

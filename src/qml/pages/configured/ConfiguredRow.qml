@@ -98,6 +98,12 @@ Controls.ItemDelegate {
                     text: qsTr("staged")
                     tone: "warning"
                 }
+
+                Tag {
+                    objectName: "readOnlyTag"
+                    visible: row.read_only
+                    text: qsTr("read-only")
+                }
             }
         }
 

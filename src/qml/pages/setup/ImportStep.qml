@@ -27,9 +27,14 @@ ColumnLayout {
     }
 
     CodeBlock {
+        objectName: "importLine"
         Layout.fillWidth: true
         themeName: step.highlightTheme
-        text: step.targetReady ? step.setupModel.import_line() : ""
+        // A new output folder keeps the target ready, and the setup model notifies when the target changes.
+        text: {
+            void step.setupModel.import_status;
+            return step.targetReady ? step.setupModel.import_line() : "";
+        }
     }
 
     Controls.Label {
@@ -37,6 +42,7 @@ ColumnLayout {
         wrapMode: Text.Wrap
         opacity: 0.75
         font: Kirigami.Theme.smallFont
+        textFormat: Text.PlainText
         text: qsTr("Check import writes the generated file if it does not exist yet, adds it to git (flakes only see tracked files) and evaluates your host to see whether it imports the file.")
     }
 

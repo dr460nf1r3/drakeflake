@@ -77,6 +77,10 @@ Kirigami.ScrollablePage {
         Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
         Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 
+        ClearSelection {
+            view: list
+        }
+
         FunctionPlaceholder {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4

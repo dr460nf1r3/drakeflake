@@ -19,6 +19,9 @@ pub const DEFAULT_LEVEL: LevelFilter = LevelFilter::Info;
 /// Records read back from the app's stderr tee already reached the terminal, so only the file gets them.
 pub const STDERR_TARGET: &str = "stderr";
 
+/// The default panic hook prints the same text to stderr, so the panic hook's record goes to the file only.
+pub const PANIC_TARGET: &str = "panic";
+
 static LOGGER: OnceLock<FileLogger> = OnceLock::new();
 
 pub fn log_dir() -> Result<PathBuf, DirsError> {

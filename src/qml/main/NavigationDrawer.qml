@@ -17,7 +17,6 @@ Kirigami.GlobalDrawer {
     required property int changeCount
     required property bool running
     required property bool macos
-    required property bool unifiedTitlebar
     required property real toolBarHeight
     required property bool vibrancy
 
@@ -51,7 +50,7 @@ Kirigami.GlobalDrawer {
         readonly property real headerIconSize: drawer.macos ? drawerHeader.largestIcon : Math.min(drawerHeader.largestIcon, drawer.toolBarHeight - Kirigami.Units.smallSpacing * 2)
 
         preferredHeight: drawer.macos ? Math.max(drawer.toolBarHeight, drawerHeader.headerIconSize + Kirigami.Units.smallSpacing * 2) : drawer.toolBarHeight
-        topPadding: bottomPadding
+        topPadding: drawerHeader.bottomPadding
         separatorVisible: !drawer.macos
 
         contentItem: RowLayout {
@@ -60,6 +59,7 @@ Kirigami.GlobalDrawer {
             spacing: drawer.macos ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing - drawerHeader.iconOffset
 
             Logo {
+                objectName: "drawerLogo"
                 Layout.preferredWidth: drawerHeader.headerIconSize
                 Layout.preferredHeight: drawerHeader.headerIconSize
             }

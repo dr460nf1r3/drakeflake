@@ -248,6 +248,25 @@ function selectable(row) {
     return !row.header || row.group.more.length > 0;
 }
 
+function rowKey(row) {
+    return JSON.stringify(row.header ? ["group", row.group.key] : ["item", row.item.open]);
+}
+
+// Results stream in while the user moves through them, so the selection stays on its row.
+function keptIndex(before, index, after) {
+    const old = index >= 0 && index < before.length ? before[index] : null;
+
+    if (old) {
+        const key = rowKey(old);
+        const found = after.findIndex(row => selectable(row) && rowKey(row) === key);
+
+        if (found >= 0)
+            return found;
+    }
+
+    return after.findIndex(row => !row.header);
+}
+
 function targetOf(row) {
     return row.header ? row.group.moreOpen : row.item.open;
 }

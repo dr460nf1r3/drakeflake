@@ -252,8 +252,8 @@ Kirigami.ApplicationWindow {
         changeCount: root.changeModel.count
         running: root.systemModel.running
         macos: root.macos
-        unifiedTitlebar: root.unifiedTitlebar
-        toolBarHeight: root.pageStack.globalToolBar.preferredHeight - root.menuBar.height - root.titlebarHeight
+        // Kirigami places a non-modal drawer below a visible menu bar, as it does the page toolbar.
+        toolBarHeight: root.pageStack.globalToolBar.preferredHeight - root.titlebarHeight
         vibrancy: root.vibrancy
 
         onSectionChosen: name => root.showSection(name)
@@ -288,10 +288,11 @@ Kirigami.ApplicationWindow {
         closeGuard.intercept(close);
     }
     Component.onCompleted: {
+        // First, so a model an older program lacks cannot stop the start and hide the rebuild banner.
+        root.systemModel.ui_ready();
         root.syncThemeLinks();
         root.showSection("overview");
-        root.setupOpen = root.setupModel.needs_setup;
-        root.systemModel.ui_ready();
+        root.setupOpen = root.setupModel !== null && root.setupModel.needs_setup;
         if (!root.programOutdated)
             root.systemModel.set_window_dirty(root.dirty);
     }
@@ -335,6 +336,18 @@ Kirigami.ApplicationWindow {
         id: pageVibrancy
 
         active: root.vibrancy
+    }
+
+    // Kirigami deletes only the pages it created itself, and a section page is shown again later.
+    Connections {
+        function onPageRemoved(page: Item): void {
+            if (Object.values(root.sectionPages).includes(page))
+                return;
+            pageVibrancy.untrack(page);
+            page.destroy();
+        }
+
+        target: root.pageStack
     }
 
     Shortcuts {

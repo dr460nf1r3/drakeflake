@@ -198,6 +198,10 @@ Kirigami.ScrollablePage {
         Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
         Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 
+        ClearSelection {
+            view: list
+        }
+
         Kirigami.PlaceholderMessage {
             objectName: "optionsPlaceholder"
             anchors.centerIn: parent

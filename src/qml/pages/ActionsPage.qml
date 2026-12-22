@@ -31,6 +31,7 @@ Kirigami.ScrollablePage {
 
     // Replaced only when they change: rebuilding mid-use destroys the buttons and Breeze logs "Value is null".
     property var shownRecommendations: []
+    property string followError: ""
     readonly property var recommendations: {
         void page.app.optionModel.revision;
         void page.app.changeModel.revision;
@@ -53,18 +54,30 @@ Kirigami.ScrollablePage {
     }
 
     function follow(item: var): void {
+        page.followError = "";
+
         if (item.option) {
+            const errors = [];
+
             if (item.also) {
                 for (const extra of item.also) {
-                    if (extra.option && extra.input && extra.type)
-                        page.app.changeModel.stage_option(extra.option, extra.type, extra.input);
+                    if (extra.option && extra.input && extra.type) {
+                        const extraError = page.app.changeModel.stage_option(extra.option, extra.type, extra.input);
+                        if (extraError.length > 0)
+                            errors.push(qsTr("%1: %2").arg(extra.option).arg(extraError));
+                    }
                 }
             }
 
             const details = page.app.optionModel.details(item.option);
             const error = page.app.changeModel.stage_option(item.option, details.type, item.input);
-            if (error.length === 0)
+            if (error.length > 0)
+                errors.push(qsTr("%1: %2").arg(item.option).arg(error));
+
+            if (errors.length === 0)
                 page.app.showSection("changes");
+            else
+                page.followError = errors.join("\n");
         } else if (item.search) {
             page.app.optionQuery = item.search;
             page.app.showOption(item.search);
@@ -208,6 +221,25 @@ Kirigami.ScrollablePage {
         SectionHeading {
             Layout.topMargin: page.canImage ? Kirigami.Units.largeSpacing : 0
             text: qsTr("Recommendations")
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            objectName: "recommendationError"
+            visible: page.followError.length > 0
+            type: Kirigami.MessageType.Error
+            text: page.followError.split("\n").map(line => Helpers.richText(line)).join("<br>")
+
+            // The built-in close button writes `visible` and ends its binding.
+            actions: [
+                Kirigami.Action {
+                    text: qsTr("Dismiss")
+                    icon.name: "dialog-close"
+                    displayHint: Kirigami.DisplayHint.IconOnly
+
+                    onTriggered: page.followError = ""
+                }
+            ]
         }
 
         Controls.Label {

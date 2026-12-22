@@ -31,9 +31,10 @@ Item {
         function start_tray(): void {
         }
 
-        function set_tray_interval(name: string, value: int): void {
+        function set_tray_interval(name: string, value: int): string {
             fakeSettings.lastInterval = name;
             fakeSettings.lastValue = value;
+            return value === 13 ? "13 is <b>refused</b>" : "";
         }
     }
 
@@ -65,6 +66,22 @@ Item {
             compare(hours.valueFromText("12 hours", hours.locale), 12);
             compare(hours.valueFromText("24", hours.locale), 24);
             compare(hours.valueFromText("hours", hours.locale), 6);
+        }
+
+        function test_aRefusedIntervalSaysWhy(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            const hours = findChild(section, "trayHours");
+            const error = findChild(section, "trayIntervalError");
+            verify(!error.visible);
+            hours.value = 13;
+            hours.valueModified();
+            compare(fakeSettings.lastInterval, "check_hours");
+            verify(error.visible);
+            compare(error.text, "13 is <b>refused</b>");
+            compare(error.textFormat, Text.PlainText);
+            hours.value = 12;
+            hours.valueModified();
+            verify(!error.visible);
         }
 
         name: "TraySectionTests"
