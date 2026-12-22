@@ -34,6 +34,7 @@ mod operations;
 mod package_sets;
 pub mod persistence;
 pub mod portal;
+mod preview;
 mod programs;
 mod pty;
 pub mod pulls;
@@ -87,6 +88,7 @@ pub use messages::{
 };
 pub use operations::Outcome;
 use operations::{Exclusive, Operations, Reporting};
+pub use preview::{PreviewError, UpdatePreview};
 pub use programs::NIX_STORE;
 use programs::{find_program, find_root_program, helper_path, in_store};
 pub use pty::Answer;

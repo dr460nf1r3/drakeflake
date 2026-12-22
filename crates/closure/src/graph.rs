@@ -87,7 +87,7 @@ impl Closure {
         let mut versions: HashMap<String, HashSet<String>> = HashMap::new();
 
         for name in self.packages().map(|package| &package.name) {
-            if !name.version.is_empty() {
+            if name.is_versioned() {
                 versions
                     .entry(name.name.clone())
                     .or_default()

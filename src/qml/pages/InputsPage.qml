@@ -38,6 +38,16 @@ Kirigami.ScrollablePage {
             page.app.showSection("log");
     }
 
+    function showPreview(): void {
+        const stack = page.app.pageStack;
+
+        if (!page.inputsModel.previewing)
+            page.inputsModel.preview_update();
+
+        if (stack.items[stack.depth - 1] === page)
+            stack.push(page.app.createPage(previewPage));
+    }
+
     title: qsTr("Inputs")
 
     actions: [
@@ -58,6 +68,15 @@ Kirigami.ScrollablePage {
             onTriggered: page.inputsModel.load(true)
         },
         Kirigami.Action {
+            objectName: "previewAction"
+            text: qsTr("Preview")
+            icon.name: "document-preview"
+            enabled: page.inputs.length > 0
+            tooltip: qsTr("Show what an update of every input would download, build and change")
+
+            onTriggered: page.showPreview()
+        },
+        Kirigami.Action {
             text: page.updatable.length > 0 ? qsTr("Update all (%1)").arg(page.updatable.length) : qsTr("Update all")
             icon.name: "update-none"
             enabled: !page.system.running && page.inputs.length > 0
@@ -68,6 +87,20 @@ Kirigami.ScrollablePage {
     ]
 
     Component.onCompleted: page.inputsModel.load(true)
+
+    Component {
+        id: previewPage
+
+        UpdatePreviewPage {
+            app: page.app
+            busy: page.system.running
+
+            onUpdateRequested: {
+                page.app.pageStack.pop(page);
+                page.update([]);
+            }
+        }
+    }
 
     Connections {
         function onState_changed(): void {

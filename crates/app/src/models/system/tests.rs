@@ -26,7 +26,8 @@ fn posted_flakes(model: &SystemModel) -> Vec<String> {
                 flake: _,
                 checks: _,
             }
-            | InputsMsg::Updated(_) => None,
+            | InputsMsg::Updated(_)
+            | InputsMsg::Preview(_) => None,
         })
         .collect()
 }

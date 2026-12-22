@@ -14,8 +14,8 @@ use super::load::LoadRequest;
 use super::{
     Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, apply, cleanup, commands,
     editor, flake_search, fleet, functions, generations, home, images, installed, load, lock,
-    package_sets, persistence, portal, pulls, rebuild, review, scans, setup, target, terminal,
-    try_package, values, vm,
+    package_sets, persistence, portal, preview, pulls, rebuild, review, scans, setup, target,
+    terminal, try_package, values, vm,
 };
 
 impl Hub {
@@ -319,6 +319,10 @@ impl Hub {
 
     pub fn request_value(self: &Arc<Self>, name: drakeflake_render::OptionName) {
         values::request_value(self, name);
+    }
+
+    pub fn preview_update(self: &Arc<Self>) {
+        preview::start(self);
     }
 
     pub fn load_installed(self: &Arc<Self>, known: Vec<PathBuf>) {

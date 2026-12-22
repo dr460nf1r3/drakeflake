@@ -46,6 +46,34 @@ function steps(test) {
             run: () => test.shot("09e-inputs")
         },
         {
+            name: "preview the update",
+            skip: () => test.offline,
+            run: () => test.app.pageStack.items[0].showPreview(),
+            timeout: 300000,
+            until: () => !test.app.inputsModel.previewing && test.app.inputsModel.preview !== null,
+            then: () => {
+                const preview = test.app.inputsModel.preview;
+                const expected = test.app.inputsModel.inputs.filter(input => input.check && input.check.state === "available").map(input => input.name);
+                test.check(preview.error === "", "preview: " + preview.error);
+                test.check(preview.moved.map(moved => moved.input).sort().join() === expected.sort().join(), "moved inputs: " + JSON.stringify(preview.moved));
+                test.check(preview.fetched + preview.generated > 0, "a system that was never built has nothing to do");
+                test.check(preview.changes === null, "another host is compared with this machine");
+                test.check(test.findChild(test.app.pageStack.items[1], "previewSummary").visible, "no summary on the preview page");
+            },
+            delay: 500
+        },
+        {
+            name: "screenshot update preview",
+            skip: () => test.offline,
+            run: () => test.shot("09e-inputs-preview")
+        },
+        {
+            name: "close the update preview",
+            skip: () => test.offline,
+            run: () => test.app.pageStack.pop(test.app.pageStack.items[0]),
+            delay: 500
+        },
+        {
             name: "update an input (Home Manager flake only)",
             skip: () => test.app.systemModel.home_users.length === 0 || test.offline,
             run: () => test.check(test.app.systemModel.update_lock(["home-manager"]) === "", "update did not start"),

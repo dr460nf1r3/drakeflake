@@ -203,6 +203,7 @@ pub enum InputsMsg {
         checks: Vec<(String, drakeflake_flake::lock::UpdateCheck)>,
     },
     Updated(Outcome),
+    Preview(Result<super::UpdatePreview, super::PreviewError>),
 }
 
 #[derive(Debug)]

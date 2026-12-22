@@ -1,0 +1,68 @@
+use drakeflake_closure::{StoreName, Upcoming};
+use serde_json::{Value, json};
+
+use crate::hub::{PreviewError, UpdatePreview};
+
+pub fn json_of(preview: &Result<UpdatePreview, PreviewError>) -> Value {
+    let found = match preview {
+        Ok(found) => found,
+        Err(error) => return json!({ "error": error.to_string() }),
+    };
+
+    let moved: Vec<Value> = found
+        .moved
+        .iter()
+        .map(|moved| json!({ "input": moved.input, "from": moved.from, "to": moved.to }))
+        .collect();
+
+    let changes = found.changes.as_ref().map(|changes| {
+        changes
+            .iter()
+            .map(|change| {
+                json!({
+                    "name": change.name,
+                    "old": change.old,
+                    "new": change.new,
+                    "built": change.built,
+                })
+            })
+            .collect::<Vec<_>>()
+    });
+
+    let Upcoming {
+        built,
+        fetched,
+        download,
+        unpacked,
+    } = &found.upcoming;
+
+    let packages: Vec<String> = built
+        .iter()
+        .filter(|name| is_package(name))
+        .map(full_name)
+        .collect();
+
+    json!({
+        "error": "",
+        "moved": moved,
+        "changes": changes,
+        "generated": built.len() - packages.len(),
+        "built": packages,
+        "fetched": fetched.len(),
+        "download": download,
+        "unpacked": unpacked,
+    })
+}
+
+/// The system, its initrd and folders such as `dbus-1` look like packages with a version.
+fn is_package(name: &StoreName) -> bool {
+    let is_generated = ["nixos-system-", "darwin-system-", "initrd-"]
+        .iter()
+        .any(|prefix| name.name.starts_with(prefix));
+
+    name.is_versioned() && name.version != "1" && !is_generated
+}
+
+fn full_name(name: &StoreName) -> String {
+    format!("{} {}", name.name, name.version)
+}

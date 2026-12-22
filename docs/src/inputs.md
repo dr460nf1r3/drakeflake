@@ -52,6 +52,36 @@ of its own". Each one is tagged:
 For a separate copy, the app suggests the `follows` line that avoids the second
 copy, for example `inputs.home-manager.inputs.nixpkgs.follows = "nixpkgs";`.
 
+## Preview an update
+
+**Preview** at the top shows what **Update all** and a rebuild would do. It
+opens a page next to the list and changes nothing in your flake.
+
+![The preview of an update](images/inputs-preview.png)
+
+The page shows:
+
+- how much is downloaded, how many packages this machine has to build itself and
+  how many configuration files it generates,
+- the inputs that move, with the old and the new revision,
+- the packages of your running system that come in another version. **built
+  here** marks those that are not in a binary cache,
+- the packages this machine builds. A kernel or a browser in this list means a
+  long rebuild.
+
+The app locks the newest revisions in a temporary file and evaluates the system
+with it. That takes about as long as the start of a rebuild. If your
+configuration does not evaluate with the new versions, the page shows the error,
+so you can wait with the update.
+
+If no input has an update, the page shows what the next rebuild does.
+
+- Versions are only compared for the system this machine runs.
+- A package that is already in the store is not listed, because Nix neither
+  downloads nor builds it.
+- Packages that go away are not listed. Nix only knows them after the build.
+  **Generations → Compare** shows them afterwards.
+
 ## Update your inputs
 
 - To update one input, click **Update** in its row. Pinned inputs and inputs

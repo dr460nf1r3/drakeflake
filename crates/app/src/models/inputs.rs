@@ -1,3 +1,5 @@
+mod preview;
+
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -27,6 +29,8 @@ pub struct InputsModel {
     checks: HashMap<String, UpdateCheck>,
     error: String,
     checking: bool,
+    preview: Value,
+    previewing: bool,
 }
 
 impl InputsModel {
@@ -53,6 +57,8 @@ impl InputsModel {
         match message {
             InputsMsg::Flake(flake) => {
                 self.checking = false;
+                self.preview = Value::Null;
+                self.previewing = false;
                 self.flake = flake;
             }
             InputsMsg::Lock(result) => self.on_lock(result),
@@ -65,6 +71,11 @@ impl InputsModel {
                 log::debug!("dropping the upstream checks of {flake}: another flake is shown");
             }
             InputsMsg::Updated(outcome) => self.on_updated(outcome),
+            InputsMsg::Preview(result) if self.previewing => {
+                self.previewing = false;
+                self.preview = preview::json_of(&result);
+            }
+            InputsMsg::Preview(_) => log::debug!("dropping the preview of another flake"),
         }
     }
 
@@ -105,6 +116,8 @@ impl InputsModel {
     qproperty!("inputs", Read = inputs, Notify = state_changed);
     qproperty!("error", Read = error, Notify = state_changed);
     qproperty!("checking", Read = checking, Notify = state_changed);
+    qproperty!("preview", Read = preview, Notify = state_changed);
+    qproperty!("previewing", Read = previewing, Notify = state_changed);
 
     pub fn inputs(&self) -> Value {
         json!(self.rows())
@@ -116,6 +129,14 @@ impl InputsModel {
 
     pub const fn checking(&self) -> bool {
         self.checking
+    }
+
+    pub fn preview(&self) -> Value {
+        self.preview.clone()
+    }
+
+    pub const fn previewing(&self) -> bool {
+        self.previewing
     }
 
     #[qsignal]
@@ -142,6 +163,16 @@ impl InputsModel {
 
         self.hub.load_lock(self.flake.clone(), upstream);
         self.state_changed();
+    }
+
+    #[qslot]
+    pub fn preview_update(&mut self) {
+        if !self.previewing {
+            self.previewing = true;
+            self.preview = Value::Null;
+            self.hub.preview_update();
+            self.state_changed();
+        }
     }
 }
 

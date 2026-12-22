@@ -102,3 +102,35 @@ fn checked_for(flake: &str) -> InputsMsg {
         checks: vec![("nixpkgs".to_owned(), UpdateCheck::UpToDate)],
     }
 }
+
+#[test]
+fn a_preview_of_the_flake_before_is_dropped() {
+    let failed = || InputsMsg::Preview(Err(crate::hub::PreviewError::NotLocal));
+    let mut model = InputsModel {
+        previewing: true,
+        ..InputsModel::default()
+    };
+
+    model.handle(InputsMsg::Flake("/other".to_owned()));
+    model.handle(failed());
+    assert_eq!(model.preview, Value::Null);
+
+    model.previewing = true;
+    model.handle(failed());
+    assert_ne!(model.preview["error"], "");
+    assert!(!model.previewing);
+}
+
+#[test]
+fn a_preview_lists_packages_and_counts_the_generated_files() {
+    let answer = "these 4 derivations will be built:\n  /nix/store/a-etc.drv\n  /nix/store/c-dbus-1.drv\n  /nix/store/d-nixos-system-alpha-27.05.drv\n  /nix/store/b-zfs-2.5.0.drv\n";
+    let preview = preview::json_of(&Ok(crate::hub::UpdatePreview {
+        moved: Vec::new(),
+        upcoming: drakeflake_closure::Upcoming::parse(answer),
+        changes: None,
+    }));
+
+    assert_eq!(preview["built"], json!(["zfs 2.5.0"]));
+    assert_eq!(preview["generated"], json!(3_i32));
+    assert_eq!(preview["changes"], Value::Null);
+}

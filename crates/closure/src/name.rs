@@ -41,6 +41,11 @@ impl StoreName {
         }
     }
 
+    #[must_use = "only looks at the name"]
+    pub const fn is_versioned(&self) -> bool {
+        !self.version.is_empty()
+    }
+
     /// The version without a suffix such as `-wrapped` or `_fish-completions`, which names another part of the same package.
     pub(crate) fn release(&self) -> &str {
         let end = self.version.match_indices(['-', '_']).find(|(at, _)| {

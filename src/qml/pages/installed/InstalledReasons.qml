@@ -110,6 +110,6 @@ ColumnLayout {
         visible: details.reasons.more > 0
         textFormat: Text.PlainText
         opacity: 0.7
-        text: qsTr("%n more need it directly.", "", details.reasons.more)
+        text: qsTr("And %1 more.").arg(details.reasons.more)
     }
 }

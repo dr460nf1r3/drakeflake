@@ -3,6 +3,7 @@ mod input;
 mod kind;
 mod parse;
 mod plan;
+mod preview;
 mod remote;
 mod urls;
 
@@ -11,6 +12,7 @@ pub use input::{LockedInput, NestedInput, Pin, UpdateCheck, is_input_name};
 pub use kind::InputKind;
 pub use parse::{parse_lock, read_lock};
 pub use plan::{Inputs, UpdatePlan};
+pub use preview::{dry_run, lock_into};
 pub(crate) use remote::{is_full_rev, query_param};
 
 #[cfg(test)]

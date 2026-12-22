@@ -5,9 +5,11 @@ mod graph;
 mod name;
 mod origin;
 mod read;
+mod upcoming;
 
 pub use error::ClosureError;
 pub use graph::{Closure, Package, Reasons};
 pub use name::StoreName;
 pub use origin::Origin;
 pub use read::{read, roots};
+pub use upcoming::{Change, Upcoming};
