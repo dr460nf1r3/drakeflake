@@ -120,7 +120,7 @@ pkgs.testers.runNixOSTest {
         "#!/bin/sh\n"
         + "export ${testEnv}\n"
         + "if [ \"$1\" = gcroot ]; then n=0; for path in ${gcrootsArg}; do n=$((n + 1)); sudo -n ln -sf \"$path\" \"/nix/var/nix/gcroots/auto/drakeflake-suite-$n\" || exit 1; done; exit 0; fi\n"
-        + "if [ \"$1\" = detached ]; then rm -f /tmp/vm-itest/detached.log; setsid nohup \"$0\" \"$2\" > /tmp/vm-itest/detached.log 2>&1 < /dev/null & exit 0; fi\n"
+        + "if [ \"$1\" = detached ]; then rm -f /tmp/vm-itest/detached.log; export DRAKEFLAKE_HELPER=${drakeflake}/libexec/drakeflake-helper; setsid nohup \"$0\" \"$2\" > /tmp/vm-itest/detached.log 2>&1 < /dev/null & exit 0; fi\n"
         + "filter=$1\n"
         + "failed=0\n"
         + "for test in ${integrationTests}/bin/*; do \"$test\" --ignored --test-threads=1 \"$filter\" || failed=1; done\n"

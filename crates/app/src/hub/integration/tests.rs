@@ -275,14 +275,25 @@ fn switch_guarded(answer: Answer) -> Finished {
     let hub = test_support::hub_with(Some(lifecycle_target()));
     hub.rebuild_only(Mode::Guard).unwrap();
 
-    poll(Duration::from_mins(45), || {
-        hub.mail
-            .system
-            .take()
-            .into_iter()
-            .find(|message| matches!(message, SystemMsg::GuardWaits(_)))
-    })
-    .expect("the safety timer never asked");
+    let asked = poll(Duration::from_mins(45), || {
+        hub.mail.system.take().into_iter().find(|message| {
+            matches!(
+                message,
+                SystemMsg::GuardWaits(_)
+                    | SystemMsg::Finished {
+                        outcome: _,
+                        backup: _,
+                        commit: _,
+                    }
+            )
+        })
+    });
+
+    assert!(
+        matches!(asked, Some(SystemMsg::GuardWaits(_))),
+        "the safety timer never asked: {}",
+        test_support::console_lines(&hub).join("\n")
+    );
 
     hub.answer(answer);
     wait_for_finish(&hub, Duration::from_mins(10)).expect("the switch never finished")
