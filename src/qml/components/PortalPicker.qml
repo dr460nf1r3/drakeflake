@@ -11,6 +11,8 @@ Item {
     required property string purpose
     property string title: ""
     property bool folder: true
+    // A file that exists, such as a key, instead of a file to write.
+    property bool existing: false
     property string suggestedName: ""
     property string startFolder: ""
     property list<string> nameFilters: [qsTr("Nix files (*.nix)")]
@@ -22,12 +24,15 @@ Item {
     function open(): void {
         if (picker.folder)
             picker.setupModel.pick_folder(picker.purpose, picker.title, picker.startFolder);
+        else if (picker.existing)
+            picker.setupModel.pick_open_file(picker.purpose, picker.title, picker.startFolder);
         else
             picker.setupModel.pick_save_file(picker.purpose, picker.title, picker.startFolder, picker.suggestedName);
     }
 
+    // A page test may run without a setup model.
     function answer(): var {
-        return picker.setupModel.picked;
+        return picker.setupModel ? picker.setupModel.picked : null;
     }
 
     function localPath(fileUrl: url): string {
@@ -64,7 +69,7 @@ Item {
             picker.take();
         }
 
-        target: picker.setupModel
+        target: picker.setupModel ?? null
     }
 
     Dialogs.FolderDialog {
@@ -80,7 +85,7 @@ Item {
         id: fileFallback
 
         title: picker.title
-        fileMode: Dialogs.FileDialog.SaveFile
+        fileMode: picker.existing ? Dialogs.FileDialog.OpenFile : Dialogs.FileDialog.SaveFile
         nameFilters: picker.nameFilters
         defaultSuffix: picker.defaultSuffix
         currentFolder: picker.folderUrl(picker.startFolder)

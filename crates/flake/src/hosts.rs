@@ -206,7 +206,7 @@ fn attr_names(
 }
 
 /// Nix has no exit status for this, so only exact complaints count.
-fn is_missing_output(stderr: &str, attr: &str) -> bool {
+pub fn is_missing_output(stderr: &str, attr: &str) -> bool {
     let quoted = format!("'{attr}'");
 
     stderr.lines().any(|line| {

@@ -46,6 +46,7 @@ pub fn choose(title: &str, pick: &Pick, start: &Path) -> Result<Option<PathBuf>,
             options.insert("directory", Value::from(true));
             "OpenFile"
         }
+        Pick::OpenFile => "OpenFile",
         Pick::SaveFile(name) => {
             options.insert("current_name", Value::from(name.as_str()));
             "SaveFile"

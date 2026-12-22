@@ -11,7 +11,6 @@ fn tray_reports_default_on_and_can_be_switched_off() {
     assert!(!config.tray.low_space);
 
     config.tray.set_report(Report::Staged, Enabled::Off);
-    assert_eq!("unknown".parse::<Report>(), Err(UnknownReport));
     assert!(!config.tray.staged);
     assert_eq!(
         config.tray.check_every(),
@@ -78,6 +77,8 @@ fn each_report_switch_changes_only_its_own_field() {
             report != Report::WatchFlake
         );
     }
+
+    assert_eq!("unknown".parse::<Report>(), Err(UnknownReport));
 }
 
 #[test]

@@ -13,6 +13,7 @@ pub mod changes;
 pub mod config;
 pub mod console;
 pub mod docs;
+pub mod fleet;
 pub mod functions;
 pub mod generations;
 pub mod images;

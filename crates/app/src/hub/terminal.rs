@@ -6,6 +6,9 @@ use std::process::{Child, Command, Stdio};
 use super::argv::arg;
 use super::find_program;
 
+/// Starts this program with `sh -c <script>` instead of a terminal, as the self-test does with its stub.
+pub const TERMINAL_ENV: &str = "DRAKEFLAKE_TERMINAL";
+
 pub const OPENER: &str = if cfg!(target_os = "macos") {
     "open"
 } else {
@@ -72,9 +75,21 @@ pub fn wait_after(script: &str) -> String {
 }
 
 pub fn open(script: &str) -> Result<(), LaunchError> {
+    spawn_detached(&terminal_command(script, std::env::var_os(TERMINAL_ENV))?)
+}
+
+/// The argv that shows `script` in a terminal. `chosen` wins over every terminal found.
+pub fn terminal_command(
+    script: &str,
+    chosen: Option<OsString>,
+) -> Result<Vec<OsString>, LaunchError> {
+    if let Some(program) = chosen.filter(|program| !program.is_empty()) {
+        return Ok(vec![program, arg("sh"), arg("-c"), arg(script)]);
+    }
+
     if cfg!(target_os = "macos") {
         log::debug!("opening Terminal.app");
-        return spawn_detached(&[
+        return Ok(vec![
             arg("osascript"),
             arg("-e"),
             arg(terminal_app_script(script)),
@@ -92,7 +107,7 @@ pub fn open(script: &str) -> Result<(), LaunchError> {
     command.extend(args.iter().map(arg));
     command.extend([arg("sh"), arg("-c"), arg(script)]);
 
-    spawn_detached(&command)
+    Ok(command)
 }
 
 fn terminal_app_script(script: &str) -> String {

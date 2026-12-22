@@ -8,8 +8,7 @@ use crate::hub::{Answer, ConsoleMsg, ConsoleSession, Question};
 
 impl ConsoleModel {
     /// The deque is oldest first and the model newest first, so a line printed above
-    /// nom's live tree leaves the tree in place. Maps a deque position to a model
-    /// index and back.
+    /// nom's live tree leaves the tree in place.
     pub(super) fn mirror(&self, position: usize) -> Option<usize> {
         self.log.len().checked_sub(position + 1)
     }
@@ -177,20 +176,25 @@ impl ConsoleModel {
 
         self.asked.push(core.to_owned());
 
-        for position in 0..self.log.len() {
-            let Some(line) = self.log.get(position) else {
-                continue;
-            };
+        let changed: Vec<(usize, LogLine)> = self
+            .log
+            .iter()
+            .enumerate()
+            .filter_map(|(position, line)| {
+                let hidden = is_prompt_line(&line.text, &self.asked);
+                (hidden != line.hidden).then(|| {
+                    let updated = LogLine {
+                        hidden,
+                        ..line.clone()
+                    };
 
-            let hidden = is_prompt_line(&line.text, &self.asked);
-            if hidden != line.hidden {
-                let updated = LogLine {
-                    hidden,
-                    ..line.clone()
-                };
+                    (position, updated)
+                })
+            })
+            .collect();
 
-                self.set_line(position, updated);
-            }
+        for (position, line) in changed {
+            self.set_line(position, line);
         }
     }
 }

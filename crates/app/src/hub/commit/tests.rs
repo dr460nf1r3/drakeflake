@@ -4,6 +4,8 @@ use std::sync::Arc;
 use super::*;
 use crate::hub::Hub;
 
+const HARDWARE: &str = "facter.json";
+
 fn git(dir: &Path, args: &[&str]) -> String {
     let output = Command::new("git")
         .arg("-C")
@@ -74,5 +76,55 @@ fn the_lock_is_committed_only_when_the_operation_changed_it() {
         apply(path, "{}\n"),
         "?? half-done.nix\n",
         "the rebuild wrote the lock"
+    );
+}
+
+/// Commits `facter.json` as after an install, in a repository where `known` ran first.
+fn wrote_hardware(known: impl FnOnce(&Path), auto_commit: bool) -> (FileInGit, String) {
+    let dir = repository();
+    let path = dir.path();
+    let file = path.join(HARDWARE);
+    std::fs::write(&file, "{ }\n").unwrap();
+    known(path);
+
+    let run = Exclusive::detached(&Arc::new(Hub::default()));
+    run.session().set_auto_commit(auto_commit);
+    let found = commit_written(&run, path, &file, "- facter.json");
+
+    (found, git(path, &["status", "--porcelain"]))
+}
+
+#[test]
+fn a_new_file_is_committed_or_named_as_unknown() {
+    assert_eq!(
+        wrote_hardware(|_| {}, true),
+        (FileInGit::Committed, String::new())
+    );
+    assert_eq!(
+        wrote_hardware(|_| {}, false),
+        (FileInGit::Unknown, "?? facter.json\n".to_owned())
+    );
+}
+
+/// The flake sees a file that git tracks, so nothing is left for the user to do.
+#[test]
+fn a_file_git_already_knows_needs_no_add() {
+    let commit = |path: &Path| {
+        git(path, &["add", HARDWARE]);
+        git(path, &["commit", "-qm", "hardware"]);
+    };
+
+    let commit_then_change = |path: &Path| {
+        commit(path);
+        std::fs::write(path.join(HARDWARE), "{ \"new\": 1 }\n").unwrap();
+    };
+
+    assert_eq!(
+        wrote_hardware(commit, true),
+        (FileInGit::Known, String::new())
+    );
+    assert_eq!(
+        wrote_hardware(commit_then_change, false),
+        (FileInGit::Known, " M facter.json\n".to_owned())
     );
 }

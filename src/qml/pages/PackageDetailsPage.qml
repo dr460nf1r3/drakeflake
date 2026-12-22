@@ -35,7 +35,7 @@ Kirigami.ScrollablePage {
     }
 
     function requestDetails(): void {
-        if (page.packages && page.attr.length > 0)
+        if (page.attr.length > 0)
             page.packages.request_details(page.attr);
     }
 

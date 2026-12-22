@@ -1,5 +1,6 @@
 mod group;
 mod invocation;
+mod lines;
 mod pipe;
 mod redact;
 
@@ -15,6 +16,7 @@ use rustix::process::Signal;
 pub use self::group::signal_group;
 use self::group::{kill_with_parent, own_group, signal_group_of, stop};
 pub use self::invocation::Invocation;
+pub use self::lines::{LineSink, Lines};
 use self::pipe::{Collector, Overflowed, decode, read_pipe};
 use self::redact::redact_output;
 pub use self::redact::redact_urls;
@@ -172,6 +174,7 @@ fn spawn_and_wait(invocation: Invocation<'_>, cancel: &CancelToken) -> Result<Ca
         summarize: _,
         max_output,
         env,
+        stderr_lines,
     } = invocation;
 
     let name = display_name(&program);
@@ -219,8 +222,8 @@ fn spawn_and_wait(invocation: Invocation<'_>, cancel: &CancelToken) -> Result<Ca
     }
 
     let limit = max_output.unwrap_or(usize::MAX);
-    let mut stdout = read_pipe(child.stdout.take(), limit);
-    let mut stderr = read_pipe(child.stderr.take(), limit);
+    let mut stdout = read_pipe(child.stdout.take(), limit, None);
+    let mut stderr = read_pipe(child.stderr.take(), limit, stderr_lines);
     let leader = child.id();
     let status = wait_for_exit(child, &name, timeout, cancel)?;
 

@@ -60,7 +60,7 @@ impl ksni::Tray for Tray {
         ToolTip {
             title: "DrakeFlake".to_owned(),
             description: core::iter::once(self.state.summary())
-                .chain(self.state.health.notes())
+                .chain(self.state.notes())
                 .collect::<Vec<_>>()
                 .join("\n"),
             icon_name: self.icon_name(),

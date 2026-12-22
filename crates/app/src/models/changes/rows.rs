@@ -41,6 +41,8 @@ impl ChangeModel {
 
         log::debug!("changes list: {} rows", rows.len());
         replace_rows(self, rows);
+        self.hub
+            .set_unsaved_changes(usize::try_from(self.row_count()).unwrap_or_default());
 
         crate::macos::window::set_dock_badge(self.row_count());
         self.bump();

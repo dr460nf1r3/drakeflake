@@ -1,4 +1,5 @@
 mod input;
+mod lines;
 mod quiet;
 mod report;
 
@@ -11,6 +12,14 @@ use super::*;
 use crate::hub::Hub;
 use crate::hub::argv::arg;
 use crate::hub::emulator::Row;
+
+fn shown(screen: &mut Emulator) -> Output<'_> {
+    Output {
+        visibility: Visibility::Shown,
+        screen,
+        lines: None,
+    }
+}
 
 #[test]
 fn password_prompts_are_recognised() {
@@ -161,7 +170,7 @@ fn output_arriving_after_the_exit_is_still_collected() {
     drop(sender);
 
     let mut screen = Emulator::new(140, 40);
-    drain_after_exit(&mut screen, &receiver);
+    drain_after_exit(&mut shown(&mut screen), &receiver);
     screen.take_changes();
     assert_eq!(
         screen.rows().map(|row| row.text()).collect::<Vec<_>>(),
@@ -180,7 +189,7 @@ fn a_character_split_across_reads_is_shown_whole() {
 
     drop(sender);
     let mut screen = Emulator::new(80, 24);
-    feed_queued(&mut screen, &receiver);
+    feed_queued(&mut shown(&mut screen), &receiver);
     screen.take_changes();
 
     assert_eq!(
@@ -202,10 +211,7 @@ fn a_gone_reader_does_not_end_the_wait_for_the_program() {
 
     let started = Instant::now();
     let mut screen = Emulator::new(80, 24);
-    let mut output = Output {
-        visibility: Visibility::Shown,
-        screen: &mut screen,
-    };
+    let mut output = shown(&mut screen);
 
     let status = Exclusive::detached(&hub).pump_pty("sleep", &mut child, &receiver, &mut output);
 

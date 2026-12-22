@@ -23,7 +23,9 @@ checks the import.
 
 - **System flake:** the folder that holds your `flake.nix`, for example
   `/etc/nixos` or `~/nixos-config`. When empty, the field shows the default
-  folder. **Browse…** opens a folder chooser.
+  folder. **Browse…** opens a folder chooser. A `path:/folder` reference inside
+  a git repository is opened as the plain folder. Nix then reads only files that
+  git knows, and ignored files are not copied to the store.
 - **Host:** the configuration of this machine (`nixosConfigurations.<host>` or
   `darwinConfigurations.<host>`). Choose it from the list or type its name.
   Once the host is loaded, the label shows its kind, "Host (nixos):" or
@@ -39,9 +41,9 @@ checks the import.
     to `flake.nix`.
 
   The file must be inside the flake, because a flake can only import files
-  from its own folder. **Writes to:** shows the file that will actually be
-  written. These buttons only fill the field. Nothing changes until you click
-  **Use this system**.
+  from its own folder. **Writes to:** shows the file that will be written.
+  These buttons only fill the field. Nothing changes until you click **Use this
+  system**.
 
 - **Use this system**: switch to the flake, host and output file entered above.
   Staged changes are kept per system, so switching does not lose them.
@@ -186,6 +188,63 @@ start, the Console says "Could not start the tray: …".
 
 See [Update notifications in the tray](inputs.md#update-notifications-in-the-tray).
 
+## Fleet
+
+These settings apply to the [Fleet](fleet.md) page of every hive.
+
+- **Status checks:** when the app reads the status of the nodes in the
+  background:
+  - **Only when asked**: never. Use **Check all** or the button of a row.
+  - **While the Fleet page is open**
+  - **While DrakeFlake runs** (default)
+  - **While DrakeFlake or the tray runs**: as the default, and the tray checks
+    the hives chosen under **Tray checks:** at the same interval.
+
+  The field next to it sets the interval in minutes (1 to 1440, default 5).
+
+- **Tray checks:** **Check the loaded hive from the tray** turns the checks of
+  the tray on for the loaded flake folder. Other folders with the switch on are
+  listed below it, and the button next to a folder stops its checks. The switch
+  has no effect while **Status checks:** has another value than **While
+  DrakeFlake or the tray runs**. See
+  [Checks from the tray](fleet.md#checks-from-the-tray).
+- **Wait per node:** how long each node gets to answer, in seconds (2 to 120,
+  default 10). A node that does not accept the SSH connection in this time
+  counts as offline.
+- **Wait after a deploy:** how long the health check after a deploy keeps
+  checking a node that is offline, cannot be read or is still starting, in
+  seconds (10 to 1800, default 120). See [Health check](fleet.md#health-check).
+- **Unit log:** how many journal lines **Show log of** reads from a node (10 to
+  1000, default 50). See [Unit logs](fleet.md#unit-logs).
+- **colmena:** which colmena the page runs:
+  - **The colmena in PATH** (default)
+  - **The colmena input of the flake**: the `colmena` package of the flake's
+    own `colmena` input, so the program matches the hive's `makeHive`. The app
+    builds it the first time it needs it, and the Console shows the build.
+    Choose this when the page says the hive is not compatible with your colmena.
+
+  `DRAKEFLAKE_COLMENA` wins over this setting.
+
+- **Deploy defaults:** the goal and options the deploy sheet starts with for
+  every flake. Each maps to one `colmena apply` flag, see
+  [Deploy options](fleet.md#deploy-options). The sheet remembers the options
+  last used for each flake and the options of each node apart, and an option
+  saved there wins over these defaults. See
+  [Options per node](fleet.md#options-per-node). The app saves a change at
+  once, unless a Nix option row is invalid. It then shows why below the
+  options and keeps the last valid defaults.
+- **nixos-anywhere:** which nixos-anywhere the install sheet runs:
+  - **The nixos-anywhere in PATH** (default)
+  - **The nixos-anywhere input of the flake**: the `nixos-anywhere` package of
+    the flake's own `nixos-anywhere` input. The app builds it the first time
+    it needs it.
+
+  `DRAKEFLAKE_NIXOS_ANYWHERE` wins over this setting.
+
+- **Install defaults:** the phases and options the install sheet starts with.
+  Each node of a flake remembers its own changes, which win over these. See
+  [Install NixOS on a node](fleet.md#install-nixos-on-a-node).
+
 ## Code highlighting
 
 **Theme:** the syntax highlighting theme for Nix code in previews, values and
@@ -274,20 +333,77 @@ failed_services = true     # report: failed system services
 low_space = true           # report: little space left for Nix
 staged = true              # report: changes staged and not applied
 watch_flake = false        # evaluate the flake when its files change
+
+[fleet]
+status_refresh = "app"     # off, page, app or app_tray
+status_minutes = 5         # 1 to 1440
+status_timeout = 10        # seconds per node, 2 to 120
+health_timeout = 120       # seconds after a deploy, 10 to 1800
+log_lines = 50             # journal lines of a unit log, 10 to 1000
+colmena_source = "path"    # path or flake_input
+tray_checks = ["/home/you/infra"]  # flake folders the tray checks with app_tray
+nixos_anywhere_source = "path"  # path or flake_input
+
+[fleet.bootstrap]
+phases = ["kexec", "disko", "install", "reboot"]
+build_on = "auto"          # auto, local or remote
+hardware_config = "none"   # none, nixos_facter or nixos_generate_config
+copy_host_keys = true
+substitute_on_destination = true
+print_build_logs = false
+show_trace = false
+debug = false
+
+# Written by the install sheet, keyed by the flake folder and the node.
+[fleet.bootstrap.nodes."/home/user/hive".alpha]
+hardware_config = "nixos_facter"
+hardware_path = "/home/user/hive/hosts/alpha/facter.json"
+
+[fleet.deploy]
+goal = "switch"            # build, push, switch, boot, test, dry_activate or upload_keys
+parallel = 10              # 0 means no limit
+eval_node_limit = 0        # 0 means automatic
+build_on_target = "hive"   # hive, always or never
+evaluator = "chunked"      # chunked or streaming
+upload_keys = true
+substitute = true
+gzip = true
+keep_result = false
+force_replace_unknown_profiles = false
+reboot = false             # only with the goals switch and boot
+show_trace = false
+impure = false
+
+[[fleet.deploy.nix_options]]
+name = "max-jobs"
+value = "4"
+
+# Written by the deploy sheet, keyed by the flake folder. Unset keys use the defaults above.
+[fleet.deploy.flakes."/home/user/hive"]
+goal = "boot"
+parallel = 4
+
+[fleet.deploy.nodes."/home/user/hive".alpha]
+build_on_target = "always" # hive, always or never
+upload_keys = false
 ```
 
-| Key                       | Meaning                                                                                                                      |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `general.highlight_theme` | Name of the highlighting theme. Empty means automatic.                                                                       |
-| `general.log_level`       | Detail of the log file: `error`, `warn`, `info` (default), `debug` or `trace`. Also used by the tray.                        |
-| `general.blur`            | Blurred window background on Linux: `auto` (default, blur on Wayland), `on` or `off`. Ignored on a Mac.                      |
-| `general.auto_commit`     | Commit the flake after every successful apply (default `true`).                                                              |
-| `nix.flake_path`          | The system flake. Default `/etc/nixos`, on a Mac `/etc/nix-darwin`.                                                          |
-| `nix.host`                | The host to manage.                                                                                                          |
-| `nix.managed_path`        | The output `.nix` file, or a folder (an existing one, or a path ending in `/`). Unset: `drakeflake.nix` next to `flake.nix`. |
-| `layout.mode`             | `single`, `area` or `area-module` (default).                                                                                 |
-| `layout.rules`            | Custom rules, each with `prefix` and `file`.                                                                                 |
-| `tray.*`                  | What the tray checks and how often, see above and [the tray](inputs.md#update-notifications-in-the-tray).                    |
+| Key                       | Meaning                                                                                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `general.highlight_theme` | Name of the highlighting theme. Empty means automatic.                                                                                                                        |
+| `general.log_level`       | Detail of the log file: `error`, `warn`, `info` (default), `debug` or `trace`. Also used by the tray.                                                                         |
+| `general.blur`            | Blurred window background on Linux: `auto` (default, blur on Wayland), `on` or `off`. Ignored on a Mac.                                                                       |
+| `general.auto_commit`     | Commit the flake after every successful apply (default `true`).                                                                                                               |
+| `nix.flake_path`          | The system flake. Default `/etc/nixos`, on a Mac `/etc/nix-darwin`.                                                                                                           |
+| `nix.host`                | The host to manage.                                                                                                                                                           |
+| `nix.managed_path`        | The output `.nix` file, or a folder (an existing one, or a path ending in `/`). Unset: `drakeflake.nix` next to `flake.nix`.                                                  |
+| `layout.mode`             | `single`, `area` or `area-module` (default).                                                                                                                                  |
+| `layout.rules`            | Custom rules, each with `prefix` and `file`.                                                                                                                                  |
+| `tray.*`                  | What the tray checks and how often, see above and [the tray](inputs.md#update-notifications-in-the-tray).                                                                     |
+| `fleet.*`                 | Status checks and deploy defaults of the [Fleet](fleet.md) page, see [Fleet](#fleet). An unknown word stops the load. A number outside its range counts as the nearest limit. |
+| `fleet.deploy.flakes`     | The options the deploy sheet last used, for each flake folder. Each key of `fleet.deploy` can appear here.                                                                    |
+| `fleet.deploy.nodes`      | The options of single nodes, for each flake folder and node: `goal`, `build_on_target`, `upload_keys`, `substitute`, `gzip`, `force_replace_unknown_profiles` and `reboot`.   |
+| `fleet.bootstrap.nodes`   | The install options of single nodes, for each flake folder and node. Each key of `fleet.bootstrap` can appear here, plus `hardware_path`.                                     |
 
 ### Environment variables
 
@@ -304,6 +420,9 @@ for one run. Blank values count as unset, and the saved settings stay unchanged:
 | `DRAKEFLAKE_SOFTWARE_RENDERING=1` | Draw the window with the software renderer.                                             |
 | `DRAKEFLAKE_EVAL_JOBS`            | How many evaluations run at once (normally chosen by CPU count and free memory).        |
 | `DRAKEFLAKE_FUNCTION_INDEX`       | Read the index of the Nix functions page from this file instead of the package's.       |
+| `DRAKEFLAKE_COLMENA`              | Run this colmena program for the [Fleet](fleet.md) page, whatever **colmena:** says.    |
+| `DRAKEFLAKE_NIXOS_ANYWHERE`       | Run this nixos-anywhere program to install a node, whatever **nixos-anywhere:** says.   |
+| `DRAKEFLAKE_TERMINAL`             | Open terminals with this program, started as `program sh -c command`.                   |
 
 ### For packagers and developers
 

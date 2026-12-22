@@ -1,15 +1,35 @@
 use core::time::Duration;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
-use std::path::Path;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use drakeflake_config::{Fleet, ProgramSource};
+use drakeflake_exec::ExecError;
+use drakeflake_exec::testing::ScriptedRunner;
 use drakeflake_flake::{SystemKind, Target};
+use drakeflake_fleet::Colmena;
 use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
 
-use super::{ConsoleMsg, Hub, SystemMsg};
+use super::fleet::FleetMsg;
+use super::{ConsoleMsg, Hub, SystemMsg, lock};
+
+/// What a run told the Fleet page.
+#[derive(Default)]
+pub struct Told(Arc<Mutex<Vec<FleetMsg>>>);
+
+impl Told {
+    pub fn report(&self) -> Arc<dyn Fn(FleetMsg) + Send + Sync> {
+        let messages = Arc::clone(&self.0);
+        Arc::new(move |message| lock(&messages).push(message))
+    }
+
+    pub fn take(&self) -> Vec<FleetMsg> {
+        core::mem::take(&mut *lock(&self.0))
+    }
+}
 
 pub fn bool_option(input: &str) -> ManagedOption {
     ManagedOption {
@@ -88,4 +108,30 @@ pub fn system_until_finished(hub: &Hub) -> Vec<SystemMsg> {
         assert!(Instant::now() < deadline, "the operation never finished");
         std::thread::sleep(Duration::from_millis(5));
     }
+}
+
+/// A hub whose programs come from the flake inputs, and where every program ends as cancelled.
+pub fn cancelling_hub() -> Arc<Hub> {
+    let (_runner, context) = ScriptedRunner::start(|_| Err(ExecError::Cancelled(None)));
+    let hub = Arc::new(Hub::with_context(context));
+
+    hub.session().set_fleet_settings(Fleet {
+        colmena_source: ProgramSource::FlakeInput,
+        nixos_anywhere_source: ProgramSource::FlakeInput,
+        ..Fleet::default()
+    });
+
+    hub
+}
+
+/// The hive with the stub programs, which print recorded output and never reach a host.
+pub fn fixture() -> PathBuf {
+    PathBuf::from(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/hiveflake"
+    ))
+}
+
+pub fn stub() -> Colmena {
+    Colmena::new(fixture().join("stub/colmena"))
 }

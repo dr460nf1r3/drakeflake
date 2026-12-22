@@ -21,6 +21,10 @@ import "selftest/output.js" as Output
 import "selftest/overview.js" as Overview
 import "selftest/functions.js" as Functions
 import "selftest/docs.js" as Docs
+import "selftest/fleet.js" as Fleet
+import "selftest/fleetnodes.js" as FleetNodes
+import "selftest/fleetdeploy.js" as FleetDeploy
+import "selftest/fleetbootstrap.js" as FleetBootstrap
 import "main/kinds.js" as Kinds
 
 Item {
@@ -42,7 +46,8 @@ Item {
     readonly property bool isDarwin: test.app ? test.app.systemModel.selftest("suite") === "darwin" : false
     readonly property bool offline: test.app ? test.app.systemModel.selftest("offline") === "1" : false
     readonly property bool isMissing: test.app ? test.app.systemModel.selftest("suite") === "missing" : false
-    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isDarwin ? [].concat(Darwin.steps(test), Overview.flakeSource(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), Packages.search(test), Overview.steps(test), Overview.flakeSource(test), Functions.steps(test), Changes.review(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Inputs.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Maintenance.steps(test), Settings.steps(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Choices.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), Setup.fromScratch(test)), [
+    readonly property bool isHive: test.app ? test.app.systemModel.selftest("suite") === "hive" : false
+    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isHive ? [].concat(Fleet.steps(test), FleetNodes.steps(test), FleetDeploy.steps(test), FleetBootstrap.steps(test)) : test.isDarwin ? [].concat(Darwin.steps(test), Overview.flakeSource(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), Packages.search(test), Overview.steps(test), FleetNodes.hidden(test), Overview.flakeSource(test), Functions.steps(test), Changes.review(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Inputs.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Maintenance.steps(test), Settings.steps(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Choices.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), Setup.fromScratch(test)), [
         {
             name: "done",
             run: () => {

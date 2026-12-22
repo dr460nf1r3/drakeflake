@@ -82,3 +82,6 @@ impl fmt::Display for OutOfRange {
 }
 
 impl core::error::Error for OutOfRange {}
+
+#[cfg(test)]
+mod tests;

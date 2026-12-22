@@ -46,6 +46,9 @@ let
       inherit src integrationTests;
       drakeflake = rustPkg.package;
     };
+    vm-fleet-test = pkgs.callPackage ./vm-fleet-test.nix {
+      inherit src nixpkgsSource integrationTests;
+    };
     debug-vm = pkgs.callPackage ./debug-vm.nix {
       inherit src integrationTests;
       drakeflake = rustPkg.package;

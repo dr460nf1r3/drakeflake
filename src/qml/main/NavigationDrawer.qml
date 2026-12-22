@@ -14,6 +14,8 @@ Kirigami.GlobalDrawer {
     required property string section
     required property real windowWidth
     required property bool generations
+    required property bool hive
+    required property int fleetCount
     required property int changeCount
     required property bool running
     required property bool macos
@@ -105,10 +107,17 @@ Kirigami.GlobalDrawer {
             required property var entry
             readonly property string section: leafAction.entry.name
             readonly property bool counted: leafAction.section === "changes" && drawer.changeCount > 0
+            readonly property bool fleetCounted: leafAction.section === "fleet" && drawer.fleetCount > 0
 
-            text: leafAction.counted ? qsTr("Changes (%1)").arg(drawer.changeCount) : leafAction.section === "log" && drawer.running ? qsTr("Console (running)") : leafAction.entry.title
+            text: {
+                if (leafAction.counted)
+                    return qsTr("Changes (%1)").arg(drawer.changeCount);
+                if (leafAction.fleetCounted)
+                    return qsTr("Fleet (%1)").arg(drawer.fleetCount);
+                return leafAction.section === "log" && drawer.running ? qsTr("Console (running)") : leafAction.entry.title;
+            }
             icon.name: leafAction.counted ? "document-save" : leafAction.entry.icon
-            visible: Sections.offered(leafAction.section, drawer.macos) && (leafAction.entry.needsGenerations !== true || drawer.generations)
+            visible: Sections.offered(leafAction.section, drawer.macos) && (leafAction.entry.needsGenerations !== true || drawer.generations) && (leafAction.entry.needsHive !== true || drawer.hive)
             checkable: true
             checked: drawer.section === leafAction.section
             tooltip: leafAction.entry.tooltip

@@ -45,8 +45,7 @@ SettingsSection {
         textRole: "text"
         valueRole: "value"
 
-        // Set once: indexOfValue() needs model and valueRole in place, and the
-        // selection is an unsaved edit until "Save layout".
+        // Not bound: the choice stays an unsaved edit until "Save layout".
         Component.onCompleted: layoutBox.currentIndex = Math.max(0, layoutBox.indexOfValue(section.settingsModel.layout_mode))
     }
 

@@ -20,11 +20,6 @@ Item {
     }
 
     TestCase {
-        function test_componentExists(): void {
-            let colors = createTemporaryObject(themeColorsComponent, root);
-            verify(!!colors, "Component exists");
-        }
-
         function test_defaultTransparent(): void {
             let colors = createTemporaryObject(themeColorsComponent, root);
             verify(!!colors, "Component exists");

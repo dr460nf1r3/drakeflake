@@ -61,11 +61,9 @@ Kirigami.ScrollablePage {
 
             if (item.also) {
                 for (const extra of item.also) {
-                    if (extra.option && extra.input && extra.type) {
-                        const extraError = page.app.changeModel.stage_option(extra.option, extra.type, extra.input);
-                        if (extraError.length > 0)
-                            errors.push(qsTr("%1: %2").arg(extra.option).arg(extraError));
-                    }
+                    const extraError = page.app.changeModel.stage_option(extra.option, extra.type, extra.input);
+                    if (extraError.length > 0)
+                        errors.push(qsTr("%1: %2").arg(extra.option).arg(extraError));
                 }
             }
 

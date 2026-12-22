@@ -1,21 +1,18 @@
+mod cached;
 mod guard;
 
-use core::str::FromStr as _;
 use std::sync::Arc;
 use std::time::Instant;
 
-use drakeflake_evaluate::cache::{
-    INSTALLED_FILE, OPTIONS_FILE, PACKAGES_FILE, Refresh, VALUES_FILE,
-};
+use drakeflake_evaluate::cache::Refresh;
 use drakeflake_evaluate::{Cache, EvaluateError};
 use drakeflake_flake::{Nix, Target, same_flake};
-use drakeflake_render::PackageAttr;
-use drakeflake_store::{OptionIndex, PackageIndex, ValueSnapshot};
 use guard::forget_home_values;
 pub use guard::{CacheLock, forget_skips};
 
 use super::console::Console;
 use super::evaluation::Evaluation;
+use super::fleet::FleetMsg;
 use super::home::HomeCache;
 use super::ids::{LoadGeneration, ReloadNumber};
 use super::services::Services;
@@ -122,6 +119,7 @@ impl<'a> Loader<'a> {
         let started = Instant::now();
 
         let Ok(refresh) = self.begin_refresh(cache) else {
+            self.post(|mail| mail.fleet.post(FleetMsg::Absent));
             return;
         };
 
@@ -210,6 +208,9 @@ impl<'a> Loader<'a> {
                     self.with_nix(step).load_package_sets(cache, fingerprint);
                     true
                 }),
+                steps::Step::new("fleet", steps::Urgency::Normal, |step| {
+                    self.with_nix(step).load_fleet(cache, fingerprint)
+                }),
             ],
         )
     }
@@ -262,37 +263,11 @@ impl<'a> Loader<'a> {
                     self.with_nix(step).load_package_sets(cache, fingerprint);
                     true
                 }),
+                steps::Step::new("fleet", steps::Urgency::Normal, |step| {
+                    self.with_nix(step).load_fleet(cache, fingerprint)
+                }),
             ],
         );
-    }
-
-    fn load_cached(&self, cache: &Cache) -> bool {
-        let installed = cache.read_list(INSTALLED_FILE);
-
-        if !installed.is_empty() {
-            self.post(|mail| {
-                mail.packages.post(PackagesMsg::Installed(
-                    installed.into_iter().map(PackageAttr::from).collect(),
-                ));
-            });
-        }
-
-        let options = cache.read_parsed(OPTIONS_FILE, OptionIndex::from_str);
-        let index_shown = options.is_some();
-
-        if let Some(options) = options {
-            self.post(|mail| mail.post_options(OptionsMsg::Index(Arc::new(options))));
-        }
-
-        if let Some(snapshot) = cache.read_parsed(VALUES_FILE, ValueSnapshot::from_str) {
-            self.post(|mail| mail.post_options(OptionsMsg::Snapshot(Arc::new(snapshot))));
-        }
-
-        if let Some(index) = cache.read_parsed(PACKAGES_FILE, PackageIndex::from_str) {
-            self.post(|mail| mail.packages.post(PackagesMsg::Index(Arc::new(index))));
-        }
-
-        index_shown
     }
 }
 
@@ -315,6 +290,7 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
     let LoadStart {
         generation,
         same_system,
+        reload,
         token,
     } = hub.session().begin_load(managed_setting, |current| {
         is_same_system(current, &flake, preferred_host.as_deref())
@@ -330,6 +306,7 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
     hub.mail().post_options(OptionsMsg::Reset);
     hub.mail().post_home(OptionsMsg::Reset);
     hub.mail().packages.post(PackagesMsg::Reset);
+    hub.mail().fleet.post(FleetMsg::Reset(reload));
 
     let staged = if same_system {
         Staged::Keep
@@ -355,6 +332,11 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
         ) {
             let cache = services.caches.for_target(&target);
             Loader::new(services, nix, generation, &target).load_data(&cache, cache_use);
+        } else {
+            // A fleet kept over the reload must not wait for a hive read that never comes.
+            hub.session().post_if_current(generation, || {
+                hub.mail().fleet.post(FleetMsg::Absent);
+            });
         }
     });
 }

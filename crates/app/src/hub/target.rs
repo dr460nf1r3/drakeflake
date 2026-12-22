@@ -31,9 +31,15 @@ pub(super) fn resolve(
     let flake = drakeflake_flake::normalize_flake(requested);
 
     if flake != requested.trim() {
-        services.console.warn(format!(
-            "{requested} contains no flake.nix. Using the enclosing flake {flake}"
-        ));
+        if drakeflake_flake::same_flake(requested, &flake) {
+            services.console.log(format!(
+                "{requested} is in a git repository. It is opened as {flake}, so files that git does not know stay out of the Nix store."
+            ));
+        } else {
+            services.console.warn(format!(
+                "{requested} contains no flake.nix. Using the enclosing flake {flake}"
+            ));
+        }
     }
 
     if flake.starts_with('/') && !std::path::Path::new(&flake).exists() {

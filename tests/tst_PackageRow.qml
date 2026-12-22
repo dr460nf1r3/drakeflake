@@ -62,10 +62,6 @@ Item {
             return row;
         }
 
-        function test_componentExists(): void {
-            rowWith("firefox", {}, false);
-        }
-
         function test_statePassesThrough(): void {
             let row = rowWith("firefox", {
                 firefox: "add"

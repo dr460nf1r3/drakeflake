@@ -1,0 +1,320 @@
+#!/bin/sh
+# Stand-in for colmena in the self-test (DRAKEFLAKE_COLMENA). It prints output recorded
+# from colmena 0.7.0-pre on this fixture and never contacts a host.
+
+command=""
+expression=""
+on=""
+goal=switch
+reboot=""
+marks=${DRAKEFLAKE_SELFTEST_DIR:-/nonexistent}
+while [ $# -gt 0 ]; do
+	case $1 in
+	--version)
+		echo "Colmena 0.6.0"
+		exit 0
+		;;
+	--color | --parallel | --eval-node-limit | --evaluator)
+		shift
+		;;
+	--nix-option)
+		shift 2
+		;;
+	build | push | switch | boot | test | dry-activate | upload-keys)
+		[ "$command" = apply ] && goal=$1
+		;;
+	--reboot)
+		reboot=1
+		;;
+	-E)
+		shift
+		expression=$1
+		;;
+	--on)
+		shift
+		on=$1
+		;;
+	--)
+		break
+		;;
+	eval | exec | apply)
+		[ -z "$command" ] && command=$1
+		;;
+	esac
+	shift
+done
+
+echo " INFO Using flake: path:$(pwd)" >&2
+
+case $command in
+eval)
+	case $expression in
+	*toplevel*'"delta"')
+		cat >&2 <<'EOF'
+error:
+       … while evaluating the attribute 'text'
+
+       … while calling the 'throw' builtin
+
+       error: delta has no system yet
+ERROR -----
+ERROR Operation failed with error: Child process exited with error code: 1
+EOF
+		exit 1
+		;;
+	*toplevel*)
+		# alpha's flake system is its boot default, while a test deploy runs, so alpha is out of sync.
+		printf '%s\n' '{"alpha":"/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha","beta":"/nix/store/4c7lggagsgzn3d3rsyzq3sgin5qkl3hj-nixos-system-beta","delta":null,"gamma":"/nix/store/5d8mhhbhrhzp4d4rsyzr4sgin5qkl3hj-nixos-system-gamma"}'
+		exit 0
+		;;
+	*'"delta"')
+		cat >&2 <<'EOF'
+error:
+       … while evaluating the attribute 'targetHost'
+
+       … while calling the 'throw' builtin
+
+       error: delta has no address yet
+ERROR -----
+ERROR Operation failed with error: Child process exited with error code: 1
+EOF
+		exit 1
+		;;
+	*targetHost*)
+		printf '%s\n' '{"alpha":{"allowLocalDeployment":false,"buildOnTarget":false,"disks":["/dev/vda"],"hostName":"alpha","keys":["web.env"],"replaceUnknownProfiles":true,"system":"x86_64-linux","tags":["web","edge"],"targetHost":"192.0.2.11","targetPort":null,"targetUser":"root"},"beta":{"allowLocalDeployment":false,"buildOnTarget":true,"disks":[],"hostName":"beta","keys":[],"replaceUnknownProfiles":true,"system":"x86_64-linux","tags":["db"],"targetHost":"192.0.2.12","targetPort":2222,"targetUser":"deploy"},"delta":{"broken":{}},"gamma":{"allowLocalDeployment":true,"buildOnTarget":false,"disks":[],"hostName":"nixos","keys":[],"replaceUnknownProfiles":true,"system":"x86_64-linux","tags":["web"],"targetHost":null,"targetPort":null,"targetUser":"root"}}'
+		exit 0
+		;;
+	esac
+	;;
+exec)
+	# The roll back script ends with its arguments: 'drakeflake' '<system>' '<goal>'. alpha
+	# still has both systems of its record. Any other system is gone from its store.
+	case $2 in
+	"'journalctl' '-u' 'nginx.service' "*)
+		# alpha's nginx.service failed. beta is offline.
+		case $on in
+		alpha) ;;
+		*)
+			printf '%s | ssh: connect to host 192.0.2.12 port 2222: Connection timed out\n' "$on" >&2
+			printf '%s | Failed: Child process exited with error code: 255\n' "$on" >&2
+			echo "ERROR -----" >&2
+			echo "ERROR Operation failed with error: Exec failed on 1 hosts" >&2
+			exit 1
+			;;
+		esac
+		sed 's/^/alpha | /' >&2 <<'EOF'
+
+2026-12-21T09:58:02+0000 alpha systemd[1]: Starting A high performance web server...
+2026-12-21T09:58:02+0000 alpha nginx-pre-start[811]: nginx: [emerg] unknown directive "proxy_passs" in /etc/nginx/nginx.conf:41
+2026-12-21T09:58:02+0000 alpha systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE
+2026-12-21T09:58:02+0000 alpha systemd[1]: nginx.service: Failed with result 'exit-code'.
+2026-12-21T09:58:02+0000 alpha systemd[1]: Failed to start A high performance web server.
+Succeeded
+EOF
+		exit 0
+		;;
+	"'nix' "*"'store' 'diff-closures' "*)
+		# A review asks only a node whose build ended, so this is always alpha.
+		# nix colours the sizes also when its output is a pipe.
+		{
+			echo "alpha | warning: unknown setting 'eval-cores'"
+			printf 'alpha | linux: 6.12.7 → 6.12.8, \033[31;1m+12.4 KiB\033[0m\n'
+			printf 'alpha | nginx: 1.26.2 → 1.27.3, \033[31;1m+120.4 KiB\033[0m\n'
+			echo "alpha | Succeeded"
+		} >&2
+		exit 0
+		;;
+	*switch-to-configuration*)
+		last=$(printf '%s\n' "$2" | tail -n 1)
+		system=$(printf '%s\n' "$last" | sed -n "s|.*'drakeflake' '\(/nix/store/[^']*\)' '[a-z]*'\$|\1|p")
+		goal=$(printf '%s\n' "$last" | sed -n "s|.*'drakeflake' '[^']*' '\([a-z]*\)'\$|\1|p")
+		case $on in
+		alpha) ;;
+		*)
+			printf '%s | ssh: connect to host 192.0.2.12 port 2222: Connection timed out\n' "$on" >&2
+			printf '%s | Failed: Child process exited with error code: 255\n' "$on" >&2
+			echo "ERROR -----" >&2
+			echo "ERROR Operation failed with error: Exec failed on 1 hosts" >&2
+			exit 1
+			;;
+		esac
+		echo "alpha | " >&2
+		case $system in
+		/nix/store/0c3hbbxrbyj0azqsyvmzrfhm4pjk2gil-nixos-system-alpha-test | /nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha) ;;
+		*)
+			echo "alpha | DrakeFlake: $system is no longer on this node" >&2
+			echo "alpha | Failed: Child process exited with error code: 3" >&2
+			echo "ERROR -----" >&2
+			echo "ERROR Operation failed with error: Exec failed on 1 hosts" >&2
+			exit 1
+			;;
+		esac
+		[ "$goal" != test ] && echo "alpha | DrakeFlake: setting the system profile to $system" >&2
+		echo "alpha | DrakeFlake: running switch-to-configuration $goal of $system" >&2
+		echo "alpha | activating the configuration..." >&2
+		echo "alpha | setting up /etc..." >&2
+		echo "alpha | Succeeded" >&2
+		exit 0
+		;;
+	esac
+	# A real check takes a while. The pause lets the self-test see and capture a row while it is checked.
+	sleep 0.5
+	# alpha answers with a degraded system, a live test deploy and a new kernel. beta is offline.
+	failed=0
+	for node in $(printf '%s\n' "$on" | tr ',' ' '); do
+		answer=$node
+		if [ "$node" = alpha ] && ! mv "$marks/alpha-keys" "$marks/alpha-offline" 2>/dev/null && rm "$marks/alpha-offline" 2>/dev/null; then
+			answer=offline
+		fi
+		case $answer in
+		alpha)
+			sed 's/^/alpha | /' >&2 <<'EOF'
+@@drakeflake current
+/nix/store/0c3hbbxrbyj0azqsyvmzrfhm4pjk2gil-nixos-system-alpha-test
+@@drakeflake profile
+/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha
+@@drakeflake booted-kernel
+/nix/store/2a5jddydsdzl2c1rsxzn1sgin5qkl3hj-linux-6.12.7/bzImage
+@@drakeflake current-kernel
+/nix/store/3b6kffzfsfzm3d2rsyzp2sgin5qkl3hj-linux-6.12.8/bzImage
+@@drakeflake kernel
+6.12.8
+@@drakeflake uptime
+93784.52 180000.10
+@@drakeflake state
+degraded
+@@drakeflake failed
+nginx.service loaded failed failed A high performance web server
+@@drakeflake version
+{"nixosVersion":"25.05.20250101.23bf328","nixpkgsRevision":"23bf3288d87fd6d46b0f2ef6e7050b770839f5d6"}
+@@drakeflake deployed
+1797000000
+@@drakeflake disk
+Filesystem 1024-blocks Used Available Capacity Mounted on
+/dev/vda1 41152736 20576368 20576368 50% /
+/dev/vda1 41152736 20576368 20576368 50% /
+@@drakeflake end
+Succeeded
+EOF
+			;;
+		*)
+			printf '%s | ssh: connect to host 192.0.2.12 port 2222: Connection timed out\n' "$node" >&2
+			printf '%s | Failed: Child process exited with error code: 255\n' "$node" >&2
+			failed=$((failed + 1))
+			;;
+		esac
+	done
+	if [ "$failed" -gt 0 ]; then
+		echo "ERROR -----" >&2
+		echo "ERROR Operation failed with error: Exec failed on $failed hosts" >&2
+		exit 1
+	fi
+	exit 0
+	;;
+apply)
+	# alpha deploys with every step of its goal. beta is offline, so its build on the node fails.
+	if [ -z "$on" ]; then
+		echo "ERROR No node filter is specified and meta.allowApplyAll is set to false." >&2
+		exit 1
+	fi
+	nodes=$(printf '%s\n' "$on" | tr ',' ' ')
+	label=${on%%,*}
+	[ "$label" != "$on" ] && label="(...)"
+	width=5
+	for node in $nodes; do
+		[ "${#node}" -gt "$width" ] && width=${#node}
+	done
+	say() {
+		printf "%${width}s | %s\n" "$1" "$2" >&2
+	}
+	if [ "$goal" = upload-keys ]; then
+		# Keys only: colmena runs no evaluation, build or activation, one key job per node.
+		failed=""
+		for node in $nodes; do
+			say "$node" "Uploading keys"
+			case $node in
+			alpha)
+				say alpha "Uploaded keys"
+				# The second check from now finds alpha offline, so the next deploy keeps the older record.
+				[ ! -d "$marks" ] || touch "$marks/alpha-keys"
+				;;
+			*)
+				say "$node" "Key upload failed: Child process exited with error code: 255"
+				failed="$failed $node"
+				;;
+			esac
+		done
+		if [ -n "$failed" ]; then
+			echo "ERROR -----" >&2
+			echo "ERROR Operation failed with error: Child process exited with error code: 255" >&2
+			exit 1
+		fi
+		exit 0
+	fi
+	say "$label" "Evaluating $(printf '%s\n' "$on" | sed 's/,/, /g')"
+	say "$label" "Evaluated $(printf '%s\n' "$on" | sed 's/,/, /g')"
+	failed=""
+	for node in $nodes; do
+		case $node in
+		alpha)
+			# A test deploy builds the system alpha runs, so its health check passes. Any other
+			# goal builds the boot default, which alpha does not run, so its health check fails.
+			built=/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha
+			[ "$goal" = test ] && built=/nix/store/0c3hbbxrbyj0azqsyvmzrfhm4pjk2gil-nixos-system-alpha-test
+			say alpha "Building alpha"
+			say alpha "these 1 derivations will be built:"
+			say alpha "  /nix/store/6f9nkkhkhkzq5e5rsyzs5sgin5qkl3hj-nixos-system-alpha.drv"
+			say alpha "Built \"$built\""
+			case $goal in
+			build)
+				continue
+				;;
+			esac
+			say alpha "Pushing system closure"
+			say alpha "copying path '/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha' to 'ssh://root@192.0.2.11'"
+			say alpha "Pushed system closure"
+			case $goal in
+			push)
+				continue
+				;;
+			esac
+			say alpha "Uploading pre-activation keys..."
+			say alpha "Uploaded keys (pre-activation)"
+			say alpha "Activating system profile"
+			say alpha "activating the configuration..."
+			case $goal in
+			switch) say alpha "Activation successful" ;;
+			test) say alpha "Activation successful (test)" ;;
+			boot) say alpha "Will be activated next boot" ;;
+			dry-activate) say alpha "Dry activation successful" ;;
+			esac
+			# colmena passes --reboot only with switch or boot, and waits until the node is back.
+			if [ -n "$reboot" ]; then
+				say alpha "Rebooting"
+				say alpha "Waiting for reboot"
+				say alpha "Rebooted"
+			fi
+			;;
+		*)
+			say "$node" "Building $node"
+			say "$node" "ssh: connect to host 192.0.2.12 port 2222: Connection timed out"
+			say "$node" "Build failed: Child process exited with error code: 255"
+			failed="$failed $node"
+			;;
+		esac
+	done
+	if [ -n "$failed" ]; then
+		for node in $failed; do
+			echo "ERROR Failed to complete job on $node - Last 1 lines of logs:" >&2
+			echo "ERROR  failure) Child process exited with error code: 255" >&2
+		done
+		echo "ERROR -----" >&2
+		echo "ERROR Operation failed with error: Child process exited with error code: 255" >&2
+		exit 1
+	fi
+	exit 0
+	;;
+esac
+
+echo "ERROR colmena stub: no recorded output for this call" >&2
+exit 2

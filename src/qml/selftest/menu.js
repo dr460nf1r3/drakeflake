@@ -46,6 +46,10 @@ function steps(test) {
                 const rows = [];
                 for (let i = 0; i < drawer.actions.length; i++) {
                     const action = drawer.actions[i];
+
+                    // Only the hive suite has a colmena hive, and fleet.js checks that entry.
+                    if (action.entry && action.entry.needsHive === true && !action.visible)
+                        continue;
                     rows.push(action.section !== undefined ? action.section : (action.separator ? "-" : "?"));
                 }
 

@@ -32,8 +32,9 @@ Kirigami.ApplicationWindow {
     property var searchModel: null
     property var docsModel: null
     property var persistenceModel: null
+    property var fleetModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 36
+    readonly property int expectedApi: 46
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -249,6 +250,8 @@ Kirigami.ApplicationWindow {
         section: root.section
         windowWidth: root.width
         generations: root.systemModel.capabilities.generations
+        hive: root.fleetModel !== null && root.fleetModel.available
+        fleetCount: root.fleetModel !== null && !root.programOutdated ? root.fleetModel.attention_count : 0
         changeCount: root.changeModel.count
         running: root.systemModel.running
         macos: root.macos
@@ -330,6 +333,11 @@ Kirigami.ApplicationWindow {
         id: closeGuard
 
         app: root
+    }
+
+    FleetRefresh {
+        fleet: root.programOutdated ? null : root.fleetModel
+        pageOpen: root.section === "fleet"
     }
 
     PageVibrancy {

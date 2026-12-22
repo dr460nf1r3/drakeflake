@@ -16,6 +16,7 @@ drakeflake-fs.workspace = true
 drakeflake-exec.workspace = true
 drakeflake-validate.workspace = true
 drakeflake-flake.workspace = true
+drakeflake-fleet.workspace = true
 drakeflake-functions.workspace = true
 drakeflake-store.workspace = true
 drakeflake-file.workspace = true

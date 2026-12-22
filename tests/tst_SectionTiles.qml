@@ -84,7 +84,7 @@ Item {
             compare(after.length, 8);
             for (let i = 0; i < after.length; ++i)
                 verify(after[i] === before[i], "card " + i + " was rebuilt");
-            compare(tiles.noteFor("options"), "1,200 options");
+            compare(tiles.noteFor("options"), Number(1200).toLocaleString(Qt.locale(), "f", 0) + " options");
             verify(!tiles.busyFor("options"));
             verify(tiles.accentFor("changes"));
         }

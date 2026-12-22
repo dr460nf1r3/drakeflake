@@ -2,6 +2,8 @@ use std::io::Read;
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::time::Instant;
 
+use super::lines::{LineSink, Lines};
+
 const CHUNK_BYTES: usize = 16 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,7 +75,11 @@ pub fn decode(bytes: Vec<u8>) -> (String, Option<Vec<u8>>) {
     }
 }
 
-pub fn read_pipe(pipe: Option<impl Read + Send + 'static>, limit: usize) -> Collector {
+pub fn read_pipe(
+    pipe: Option<impl Read + Send + 'static>,
+    limit: usize,
+    sink: Option<LineSink>,
+) -> Collector {
     let output = Arc::new(Mutex::new(Output {
         bytes: Vec::new(),
         limit,
@@ -85,15 +91,24 @@ pub fn read_pipe(pipe: Option<impl Read + Send + 'static>, limit: usize) -> Coll
 
     std::thread::spawn(move || {
         let mut chunk = vec![0_u8; CHUNK_BYTES];
+        let mut lines = sink.map(Lines::new);
 
         if let Some(mut pipe) = pipe {
             loop {
                 match pipe.read(&mut chunk) {
                     Ok(0) => break,
-                    Ok(count) => shared
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .push(chunk.get(..count).unwrap_or_default()),
+                    Ok(count) => {
+                        let read = chunk.get(..count).unwrap_or_default();
+
+                        if let Some(lines) = &mut lines {
+                            lines.feed(read);
+                        }
+
+                        shared
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .push(read);
+                    }
                     Err(err) if err.kind() == std::io::ErrorKind::Interrupted => {}
                     Err(err) => {
                         log::warn!("reading command output failed: {err}");
@@ -101,6 +116,10 @@ pub fn read_pipe(pipe: Option<impl Read + Send + 'static>, limit: usize) -> Coll
                     }
                 }
             }
+        }
+
+        if let Some(lines) = &mut lines {
+            lines.finish();
         }
 
         if sender.send(()).is_err() {

@@ -83,13 +83,58 @@ impl Target {
     }
 }
 
-/// Local folders canonicalized: `getFlake` rejects symlink components.
+/// `flake` as `getFlake` takes it.
 #[must_use = "the reference is only computed"]
 pub fn flake_ref(flake: &str) -> String {
-    local_flake_dir(flake).map_or_else(
-        || flake.trim().to_owned(),
-        |dir| reference_text(&dir.canonicalize().unwrap_or(dir)),
-    )
+    local_flake_dir(flake).map_or_else(|| flake.trim().to_owned(), |dir| folder_ref(&dir))
+}
+
+/// A local folder as `getFlake` takes it. Nix looks for git only on its command line, so a plain
+/// path here would copy the whole folder to the store, ignored files included.
+#[must_use = "the reference is only computed"]
+pub fn folder_ref(dir: &Path) -> String {
+    let dir = canonical(dir);
+    git_ref(&dir).unwrap_or_else(|| reference_text(&dir))
+}
+
+/// `getFlake` rejects symlink components.
+fn canonical(dir: &Path) -> PathBuf {
+    dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf())
+}
+
+/// The reference Nix itself makes of a folder in a git work tree, `None` outside of one.
+fn git_ref(dir: &Path) -> Option<String> {
+    let root = dir.ancestors().find(|dir| dir.join(".git").exists())?;
+    let inside = dir.strip_prefix(root).ok()?;
+    let mut query = Vec::new();
+
+    if !inside.as_os_str().is_empty() {
+        query.push(format!("dir={}", percent_encode(inside)));
+    }
+
+    if root.join(".git/shallow").exists() {
+        query.push("shallow=1".to_owned());
+    }
+
+    let root = percent_encode(root);
+
+    Some(if query.is_empty() {
+        format!("git+file://{root}")
+    } else {
+        format!("git+file://{root}?{}", query.join("&"))
+    })
+}
+
+fn percent_encode(path: &Path) -> String {
+    path.as_os_str()
+        .as_encoded_bytes()
+        .iter()
+        .map(|&byte| match byte {
+            b'/' | b'-' | b'.' | b'_' | b'~' => char::from(byte).to_string(),
+            _ if byte.is_ascii_alphanumeric() => char::from(byte).to_string(),
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
 }
 
 fn reference_text(dir: &Path) -> String {
@@ -114,6 +159,8 @@ pub fn same_flake(loaded: &str, next: &str) -> bool {
     }
 }
 
+/// A `path:` reference in a git work tree becomes the plain folder, which Nix reads through git.
+/// With `path:` it copies ignored files to the store, where every user can read them.
 #[must_use = "the input is not changed in place"]
 pub fn normalize_flake(flake: &str) -> String {
     let trimmed = flake.trim();
@@ -123,7 +170,11 @@ pub fn normalize_flake(flake: &str) -> String {
     };
 
     if dir.join("flake.nix").is_file() {
-        return trimmed.to_owned();
+        return if trimmed.starts_with("path:") && git_ref(&canonical(&dir)).is_some() {
+            reference_text(&dir)
+        } else {
+            trimmed.to_owned()
+        };
     }
 
     let Some(root) = find_flake_root(&dir) else {

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Stand-in for nixos-anywhere in the self-test (DRAKEFLAKE_NIXOS_ANYWHERE). It records its
+# arguments, prints the step lines of a real run and never contacts a host or touches a disk.
+
+printf '%s\n' "$@" >"${DRAKEFLAKE_SELFTEST_DIR:-${TMPDIR:-/tmp}}/nixos-anywhere-args.txt"
+
+target=""
+hardware=""
+while [ $# -gt 0 ]; do
+	case $1 in
+	--target-host)
+		shift
+		target=$1
+		;;
+	--generate-hardware-config)
+		shift 2
+		hardware=$1
+		;;
+	esac
+	shift
+done
+
+echo "### Uploading install SSH keys ###"
+case $target in
+*@192.0.2.12)
+	echo "ssh: connect to host 192.0.2.12 port 22: Connection timed out" >&2
+	exit 1
+	;;
+esac
+
+echo "### Gathering machine facts ###"
+if [ -n "$hardware" ]; then
+	mkdir -p "$(dirname "$hardware")"
+	printf '%s\n' '{ "version": 1, "system": "x86_64-linux" }' >"$hardware"
+fi
+echo "### Switching system into kexec ###"
+echo "### Formatting hard drive with disko ###"
+echo "### Installing NixOS ###"
+echo "### Waiting for the machine to become unreachable due to reboot ###"
+echo "### Done! ###"

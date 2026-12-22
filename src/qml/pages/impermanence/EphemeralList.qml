@@ -32,7 +32,7 @@ ColumnLayout {
             if (!list.model.scanned)
                 return qsTr("Not scanned yet.");
 
-            const fileSystem = list.model.file_system || "";
+            const fileSystem = list.model.file_system;
             const where = list.model.compared ? qsTr("%1, compared with the blank snapshot").arg(fileSystem) : fileSystem;
             const size = Qt.locale().formattedDataSize(list.total.size);
 

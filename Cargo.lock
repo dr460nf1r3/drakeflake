@@ -473,6 +473,7 @@ dependencies = [
  "drakeflake-exec",
  "drakeflake-file",
  "drakeflake-flake",
+ "drakeflake-fleet",
  "drakeflake-fs",
  "drakeflake-functions",
  "drakeflake-log",
@@ -510,8 +511,10 @@ name = "drakeflake-evaluate"
 version = "1.0.0"
 dependencies = [
  "drakeflake-config",
+ "drakeflake-exec",
  "drakeflake-file",
  "drakeflake-flake",
+ "drakeflake-fleet",
  "drakeflake-fs",
  "drakeflake-store",
  "log",
@@ -559,6 +562,17 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "drakeflake-fleet"
+version = "1.0.0"
+dependencies = [
+ "drakeflake-exec",
+ "drakeflake-render",
+ "log",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -673,6 +687,7 @@ dependencies = [
  "drakeflake-exec",
  "drakeflake-file",
  "drakeflake-flake",
+ "drakeflake-fleet",
  "drakeflake-fs",
  "drakeflake-log",
  "rustix",

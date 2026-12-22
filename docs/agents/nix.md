@@ -29,6 +29,9 @@
   drops them.
 - A save that creates the git repository restarts the load, because Nix refused
   untracked files until then.
+- Pass a flake reference from the user or the config through `normalize_flake`.
+  It turns `path:` inside a git repository into the plain folder, since `path:`
+  copies ignored files to the store.
 
 ## Generated files
 

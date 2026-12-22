@@ -3,19 +3,22 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use drakeflake_config::{LayoutConfig, LayoutMode};
+use drakeflake_config::{Fleet, LayoutConfig, LayoutMode};
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::Target;
 use drakeflake_plan::ManagedState;
 use drakeflake_render::UserName;
 
 use super::error::HubError;
+use super::fleet::Reload;
 use super::ids::{HomeEpoch, LoadGeneration};
 use super::lock;
 
 #[derive(Debug, Clone, Default)]
 pub struct SessionState {
     pub target: Option<Target>,
+    /// Outlives `target` until the next load finds one, so a reload during a load is still a reload.
+    pub last_target: Option<Target>,
     pub home_user: Option<UserName>,
     pub managed_setting: Option<String>,
     pub layout: LayoutConfig,
@@ -26,8 +29,11 @@ pub struct SessionState {
     pub home_epoch: HomeEpoch,
     pub generation: LoadGeneration,
     pub auto_commit: bool,
+    pub fleet: Fleet,
     /// The staged changes merged into the managed file, kept current by the changes model.
     pub staged_plan: Arc<ManagedState>,
+    /// Rows on the Changes page. A deploy reads the files on disk, so it waits until they are saved.
+    pub unsaved_changes: usize,
     pub load: CancelToken,
 }
 
@@ -35,6 +41,7 @@ pub struct SessionState {
 pub struct LoadStart {
     pub generation: LoadGeneration,
     pub same_system: bool,
+    pub reload: Reload,
     pub token: CancelToken,
 }
 
@@ -80,12 +87,28 @@ impl Session {
         lock(&self.state).auto_commit = enabled;
     }
 
+    pub fn fleet_settings(&self) -> Fleet {
+        lock(&self.state).fleet.clone()
+    }
+
+    pub fn set_fleet_settings(&self, fleet: Fleet) {
+        lock(&self.state).fleet = fleet;
+    }
+
     pub fn set_staged_plan(&self, plan: ManagedState) {
         lock(&self.state).staged_plan = Arc::new(plan);
     }
 
     pub fn staged_plan(&self) -> Arc<ManagedState> {
         Arc::clone(&lock(&self.state).staged_plan)
+    }
+
+    pub fn set_unsaved_changes(&self, count: usize) {
+        lock(&self.state).unsaved_changes = count;
+    }
+
+    pub fn unsaved_changes(&self) -> usize {
+        lock(&self.state).unsaved_changes
     }
 
     pub fn set_layout(&self, layout: LayoutConfig) {
@@ -189,7 +212,7 @@ impl Session {
     pub fn begin_load(
         &self,
         managed_setting: Option<String>,
-        is_same_system: impl FnOnce(Option<&Target>) -> bool,
+        is_same_system: impl Fn(Option<&Target>) -> bool,
     ) -> LoadStart {
         let mut state = lock(&self.state);
 
@@ -197,7 +220,17 @@ impl Session {
         let token = CancelToken::new();
         core::mem::replace(&mut state.load, token.clone()).cancel();
         let same_system = is_same_system(state.target.as_ref());
-        state.target = None;
+
+        if let Some(target) = state.target.take() {
+            state.last_target = Some(target);
+        }
+
+        let reload = if is_same_system(state.last_target.as_ref()) {
+            Reload::SameFlake
+        } else {
+            Reload::OtherFlake
+        };
+
         state.fresh = None;
         state.index_key = None;
         state.managed_setting = non_blank(managed_setting);
@@ -205,6 +238,7 @@ impl Session {
         LoadStart {
             generation: state.generation,
             same_system,
+            reload,
             token,
         }
     }

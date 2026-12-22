@@ -1,0 +1,1 @@
+{ nodes, ... }: builtins.attrNames nodes

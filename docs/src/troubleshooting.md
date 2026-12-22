@@ -79,7 +79,11 @@ tells you which import to use.
 
 **Cause**
 
-Flakes ignore files git does not track.
+Flakes ignore files git does not track. This also holds for the option manual
+and for a colmena or nixos-anywhere that the app builds from the flake's inputs:
+if a tracked file imports a new file that git does not track, Nix stops with
+"path … does not exist". A flake in a folder without git has no such limit, but
+Nix copies the whole folder to its store, which every user can read.
 
 **Solution**
 
@@ -355,6 +359,127 @@ build from a checkout that was moved or deleted.
 3. Alternatively, set `DRAKEFLAKE_QML_DIR` to the folder that contains
    `Main.qml`, for example `src/qml` in a checkout.
 
+## The Fleet page shows no nodes
+
+**Symptoms**
+
+The **Fleet** page shows a message above an empty list, and the Console shows
+the output of `colmena`. The message is one of these:
+
+- "colmena is not installed. Add pkgs.colmena to your packages, or set
+  DRAKEFLAKE_COLMENA to its path."
+- "DrakeFlake needs colmena 0.6.0 or newer, found …"
+- "… isn't compatible with this version of Colmena. In Settings → Fleet, set
+  colmena to the flake input, or run a colmena of the version that the hive's
+  makeHive comes from."
+- "The colmena input of the flake does not build: …"
+- "colmena cannot load the hive: …"
+- "colmena needs the flake in a local folder. Load the flake from a folder to
+  see its fleet."
+- "The colmenaHive output does not evaluate: …"
+
+**Cause**
+
+The app reads the node list with the `colmena` program. colmena refuses a hive
+built by `makeHive` of another colmena version, and it cannot read a flake
+that is not in a local folder. A hive that does not evaluate fails the same
+way it fails in `colmena eval`.
+
+**Solution**
+
+- If colmena is missing or older than 0.6.0, add `pkgs.colmena` to
+  `environment.systemPackages` and apply. To use a binary outside your `PATH`,
+  start the app with `DRAKEFLAKE_COLMENA` set to its path.
+- If the versions do not match, run the colmena from the same input as
+  `makeHive`. If the hive uses `colmena.lib.makeHive` from a `colmena` flake
+  input, set **colmena:** in **Settings → Fleet** to **The colmena input of
+  the flake**. Otherwise set `DRAKEFLAKE_COLMENA` to a matching colmena.
+- If the colmena input does not build, the flake has no `colmena` input with a
+  `packages.<system>.colmena` output. Set **colmena:** back to **The colmena
+  in PATH**.
+- If the hive does not load, run `colmena eval -E '{ nodes, ... }: builtins.attrNames nodes'`
+  in the flake folder and fix the error it prints.
+- If the flake is remote, clone it and load it from the folder in
+  **Settings → System**.
+
+Then click **Read again** on the **Fleet** page.
+
+## A fleet node shows offline or check failed
+
+**Symptoms**
+
+On the **Fleet** page, a node shows **offline** or **check failed** after
+**Check all**, often with one of these lines under it:
+
+- `ssh: connect to host … port 22: Connection timed out`
+- `Permission denied (publickey).`
+- `Host key verification failed.`
+- `sudo: a terminal is required to read the password` and the line "sudo on
+  this node asks for a password, which colmena cannot answer."
+
+**Cause**
+
+The app reads the status with `colmena exec`, which runs `ssh` without a
+terminal and with `BatchMode=yes`. Nothing can answer a password, a key
+passphrase or a host key question. An unreachable node, a missing key, a
+changed host key and a `sudo` that wants a password all end the check.
+
+**Solution**
+
+1. Run the same login in a terminal, in the flake folder:
+
+   ```console
+   $ colmena exec --on beta -- uptime
+   ```
+
+2. For **Connection timed out**, check that the node is up and that
+   `deployment.targetHost` and `deployment.targetPort` are right. A node that
+   answers slowly may need a longer **Wait per node:** in
+   **Settings → Fleet**.
+3. For **Permission denied**, add your key to the SSH agent (`ssh-add`) before
+   you start the app, or name the key for the host in `~/.ssh/config`.
+4. For **Host key verification failed.**, the node's host key changed since
+   the first check, for example after a reinstall. Make sure that the change is
+   expected, then remove the old key with `ssh-keygen -R <host>` and check
+   again.
+5. For the `sudo` line, `sudo` on the node asks for a password, which colmena
+   cannot answer. The usual fix is to deploy as `root` with key-only root
+   login. If you keep a non-root target user, read the trade-off in
+   [Nodes with another user](fleet.md#nodes-with-another-user) first.
+
+A message above the list instead of a row status means the check did not reach
+any node, for example because colmena could not evaluate the hive. The Console
+shows the same message.
+
+## A roll back says the system is no longer on the node
+
+**Symptoms**
+
+After **Roll back** on the **Fleet** page, the banner says that the recorded
+system is no longer on the node, and the Console shows
+`Failed: Child process exited with error code: 3`.
+
+**Cause**
+
+The roll back record holds the store path of the system the node ran before
+the deploy. The garbage collector on the node removed that path since, for
+example through `nix.gc.automatic` or `nix-collect-garbage -d`. The roll back
+script checks for `<path>/bin/switch-to-configuration` first and changes
+nothing when it is missing.
+
+**Solution**
+
+The record cannot help any more. Bring the node back in one of these ways:
+
+- Deploy the previous state of the flake, for example after `git checkout` of
+  the last good commit.
+- On the node, list the generations that still exist with
+  `nix-env -p /nix/var/nix/profiles/system --list-generations`, then run `nixos-rebuild switch --rollback`
+  as root.
+
+To keep the old system for a roll back, run the garbage collector less often,
+or keep more generations with `nix.gc.options`.
+
 ## Where things are
 
 | What                                                               | Where                                                         |
@@ -363,6 +488,7 @@ build from a checkout that was moved or deleted.
 | Log files                                                          | `~/.local/state/drakeflake/*.log`                             |
 | Backups of the generated settings                                  | `~/.local/state/drakeflake/backups/`                          |
 | Staged changes                                                     | `~/.local/state/drakeflake/staged/`                           |
+| Fleet roll back records                                            | `~/.local/state/drakeflake/fleet/rollback.json`               |
 | Caches (option and package indexes, tried packages, command index) | `~/.cache/drakeflake/`                                        |
 | Crash report of the last crash                                     | `~/.cache/drakeflake/crash.log`                               |
 | Tray autostart entry (Linux)                                       | `~/.config/autostart/drakeflake-tray.desktop`                 |

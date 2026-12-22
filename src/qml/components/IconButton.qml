@@ -4,6 +4,8 @@ import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 
+import "../main/helpers.js" as Helpers
+
 Controls.AbstractButton {
     id: button
 
@@ -13,7 +15,7 @@ Controls.AbstractButton {
     Accessible.name: button.text
     Controls.ToolTip.visible: button.hovered
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-    Controls.ToolTip.text: button.text
+    Controls.ToolTip.text: Helpers.richText(button.text)
 
     background: Rectangle {
         color: "transparent"

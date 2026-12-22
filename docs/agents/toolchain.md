@@ -11,7 +11,7 @@
 
 ## CI
 
-- `selftest` runs all four suites against `.#default`. It needs `nix` and
+- `selftest` runs all five suites against `.#default`. It needs `nix` and
   network, and uploads screenshots and logs.
 - `rust-tests`, `qml-tests` and `selftest` publish JUnit. `selftest` builds its
   report with `scripts/selftest-junit.sh`.

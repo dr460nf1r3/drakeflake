@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -12,8 +13,8 @@ use super::evaluation::Locations;
 use super::load::LoadRequest;
 use super::{
     Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, apply, cleanup, commands,
-    editor, flake_search, functions, generations, home, images, load, lock, package_sets,
-    persistence, portal, rebuild, review, scans, setup, target, try_package, values,
+    editor, flake_search, fleet, functions, generations, home, images, load, lock, package_sets,
+    persistence, portal, rebuild, review, scans, setup, target, terminal, try_package, values,
 };
 
 impl Hub {
@@ -58,6 +59,10 @@ impl Hub {
         self.session().set_layout(layout);
     }
 
+    pub fn set_fleet_settings(&self, fleet: drakeflake_config::Fleet) {
+        self.session().set_fleet_settings(fleet);
+    }
+
     pub fn set_auto_commit(&self, enabled: bool) {
         self.session().set_auto_commit(enabled);
     }
@@ -94,6 +99,66 @@ impl Hub {
         home::select_user(self, user.into());
     }
 
+    pub fn reload_fleet(self: &Arc<Self>) {
+        fleet::reload_fleet(self);
+    }
+
+    pub fn check_fleet(self: &Arc<Self>, nodes: Vec<fleet::CheckNode>) -> Result<(), HubError> {
+        fleet::check_status(self, nodes)
+    }
+
+    pub fn deploy_fleet(self: &Arc<Self>, request: &fleet::DeployRequest) -> Result<(), HubError> {
+        fleet::deploy(self, request)
+    }
+
+    pub fn review_fleet(
+        self: &Arc<Self>,
+        request: &fleet::DeployRequest,
+        hive_on_node: BTreeSet<String>,
+    ) -> Result<(), HubError> {
+        fleet::review_deploy(self, request, hive_on_node)
+    }
+
+    pub fn bootstrap_fleet_node(
+        self: &Arc<Self>,
+        request: fleet::BootstrapRequest,
+    ) -> Result<(), HubError> {
+        fleet::bootstrap(self, request)
+    }
+
+    pub fn roll_back_fleet_node(
+        self: &Arc<Self>,
+        request: fleet::RollbackRequest,
+    ) -> Result<(), HubError> {
+        fleet::roll_back(self, request)
+    }
+
+    /// Opens a terminal that logs in to `node` with ssh, and returns the script it runs.
+    pub fn open_fleet_terminal(
+        &self,
+        node: &drakeflake_fleet::Node,
+        local_host: Option<&str>,
+    ) -> Result<String, HubError> {
+        let user_config = std::env::var_os(drakeflake_fleet::SSH_CONFIG_ENV).map(PathBuf::from);
+        let script = fleet::node_terminal_script(node, local_host, user_config.as_deref())
+            .map_err(|refusal| HubError::invalid(refusal.to_string()))?;
+
+        terminal::open(&script).map_err(|error| HubError::Library(Box::new(error)))?;
+        self.log(format!("Opened a terminal with ssh to {}", node.name));
+        Ok(script)
+    }
+
+    pub fn read_fleet_journal(self: &Arc<Self>, node: &str, unit: &str) -> Result<(), HubError> {
+        fleet::read_journal(self, node, unit)
+    }
+
+    pub fn compare_fleet(
+        self: &Arc<Self>,
+        names: Vec<String>,
+    ) -> Result<drakeflake_exec::CancelToken, HubError> {
+        fleet::compare_systems(self, names)
+    }
+
     pub fn request_package_set(self: &Arc<Self>, set: String) {
         package_sets::request_package_set(self, set);
     }
@@ -104,8 +169,16 @@ impl Hub {
         self.session().set_staged_plan(plan);
     }
 
+    pub fn set_unsaved_changes(&self, count: usize) {
+        self.session().set_unsaved_changes(count);
+    }
+
     pub fn staged_plan(&self) -> Arc<ManagedState> {
         self.session().staged_plan()
+    }
+
+    pub fn unsaved_changes(&self) -> usize {
+        self.session().unsaved_changes()
     }
 
     pub fn apply(self: &Arc<Self>, plan: ManagedState, mode: Mode) -> Result<(), HubError> {

@@ -33,8 +33,6 @@ SettingsSection {
         spacing: Kirigami.Units.smallSpacing
 
         ValueComboBox {
-            id: blurBox
-
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             model: [
                 {

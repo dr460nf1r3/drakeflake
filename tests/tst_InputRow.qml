@@ -51,17 +51,16 @@ Item {
             };
         }
 
-        function rowWith(data: var, checking: var, busy: var, open: var): var {
+        function rowWith(data: var, checking: var, busy: var): var {
             let app = {
-                opened: [],
-                openExternal: link => app.opened.push(link)
+                openExternal: () => {}
             };
             let row = createTemporaryObject(inputRowComponent, root, {
                 modelData: data,
                 app: app,
                 checking: checking !== undefined ? checking : false,
                 busy: busy !== undefined ? busy : false,
-                open: open !== undefined ? open : false
+                open: false
             });
             verify(!!row, "Component exists");
             return row;
@@ -75,10 +74,6 @@ Item {
             data.check.compare_url = "https://github.com/NixOS/nixpkgs/compare/a...b";
             line = findChild(rowWith(data), "newestUpstream");
             verify(line.text.indexOf("fedcba0") >= 0 && line.text.indexOf("compare/a...b") > 0, line.text);
-        }
-
-        function test_componentExists(): void {
-            rowWith(baseData());
         }
 
         function test_followsState(): void {

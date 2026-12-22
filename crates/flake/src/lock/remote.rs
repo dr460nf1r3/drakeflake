@@ -14,19 +14,13 @@ pub fn remote_rev(
     let pattern = reference.unwrap_or("HEAD");
 
     // No password prompts: a private repository just fails the check.
-    let args = [
-        "GIT_TERMINAL_PROMPT=0",
-        "GIT_ASKPASS=",
-        "SSH_ASKPASS=",
-        "GIT_SSH_COMMAND=ssh -oBatchMode=yes",
-        "git",
-        "ls-remote",
-        "--",
-        remote,
-        pattern,
-    ];
+    let listing = Invocation::new("git", ["ls-remote", "--", remote, pattern], REMOTE_TIMEOUT)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_ASKPASS", "")
+        .env("SSH_ASKPASS", "")
+        .env("GIT_SSH_COMMAND", "ssh -oBatchMode=yes");
 
-    let captured = exec.run(Invocation::new("env", args, REMOTE_TIMEOUT))?;
+    let captured = exec.run(listing)?;
 
     ls_remote_rev(&captured, reference)
 }

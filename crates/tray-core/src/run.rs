@@ -1,8 +1,11 @@
+mod fleet;
+
 use core::time::Duration;
 use std::sync::mpsc;
 use std::time::{Instant, SystemTime};
 
 use drakeflake_flake::Nix;
+use fleet::FleetRounds;
 
 use crate::check::{CheckResult, Notified, check};
 use crate::error::CheckError;
@@ -35,6 +38,7 @@ struct Due {
 #[derive(Debug, Default)]
 struct Settings {
     tray: drakeflake_config::Tray,
+    fleet: drakeflake_config::Fleet,
     loaded: Option<Instant>,
 }
 
@@ -72,13 +76,15 @@ impl Schedule {
 }
 
 impl Settings {
-    fn get(&mut self, running: Option<&Worker>) -> drakeflake_config::Tray {
-        if running.is_none() || self.stale(Instant::now()) {
-            self.tray = drakeflake_config::load().config.tray;
+    fn get(&mut self, busy: bool) -> (drakeflake_config::Tray, drakeflake_config::Fleet) {
+        if !busy || self.stale(Instant::now()) {
+            let config = drakeflake_config::load().config;
+            self.tray = config.tray;
+            self.fleet = config.fleet;
             self.loaded = Some(Instant::now());
         }
 
-        self.tray
+        (self.tray, self.fleet.clone())
     }
 
     fn stale(&self, now: Instant) -> bool {
@@ -97,24 +103,25 @@ pub fn run(
 
     let mut notified = Notified::default();
     let mut running: Option<Worker> = None;
+    let mut rounds = FleetRounds::new(nix);
     let mut config = Settings::default();
 
     // The last result stays on show while the next check runs.
     let mut current = State::default();
 
     loop {
-        let settings = config.get(running.as_ref());
+        let busy = running.is_some() || rounds.is_running();
+        let (settings, fleet) = config.get(busy);
         let Due {
             next_check,
             next_health,
-            mut wake,
+            wake,
         } = schedule.due(settings, SystemTime::now());
 
-        if running.is_some() {
-            wake = wake.min(SystemTime::now() + RESULT_POLL);
-        }
+        let next_fleet = rounds.next(schedule.started, &fleet, SystemTime::now());
+        let wake = next_fleet.map_or(wake, |at| wake.min(at));
 
-        let checking_now = match requests.recv_timeout(until(wake)) {
+        let checking_now = match requests.recv_timeout(until(wake, busy)) {
             Ok(Request::Quit) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Ok(Request::Check) => true,
             Err(mpsc::RecvTimeoutError::Timeout) => {
@@ -130,12 +137,14 @@ pub fn run(
 
         if SystemTime::now() >= next_health {
             schedule.last_health = Some(SystemTime::now());
-            let health = Health::read(settings, nix.context());
-            if health != current.health {
-                report_health(&current.health, &health, &notify);
-                current.health = health;
+
+            if read_health(nix, settings, &mut current.health, &notify) {
                 show(&current);
             }
+        }
+
+        if rounds.step(fleet, next_fleet, &mut current.fleet, &notify) {
+            show(&current);
         }
 
         if checking_now && running.is_none() {
@@ -154,6 +163,7 @@ pub fn run(
         let checked = State::from_result(result, &current.updates);
         current = State {
             health: current.health,
+            fleet: current.fleet,
             ..checked
         };
         show(&current);
@@ -162,9 +172,34 @@ pub fn run(
     if let Some(worker) = running {
         worker.cancel();
     }
+
+    rounds.cancel();
 }
 
-fn until(wake: SystemTime) -> Duration {
+/// `true` when the findings changed.
+fn read_health(
+    nix: &Nix,
+    settings: drakeflake_config::Tray,
+    shown: &mut Health,
+    notify: &impl Fn(&str, &str),
+) -> bool {
+    let health = Health::read(settings, nix.context());
+
+    if health == *shown {
+        return false;
+    }
+
+    report_health(shown, &health, notify);
+    *shown = health;
+    true
+}
+
+/// A running check is polled for its result every [`RESULT_POLL`].
+fn until(wake: SystemTime, busy: bool) -> Duration {
+    if busy {
+        return RESULT_POLL;
+    }
+
     wake.duration_since(SystemTime::now())
         .unwrap_or(Duration::ZERO)
 }

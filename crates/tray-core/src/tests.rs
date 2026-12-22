@@ -73,3 +73,24 @@ fn only_the_check_flag_is_a_known_argument() {
     );
     assert_eq!(unknown_args(&[]).count(), 0);
 }
+
+#[test]
+fn a_fleet_that_cannot_be_checked_fails_the_one_off_check() {
+    let mut once = check_once_result(Ok(Vec::new()));
+    let state = FleetState::default().after(fleet::Round::from([(
+        "/srv/infra".to_owned(),
+        Err(drakeflake_evaluate::FleetProblem::Missing),
+    )]));
+
+    fleet_once_lines(&mut once, &state);
+
+    assert_eq!(once.code, 1_i32);
+    assert_eq!(once.lines[0], "up to date");
+    assert!(once.lines[1].starts_with("fleet infra: error: colmena is not installed"));
+
+    let mut quiet = check_once_result(Ok(Vec::new()));
+    fleet_once_lines(&mut quiet, &FleetState::default());
+
+    assert_eq!(quiet.code, 0_i32);
+    assert_eq!(quiet.lines.len(), 1);
+}

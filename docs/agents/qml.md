@@ -17,5 +17,6 @@
   uses new slots or properties. An older binary then shows the rebuild banner.
 - Icons are freedesktop action names that exist in Breeze. No `-symbolic`, and
   no names shared with app, place, mimetype or emblem icons (those render in
-  colour). Own icons come from `scripts/make-icons.py`.
+  colour). `text-x-log` is the one exception, since `viewlog` draws as a speech
+  bubble. Own icons come from `scripts/make-icons.py`.
 - File choosers use `PortalPicker` (xdg-desktop-portal via zbus).

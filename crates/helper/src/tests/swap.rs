@@ -237,7 +237,12 @@ fn an_existing_file_keeps_its_permission_bits() {
     let (_dir, root) = folder();
     let private = root.join("private.nix");
     std::fs::write(&private, HEADER).unwrap();
-    std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o4600)).unwrap();
+
+    // The Nix build sandbox refuses the setuid bit.
+    if std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o4600)).is_err() {
+        std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
+
     let fresh = root.join("fresh.nix");
 
     let plan = validated(&[(&private, "p"), (&fresh, "f")], &[]);

@@ -117,7 +117,7 @@ jobs:
           export DRAKEFLAKE_FUNCTION_INDEX="$package/share/drakeflake/functions.json"
 
           status=0
-          for suite in plain hm darwin missing; do
+          for suite in plain hm darwin missing hive; do
             nix shell --inputs-from . nixpkgs#bash nixpkgs#coreutils nixpkgs#gnugrep \
               -c scripts/selftest.sh "$suite" || status=1
           done

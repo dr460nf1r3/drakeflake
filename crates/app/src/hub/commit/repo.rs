@@ -7,7 +7,7 @@ use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt as _;
 use std::path::{Path, PathBuf};
 
-use drakeflake_exec::{Captured, Context, ExecError};
+use drakeflake_exec::{Captured, Context, ExecError, Invocation};
 use drakeflake_file::{GitState, outside_work_tree, resolve_existing};
 use drakeflake_flake::lock::{LockedInput, parse_lock, read_lock};
 
@@ -67,12 +67,19 @@ pub enum Repository {
     Created,
 }
 
+/// `outside_work_tree` reads the English text, which git translates in other locales.
+fn probe_work_tree(exec: &Context, dir: &Path) -> Result<Captured, ExecError> {
+    let args = git_in(dir, &["rev-parse", "--is-inside-work-tree"]);
+
+    exec.run(
+        Invocation::new("git", args, GIT_TIMEOUT)
+            .failure(log::Level::Debug)
+            .env("LC_ALL", "C"),
+    )
+}
+
 pub fn ensure_repository(exec: &Context, dir: &Path) -> Result<Repository, GitError> {
-    let probe = exec.probe(
-        "git",
-        git_in(dir, &["rev-parse", "--is-inside-work-tree"]),
-        GIT_TIMEOUT,
-    );
+    let probe = probe_work_tree(exec, dir);
 
     match outside_work_tree(probe.as_ref(), dir) {
         None => Ok(Repository::Existing),
@@ -90,6 +97,24 @@ pub fn ensure_repository(exec: &Context, dir: &Path) -> Result<Repository, GitEr
         }
         Some(_) => Err(probe.map_or_else(GitError::Run, |captured| GitError::failed(&captured))),
     }
+}
+
+pub fn in_repository(exec: &Context, dir: &Path) -> bool {
+    outside_work_tree(probe_work_tree(exec, dir).as_ref(), dir).is_none()
+}
+
+/// Staged counts as tracked. A file outside of `dir` does not.
+pub fn is_tracked(exec: &Context, dir: &Path, file: &Path) -> bool {
+    let paths = relative_inside(dir, core::iter::once(file));
+
+    !paths.is_empty()
+        && exec
+            .probe(
+                "git",
+                git_paths(dir, &["ls-files", "--error-unmatch"], &paths),
+                GIT_TIMEOUT,
+            )
+            .is_ok_and(|listed| listed.success())
 }
 
 pub fn stage_all(exec: &Context, dir: &Path) -> Result<Vec<OsString>, GitError> {

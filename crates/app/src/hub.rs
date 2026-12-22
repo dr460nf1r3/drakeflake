@@ -14,6 +14,7 @@ mod error;
 mod evaluation;
 mod facade;
 mod flake_search;
+pub mod fleet;
 mod functions;
 pub mod generations;
 pub mod history;
@@ -107,6 +108,7 @@ pub struct Mailboxes {
     pub search: Mailbox<SearchMsg>,
     pub persistence: Mailbox<persistence::PersistenceMsg>,
     pub settings: Mailbox<SettingsMsg>,
+    pub fleet: Mailbox<fleet::FleetMsg>,
 }
 
 impl Mailboxes {
@@ -141,6 +143,7 @@ impl Mailboxes {
             search,
             persistence,
             settings,
+            fleet,
         } = self;
 
         options.detach();
@@ -160,6 +163,7 @@ impl Mailboxes {
         search.detach();
         persistence.detach();
         settings.detach();
+        fleet.detach();
     }
 }
 
@@ -262,6 +266,18 @@ impl Hub {
     ) {
         let nix = self.nix_with(self.session.scoped_token());
         launch(self, name, move |hub| job(hub, &nix));
+    }
+
+    /// As [`Self::spawn_background`], with a token that cancels this job alone.
+    pub fn spawn_cancellable(
+        self: &Arc<Self>,
+        name: &str,
+        job: impl FnOnce(&Arc<Self>, &Nix) + Send + 'static,
+    ) -> CancelToken {
+        let token = self.session.scoped_token();
+        let nix = self.nix_with(token.clone());
+        launch(self, name, move |hub| job(hub, &nix));
+        token
     }
 
     fn spawn_persistent(

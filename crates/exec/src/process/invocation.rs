@@ -2,6 +2,7 @@ use core::time::Duration;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
+use super::lines::LineSink;
 use super::stderr_tail;
 
 #[derive(Debug, Clone)]
@@ -16,6 +17,7 @@ pub struct Invocation<'a> {
     pub(crate) max_output: Option<usize>,
     /// Set on top of the inherited environment.
     pub(crate) env: Vec<(OsString, OsString)>,
+    pub(crate) stderr_lines: Option<LineSink>,
 }
 
 impl<'a> Invocation<'a> {
@@ -38,7 +40,15 @@ impl<'a> Invocation<'a> {
             summarize: stderr_tail,
             max_output: None,
             env: Vec::new(),
+            stderr_lines: None,
         }
+    }
+
+    /// Hands each stderr line to `sink` while the program runs. The captured stderr stays complete.
+    #[must_use = "the invocation is only built"]
+    pub fn stderr_lines(mut self, sink: LineSink) -> Self {
+        self.stderr_lines = Some(sink);
+        self
     }
 
     #[must_use = "the invocation is only built"]

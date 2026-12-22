@@ -128,6 +128,16 @@ fn time_spent_asleep_counts_toward_the_next_check() {
     assert!(wake <= after_a_night);
 }
 
+/// A check that is due while another one runs must not make the loop spin.
+#[test]
+fn a_running_check_is_polled_at_a_fixed_pace() {
+    let now = SystemTime::now();
+
+    assert_eq!(until(now - Duration::from_mins(5), true), RESULT_POLL);
+    assert_eq!(until(now + Duration::from_mins(5), true), RESULT_POLL);
+    assert_eq!(until(now - Duration::from_mins(5), false), Duration::ZERO);
+}
+
 #[test]
 fn a_running_check_reads_the_settings_once_a_minute() {
     let loaded = Instant::now();

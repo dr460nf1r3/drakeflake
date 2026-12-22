@@ -36,10 +36,6 @@ function helpActions(page) {
     return found;
 }
 
-function helpOf(page) {
-    return helpActions(page)[0] || null;
-}
-
 function contentsCount(test) {
     return test.app.sectionPages.docs.flickable.count;
 }
@@ -182,7 +178,7 @@ function steps(test) {
             },
             until: () => guideShown(test, "inputs.md"),
             delay: 500,
-            then: () => test.check(helpOf(test.app.sectionPages.docs) === null, "the Documentation page has a Help button for itself")
+            then: () => test.check(helpActions(test.app.sectionPages.docs).length === 0, "the Documentation page has a Help button for itself")
         },
         {
             name: "documentation missing page",

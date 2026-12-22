@@ -5,6 +5,7 @@ mod discover;
 mod error;
 mod expr;
 mod flake_target;
+mod hive;
 mod hosts;
 mod import_check;
 mod index_key;
@@ -26,6 +27,7 @@ pub use expr::UNDOCUMENTED;
 pub use flake_target::{
     SystemKind, Target, local_flake_dir, normalize_flake, same_flake, validate_host,
 };
+pub use hive::{Hive, colmena_from_input, find_hive, nixos_anywhere_from_input};
 pub use hosts::{
     Host, choose_host, fingerprint, fingerprint_from, list_hosts, local_hostname, locked_nar_hash,
 };

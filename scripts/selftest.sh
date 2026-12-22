@@ -12,8 +12,9 @@ plain) fixture=testflake host=testhost ;;
 hm) fixture=hmflake host=hmhost ;;
 darwin) fixture=darwinflake host=darwinhost ;;
 missing) fixture=testflake host=testhost ;;
+hive) fixture=hiveflake host=alpha ;;
 *)
-	echo "usage: $0 [plain|hm|darwin|missing] [run-name]" >&2
+	echo "usage: $0 [plain|hm|darwin|missing|hive] [run-name]" >&2
 	exit 2
 	;;
 esac
@@ -33,6 +34,15 @@ export XDG_CONFIG_HOME="$dir/config" XDG_CACHE_HOME="$dir/cache" XDG_STATE_HOME=
 export DRAKEFLAKE_FLAKE="$dir/flake" DRAKEFLAKE_HOST="$host"
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1
 
+if [ "$kind" = hive ]; then
+	# A stub that prints recorded colmena output, so no node is ever contacted.
+	chmod +x "$dir/flake/stub/colmena" "$dir/flake/stub/terminal" "$dir/flake/stub/nixos-anywhere"
+	export DRAKEFLAKE_COLMENA="$dir/flake/stub/colmena"
+	# Bootstrap runs a stub that records its arguments. No disk is ever wiped.
+	export DRAKEFLAKE_NIXOS_ANYWHERE="$dir/flake/stub/nixos-anywhere"
+	# Open terminal records its command here and starts neither a terminal nor ssh.
+	export DRAKEFLAKE_TERMINAL="$dir/flake/stub/terminal"
+fi
 if [ "$kind" = missing ]; then
 	export DRAKEFLAKE_FLAKE="$dir/no-such-flake"
 fi

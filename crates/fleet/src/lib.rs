@@ -1,0 +1,51 @@
+//! colmena argv, its output and the checks on everything a hive or a node hands back.
+
+mod alerts;
+mod bootstrap;
+mod checks;
+mod colmena;
+mod deploy;
+mod error;
+mod exec;
+mod expected;
+mod health;
+mod journal;
+mod node;
+mod progress;
+mod quote;
+mod review;
+mod rollback;
+mod runs;
+mod ssh;
+mod status;
+mod summary;
+mod target;
+#[cfg(test)]
+mod testing;
+mod version;
+
+pub use alerts::{Alerts, Observed};
+pub use bootstrap::{
+    Bootstrap, BootstrapOptions, BootstrapTarget, DEFAULT_SSH_PORT, HardwareConfig,
+    NIXOS_ANYWHERE_ENV, PerRun, bootstrap_args, is_local_target,
+};
+pub use checks::{NodeName, StorePath, UnitName};
+pub use colmena::{COLMENA_ENV, Colmena, StatusRequest, local_status};
+pub use deploy::{BuildOnTarget, DeployOptions, Goal};
+pub use error::FleetError;
+pub use expected::{Expected, InSync};
+pub use health::{Health, Unhealthy, health};
+pub use journal::{Cut, Journal, JournalRequest};
+pub use node::{Broken, Node, parse_nodes};
+pub use progress::{NodeProgress, Progress, RunEnd, Skipped};
+pub use quote::shell_quote;
+pub use review::{BuiltOn, NotComparable, RemoteDiff, Review, Systems as ReviewSystems, review};
+pub use rollback::{
+    RollbackEnd, RollbackGoal, RollbackRecord, RollbackRecords, WrittenBy, rollback_args,
+    rollback_end,
+};
+pub use runs::{ApplyRun, NodeOptions, apply_runs};
+pub use ssh::{SSH_CONFIG_ENV, ssh_config, usable_config_path};
+pub use status::{Escalation, NodeStatus, Reach, Reboot, TestLive};
+pub use target::SshTarget;
+pub use version::{MINIMUM, Version};

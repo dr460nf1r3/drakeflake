@@ -4,7 +4,7 @@ use std::io::Write as _;
 use super::*;
 
 fn collect(reader: std::io::PipeReader, grace: Duration) -> (bool, String) {
-    let mut collector = read_pipe(Some(reader), usize::MAX);
+    let mut collector = read_pipe(Some(reader), usize::MAX, None);
     let closed = collector.closed_by(Instant::now() + grace);
 
     (closed, decode(collector.take("test", "stdout").unwrap()).0)
@@ -41,7 +41,7 @@ fn a_closed_pipe_stays_closed() {
     let (reader, writer) = std::io::pipe().unwrap();
     drop(writer);
 
-    let mut collector = read_pipe(Some(reader), usize::MAX);
+    let mut collector = read_pipe(Some(reader), usize::MAX, None);
     let deadline = Instant::now() + Duration::from_secs(5);
 
     assert!(collector.closed_by(deadline));
@@ -69,7 +69,7 @@ fn the_original_bytes_are_kept_only_when_they_are_not_utf8() {
 #[test]
 fn output_past_the_limit_is_drained_and_reported() {
     let (reader, mut writer) = std::io::pipe().unwrap();
-    let mut collector = read_pipe(Some(reader), 4);
+    let mut collector = read_pipe(Some(reader), 4, None);
 
     writer.write_all(b"abc").unwrap();
     writer.write_all(b"defgh").unwrap();

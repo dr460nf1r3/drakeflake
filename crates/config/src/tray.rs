@@ -159,6 +159,17 @@ pub fn tray_running() -> bool {
     tray_lock_path().is_ok_and(|path| lock_held(&path))
 }
 
+/// The app holds this lock while a deploy, roll back or install changes fleet nodes.
+pub fn fleet_busy_path() -> Result<PathBuf, DirsError> {
+    Ok(drakeflake_fs::runtime_dir()?.join("drakeflake-fleet-busy.lock"))
+}
+
+/// The tray skips its fleet check meanwhile, since a node that reboots for a deploy is not news.
+#[must_use = "probing the lock has no other effect"]
+pub fn fleet_busy() -> bool {
+    fleet_busy_path().is_ok_and(|path| lock_held(&path))
+}
+
 /// A shared probe, so a tray starting at the same moment can still take the lock after a retry.
 pub fn lock_held(path: &Path) -> bool {
     std::fs::OpenOptions::new()

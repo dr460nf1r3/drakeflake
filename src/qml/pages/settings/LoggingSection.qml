@@ -30,8 +30,6 @@ SettingsSection {
         spacing: Kirigami.Units.smallSpacing
 
         ValueComboBox {
-            id: logLevelBox
-
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             model: [
                 {

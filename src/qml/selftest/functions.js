@@ -6,10 +6,6 @@ function functions(test) {
     return test.app.functionModel;
 }
 
-function paths(rows) {
-    return rows.map(row => row.path);
-}
-
 function steps(test) {
     return [
         {
@@ -35,7 +31,7 @@ function steps(test) {
             delay: 1000,
             then: () => {
                 const model = functions(test);
-                const top = paths(model.top("concatStrings", 5).rows);
+                const top = model.top("concatStrings", 5).rows.map(row => row.path);
                 test.check(top.includes("lib.strings.concatStrings"), "concatStrings not found: " + top.join(", "));
                 test.check(model.total > 0 && model.browsing, "the list shows no matches");
 

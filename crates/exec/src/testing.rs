@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use crate::cancel::CancelToken;
 use crate::context::Context;
 use crate::error::ExecError;
-use crate::process::{Captured, Invocation};
+use crate::process::{Captured, Invocation, LineSink, Lines};
 use crate::runner::Runner;
 
 type Reply = Result<Captured, ExecError>;
@@ -21,6 +21,7 @@ pub struct Call {
     pub env: Vec<(OsString, OsString)>,
     pub timeout: Duration,
     pub cancel: CancelToken,
+    pub stderr_lines: Option<LineSink>,
 }
 
 impl Call {
@@ -33,6 +34,16 @@ impl Call {
             env: invocation.env.clone(),
             timeout: invocation.timeout,
             cancel: cancel.clone(),
+            stderr_lines: invocation.stderr_lines.clone(),
+        }
+    }
+
+    /// What the program wrote to stderr before the reply, for a run whose reply holds no output.
+    pub fn print_stderr(&self, text: &str) {
+        if let Some(sink) = &self.stderr_lines {
+            let mut lines = Lines::new(sink.clone());
+            lines.feed(text.as_bytes());
+            lines.finish();
         }
     }
 

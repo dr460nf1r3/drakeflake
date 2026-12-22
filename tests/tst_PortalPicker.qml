@@ -58,11 +58,6 @@ Item {
             return [stub, picker];
         }
 
-        function test_componentExists(): void {
-            let created = pickerWithStub(true);
-            verify(created[1] !== null);
-        }
-
         function test_openFolderRoutes(): void {
             let created = pickerWithStub(true);
             let stub = created[0];
@@ -87,8 +82,7 @@ Item {
         }
 
         function test_localPathDecodes(): void {
-            let created = pickerWithStub(true);
-            let picker = created[1];
+            let picker = pickerWithStub(true)[1];
             compare(picker.localPath("file:///a%20b/c.nix"), "/a b/c.nix");
         }
 

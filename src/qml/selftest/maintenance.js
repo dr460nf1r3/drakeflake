@@ -42,10 +42,7 @@ function steps(test) {
                 test.app.generationsModel.load_generations();
             },
             until: () => !test.app.generationsModel.generations_loading,
-            then: () => {
-                const generations = test.app.generationsModel.generations;
-                test.log("generations: " + generations.length);
-            },
+            then: () => test.log("generations: " + test.app.generationsModel.generations.length),
             delay: 800
         },
         {
@@ -118,10 +115,7 @@ function steps(test) {
                 test.app.generationsModel.load_cleanup_info();
             },
             until: () => !test.app.generationsModel.cleanup_loading,
-            then: () => {
-                const info = test.app.generationsModel.cleanup_info;
-                test.check(info.total > 0, "no disk usage");
-            },
+            then: () => test.check(test.app.generationsModel.cleanup_info.total > 0, "no disk usage"),
             delay: 800
         },
         {

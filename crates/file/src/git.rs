@@ -4,8 +4,8 @@ use core::time::Duration;
 use std::ffi::OsStr;
 use std::path::Path;
 
-use drakeflake_exec::{Captured, Context, ExecError};
-use log::{debug, error, warn};
+use drakeflake_exec::{Captured, Context, ExecError, Invocation};
+use log::{Level, debug, error, warn};
 
 use crate::error::FileError;
 use crate::paths::raw_file_name_of;
@@ -30,6 +30,11 @@ enum WorkTree {
     Unknown,
 }
 
+/// The answers are matched by their English text, which git translates in other locales.
+fn git<'a>(args: impl IntoIterator<Item = &'a OsStr>) -> Invocation<'static> {
+    Invocation::new("git", args, GIT_TIMEOUT).env("LC_ALL", "C")
+}
+
 #[must_use = "only inspects the repository"]
 pub fn git_state(exec: &Context, managed: &Path) -> GitState {
     let Some(parent) = managed.parent() else {
@@ -38,32 +43,30 @@ pub fn git_state(exec: &Context, managed: &Path) -> GitState {
 
     let name = raw_file_name_of(managed);
 
-    let work_tree = exec.probe(
-        "git",
-        [
+    let work_tree = exec.run(
+        git([
             OsStr::new("-C"),
             parent.as_os_str(),
             OsStr::new("rev-parse"),
             OsStr::new("--is-inside-work-tree"),
-        ],
-        GIT_TIMEOUT,
+        ])
+        .failure(Level::Debug),
     );
 
     if let Some(state) = outside_work_tree(work_tree.as_ref(), parent) {
         return state;
     }
 
-    let tracked = exec.probe(
-        "git",
-        [
+    let tracked = exec.run(
+        git([
             OsStr::new("-C"),
             parent.as_os_str(),
             OsStr::new("ls-files"),
             OsStr::new("--error-unmatch"),
             OsStr::new("--"),
             name,
-        ],
-        GIT_TIMEOUT,
+        ])
+        .failure(Level::Debug),
     );
 
     tracking(tracked.as_ref(), parent, name)
@@ -134,18 +137,14 @@ fn tracking(probe: Result<&Captured, &ExecError>, dir: &Path, name: &OsStr) -> G
 pub fn git_track(exec: &Context, managed: &Path) -> Result<(), FileError> {
     let parent = managed.parent().ok_or(FileError::NoOutputDirectory)?;
     let name = raw_file_name_of(managed);
-    let captured = exec.command(
-        "git",
-        [
-            OsStr::new("-C"),
-            parent.as_os_str(),
-            OsStr::new("add"),
-            OsStr::new("--intent-to-add"),
-            OsStr::new("--"),
-            name,
-        ],
-        GIT_TIMEOUT,
-    )?;
+    let captured = exec.run(git([
+        OsStr::new("-C"),
+        parent.as_os_str(),
+        OsStr::new("add"),
+        OsStr::new("--intent-to-add"),
+        OsStr::new("--"),
+        name,
+    ]))?;
 
     if captured.success() {
         debug!(

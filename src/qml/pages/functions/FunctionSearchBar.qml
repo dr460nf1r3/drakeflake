@@ -138,8 +138,7 @@ Controls.Control {
         }
     }
 
-    // Filters and queries set from elsewhere (a namespace card, the
-    // Overview). Text still waiting for the debounce is not overwritten.
+    // A query set elsewhere must not overwrite text still waiting for the debounce.
     Connections {
         function onState_changed(): void {
             if (!field.pending && field.text !== bar.functions.query) {

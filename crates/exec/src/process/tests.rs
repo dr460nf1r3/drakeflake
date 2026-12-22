@@ -333,3 +333,25 @@ fn stdout_bytes_keep_what_utf8_cannot_hold() {
     assert_eq!(text.stdout_bytes(), text.stdout().as_bytes());
     assert_eq!(text.stdout(), "hi\n");
 }
+
+#[test]
+fn stderr_lines_reach_the_sink_and_stay_captured() {
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let shared = std::sync::Arc::clone(&seen);
+    let sink = LineSink::new(move |line| shared.lock().unwrap().push(line.to_owned()));
+
+    let captured = system()
+        .run(
+            Invocation::new(
+                "sh",
+                ["-c", "echo building >&2; echo out; printf 'last' >&2"],
+                Duration::from_secs(10),
+            )
+            .stderr_lines(sink),
+        )
+        .unwrap();
+
+    assert_eq!(*seen.lock().unwrap(), ["building", "last"]);
+    assert_eq!(captured.stderr(), "building\nlast");
+    assert_eq!(captured.stdout(), "out\n");
+}

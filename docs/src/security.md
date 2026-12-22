@@ -163,6 +163,60 @@ network for:
 - downloading the nix-index command database from GitHub, only when you click
   **Download** on the Packages page
 - opening links in your browser when you click them
+- reading the status of the nodes of a colmena hive over SSH, on the
+  [Fleet](fleet.md) page (see below) and, when you turn it on, by the tray
+
+## Fleet status checks
+
+On the [Fleet](fleet.md) page, the app runs `colmena exec` with a fixed,
+read-only script that reads facts such as the kernel, the failed units and the
+free space. It never sends anything else to the nodes and writes nothing on
+them. The checks run as your user with your SSH keys, in the background, as
+often as **Settings → Fleet** says.
+
+- colmena runs `ssh` with `StrictHostKeyChecking=accept-new`. The first check of
+  a node trusts its host key without asking and stores it in
+  `~/.ssh/known_hosts`. Only a later changed key fails the check. Your own SSH
+  configuration cannot make this stricter, because options on colmena's
+  command line win over the configuration file. If you need to verify host keys
+  before the first contact, add them to `~/.ssh/known_hosts` yourself.
+- The guide advises colmena's default `deployment.targetUser = "root"` with
+  root logins by key only (`PermitRootLogin = "prohibit-password"`, no
+  password authentication). For another target user, colmena runs every
+  command through `deployment.privilegeEscalationCommand` (by default
+  `sudo -H --`) with stdin closed, so that user must become root without a
+  password. Anyone with its key can then run anything as root. Use a dedicated deploy
+  user with key-only login, and give the rule to that user only, never to
+  `wheel`. See [Nodes with another user](fleet.md#nodes-with-another-user).
+  The app never passes a password to a node.
+- Node names from the hive are checked before they reach colmena's `--on`. A
+  name with a comma, `@`, a wildcard or a space is refused.
+- Everything a node prints is shown as plain text, so a node cannot add links
+  or formatting to the page.
+- **Show log of** runs only `journalctl` for one unit, as the SSH login user.
+  The unit name must consist of the characters systemd allows, and every word
+  of the command is quoted. The app never retries with `sudo`.
+- **Open terminal** builds its `ssh` command from the target host, user and
+  port in the hive, never from what a node printed. Values that `ssh` could
+  read as an option are refused.
+
+## Fleet roll back
+
+A [roll back](fleet.md#roll-back) changes what a node runs, so it starts only
+from **Roll back** in its sheet, never from a timer or a load.
+
+- The app offers it only for a node with a record that its own deploy wrote.
+  The record is read again and checked before the run. A record that changed
+  since the sheet opened stops the roll back.
+- Store paths in the record must look like `/nix/store/<hash>-<name>`. Anything
+  else is dropped when the file is read.
+- The roll back sends one fixed script through `colmena exec`, as one quoted
+  argument. The store path and the goal are its only inputs. Nothing a node
+  printed goes into the command.
+- The records file in `~/.local/state/drakeflake/fleet/` is as trusted as your
+  user account. Someone who can write it can only point a roll back at another
+  store path that exists on the node, which the sheet shows before you
+  confirm.
 
 ## Related
 

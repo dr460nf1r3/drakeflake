@@ -16,6 +16,7 @@
 - [Home Manager](home-manager.md)
 - [Reviewing and applying](applying.md)
 - [Flake inputs](inputs.md)
+- [Fleet](fleet.md)
 - [Impermanence](impermanence.md)
 - [Generations, cleanup and actions](maintenance.md)
 - [nix-darwin systems](darwin.md)

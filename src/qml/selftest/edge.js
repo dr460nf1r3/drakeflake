@@ -70,7 +70,7 @@ function universal(test) {
                     for (const bad of ["ssh", "99999", "22 nope"])
                         test.check(c.validate(portType, bad) !== "", "port accepted " + bad)
                 } else {
-                    test.log("services.openssh.ports not defined here; skipping port asserts")
+                    test.log("services.openssh.ports is not defined, so the port checks are skipped")
                 }
             }
         },
@@ -97,7 +97,7 @@ function universal(test) {
                     test.check(list.implicit === "merge" && list.choices[0] === "merge", "list priorities: " + JSON.stringify(list))
                     test.check(list.choices.indexOf("before") >= 0 && list.choices.length === 4, "list choices: " + JSON.stringify(list.choices))
                 } else {
-                    test.log("services.openssh.ports not defined here; skipping list asserts")
+                    test.log("services.openssh.ports is not defined, so the list checks are skipped")
                 }
                 const unknownMode = c.priority_choices("boolean", "true", "bogus-mode")
                 test.check(unknownMode.implicit === "override", "unknown mode is not typed: " + JSON.stringify(unknownMode))

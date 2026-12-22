@@ -1,0 +1,259 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../../main/helpers.js" as Helpers
+import "goals.js" as Goals
+
+Kirigami.Dialog {
+    id: sheet
+
+    required property var fleet
+    // The checked rows. Empty means every node.
+    property var names: []
+    property string refusal: ""
+    property var draft: ({})
+    // A null resets the node. The model fills in the remembered options of every other node.
+    property var nodeOptions: ({})
+    // Whether the options differ from the ones the sheet opened with, so closing it remembers them.
+    property bool edited: false
+    // Asked only while the sheet is open, so a closed sheet costs nothing.
+    readonly property var plan: {
+        // Every model property shares one notify signal, so this asks again after any change of the model.
+        void sheet.fleet.loading;
+        return sheet.visible ? sheet.fleet.deploy_plan(sheet.names, sheet.draft, sheet.nodeOptions) : ({});
+    }
+    readonly property var nodes: sheet.plan.nodes || []
+    readonly property var leftOut: sheet.plan.left_out || []
+    readonly property var nodeEntries: sheet.plan.node_options || []
+    readonly property int runs: sheet.plan.runs || 0
+    readonly property int unsaved: sheet.plan.unsaved || 0
+    readonly property var rebooting: sheet.nodeEntries.filter(entry => entry.options.reboot === true && Goals.survivesReboot(entry.options.goal)).map(entry => entry.name)
+    readonly property string problem: sheet.refusal.length > 0 ? sheet.refusal : sheet.plan.error || ""
+    readonly property bool reviewing: (sheet.fleet.review || {}).running === true
+    readonly property bool ready: sheet.nodes.length > 0 && sheet.unsaved === 0 && (sheet.plan.error || "").length === 0 && (sheet.plan.command || "").length > 0 && sheet.fleet.deploying !== true && sheet.fleet.loading !== true && !sheet.reviewing
+
+    function show(names: var): void {
+        sheet.names = names;
+        sheet.refusal = "";
+        sheet.nodeOptions = {};
+        nodeList.editing = {};
+        sheet.edited = false;
+        options.value = sheet.fleet.deploy_defaults();
+        sheet.draft = options.sent();
+        sheet.fleet.clear_review();
+        sheet.open();
+    }
+
+    function review(): void {
+        if (sheet.reviewing) {
+            sheet.fleet.cancel_review();
+            return;
+        }
+        sheet.refusal = sheet.fleet.review_deploy(sheet.names, options.sent(), sheet.nodeOptions);
+    }
+
+    function reason(word: string): string {
+        switch (word) {
+        case "does_not_evaluate":
+            return qsTr("does not evaluate");
+        case "this_machine":
+            return qsTr("this machine, use Apply");
+        case "local_only":
+            return qsTr("no target host");
+        case "unsafe_name":
+            return qsTr("name colmena cannot select");
+        default:
+            return word;
+        }
+    }
+
+    function setNode(name: string, chosen: var): void {
+        const next = Object.assign({}, sheet.nodeOptions);
+        next[name] = chosen;
+        sheet.nodeOptions = next;
+        sheet.refusal = "";
+        sheet.edited = true;
+    }
+
+    function confirm(): void {
+        sheet.refusal = sheet.fleet.deploy(sheet.names, options.sent(), sheet.nodeOptions);
+        if (sheet.refusal.length === 0) {
+            // A started deploy has remembered the options already.
+            sheet.edited = false;
+            sheet.close();
+        }
+    }
+
+    objectName: "deploySheet"
+    title: qsTr("Deploy")
+    preferredWidth: Kirigami.Units.gridUnit * 40
+    // Kirigami.Dialog has no padding of its own. The same inset as the content of a PromptDialog.
+    padding: Kirigami.Units.largeSpacing
+    standardButtons: Kirigami.Dialog.NoButton
+
+    // No button is the default, so Enter in a field never starts a deploy.
+    customFooterActions: [
+        Kirigami.Action {
+            objectName: "deployConfirm"
+            text: sheet.nodes.length === 1 ? qsTr("Deploy 1 node") : qsTr("Deploy %1 nodes").arg(sheet.nodes.length)
+            icon.name: "system-run"
+            enabled: sheet.ready
+
+            onTriggered: sheet.confirm()
+        },
+        Kirigami.Action {
+            objectName: "deployReview"
+            text: sheet.reviewing ? qsTr("Stop the review") : qsTr("Review changes")
+            icon.name: sheet.reviewing ? "process-stop" : "document-preview"
+            enabled: sheet.reviewing || sheet.ready
+            tooltip: qsTr("Build the nodes without deploying and list what the deploy would change on each")
+
+            onTriggered: sheet.review()
+        },
+        Kirigami.Action {
+            objectName: "deployCancel"
+            text: qsTr("Cancel")
+            icon.name: "dialog-cancel"
+
+            onTriggered: sheet.close()
+        }
+    ]
+
+    onAboutToHide: {
+        // A review belongs to the sheet that asked for it.
+        sheet.fleet.cancel_review();
+        if (sheet.edited)
+            sheet.fleet.remember_deploy(sheet.names, options.sent(), sheet.nodeOptions);
+        sheet.edited = false;
+    }
+
+    ColumnLayout {
+        spacing: Kirigami.Units.largeSpacing
+
+        Kirigami.InlineMessage {
+            objectName: "deployUnsaved"
+            Layout.fillWidth: true
+            visible: sheet.unsaved > 0
+            type: Kirigami.MessageType.Warning
+            text: sheet.unsaved === 1 ? qsTr("There is 1 unsaved change. colmena deploys the flake as it is on disk, so save or discard it first.") : qsTr("There are %1 unsaved changes. colmena deploys the flake as it is on disk, so save or discard them first.").arg(sheet.unsaved)
+        }
+
+        Controls.Label {
+            objectName: "deployNodes"
+            Layout.fillWidth: true
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: sheet.nodes.length > 0 ? qsTr("Deploys to: %1").arg(sheet.nodes.join(", ")) : qsTr("No selected node can be deployed.")
+            font.bold: true
+        }
+
+        Repeater {
+            model: sheet.leftOut
+
+            delegate: Controls.Label {
+                required property var modelData
+
+                objectName: "deployLeftOut_" + modelData.name
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                opacity: 0.75
+                text: qsTr("Left out: %1 (%2)").arg(modelData.name).arg(sheet.reason(modelData.reason))
+            }
+        }
+
+        DeployOptions {
+            id: options
+
+            Layout.fillWidth: true
+
+            onEdited: {
+                sheet.refusal = "";
+                sheet.edited = true;
+                sheet.draft = options.sent();
+            }
+        }
+
+        Controls.Label {
+            Layout.fillWidth: true
+            visible: sheet.nodeEntries.length > 0
+            wrapMode: Text.Wrap
+            text: qsTr("Each node uses the options above unless it has its own:")
+            opacity: 0.75
+        }
+
+        NodeDeployOptions {
+            id: nodeList
+
+            objectName: "deployNodeOptions"
+            Layout.fillWidth: true
+            entries: sheet.nodeEntries
+
+            onOptionsChosen: (name, chosen) => sheet.setNode(name, chosen)
+            onResetChosen: name => sheet.setNode(name, null)
+        }
+
+        Controls.Label {
+            objectName: "deployRuns"
+            Layout.fillWidth: true
+            visible: sheet.runs > 1
+            wrapMode: Text.Wrap
+            text: qsTr("Runs colmena %1 times, once for each set of node options. When a run fails, the later runs do not start.").arg(sheet.runs)
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "deployRebootWarning"
+            Layout.fillWidth: true
+            visible: sheet.rebooting.length > 0
+            type: Kirigami.MessageType.Warning
+            text: Helpers.richText(qsTr("Reboots after the deploy: %1. A node is down until it has booted again, and one that does not come back needs someone at its console. colmena waits for each reboot, and the health check afterwards waits up to twice its usual time.").arg(sheet.rebooting.join(", ")))
+        }
+
+        Controls.Label {
+            Layout.fillWidth: true
+            text: qsTr("Command:")
+            opacity: 0.75
+        }
+
+        Controls.TextArea {
+            objectName: "deployCommand"
+            Layout.fillWidth: true
+            readOnly: true
+            textFormat: TextEdit.PlainText
+            wrapMode: TextEdit.WrapAnywhere
+            text: sheet.plan.command || ""
+            font.family: Kirigami.Theme.fixedWidthFont.family
+            Accessible.name: qsTr("Command that runs")
+        }
+
+        DeployReview {
+            objectName: "deployReviewList"
+            Layout.fillWidth: true
+            found: sheet.fleet.review || ({})
+            command: sheet.plan.command || ""
+        }
+
+        Controls.Label {
+            objectName: "deployProblem"
+            Layout.fillWidth: true
+            visible: sheet.problem.length > 0
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: sheet.problem
+            color: Kirigami.Theme.negativeTextColor
+        }
+
+        Controls.Label {
+            objectName: "deployCancelWarning"
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
+            opacity: 0.75
+            text: qsTr("Cancel stops colmena. A node that was activating at that moment can be left half switched. Before a switch, boot or test, DrakeFlake records what each node runs, and Roll back on its row returns it to that system.")
+        }
+    }
+}

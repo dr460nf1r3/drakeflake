@@ -108,7 +108,7 @@ function steps(test) {
             name: "screenshot setup import",
             run: () => {
                 const setup = test.app.setupModel;
-                console.warn("SELFTEST import line: " + setup.import_line() + ", status " + setup.import_status + " " + setup.import_error);
+                test.log("import line: " + setup.import_line() + ", status " + setup.import_status + " " + setup.import_error);
                 test.check(setup.import_status === Kinds.importImported, "fixture imports drakeflake.nix but the check says " + setup.import_status + " " + setup.import_error);
                 test.check(setup.import_line() === "imports = [ ./drakeflake.nix ];", "import line: " + setup.import_line());
                 const shown = test.renderedText(test.findChild(test.app.setupItem, "importedMessage"));

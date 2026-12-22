@@ -67,10 +67,6 @@ Item {
             return row;
         }
 
-        function test_componentExists(): void {
-            hitRow();
-        }
-
         function test_headerRoutesGroup(): void {
             let row = headerRow();
             compare(row.header, true);

@@ -1,4 +1,5 @@
 use crate::check::{CheckResult, InputUpdate, names};
+use crate::fleet::FleetState;
 use crate::health::Health;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +22,7 @@ pub struct State {
     pub updates: Vec<InputUpdate>,
     pub check: CheckStatus,
     pub health: Health,
+    pub fleet: FleetState,
 }
 
 impl State {
@@ -46,8 +48,16 @@ impl State {
     }
 
     #[must_use = "this only tells whether the tray should ask for attention"]
-    pub const fn needs_attention(&self) -> bool {
-        !self.updates.is_empty() || self.health.needs_attention()
+    pub fn needs_attention(&self) -> bool {
+        !self.updates.is_empty() || self.health.needs_attention() || self.fleet.needs_attention()
+    }
+
+    /// Health findings first, then the fleet of each checked flake.
+    #[must_use = "this only builds the notes"]
+    pub fn notes(&self) -> Vec<String> {
+        let mut notes = self.health.notes();
+        notes.extend(self.fleet.notes());
+        notes
     }
 
     #[must_use = "this only formats the summary"]

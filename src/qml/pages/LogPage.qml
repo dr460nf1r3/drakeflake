@@ -100,8 +100,7 @@ Kirigami.ScrollablePage {
             ]
         }
 
-        // A password prompt (sudo, run0 on a terminal): typed here, sent to
-        // the program and never shown or logged.
+        // The password goes to the program and is never shown or logged.
         Controls.Pane {
             id: passwordPane
 

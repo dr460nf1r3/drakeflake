@@ -27,10 +27,8 @@ Item {
         property string set_error: ""
         property string command_state: ""
         property string command_error: ""
-        property var searched: []
 
         function search(query: string): void {
-            searched = searched.concat([query]);
         }
 
         function set_command_mode(on: bool): void {

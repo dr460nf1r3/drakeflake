@@ -1,5 +1,6 @@
 mod blur;
 mod error;
+mod fleet;
 mod layout;
 mod level;
 mod load;
@@ -12,6 +13,11 @@ mod tray;
 pub use blur::{BlurMode, Session, UnknownBlurMode, blur_env_override, effective_blur};
 use drakeflake_render::HostName;
 pub use error::ConfigError;
+pub use fleet::{
+    BootstrapBuildOn, BootstrapPhase, BuildOnTarget, DeployGoal, DeployNixOption, Evaluator,
+    FlakeDeploy, Fleet, FleetBootstrap, FleetDeploy, FleetNumber, FleetOutOfRange, HardwareConfig,
+    NodeBootstrap, NodeDeploy, ProgramSource, StatusRefresh, UnknownChoice,
+};
 pub use layout::{
     LayoutConfig, LayoutMode, LayoutRule, LayoutRuleError, RulesTextError, UnknownLayoutMode,
 };
@@ -23,7 +29,9 @@ pub use save::save_to;
 use serde::{Deserialize, Serialize};
 pub use switches::{Enabled, Interval, OutOfRange, UnknownInterval};
 pub use theme::desktop_theme_name;
-pub use tray::{Report, Tray, UnknownReport, tray_lock_path, tray_running};
+pub use tray::{
+    Report, Tray, UnknownReport, fleet_busy, fleet_busy_path, tray_lock_path, tray_running,
+};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Config {
@@ -35,6 +43,8 @@ pub struct Config {
     pub layout: LayoutConfig,
     #[serde(default)]
     pub tray: Tray,
+    #[serde(default)]
+    pub fleet: Fleet,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

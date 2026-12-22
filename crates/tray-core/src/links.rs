@@ -39,7 +39,7 @@ pub fn menu_lines(state: &State) -> MenuLines {
         .collect();
 
     MenuLines {
-        notes: state.health.notes(),
+        notes: state.notes(),
         inputs,
     }
 }

@@ -26,7 +26,8 @@ Read the matching note in `docs/agents/` before changing its area:
     `imagesModel`, `generationsModel`, `settingsModel`, `docsModel`,
     `persistenceModel`, `optionModel` (with `configuredModel`, `homeModel` and
     the tree models, which are `OptionModel`s fed the same messages),
-    `packageModel`, `changeModel`, `functionModel` and `searchModel`.
+    `packageModel`, `changeModel`, `functionModel`, `fleetModel` and
+    `searchModel`.
   - qtbridge allows one `#[qobject]` impl per type, so a model's slots stay in
     one file and helpers go to child modules.
   - Each model drains its own hub mailbox. `crates/app/src/models/relay.rs` carries notes from
@@ -42,7 +43,7 @@ Read the matching note in `docs/agents/` before changing its area:
   - Writing files, running a program in the pty and committing are methods of
     `Exclusive`, so background work cannot call them.
   - Hub functions called by the slots return `HubError`.
-  - A cache choice is an enum (`CacheUse`, `HomeData`), not a `bool`.
+  - A cache choice is an enum (`CacheUse`, `HomeCache`), not a `bool`.
   - A save that creates the git repository restarts the load.
 - `crates/exec`: the port for running programs. `Runner` is the trait,
   `SystemRunner` starts real processes, `Context` passes a runner and a
@@ -52,6 +53,9 @@ Read the matching note in `docs/agents/` before changing its area:
   a shared place. It depends on no workspace crate.
 - `crates/flake`: everything that runs `nix`. Expressions live in
   `src/expr/*.nix`. `lock/*` reads and plans `flake.lock` updates.
+- `crates/fleet`: colmena and nixos-anywhere for the Fleet page: argv, output
+  parsing, node status and roll back records. It runs nothing by itself, except
+  through a `Context`.
 - `crates/file`: generated files, write plans (`direct`, `elevated`, `backup`),
   and the staged changes. It does not depend on `flake`. The automatic commit
   lives in `crates/app/src/hub/commit/`.
@@ -80,8 +84,8 @@ Read the matching note in `docs/agents/` before changing its area:
 - `src/qml`: the UI. `SelfTest.qml` runs the scripted test, whose steps live in
   `selftest/*.js`, one file per area, in a fixed order.
 - `tests/fixtures/*`: throwaway flakes. `testflake` and `hmflake` for the
-  self-test, `darwinflake` for the darwin self-test, `lifecycleflake` for the VM
-  tests.
+  self-test, `darwinflake` for the darwin self-test, `hiveflake` for the hive
+  self-test, `lifecycleflake` and `fleetvmflake` for the VM tests.
 
 ## Names and icons
 
@@ -110,7 +114,7 @@ scripts/qmllint.sh
 scripts/qmltest.sh [tst-file]           # Qt Quick Tests, headless
 scripts/coverage.sh
 scripts/lint.sh                         # drakeflake-lint
-scripts/selftest.sh plain && scripts/selftest.sh hm && scripts/selftest.sh darwin && scripts/selftest.sh missing  # after cargo build
+scripts/selftest.sh plain && scripts/selftest.sh hm && scripts/selftest.sh darwin && scripts/selftest.sh missing && scripts/selftest.sh hive  # after cargo build
 ```
 
 CI runs these through `nix flake check` and `.github/workflows/`. See

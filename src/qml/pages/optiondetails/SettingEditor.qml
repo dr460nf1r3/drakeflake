@@ -65,8 +65,7 @@ GridLayout {
         Layout.fillWidth: true
         spacing: 0
 
-        // One editor instance per option: switching options must never keep
-        // the previous option's typed text or validation state.
+        // One editor per option, so switching options drops the typed text and validation state.
         Repeater {
             model: editor.editable && !editor.expressionMode ? [editor.optionName] : []
 

@@ -122,6 +122,10 @@ fn roundtrip() {
             staged: false,
             ..Tray::default()
         },
+        fleet: Fleet {
+            status_minutes: 15,
+            ..Fleet::default()
+        },
     };
 
     save_to(&config, &path).unwrap();
@@ -142,6 +146,7 @@ fn roundtrip() {
     );
     assert_eq!(back.layout, config.layout);
     assert_eq!(back.tray, config.tray);
+    assert_eq!(back.fleet, config.fleet);
 }
 
 #[test]

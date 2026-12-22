@@ -55,6 +55,34 @@ fn ls_remote_failures_show_the_last_line_of_git() {
 }
 
 #[test]
+fn the_remote_is_listed_without_any_prompt() {
+    use drakeflake_exec::testing::{ScriptedRunner, success};
+
+    let rev = "1111111111111111111111111111111111111111";
+    let (runner, exec) =
+        ScriptedRunner::answering(vec![Ok(success(&format!("{rev}\trefs/heads/main\n")))]);
+
+    let found = remote_rev(&exec, "https://example.org/r.git", Some("main"));
+    assert_eq!(found.unwrap(), rev);
+
+    let calls = runner.calls();
+    let [call] = calls.as_slice() else {
+        panic!("{calls:?}");
+    };
+
+    assert_eq!(call.program, "git");
+    assert_eq!(
+        call.args,
+        ["ls-remote", "--", "https://example.org/r.git", "main"]
+    );
+    assert!(
+        call.env
+            .contains(&("GIT_TERMINAL_PROMPT".into(), "0".into()))
+    );
+    assert_eq!(call.env.len(), 4);
+}
+
+#[test]
 fn refs_are_matched_branch_tag_then_literal() {
     let output = "1111111111111111111111111111111111111111\trefs/tags/v2\n2222222222222222222222222222222222222222\trefs/pull/1/head\nnot a ref line\n";
 

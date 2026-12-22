@@ -9,6 +9,7 @@ use crate::models::changes::ChangeModel;
 use crate::models::config::{SaveTo, SavedConfig};
 use crate::models::console::ConsoleModel;
 use crate::models::docs::DocsModel;
+use crate::models::fleet::FleetModel;
 use crate::models::functions::FunctionModel;
 use crate::models::generations::GenerationsModel;
 use crate::models::images::ImagesModel;
@@ -42,6 +43,7 @@ pub struct Models {
     search: Rc<RefCell<SearchModel>>,
     docs: Rc<RefCell<DocsModel>>,
     persistence: Rc<RefCell<PersistenceModel>>,
+    fleet: Rc<RefCell<FleetModel>>,
 }
 
 impl Models {
@@ -77,12 +79,13 @@ impl Models {
             settings: shared(SettingsModel::new(
                 Arc::clone(hub),
                 Arc::clone(relay),
-                config,
+                Rc::clone(&config),
             )),
             functions: shared(FunctionModel::new(Arc::clone(hub))),
             search: shared(SearchModel::new(Arc::clone(hub))),
             docs: shared(DocsModel::new()),
             persistence: shared(PersistenceModel::new(Arc::clone(hub))),
+            fleet: shared(FleetModel::new(Arc::clone(hub), Arc::clone(relay), config)),
         }
     }
 
@@ -104,7 +107,8 @@ impl Models {
             .set_initial_object("functionModel", Rc::clone(&self.functions))
             .set_initial_object("searchModel", Rc::clone(&self.search))
             .set_initial_object("docsModel", Rc::clone(&self.docs))
-            .set_initial_object("persistenceModel", Rc::clone(&self.persistence));
+            .set_initial_object("persistenceModel", Rc::clone(&self.persistence))
+            .set_initial_object("fleetModel", Rc::clone(&self.fleet));
     }
 
     pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
@@ -136,6 +140,7 @@ impl Models {
             mail.persistence.attach(it);
         });
         connect(invoker(&self.settings), &|it| mail.settings.attach(it));
+        connect(invoker(&self.fleet), &|it| mail.fleet.attach(it));
 
         match launch {
             // Queued: runs once the event loop is up, independent of QML.

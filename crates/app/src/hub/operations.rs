@@ -67,7 +67,6 @@ impl Operations {
         &self.pty
     }
 
-    #[cfg(test)]
     pub fn is_running(&self) -> bool {
         lock(&self.state).running.is_some()
     }
@@ -179,6 +178,15 @@ impl Exclusive {
 
     pub fn is_cancelled(&self) -> bool {
         self.cancel.is_cancelled()
+    }
+
+    /// How a run ends that could not start its program. A cancel is no failure.
+    pub fn stopped_early(&self) -> Outcome {
+        if self.is_cancelled() {
+            Outcome::Cancelled
+        } else {
+            Outcome::Failed
+        }
     }
 
     pub fn record_backup(&self, file: PathBuf) {

@@ -150,6 +150,106 @@ fn get_flake_ref_resolves_symlinks() {
     std::fs::remove_dir_all(&root).ok();
 }
 
+fn repository(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let root = tempfile::tempdir().unwrap();
+    let repository = root.path().canonicalize().unwrap().join(name);
+    std::fs::create_dir_all(repository.join(".git")).unwrap();
+    std::fs::create_dir_all(repository.join("hosts/my hive")).unwrap();
+
+    (root, repository)
+}
+
+/// A plain path makes `getFlake` copy the whole folder to the store, with every ignored file.
+#[test]
+fn a_folder_in_a_git_work_tree_is_read_through_git() {
+    let (_root, repository) = repository("cfg");
+    let text = repository.to_str().unwrap();
+
+    assert_eq!(folder_ref(&repository), format!("git+file://{text}"));
+    assert_eq!(flake_ref(text), format!("git+file://{text}"));
+    assert_eq!(
+        folder_ref(&repository.join("hosts/my hive")),
+        format!("git+file://{text}?dir=hosts/my%20hive")
+    );
+}
+
+#[test]
+fn a_path_in_a_git_reference_is_percent_encoded() {
+    let (root, repository) = repository("a b+c?d#e%f\u{fc}");
+    let parent = root.path().canonicalize().unwrap();
+
+    assert_eq!(
+        folder_ref(&repository),
+        format!(
+            "git+file://{}/a%20b%2Bc%3Fd%23e%25f%C3%BC",
+            parent.to_str().unwrap()
+        )
+    );
+}
+
+#[test]
+fn a_linked_folder_of_a_repository_is_resolved_first() {
+    let (root, repository) = repository("cfg");
+    let link = root.path().join("link");
+    std::os::unix::fs::symlink(repository.join("hosts"), &link).unwrap();
+
+    assert_eq!(
+        folder_ref(&link),
+        format!("git+file://{}?dir=hosts", repository.to_str().unwrap())
+    );
+}
+
+/// The `.git` of a linked work tree is a file, and a shallow clone has to be named as one.
+#[test]
+fn linked_work_trees_and_shallow_clones_are_git_folders_too() {
+    let (_root, shallow) = repository("cfg");
+    std::fs::write(shallow.join(".git/shallow"), "").unwrap();
+
+    let text = shallow.to_str().unwrap();
+    assert_eq!(folder_ref(&shallow), format!("git+file://{text}?shallow=1"));
+    assert_eq!(
+        folder_ref(&shallow.join("hosts")),
+        format!("git+file://{text}?dir=hosts&shallow=1")
+    );
+
+    let linked = tempfile::tempdir().unwrap();
+    std::fs::write(linked.path().join(".git"), "gitdir: /srv/cfg/.git").unwrap();
+    assert!(folder_ref(linked.path()).starts_with("git+file://"));
+}
+
+#[test]
+fn a_folder_without_git_stays_a_path() {
+    let root = tempfile::tempdir().unwrap();
+    let plain = root.path().canonicalize().unwrap();
+    let text = plain.to_str().unwrap();
+    std::fs::write(plain.join("flake.nix"), "{ outputs = _: { }; }").unwrap();
+
+    assert_eq!(folder_ref(&plain), text);
+    assert_eq!(
+        normalize_flake(&format!("path:{text}")),
+        format!("path:{text}")
+    );
+}
+
+#[test]
+fn a_path_reference_in_a_git_work_tree_is_read_through_git() {
+    let (_root, repository) = repository("cfg");
+    let text = repository.to_str().unwrap();
+    std::fs::write(repository.join("hosts/flake.nix"), "{ outputs = _: { }; }").unwrap();
+
+    assert_eq!(
+        flake_ref(&format!("path:{text}")),
+        format!("git+file://{text}")
+    );
+
+    for reference in [
+        format!(" path:{text}?dir=hosts "),
+        format!("path:{text}/hosts"),
+    ] {
+        assert_eq!(normalize_flake(&reference), format!("{text}/hosts"));
+    }
+}
+
 #[test]
 fn same_flake_resolves_symlinks() {
     let root = std::env::temp_dir().join(format!("drakeflake-flake-same-{}", std::process::id()));

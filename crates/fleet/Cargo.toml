@@ -1,0 +1,20 @@
+[package]
+name = "drakeflake-fleet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+drakeflake-exec.workspace = true
+drakeflake-render.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+drakeflake-exec = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

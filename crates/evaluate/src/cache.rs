@@ -8,6 +8,7 @@ use drakeflake_fs::fnv1a_hex;
 pub use refresh::{PublishedCommit, Refresh, RefreshError, StagedCommit, Wait, WriteLock};
 
 pub const FINGERPRINT_FILE: &str = "fingerprint";
+pub(crate) const FLEET_FILE: &str = "fleet.json";
 pub const HOME_FILE_PREFIX: &str = "hm-";
 pub const HOME_VALUES_SUFFIX: &str = "-values.json";
 pub const HOSTS_FILE: &str = "hosts.json";
@@ -19,6 +20,7 @@ pub const SKIP_SUFFIX: &str = "-skip.json";
 pub const PACKAGES_FILE: &str = "packages.json";
 pub const PACKAGES_SKIP_FILE: &str = "packages-skip.json";
 pub(crate) const PERSISTENCE_FILE: &str = "persistence.json";
+pub(crate) const SYSTEMS_FILE: &str = "fleet-systems.json";
 pub const VALUES_FILE: &str = "values.json";
 pub(crate) const VALUES_SKIP_FILE: &str = "values-skip.json";
 

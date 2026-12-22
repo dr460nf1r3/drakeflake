@@ -13,8 +13,7 @@ SettingsSection {
 
     required property var system
     required property var setupModel
-    readonly property var hostList: section.system.hosts
-    readonly property var hostNames: section.hostList.map(host => host.name)
+    readonly property var hostNames: section.system.hosts.map(host => host.name)
     readonly property string defaultFlake: section.system.capabilities.default_flake
     readonly property real labelWidth: Math.max(flakeLabel.implicitWidth, hostLabel.implicitWidth, outputLabel.implicitWidth, writesToLabel.implicitWidth)
     readonly property string startFolder: flakeField.text.trim() || section.defaultFlake
@@ -221,8 +220,6 @@ SettingsSection {
         spacing: Kirigami.Units.smallSpacing
 
         LabelButton {
-            id: apply
-
             text: qsTr("Use this system")
             icon.name: "dialog-ok-apply"
             highlighted: true

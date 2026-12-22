@@ -1,6 +1,7 @@
 mod check;
 mod error;
 mod evaluate;
+mod fleet;
 mod health;
 mod icons;
 mod links;
@@ -21,6 +22,7 @@ pub use check::InputUpdate;
 use check::{CheckResult, check, names};
 pub use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
+pub use fleet::{FlakeFleet, FleetState};
 pub use health::Health;
 pub use icons::icon_dir;
 pub use links::{InputLine, MenuLines, menu_lines, open_link, open_manager};
@@ -75,6 +77,7 @@ pub fn tray_or_exit(bin: &str) -> (Nix, File) {
         let mut once = check_once_result(check(&nix));
         once.lines
             .extend(Health::read(config.tray, nix.context()).notes());
+        fleet_once(&mut once, &nix, &config.fleet);
 
         print_and_exit(&once);
     }
@@ -114,6 +117,31 @@ fn check_once_result(result: CheckResult) -> OneOff {
     OneOff {
         code,
         lines: vec![line],
+    }
+}
+
+/// Checks every flake with Tray checks on, as one round of the tray would.
+fn fleet_once(once: &mut OneOff, nix: &Nix, settings: &drakeflake_config::Fleet) {
+    if settings.tray_flakes().next().is_none() {
+        return;
+    }
+
+    if drakeflake_config::fleet_busy() {
+        once.lines
+            .push("fleet: skipped while DrakeFlake changes nodes".to_owned());
+        return;
+    }
+
+    let state = FleetState::default().after(fleet::check_round(nix, settings));
+    fleet_once_lines(once, &state);
+}
+
+fn fleet_once_lines(once: &mut OneOff, state: &FleetState) {
+    let (lines, failed) = state.once_lines();
+    once.lines.extend(lines);
+
+    if failed {
+        once.code = 1_i32;
     }
 }
 

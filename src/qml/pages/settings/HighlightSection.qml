@@ -28,8 +28,6 @@ SettingsSection {
     }
 
     ValueComboBox {
-        id: themeBox
-
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         model: [
             {

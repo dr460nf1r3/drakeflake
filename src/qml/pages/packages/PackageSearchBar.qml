@@ -97,8 +97,6 @@ Controls.Control {
         }
 
         Kirigami.InlineMessage {
-            id: stageMessage
-
             objectName: "stageMessage"
             Layout.fillWidth: true
             visible: bar.stageError.length > 0

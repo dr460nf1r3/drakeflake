@@ -181,6 +181,10 @@ The first three change the icon and show a notification once when they appear
 ("Restart needed", "Services failed", "Low disk space"). Staged changes are only
 listed. `--check-once` prints these lines too.
 
+The tray can also check the nodes of your colmena hives. It is off by default,
+see [Checks from the tray](fleet.md#checks-from-the-tray). Its findings follow
+the reports in the menu and change the icon.
+
 ### Choosing what the tray reports
 
 Open **Settings** → **Update notifications** to decide what the tray does:
@@ -268,6 +272,11 @@ tray, prints the result and exits:
 
 The [reports about this machine](#reports-about-this-machine) follow on their
 own lines.
+
+With [Checks from the tray](fleet.md#checks-from-the-tray) on, one line per
+finding follows for each hive, for example `fleet infra: beta: offline`, or
+`fleet infra: 4 nodes, no problems`. If a hive could not be checked, the line
+starts with `fleet infra: error:` and the exit code is 1.
 
 ## Related
 

@@ -106,6 +106,15 @@ function all() {
             key: 9
         },
         {
+            name: "fleet",
+            group: 1,
+            title: qsTr("Fleet"),
+            icon: "network-connect",
+            tooltip: qsTr("The nodes of this flake's colmena hive"),
+            help: "fleet.md",
+            needsHive: true
+        },
+        {
             name: "impermanence",
             group: 1,
             title: qsTr("Impermanence"),

@@ -81,6 +81,12 @@ fn git_gets_the_raw_file_name_after_a_separator() {
 
     let calls = runner.calls();
     assert_eq!(calls.len(), 3);
+    assert!(
+        calls
+            .iter()
+            .all(|call| call.env == [("LC_ALL".into(), "C".into())]),
+        "{calls:?}"
+    );
 
     for call in &calls[1..] {
         assert_eq!(

@@ -118,8 +118,7 @@ Kirigami.ScrollablePage {
             page.dirty = false;
     }
 
-    // Deferred: right after a name change, `info` still describes the
-    // previous option until its binding updates.
+    // Deferred: right after a name change, `info` still describes the previous option.
     function requestValueIfUnknown(): void {
         if (page.known && page.info.valueState === Kinds.valueUnknown)
             page.options.request_value(page.optionName);
@@ -165,8 +164,7 @@ Kirigami.ScrollablePage {
             page.resetEditor();
     }
 
-    // Imperative on purpose: editText is user-editable, so a binding to
-    // savedInput would be broken (or overwrite typing) on the first edit.
+    // Imperative: a binding to savedInput would break or overwrite the typing on the first edit.
     Component.onCompleted: {
         page.resetEditor();
         Qt.callLater(page.requestHost);

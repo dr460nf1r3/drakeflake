@@ -1,7 +1,6 @@
 /// How the Console marks a line: a coloured bar and a text colour.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineKind {
-    #[default]
     Plain,
     Command,
     Error,
@@ -48,9 +47,7 @@ pub fn is_prompt_line(text: &str, asked: &[String]) -> bool {
 
     (line.to_lowercase().contains("password") && line.ends_with(':'))
         || has_yes_no_marker(line)
-        || asked
-            .iter()
-            .any(|core| !core.is_empty() && line.contains(core.as_str()))
+        || asked.iter().any(|core| line.contains(core.as_str()))
 }
 
 /// `(y/n)` or `[Y/n]`, with any spacing inside the brackets.

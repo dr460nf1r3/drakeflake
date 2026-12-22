@@ -19,6 +19,7 @@ members = [
     "crates/lint",
     "crates/functions",
     "crates/evaluate",
+    "crates/fleet",
 ]
 resolver = "3"
 
@@ -35,6 +36,7 @@ drakeflake-config = { path = "crates/config" }
 drakeflake-evaluate = { path = "crates/evaluate" }
 drakeflake-exec = { path = "crates/exec" }
 drakeflake-file = { path = "crates/file" }
+drakeflake-fleet = { path = "crates/fleet" }
 drakeflake-flake = { path = "crates/flake" }
 drakeflake-fs = { path = "crates/fs" }
 drakeflake-functions = { path = "crates/functions" }

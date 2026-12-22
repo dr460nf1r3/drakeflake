@@ -89,6 +89,11 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component fleet: Component {
+        FleetPage {
+            app: pages.app
+        }
+    }
     readonly property Component impermanence: Component {
         ImpermanencePage {
             app: pages.app

@@ -1,0 +1,287 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "fleet"
+import "fleet/columns.js" as Columns
+import "fleet/filter.js" as Filter
+
+Kirigami.Page {
+    id: page
+
+    required property var app
+    readonly property var fleet: page.app.fleetModel
+    readonly property var nodes: page.fleet.nodes
+    property string query: ""
+    property string tag: ""
+    readonly property var shown: Columns.sorted(Filter.visible(page.nodes, page.query, page.tag), page.sortColumn, page.sortDescending)
+    // Kept on the page, so a refresh of the rows keeps the order and the open details.
+    property string sortColumn: "node"
+    property bool sortDescending: false
+    property var expanded: ({})
+    readonly property bool allExpanded: page.shown.length > 0 && page.shown.every(node => page.expanded[node.name] === true)
+    // A refusal to start, such as a remote flake, which the model's status message never carries.
+    property string checkError: ""
+    property string compareError: ""
+    // Why the last log or terminal of a node did not start, by node name.
+    property var remoteRefusal: ({})
+    readonly property bool comparing: page.fleet.comparing === true
+    readonly property bool deploying: page.fleet.deploying === true
+    readonly property var rollback: page.fleet.rollback || ({})
+    readonly property bool rollingBack: page.rollback.running === true
+    readonly property var bootstrap: page.fleet.bootstrap || ({})
+    readonly property bool bootstrapping: page.bootstrap.running === true
+    readonly property bool operating: page.deploying || page.rollingBack || page.bootstrapping
+    readonly property alias deploySheet: deploySheet
+    readonly property alias rollbackSheet: rollbackSheet
+    readonly property alias bootstrapSheet: bootstrapSheet
+    // Empty while another flake loads.
+    readonly property string flake: (page.fleet.settings || {}).flake || ""
+    property string lastFlake: ""
+    // Names of the checked rows that can still be deployed.
+    property var selected: []
+    readonly property var deployNames: page.selected.filter(name => page.nodes.some(node => node.name === name && node.deployable === true))
+
+    function toggle(name: string, on: bool): void {
+        const others = page.selected.filter(other => other !== name);
+        page.selected = on ? others.concat([name]) : others;
+    }
+
+    function startOver(): void {
+        page.selected = [];
+        page.expanded = {};
+        page.query = "";
+        page.tag = "";
+        page.checkError = "";
+        page.compareError = "";
+        page.remoteRefusal = {};
+        fleetHeader.clearSearch();
+    }
+
+    function sortBy(column: string): void {
+        page.sortDescending = page.sortColumn === column ? !page.sortDescending : false;
+        page.sortColumn = column;
+    }
+
+    function toggleDetails(name: string): void {
+        const next = Object.assign({}, page.expanded);
+        next[name] = next[name] !== true;
+        page.expanded = next;
+    }
+
+    // The table only creates the rows in view, so a row far down exists after this.
+    function showRow(name: string): void {
+        const index = page.shown.findIndex(node => node.name === name);
+        if (index >= 0)
+            list.positionViewAtIndex(index, ListView.Beginning);
+    }
+
+    function setAllDetails(open: bool): void {
+        const next = {};
+        if (open) {
+            for (const node of page.shown)
+                next[node.name] = true;
+        }
+        page.expanded = next;
+    }
+
+    title: qsTr("Fleet")
+    padding: 0
+
+    actions: [
+        Kirigami.Action {
+            objectName: "fleetDeploy"
+            text: {
+                if (page.deploying)
+                    return qsTr("Deploying…");
+                return page.selected.length > 0 ? qsTr("Deploy %1…").arg(page.deployNames.length) : qsTr("Deploy…");
+            }
+            icon.name: "system-run"
+            enabled: page.fleet.available && !page.fleet.loading && !page.operating && page.nodes.some(node => node.deployable === true)
+            tooltip: page.selected.length > 0 ? qsTr("Deploy the checked nodes with colmena") : qsTr("Deploy every node with a target host with colmena")
+
+            onTriggered: {
+                // An empty list means every node, so the sheet gets the whole selection and names what it leaves out.
+                deploySheet.show(page.selected);
+                page.selected = page.selected.filter(name => page.nodes.some(node => node.name === name));
+            }
+        },
+        Kirigami.Action {
+            objectName: "fleetCompare"
+            text: page.comparing ? qsTr("Comparing…") : qsTr("Compare with flake")
+            icon.name: "vcs-diff"
+            enabled: page.fleet.available && !page.fleet.loading && !page.comparing && page.nodes.length > 0
+            tooltip: qsTr("Evaluate the system of every node and compare it with the system the node runs. A hive that imports from derivations builds them first.")
+
+            onTriggered: page.compareError = page.fleet.compare()
+        },
+        Kirigami.Action {
+            objectName: "fleetCompareCancel"
+            text: qsTr("Cancel comparison")
+            icon.name: "process-stop"
+            visible: page.comparing
+
+            onTriggered: page.fleet.cancel_compare()
+        },
+        Kirigami.Action {
+            objectName: "fleetCheckAll"
+            text: page.fleet.checking ? qsTr("Checking…") : qsTr("Check all")
+            icon.name: "network-connect"
+            enabled: page.fleet.available && !page.fleet.loading && !page.fleet.checking && !page.operating && page.nodes.some(node => node.checkable)
+            tooltip: qsTr("Read the status of every node with a target host over SSH")
+
+            onTriggered: page.checkError = page.fleet.check_all()
+        },
+        Kirigami.Action {
+            objectName: "fleetReload"
+            text: qsTr("Read again")
+            icon.name: "view-refresh"
+            enabled: page.fleet.available && !page.fleet.loading
+            tooltip: qsTr("Evaluate the node list of the hive again with colmena")
+
+            onTriggered: page.fleet.reload()
+        },
+        Kirigami.Action {
+            objectName: "fleetExpandAll"
+            text: page.allExpanded ? qsTr("Collapse all") : qsTr("Expand all")
+            icon.name: page.allExpanded ? "collapse-all" : "expand-all"
+            enabled: page.shown.length > 0
+            tooltip: page.allExpanded ? qsTr("Hide the details of every row") : qsTr("Show the details of every row")
+
+            onTriggered: page.setAllDetails(!page.allExpanded)
+        }
+    ]
+
+    onFlakeChanged: {
+        if (page.flake.length === 0)
+            return;
+        if (page.lastFlake.length > 0 && page.lastFlake !== page.flake)
+            page.startOver();
+        page.lastFlake = page.flake;
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        FleetHeader {
+            id: fleetHeader
+
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.largeSpacing
+            problem: page.fleet.problem
+            message: page.fleet.message
+            version: page.fleet.version
+            tag: page.tag
+            nodeCount: page.nodes.length
+            shownCount: page.shown.length
+            statusMessage: page.checkError.length > 0 ? page.checkError : page.fleet.status_message || ""
+            compareMessage: page.compareError.length > 0 ? page.compareError : page.fleet.compare_message || ""
+            loading: page.fleet.loading === true
+            deploying: page.deploying
+            deployResult: page.fleet.deploy_result || ""
+            unhealthyCount: page.nodes.filter(node => node.health === "unhealthy").length
+            rollback: page.rollback
+            bootstrap: page.bootstrap
+
+            onQueryEdited: query => page.query = query
+            onTagCleared: page.tag = ""
+        }
+
+        NodeTable {
+            id: list
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: list.count > 0
+            rows: page.shown
+            sortColumn: page.sortColumn
+            sortDescending: page.sortDescending
+            expanded: page.expanded
+            selected: page.selected
+            checking: page.fleet.checking === true
+            loading: page.fleet.loading === true
+            deploying: page.deploying
+            rollingBack: page.rollingBack
+            bootstrapping: page.bootstrapping
+            log: page.fleet.log || ({})
+            refusal: page.remoteRefusal
+
+            onSortRequested: column => page.sortBy(column)
+            onToggleRequested: name => page.toggleDetails(name)
+            onTagChosen: tag => page.tag = tag
+            onSelectToggled: (name, on) => page.toggle(name, on)
+            onCheckRequested: name => page.checkError = page.fleet.check_node(name)
+            onHelpRequested: anchor => page.app.showDoc("fleet.md", anchor)
+            onRollbackRequested: (name, record) => rollbackSheet.show(name, record)
+            onBootstrapRequested: name => bootstrapSheet.show(name)
+            onLogRequested: (name, unit) => page.remoteRefusal = {
+                    node: name,
+                    text: page.fleet.show_log(name, unit)
+                }
+            onTerminalRequested: name => {
+                page.remoteRefusal = {
+                    node: name,
+                    text: page.fleet.open_terminal(name)
+                };
+
+                // The refusal shows in the details, so a click in the action cell opens them.
+                if (page.remoteRefusal.text.length > 0 && page.expanded[name] !== true)
+                    page.toggleDetails(name);
+            }
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: list.count === 0
+
+            Kirigami.LoadingPlaceholder {
+                objectName: "fleetLoading"
+                anchors.centerIn: parent
+                width: parent.width - Kirigami.Units.gridUnit * 4
+                visible: page.fleet.available && page.fleet.loading
+                text: qsTr("Reading the hive. colmena evaluates the deployment options of every node…")
+            }
+
+            Kirigami.PlaceholderMessage {
+                objectName: "fleetPlaceholder"
+                anchors.centerIn: parent
+                width: parent.width - Kirigami.Units.gridUnit * 4
+                visible: page.fleet.problem.length === 0 && !(page.fleet.available && page.fleet.loading)
+                icon.name: "network-connect"
+                text: {
+                    if (!page.fleet.available)
+                        return qsTr("No colmena hive");
+                    return page.nodes.length > 0 ? qsTr("No node matches") : qsTr("No nodes");
+                }
+                explanation: {
+                    if (!page.fleet.available)
+                        return qsTr("The loaded flake has no colmenaHive output.");
+                    return page.nodes.length > 0 ? qsTr("Clear the filter or the tag to see every node.") : qsTr("The colmenaHive output of this flake has no nodes.");
+                }
+            }
+        }
+    }
+
+    DeploySheet {
+        id: deploySheet
+
+        fleet: page.fleet
+    }
+
+    RollbackSheet {
+        id: rollbackSheet
+
+        fleet: page.fleet
+    }
+
+    BootstrapSheet {
+        id: bootstrapSheet
+
+        fleet: page.fleet
+        setupModel: page.app.setupModel
+    }
+}

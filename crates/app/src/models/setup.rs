@@ -257,6 +257,17 @@ impl SetupModel {
         });
     }
 
+    /// Picks a file that exists. Only its path is read.
+    #[qslot]
+    pub fn pick_open_file(&self, purpose: String, title: String, start: String) {
+        self.hub.pick(PickRequest {
+            purpose,
+            title,
+            pick: Pick::OpenFile,
+            start: PathBuf::from(start.trim()),
+        });
+    }
+
     #[qslot]
     pub fn pick_save_file(&self, purpose: String, title: String, start: String, name: String) {
         self.hub.pick(PickRequest {

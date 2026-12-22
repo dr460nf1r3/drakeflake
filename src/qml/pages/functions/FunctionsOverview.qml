@@ -26,8 +26,6 @@ ColumnLayout {
     }
 
     TileGrid {
-        id: grid
-
         Layout.fillWidth: true
 
         Repeater {

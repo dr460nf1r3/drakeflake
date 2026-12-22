@@ -15,6 +15,7 @@ use std::sync::mpsc;
 use std::time::Instant;
 
 use cancel::{Cancellation, Stage, interrupt};
+use drakeflake_exec::{LineSink, Lines};
 pub use handle::{Answer, Pty};
 use question::{Offered, looks_like_password_prompt, looks_like_question, question_core};
 use read::read_output;
@@ -47,14 +48,68 @@ pub(super) enum Visibility {
     Quiet,
 }
 
+/// Who reads the output: the Console when it is shown, and a line tap when one is given.
+struct Watch {
+    visibility: Visibility,
+    lines: Option<LineSink>,
+}
+
+impl Watch {
+    const fn shown() -> Self {
+        Self {
+            visibility: Visibility::Shown,
+            lines: None,
+        }
+    }
+
+    const fn quiet() -> Self {
+        Self {
+            visibility: Visibility::Quiet,
+            lines: None,
+        }
+    }
+}
+
 struct Output<'a> {
     visibility: Visibility,
     screen: &'a mut Emulator,
+    lines: Option<Lines>,
+}
+
+impl Output<'_> {
+    fn feed(&mut self, bytes: &[u8]) {
+        self.screen.feed(bytes);
+
+        if let Some(tap) = &mut self.lines {
+            tap.feed(bytes);
+        }
+    }
 }
 
 impl Exclusive {
     pub(super) fn stream_pty(&self, program: &OsStr, args: &[OsString], workdir: &Path) -> Outcome {
-        let (exit, _) = self.run_pty(program, args, workdir, Visibility::Shown);
+        let (exit, _) = self.run_pty(program, args, workdir, Watch::shown());
+        self.report_exit(exit)
+    }
+
+    /// As [`Self::stream_pty`], and each output line also goes to `lines` while the program runs.
+    pub(super) fn stream_pty_lines(
+        &self,
+        program: &OsStr,
+        args: &[OsString],
+        workdir: &Path,
+        lines: LineSink,
+    ) -> Outcome {
+        let (exit, _) = self.run_pty(
+            program,
+            args,
+            workdir,
+            Watch {
+                visibility: Visibility::Shown,
+                lines: Some(lines),
+            },
+        );
+
         self.report_exit(exit)
     }
 
@@ -64,7 +119,7 @@ impl Exclusive {
         args: &[OsString],
         workdir: &Path,
     ) -> Outcome {
-        let (exit, screen) = self.run_pty(program, args, workdir, Visibility::Quiet);
+        let (exit, screen) = self.run_pty(program, args, workdir, Watch::quiet());
 
         if !self.is_cancelled() && !matches!(exit, Exit::Status(status) if status.success()) {
             self.show_final(&screen);
@@ -78,7 +133,7 @@ impl Exclusive {
         program: &OsStr,
         args: &[OsString],
         workdir: &Path,
-        visibility: Visibility,
+        watch: Watch,
     ) -> (Exit, Emulator) {
         let name = program.to_string_lossy();
         let program_name = &*name;
@@ -109,11 +164,17 @@ impl Exclusive {
         let (sender, receiver) = mpsc::channel();
         let stop_reader = read_output(master, sender);
         let mut output = Output {
-            visibility,
+            visibility: watch.visibility,
             screen: &mut screen,
+            lines: watch.lines.map(Lines::new),
         };
 
         let exit = self.pump_pty(program_name, &mut child, &receiver, &mut output);
+
+        if let Some(tap) = &mut output.lines {
+            tap.finish();
+        }
+
         log::debug!("{program_name} exited: {exit:?}");
 
         if matches!(exit, Exit::Abandoned(_))
@@ -153,10 +214,10 @@ impl Exclusive {
             if reader_open {
                 match receiver.recv_timeout(wait) {
                     Ok(bytes) => {
-                        output.screen.feed(&bytes);
+                        output.feed(&bytes);
                         last_output = Instant::now();
 
-                        feed_queued(output.screen, receiver);
+                        feed_queued(output, receiver);
                     }
                     Err(mpsc::RecvTimeoutError::Disconnected) => {
                         reader_open = false;
@@ -186,7 +247,7 @@ impl Exclusive {
             match child.try_wait() {
                 Ok(Some(status)) => {
                     if reader_open {
-                        drain_after_exit(output.screen, receiver);
+                        drain_after_exit(output, receiver);
                     }
 
                     if output.visibility == Visibility::Shown {
@@ -301,18 +362,18 @@ impl Exclusive {
     }
 }
 
-fn feed_queued(screen: &mut Emulator, receiver: &mpsc::Receiver<Vec<u8>>) {
+fn feed_queued(output: &mut Output<'_>, receiver: &mpsc::Receiver<Vec<u8>>) {
     for bytes in receiver.try_iter() {
-        screen.feed(&bytes);
+        output.feed(&bytes);
     }
 }
 
-fn drain_after_exit(screen: &mut Emulator, receiver: &mpsc::Receiver<Vec<u8>>) {
+fn drain_after_exit(output: &mut Output<'_>, receiver: &mpsc::Receiver<Vec<u8>>) {
     let deadline = Instant::now() + EXIT_GRACE;
 
     while let Some(left) = deadline.checked_duration_since(Instant::now()) {
         match receiver.recv_timeout(left) {
-            Ok(bytes) => screen.feed(&bytes),
+            Ok(bytes) => output.feed(&bytes),
             Err(_) => return,
         }
     }

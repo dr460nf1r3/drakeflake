@@ -21,18 +21,22 @@ Item {
     }
 
     TestCase {
-        function test_componentExists(): void {
-            let button = createTemporaryObject(iconButtonComponent, root);
-            verify(!!button, "Component exists");
-        }
-
         function test_textFeedsAssistiveTools(): void {
             let button = createTemporaryObject(iconButtonComponent, root);
             verify(!!button, "Component exists");
             button.text = qsTr("Refresh");
             compare(button.text, qsTr("Refresh"));
             compare(button.Accessible.name, qsTr("Refresh"));
-            compare(button.ToolTip.text, qsTr("Refresh"));
+            compare(button.ToolTip.text, "<span>Refresh</span>");
+        }
+
+        // The tooltip guesses its text format, and names in it can come from a flake.
+        function test_markupInTheTextIsEscapedInTheTooltip(): void {
+            let button = createTemporaryObject(iconButtonComponent, root, {
+                text: "Check <img src='x'> again"
+            });
+            verify(button.ToolTip.text.indexOf("<img") < 0, button.ToolTip.text);
+            compare(button.Accessible.name, "Check <img src='x'> again");
         }
 
         function test_tooltipWaitsForTheThemeDelay(): void {

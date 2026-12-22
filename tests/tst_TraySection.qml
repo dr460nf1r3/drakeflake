@@ -20,7 +20,6 @@ Item {
                 health_minutes: 1
             })
         property string lastInterval: ""
-        property int lastValue: 0
 
         function set_tray_autostart(on: bool): void {
         }
@@ -33,7 +32,6 @@ Item {
 
         function set_tray_interval(name: string, value: int): string {
             fakeSettings.lastInterval = name;
-            fakeSettings.lastValue = value;
             return value === 13 ? "13 is <b>refused</b>" : "";
         }
     }

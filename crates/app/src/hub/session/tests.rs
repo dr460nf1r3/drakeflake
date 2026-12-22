@@ -41,6 +41,23 @@ fn a_new_load_forgets_everything_of_the_old_one_at_once() {
     assert_eq!(state.managed_setting, None, "blank means the default file");
 }
 
+/// The fleet rows belong to the flake, so a second reload before the target is known keeps them.
+#[test]
+fn a_reload_during_a_reload_still_reads_the_same_flake() {
+    let session = Session::default();
+    loaded(&session, "box");
+    let same = |current: Option<&Target>| current.is_some_and(|loaded| loaded.host == "box");
+
+    let first = session.begin_load(None, same);
+    let second = session.begin_load(None, same);
+    let other = session.begin_load(None, |_| false);
+
+    assert_eq!(first.reload, Reload::SameFlake);
+    assert_eq!(second.reload, Reload::SameFlake);
+    assert!(!second.same_system);
+    assert_eq!(other.reload, Reload::OtherFlake);
+}
+
 #[test]
 fn a_superseded_load_cannot_store_its_target() {
     let session = Session::default();

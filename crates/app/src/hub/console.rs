@@ -68,6 +68,14 @@ impl Console {
         self.line(log::Level::Error, line.into());
     }
 
+    /// A line a background program printed. The log keeps it at debug, since builds print many.
+    pub fn output(&self, line: &str) {
+        log::debug!(target: "console", "{line}");
+        self.mail
+            .console
+            .post(ConsoleMsg::Lines(vec![line.to_owned()]));
+    }
+
     fn line(&self, level: log::Level, line: String) {
         log::log!(target: "console", level, "{line}");
         self.mail.console.post(ConsoleMsg::Lines(vec![line]));

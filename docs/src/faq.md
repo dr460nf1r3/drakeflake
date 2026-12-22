@@ -42,17 +42,14 @@ gets one first. To commit yourself, switch the setting off in
 
 ## How do I undo a change?
 
-It depends on how far the change got:
-
-- **Staged, not applied:** click the undo button at the end of its row on the
-  **Changes** page. **Discard all** drops every staged change.
-- **Applied:** open the **History** page, click **Restore** on an earlier
-  state, then apply again. The current settings stay in the history.
-- **After a failed apply:** click **Restore previous file** in the
-  **Console**.
-- **Go back to an earlier system:** use **Switch to** on the **Generations**
+- If the change is only staged, click the undo button at the end of its row on
+  the **Changes** page. **Discard all** drops every staged change.
+- If the change was applied, open the **History** page, click **Restore** on an
+  earlier state, then apply again. The current settings stay in the history.
+- If an apply failed, click **Restore previous file** in the **Console**.
+- To go back to an earlier system, use **Switch to** on the **Generations**
   page.
-- **Undo everything the app did:** delete the generated files and remove their
+- To undo everything the app did, delete the generated files and remove their
   import from your host configuration, then rebuild.
 
 > **Warning:** **Discard all** drops every staged change at once, without

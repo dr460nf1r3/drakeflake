@@ -55,3 +55,7 @@ const functionsLoading = "loading";
 const functionsReady = "ready";
 const functionsMissing = "missing";
 const functionsError = "error";
+
+// FleetProblem::kind (hub/fleet/problem.rs).
+const fleetMissing = "missing";
+const fleetOutdated = "outdated";

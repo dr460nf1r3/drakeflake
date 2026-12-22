@@ -5,17 +5,17 @@ set -eu
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
 
 if [ "$#" -eq 0 ]; then
-  echo "usage: drakeflake-elevate command [argument ...]" >&2
-  exit 2
+	echo "usage: drakeflake-elevate command [argument ...]" >&2
+	exit 2
 fi
 
 quote() {
-  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+	printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
 }
 
 command=""
 for argument in "$@"; do
-  command="$command $(quote "$argument")"
+	command="$command $(quote "$argument")"
 done
 
 # The folder name cannot be guessed ahead, and root creates it with `mkdir`,
@@ -29,9 +29,9 @@ follower=""
 trap 'if [ -n "$follower" ]; then kill "$follower" 2>/dev/null || true; wait "$follower" 2>/dev/null || true; fi; rm -rf "$work"' EXIT
 
 if [ -t 0 ]; then
-  : >"$work/input"
+	: >"$work/input"
 else
-  cat >"$work/input"
+	cat >"$work/input"
 fi
 
 prompt="DrakeFlake wants to run as administrator:
@@ -55,12 +55,12 @@ APPLESCRIPT
 dialog=$!
 
 while [ ! -e "$output" ] && kill -0 "$dialog" 2>/dev/null; do
-  sleep 0.1
+	sleep 0.1
 done
 
 if [ -e "$output" ]; then
-  tail -f "$output" &
-  follower=$!
+	tail -f "$output" &
+	follower=$!
 fi
 
 wait "$dialog" || true
@@ -69,13 +69,13 @@ sleep 0.3
 
 status=$(tr -dc '0-9' <"$work/result")
 if [ -n "$status" ]; then
-  exit "$status"
+	exit "$status"
 fi
 
 if grep -q -- "-128" "$work/error"; then
-  echo "Cancelled in the administrator dialog." >&2
-  # pkexec ends a dismissed dialog with 126, which the app reads the same way.
-  exit 126
+	echo "Cancelled in the administrator dialog." >&2
+	# pkexec ends a dismissed dialog with 126, which the app reads the same way.
+	exit 126
 fi
 
 cat "$work/error" >&2

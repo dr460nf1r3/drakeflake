@@ -12,6 +12,7 @@ drakeflake-evaluate.workspace = true
 drakeflake-exec.workspace = true
 drakeflake-file.workspace = true
 drakeflake-flake.workspace = true
+drakeflake-fleet.workspace = true
 drakeflake-fs.workspace = true
 drakeflake-log.workspace = true
 # Free space under /nix (statvfs) and the priority of the background evaluation.

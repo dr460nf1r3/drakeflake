@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stand-in for the terminal program in the self-test (DRAKEFLAKE_TERMINAL). It records the
+# command it was asked to run and runs nothing, so no ssh starts.
+printf '%s\n' "$@" >"${DRAKEFLAKE_SELFTEST_DIR:-${TMPDIR:-/tmp}}/terminal-command.txt"

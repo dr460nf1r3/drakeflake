@@ -66,8 +66,7 @@ Kirigami.ScrollablePage {
                     width: parent.width * page.usedShare
                     height: parent.height
                     radius: parent.radius
-                    // highlightColor renders near the background on macOS:
-                    // a text tone stays readable on either appearance.
+                    // highlightColor nearly vanishes against the macOS background.
                     color: Qt.alpha(Kirigami.Theme.textColor, 0.6)
                 }
             }

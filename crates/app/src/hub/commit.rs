@@ -10,16 +10,26 @@ use drakeflake_flake::Target;
 use drakeflake_plan::{ManagedState, WritePlan};
 use message::{COMMIT_SUBJECT, commit_body};
 use repo::{
-    Repository, commit_staged, ensure_repository, head_lock, stage_all, stage_files, worktree_lock,
+    Repository, commit_staged, ensure_repository, head_lock, in_repository, is_tracked, stage_all,
+    stage_files, worktree_lock,
 };
 
-use super::operations::Exclusive;
+use super::operations::{Exclusive, Logged};
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Prepared {
     pub dir: Option<PathBuf>,
     pub created_repository: bool,
     pub lock: Option<Vec<u8>>,
+}
+
+/// Whether the flake sees a file, since it sees only what git knows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileInGit {
+    Committed,
+    /// Tracked or staged, but not committed by this run.
+    Known,
+    Unknown,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -152,15 +162,54 @@ pub fn commit_applied(
         Scope::Written(_) => staged,
     };
 
-    match commit_staged(context, dir, COMMIT_SUBJECT, &body, &paths) {
-        Ok(summary) => {
+    _ = commit_logged(run, dir, &body, &paths);
+}
+
+fn commit_logged(
+    run: &Exclusive,
+    dir: &Path,
+    body: &str,
+    paths: &[OsString],
+) -> Result<(), Logged> {
+    let summary =
+        commit_staged(run.nix().context(), dir, COMMIT_SUBJECT, body, paths).map_err(|error| {
             run.console()
-                .log(format!("Committed the changes ({summary})"));
-            run.record_commit(summary);
+                .warn(format!("Automatic commit failed: {error}"));
+            Logged
+        })?;
+
+    run.console()
+        .log(format!("Committed the changes ({summary})"));
+    run.record_commit(summary);
+    Ok(())
+}
+
+/// Commits one file another program wrote into the flake, as the automatic commit of a save does.
+/// Never creates a repository.
+pub fn commit_written(run: &Exclusive, dir: &Path, file: &Path, body: &str) -> FileInGit {
+    let context = run.nix().context();
+
+    if !in_repository(context, dir) {
+        return FileInGit::Unknown;
+    }
+
+    if run.session().auto_commit() {
+        match stage_files(context, dir, &[file], &[]) {
+            Ok(staged) => {
+                if !staged.is_empty() && commit_logged(run, dir, body, &staged).is_ok() {
+                    return FileInGit::Committed;
+                }
+            }
+            Err(error) => run
+                .console()
+                .warn(format!("Automatic commit skipped, cannot stage: {error}")),
         }
-        Err(error) => run
-            .console()
-            .warn(format!("Automatic commit failed: {error}")),
+    }
+
+    if is_tracked(context, dir, file) {
+        FileInGit::Known
+    } else {
+        FileInGit::Unknown
     }
 }
 

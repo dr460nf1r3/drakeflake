@@ -11,7 +11,7 @@ Controls.MenuBar {
 
     required property var app
     required property bool generations
-    readonly property var focusItem: appMenu.app ? appMenu.app.activeFocusItem : null
+    readonly property var focusItem: appMenu.app.activeFocusItem
     readonly property alias aboutAction: aboutAction
     readonly property alias fullscreenAction: fullscreenAction
     readonly property alias findAction: findAction

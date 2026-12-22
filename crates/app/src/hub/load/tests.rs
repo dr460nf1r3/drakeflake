@@ -1,15 +1,19 @@
 mod cache;
+mod fleet;
 
+use core::str::FromStr as _;
 use core::sync::atomic::{AtomicBool, Ordering};
 use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
+use drakeflake_evaluate::cache::{INSTALLED_FILE, OPTIONS_FILE, PACKAGES_FILE, VALUES_FILE};
 use drakeflake_evaluate::parse_json;
 use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_flake::{FlakeError, SystemKind};
 use drakeflake_plan::ManagedState;
+use drakeflake_store::OptionIndex;
 
 use super::*;
 use crate::hub::{LoadGeneration, Mode, SystemMsg};

@@ -12,6 +12,7 @@ use super::{Hub, SetupMsg};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Pick {
     Folder,
+    OpenFile,
     SaveFile(String),
 }
 

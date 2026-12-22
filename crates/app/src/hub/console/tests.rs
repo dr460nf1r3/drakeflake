@@ -173,3 +173,29 @@ fn an_evaluation_without_progress_shows_nothing() {
     assert_eq!(skip, Vec::new());
     assert_eq!(mail.system.take().len(), 0);
 }
+
+#[test]
+fn program_output_reaches_the_console_as_it_was_printed() {
+    let (console, mail) = console();
+
+    console.output("building '/nix/store/abc-theme.drv'...");
+
+    let lines: Vec<Vec<String>> = mail
+        .console
+        .take()
+        .into_iter()
+        .filter_map(|message| match message {
+            ConsoleMsg::Lines(lines) => Some(lines),
+            ConsoleMsg::Screen {
+                session: _,
+                changes: _,
+            }
+            | ConsoleMsg::Prompt(_) => None,
+        })
+        .collect();
+
+    assert_eq!(
+        lines,
+        [["building '/nix/store/abc-theme.drv'...".to_owned()]]
+    );
+}
