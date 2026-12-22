@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../../main/kinds.js" as Kinds
 import "results.js" as Results
 
 ColumnLayout {
@@ -19,7 +20,7 @@ ColumnLayout {
     property int current: -1
     property string message: ""
     // The function index may arrive after the query was typed.
-    readonly property bool functionsReady: search.app.functionModel.state === "ready"
+    readonly property bool functionsReady: search.app.functionModel.state === Kinds.functionsReady
 
     function refresh(): void {
         search.query = field.text.trim();
@@ -57,7 +58,7 @@ ColumnLayout {
 
         do
             next += step;
-        while (next >= 0 && next < search.rows.length && search.rows[next].header)
+        while (next >= 0 && next < search.rows.length && !Results.selectable(search.rows[next]))
 
         if (next >= 0 && next < search.rows.length) {
             search.current = next;
@@ -166,7 +167,7 @@ ColumnLayout {
             debounce.stop();
 
             if (dropdown.opened && search.current >= 0 && field.text.trim() === search.query)
-                search.open(search.rows[search.current].item.open);
+                search.open(Results.targetOf(search.rows[search.current]));
             else
                 search.refresh();
         }

@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/components"
 
@@ -25,11 +26,6 @@ Item {
     }
 
     TestCase {
-        function test_componentExists(): void {
-            let picker = createTemporaryObject(filterPickerComponent, root);
-            verify(!!picker, "Component exists");
-        }
-
         function test_currentLabelEmptyByDefault(): void {
             let picker = createTemporaryObject(filterPickerComponent, root);
             verify(!!picker, "Component exists");
@@ -64,13 +60,6 @@ Item {
             ];
             picker.currentValue = "missing";
             compare(picker.currentLabel, "");
-        }
-
-        function test_filterTextWritesAndReads(): void {
-            let picker = createTemporaryObject(filterPickerComponent, root);
-            verify(!!picker, "Component exists");
-            picker.filterText = "alp";
-            compare(picker.filterText, "alp");
         }
 
         function test_popupClosedByDefault(): void {
@@ -254,6 +243,50 @@ Item {
             let hint = findChild(picker, "emptyHint");
             verify(!!hint, "Object exists");
             tryCompare(hint, "visible", false);
+            picker.close();
+            tryCompare(picker, "popupOpen", false);
+        }
+
+        function test_popupStaysInsideTheWindow(): void {
+            let picker = createTemporaryObject(filterPickerComponent, root, {
+                y: root.height - 60
+            });
+            verify(!!picker, "Component exists");
+            picker.options = Array.from({
+                length: 40
+            }, (_, index) => ({
+                        value: "v" + index,
+                        label: "Value " + index
+                    }));
+            picker.open();
+            tryCompare(picker, "popupOpen", true);
+            let popup = findChild(picker, "popup");
+            verify(!!popup, "Object exists");
+            const bottom = popup.contentItem.mapToItem(root, 0, popup.contentItem.height).y + popup.bottomPadding;
+            verify(bottom <= root.height, "popup ends at " + bottom + " below the window height " + root.height);
+            picker.close();
+            tryCompare(picker, "popupOpen", false);
+        }
+
+        function test_popupShrinksToFewOptions(): void {
+            let picker = createTemporaryObject(filterPickerComponent, root);
+            verify(!!picker, "Component exists");
+            picker.options = [
+                {
+                    value: "a",
+                    label: "Alpha"
+                },
+                {
+                    value: "b",
+                    label: "Beta"
+                }
+            ];
+            picker.open();
+            tryCompare(picker, "popupOpen", true);
+            let popup = findChild(picker, "popup");
+            let list = findChild(picker, "list");
+            verify(popup.height < Kirigami.Units.gridUnit * 24, "popup is " + popup.height + " tall for two options");
+            tryVerify(() => list.height >= list.contentHeight - 1, 1000, "the list is " + list.height + " tall for " + list.contentHeight);
             picker.close();
             tryCompare(picker, "popupOpen", false);
         }

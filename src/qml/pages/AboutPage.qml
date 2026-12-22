@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "../main/helpers.js" as Helpers
 
 Kirigami.ScrollablePage {
     id: page
@@ -70,7 +71,7 @@ Kirigami.ScrollablePage {
                     {
                         text: qsTr("Documentation"),
                         icon: "help-contents",
-                        url: "https://dr460nf1r3.github.io/drakeflake/"
+                        url: Helpers.handbookUrl()
                     },
                     {
                         text: qsTr("Source code"),
@@ -94,6 +95,7 @@ Kirigami.ScrollablePage {
                     icon.width: Kirigami.Units.iconSizes.sizeForLabels
                     icon.height: Kirigami.Units.iconSizes.sizeForLabels
                     Controls.ToolTip.visible: link.hovered
+                    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                     Controls.ToolTip.text: link.modelData.url
 
                     onClicked: page.app.openExternal(link.modelData.url)

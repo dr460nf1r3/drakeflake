@@ -82,5 +82,8 @@ Item {
             compare(Helpers.docText("{option}`services.foo` <x>"), "`services.foo` &lt;x>");
             compare(Helpers.docText("see ![alt](http://evil/x.png) <img src=y>"), "see alt &lt;img src=y>");
         }
+
+        name: "DocTextTests"
+        when: windowShown
     }
 }

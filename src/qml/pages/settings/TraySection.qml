@@ -15,6 +15,12 @@ SettingsSection {
     readonly property var tray: section.settingsModel.tray_settings
     readonly property real labelWidth: Math.max(trayLabel.implicitWidth, updatesLabel.implicitWidth, watchLabel.implicitWidth, reportsLabel.implicitWidth)
 
+    // The spin boxes show their unit in the field, so typed text may carry it too.
+    function leadingNumber(text: string, fallback: int): int {
+        const digits = text.match(/\d+/);
+        return digits ? parseInt(digits[0], 10) : fallback;
+    }
+
     SectionHeading {
         Layout.columnSpan: 2
         text: qsTr("Update notifications")
@@ -48,11 +54,9 @@ SettingsSection {
             text: section.macos ? qsTr("A small menu bar icon (not the whole app) checks your flake inputs and this machine, and notifies you when something needs doing.") : qsTr("A small tray icon (not the whole app) checks your flake inputs and this machine, and notifies you when something needs doing.")
         }
 
-        Controls.Button {
+        LabelButton {
             text: qsTr("Start it now")
             icon.name: "media-playback-start"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
             onClicked: section.settingsModel.start_tray()
         }
@@ -71,7 +75,7 @@ SettingsSection {
         Controls.CheckBox {
             id: updatesBox
 
-            text: qsTr("Check the flake inputs every")
+            text: qsTr("Check the flake inputs at this interval:")
             checked: section.tray.updates
 
             onToggled: section.settingsModel.set_tray_report("updates", updatesBox.checked)
@@ -80,17 +84,21 @@ SettingsSection {
         Controls.SpinBox {
             id: hoursBox
 
+            objectName: "trayHours"
             enabled: updatesBox.checked
             from: 1
             to: 168
             value: section.tray.check_hours
             editable: true
+            textFromValue: (value, locale) => value === 1 ? qsTr("1 hour") : qsTr("%1 hours").arg(value)
+            valueFromText: (text, locale) => section.leadingNumber(text, hoursBox.value)
+            Accessible.name: updatesBox.text
+
+            validator: RegularExpressionValidator {
+                regularExpression: /\d{1,3}\D*/
+            }
 
             onValueModified: section.settingsModel.set_tray_interval("check_hours", hoursBox.value)
-        }
-
-        Controls.Label {
-            text: hoursBox.value === 1 ? qsTr("hour") : qsTr("hours")
         }
     }
 
@@ -158,22 +166,28 @@ SettingsSection {
             spacing: Kirigami.Units.smallSpacing
 
             Controls.Label {
-                text: qsTr("Look every")
+                id: minutesLabel
+
+                text: qsTr("Check this machine at this interval:")
             }
 
             Controls.SpinBox {
                 id: minutesBox
 
+                objectName: "trayMinutes"
                 from: 1
                 to: 60
                 value: section.tray.health_minutes
                 editable: true
+                textFromValue: (value, locale) => value === 1 ? qsTr("1 minute") : qsTr("%1 minutes").arg(value)
+                valueFromText: (text, locale) => section.leadingNumber(text, minutesBox.value)
+                Accessible.name: minutesLabel.text
+
+                validator: RegularExpressionValidator {
+                    regularExpression: /\d{1,3}\D*/
+                }
 
                 onValueModified: section.settingsModel.set_tray_interval("health_minutes", minutesBox.value)
-            }
-
-            Controls.Label {
-                text: minutesBox.value === 1 ? qsTr("minute") : qsTr("minutes")
             }
         }
     }

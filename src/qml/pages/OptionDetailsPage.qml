@@ -160,8 +160,10 @@ Kirigami.ScrollablePage {
 
         Qt.callLater(page.requestValueIfUnknown);
     }
-    onSavedInputChanged: if (!page.dirty)
-        page.resetEditor()
+    onSavedInputChanged: {
+        if (!page.dirty)
+            page.resetEditor();
+    }
 
     // Imperative on purpose: editText is user-editable, so a binding to
     // savedInput would be broken (or overwrite typing) on the first edit.
@@ -177,10 +179,11 @@ Kirigami.ScrollablePage {
 
         Kirigami.PlaceholderMessage {
             Layout.fillWidth: true
+            objectName: "optionMissing"
             visible: !page.known
             icon.name: "dialog-question"
             text: qsTr("Option not found")
-            explanation: page.optionName
+            explanation: Helpers.richText(page.optionName)
         }
 
         OptionHeader {
@@ -264,10 +267,6 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             app: page.app
             info: page.known ? page.info : ({})
-        }
-
-        Item {
-            Layout.fillHeight: true
         }
     }
 }

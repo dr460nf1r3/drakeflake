@@ -55,7 +55,6 @@ Item {
                 version: "1.0",
                 description: description !== undefined ? description : "description",
                 installed: installed,
-                app: {},
                 changes: changes,
                 packageSet: packageSet || ""
             });
@@ -82,7 +81,6 @@ Item {
                 version: "1.0",
                 description: "",
                 installed: false,
-                app: {},
                 changes: changes,
                 packageSet: ""
             });

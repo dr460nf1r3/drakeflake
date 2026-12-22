@@ -13,7 +13,7 @@ Kirigami.SearchField {
     readonly property bool pending: debounce.running
 
     signal queryEdited(string query)
-    signal queryChanged(string query)
+    signal queryCommitted(string query)
 
     focusSequences: []
     autoAccept: false
@@ -27,7 +27,7 @@ Kirigami.SearchField {
     onAccepted: {
         debounce.stop();
         field.queryEdited(field.text);
-        field.queryChanged(field.text);
+        field.queryCommitted(field.text);
     }
     Component.onCompleted: {
         if (field.focusOnCreate)
@@ -44,6 +44,6 @@ Kirigami.SearchField {
 
         interval: 200
 
-        onTriggered: field.queryChanged(field.text)
+        onTriggered: field.queryCommitted(field.text)
     }
 }

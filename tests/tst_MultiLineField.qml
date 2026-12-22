@@ -18,6 +18,39 @@ Item {
         }
     }
 
+    Component {
+        id: chainComponent
+
+        Column {
+            property alias before: before
+            property alias field: chained
+            property alias after: after
+
+            TextInput {
+                id: before
+
+                width: 100
+                height: 20
+                activeFocusOnTab: true
+            }
+
+            MultiLineField {
+                id: chained
+
+                width: 300
+                height: 120
+            }
+
+            TextInput {
+                id: after
+
+                width: 100
+                height: 20
+                activeFocusOnTab: true
+            }
+        }
+    }
+
     SignalSpy {
         id: textEditedSpy
 
@@ -25,25 +58,6 @@ Item {
     }
 
     TestCase {
-        function test_componentExists(): void {
-            let field = createTemporaryObject(multiLineFieldComponent, root);
-            verify(!!field, "Component exists");
-        }
-
-        function test_textWritesAndReads(): void {
-            let field = createTemporaryObject(multiLineFieldComponent, root);
-            verify(!!field, "Component exists");
-            field.text = "hello";
-            compare(field.text, "hello");
-        }
-
-        function test_placeholderWritesAndReads(): void {
-            let field = createTemporaryObject(multiLineFieldComponent, root);
-            verify(!!field, "Component exists");
-            field.placeholderText = qsTr("One item per line");
-            compare(field.placeholderText, qsTr("One item per line"));
-        }
-
         function test_notEditingByDefault(): void {
             let field = createTemporaryObject(multiLineFieldComponent, root);
             verify(!!field, "Component exists");
@@ -94,6 +108,22 @@ Item {
             verify(!!placeholder, "Object exists");
             field.text = "hello";
             compare(placeholder.visible, false);
+        }
+
+        function test_tabEntersAndLeavesTheField(): void {
+            let chain = createTemporaryObject(chainComponent, root);
+            verify(!!chain, "Component exists");
+            chain.before.forceActiveFocus();
+            keyClick(Qt.Key_Tab);
+            tryCompare(chain.field, "editing", true);
+            keyClick(Qt.Key_Tab);
+            tryCompare(chain.after, "activeFocus", true);
+            compare(chain.field.text, "");
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
+            tryCompare(chain.field, "editing", true);
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
+            tryCompare(chain.before, "activeFocus", true);
+            compare(chain.field.text, "");
         }
 
         name: "MultiLineFieldTests"

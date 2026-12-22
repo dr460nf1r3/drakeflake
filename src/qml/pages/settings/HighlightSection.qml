@@ -1,5 +1,6 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.syntaxhighlighting
@@ -26,12 +27,8 @@ SettingsSection {
         text: qsTr("Theme:")
     }
 
-    Controls.ComboBox {
+    ValueComboBox {
         id: themeBox
-
-        function syncIndex(): void {
-            themeBox.currentIndex = Math.max(0, themeBox.indexOfValue(section.settingsModel.highlight_theme));
-        }
 
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         model: [
@@ -43,21 +40,9 @@ SettingsSection {
                     value: theme.name,
                     text: theme.translatedName
                 })))
-        textRole: "text"
-        valueRole: "value"
+        value: section.settingsModel.highlight_theme
 
-        Component.onCompleted: themeBox.syncIndex()
-        onModelChanged: Qt.callLater(themeBox.syncIndex)
-        onActivated: section.settingsModel.set_highlight_theme(themeBox.currentValue)
-
-        Connections {
-            function onState_changed(): void {
-                if (themeBox.currentValue !== section.settingsModel.highlight_theme)
-                    themeBox.syncIndex();
-            }
-
-            target: section.settingsModel
-        }
+        onChosen: value => section.settingsModel.set_highlight_theme(value)
     }
 
     FieldLabel {

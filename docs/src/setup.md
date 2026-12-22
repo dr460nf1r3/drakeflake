@@ -1,13 +1,15 @@
 # First start: the setup assistant
 
-The setup assistant (**Set up DrakeFlake**) helps you pick your system flake and
-host and connect the generated file to your configuration. It has three steps:
+The setup assistant (**Set up DrakeFlake**) asks for your system flake and host
+and connects the generated file to your configuration. It has three steps:
 **Requirements**, **System** and **Import**. Use **Back** to return to an
-earlier step.
+earlier step. <kbd>Enter</kbd> presses the highlighted button (**Next**,
+**Use this flake** or **Finish**). When a button has the keyboard focus,
+<kbd>Enter</kbd> presses that button instead.
 
-The assistant opens on the first start when there are no saved settings yet and
+The assistant opens on the first start when there are no saved settings and
 there is no flake in `/etc/nixos` (on a Mac `/etc/nix-darwin`). To open it again
-at any time:
+later:
 
 - click **Settings → Setup assistant…**, or
 - type "setup" into the search on the [Overview](overview.md) and choose
@@ -32,7 +34,8 @@ While you read, the app looks for system flakes in these places (the message
 **Looking for system flakes…** shows while it searches):
 
 - `/etc/nixos` and `/etc/nix-darwin` (this machine's kind first),
-- the usual places in your home folder and a few folder levels below it.
+- the usual places in your home folder (for example `~/nixos`,
+  `~/nixos-config` and `~/.dotfiles`) and up to three folder levels below it.
 
 If it finds none, it says so. You can still choose the folder in the next step,
 or create a flake first:
@@ -53,7 +56,7 @@ read and the folder for the generated files exists inside the flake.
 1. Pick a flake listed under **Found:**, type a path into **Folder:**, or click
    **Browse…** to choose the folder.
 2. Click **Use this flake**. The app shows **Reading the hosts of the flake…**
-   while it evaluates the flake, which can take a moment.
+   while it evaluates the flake, which can take some time.
 
 If the folder holds no `flake.nix`, and no folder above it does either, the
 assistant warns **There is no flake.nix in this folder or above it.**
@@ -75,10 +78,11 @@ flake can only import files from its own folder.
 | Empty (the top folder of the flake)     | `drakeflake.nix` next to `flake.nix` | `drakeflake.nix` next to `flake.nix`, its parts in a `drakeflake/` folder next to it    |
 | Another folder (type it or **Browse…**) | `drakeflake.nix` in that folder      | `default.nix` in that folder with its parts next to it, so you import the folder itself |
 
-Choose another folder, for example `modules/drakeflake`, to keep the generated
-files apart. The text below the field says which file the settings go into.
+To keep the generated files apart, choose another folder, for example
+`modules/drakeflake`. The text below the field says which file the settings go
+into.
 
-- If the folder does not exist yet, the assistant shows **This folder does not
+- If the folder does not exist, the assistant shows **This folder does not
   exist yet.** Click **Create folder**.
 - If the folder is outside the flake, it shows **The folder must be inside the
   flake (…).** Choose a folder inside the flake folder it names.
@@ -102,16 +106,16 @@ the layout and add your own rules later in
 **Commit the changes on apply** is preselected.
 
 > **Note:** With this option on, the app commits the flake after every
-> successful apply. If the flake has no git repository yet, the app creates one.
-> You can turn this off later in Settings. See
+> successful apply. If the flake has no git repository, the app creates one. You
+> can turn this off later in Settings. See
 > [Automatic commits](applying.md#automatic-commits).
 
 ### Decide on background evaluation
 
 **Evaluate in the background when the flake changes** is off by default. Turn
 it on to have the tray icon (on a Mac, the menu bar icon) re-read your options
-and values after each change of the flake. The tray must run for this to
-happen. See
+and values after each change of the flake. This only happens while the tray
+runs. See
 [Evaluating when the flake changes](inputs.md#evaluating-when-the-flake-changes).
 
 ![Host, output folder and file layout](images/setup-system.png)
@@ -130,8 +134,8 @@ imports = [ ./drakeflake.nix ];
 1. Add the line to the configuration of your host, for example in its
    `configuration.nix`. If the file already has an `imports` list, add the path
    to that list.
-2. Check the path. The path shown starts at the top folder of the flake. Nix
-   resolves import paths relative to the file that contains the import. So if
+2. Check the path. The path shown starts at the top folder of the flake, but
+   Nix resolves import paths relative to the file that contains the import. If
    that file lives in a subfolder, adjust the path. For example, in
    `hosts/myhost/configuration.nix` the line becomes
    `imports = [ ../../drakeflake.nix ];`.
@@ -140,9 +144,9 @@ imports = [ ./drakeflake.nix ];
 
 The check:
 
-1. writes the generated file if it does not exist yet,
+1. writes the generated file if it does not exist,
 2. adds it to git, because flakes only see tracked files,
-3. evaluates your host to see whether it really imports the file.
+3. evaluates your host to check that it imports the file.
 
 > **Note:** The check never replaces a file that DrakeFlake did not generate. If
 > a hand-written file already sits at that path, the check stops and leaves it

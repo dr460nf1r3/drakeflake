@@ -1,6 +1,13 @@
 .pragma library
 .import "../../main/helpers.js" as Helpers
 
+function checkedOptions(darwin) {
+    const names = ["documentation.nixos.enable", "programs.nh.enable", "nix.settings.auto-optimise-store", "nix.optimise.automatic", "nix.gc.automatic", "programs.nh.clean.enable"];
+    if (darwin)
+        names.push("system.primaryUser", "programs.nh.clean.user");
+    return names;
+}
+
 function list(options, changes, darwin, generations, inputs) {
     const value = name => options.details(name).valueDisplay;
     const unstaged = name => changes.option_state(name) === "";

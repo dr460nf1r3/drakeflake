@@ -1,5 +1,6 @@
 .pragma library
 .import "../main/kinds.js" as Kinds
+.import "../pages/setup/steps.js" as Steps
 
 
 function steps(test) {
@@ -25,10 +26,24 @@ function steps(test) {
             delay: 300
         },
         {
+            name: "setup: Enter presses the highlighted button",
+            run: () => {
+                const setup = test.app.setupItem;
+                const focused = test.app.activeFocusItem;
+                let inside = focused;
+                while (inside && inside !== setup)
+                    inside = inside.parent;
+                test.check(inside === setup, "the setup assistant does not hold the keyboard focus, it is on " + focused);
+                test.check(setup.activateDefault(), "Enter finds no default button on the first step");
+                test.check(setup.step === Steps.system, "Enter on the first step did not go to the next one");
+            },
+            delay: 300
+        },
+        {
             name: "setup: use the flake",
             run: () => {
                 const setup = test.app.setupItem;
-                setup.step = 1;
+                setup.step = Steps.system;
                 setup.flakePath = test.app.systemModel.flake;
                 test.check(setup.flakeRoot.length > 0, "flake root not found for " + setup.flakePath);
             },
@@ -84,6 +99,8 @@ function steps(test) {
                 console.warn("SELFTEST import line: " + setup.import_line() + ", status " + setup.import_status + " " + setup.import_error);
                 test.check(setup.import_status === Kinds.importImported, "fixture imports drakeflake.nix but the check says " + setup.import_status + " " + setup.import_error);
                 test.check(setup.import_line() === "imports = [ ./drakeflake.nix ];", "import line: " + setup.import_line());
+                const shown = test.renderedText(test.findChild(test.app.setupItem, "importedMessage"));
+                test.check(shown.indexOf(test.app.systemModel.host + " imports the generated file") >= 0, "imported message shows: " + shown);
                 test.shot("10f-setup-import");
             },
             delay: 500
@@ -124,7 +141,7 @@ function fromScratch(test) {
             name: "scratch setup: use the flake",
             run: () => {
                 const setup = test.app.setupItem;
-                setup.step = 1;
+                setup.step = Steps.system;
                 setup.flakePath = test.scratchFlake;
                 test.check(setup.flakeRoot.length > 0, "flake root not found for " + setup.flakePath);
             },

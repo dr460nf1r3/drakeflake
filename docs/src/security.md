@@ -1,8 +1,8 @@
 # Privacy and security
 
-This page explains what DrakeFlake changes on your system, what runs as root
-and how the root helper limits itself, which links it opens and what it sends
-over the network.
+DrakeFlake runs most steps as your user and a few through a root helper that
+checks every request. The sections below list what the app changes, what runs as
+root, which links it opens and what it sends over the network.
 
 ## What the app changes
 
@@ -28,8 +28,8 @@ Almost everything runs as you, without extra rights:
 - evaluating your configuration, searching options and packages
 - building the system (`nh os build` or `nixos-rebuild build`) when the
   privileged helper activates it afterwards (see below)
-- updating flake inputs (`nix flake update`). This deliberately never runs as
-  root, so root never fetches the inputs your flake names into the store.
+- updating flake inputs (`nix flake update`). This never runs as root, so that
+  root never fetches the inputs your flake names into the store.
 - checking for updates, building images, **Try it**
 - writing the generated files when you may write to the flake folder
 - the two setup changes when you may write to the file or folder, and locking
@@ -62,7 +62,7 @@ names the command.
 
 ### What the helper checks
 
-The helper checks what it is asked to do before doing anything:
+Before it acts, the helper checks each request:
 
 - Writing files: the helper only writes `.nix` files given as absolute paths
   without `..`, inside a flake (never in the Nix store), that are not
@@ -85,8 +85,8 @@ The helper checks what it is asked to do before doing anything:
 The helper writes all files of a plan to temporary names first and swaps them
 in only when every one was written, with the main generated file last. Files
 to remove are only renamed until then. If a swap fails, the files already
-swapped and the removed files are put back. The app applies the same
-rules, plus this order, when it writes the generated files itself.
+swapped and the removed files are put back. The app applies the same rules and
+the same order when it writes the generated files itself.
 
 The polkit actions are only known to polkit when the package is installed
 system-wide (see [Installation](installation.md#install-it-system-wide)).
@@ -100,18 +100,17 @@ as `--elevation-strategy`:
 - **Switch to** on the Generations page (NixOS)
 - **Cleanup**
 
-A nix-darwin switch is the exception: the app builds as you and then sets
-the system profile and activates it under one administrator dialog, so nh
-never gets `--elevation-strategy` there.
+A nix-darwin switch is the exception. The app builds as you and then sets the
+system profile and activates it under one administrator dialog, so nh never gets
+`--elevation-strategy` there.
 
 Without nh, **Cleanup** runs `nix-env --delete-generations` on the system
 profile and then `nix-collect-garbage` as root, and **Switch to** goes through
 the helper like **Test** and **Boot**.
 
 Applying uses the helper only for a NixOS host, and only when the helper is
-installed and a way of getting root was found. The system is then built as
-you and only activated as root. Otherwise applying runs nh or the rebuild
-tool:
+installed and a way of getting root was found. The system is then built as you
+and only activated as root. Otherwise applying runs nh or the rebuild tool:
 
 - With nh, a NixOS host runs `nh os <mode>`. The app first checks whether the
   installed nh knows `--elevation-strategy`. If it does, nh gets the same way

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 
+import "../components"
 import "functions"
 
 Kirigami.ScrollablePage {
@@ -68,23 +69,13 @@ Kirigami.ScrollablePage {
                 page.app.showFunction(row.path);
             }
         }
-        footer: Item {
-            width: ListView.view ? ListView.view.width : 0
-            height: page.functions.has_more ? more.implicitHeight + Kirigami.Units.largeSpacing * 2 : 0
-
-            Controls.Button {
-                id: more
-
-                anchors.centerIn: parent
-                visible: page.functions.has_more
-                text: qsTr("Show more (%1 left)").arg(page.functions.total - list.count)
-                icon.name: "go-down"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
-
-                onClicked: page.functions.load_more()
-            }
+        footer: ShowMoreFooter {
+            shown: list.count
+            source: page.functions
         }
+
+        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 
         FunctionPlaceholder {
             anchors.centerIn: parent

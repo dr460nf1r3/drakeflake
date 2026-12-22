@@ -218,3 +218,85 @@ fn answering_closes_the_question() {
     post(&mut model, ConsoleMsg::Prompt(None));
     assert!(!model.prompt_password());
 }
+
+fn kinds(model: &ConsoleModel) -> Vec<(&str, &str, bool)> {
+    model
+        .log
+        .iter()
+        .map(|line| (line.text.as_str(), line.kind.as_str(), line.hidden))
+        .collect()
+}
+
+#[test]
+fn lines_carry_their_kind() {
+    let mut model = ConsoleModel::default();
+    lines(
+        &mut model,
+        &[
+            "$ nixos-rebuild switch",
+            "error: attribute missing",
+            "build failed with error: x",
+            "Failed to save",
+            "Saved 2 file(s)",
+            "Finished successfully",
+            "building the system",
+        ],
+    );
+
+    let shown: Vec<&str> = kinds(&model).iter().map(|&(_, kind, _)| kind).collect();
+    assert_eq!(
+        shown,
+        ["command", "error", "error", "error", "ok", "ok", "plain"]
+    );
+}
+
+#[test]
+fn prompt_lines_are_hidden() {
+    let mut model = ConsoleModel::default();
+    lines(
+        &mut model,
+        &[
+            "[sudo] password for alice:  ",
+            "Proceed? ( Y / n )",
+            "Continue [y/N]",
+            "the password was changed",
+            "yes/no",
+        ],
+    );
+
+    let hidden: Vec<bool> = kinds(&model).iter().map(|&(_, _, hidden)| hidden).collect();
+    assert_eq!(hidden, [true, true, true, false, false]);
+}
+
+#[test]
+fn an_asked_question_hides_its_earlier_and_later_echo() {
+    let mut model = ConsoleModel::default();
+    lines(&mut model, &["Activate the new generation now", "other"]);
+    let question = Question {
+        text: "Activate the new generation now?".to_owned(),
+        password: false,
+        core: "Activate the new generation now".to_owned(),
+    };
+
+    post(&mut model, ConsoleMsg::Prompt(Some(question)));
+    lines(&mut model, &["> Activate the new generation now"]);
+
+    let hidden: Vec<bool> = kinds(&model).iter().map(|&(_, _, hidden)| hidden).collect();
+    assert_eq!(hidden, [true, false, true]);
+    assert_eq!(model.get(0).map(|line| line.hidden), Some(true));
+}
+
+#[test]
+fn a_password_question_is_not_remembered() {
+    let mut model = ConsoleModel::default();
+    let question = Question {
+        text: "Enter passphrase".to_owned(),
+        password: true,
+        core: "Enter passphrase".to_owned(),
+    };
+
+    post(&mut model, ConsoleMsg::Prompt(Some(question)));
+    lines(&mut model, &["Enter passphrase"]);
+
+    assert_eq!(kinds(&model), [("Enter passphrase", "plain", false)]);
+}

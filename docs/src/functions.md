@@ -11,9 +11,9 @@ Use the **Functions** page to look up Nix functions, like
   `pkgs.testers` and more
 
 The index is built together with the app, from the nixpkgs the app was built
-with. That is why searching needs neither Nix, a selected system nor the
-network. The line at the bottom of the overview says which nixpkgs commit and
-Nix version the index comes from.
+with, so searching needs no Nix, no selected system and no network. The line at
+the bottom of the overview says which nixpkgs commit and Nix version the index
+comes from.
 
 ![The Functions overview](images/functions-overview.png)
 
@@ -42,8 +42,8 @@ The search on the **Overview** page finds functions too, in their own group.
 
 ![Searching for concatStrings](images/functions-search.png)
 
-If nothing matches, the page shows **No matching functions**. The filters may
-hide what you look for.
+If nothing matches, the page shows **No matching functions**. A set filter may
+hide the function you look for. **Clear filters** resets them.
 
 ### Filters
 
@@ -80,7 +80,7 @@ Click a function to open its details next to the list. They show:
   - **experimental: …** with the experimental Nix feature it needs
   - **impure evaluation only** for functions that only work in impure
     evaluation
-  - **takes …** and **returns …** with the kinds from its type
+  - **takes: …** and **returns: …** with the kinds from its type
 - **Arguments: …** with the names of its arguments, when known
 - the documentation, with highlighted examples. Links to other functions open
   them here. Other links open in the browser. Without documentation, the page

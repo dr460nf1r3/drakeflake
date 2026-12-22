@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -22,25 +24,31 @@ ColumnLayout {
     spacing: Kirigami.Units.smallSpacing
 
     Controls.CheckBox {
+        id: nullCheck
+
         objectName: "nullCheck"
         visible: editor.nullable
         text: qsTr("Unset (null)")
         checked: editor.isNull
 
-        onToggled: editor.edited(checked ? "null" : (editor.kind === Kinds.editorBool ? "false" : ""))
+        onToggled: editor.edited(nullCheck.checked ? "null" : (editor.kind === Kinds.editorBool ? "false" : ""))
     }
 
     Controls.Switch {
+        id: boolSwitch
+
         objectName: "boolSwitch"
         visible: editor.kind === Kinds.editorBool
         enabled: !editor.isNull
-        text: checked ? qsTr("Enabled") : qsTr("Disabled")
+        text: boolSwitch.checked ? qsTr("Enabled") : qsTr("Disabled")
         checked: editor.text === "true"
 
-        onToggled: editor.edited(checked ? "true" : "false")
+        onToggled: editor.edited(boolSwitch.checked ? "true" : "false")
     }
 
     Controls.SpinBox {
+        id: intSpin
+
         objectName: "intSpin"
         visible: editor.spinnable
         enabled: !editor.isNull
@@ -49,23 +57,25 @@ ColumnLayout {
         to: editor.spinnable ? editor.info.max : 0
         value: {
             const parsed = parseInt(editor.text);
-            return isNaN(parsed) ? from : parsed;
+            return isNaN(parsed) ? intSpin.from : parsed;
         }
         Layout.minimumWidth: Kirigami.Units.gridUnit * 8
 
-        onValueModified: editor.edited(String(value))
+        onValueModified: editor.edited(String(intSpin.value))
     }
 
     Controls.ComboBox {
+        id: enumCombo
+
         objectName: "enumCombo"
         visible: editor.kind === Kinds.editorEnum
         enabled: !editor.isNull
         model: editor.info.choices || []
         currentIndex: (editor.info.choices || []).indexOf(editor.text)
-        displayText: currentIndex < 0 ? qsTr("Choose…") : currentText
+        displayText: enumCombo.currentIndex < 0 ? qsTr("Choose…") : enumCombo.currentText
         Layout.minimumWidth: Kirigami.Units.gridUnit * 10
 
-        onActivated: editor.edited(currentText)
+        onActivated: editor.edited(enumCombo.currentText)
     }
 
     Controls.TextField {
@@ -76,7 +86,7 @@ ColumnLayout {
         enabled: !editor.isNull
         Layout.fillWidth: true
         text: editor.isNull ? "" : editor.text
-        font.family: editor.kind === Kinds.editorPath || editor.kind === Kinds.editorPackage ? "monospace" : Kirigami.Theme.defaultFont.family
+        font.family: editor.kind === Kinds.editorPath || editor.kind === Kinds.editorPackage ? Kirigami.Theme.fixedWidthFont.family : Kirigami.Theme.defaultFont.family
         placeholderText: {
             switch (editor.kind) {
             case Kinds.editorInt:
@@ -93,7 +103,7 @@ ColumnLayout {
         }
         inputMethodHints: editor.kind === Kinds.editorInt || editor.kind === Kinds.editorFloat ? Qt.ImhFormattedNumbersOnly : Qt.ImhNone
 
-        onTextEdited: editor.edited(text)
+        onTextEdited: editor.edited(valueField.text)
 
         FieldMenu {
             target: valueField
@@ -107,7 +117,7 @@ ColumnLayout {
         visible: [Kinds.editorText, Kinds.editorList, Kinds.editorRaw].indexOf(editor.kind) >= 0
         enabled: !editor.isNull
         Layout.fillWidth: true
-        font.family: editor.kind === Kinds.editorRaw || editor.kind === Kinds.editorList ? "monospace" : Kirigami.Theme.defaultFont.family
+        font.family: editor.kind === Kinds.editorRaw || editor.kind === Kinds.editorList ? Kirigami.Theme.fixedWidthFont.family : Kirigami.Theme.defaultFont.family
         placeholderText: {
             switch (editor.kind) {
             case Kinds.editorList:

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -15,6 +17,7 @@ RowLayout {
     spacing: Kirigami.Units.smallSpacing
 
     Kirigami.Icon {
+        objectName: "checkIcon"
         implicitWidth: Kirigami.Units.iconSizes.small
         implicitHeight: implicitWidth
         source: checkStatus.check === Kinds.checkOk ? "dialog-ok" : checkStatus.check === Kinds.checkPending ? "view-refresh" : checkStatus.check === Kinds.checkUnknown ? "help-hint" : "dialog-cancel"
@@ -22,6 +25,7 @@ RowLayout {
     }
 
     Controls.Label {
+        objectName: "checkMessage"
         Layout.fillWidth: true
         textFormat: Text.PlainText
         text: checkStatus.message

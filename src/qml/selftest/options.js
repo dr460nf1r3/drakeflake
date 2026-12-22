@@ -117,6 +117,44 @@ function basics(test) {
             run: () => test.shot("06b-type-error")
         },
         {
+            name: "staged markup value",
+            run: () => {
+                test.check(test.app.changeModel.stage_option("networking.hostName", "string", "<b>x</b> <nixpkgs>") === "", "markup value not staged");
+                test.app.showSection("changes");
+            },
+            delay: 800
+        },
+        {
+            name: "staged markup shows as text",
+            run: () => {
+                const label = test.findText(test.app.sectionPages.changes, "stagedChangeValue", "<b>x</b> <nixpkgs>");
+                test.check(test.shownAsPlainText(label), "staged value is not shown as plain text");
+                test.shot("06c-changes-markup");
+            },
+            delay: 500
+        },
+        {
+            name: "unknown option with markup",
+            run: () => test.app.showOption("<b>x</b> <nixpkgs>"),
+            delay: 800
+        },
+        {
+            name: "unknown option name shows as text",
+            run: () => {
+                const missing = test.findChild(test.app.pageStack.currentItem, "optionMissing");
+                test.check(missing !== null && missing.visible, "no placeholder for an unknown option");
+                const shown = test.renderedText(missing);
+                test.check(shown.indexOf("<b>x</b> <nixpkgs>") >= 0, "unknown option name rendered as markup: " + shown);
+                test.shot("06d-unknown-markup");
+            },
+            delay: 500
+        },
+        {
+            name: "back to the host name",
+            run: () => test.app.showOption("networking.hostName"),
+            delay: 500
+        },
+        {
             name: "type check accepts good hostname",
             run: () => test.app.changeModel.stage_option("networking.hostName", test.details("networking.hostName").type, "selftest-host"),
             timeout: 300000,
@@ -188,6 +226,7 @@ function tree(test) {
                 test.log("tree rows: " + list.count);
                 test.check(test.app.treeModel.all_open, "tree does not start open");
                 test.check(test.app.homeTreeModel.rowCount() === 0, "opening the system tree also built the Home Manager tree");
+                test.check(!test.findChild(test.app.pageStack.items[0], "treeWaiting").visible, "the loading placeholder stays over the tree");
             },
             delay: 500
         },
@@ -211,6 +250,27 @@ function tree(test) {
         {
             name: "screenshot tree",
             run: () => test.shot("07-tree")
+        },
+        {
+            name: "tree search",
+            run: () => {
+                test.app.sectionPages.tree.query = "openssh";
+            },
+            delay: 800
+        },
+        {
+            name: "tree search shows results",
+            run: () => {
+                const results = test.findChild(test.app.sectionPages.tree, "treeSearchResults");
+                test.shot("07b-tree-search");
+                test.check(results !== null && results.visible && results.count > 0, "tree search results hidden or empty: " + (results ? results.visible + " " + results.count : "missing"));
+            },
+            delay: 500
+        },
+        {
+            name: "tree search cleared",
+            run: () => test.app.sectionPages.tree.reset(),
+            delay: 300
         },
         {
             name: "tree leaf opens details",

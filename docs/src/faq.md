@@ -103,9 +103,9 @@ the next system rebuild. See [Home Manager](home-manager.md).
 
 ## Do I need nh?
 
-No, but it is recommended. Without nh the app builds with `nixos-rebuild`,
-switches generations through its own helper and cleans up with
-`nix-collect-garbage`.
+No. Without nh the app builds with `nixos-rebuild`, switches generations through
+its own helper and cleans up with `nix-collect-garbage`. That cleanup does not
+deduplicate the store and skips the **Yes**/**No** question that nh asks.
 
 **Review and apply…** needs nh. Without it the files are saved and the
 Console says to use **Apply** instead. The **Actions** page recommends

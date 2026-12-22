@@ -1,7 +1,11 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+
+import "../../components"
+import "steps.js" as Steps
 
 Controls.ToolBar {
     id: footer
@@ -16,74 +20,71 @@ Controls.ToolBar {
     signal next
     signal finish
 
-    contentItem: Item {
-        implicitHeight: Math.max(backRow.implicitHeight, nextRow.implicitHeight)
-
-        RowLayout {
-            id: backRow
-
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-
-            Controls.Button {
-                visible: footer.step > 0
-                text: qsTr("Back")
-                icon.name: "go-previous"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
-
-                onClicked: footer.back()
+    function activate(): bool {
+        for (const button of [useFlakeButton, nextButton, finishButton]) {
+            if (button.visible && button.enabled && button.highlighted) {
+                button.click();
+                return true;
             }
         }
 
-        RowLayout {
-            id: nextRow
+        return false;
+    }
 
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
+    contentItem: RowLayout {
+        LabelButton {
+            visible: footer.step > Steps.requirements
+            text: qsTr("Back")
+            icon.name: "go-previous"
 
-            Controls.Button {
-                visible: footer.step === 2 && !footer.imported
-                text: qsTr("Finish later")
-                flat: true
+            onClicked: footer.back()
+        }
 
-                onClicked: footer.finish()
-            }
+        Item {
+            Layout.fillWidth: true
+        }
 
-            Controls.Button {
-                visible: footer.step === 1 && footer.canUseFlake
-                text: qsTr("Use this flake")
-                icon.name: "dialog-ok-apply"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
-                highlighted: true
+        Controls.Button {
+            visible: footer.step === Steps.importing && !footer.imported
+            text: qsTr("Finish later")
+            flat: true
 
-                onClicked: footer.useFlake()
-            }
+            onClicked: footer.finish()
+        }
 
-            Controls.Button {
-                visible: footer.step < 2
-                text: qsTr("Next")
-                icon.name: "go-next"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
-                highlighted: footer.step === 0 || footer.canContinue
-                enabled: footer.step === 0 || footer.canContinue
+        LabelButton {
+            id: useFlakeButton
 
-                onClicked: footer.next()
-            }
+            visible: footer.step === Steps.system && footer.canUseFlake
+            text: qsTr("Use this flake")
+            icon.name: "dialog-ok-apply"
+            highlighted: true
 
-            Controls.Button {
-                visible: footer.step === 2
-                text: qsTr("Finish")
-                icon.name: "dialog-ok-apply"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
-                highlighted: true
-                enabled: footer.imported
+            onClicked: footer.useFlake()
+        }
 
-                onClicked: footer.finish()
-            }
+        LabelButton {
+            id: nextButton
+
+            visible: footer.step < Steps.importing
+            text: qsTr("Next")
+            icon.name: "go-next"
+            highlighted: footer.step === Steps.requirements || footer.canContinue
+            enabled: footer.step === Steps.requirements || footer.canContinue
+
+            onClicked: footer.next()
+        }
+
+        LabelButton {
+            id: finishButton
+
+            visible: footer.step === Steps.importing
+            text: qsTr("Finish")
+            icon.name: "dialog-ok-apply"
+            highlighted: true
+            enabled: footer.imported
+
+            onClicked: footer.finish()
         }
     }
 }

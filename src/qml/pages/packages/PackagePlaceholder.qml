@@ -1,6 +1,9 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import org.kde.kirigami as Kirigami
 
+import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 
 Kirigami.PlaceholderMessage {
@@ -23,13 +26,13 @@ Kirigami.PlaceholderMessage {
                 return qsTr("Looking up the command…");
             if (placeholder.packages.command_state === Kinds.commandDownloading)
                 return qsTr("Downloading the command index…");
-            return placeholder.query.length > 0 ? qsTr("No package has a program named %1").arg(placeholder.query) : qsTr("Type a program name");
+            return placeholder.query.length > 0 ? Helpers.richText(qsTr("No package has a program named %1").arg(placeholder.query)) : qsTr("Type a program name");
         }
         return qsTr("No matching packages");
     }
     explanation: {
         if (placeholder.failed)
-            return placeholder.packages.error;
+            return Helpers.richText(placeholder.packages.error);
         if (placeholder.packages.set_loading)
             return qsTr("Package sets are indexed the first time you open them, then kept until your flake changes.");
         if (placeholder.packages.size === 0)

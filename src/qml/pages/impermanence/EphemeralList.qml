@@ -62,6 +62,7 @@ ColumnLayout {
             width: ListView.view.width
             hoverEnabled: true
             leftPadding: Kirigami.Units.largeSpacing + row.modelData.depth * Kirigami.Units.gridUnit
+            Accessible.name: row.modelData.name
 
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing

@@ -1,9 +1,12 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/kinds.js" as Kinds
 
 ColumnLayout {
     id: header
@@ -40,7 +43,7 @@ ColumnLayout {
         selectedTextColor: Kirigami.Theme.highlightedTextColor
 
         font {
-            family: "monospace"
+            family: Kirigami.Theme.fixedWidthFont.family
             bold: true
             pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
         }
@@ -71,13 +74,13 @@ ColumnLayout {
         }
 
         Tag {
-            visible: header.stagedState === "managed"
+            visible: header.stagedState === Kinds.stagedManaged
             text: qsTr("managed by DrakeFlake")
             tone: "positive"
         }
 
         Tag {
-            visible: header.stagedState === "set"
+            visible: header.stagedState === Kinds.stagedSet
             text: qsTr("change staged")
             tone: "warning"
         }
@@ -91,7 +94,7 @@ ColumnLayout {
         }
 
         Tag {
-            visible: header.stagedState === "reset"
+            visible: header.stagedState === Kinds.stagedReset
             text: qsTr("removal staged")
             tone: "warning"
         }

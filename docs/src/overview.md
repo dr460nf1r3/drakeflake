@@ -44,24 +44,26 @@ If nothing matches, the list says **Nothing found for “…”.**
 > [Search by command](packages.md#search-by-command)). The Overview never
 > downloads or builds them.
 
-Option values that are `true` or `false` are shown in colour, so you see at a
-glance what is on. The value is always written out as well.
+Option values that are `true` or `false` are shown in colour. The value is
+always written out as well.
 
-To see more than the three best hits, click the link at the end of a group:
+To see more than the three best hits, click the link in the heading of a group:
 **All … in Options** (or **All … in Packages**, **All … in Functions**,
 **All … in Configured**, **All … in Home Manager**). It opens that section with
-the same search.
+the same search. With the keyboard, press <kbd>↑</kbd> until the heading is
+highlighted, then press <kbd>Enter</kbd>. Only headings with an **All …** link
+can be highlighted.
 
 ![Searching everything for ssh](images/overview-search.png)
 
 ### Open a hit
 
-| Key              | What it does               |
-| ---------------- | -------------------------- |
-| <kbd>↓</kbd>     | Highlight the next hit     |
-| <kbd>↑</kbd>     | Highlight the previous hit |
-| <kbd>Enter</kbd> | Open the highlighted hit   |
-| <kbd>Esc</kbd>   | Close the list             |
+| Key              | What it does                                                        |
+| ---------------- | ------------------------------------------------------------------- |
+| <kbd>↓</kbd>     | Highlight the next hit or group heading                             |
+| <kbd>↑</kbd>     | Highlight the previous hit or group heading                         |
+| <kbd>Enter</kbd> | Open the highlighted hit, or the full list of the highlighted group |
+| <kbd>Esc</kbd>   | Close the list                                                      |
 
 Clicking a hit opens it too. What happens depends on the hit:
 
@@ -79,8 +81,8 @@ Clicking a hit opens it too. What happens depends on the hit:
 
 ## Go to a section
 
-Below the search, a tile for each main section says what is there now. Click a
-tile to open its section.
+Below the search, each main section has a tile with a summary of the section.
+Click a tile to open its section.
 
 | Tile             | What it shows                                                                                                    |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |

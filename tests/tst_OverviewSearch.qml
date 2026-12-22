@@ -15,6 +15,35 @@ Item {
             compare(Search.words("  Hello   World ").join(","), "hello,world");
         }
 
+        function test_headingWithMoreIsSelectable(): void {
+            const open = {
+                kind: "section",
+                section: "options"
+            };
+            const withMore = {
+                header: true,
+                group: {
+                    more: "All 3",
+                    moreOpen: open
+                }
+            };
+            verify(Search.selectable(withMore));
+            verify(!Search.selectable({
+                header: true,
+                group: {
+                    more: "",
+                    moreOpen: null
+                }
+            }));
+            compare(Search.targetOf(withMore), open);
+            compare(Search.targetOf({
+                header: false,
+                item: {
+                    open: open
+                }
+            }), open);
+        }
+
         function test_wordsEmpty(): void {
             compare(Search.words("   ").length, 0);
         }

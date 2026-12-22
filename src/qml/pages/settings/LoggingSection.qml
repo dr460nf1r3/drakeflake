@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -27,12 +29,8 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.ComboBox {
+        ValueComboBox {
             id: logLevelBox
-
-            function syncIndex(): void {
-                logLevelBox.currentIndex = Math.max(0, logLevelBox.indexOfValue(section.settingsModel.log_level));
-            }
 
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             model: [
@@ -57,20 +55,9 @@ SettingsSection {
                     text: qsTr("Trace: also full command output")
                 }
             ]
-            textRole: "text"
-            valueRole: "value"
+            value: section.settingsModel.log_level
 
-            Component.onCompleted: logLevelBox.syncIndex()
-            onActivated: section.settingsModel.set_log_level(logLevelBox.currentValue)
-
-            Connections {
-                function onState_changed(): void {
-                    if (logLevelBox.currentValue !== section.settingsModel.log_level)
-                        logLevelBox.syncIndex();
-                }
-
-                target: section.settingsModel
-            }
+            onChosen: value => section.settingsModel.set_log_level(value)
         }
 
         Controls.Label {
@@ -85,20 +72,16 @@ SettingsSection {
         RowLayout {
             spacing: Kirigami.Units.smallSpacing
 
-            Controls.Button {
+            LabelButton {
                 text: qsTr("Open log")
                 icon.name: "document-open"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
                 onClicked: section.settingsModel.open_log()
             }
 
-            Controls.Button {
+            LabelButton {
                 text: qsTr("Show folder")
-                icon.name: "folder-open"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
+                icon.name: "document-open-folder"
 
                 onClicked: section.settingsModel.show_log_folder()
             }

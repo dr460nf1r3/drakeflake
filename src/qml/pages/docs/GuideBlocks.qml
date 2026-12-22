@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQml.Models
 import org.kde.kirigami as Kirigami
 
 import "../../components"
@@ -32,78 +33,87 @@ ColumnLayout {
 
         model: guide.blocks
 
-        delegate: Loader {
-            id: block
+        delegate: DelegateChooser {
+            role: "kind"
 
-            required property var modelData
-
-            Layout.fillWidth: true
-            Layout.topMargin: block.modelData.kind === "heading" ? Kirigami.Units.largeSpacing : 0
-            objectName: "guide-" + block.modelData.kind
-            sourceComponent: {
-                switch (block.modelData.kind) {
-                case "heading":
-                    return heading;
-                case "code":
-                    return code;
-                case "image":
-                    return image;
-                case "note":
-                    return note;
-                default:
-                    return text;
-                }
-            }
-
-            Component {
-                id: heading
+            DelegateChoice {
+                roleValue: "heading"
 
                 Kirigami.Heading {
-                    level: Math.min(5, block.modelData.level)
-                    text: guide.app.guideText(block.modelData.text)
+                    id: heading
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.largeSpacing
+                    objectName: "guide-heading"
+                    level: Math.min(5, heading.modelData.level)
+                    text: guide.app.guideText(heading.modelData.text)
                     textFormat: Text.MarkdownText
                     wrapMode: Text.Wrap
                 }
             }
 
-            Component {
-                id: text
+            DelegateChoice {
+                roleValue: "code"
 
-                GuideText {
-                    text: guide.app.guideText(block.modelData.text)
+                CodeBlock {
+                    id: code
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    objectName: "guide-code"
+                    text: code.modelData.text
+                    highlightNix: code.modelData.language === "nix"
+                    themeName: guide.app.highlightTheme
+                }
+            }
+
+            DelegateChoice {
+                roleValue: "image"
+
+                GuideImage {
+                    id: image
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    objectName: "guide-image"
+                    source: image.modelData.source
+                    alt: image.modelData.alt
+                    preferredWidth: image.modelData.width ?? 0
+                    naturalWidth: image.modelData.natural_width
+                    naturalHeight: image.modelData.natural_height
+                }
+            }
+
+            DelegateChoice {
+                roleValue: "note"
+
+                GuideNote {
+                    id: note
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    objectName: "guide-note"
+                    warning: note.modelData.tone === "warning"
+                    text: guide.app.guideText(note.modelData.text)
 
                     onLinkActivated: link => guide.linkActivated(link)
                 }
             }
 
-            Component {
-                id: code
+            DelegateChoice {
+                GuideText {
+                    id: paragraph
 
-                CodeBlock {
-                    text: block.modelData.text
-                    highlightNix: block.modelData.language === "nix"
-                    themeName: guide.app.highlightTheme
-                }
-            }
+                    required property var modelData
 
-            Component {
-                id: image
-
-                GuideImage {
-                    source: block.modelData.source
-                    alt: block.modelData.alt
-                    preferredWidth: block.modelData.width ?? 0
-                    naturalWidth: block.modelData.natural_width
-                    naturalHeight: block.modelData.natural_height
-                }
-            }
-
-            Component {
-                id: note
-
-                GuideNote {
-                    warning: block.modelData.tone === "warning"
-                    text: guide.app.guideText(block.modelData.text)
+                    Layout.fillWidth: true
+                    objectName: "guide-text"
+                    text: guide.app.guideText(paragraph.modelData.text)
 
                     onLinkActivated: link => guide.linkActivated(link)
                 }

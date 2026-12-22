@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Window
 
 // An item, not an object: the timers and connections below need a default property.
 Item {
@@ -20,7 +19,7 @@ Item {
 
         const saved = settings.window_geometry;
 
-        if (saved.width == null || saved.height == null)
+        if (typeof saved.width !== "number" || typeof saved.height !== "number")
             return;
 
         if (saved.width < windowState.app.minimumWidth || saved.height < windowState.app.minimumHeight)
@@ -32,7 +31,7 @@ Item {
         windowState.app.width = saved.width;
         windowState.app.height = saved.height;
 
-        if (saved.x == null || saved.y == null)
+        if (typeof saved.x !== "number" || typeof saved.y !== "number")
             return;
 
         if (saved.x < 0 || saved.y < 0)

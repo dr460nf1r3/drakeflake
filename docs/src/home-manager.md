@@ -45,7 +45,7 @@ Names are shown relative to the user. You see `programs.git.enable` instead of
 2. Search for the option, for example `git`.
 3. Click the option to open its details.
 4. Choose a value or a Nix expression, a priority and, if needed, the host.
-   This works exactly as described in
+   This works as described in
    [Change an option](options.md#change-an-option).
 5. Click **Stage change**.
 

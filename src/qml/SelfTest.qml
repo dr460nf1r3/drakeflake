@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import org.kde.kirigami as Kirigami
 import "selftest/options.js" as Options
@@ -97,6 +99,18 @@ Item {
         test.app.height = 900;
     }
 
+    function bottomInWindow(item: var): real {
+        return item ? item.mapToItem(null, 0, item.height).y : -1;
+    }
+
+    function checkHeadersAligned(what: string): void {
+        const page = test.app.pageStack.items[0];
+        const drawer = test.bottomInWindow(test.app.globalDrawer.header);
+        const toolbar = test.bottomInWindow(page ? page.globalToolBarItem : null);
+        test.log(what + ": drawer header ends at " + drawer + ", page toolbar at " + toolbar);
+        test.check(toolbar > 0 && Math.abs(drawer - toolbar) <= 1, what + ": drawer header ends at " + drawer + " but the page toolbar at " + toolbar);
+    }
+
     // Reading details never evaluates, so a step waiting for a value asks for it.
     function details(name: string): var {
         const info = test.app.optionModel.details(name);
@@ -123,6 +137,43 @@ Item {
         }
 
         return null;
+    }
+
+    function findText(item: var, name: string, needle: string): var {
+        if (!item)
+            return null;
+
+        if (item.objectName === name && String(item.text).indexOf(needle) >= 0)
+            return item;
+
+        for (const child of item.children || []) {
+            const found = test.findText(child, name, needle);
+
+            if (found)
+                return found;
+        }
+
+        return null;
+    }
+
+    function shownAsPlainText(item: var): bool {
+        return item !== null && item.textFormat === Text.PlainText;
+    }
+
+    // Kirigami messages render through a TextEdit, whose getText() returns what the user sees.
+    function renderedText(item: var): string {
+        if (!item)
+            return "";
+
+        if (typeof item.getText === "function")
+            return item.getText(0, item.length);
+
+        let text = "";
+
+        for (const child of item.children || [])
+            text += test.renderedText(child);
+
+        return text;
     }
 
     function valueSettled(name: string): bool {

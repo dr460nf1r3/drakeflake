@@ -1,6 +1,6 @@
 # Settings
 
-The Settings page holds the system the app manages, how it splits its
+The Settings page sets the system the app manages, how it splits its
 generated files, committing, the tray, highlighting, appearance and logging.
 Each section below matches a section of the page.
 
@@ -150,25 +150,27 @@ the app creates a new one. See
   start `drakeflake-tray` (on a Mac `drakeflake-tray-macos`) with your session.
   **Start it now** starts it right away. With **Start at login** on, opening
   DrakeFlake also starts the tray when it is not running.
-- **Updates:** **Check the flake inputs every … hours** turns the update check
-  on or off and sets its interval (1 to 168 hours, default 6).
+- **Updates:** **Check the flake inputs at this interval:** turns the update
+  check on or off. The field next to it sets the interval in hours (1 to 168,
+  default 6). You can type the number with or without the unit.
 - **Also report:** which local findings the tray shows:
   - **A restart is needed for a new kernel**
   - **System services that failed**
   - **Little disk space left for Nix**
   - **Changes staged here and not applied**
 
-  **Look every … minutes** sets how often it looks (1 to 60, default 1).
+  **Check this machine at this interval:** sets how often it looks, in minutes
+  (1 to 60, default 1).
 
 - **Flake changes:** **Evaluate the flake in the background when its files
   change** lets the tray re-read the options and values after your flake
   changes. It is off by default. See
   [Evaluating when the flake changes](inputs.md#evaluating-when-the-flake-changes).
 
-The tray is a small icon, not the whole app. It checks your flake inputs and
-this machine, and notifies you when something needs doing. On a Mac the kernel
-and failed-service boxes are shown but report nothing, because macOS has no
-equivalent (see [nix-darwin systems](darwin.md)).
+The tray is a small separate program with an icon. It checks your flake
+inputs and this machine, and notifies you when something needs doing. On a Mac
+the kernel and failed-service boxes are shown but report nothing, because macOS
+has no equivalent (see [nix-darwin systems](darwin.md)).
 
 When **Start it now** works, the icon appears in the panel or menu bar. If it
 already runs, the Console says "The tray icon is already running." If it cannot
@@ -207,8 +209,9 @@ The app asks for the blur through the Wayland protocol
 51 and niri 26.04. X11 has no common blur protocol, so on X11 the window always
 stays solid.
 
-- **Automatic (blur on Wayland)**: asks the compositor quietly. The background
-  blurs where the compositor offers the effect, and stays solid elsewhere.
+- **Automatic (blur on Wayland)**: asks the compositor for the blur without a
+  warning. The background blurs where the compositor offers the effect, and
+  stays solid elsewhere.
 - **On**: always asks the compositor for the blur, and warns when it does not
   offer the effect. The window then stays solid.
 - **Off**: never blur.
@@ -216,8 +219,8 @@ stays solid.
 On a Mac the system blur is always available, so **Automatic** and **On** both
 blur. **Off** takes effect the next time the app starts.
 
-The blurred window keeps most of the theme colour (70%), so text stays readable
-over a busy desktop. The choice takes effect at once. A line below the choices
+The blurred window keeps 70% of the theme colour, so text stays readable over
+a busy desktop. The choice takes effect at once. A line below the choices
 says whether the window blurs. When the `DRAKEFLAKE_BLUR` variable is set, that
 line says the variable overrides your choice (see
 [Environment variables](#environment-variables)).
@@ -240,8 +243,8 @@ Linux and on a Mac. Older logs are kept as `.1` to `.3`. See
 ## The configuration file
 
 The settings are stored in `~/.config/drakeflake/config.toml`, or under
-`$XDG_CONFIG_HOME` when it is set. The app writes it for you, so you normally
-do not need to edit it. Missing keys take their defaults.
+`$XDG_CONFIG_HOME` when it is set. The app writes it, so you normally do not
+need to edit it. Missing keys take their defaults.
 
 ```toml
 [general]
@@ -304,8 +307,8 @@ for one run. Blank values count as unset, and the saved settings stay unchanged:
 
 ### For packagers and developers
 
-These variables point the app at its own parts. The package sets what it needs
-itself, so you normally leave them unset.
+These variables point the app at its own parts. The package sets the ones it
+needs, so you should normally leave them unset.
 
 | Variable                  | Effect                                                                                                                                                                                    |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -6,7 +6,7 @@ use drakeflake_render::{HostName, UserName};
 use serde_json::json;
 
 use super::SystemModel;
-use super::runs::{LastResult, RunState};
+use super::runs::{LastResult, RunKind, RunState};
 use super::target::TargetState;
 use crate::hub::test_support::console_lines;
 use crate::hub::{HubError, InputsMsg, Mode, Outcome, SetupMsg, SystemMsg, TargetInfo};
@@ -267,7 +267,10 @@ fn started_runs_show_as_running() {
     let mut model = SystemModel::default();
     model.run.finished(Outcome::Failed, None, None);
 
-    assert_eq!(model.started(Err(HubError::invalid("busy"))), "busy");
+    assert_eq!(
+        model.started(Err(HubError::invalid("busy")), RunKind::Other),
+        "busy"
+    );
     assert!(!model.running());
 
     model.run_started(Ok(()));
@@ -319,4 +322,24 @@ fn a_negative_clean_up_is_refused() {
             .iter()
             .any(|line| line.contains("must not be negative"))
     );
+}
+
+#[test]
+fn a_finished_lock_update_offers_a_rebuild_until_the_next_run() {
+    let mut run = RunState::default();
+    assert!(!run.lock_updated());
+
+    run.start(RunKind::LockUpdate);
+    assert!(!run.lock_updated(), "not while the update runs");
+
+    run.finished(Outcome::Succeeded, None, None);
+    assert!(run.lock_updated());
+
+    run.start(RunKind::Other);
+    run.finished(Outcome::Succeeded, None, None);
+    assert!(!run.lock_updated(), "the rebuild used the update");
+
+    run.start(RunKind::LockUpdate);
+    run.finished(Outcome::Failed, None, None);
+    assert!(!run.lock_updated(), "a failed update offers nothing");
 }

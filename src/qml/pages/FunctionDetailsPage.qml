@@ -40,11 +40,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Copy name")
             icon.name: "edit-copy"
 
-            onTriggered: {
-                clipboard.text = page.path;
-                clipboard.selectAll();
-                clipboard.copy();
-            }
+            onTriggered: clipboard.copyText(page.path)
         },
         Kirigami.Action {
             text: qsTr("Manual")
@@ -66,11 +62,8 @@ Kirigami.ScrollablePage {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        // Copies through a text field: QML has no clipboard API of its own.
-        TextEdit {
+        Clipboard {
             id: clipboard
-
-            visible: false
         }
 
         RowLayout {
@@ -90,7 +83,7 @@ Kirigami.ScrollablePage {
                 wrapMode: Text.WrapAnywhere
 
                 font {
-                    family: "monospace"
+                    family: Kirigami.Theme.fixedWidthFont.family
                     bold: true
                     pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
                 }
@@ -129,12 +122,12 @@ Kirigami.ScrollablePage {
 
             Tag {
                 visible: !!page.info.takes
-                text: qsTr("takes %1").arg(Names.kindLabel(page.info.takes || "").toLowerCase())
+                text: qsTr("takes: %1").arg(Names.kindLabel(page.info.takes || ""))
             }
 
             Tag {
                 visible: !!page.info.returns
-                text: qsTr("returns %1").arg(Names.kindLabel(page.info.returns || "").toLowerCase())
+                text: qsTr("returns: %1").arg(Names.kindLabel(page.info.returns || ""))
             }
         }
 
@@ -152,7 +145,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Arguments: %1").arg(page.args.join(", "))
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            font.family: "monospace"
+            font.family: Kirigami.Theme.fixedWidthFont.family
             opacity: 0.8
         }
 
@@ -197,7 +190,7 @@ Kirigami.ScrollablePage {
                     required property string modelData
 
                     text: alias.modelData
-                    font.family: "monospace"
+                    font.family: Kirigami.Theme.fixedWidthFont.family
                     flat: true
                     icon.name: "code-function"
                     icon.width: Kirigami.Units.iconSizes.sizeForLabels

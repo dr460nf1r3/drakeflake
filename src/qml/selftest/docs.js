@@ -1,6 +1,7 @@
 .pragma library
 .import QtQuick as QtQuick
 .import "../main/helpers.js" as Helpers
+.import "../main/sections.js" as Sections
 .import "../pages/overview/results.js" as Results
 
 function top(test) {
@@ -66,8 +67,8 @@ function steps(test) {
                 test.check(top(test).title === "Introduction", "the guide page is titled " + top(test).title);
                 const images = blocksOf(test, "image");
                 test.check(images.length >= 2, "the introduction shows " + images.length + " images");
-                test.check(images.every(image => image.item.ready), "an image of the introduction did not load");
-                test.check(images.every(image => image.item.width <= top(test).width), "an image is wider than its column");
+                test.check(images.every(image => image.ready), "an image of the introduction did not load");
+                test.check(images.every(image => image.width <= top(test).width), "an image is wider than its column");
                 test.check(blocksOf(test, "heading").length > 3, "the introduction has no headings");
             }
         },
@@ -99,10 +100,10 @@ function steps(test) {
             then: () => {
                 const code = blocksOf(test, "code");
                 test.check(code.length > 0, "settings.md shows no code block");
-                test.check(code[0].item.themeName === test.app.highlightTheme, "the code block ignores the highlighting theme");
+                test.check(code[0].themeName === test.app.highlightTheme, "the code block ignores the highlighting theme");
                 const texts = blocksOf(test, "text");
                 test.check(texts.length > 0, "settings.md shows no text block");
-                const text = texts[0].item;
+                const text = texts[0];
                 test.check(text.textFormat === QtQuick.Text.MarkdownText, "guide text is not rendered as Markdown");
                 test.check(Qt.colorEqual(text.color, test.themeColor("textColor")), "guide text has " + text.color + ", not the theme's text colour");
                 test.check(top(test).flickable.contentY === 0, "a page without anchor did not start at the top");
@@ -119,9 +120,9 @@ function steps(test) {
             then: () => {
                 const notes = blocksOf(test, "note");
                 test.check(notes.length > 0, "maintenance.md shows no note");
-                const warning = notes.find(note => note.item.warning);
+                const warning = notes.find(note => note.warning);
                 test.check(warning !== undefined, "maintenance.md shows no warning");
-                test.check(Qt.colorEqual(warning.item.accent, test.themeColor("neutralTextColor")), "a warning is not in the theme's warning colour");
+                test.check(Qt.colorEqual(warning.accent, test.themeColor("neutralTextColor")), "a warning is not in the theme's warning colour");
                 test.check(top(test).flickable.contentY > 0, "the link to #cleanup did not scroll");
                 test.shot("10h-docs-anchor");
             }
@@ -142,8 +143,8 @@ function steps(test) {
         {
             name: "help topics resolve",
             run: () => {
-                for (const section of ["overview", "options", "tree", "configured", "home", "packages", "functions", "generations", "actions", "cleanup", "inputs", "impermanence", "history", "changes", "log", "settings", "about"]) {
-                    const link = Helpers.guideLink(Helpers.helpTopic(section), "");
+                for (const section of Sections.all().filter(entry => entry.help !== "").map(entry => entry.name)) {
+                    const link = Helpers.guideLink(Sections.helpTopic(section), "");
                     test.check(link !== null, "section " + section + " has no guide page");
                     const page = test.app.docsModel.page(link.file);
                     test.check(page.error === "", section + ": " + page.error);

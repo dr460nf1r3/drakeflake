@@ -47,6 +47,30 @@ Item {
             return found.map(entry => entry.key).join(",");
         }
 
+        function test_checkedOptionsCoverEveryOptionRead(): void {
+            for (const [darwin, display] of [[false, "false"], [false, "true"], [true, "false"], [true, "true"]]) {
+                const read = [];
+                const options = {
+                    details: name => {
+                        read.push(name);
+                        return {
+                            valueDisplay: display,
+                            valueInput: "alice",
+                            type: "str"
+                        };
+                    },
+                    undocumented: () => []
+                };
+                const changes = {
+                    option_state: () => ""
+                };
+                Recommendations.list(options, changes, darwin, [], []);
+                const checked = Recommendations.checkedOptions(darwin);
+                for (const name of read)
+                    verify(checked.includes(name), name + " is read but not requested, darwin: " + darwin);
+            }
+        }
+
         function test_emptyWhenHealthy(): void {
             let found = runWith(healthy(), {}, false, [], [], []);
             compare(found.length, 0);

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 
 import "../components"
@@ -57,7 +58,6 @@ Kirigami.ScrollablePage {
             id: row
 
             width: ListView.view.width
-            app: page.app
             changes: page.changes
             packageSet: page.packages.package_set
 
@@ -72,6 +72,9 @@ Kirigami.ScrollablePage {
             shown: list.count
             source: page.packages
         }
+
+        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 
         PackagePlaceholder {
             anchors.centerIn: parent

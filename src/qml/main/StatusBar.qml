@@ -1,7 +1,11 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+
+import "../components"
 
 Item {
     id: bar
@@ -66,12 +70,10 @@ Item {
                 text: bar.running ? qsTr("Applying changes…") : bar.activity.split("\n").join("  ·  ")
             }
 
-            Controls.Button {
+            LabelButton {
                 visible: bar.running && !bar.consoleShown
                 text: qsTr("Show console")
                 icon.name: "dialog-scripts"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
                 flat: true
 
                 onClicked: bar.showConsole()

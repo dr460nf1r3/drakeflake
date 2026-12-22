@@ -6,6 +6,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "../main/helpers.js" as Helpers
+import "changes"
 
 Kirigami.ScrollablePage {
     id: page
@@ -130,7 +132,7 @@ Kirigami.ScrollablePage {
                 Layout.fillWidth: true
                 visible: true
                 type: Kirigami.MessageType.Warning
-                text: warning.modelData.text
+                text: Helpers.richText(warning.modelData.text)
                 // Stable array identity: a fresh array per refresh would retrigger the toolbar menu incubation.
                 actions: [trackAction]
 
@@ -164,14 +166,14 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.changes.error.length > 0
             type: Kirigami.MessageType.Error
-            text: page.changes.error
+            text: Helpers.richText(page.changes.error)
         }
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             visible: page.system.target_error.length > 0
             type: Kirigami.MessageType.Error
-            text: page.system.target_error
+            text: Helpers.richText(page.system.target_error)
 
             actions: [
                 Kirigami.Action {
@@ -188,6 +190,7 @@ Kirigami.ScrollablePage {
             visible: page.system.target_ready
             wrapMode: Text.WrapAnywhere
             opacity: 0.75
+            textFormat: Text.PlainText
             text: qsTr("Target: %1#%2").arg(page.system.flake).arg(page.system.host) + (page.system.managed_path.length > 0 ? "\n" + qsTr("File: %1").arg(page.system.managed_path) : "")
         }
 
@@ -203,117 +206,14 @@ Kirigami.ScrollablePage {
             explanation: qsTr("Change options or add packages. They collect here until you apply them.")
         }
 
-        SettingText {
-            id: settingText
-        }
-
         Repeater {
             model: page.changes
 
-            delegate: Controls.ItemDelegate {
-                id: row
+            delegate: StagedRow {
+                id: staged
 
-                required property string key
-                required property string kind
-                required property string name
-                required property string change_type
-                required property string before
-                required property string after
-                required property string check
-                required property string check_message
-                required property string priority
-                required property string mode
-                required property string host
-                readonly property string settings: settingText.summary(row.priority, row.mode, row.host)
-
-                Layout.fillWidth: true
-
-                contentItem: RowLayout {
-                    spacing: Kirigami.Units.largeSpacing
-
-                    Kirigami.Icon {
-                        source: {
-                            switch (row.change_type) {
-                            case "add":
-                                return "list-add";
-                            case "remove":
-                                return "list-remove";
-                            case "reset":
-                                return "edit-delete";
-                            default:
-                                return "document-edit";
-                            }
-                        }
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-
-                        Controls.Label {
-                            Layout.fillWidth: true
-                            textFormat: Text.PlainText
-                            text: row.name
-                            font.family: "monospace"
-                            font.bold: true
-                            wrapMode: Text.WrapAnywhere
-                        }
-
-                        Controls.Label {
-                            Layout.fillWidth: true
-                            opacity: 0.75
-                            elide: Text.ElideRight
-                            text: {
-                                switch (row.change_type) {
-                                case "add":
-                                    return qsTr("Add package");
-                                case "remove":
-                                    return qsTr("Remove package");
-                                case "reset":
-                                    return qsTr("Remove from DrakeFlake file (was %1)").arg(row.before);
-                                default:
-                                    return row.before.length > 0 ? row.before + "  →  " + row.after : qsTr("Set to %1").arg(row.after);
-                                }
-                            }
-                        }
-
-                        Controls.Label {
-                            Layout.fillWidth: true
-                            visible: row.settings.length > 0
-                            textFormat: Text.PlainText
-                            text: row.settings
-                            elide: Text.ElideRight
-                            font: Kirigami.Theme.smallFont
-                            color: Kirigami.Theme.linkColor
-                        }
-
-                        CheckStatus {
-                            Layout.fillWidth: true
-                            visible: row.check.length > 0
-                            check: row.check
-                            message: row.check_message
-                        }
-                    }
-
-                    Controls.ToolButton {
-                        id: unstageButton
-
-                        icon.name: "edit-undo"
-                        icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                        icon.height: Kirigami.Units.iconSizes.sizeForLabels
-                        text: qsTr("Unstage")
-                        display: Controls.AbstractButton.IconOnly
-                        Controls.ToolTip.visible: unstageButton.hovered
-                        Controls.ToolTip.text: unstageButton.text
-
-                        onClicked: page.changes.unstage(row.key)
-                    }
-                }
-
-                onClicked: if (row.kind === "option")
-                    page.app.showOption(row.name)
+                onUnstageRequested: page.changes.unstage(staged.key)
+                onOptionOpened: page.app.showOption(staged.name)
             }
         }
 
@@ -343,7 +243,7 @@ Kirigami.ScrollablePage {
                 spacing: Kirigami.Units.largeSpacing
 
                 Kirigami.Icon {
-                    source: entry.modelData.kind === "package" ? "package-x-generic" : "configure"
+                    source: entry.modelData.kind === "package" ? "package" : "configure"
                     Layout.preferredWidth: Kirigami.Units.iconSizes.small
                     Layout.preferredHeight: Kirigami.Units.iconSizes.small
                 }
@@ -352,7 +252,7 @@ Kirigami.ScrollablePage {
                     Layout.fillWidth: true
                     textFormat: Text.PlainText
                     text: entry.modelData.name + (entry.modelData.value ? " = " + entry.modelData.value : "")
-                    font.family: "monospace"
+                    font.family: Kirigami.Theme.fixedWidthFont.family
                     elide: Text.ElideRight
                 }
 
@@ -365,6 +265,7 @@ Kirigami.ScrollablePage {
                     text: qsTr("Remove")
                     display: Controls.AbstractButton.IconOnly
                     Controls.ToolTip.visible: removeButton.hovered
+                    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                     Controls.ToolTip.text: qsTr("Stage removal")
 
                     onClicked: {

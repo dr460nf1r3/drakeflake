@@ -1,6 +1,7 @@
 mod diff;
 mod html;
 mod item;
+mod kind;
 mod screen;
 #[cfg(test)]
 mod tests;
@@ -47,6 +48,8 @@ pub struct ConsoleModel {
     palette: Vec<String>,
     screen_block: Option<ScreenBlock>,
     prompt: Option<ActivePrompt>,
+    /// Questions shown in the answer bar. Log lines repeating them are hidden.
+    asked: Vec<String>,
 }
 
 impl QListModel for ConsoleModel {

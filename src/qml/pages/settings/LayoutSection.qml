@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -60,7 +62,7 @@ SettingsSection {
 
         Layout.fillWidth: true
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        font.family: "monospace"
+        font.family: Kirigami.Theme.fixedWidthFont.family
         // drakeflake-lint: allow(no-untranslated-text) Nix sample code, not prose.
         placeholderText: "services.openssh = remote-access.nix\nenvironment.systemPackages = apps.nix"
 
@@ -85,11 +87,9 @@ SettingsSection {
     RowLayout {
         Layout.fillWidth: true
 
-        Controls.Button {
+        LabelButton {
             text: qsTr("Save layout")
             icon.name: "document-save"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
             onClicked: layoutError.text = section.settingsModel.set_layout(layoutBox.currentValue, rulesField.text)
         }
@@ -98,6 +98,7 @@ SettingsSection {
             id: layoutError
 
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             color: Kirigami.Theme.negativeTextColor
             wrapMode: Text.Wrap
         }

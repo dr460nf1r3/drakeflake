@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
@@ -25,6 +27,12 @@ Rectangle {
     TextEdit {
         id: edit
 
+        function moveFocus(forward: bool): void {
+            const next = edit.nextItemInFocusChain(forward);
+            if (next)
+                next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+        }
+
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing * 2
         wrapMode: TextEdit.Wrap
@@ -34,10 +42,14 @@ Rectangle {
         selectionColor: Kirigami.Theme.highlightColor
         selectedTextColor: Kirigami.Theme.highlightedTextColor
         font.family: Kirigami.Theme.defaultFont.family
+        activeFocusOnTab: true
 
         // TextEdit has no textEdited signal. activeFocus filters out programmatic changes.
         onTextChanged: if (edit.activeFocus)
             field.textEdited(edit.text)
+        // Nix is indented with spaces, so Tab always leaves the field instead of inserting a tab.
+        Keys.onTabPressed: edit.moveFocus(true)
+        Keys.onBacktabPressed: edit.moveFocus(false)
     }
 
     FieldMenu {

@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import QtQuick.Controls
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/components"
 
@@ -34,10 +35,23 @@ Item {
             compare(button.ToolTip.text, qsTr("Refresh"));
         }
 
-        function test_noBackground(): void {
+        function test_tooltipWaitsForTheThemeDelay(): void {
             let button = createTemporaryObject(iconButtonComponent, root);
             verify(!!button, "Component exists");
-            compare(button.background, null);
+            compare(button.ToolTip.delay, Kirigami.Units.toolTipDelay);
+            verify(button.ToolTip.delay > 0);
+        }
+
+        function test_focusRingOnlyWithKeyboardFocus(): void {
+            let button = createTemporaryObject(iconButtonComponent, root);
+            verify(!!button, "Component exists");
+            verify(!button.background.visible);
+            button.forceActiveFocus(Qt.TabFocusReason);
+            tryCompare(button.background, "visible", true);
+            button.focus = false;
+            tryCompare(button.background, "visible", false);
+            button.forceActiveFocus(Qt.MouseFocusReason);
+            verify(!button.background.visible);
         }
 
         function test_iconNameRoutesToIcon(): void {

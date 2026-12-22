@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "actions/formats.js" as Formats
 import "actions/recommendations.js" as Recommendations
 import "../main/kinds.js" as Kinds
 
@@ -17,40 +18,16 @@ Kirigami.ScrollablePage {
     readonly property var system: page.app.systemModel
     readonly property var generationsModel: page.app.generationsModel
     readonly property var imagesModel: page.app.imagesModel
-    readonly property bool canImage: page.app.systemModel.capabilities.images
-    readonly property bool darwin: page.app.systemModel.kind === "darwin"
+    readonly property bool canImage: page.system.capabilities.images
+    readonly property bool darwin: page.system.kind === "darwin"
     readonly property var inputsModel: page.app.inputsModel
     readonly property var formats: page.imagesModel.formats
-    readonly property var labels: ({
-            "iso": qsTr("Live ISO"),
-            "iso-installer": qsTr("Installer ISO"),
-            "qemu": qsTr("QEMU disk"),
-            "qemu-efi": qsTr("QEMU disk (UEFI)"),
-            "raw": qsTr("Raw disk"),
-            "raw-efi": qsTr("Raw disk (UEFI)"),
-            "sd-card": qsTr("SD card"),
-            "virtualbox": qsTr("VirtualBox"),
-            "vmware": qsTr("VMware"),
-            "hyperv": qsTr("Hyper-V"),
-            "proxmox": qsTr("Proxmox VM"),
-            "proxmox-lxc": qsTr("Proxmox container"),
-            "lxc": qsTr("LXC container"),
-            "kexec": qsTr("kexec bundle"),
-            "oci": qsTr("Oracle Cloud"),
-            "amazon": qsTr("Amazon EC2"),
-            "azure": qsTr("Azure"),
-            "google-compute": qsTr("Google Compute Engine"),
-            "digital-ocean": qsTr("DigitalOcean"),
-            "linode": qsTr("Linode"),
-            "openstack": qsTr("OpenStack"),
-            "vagrant-virtualbox": qsTr("Vagrant (VirtualBox)")
-        })
+    readonly property var labels: Formats.labels()
     property string format: "iso"
     property string imageHost: ""
     readonly property string shownHost: page.imageHost.length > 0 ? page.imageHost : page.system.host
     readonly property var hostList: page.system.hosts.filter(host => host.kind === "nixos")
-    readonly property var checkedOptions: ["documentation.nixos.enable", "programs.nh.enable", "nix.settings.auto-optimise-store", "nix.optimise.automatic", "nix.gc.automatic", "programs.nh.clean.enable"]
-    readonly property bool startable: ["iso", "iso-installer", "qemu", "qemu-efi", "raw", "raw-efi"].indexOf(page.imagesModel.format) >= 0
+    readonly property bool startable: Formats.startable(page.imagesModel.format)
 
     // Replaced only when they change: rebuilding mid-use destroys the buttons and Breeze logs "Value is null".
     property var shownRecommendations: []
@@ -61,7 +38,7 @@ Kirigami.ScrollablePage {
         if (!page.app.optionModel.values_ready)
             return [];
 
-        const generations = page.app.systemModel.capabilities.generations ? page.generationsModel.generations : [];
+        const generations = page.system.capabilities.generations ? page.generationsModel.generations : [];
         return Recommendations.list(page.app.optionModel, page.app.changeModel, page.darwin, generations, page.inputsModel.inputs);
     }
 
@@ -69,12 +46,7 @@ Kirigami.ScrollablePage {
         if (!page.app.optionModel.values_ready)
             return;
 
-        const names = page.checkedOptions.slice();
-
-        if (page.darwin)
-            names.push("system.primaryUser", "programs.nh.clean.user");
-
-        for (const name of names) {
+        for (const name of Recommendations.checkedOptions(page.darwin)) {
             if (page.app.optionModel.details(name).valueState === Kinds.valueUnknown)
                 page.app.optionModel.request_value(name);
         }
@@ -140,6 +112,7 @@ Kirigami.ScrollablePage {
             visible: page.canImage
             wrapMode: Text.Wrap
             opacity: 0.75
+            textFormat: Text.PlainText
             text: qsTr("Build this system (%1) as an image: a live or installer ISO, a VM disk, an SD card image, a container or a cloud image. Building can take a while. Progress shows in the Console.").arg(page.shownHost)
         }
 
@@ -181,11 +154,9 @@ Kirigami.ScrollablePage {
                 onPicked: value => page.format = value
             }
 
-            Controls.Button {
+            LabelButton {
                 text: qsTr("Build image")
                 icon.name: "run-build"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
                 highlighted: true
                 enabled: page.formats.indexOf(page.format) >= 0 && !page.system.running
 
@@ -219,7 +190,7 @@ Kirigami.ScrollablePage {
                 },
                 Kirigami.Action {
                     text: qsTr("Show in folder")
-                    icon.name: "folder-open"
+                    icon.name: "document-open-folder"
 
                     onTriggered: page.imagesModel.show()
                 },
@@ -251,21 +222,14 @@ Kirigami.ScrollablePage {
         Repeater {
             model: page.shownRecommendations
 
-            delegate: Rectangle {
+            delegate: Kirigami.AbstractCard {
                 id: suggestion
 
                 required property var modelData
 
                 Layout.fillWidth: true
-                implicitHeight: messageRow.implicitHeight + Kirigami.Units.largeSpacing * 2
-                radius: Kirigami.Units.cornerRadius * 2
-                color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.06)
 
-                RowLayout {
-                    id: messageRow
-
-                    anchors.fill: parent
-                    anchors.margins: Kirigami.Units.largeSpacing
+                contentItem: RowLayout {
                     spacing: Kirigami.Units.largeSpacing
 
                     Kirigami.Icon {

@@ -22,6 +22,20 @@ function search(test) {
             delay: 800
         },
         {
+            name: "stage error dismissed and shown again",
+            run: () => {
+                const page = test.app.sectionPages.packages;
+                const message = test.findChild(page, "stageMessage");
+                page.stageError = "first error";
+                test.check(message !== null && message.visible, "stage error not shown");
+                message.actions[0].trigger();
+                test.check(page.stageError === "" && !message.visible, "dismiss left the stage error");
+                page.stageError = "second error";
+                test.check(message.visible, "a stage error after a dismissal stays hidden");
+                page.stageError = "";
+            }
+        },
+        {
             name: "packages listed by default",
             run: () => {
                 test.app.packageModel.search("");

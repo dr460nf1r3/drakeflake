@@ -12,9 +12,16 @@ Controls.AbstractButton {
     icon.height: Kirigami.Units.iconSizes.sizeForLabels
     Accessible.name: button.text
     Controls.ToolTip.visible: button.hovered
+    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     Controls.ToolTip.text: button.text
-    background: null
 
+    background: Rectangle {
+        color: "transparent"
+        radius: Kirigami.Units.cornerRadius
+        border.width: 1
+        border.color: Kirigami.Theme.focusColor
+        visible: button.visualFocus
+    }
     contentItem: Kirigami.Icon {
         implicitWidth: button.icon.width
         implicitHeight: button.icon.height

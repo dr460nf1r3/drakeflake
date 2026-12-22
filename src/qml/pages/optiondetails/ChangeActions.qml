@@ -1,8 +1,11 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 
@@ -58,43 +61,35 @@ ColumnLayout {
         visible: changeActions.editable
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.Button {
-            text: changeActions.stagedState === "set" ? qsTr("Update staged change") : qsTr("Stage change")
+        LabelButton {
+            text: changeActions.stagedState === Kinds.stagedSet ? qsTr("Update staged change") : qsTr("Stage change")
             icon.name: "dialog-ok-apply"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             highlighted: true
             enabled: changeActions.dirty && changeActions.validation.length === 0
 
             onClicked: changeActions.stageRequested()
         }
 
-        Controls.Button {
+        LabelButton {
             text: qsTr("Revert")
             icon.name: "edit-undo"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             enabled: changeActions.dirty
 
             onClicked: changeActions.revertRequested()
         }
 
-        Controls.Button {
-            visible: changeActions.stagedState === "set" || changeActions.stagedState === "reset"
+        LabelButton {
+            visible: changeActions.stagedState === Kinds.stagedSet || changeActions.stagedState === Kinds.stagedReset
             text: qsTr("Unstage")
             icon.name: "edit-clear"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
             onClicked: changeActions.unstageRequested()
         }
 
-        Controls.Button {
-            visible: changeActions.stagedState === "managed"
+        LabelButton {
+            visible: changeActions.stagedState === Kinds.stagedManaged
             text: qsTr("Remove from DrakeFlake file")
             icon.name: "edit-delete"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
             onClicked: changeActions.removeRequested()
         }

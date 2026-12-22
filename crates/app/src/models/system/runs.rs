@@ -27,9 +27,18 @@ impl fmt::Display for LastResult {
     }
 }
 
+/// What the last run did, so the Console can offer the rebuild a lock update needs.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum RunKind {
+    #[default]
+    Other,
+    LockUpdate,
+}
+
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RunState {
     running: bool,
+    last_run: RunKind,
     last_result: LastResult,
     last_backup: Option<PathBuf>,
     last_commit: Option<String>,
@@ -61,7 +70,12 @@ impl RunState {
         self.running = false;
     }
 
-    pub fn start(&mut self) {
+    pub fn lock_updated(&self) -> bool {
+        !self.running && self.last_result == LastResult::Ok && self.last_run == RunKind::LockUpdate
+    }
+
+    pub fn start(&mut self, kind: RunKind) {
+        self.last_run = kind;
         self.last_result = LastResult::Unknown;
         self.last_commit = None;
         self.running = true;
@@ -110,15 +124,15 @@ impl RunState {
 impl SystemModel {
     pub(super) fn run_started(&mut self, result: Result<(), HubError>) {
         match result {
-            Ok(()) => self.run.start(),
+            Ok(()) => self.run.start(RunKind::Other),
             Err(error) => self.hub.log_error(error.to_string()),
         }
     }
 
-    pub(super) fn started(&mut self, result: Result<(), HubError>) -> String {
+    pub(super) fn started(&mut self, result: Result<(), HubError>, kind: RunKind) -> String {
         let error = match result {
             Ok(()) => {
-                self.run.start();
+                self.run.start(kind);
                 String::new()
             }
             Err(error) => {
@@ -163,7 +177,7 @@ impl SystemModel {
 
         log::info!("rebuild ({mode}) requested");
         let result = self.hub.rebuild_only(parsed);
-        self.started(result)
+        self.started(result, RunKind::Other)
     }
 
     pub(super) fn start_lock_update(&mut self, names: &Value) -> String {
@@ -177,7 +191,7 @@ impl SystemModel {
 
         log::info!("updating flake inputs {names:?} (empty: all)");
         let result = self.hub.update_lock(names);
-        self.started(result)
+        self.started(result, RunKind::LockUpdate)
     }
 
     pub(super) fn start_restore_backup(&mut self) {

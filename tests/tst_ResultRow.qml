@@ -118,6 +118,11 @@ Item {
             compare(more.visible, false);
         }
 
+        function test_rowBuildsOnlyItsKind(): void {
+            compare(findChild(headerRow(), "hit"), null);
+            compare(findChild(hitRow(), "moreButton"), null);
+        }
+
         name: "ResultRowTests"
         when: windowShown
     }

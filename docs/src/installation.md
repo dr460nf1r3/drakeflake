@@ -4,8 +4,8 @@
 
 - **NixOS on x86_64 or aarch64, or macOS on Apple silicon with nix-darwin.**
   The package is built for `x86_64-linux`, `aarch64-linux` and
-  `aarch64-darwin`. Intel Macs are not supported, because current nixpkgs no
-  longer builds for `x86_64-darwin`.
+  `aarch64-darwin`. Intel Macs are not supported, because nixpkgs no longer
+  builds for `x86_64-darwin`.
 - **A flake-based system configuration** in a local folder. It needs a
   `flake.nix` that defines `nixosConfigurations.<hostname>` (or, on a Mac,
   `darwinConfigurations.<hostname>`) for this machine. The default folder is
@@ -98,9 +98,9 @@ On macOS the tray is the menu bar icon `drakeflake-tray-macos`, and
 ```
 
 Installing it system-wide also installs the app's polkit actions
-(`share/polkit-1/actions/org.dr460nf1r3.drakeflake.policy`). They give the
-password prompts a clear description. Saving files asks for your password every
-time. See [Privacy and security](security.md).
+(`share/polkit-1/actions/org.dr460nf1r3.drakeflake.policy`). They give each
+password prompt a description of the step it asks for. Saving files asks for
+your password every time. See [Privacy and security](security.md).
 
 ### Try it from a checkout
 
@@ -113,7 +113,7 @@ nix run .
 The app works the same way. Because its polkit actions are not installed, the
 password prompts are the generic ones of `pkexec`.
 
-If the app does not start, or the first start takes long, see
+If the app does not start, or the first start takes a long time, see
 [Troubleshooting](troubleshooting.md).
 
 ## Related

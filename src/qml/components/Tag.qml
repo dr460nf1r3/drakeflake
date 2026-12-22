@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
@@ -25,12 +27,12 @@ Rectangle {
     }
 
     implicitWidth: label.implicitWidth + Kirigami.Units.largeSpacing * 1.5
-    width: parent ? Math.min(implicitWidth, parent.width) : implicitWidth
+    width: tag.parent ? Math.min(tag.implicitWidth, tag.parent.width) : tag.implicitWidth
     implicitHeight: label.implicitHeight + Kirigami.Units.smallSpacing
-    radius: height / 2
-    color: Qt.alpha(toneColor, 0.15)
+    radius: tag.height / 2
+    color: Qt.alpha(tag.toneColor, 0.15)
     border.width: 1
-    border.color: Qt.alpha(toneColor, 0.5)
+    border.color: Qt.alpha(tag.toneColor, 0.5)
     Controls.ToolTip.visible: hover.hovered && label.truncated
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     Controls.ToolTip.text: Helpers.richText(label.text)

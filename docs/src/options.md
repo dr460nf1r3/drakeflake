@@ -9,9 +9,10 @@ ways.
 
 - Select a system. Without one, the page shows **No system selected** and an
   **Open Settings** button. See [Settings](settings.md#system).
-- The first time, the app builds an option index from your system flake. This
-  can take a minute. Afterwards the index is cached and only rebuilt when your
-  flake changes. While it builds, the page shows **Loading NixOS options…**.
+- On the first start, the app builds an option index from your system flake.
+  This can take a minute. Afterwards the index is cached and only rebuilt when
+  your flake changes. While it builds, the page shows
+  **Loading NixOS options…**.
 - On a nix-darwin host, some NixOS features are left out. See
   [nix-darwin systems](darwin.md).
 
@@ -25,7 +26,7 @@ If the page shows **Could not load NixOS options**, see
    appear in the option's name or description.
 3. Read the results. The best matches come first. The line under the filters
    shows how many options match, for example "12 matching options".
-4. If the list ends with **Show more (… left)**, click it to see more results.
+4. If the list ends with **Show more (… left)**, click it for more results.
 
 While the app still evaluates the current values, the count line adds
 "current values are still being evaluated". Values and the
@@ -102,8 +103,8 @@ The page shows:
   - **read-only** or **template**: you cannot set it here
 - the description
 - **Current value**: the value your configuration evaluates to. It is evaluated
-  when you open the option and shows **Evaluating your configuration…**
-  meanwhile. If that fails, you see the error and a **Try again** button. If
+  when you open the option, and shows **Evaluating your configuration…** until
+  then. If that fails, you see the error and a **Try again** button. If
   the value was not evaluated, click **Evaluate current value**.
 - **Set in:**: the files of your configuration that set the option, with the
   line. Click one to open it in your editor (see
@@ -130,16 +131,16 @@ To change an option, fill in the **Change** section of its details page:
    [Applies to](#applies-to)).
 5. Click **Stage change**.
 
-When it worked, the details page shows the **change staged** tag, the option's
-row shows **staged** and the **Changes** entry in the sidebar counts one more
-change.
+When staging worked, the details page shows the **change staged** tag, the
+option's row shows **staged** and the **Changes** entry in the sidebar counts
+one more change.
 
 > **Note:** Staging writes nothing. Your system changes only when you apply the
 > staged changes on the **Changes** page (see
 > [Reviewing and applying](applying.md)). Until then, **Unstage** drops the
 > change.
 
-Options that are read-only or templates have no editor. The **Change** section
+Read-only and template options have no editor. The **Change** section
 says **This option is read-only and cannot be set.** or explains which concrete
 name to search for instead.
 
@@ -268,7 +269,8 @@ many options your configuration sets on this host.
 - **Refresh** re-evaluates options and values.
 
 The first run can take several minutes and shows
-**Evaluating your configuration…** meanwhile. Afterwards the result is cached.
+**Evaluating your configuration…** until it is done. Afterwards the result is
+cached.
 If it shows **Could not evaluate your configuration**, see
 [Troubleshooting](troubleshooting.md).
 

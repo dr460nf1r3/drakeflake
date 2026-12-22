@@ -1,37 +1,57 @@
 .pragma library
 
 // Rust owns these values (validate types, package search, change checks).
-var editorBool = "bool";
-var editorInt = "int";
-var editorFloat = "float";
-var editorString = "string";
-var editorText = "text";
-var editorPath = "path";
-var editorEnum = "enum";
-var editorList = "list";
-var editorPackage = "package";
-var editorRaw = "raw";
+const editorBool = "bool";
+const editorInt = "int";
+const editorFloat = "float";
+const editorString = "string";
+const editorText = "text";
+const editorPath = "path";
+const editorEnum = "enum";
+const editorList = "list";
+const editorPackage = "package";
+const editorRaw = "raw";
 
-var commandSearching = "searching";
-var commandDownloading = "downloading";
-var commandMissingIndex = "missing-index";
-var commandError = "error";
+const commandSearching = "searching";
+const commandDownloading = "downloading";
+const commandMissingIndex = "missing-index";
+const commandError = "error";
 
-var checkPending = "pending";
-var checkOk = "ok";
-var checkInvalid = "invalid";
-var checkFailed = "failed";
-var checkUnknown = "unknown";
+const checkPending = "pending";
+const checkOk = "ok";
+const checkInvalid = "invalid";
+const checkFailed = "failed";
+const checkUnknown = "unknown";
 
-var outcomeOk = "ok";
+const outcomeOk = "ok";
 
-var importIdle = "";
-var importChecking = "checking";
-var importImported = "imported";
-var importMissing = "missing";
-var importFailed = "failed";
+const importIdle = "";
+const importChecking = "checking";
+const importImported = "imported";
+const importMissing = "missing";
+const importFailed = "failed";
 
-var valueLoading = "loading";
-var valueReady = "ready";
-var valueError = "error";
-var valueUnknown = "unknown";
+const valueLoading = "loading";
+const valueReady = "ready";
+const valueError = "error";
+const valueUnknown = "unknown";
+
+const stagedSet = "set";
+const stagedReset = "reset";
+const stagedManaged = "managed";
+const stagedAdd = "add";
+const stagedRemove = "remove";
+
+const inputFollows = "follows";
+const inputChecking = "checking";
+const inputUnknown = "unknown";
+const inputAvailable = "available";
+const inputUpToDate = "up-to-date";
+const inputNotCheckable = "not-checkable";
+const inputFailed = "failed";
+const inputCancelled = "cancelled";
+
+const functionsLoading = "loading";
+const functionsReady = "ready";
+const functionsMissing = "missing";
+const functionsError = "error";

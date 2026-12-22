@@ -67,6 +67,16 @@ Item {
             return row;
         }
 
+        function test_newestUpstreamLinksTheChanges(): void {
+            let data = baseData();
+            let line = findChild(rowWith(data), "newestUpstream");
+            verify(line.text.indexOf("fedcba0") >= 0, line.text);
+            verify(line.text.indexOf("href") < 0, line.text);
+            data.check.compare_url = "https://github.com/NixOS/nixpkgs/compare/a...b";
+            line = findChild(rowWith(data), "newestUpstream");
+            verify(line.text.indexOf("fedcba0") >= 0 && line.text.indexOf("compare/a...b") > 0, line.text);
+        }
+
         function test_componentExists(): void {
             rowWith(baseData());
         }

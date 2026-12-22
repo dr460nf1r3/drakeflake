@@ -5,12 +5,9 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-import "../../main/helpers.js" as Helpers
-
 ColumnLayout {
     id: list
 
-    required property var app
     required property var locations
 
     signal opened(string file, int line)
@@ -26,21 +23,38 @@ ColumnLayout {
     Repeater {
         model: list.locations
 
-        delegate: Controls.Label {
+        delegate: RowLayout {
             id: location
 
             required property var modelData
 
             Layout.fillWidth: true
-            textFormat: Text.StyledText
-            wrapMode: Text.WrapAnywhere
-            font.family: "monospace"
-            text: Helpers.link("open", qsTr("%1:%2").arg(location.modelData.display).arg(location.modelData.line)) + (location.modelData.local ? "" : " " + qsTr("(flake input, read-only)"))
+            spacing: Kirigami.Units.smallSpacing
 
-            onLinkActivated: list.opened(location.modelData.file, location.modelData.line)
+            Kirigami.LinkButton {
+                id: link
 
-            HoverHandler {
-                cursorShape: Qt.PointingHandCursor
+                objectName: "locationLink"
+                Layout.fillWidth: true
+                Layout.maximumWidth: Math.ceil(link.implicitWidth) + 1
+                horizontalAlignment: Text.AlignLeft
+                elide: Text.ElideMiddle
+                textFormat: Text.PlainText
+                font.family: Kirigami.Theme.fixedWidthFont.family
+                text: location.modelData.display + ":" + location.modelData.line
+                Accessible.description: qsTr("Open in the editor")
+
+                onClicked: list.opened(location.modelData.file, location.modelData.line)
+            }
+
+            Controls.Label {
+                visible: !location.modelData.local
+                textFormat: Text.PlainText
+                text: qsTr("(flake input, read-only)")
+            }
+
+            Item {
+                Layout.fillWidth: true
             }
         }
     }

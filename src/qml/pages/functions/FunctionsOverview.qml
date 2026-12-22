@@ -25,26 +25,20 @@ ColumnLayout {
         text: qsTr("Browse")
     }
 
-    GridLayout {
+    TileGrid {
         id: grid
 
         Layout.fillWidth: true
-        columns: Math.max(1, Math.floor(grid.width / (Kirigami.Units.gridUnit * 11)))
-        columnSpacing: Kirigami.Units.largeSpacing
-        rowSpacing: Kirigami.Units.largeSpacing
 
         Repeater {
             model: overview.cards
 
-            delegate: Kirigami.AbstractCard {
+            delegate: Tile {
                 id: card
 
                 required property var modelData
                 readonly property string note: Names.namespaceNote(card.modelData.name)
 
-                Layout.fillWidth: true
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 10
-                showClickFeedback: true
                 Accessible.name: card.modelData.name
 
                 contentItem: ColumnLayout {
@@ -54,7 +48,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         text: card.modelData.name
                         textFormat: Text.PlainText
-                        font.family: "monospace"
+                        font.family: Kirigami.Theme.fixedWidthFont.family
                         font.bold: true
                         elide: Text.ElideMiddle
                     }

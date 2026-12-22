@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import org.kde.kirigami as Kirigami
 
@@ -10,7 +12,7 @@ Item {
     required property int naturalWidth
     required property int naturalHeight
     readonly property bool ready: picture.status === Image.Ready
-    readonly property real fullWidth: preferredWidth > 0 ? preferredWidth : (picture.implicitWidth > 0 ? picture.implicitWidth : naturalWidth)
+    readonly property real fullWidth: frame.preferredWidth > 0 ? frame.preferredWidth : (picture.implicitWidth > 0 ? picture.implicitWidth : frame.naturalWidth)
 
     implicitHeight: picture.height
 
@@ -21,6 +23,8 @@ Item {
         source: frame.source
         fillMode: Image.PreserveAspectFit
         mipmap: true
+        // Without a preferred width the picture is shown at its natural size, so only a narrower one saves decoding.
+        sourceSize.width: frame.preferredWidth > 0 ? Math.ceil(frame.preferredWidth * Screen.devicePixelRatio) : 0
         // Decoded off the interface thread, so long pages keep scrolling.
         asynchronous: true
         width: Math.min(frame.width, frame.fullWidth)

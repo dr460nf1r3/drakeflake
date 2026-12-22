@@ -1,14 +1,14 @@
 # Packages
 
 Use the **Packages** page to find, add, remove and try packages. It searches the
-nixpkgs your system uses, so what you find is exactly what your system would
-install.
+nixpkgs your system uses, so the versions it shows are the ones your system
+would install.
 
 ## Before you start
 
 - Select a system in **Settings** (see [Settings](settings.md#system)).
-- The first search builds an index. This takes a few seconds the first time.
-  The page shows **Indexing packages…** meanwhile.
+- The first search builds an index, which takes a few seconds. The page shows
+  **Indexing packages…** while it indexes.
 
 If the page shows **Could not index packages**, see
 [Troubleshooting](troubleshooting.md).
@@ -110,7 +110,7 @@ The layout is chosen in the setup assistant (see
 
 Packages from a package set are mostly libraries. They usually belong in an
 environment, for example `python3.withPackages`, rather than directly in the
-system packages. The details page reminds you of this.
+system packages. The details page shows a note about this.
 
 ## Read a package's details
 

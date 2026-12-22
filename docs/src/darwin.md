@@ -37,10 +37,10 @@ On a Mac, applying builds the system and then activates it.
   activates it.
 - Without nh, `darwin-rebuild switch` runs the whole switch as root after
   the same dialog.
-- **Review and apply…** shows the package differences and asks for
-  confirmation in the Console first. Then the same single dialog activates.
+- **Review and apply…** first shows the package differences and asks for
+  confirmation in the Console. Then the same single dialog activates.
 - Applying also writes generated files you cannot write yourself, for example
-  in a root-owned `/etc/nix-darwin`. That is a separate dialog.
+  in a root-owned `/etc/nix-darwin`. This asks in a separate dialog.
 
 > **Note:** The activation has root rights but not Full Disk Access. Options
 > that write files macOS protects with it, such as `system.defaults.smb.*`,
@@ -78,7 +78,8 @@ in other Mac apps:
 
 While changes are staged, the Dock icon shows their number. When a rebuild
 finishes while the app sits in the background, the app asks macOS to bounce
-the icon as a critical request. It does nothing while the app is active.
+the icon as a critical request. While the app is active, the icon does not
+bounce.
 
 ## Hosts of the other platform
 
@@ -134,7 +135,7 @@ looks like this:
 }
 ```
 
-> **Tip:** Keep nix-darwin and nixpkgs on matching releases. nix-darwin refuses
+> **Note:** Keep nix-darwin and nixpkgs on matching releases. nix-darwin refuses
 > to evaluate against an older or newer nixpkgs than its own.
 
 ## Related

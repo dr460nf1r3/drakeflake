@@ -21,6 +21,7 @@ Controls.Popup {
     width: popup.parent ? popup.parent.width : 0
     height: popup.parent ? popup.parent.height : 0
     modal: true
+    focus: true
     closePolicy: Controls.Popup.NoAutoClose
     padding: 0
     visible: popup.shown
@@ -32,6 +33,7 @@ Controls.Popup {
         id: setupLoader
 
         active: popup.shown
+        focus: true
 
         sourceComponent: SetupPage {
             app: popup.app

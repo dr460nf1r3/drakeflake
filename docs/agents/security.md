@@ -6,7 +6,8 @@ User-facing text is in `docs/src/security.md`.
 
 - Labels showing flake, package or build text set `textFormat: Text.PlainText`.
 - Rich text goes through `Helpers.link(url, label)` or `Helpers.richText(x)`.
-  Markdown goes through `app.docText`, which strips images.
+  Markdown goes through `app.docText`, which strips images. Flake text placed
+  into an app-written Markdown string goes through `Helpers.escapeMarkdown`.
 - Console rows are rich text from `models/console/html.rs`. It escapes program
   output and writes only its own tags and parsed `#rrggbb` colours.
 - Links open only through `app.openExternal`, and only for http and https.

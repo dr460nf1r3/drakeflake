@@ -39,6 +39,7 @@ RowLayout {
 
             width: ListView.view ? ListView.view.width : implicitWidth
             highlighted: priorityBox.highlightedIndex === choice.index
+            text: settingText.priorityLabel(choice.modelData)
 
             contentItem: ColumnLayout {
                 spacing: 0
@@ -46,7 +47,7 @@ RowLayout {
                 Controls.Label {
                     Layout.fillWidth: true
                     textFormat: Text.PlainText
-                    text: settingText.priorityLabel(choice.modelData)
+                    text: choice.text
                 }
 
                 Controls.Label {

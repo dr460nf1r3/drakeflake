@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -52,7 +54,7 @@ Controls.Control {
             text: bar.query
 
             onQueryEdited: query => bar.queryEdited(query)
-            onQueryChanged: query => bar.packages.search(query)
+            onQueryCommitted: query => bar.packages.search(query)
         }
 
         PackageFilters {
@@ -97,14 +99,22 @@ Controls.Control {
         Kirigami.InlineMessage {
             id: stageMessage
 
+            objectName: "stageMessage"
             Layout.fillWidth: true
             visible: bar.stageError.length > 0
             type: Kirigami.MessageType.Error
             text: Helpers.richText(bar.stageError)
-            showCloseButton: true
 
-            onVisibleChanged: if (!stageMessage.visible)
-                bar.stageErrorDismissed()
+            // The built-in close button writes `visible` and ends its binding.
+            actions: [
+                Kirigami.Action {
+                    text: qsTr("Dismiss")
+                    icon.name: "dialog-close"
+                    displayHint: Kirigami.DisplayHint.IconOnly
+
+                    onTriggered: bar.stageErrorDismissed()
+                }
+            ]
         }
     }
 }

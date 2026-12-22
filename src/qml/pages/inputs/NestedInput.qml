@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -30,7 +32,7 @@ ColumnLayout {
         Controls.Label {
             text: child.modelData.name
             textFormat: Text.PlainText
-            font.family: "monospace"
+            font.family: Kirigami.Theme.fixedWidthFont.family
         }
 
         Tag {

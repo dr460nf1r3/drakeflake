@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
@@ -23,7 +25,7 @@ T.ToolButton {
         icon: control.icon
         text: control.text
         font: control.font
-        color: Kirigami.Theme.textColor
+        color: control.enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
     }
     background: Rectangle {
         implicitWidth: Kirigami.Units.iconSizes.sizeForLabels

@@ -13,8 +13,8 @@
   at build time (`DRAKEFLAKE_DOCS_DIR`).
 - The app renders Markdown text and tables, fenced code, `images/` paths, `<img>`
   lines and `> **Warning:**` or `> **Note:**` quotes. Use nothing else.
-- A section's **Help** button opens a heading listed in `HELP_TOPICS`
-  (`src/qml/main/helpers.js`). Rename such a heading together with that list.
+- A section's **Help** button opens the heading in its `help` field in
+  `src/qml/main/sections.js`. Rename such a heading together with that field.
 
 ## Rules
 

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -65,12 +67,10 @@ ColumnLayout {
         ]
     }
 
-    Controls.Button {
+    LabelButton {
         visible: section.info.valueState === Kinds.valueUnknown
         text: qsTr("Evaluate current value")
         icon.name: "run-build"
-        icon.width: Kirigami.Units.iconSizes.sizeForLabels
-        icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
         onClicked: section.evaluateRequested()
     }
@@ -80,7 +80,6 @@ ColumnLayout {
 
         Layout.fillWidth: true
         visible: locationList.locations.length > 0
-        app: section.app
         locations: section.info.locations || []
 
         onOpened: (file, line) => section.openLocation(file, line)

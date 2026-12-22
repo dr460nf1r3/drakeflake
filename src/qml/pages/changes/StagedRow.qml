@@ -1,0 +1,126 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../../components"
+
+Controls.ItemDelegate {
+    id: row
+
+    required property string key
+    required property string kind
+    required property string name
+    required property string change_type
+    required property string before
+    required property string after
+    required property string check
+    required property string check_message
+    required property string priority
+    required property string mode
+    required property string host
+    readonly property string settings: settingText.summary(row.priority, row.mode, row.host)
+
+    signal unstageRequested
+    signal optionOpened
+
+    Layout.fillWidth: true
+
+    contentItem: RowLayout {
+        spacing: Kirigami.Units.largeSpacing
+
+        Kirigami.Icon {
+            source: {
+                switch (row.change_type) {
+                case "add":
+                    return "list-add";
+                case "remove":
+                    return "list-remove";
+                case "reset":
+                    return "edit-delete";
+                default:
+                    return "document-edit";
+                }
+            }
+            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+
+            Controls.Label {
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                text: row.name
+                font.family: Kirigami.Theme.fixedWidthFont.family
+                font.bold: true
+                wrapMode: Text.WrapAnywhere
+            }
+
+            Controls.Label {
+                Layout.fillWidth: true
+                objectName: "stagedChangeValue"
+                opacity: 0.75
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: {
+                    switch (row.change_type) {
+                    case "add":
+                        return qsTr("Add package");
+                    case "remove":
+                        return qsTr("Remove package");
+                    case "reset":
+                        return qsTr("Remove from DrakeFlake file (was %1)").arg(row.before);
+                    default:
+                        return row.before.length > 0 ? qsTr("%1  →  %2").arg(row.before).arg(row.after) : qsTr("Set to %1").arg(row.after);
+                    }
+                }
+            }
+
+            Controls.Label {
+                Layout.fillWidth: true
+                visible: row.settings.length > 0
+                textFormat: Text.PlainText
+                text: row.settings
+                elide: Text.ElideRight
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.linkColor
+            }
+
+            CheckStatus {
+                Layout.fillWidth: true
+                visible: row.check.length > 0
+                check: row.check
+                message: row.check_message
+            }
+        }
+
+        Controls.ToolButton {
+            id: unstageButton
+
+            icon.name: "edit-undo"
+            icon.width: Kirigami.Units.iconSizes.sizeForLabels
+            icon.height: Kirigami.Units.iconSizes.sizeForLabels
+            text: qsTr("Unstage")
+            display: Controls.AbstractButton.IconOnly
+            Controls.ToolTip.visible: unstageButton.hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+            Controls.ToolTip.text: unstageButton.text
+
+            onClicked: row.unstageRequested()
+        }
+    }
+
+    onClicked: {
+        if (row.kind === "option")
+            row.optionOpened();
+    }
+
+    SettingText {
+        id: settingText
+    }
+}

@@ -1,0 +1,110 @@
+import QtQuick
+import QtTest
+
+import "../src/qml/pages/overview"
+
+Item {
+    id: root
+
+    width: 900
+    height: 600
+
+    QtObject {
+        id: fakeApp
+
+        property bool vibrancy: false
+        property QtObject systemModel: QtObject {
+            property bool target_ready: true
+            property string target_error: ""
+            property string home_state: "none"
+            property string home_user: ""
+            property var capabilities: ({
+                    generations: false,
+                    images: true
+                })
+        }
+        property QtObject generationsModel: QtObject {
+            property var generations: []
+        }
+        property QtObject inputsModel: QtObject {
+            property var inputs: []
+        }
+        property QtObject changeModel: QtObject {
+            property int count: 0
+        }
+        property QtObject optionModel: QtObject {
+            property int size: 0
+            property string error: ""
+            property bool values_ready: false
+            property string values_error: ""
+        }
+        property QtObject packageModel: QtObject {
+            property string error: ""
+            property int total: 0
+            property int installed_count: 0
+        }
+        property QtObject homeModel: QtObject {
+            property int size: 0
+        }
+        property QtObject functionModel: QtObject {
+            property string state: "loading"
+            property int size: 0
+        }
+
+        function showSection(section: string): void {
+        }
+    }
+
+    Component {
+        id: tilesComponent
+
+        SectionTiles {
+            width: 800
+            app: fakeApp
+        }
+    }
+
+    TestCase {
+        function cards(tiles: var): var {
+            return tiles.children.filter(child => child.modelData !== undefined);
+        }
+
+        function test_loadingTicksKeepTheCards(): void {
+            const tiles = createTemporaryObject(tilesComponent, root);
+            const before = cards(tiles);
+            compare(before.length, 8);
+            compare(tiles.noteFor("options"), "Loading options…");
+            verify(tiles.busyFor("options"));
+
+            fakeApp.optionModel.size = 1200;
+            fakeApp.optionModel.values_ready = true;
+            fakeApp.changeModel.count = 2;
+
+            const after = cards(tiles);
+            compare(after.length, 8);
+            for (let i = 0; i < after.length; ++i)
+                verify(after[i] === before[i], "card " + i + " was rebuilt");
+            compare(tiles.noteFor("options"), "1,200 options");
+            verify(!tiles.busyFor("options"));
+            verify(tiles.accentFor("changes"));
+        }
+
+        function test_vibrancyMakesTheCardsTranslucent(): void {
+            const tiles = createTemporaryObject(tilesComponent, root);
+            const card = cards(tiles)[0];
+            compare(card.background.color.a, 1);
+            fakeApp.vibrancy = true;
+            verify(card.background.color.a < 0.5);
+            compare(card.background.shadow.size, 0);
+            fakeApp.vibrancy = false;
+        }
+
+        function test_generationsTileNeedsTheCapability(): void {
+            const tiles = createTemporaryObject(tilesComponent, root);
+            verify(!tiles.entries.some(entry => entry.section === "generations"));
+        }
+
+        name: "SectionTilesTests"
+        when: windowShown
+    }
+}

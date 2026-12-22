@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
@@ -90,7 +92,7 @@ Kirigami.Page {
                 selectByMouse: true
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.NoWrap
-                font.family: "monospace"
+                font.family: Kirigami.Theme.fixedWidthFont.family
                 color: highlighter.hasColors ? highlighter.textColor : Kirigami.Theme.textColor
                 selectionColor: Kirigami.Theme.highlightColor
                 selectedTextColor: Kirigami.Theme.highlightedTextColor

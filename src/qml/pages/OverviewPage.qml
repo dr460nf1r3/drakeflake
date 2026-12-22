@@ -13,7 +13,7 @@ Kirigami.Page {
 
     required property var app
     readonly property var system: page.app.systemModel
-    readonly property var running: page.app.systemModel.target_ready && page.app.systemModel.capabilities.generations ? page.app.generationsModel.generations.find(generation => generation.running) || null : null
+    readonly property var running: page.system.target_ready && page.system.capabilities.generations ? page.app.generationsModel.generations.find(generation => generation.running) || null : null
     readonly property alias search: overviewSearch
 
     function focusSearch(): void {
@@ -79,7 +79,7 @@ Kirigami.Page {
                     textFormat: Text.PlainText
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideMiddle
-                    font.family: "monospace"
+                    font.family: Kirigami.Theme.fixedWidthFont.family
                     opacity: 0.75
                 }
             }

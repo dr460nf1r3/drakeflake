@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -21,7 +23,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         textFormat: Text.MarkdownText
-        text: qsTr("Add this import to the configuration of **%1**, for example in its `configuration.nix`. If it already has an `imports` list, add the path to it. Paths are relative to the file that contains the import. This is the path from the top folder of the flake:").arg(step.host)
+        text: qsTr("Add this import to the configuration of **%1**, for example in its `configuration.nix`. If it already has an `imports` list, add the path to it. Paths are relative to the file that contains the import. This is the path from the top folder of the flake:").arg(Helpers.escapeMarkdown(step.host))
     }
 
     CodeBlock {
@@ -41,11 +43,9 @@ ColumnLayout {
     RowLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        Controls.Button {
+        LabelButton {
             text: qsTr("Check import")
             icon.name: "dialog-ok"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             highlighted: step.setupModel.import_status !== Kinds.importImported
             enabled: step.targetReady && step.setupModel.import_status !== Kinds.importChecking
 
@@ -61,6 +61,7 @@ ColumnLayout {
 
         Controls.Label {
             visible: step.setupModel.import_status === Kinds.importChecking
+            textFormat: Text.PlainText
             text: qsTr("Evaluating %1…").arg(step.host)
         }
     }
@@ -70,14 +71,14 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: step.setupModel.import_status === Kinds.importImported
         type: Kirigami.MessageType.Positive
-        text: qsTr("%1 imports the generated file. You are all set.").arg(step.host)
+        text: Helpers.richText(qsTr("%1 imports the generated file. You are all set.").arg(step.host))
     }
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
         visible: step.setupModel.import_status === Kinds.importMissing
         type: Kirigami.MessageType.Warning
-        text: qsTr("%1 does not import the generated file yet. Add the line above, save the file and check again.").arg(step.host)
+        text: Helpers.richText(qsTr("%1 does not import the generated file yet. Add the line above, save the file and check again.").arg(step.host))
     }
 
     Kirigami.InlineMessage {

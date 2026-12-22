@@ -20,46 +20,61 @@ ColumnLayout {
     Repeater {
         model: docs.blocks
 
-        delegate: ColumnLayout {
+        delegate: Loader {
             id: block
 
             required property var modelData
 
             Layout.fillWidth: true
-            spacing: 0
-
-            Kirigami.Heading {
-                Layout.fillWidth: true
-                Layout.topMargin: block.modelData.level <= 1 ? Kirigami.Units.largeSpacing : 0
-                visible: block.modelData.kind === "heading"
-                level: Math.min(5, (block.modelData.level || 1) + 2)
-                text: block.modelData.kind === "heading" ? docs.app.docText(block.modelData.text) : ""
-                textFormat: Text.MarkdownText
-                wrapMode: Text.Wrap
-            }
-
-            Controls.Label {
-                id: paragraph
-
-                Layout.fillWidth: true
-                visible: block.modelData.kind === "text"
-                text: block.modelData.kind === "text" ? docs.app.docText(block.modelData.text) : ""
-                textFormat: Text.MarkdownText
-                wrapMode: Text.Wrap
-
-                onLinkActivated: link => docs.linkActivated(link)
-
-                HoverHandler {
-                    cursorShape: paragraph.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+            Layout.topMargin: block.modelData.kind === "heading" && block.modelData.level <= 1 ? Kirigami.Units.largeSpacing : 0
+            sourceComponent: {
+                switch (block.modelData.kind) {
+                case "heading":
+                    return heading;
+                case "code":
+                    return code;
+                default:
+                    return paragraph;
                 }
             }
 
-            CodeBlock {
-                Layout.fillWidth: true
-                visible: block.modelData.kind === "code"
-                text: block.modelData.kind === "code" ? block.modelData.text : ""
-                highlightNix: ["nix", "nix-repl", ""].includes(block.modelData.language || "")
-                themeName: docs.app.highlightTheme
+            Component {
+                id: heading
+
+                Kirigami.Heading {
+                    level: Math.min(5, (block.modelData.level || 1) + 2)
+                    text: docs.app.docText(block.modelData.text)
+                    textFormat: Text.MarkdownText
+                    wrapMode: Text.Wrap
+                }
+            }
+
+            Component {
+                id: paragraph
+
+                Controls.Label {
+                    id: label
+
+                    text: docs.app.docText(block.modelData.text)
+                    textFormat: Text.MarkdownText
+                    wrapMode: Text.Wrap
+
+                    onLinkActivated: link => docs.linkActivated(link)
+
+                    HoverHandler {
+                        cursorShape: label.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    }
+                }
+            }
+
+            Component {
+                id: code
+
+                CodeBlock {
+                    text: block.modelData.text
+                    highlightNix: ["nix", "nix-repl", ""].includes(block.modelData.language || "")
+                    themeName: docs.app.highlightTheme
+                }
             }
         }
     }

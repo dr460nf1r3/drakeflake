@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "configured"
 import "../main/helpers.js" as Helpers
 
 Kirigami.ScrollablePage {
@@ -19,12 +20,6 @@ Kirigami.ScrollablePage {
     readonly property var system: page.app.systemModel
     readonly property string homeState: page.system.home_state
 
-    function applyFilter(): void {
-        page.configured.set_namespace(page.app.homeNamespace);
-        page.configured.set_only_user(page.app.homeOnlyUser);
-        page.configured.set_show_templated(page.app.homeShowTemplated);
-    }
-
     function focusSearch(): void {
         configuredSearch.forceActiveFocus();
     }
@@ -32,84 +27,71 @@ Kirigami.ScrollablePage {
     title: qsTr("Home Manager")
 
     actions: [
-        Kirigami.Action {
-            text: qsTr("Refresh")
-            icon.name: "view-refresh"
-            enabled: !page.system.busy
-            displayHint: Kirigami.DisplayHint.IconOnly
-            tooltip: qsTr("Re-evaluate options and values")
-
-            onTriggered: page.system.reload()
+        ReloadAction {
+            system: page.system
         }
     ]
-    header: Controls.Control {
+    header: SearchHeader {
         visible: page.homeState === "available"
-        padding: Kirigami.Units.largeSpacing
+        clear: page.app.vibrancy
 
-        background: SearchHeaderBackground {
-            clear: page.app.vibrancy
+        DebouncedSearchField {
+            id: configuredSearch
+
+            Layout.fillWidth: true
+            placeholderText: page.configured.size > 0 ? qsTr("Search %1 Home Manager options of %2…").arg(Helpers.count(page.configured.size)).arg(page.system.home_user) : qsTr("Search Home Manager options…")
+            text: page.app.homeQuery
+
+            onQueryEdited: query => page.app.homeQuery = query
+            onQueryCommitted: query => page.configured.search(query)
         }
-        contentItem: ColumnLayout {
+
+        RowLayout {
+            Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            DebouncedSearchField {
-                id: configuredSearch
+            FilterPicker {
+                objectName: "userPicker"
+                visible: page.userList.length > 1
+                options: page.userList.map(name => ({
+                            value: name,
+                            label: name
+                        }))
+                currentValue: page.system.home_user
+                filterPlaceholder: qsTr("Filter users…")
 
-                Layout.fillWidth: true
-                placeholderText: page.configured.size > 0 ? qsTr("Search %1 Home Manager options of %2…").arg(Helpers.count(page.configured.size)).arg(page.system.home_user) : qsTr("Search Home Manager options…")
-                text: page.app.homeQuery
-
-                onQueryEdited: query => page.app.homeQuery = query
-                onQueryChanged: query => page.configured.search(query)
+                onPicked: value => page.system.select_home_user(value)
             }
 
-            RowLayout {
+            OptionFilters {
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                options: page.configured
+                area: page.app.homeNamespace
+                onlyUser: page.app.homeOnlyUser
+                showTemplated: page.app.homeShowTemplated
 
-                FilterPicker {
-                    objectName: "userPicker"
-                    visible: page.userList.length > 1
-                    options: page.userList.map(name => ({
-                                value: name,
-                                label: name
-                            }))
-                    currentValue: page.system.home_user
-                    filterPlaceholder: qsTr("Filter users…")
-
-                    onPicked: value => page.system.select_home_user(value)
+                onAreaPicked: area => {
+                    page.app.homeNamespace = area;
+                    page.configured.set_namespace(area);
                 }
-
-                OptionFilters {
-                    Layout.fillWidth: true
-                    options: page.configured
-                    area: page.app.homeNamespace
-                    onlyUser: page.app.homeOnlyUser
-                    showTemplated: page.app.homeShowTemplated
-
-                    onAreaPicked: area => {
-                        page.app.homeNamespace = area;
-                        page.configured.set_namespace(area);
-                    }
-                    onOnlyUserToggled: onlyUser => {
-                        page.app.homeOnlyUser = onlyUser;
-                        page.configured.set_only_user(onlyUser);
-                    }
-                    onShowTemplatedToggled: showTemplated => {
-                        page.app.homeShowTemplated = showTemplated;
-                        page.configured.set_show_templated(showTemplated);
-                    }
+                onOnlyUserToggled: onlyUser => {
+                    page.app.homeOnlyUser = onlyUser;
+                    page.configured.set_only_user(onlyUser);
+                }
+                onShowTemplatedToggled: showTemplated => {
+                    page.app.homeShowTemplated = showTemplated;
+                    page.configured.set_show_templated(showTemplated);
                 }
             }
+        }
 
-            Controls.Label {
-                Layout.fillWidth: true
-                visible: page.configured.values_ready
-                opacity: 0.7
-                font: Kirigami.Theme.smallFont
-                textFormat: Text.PlainText
-                text: qsTr("%1 matching options").arg(Helpers.count(page.configured.total))
-            }
+        Controls.Label {
+            Layout.fillWidth: true
+            visible: page.configured.values_ready
+            opacity: 0.7
+            font: Kirigami.Theme.smallFont
+            textFormat: Text.PlainText
+            text: qsTr("%1 matching options").arg(Helpers.count(page.configured.total))
         }
     }
 
@@ -120,111 +102,24 @@ Kirigami.ScrollablePage {
         currentIndex: -1
         reuseItems: true
 
-        delegate: Controls.ItemDelegate {
+        delegate: ConfiguredRow {
             id: row
 
-            required property int index
-            required property string name
-            required property string summary
-            required property string value
-            required property string defined_in
-            required property bool read_only
-            readonly property string stagedState: {
-                void page.changes.revision;
-                return page.changes.option_state(row.name);
-            }
+            changes: page.changes
+            prefix: page.prefix
 
-            width: ListView.view.width
-            highlighted: false
-            Controls.ToolTip.visible: row.hovered && (valueLabel.truncated || row.summary.length > 0)
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-            Controls.ToolTip.text: (row.summary.length > 0 ? row.summary + "\n" : "") + valueLabel.text
-
-            background: SelectionBackground {
-                selected: row.ListView.isCurrentItem
-                hovered: row.hovered
-            }
-            contentItem: RowLayout {
-                spacing: Kirigami.Units.largeSpacing
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    Controls.Label {
-                        Layout.fillWidth: true
-                        textFormat: Text.PlainText
-                        text: row.name.startsWith(page.prefix) ? row.name.slice(page.prefix.length) : row.name
-                        font.family: "monospace"
-                        font.bold: true
-                        wrapMode: Text.WrapAnywhere
-                    }
-
-                    Controls.Label {
-                        id: valueLabel
-
-                        Layout.fillWidth: true
-                        visible: text.length > 0
-                        textFormat: Text.PlainText
-                        text: row.value.length > 0 ? "= " + row.value : ""
-                        font.family: "monospace"
-                        color: Kirigami.Theme.linkColor
-                        elide: Text.ElideRight
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
-
-                        Kirigami.Icon {
-                            visible: row.defined_in.length > 0
-                            source: "document-edit"
-                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                            opacity: 0.6
-                        }
-
-                        Controls.Label {
-                            Layout.fillWidth: true
-                            visible: row.defined_in.length > 0
-                            textFormat: Text.PlainText
-                            text: row.defined_in
-                            font: Kirigami.Theme.smallFont
-                            opacity: 0.7
-                            elide: Text.ElideMiddle
-                        }
-
-                        Tag {
-                            visible: row.stagedState === "managed"
-                            text: qsTr("managed")
-                            tone: "positive"
-                        }
-
-                        Tag {
-                            visible: row.stagedState === "set" || row.stagedState === "reset"
-                            text: qsTr("staged")
-                            tone: "warning"
-                        }
-                    }
-                }
-
-                Kirigami.Icon {
-                    source: "go-next"
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                    opacity: 0.5
-                }
-            }
-
-            onClicked: {
+            onOpened: name => {
                 list.currentIndex = row.index;
-                page.app.showOption(row.name, page.configured);
+                page.app.showOption(name, page.configured);
             }
         }
         footer: ShowMoreFooter {
             shown: list.count
             source: page.configured
         }
+
+        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 
         Kirigami.PlaceholderMessage {
             anchors.centerIn: parent
@@ -248,17 +143,17 @@ Kirigami.ScrollablePage {
             }
             explanation: {
                 if (page.system.target_error.length > 0)
-                    return page.system.target_error;
+                    return Helpers.richText(page.system.target_error);
                 if (page.homeState === "unknown")
                     return qsTr("The host's configuration is being read.");
                 if (page.homeState === "none")
                     return qsTr("Import Home Manager as a system module in your flake (home-manager.nixosModules.home-manager, or darwinModules on a Mac) and set up a user under home-manager.users. Their settings then show here.");
                 if (page.homeState === "error")
-                    return page.system.home_error;
+                    return Helpers.richText(page.system.home_error);
                 if (page.configured.values_error.length > 0)
-                    return page.configured.values_error;
+                    return Helpers.richText(page.configured.values_error);
                 if (!page.configured.values_ready)
-                    return qsTr("Home Manager options and values of %1 are being evaluated.").arg(page.system.home_user);
+                    return Helpers.richText(qsTr("Home Manager options and values of %1 are being evaluated.").arg(page.system.home_user));
                 return qsTr("Try another search.");
             }
         }

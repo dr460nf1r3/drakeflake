@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../components"
 import "../main/helpers.js" as Helpers
 
 Kirigami.ScrollablePage {
@@ -27,6 +28,13 @@ Kirigami.ScrollablePage {
     readonly property real scrollBarWidth: Math.max(0, Math.min(page.scrollBarLimit, page.width - list.x - list.width))
     readonly property real textInset: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
 
+    function openCurrent(): void {
+        const entry = page.filtered[list.currentIndex];
+
+        if (entry)
+            page.app.showDoc(entry.file, "");
+    }
+
     title: qsTr("Documentation")
 
     actions: [
@@ -36,7 +44,7 @@ Kirigami.ScrollablePage {
             displayHint: Kirigami.DisplayHint.IconOnly
             tooltip: qsTr("Open the handbook in the web browser")
 
-            onTriggered: page.app.openExternal("https://dr460nf1r3.github.io/drakeflake/")
+            onTriggered: page.app.openExternal(Helpers.handbookUrl())
         }
     ]
     header: Controls.Control {
@@ -45,16 +53,8 @@ Kirigami.ScrollablePage {
         bottomPadding: Kirigami.Units.smallSpacing
         rightPadding: Kirigami.Units.largeSpacing + page.scrollBarWidth
 
-        background: Rectangle {
-            color: page.app.vibrancy ? "transparent" : Kirigami.Theme.backgroundColor
-
-            Kirigami.Separator {
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    bottom: parent.bottom
-                }
-            }
+        background: SearchHeaderBackground {
+            clear: page.app.vibrancy
         }
         contentItem: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
@@ -147,5 +147,8 @@ Kirigami.ScrollablePage {
                 onClicked: page.app.showDoc(row.modelData.file, "")
             }
         }
+
+        Keys.onReturnPressed: page.openCurrent()
+        Keys.onEnterPressed: page.openCurrent()
     }
 }

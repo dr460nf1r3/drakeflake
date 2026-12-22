@@ -1,5 +1,6 @@
 .pragma library
 .import QtQml as QtQml
+.import "sections.js" as Sections
 
 // NixOS docs use MyST roles ({option}`x`) that Qt's Markdown does not know.
 function docText(markdown) {
@@ -43,14 +44,19 @@ function unescapeHtml(text) {
     return String(text).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&amp;/g, "&");
 }
 
-function openExternal(url) {
+// Links come from flake inputs: file:// or a custom handler could open local files or programs.
+function externalLink(url) {
     const target = unescapeHtml(url);
+    return /^https?:\/\//i.test(target) ? target : "";
+}
 
-    // Links come from flake inputs: file:// or a custom handler could open local files or programs.
-    if (/^https?:\/\//i.test(target))
+function openExternal(url) {
+    const target = externalLink(url);
+
+    if (target !== "")
         Qt.openUrlExternally(target);
     else
-        console.warn("not opening a link that is not http(s):", target);
+        console.warn("not opening a link that is not http(s):", unescapeHtml(url));
 }
 
 function escapeHtml(text) {
@@ -60,6 +66,11 @@ function escapeHtml(text) {
 // Tooltips and InlineMessages guess rich text from the first tag, so the span forces it and flake text stays escaped.
 function richText(text) {
     return "<span>" + escapeHtml(text) + "</span>";
+}
+
+// For flake text placed into an app-written Markdown string: a backslash makes each mark literal.
+function escapeMarkdown(text) {
+    return String(text).replace(/[\\`*_\[\]()!<>#&~|]/g, "\\$&");
 }
 
 // The href is escaped too: a quote in a URL would end the attribute.
@@ -91,32 +102,8 @@ function dateWithAge(seconds) {
     return days === 1 ? qsTr("%1 (yesterday)").arg(date) : qsTr("%1 (%2 days ago)").arg(date).arg(days);
 }
 
-const HELP_TOPICS = {
-    overview: "overview.md",
-    options: "options.md",
-    tree: "options.md#browse-all-options-as-a-tree",
-    configured: "options.md#see-everything-your-host-sets",
-    home: "home-manager.md",
-    packages: "packages.md",
-    functions: "functions.md",
-    generations: "maintenance.md#generations",
-    actions: "maintenance.md#actions",
-    cleanup: "maintenance.md#cleanup",
-    inputs: "inputs.md",
-    impermanence: "impermanence.md",
-    history: "applying.md#history-and-restoring",
-    changes: "applying.md",
-    log: "applying.md#the-console",
-    settings: "settings.md",
-    about: "introduction.md"
-};
-
-function helpTopic(section) {
-    return HELP_TOPICS[section] || "";
-}
-
-function sectionOffered(section, macos) {
-    return section !== "impermanence" || !macos;
+function handbookUrl() {
+    return "https://dr460nf1r3.github.io/drakeflake/";
 }
 
 function guideLink(link, currentFile) {
@@ -165,7 +152,7 @@ function showGuide(app, component, file, anchor) {
 }
 
 function showHelp(app, section) {
-    const link = guideLink(helpTopic(section) || "introduction.md", "");
+    const link = guideLink(Sections.helpTopic(section) || "introduction.md", "");
 
     app.showDoc(link.file, link.anchor);
 }
@@ -222,4 +209,25 @@ function matchingHighlightTheme(desktop, themes) {
     }
 
     return best;
+}
+
+// One rule set for the Edit menu and the context menu of text fields.
+function canEditText(target, name) {
+    if (!target || typeof target[name] !== "function")
+        return false;
+
+    switch (name) {
+    case "undo":
+        return target.canUndo === true;
+    case "redo":
+        return target.canRedo === true;
+    case "cut":
+        return target.readOnly !== true && target.selectedText !== "";
+    case "copy":
+        return target.selectedText !== "";
+    case "paste":
+        return target.canPaste === true;
+    default:
+        return true;
+    }
 }

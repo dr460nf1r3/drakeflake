@@ -58,6 +58,17 @@ function steps(test) {
                 test.check(test.app.changeModel.stage_option("home-manager.users.alice.programs.git.enable", "boolean", "false") === "", "staging a home-manager option failed");
                 test.shot("09d-home-manager");
             }
+        },
+        {
+            name: "definition link takes keyboard focus",
+            skip: noHomeUsers,
+            run: () => {
+                const link = test.findText(test.app.pageStack.currentItem, "locationLink", "flake.nix:");
+                test.check(link !== null, "no definition link on the option details");
+                test.check(link.activeFocusOnTab, "the definition link is skipped by Tab");
+                test.check(test.shownAsPlainText(link), "the definition path is not plain text");
+                test.check(!link.truncated, "the definition path is cut: " + link.text);
+            }
         }
     ];
 }

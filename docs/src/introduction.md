@@ -29,7 +29,7 @@ You need:
 - NixOS on x86_64 or aarch64, or macOS on Apple silicon with nix-darwin,
 - a flake-based system configuration.
 
-To run DrakeFlake straight from the repository without installing anything:
+To run DrakeFlake from the repository without installing it:
 
 ```sh
 nix run github:dr460nf1r3/drakeflake/stable
@@ -39,7 +39,7 @@ nix run github:dr460nf1r3/drakeflake/stable
 forward after every change that passes them. Without `/stable`, you get the
 newest state of the code, tested or not.
 
-On first start the [setup assistant](setup.md) helps you pick your flake and
+On the first start, the [setup assistant](setup.md) asks for your flake and
 host. To keep the app, [install it](installation.md). If the app does not start
 or the window stays empty, see [Troubleshooting](troubleshooting.md).
 
@@ -72,8 +72,8 @@ The generated settings are ordinary NixOS module code. You can:
 
 ## How changes flow
 
-1. You change an option or add a package. The change is **staged**: it is kept
-   in a list, and nothing is written yet.
+1. You change an option or add a package. The change is **staged**. It is kept
+   in a list, and nothing is written to disk.
 2. Staged values are checked against the option's type in the background.
 3. On the **Changes** page you look at the list, preview the generated file and
    choose how to apply:
@@ -98,12 +98,12 @@ flake and host.
 
 ## The window
 
-The sidebar on the left lists the sections in four groups, browsing,
-managing, reviewing and the application itself, with dividers between them:
+The sidebar on the left lists the sections in four groups (browsing, managing,
+reviewing and the application itself), with dividers between them:
 
 | Section           | What it is for                                                        |
 | ----------------- | --------------------------------------------------------------------- |
-| **Overview**      | Your system at a glance and one search over everything                |
+| **Overview**      | The managed system and one search over everything                     |
 | **Options**       | Search and change NixOS options                                       |
 | **Home Manager**  | Settings of the users on this host                                    |
 | **Packages**      | Add, remove or try packages                                           |
@@ -137,16 +137,16 @@ and actions) and tiles for the main sections. See
 
 Details of an option or a package open in a second column next to the list. On
 a narrow window the details column does not fit next to the list. The details
-then replace the list, and a back button in the toolbar takes you back to it.
+then replace the list, and a back button in the toolbar returns to it.
 
-The title names the host you manage, for example `testhost — DrakeFlake`.
-The app remembers the size and position of its window and restores them on
-the next start. **Toggle Full Screen** in the **Window** menu fills the
-screen. On a Mac the window joins the system tabs and shows a dot in the
-title bar while changes are staged. The Mac Accessibility settings are
-honoured too: **Reduce Transparency** keeps the window solid instead of
-blurred and **Reduce Motion** stills the status bar. On Linux the window
-follows the desktop theme.
+The title names the host you manage, for example `testhost — DrakeFlake`. The
+app remembers the size and position of its window and restores them on the next
+start. **Toggle Full Screen** in the **Window** menu fills the screen. On a Mac
+the window joins the system tabs and shows a dot in the title bar while changes
+are staged. The app also follows the Mac Accessibility settings. **Reduce
+Transparency** keeps the window solid instead of blurred, and **Reduce Motion**
+stops the spinning icon in the status bar. On Linux the window follows the
+desktop theme.
 
 While the app evaluates your configuration or runs a command, a status bar at
 the bottom of the window shows what it is doing. While changes are applied it
@@ -156,12 +156,11 @@ the output. The button is hidden while the **Console** is already open.
 ### Read the documentation in the app
 
 **Documentation** in the sidebar opens this handbook inside the app. The
-contents are on the left, grouped like the online version. Type into
-**Search the documentation…** above the contents to find a page by its
-title or group. Click a page to
-open it in a column next to the contents. Links to other pages and headings
-stay in the app. Links to websites open in your browser. **Open Online** in the
-toolbar opens the handbook at
+contents are on the left, grouped like the online version. Type into **Search
+the documentation…** above the contents to find a page by its title or group.
+Click a page to open it in a column next to the contents. Links to other pages
+and headings stay in the app. Links to websites open in your browser. **Open
+Online** in the toolbar opens the handbook at
 [dr460nf1r3.github.io/drakeflake](https://dr460nf1r3.github.io/drakeflake/).
 
 To read about the page you are on, click **Help** in its toolbar or press
@@ -169,8 +168,8 @@ To read about the page you are on, click **Help** in its toolbar or press
 opens at the part that describes that page, for example the
 [tree](options.md#browse-all-options-as-a-tree) for the **Tree View**.
 
-The pages come with the app. They always match the version you run and need no
-network connection.
+The pages ship with the app. They match the version you run and need no network
+connection.
 
 ### See the full text of a row
 
@@ -186,15 +185,15 @@ text in a tooltip:
 
 ## Keyboard
 
-The menu bar holds every section under **View**, text commands under
-**Edit**, and **DrakeFlake Handbook** (the
+The menu bar holds every section under **View**, text commands under **Edit**,
+and **DrakeFlake Handbook** (the
 [built-in documentation](#read-the-documentation-in-the-app)) and **About
 DrakeFlake** under **Help**. On a Mac it is the native menu at the top of the
 screen. On a Linux desktop with a global menu (for example KDE Plasma with the
 Global Menu widget in a panel) the same menus appear there and the window has
-no menu bar of its own. DrakeFlake checks for the global menu when it starts,
-so restart it after adding the widget. Shortcuts use <kbd>Ctrl</kbd> on Linux
-and <kbd>⌘</kbd> on a Mac:
+no menu bar of its own. DrakeFlake checks for the global menu only when it
+starts, so restart it after adding the widget. Shortcuts use <kbd>Ctrl</kbd> on
+Linux and <kbd>⌘</kbd> on a Mac:
 
 | Shortcut                                                                     | What it does                                                                                                                           |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -210,22 +209,27 @@ and <kbd>⌘</kbd> on a Mac:
 | <kbd>F1</kbd> (<kbd>⌘+?</kbd> on a Mac)                                      | **Help for This Page**: the part of this handbook about the open page                                                                  |
 
 **Copy**, **Cut**, **Paste**, **Undo**, **Redo** and **Select All** under
-**Edit** work in every text field and follow the field: they are greyed out
-where the field cannot do them. Right-clicking a field opens the same
-commands where the pointer is.
+**Edit** work in every text field and follow the field. They are greyed out
+where the field cannot do them. Right-clicking a field opens the same commands
+at the pointer.
 
 - The search field has the focus when you open **Overview**, **Options**,
-  **Home Manager**, **Packages**, **Functions** or **Configured**. You can start
-  typing right away.
+  **Home Manager**, **Packages**, **Functions** or **Configured**, so you can
+  start typing without clicking it.
 - Filter pickers (for example on **Packages**, **Functions** or **Actions**)
   open a list with a search field. Type to narrow the list, then press
   <kbd>Enter</kbd> to pick the first match.
-- On **Settings**, <kbd>Enter</kbd> in the **System flake:** or
-  **Output file:** field does the same as **Use this system**.
+- On **Settings**, <kbd>Enter</kbd> in the **System flake:** or **Output
+  file:** field does the same as **Use this system**.
 - When a program in the **Console** asks for a password, type it and press
   <kbd>Enter</kbd> to send it, like **Send**.
 - On the **Overview**, the arrow keys, <kbd>Enter</kbd> and <kbd>Esc</kbd> move
   through the search hits. See [Open a hit](overview.md#open-a-hit).
+- In the lists of **Options**, **Home Manager**, **Packages**, **Functions**,
+  **Tree View**, **Configured** and **Documentation**, the arrow keys move the
+  highlight once the list has the keyboard focus, and <kbd>Enter</kbd> opens
+  the highlighted row. In **Tree View**, <kbd>Right</kbd> opens a folder and
+  <kbd>Left</kbd> closes it.
 
 ## Related
 

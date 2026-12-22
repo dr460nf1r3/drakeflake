@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../pages"
-import "helpers.js" as Helpers
+import "sections.js" as Sections
 
 QtObject {
     id: pages
@@ -131,52 +131,13 @@ QtObject {
     }
 
     function addHelp(page: var, section: string): void {
-        if (Helpers.helpTopic(section) !== "")
+        if (Sections.helpTopic(section) !== "")
             page.actions.push(pages.help.createObject(page, {
                 section: section
             }));
     }
 
     function forSection(name: string): Component {
-        switch (name) {
-        case "overview":
-            return pages.overview;
-        case "options":
-            return pages.options;
-        case "tree":
-            return pages.tree;
-        case "configured":
-            return pages.configured;
-        case "home":
-            return pages.home;
-        case "packages":
-            return pages.packages;
-        case "functions":
-            return pages.functions;
-        case "generations":
-            return pages.generations;
-        case "actions":
-            return pages.actions;
-        case "cleanup":
-            return pages.cleanup;
-        case "inputs":
-            return pages.inputs;
-        case "impermanence":
-            return pages.impermanence;
-        case "changes":
-            return pages.changes;
-        case "history":
-            return pages.history;
-        case "log":
-            return pages.log;
-        case "settings":
-            return pages.settings;
-        case "about":
-            return pages.about;
-        case "docs":
-            return pages.docs;
-        default:
-            return null;
-        }
+        return Sections.find(name) !== null ? pages[name] : null;
     }
 }

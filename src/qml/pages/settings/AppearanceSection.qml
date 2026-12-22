@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -30,12 +32,8 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.ComboBox {
+        ValueComboBox {
             id: blurBox
-
-            function syncIndex(): void {
-                blurBox.currentIndex = Math.max(0, blurBox.indexOfValue(section.settingsModel.blur));
-            }
 
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             model: [
@@ -52,20 +50,9 @@ SettingsSection {
                     text: qsTr("Off")
                 }
             ]
-            textRole: "text"
-            valueRole: "value"
+            value: section.settingsModel.blur
 
-            Component.onCompleted: blurBox.syncIndex()
-            onActivated: blurError.text = section.settingsModel.set_blur(blurBox.currentValue)
-
-            Connections {
-                function onState_changed(): void {
-                    if (blurBox.currentValue !== section.settingsModel.blur)
-                        blurBox.syncIndex();
-                }
-
-                target: section.settingsModel
-            }
+            onChosen: value => blurError.text = section.settingsModel.set_blur(value)
         }
 
         Controls.Label {
@@ -81,6 +68,7 @@ SettingsSection {
             id: blurError
 
             Layout.fillWidth: true
+            textFormat: Text.PlainText
             color: Kirigami.Theme.negativeTextColor
             wrapMode: Text.Wrap
         }

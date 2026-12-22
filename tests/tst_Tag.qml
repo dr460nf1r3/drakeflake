@@ -20,29 +20,10 @@ Item {
     }
 
     TestCase {
-        function test_componentExists(): void {
-            let tag = createTemporaryObject(tagComponent, root);
-            verify(!!tag, "Component exists");
-        }
-
-        function test_textWritesAndReads(): void {
-            let tag = createTemporaryObject(tagComponent, root);
-            verify(!!tag, "Component exists");
-            tag.text = qsTr("installed");
-            compare(tag.text, qsTr("installed"));
-        }
-
         function test_toneDefaultsNeutral(): void {
             let tag = createTemporaryObject(tagComponent, root);
             verify(!!tag, "Component exists");
             compare(tag.tone, "neutral");
-        }
-
-        function test_toneWritesAndReads(): void {
-            let tag = createTemporaryObject(tagComponent, root);
-            verify(!!tag, "Component exists");
-            tag.tone = "positive";
-            compare(tag.tone, "positive");
         }
 
         function test_toneColorRoutesRoles(): void {

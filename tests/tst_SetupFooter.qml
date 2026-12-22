@@ -1,0 +1,71 @@
+import QtQuick
+import QtTest
+
+import "../src/qml/pages/setup"
+
+Item {
+    id: root
+
+    width: 800
+    height: 100
+
+    Component {
+        id: footerComponent
+
+        SetupFooter {
+            width: 800
+            step: 0
+            canContinue: false
+            canUseFlake: false
+            imported: false
+        }
+    }
+
+    SignalSpy {
+        id: spy
+    }
+
+    TestCase {
+        function footerAt(step: int, properties: var): var {
+            let footer = createTemporaryObject(footerComponent, root, Object.assign({
+                step: step
+            }, properties || {}));
+            verify(!!footer, "Component exists");
+            return footer;
+        }
+
+        function pressed(footer: var, signalName: string): bool {
+            spy.target = footer;
+            spy.signalName = signalName;
+            spy.clear();
+            const done = footer.activate();
+            return done && spy.count === 1;
+        }
+
+        function test_firstStepGoesNext(): void {
+            verify(pressed(footerAt(0), "next"));
+        }
+
+        function test_unloadedFlakeIsUsedFirst(): void {
+            verify(pressed(footerAt(1, {
+                canUseFlake: true,
+                canContinue: true
+            }), "useFlake"));
+        }
+
+        function test_nothingToPressWhileBlocked(): void {
+            const footer = footerAt(1);
+            compare(footer.activate(), false);
+        }
+
+        function test_finishOnlyOnceImported(): void {
+            compare(footerAt(2).activate(), false);
+            verify(pressed(footerAt(2, {
+                imported: true
+            }), "finish"));
+        }
+
+        name: "SetupFooterTests"
+        when: windowShown
+    }
+}

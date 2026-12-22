@@ -1,5 +1,9 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import org.kde.syntaxhighlighting
+
+import "themecache.js" as ThemeCache
 
 SyntaxHighlighter {
     id: highlighter
@@ -26,7 +30,7 @@ SyntaxHighlighter {
     }
 
     Component.onCompleted: {
-        if (Repository.definitionForName("Nix").name !== "Nix")
-            console.warn("Nix syntax definition not found; code is shown without highlighting");
+        if (ThemeCache.firstNixCheck() && Repository.definitionForName("Nix").name !== "Nix")
+            console.warn("Nix syntax definition not found. Code is shown without highlighting.");
     }
 }

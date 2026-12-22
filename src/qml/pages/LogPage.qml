@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../components"
 import "../main/helpers.js" as Helpers
 import "../main/kinds.js" as Kinds
 
@@ -15,42 +16,27 @@ Kirigami.ScrollablePage {
     readonly property var system: page.app.systemModel
     readonly property var consoleModel: page.app.consoleModel
     readonly property bool running: page.system.running
-    property var askedQuestions: []
     readonly property int terminalColumns: Math.floor((list.width - Kirigami.Units.largeSpacing * 2) / metrics.advanceWidth("M")) - 1
     readonly property int terminalRows: Math.floor(list.height / (metrics.lineSpacing + Kirigami.Units.smallSpacing * 2)) - 1
-    readonly property var inputsPage: page.app.sectionPages.inputs
-    readonly property bool updateDone: page.inputsPage !== undefined && page.inputsPage !== null && page.inputsPage.updated === true
     readonly property var rebuildModes: page.system.capabilities.rebuild
-    readonly property bool updateRebuildOffered: !page.system.running && page.system.last_result === Kinds.outcomeOk && page.updateDone && (page.rebuildModes.includes("switch") || page.rebuildModes.includes("build"))
+    readonly property bool updateRebuildOffered: page.system.lock_updated && (page.rebuildModes.includes("switch") || page.rebuildModes.includes("build"))
 
     function sendTerminalSize(): void {
         if (page.terminalColumns > 0 && page.terminalRows > 0)
             page.consoleModel.set_terminal_size(page.terminalColumns, page.terminalRows);
     }
 
-    function isPromptLine(text: string): bool {
-        const line = text.trim();
-        const lower = line.toLowerCase();
+    // An empty answer would cost one of the user's password attempts.
+    function sendPassword(): void {
+        if (passwordField.text.length === 0)
+            return;
 
-        if (lower.indexOf("password") >= 0 && /:\s*$/.test(line))
-            return true;
-
-        if (/[\(\[]\s*y\s*\/\s*n\s*[\)\]]/i.test(line))
-            return true;
-
-        return page.askedQuestions.some(core => core.length > 0 && line.indexOf(core) >= 0);
-    }
-
-    function rememberQuestion(): void {
-        const core = page.consoleModel.prompt_core;
-
-        if (core.length > 0 && page.askedQuestions.indexOf(core) < 0)
-            page.askedQuestions = page.askedQuestions.concat([core]);
+        page.consoleModel.answer_password(passwordField.text);
+        passwordField.text = "";
     }
 
     title: qsTr("Console")
-    // ScrollablePage turns this into the list's bottom margin: room to scroll
-    // past the newest line, which the view keeps at the bottom edge.
+    // ScrollablePage turns this into the list's bottom margin, so a padding would leave room past the newest line.
     bottomPadding: 0
 
     actions: [
@@ -76,12 +62,7 @@ Kirigami.ScrollablePage {
             displayHint: Kirigami.DisplayHint.IconOnly
             tooltip: qsTr("Copy the whole output")
 
-            onTriggered: {
-                clipboardHelper.text = page.consoleModel.log_text();
-                clipboardHelper.selectAll();
-                clipboardHelper.copy();
-                clipboardHelper.text = "";
-            }
+            onTriggered: clipboard.copyText(page.consoleModel.log_text())
         },
         Kirigami.Action {
             text: qsTr("Clear")
@@ -122,6 +103,8 @@ Kirigami.ScrollablePage {
         // A password prompt (sudo, run0 on a terminal): typed here, sent to
         // the program and never shown or logged.
         Controls.Pane {
+            id: passwordPane
+
             Layout.fillWidth: true
             visible: page.consoleModel.prompt.length > 0 && page.consoleModel.prompt_password
 
@@ -144,23 +127,21 @@ Kirigami.ScrollablePage {
 
                     Layout.fillWidth: true
 
-                    onAccepted: sendButton.clicked()
+                    onAccepted: page.sendPassword()
                 }
 
-                Controls.Button {
-                    id: sendButton
-
+                LabelButton {
                     text: qsTr("Send")
                     icon.name: "go-next"
-                    icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                    icon.height: Kirigami.Units.iconSizes.sizeForLabels
                     enabled: passwordField.text.length > 0
 
-                    onClicked: {
-                        page.consoleModel.answer_password(passwordField.text);
-                        passwordField.text = "";
-                    }
+                    onClicked: page.sendPassword()
                 }
+            }
+
+            onVisibleChanged: {
+                if (passwordPane.visible)
+                    passwordField.forceActiveFocus();
             }
         }
 
@@ -174,17 +155,17 @@ Kirigami.ScrollablePage {
             actions: [
                 Kirigami.Action {
                     text: qsTr("Rebuild and switch")
-                    icon.name: "system-run"
-                    visible: !page.system.running && page.system.last_result === Kinds.outcomeOk && page.updateDone && page.rebuildModes.includes("switch")
+                    icon.name: "run-build"
+                    visible: page.updateRebuildOffered && page.rebuildModes.includes("switch")
 
-                    onTriggered: page.inputsPage.rebuild("switch")
+                    onTriggered: page.system.rebuild("switch")
                 },
                 Kirigami.Action {
                     text: qsTr("Build only")
                     icon.name: "run-build"
-                    visible: !page.system.running && page.system.last_result === Kinds.outcomeOk && page.updateDone && page.rebuildModes.includes("build")
+                    visible: page.updateRebuildOffered && page.rebuildModes.includes("build")
 
-                    onTriggered: page.inputsPage.rebuild("build")
+                    onTriggered: page.system.rebuild("build")
                 }
             ]
         }
@@ -193,24 +174,17 @@ Kirigami.ScrollablePage {
         color: page.app.consoleColors.loaded ? page.app.consoleColors.background : Kirigami.Theme.backgroundColor
     }
 
-    onRunningChanged: if (page.running)
-        list.positionViewAtBeginning()
+    onRunningChanged: {
+        if (page.running)
+            list.positionViewAtBeginning();
+    }
     onTerminalColumnsChanged: page.sendTerminalSize()
     onTerminalRowsChanged: page.sendTerminalSize()
 
     FontMetrics {
         id: metrics
 
-        font.family: "monospace"
-    }
-
-    Connections {
-        function onState_changed(): void {
-            if (page.consoleModel.prompt.length > 0 && !page.consoleModel.prompt_password)
-                page.rememberQuestion();
-        }
-
-        target: page.consoleModel
+        font.family: Kirigami.Theme.fixedWidthFont.family
     }
 
     ListView {
@@ -220,29 +194,19 @@ Kirigami.ScrollablePage {
         clip: true
         // Newest line at the bottom: the bottom is the anchor, so output printed above nom's live tree leaves it in place.
         verticalLayoutDirection: ListView.BottomToTop
+        reuseItems: true
 
-        delegate: Rectangle {
+        delegate: Item {
             id: entry
 
             required property string text
             required property string html
-            readonly property string kind: {
-                const message = entry.text;
-                const lower = message.toLowerCase();
-                if (message.startsWith("$ "))
-                    return "command";
-                if (lower.startsWith("error") || lower.indexOf(" error:") >= 0 || message.startsWith("Failed") || message.startsWith("Not ") || message.startsWith("Cannot ") || message.startsWith("Invalid "))
-                    return "error";
-                if (message.startsWith("Finished successfully") || message.startsWith("Saved ") || message.startsWith("Restored "))
-                    return "ok";
-                return "plain";
-            }
-            readonly property bool hidden: page.isPromptLine(entry.text)
+            required property string kind
+            required property bool hidden
 
             width: ListView.view.width
             visible: !entry.hidden
             implicitHeight: entry.hidden ? 0 : line.implicitHeight + Kirigami.Units.smallSpacing * 2
-            color: "transparent"
 
             Rectangle {
                 visible: entry.kind !== "plain"
@@ -258,7 +222,7 @@ Kirigami.ScrollablePage {
                 rightPadding: Kirigami.Units.largeSpacing
                 text: entry.html.length > 0 ? entry.html : entry.text
                 textFormat: entry.html.length > 0 ? Text.RichText : Text.PlainText
-                font.family: "monospace"
+                font.family: Kirigami.Theme.fixedWidthFont.family
                 font.bold: entry.kind === "command"
                 wrapMode: Text.WrapAnywhere
                 color: entry.kind === "error" ? Kirigami.Theme.negativeTextColor : entry.kind === "command" ? Kirigami.Theme.linkColor : page.app.consoleColors.loaded ? page.app.consoleColors.text : Kirigami.Theme.textColor
@@ -281,9 +245,7 @@ Kirigami.ScrollablePage {
         }
     }
 
-    TextEdit {
-        id: clipboardHelper
-
-        visible: false
+    Clipboard {
+        id: clipboard
     }
 }

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -18,6 +20,7 @@ ColumnLayout {
     required property int updatableCount
 
     signal rebuildRequested(string mode)
+    signal messageDismissed
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -33,7 +36,17 @@ ColumnLayout {
         visible: header.message.length > 0
         type: Kirigami.MessageType.Warning
         text: Helpers.richText(header.message)
-        showCloseButton: true
+
+        // The built-in close button writes `visible` and ends its binding.
+        actions: [
+            Kirigami.Action {
+                text: qsTr("Dismiss")
+                icon.name: "dialog-close"
+                displayHint: Kirigami.DisplayHint.IconOnly
+
+                onTriggered: header.messageDismissed()
+            }
+        ]
     }
 
     Kirigami.InlineMessage {
@@ -49,7 +62,7 @@ ColumnLayout {
         actions: [
             Kirigami.Action {
                 text: qsTr("Rebuild and switch")
-                icon.name: "system-run"
+                icon.name: "run-build"
                 enabled: !header.busy
                 visible: updatedMessage.rebuildModes.includes("switch")
 

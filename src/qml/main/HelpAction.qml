@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import org.kde.kirigami as Kirigami
 
 Kirigami.Action {

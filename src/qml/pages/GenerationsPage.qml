@@ -151,44 +151,36 @@ Kirigami.ScrollablePage {
                     spacing: Kirigami.Units.smallSpacing
                     layoutDirection: Qt.RightToLeft
 
-                    Controls.Button {
+                    LabelButton {
                         text: qsTr("Switch to")
                         icon.name: "system-switch-user"
-                        icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                        icon.height: Kirigami.Units.iconSizes.sizeForLabels
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running && page.modes.includes("switch")
 
                         onClicked: page.act(row.modelData.id, "switch")
                     }
 
-                    Controls.Button {
+                    LabelButton {
                         text: qsTr("Boot")
                         icon.name: "system-reboot"
-                        icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                        icon.height: Kirigami.Units.iconSizes.sizeForLabels
                         enabled: !page.system.running && !row.modelData.current
                         visible: !row.modelData.current && page.modes.includes("boot")
 
                         onClicked: page.act(row.modelData.id, "boot")
                     }
 
-                    Controls.Button {
+                    LabelButton {
                         text: qsTr("Test")
                         icon.name: "media-playback-start"
-                        icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                        icon.height: Kirigami.Units.iconSizes.sizeForLabels
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running && page.modes.includes("test")
 
                         onClicked: page.act(row.modelData.id, "test")
                     }
 
-                    Controls.Button {
+                    LabelButton {
                         text: qsTr("Compare")
                         icon.name: "vcs-diff"
-                        icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                        icon.height: Kirigami.Units.iconSizes.sizeForLabels
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running
 

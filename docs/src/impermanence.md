@@ -35,8 +35,8 @@ The second line of a row says where the entry is set:
 To read the configuration again, for example after you edited your own files,
 click **Reload**.
 
-The entries are kept until the configuration changes, so the page opens at once
-after the first read. A changed configuration is read again.
+The app keeps the entries until the configuration changes, so the page opens at
+once after the first read. A changed configuration is read again.
 
 ## See what a reboot removes
 
@@ -81,8 +81,8 @@ and it is gone when the scan ends.
 ## Keep a folder or file
 
 1. Click **Scan** if the right list is empty.
-2. Optional: pick the storage location in **Store in:**, for example
-   `/persist`.
+2. To choose where the entry is stored, pick a location in **Store in:**, for
+   example `/persist`.
 3. In **Removed on reboot**, find the folder or file, for example
    `/var/lib/bluetooth`.
 4. Click **Keep** at the end of its row. The tooltip says whether it keeps a

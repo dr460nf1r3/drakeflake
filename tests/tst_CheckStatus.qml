@@ -23,7 +23,7 @@ Item {
                 message: "message"
             });
             verify(status !== null);
-            return status.children[0].source;
+            return findChild(status, "checkIcon").source;
         }
 
         function test_iconPerCheck(): void {
@@ -39,7 +39,7 @@ Item {
                 check: "failed",
                 message: "<b>not bold</b>"
             });
-            compare(status.children[1].text, "<b>not bold</b>");
+            compare(findChild(status, "checkMessage").text, "<b>not bold</b>");
         }
 
         name: "CheckStatusTests"

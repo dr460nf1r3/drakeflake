@@ -4,6 +4,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 
 import "inputs"
+import "../main/helpers.js" as Helpers
 import "../main/kinds.js" as Kinds
 
 Kirigami.ScrollablePage {
@@ -15,7 +16,7 @@ Kirigami.ScrollablePage {
     readonly property var inputs: page.inputsModel.inputs
     readonly property var updatable: page.inputs.filter(input => input.check && input.check.state === "available")
     property bool updating: false
-    property bool updated: false
+    readonly property bool updated: page.system.lock_updated
     property string message: ""
     property var expanded: ({})
 
@@ -26,7 +27,6 @@ Kirigami.ScrollablePage {
     }
 
     function update(names: var): void {
-        page.updated = false;
         page.message = page.system.update_lock(names);
         page.updating = page.message.length === 0;
     }
@@ -34,10 +34,8 @@ Kirigami.ScrollablePage {
     function rebuild(mode: string): void {
         page.message = page.system.rebuild(mode);
 
-        if (page.message.length === 0) {
-            page.updated = false;
+        if (page.message.length === 0)
             page.app.showSection("log");
-        }
     }
 
     title: qsTr("Inputs")
@@ -75,9 +73,8 @@ Kirigami.ScrollablePage {
         function onState_changed(): void {
             if (page.updating && !page.system.running) {
                 page.updating = false;
-                page.updated = page.system.last_result === Kinds.outcomeOk;
 
-                if (!page.updated)
+                if (page.system.last_result !== Kinds.outcomeOk)
                     page.message = qsTr("The update failed. See the Console for details.");
             }
         }
@@ -103,6 +100,7 @@ Kirigami.ScrollablePage {
             updatableCount: page.updatable.length
 
             onRebuildRequested: mode => page.rebuild(mode)
+            onMessageDismissed: page.message = ""
         }
         delegate: InputRow {
             id: row
@@ -121,9 +119,9 @@ Kirigami.ScrollablePage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
-            icon.name: page.inputsModel.error.length > 0 ? "data-error" : "package-x-generic"
+            icon.name: page.inputsModel.error.length > 0 ? "data-error" : "package"
             text: page.inputsModel.error.length > 0 ? qsTr("Cannot read flake.lock") : qsTr("No flake inputs")
-            explanation: page.inputsModel.error.length > 0 ? page.inputsModel.error : qsTr("This flake has no inputs, or no lock file yet.")
+            explanation: page.inputsModel.error.length > 0 ? Helpers.richText(page.inputsModel.error) : qsTr("This flake has no inputs, or no lock file yet.")
         }
     }
 }

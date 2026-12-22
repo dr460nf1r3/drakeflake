@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -61,20 +63,19 @@ SettingsSection {
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             text: section.system.flake
             placeholderText: section.defaultFlake
-            font.family: "monospace"
+            font.family: Kirigami.Theme.fixedWidthFont.family
 
             onAccepted: apply.clicked()
         }
 
-        Controls.Button {
+        LabelButton {
             id: browseButton
 
             icon.name: "document-open-folder"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             text: qsTr("Browse…")
             display: Controls.AbstractButton.IconOnly
             Controls.ToolTip.visible: browseButton.hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Choose the folder containing flake.nix")
 
             onClicked: section.browseFlake()
@@ -91,16 +92,33 @@ SettingsSection {
     Controls.ComboBox {
         id: hostBox
 
+        // Typing is kept until the target host itself changes, so a busy state notify cannot undo it.
+        property string shownHost: ""
+
+        function syncHost(): void {
+            hostBox.shownHost = section.system.host;
+            hostBox.editText = section.system.host;
+        }
+
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+        objectName: "settingsHost"
         editable: true
         model: section.hostNames
-        editText: section.system.host
 
         // The ComboBox overwrites editText with the first entry when it completes or gets a new model.
-        Component.onCompleted: hostBox.editText = section.system.host
+        Component.onCompleted: hostBox.syncHost()
         onModelChanged: {
             if (!hostBox.activeFocus)
-                hostBox.editText = section.system.host;
+                hostBox.syncHost();
+        }
+
+        Connections {
+            function onState_changed(): void {
+                if (section.system.host !== hostBox.shownHost && !hostBox.activeFocus)
+                    hostBox.syncHost();
+            }
+
+            target: section.system
         }
     }
 
@@ -121,49 +139,46 @@ SettingsSection {
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             text: section.system.managed_setting
             placeholderText: qsTr("%1/drakeflake.nix (default)").arg(Helpers.trimSlash(section.setupModel.normalize_folder(section.startFolder)))
-            font.family: "monospace"
+            font.family: Kirigami.Theme.fixedWidthFont.family
 
             onAccepted: apply.clicked()
         }
 
-        Controls.Button {
+        LabelButton {
             id: chooseFileButton
 
             icon.name: "document-save-as"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             text: qsTr("Choose file…")
             display: Controls.AbstractButton.IconOnly
             Controls.ToolTip.visible: chooseFileButton.hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Choose the .nix file the app writes")
 
             onClicked: section.chooseOutputFile()
         }
 
-        Controls.Button {
+        LabelButton {
             id: chooseFolderButton
 
             icon.name: "document-open-folder"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             text: qsTr("Choose folder…")
             display: Controls.AbstractButton.IconOnly
             Controls.ToolTip.visible: chooseFolderButton.hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Choose a folder. The app writes default.nix inside it (drakeflake.nix with a single-file layout)")
 
             onClicked: section.chooseOutputFolder()
         }
 
-        Controls.Button {
+        LabelButton {
             id: defaultOutputButton
 
             icon.name: "edit-clear"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             text: qsTr("Use default")
             display: Controls.AbstractButton.IconOnly
             enabled: outputField.text.length > 0
             Controls.ToolTip.visible: defaultOutputButton.hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Write drakeflake.nix next to flake.nix")
 
             onClicked: outputField.text = ""
@@ -183,8 +198,9 @@ SettingsSection {
 
         Layout.fillWidth: true
         visible: section.system.managed_path.length > 0
+        textFormat: Text.PlainText
         text: section.system.managed_path
-        font.family: "monospace"
+        font.family: Kirigami.Theme.fixedWidthFont.family
         wrapMode: Text.WrapAnywhere
         opacity: 0.75
     }
@@ -196,46 +212,39 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.Button {
+        LabelButton {
             id: apply
 
             text: qsTr("Use this system")
             icon.name: "dialog-ok-apply"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             highlighted: true
             enabled: flakeField.text.trim().length > 0
 
             onClicked: section.system.retarget(flakeField.text, hostBox.editText, outputField.text)
         }
 
-        Controls.Button {
+        LabelButton {
             text: qsTr("Reload data")
             icon.name: "view-refresh"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
             onClicked: section.system.reload()
         }
 
-        Controls.Button {
+        LabelButton {
             id: rebuildButton
 
             text: qsTr("Rebuild caches")
             icon.name: "edit-clear-history"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             Controls.ToolTip.visible: rebuildButton.hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Forget cached option, value and package indexes and evaluate everything again")
 
             onClicked: section.system.rebuild_caches()
         }
 
-        Controls.Button {
+        LabelButton {
             text: qsTr("Setup assistant…")
             icon.name: "tools-wizard"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
             onClicked: section.setupRequested()
         }

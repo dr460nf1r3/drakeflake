@@ -87,7 +87,7 @@ GridLayout {
             objectName: "expressionField"
             visible: editor.expressionMode
             Layout.fillWidth: true
-            font.family: "monospace"
+            font.family: Kirigami.Theme.fixedWidthFont.family
             placeholderText: qsTr("Nix expression with config, lib and pkgs, e.g. config.networking.hostName + \"-vm\"")
 
             // Assigned (not bound) while not editing, so typing keeps the cursor.

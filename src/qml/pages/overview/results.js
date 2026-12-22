@@ -1,5 +1,6 @@
 .pragma library
 .import "../../main/helpers.js" as Helpers
+.import "../../main/sections.js" as Sections
 .import "entries.js" as Entries
 
 const PER_GROUP = 3;
@@ -198,7 +199,7 @@ function historyGroup(app, query) {
 
 function groups(app, query) {
     const can = app.systemModel.capabilities;
-    const offered = entry => Helpers.sectionOffered(entry.open.section, app.macos) && (can.generations || entry.open.section !== "generations") && (can.images || !entry.open.images) && (entry.open.kind !== "rebuild" || can.rebuild.includes(entry.open.mode));
+    const offered = entry => Sections.offered(entry.open.section, app.macos) && (can.generations || entry.open.section !== "generations") && (can.images || !entry.open.images) && (entry.open.kind !== "rebuild" || can.rebuild.includes(entry.open.mode));
     const pages = Entries.pages().filter(offered);
     const actions = Entries.actions().filter(offered);
     const optionsTitle = app.systemModel.kind === "darwin" ? qsTr("nix-darwin options") : qsTr("NixOS options");
@@ -240,4 +241,13 @@ function rows(groups) {
     }
 
     return result;
+}
+
+// A heading is only worth stopping on when Enter can open its "All N in …" list.
+function selectable(row) {
+    return !row.header || row.group.more.length > 0;
+}
+
+function targetOf(row) {
+    return row.header ? row.group.moreOpen : row.item.open;
 }

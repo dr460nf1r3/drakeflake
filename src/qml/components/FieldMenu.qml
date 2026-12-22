@@ -3,19 +3,17 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 
+import "../main/helpers.js" as Helpers
+
 // Spelling and substitutions need platform text views, which Qt does not expose.
 Item {
-    id: root
+    id: fieldMenu
 
     required property var target
     readonly property alias selectAllAction: selectAllAction
 
-    function canEdit(name: string): bool {
-        return root.target !== null && typeof root.target[name] === "function";
-    }
-
     MouseArea {
-        parent: root.target
+        parent: fieldMenu.target
         anchors.fill: parent
         acceptedButtons: Qt.RightButton
 
@@ -27,16 +25,16 @@ Item {
 
         Controls.Action {
             text: qsTr("Undo")
-            enabled: root.canEdit("undo") && root.target.canUndo === true
+            enabled: Helpers.canEditText(fieldMenu.target, "undo")
 
-            onTriggered: root.target.undo()
+            onTriggered: fieldMenu.target.undo()
         }
 
         Controls.Action {
             text: qsTr("Redo")
-            enabled: root.canEdit("redo") && root.target.canRedo === true
+            enabled: Helpers.canEditText(fieldMenu.target, "redo")
 
-            onTriggered: root.target.redo()
+            onTriggered: fieldMenu.target.redo()
         }
 
         Controls.MenuSeparator {
@@ -44,32 +42,32 @@ Item {
 
         Controls.Action {
             text: qsTr("Cut")
-            enabled: root.canEdit("cut") && root.target.readOnly !== true && root.target.selectedText !== ""
+            enabled: Helpers.canEditText(fieldMenu.target, "cut")
 
-            onTriggered: root.target.cut()
+            onTriggered: fieldMenu.target.cut()
         }
 
         Controls.Action {
             text: qsTr("Copy")
-            enabled: root.canEdit("copy") && root.target.selectedText !== ""
+            enabled: Helpers.canEditText(fieldMenu.target, "copy")
 
-            onTriggered: root.target.copy()
+            onTriggered: fieldMenu.target.copy()
         }
 
         Controls.Action {
             text: qsTr("Paste")
-            enabled: root.canEdit("paste") && root.target.canPaste === true
+            enabled: Helpers.canEditText(fieldMenu.target, "paste")
 
-            onTriggered: root.target.paste()
+            onTriggered: fieldMenu.target.paste()
         }
 
         Controls.Action {
             id: selectAllAction
 
             text: qsTr("Select All")
-            enabled: root.canEdit("selectAll")
+            enabled: Helpers.canEditText(fieldMenu.target, "selectAll")
 
-            onTriggered: root.target.selectAll()
+            onTriggered: fieldMenu.target.selectAll()
         }
     }
 }

@@ -138,7 +138,7 @@ The window switches to the **Console**, where you follow the output. While it
 runs, the banner says **Working… output appears below.** and the status bar
 shows "Applying changes…". Each step reports how it ended, so a successful
 apply shows "Finished successfully." more than once. Activating the built
-system runs quietly: the Console says "Activating the system (asks for
+system prints little. The Console says "Activating the system (asks for
 administrator rights)…" before the dialog opens and then only reports how it
 ended. A failed activation shows what it wrote.
 
@@ -152,8 +152,8 @@ If applying fails, see [Troubleshooting](troubleshooting.md).
 
 ### Review and apply with nh
 
-**Review and apply…** lets you see what a rebuild changes before you switch to
-it. It needs nh.
+**Review and apply…** shows what a rebuild changes before you switch to it. It
+needs nh.
 
 1. Click **Review and apply…** in the toolbar.
 2. The app opens the **Preview** with the generated file. Read it, then click
@@ -185,7 +185,7 @@ Before anything runs, it says **No output yet**.
 ### Closing the window during a run
 
 If you close the window while a command is running, the app asks **An
-operation is still running. Quit anyway?** Closing would end the command in the
+operation is still running. Quit anyway?** Closing would stop the command in the
 middle of its work, for example during a system activation.
 
 - **Keep running** closes the question and leaves the window and the command
@@ -216,9 +216,9 @@ See [Privacy and security](security.md) for what runs as root.
 ## Git
 
 Flakes only see files that git tracks. When the app creates a new generated
-file inside a git repository, it marks it with `git add --intent-to-add`. The
-flake then sees it without you committing anything. If that fails, the Changes
-page shows a warning with a **Track in git** button.
+file inside a git repository, it marks the file with
+`git add --intent-to-add`. The flake then sees it without a commit. If that
+fails, the Changes page shows a warning with a **Track in git** button.
 
 ### Automatic commits
 
@@ -263,7 +263,7 @@ To go back to an earlier state:
 3. Rebuild to use them, for example with **Apply** on the Changes page.
 
 > **Note:** **Restore** does not ask first. It saves the generated file like
-> **Save** does, with the same checks and the same automatic commit, so your
+> **Save only** does, with the same checks and the same automatic commit, so your
 > running system changes only when you rebuild. To undo a restore, restore the
 > state it replaced.
 

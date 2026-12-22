@@ -1,8 +1,8 @@
 # Generations, cleanup and actions
 
-This page covers three pages of the app: **Generations** (go back to an
-earlier system), **Cleanup** (free disk space) and **Actions** (build images
-and follow recommendations).
+Three pages of the app maintain the system: **Generations** goes back to an
+earlier system, **Cleanup** frees disk space, and **Actions** builds images and
+lists recommendations.
 
 ## Generations
 
@@ -14,11 +14,11 @@ the page says **No system generations found**.
 
 Tags mark three generations:
 
-| Tag                 | Meaning                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| **running**         | The system you are running now. With a specialisation, the tag names it, for example "running (…)". |
-| **default at boot** | The one that starts at the next boot.                                                               |
-| **booted**          | The one the machine started with, when that is not the running one.                                 |
+| Tag                 | Meaning                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| **running**         | The running system. With a specialisation, the tag names it, for example "running (…)". |
+| **default at boot** | The one that starts at the next boot.                                                   |
+| **booted**          | The one the machine started with, when that is not the running one.                     |
 
 ### Go back to an earlier generation
 
@@ -36,8 +36,8 @@ To go back to an earlier system:
 
 1. Click **Compare** on the generation to see what would change.
 2. Click **Test** to try it until the next reboot, or **Switch to** to keep it.
-3. Enter your password when asked. It runs quietly and only reports how it
-   ended. A failure shows what it wrote.
+3. Enter your password when asked. The command shows no output and only
+   reports how it ended. If it fails, the app shows what the command wrote.
 
 > **Warning:** **Test**, **Boot** and **Switch to** change the running system or
 > the boot default and ask for your password. To undo, pick the generation you
@@ -47,8 +47,8 @@ To go back to an earlier system:
 the app's privileged helper, so they need the packaged app.
 
 After you activate a system with **Test**, the page notes that the running
-system is not one of the listed generations. That system is replaced by the
-default generation at the next boot.
+system is not one of the listed generations. The default generation replaces
+that system at the next boot.
 
 ### On a Mac
 
@@ -61,8 +61,8 @@ nix-darwin version instead of the NixOS version. Only **Compare** and
 - nix-darwin has no Test and no boot entries.
 
 The page is hidden while the selected host is of the other kind (a nix-darwin
-host on Linux, a NixOS host on a Mac). This machine's generations are not that
-host's own.
+host on Linux, a NixOS host on a Mac), because this machine's generations do not
+belong to that host.
 
 ## Cleanup
 
@@ -74,17 +74,18 @@ system generations you have (**Generations:**).
 
 ### Free disk space
 
-1. Set **Keep at least:** the number of newest generations to keep (1 to 100,
-   5 when the page opens).
-2. Set **And everything from:** the number of last days whose generations are
-   kept as well (0 to 365, 7 when the page opens).
-3. Optionally turn on **Also deduplicate the store (slow, saves space)**.
+1. Set **Newest generations to keep:** (1 to 100, 5 when the page opens).
+2. Set **Days of recent generations to keep:**. Every generation from that
+   many last days stays as well (0 to 365, 7 when the page opens).
+3. To also deduplicate the store, turn on **Also deduplicate the store (slow,
+   saves space)**.
 4. Click **Clean up…**. The window switches to the **Console**.
-5. nh lists what goes and asks before deleting. Click **Yes** to delete or
+5. nh lists what it will delete and asks first. Click **Yes** to delete or
    **No** to stop.
 
-This runs `nh clean all`. It removes older generations, then everything nothing
-uses any more. Old boot menu entries disappear with the next rebuild.
+This runs `nh clean all`. It removes older generations, then everything in the
+store that nothing uses any more. Old boot menu entries disappear with the next
+rebuild.
 
 > **Warning:** Removed generations cannot be restored. You can no longer boot
 > or switch to them. Check the numbers before you click **Yes**.
@@ -105,8 +106,7 @@ Differences by setup:
 
 **Remove tried packages (…)** forgets the packages you started with **Try it**
 on the [Packages](packages.md) page. The number shows how many there are. The
-console then says how many were removed. Their space is freed by the next
-cleanup.
+console then says how many were removed. The next cleanup frees their space.
 
 ## Actions
 
@@ -161,7 +161,7 @@ machine.
    system)") and the other NixOS hosts of your flake. It only shows when your
    flake has more than one. Type in **Filter systems…** or **Filter formats…**
    to narrow a long list.
-2. Click **Build image**. Building can take a while. The progress is in the
+2. Click **Build image**. Building can take a long time. The progress is in the
    **Console**.
 3. When it is done, the page shows "… image ready: …" with:
    - **Save as…**: copy the image somewhere,
@@ -171,9 +171,9 @@ machine.
 
 ### Recommendations
 
-Once the current values of your configuration are evaluated, the app suggests
-improvements that your configuration does not have yet. Until then the section
-says "Recommendations appear once the current values are evaluated." Examples:
+After the current values of your configuration are evaluated, the app suggests
+settings that your configuration does not have. Until then the section says
+"Recommendations appear once the current values are evaluated." Examples:
 
 - installing nh,
 - deduplicating the Nix store automatically (for a nix-darwin host on a

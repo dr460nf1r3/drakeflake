@@ -42,6 +42,19 @@ function steps(test) {
             delay: 1000
         },
         {
+            name: "overview heading reachable by keyboard",
+            run: () => {
+                const search = test.app.pageStack.items[0].search;
+                const first = search.current;
+                search.move(-1);
+                const heading = search.rows[search.current];
+                test.check(search.current === first - 1 && heading.header, "Up does not reach the group heading above row " + first);
+                test.check(Results.targetOf(heading) === heading.group.moreOpen, "Enter on a heading does not open its full list");
+                search.move(1);
+                test.check(search.current === first, "Down does not return from the heading");
+            }
+        },
+        {
             name: "overview search cleared",
             run: () => test.app.pageStack.items[0].search.searchFor("")
         }

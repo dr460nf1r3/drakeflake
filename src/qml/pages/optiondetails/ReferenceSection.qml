@@ -63,7 +63,7 @@ ColumnLayout {
             text: declaration.url.length > 0 ? Helpers.link(declaration.url, declaration.modelData) : declaration.modelData
             textFormat: declaration.url.length > 0 ? Text.StyledText : Text.PlainText
             wrapMode: Text.WrapAnywhere
-            font.family: "monospace"
+            font.family: Kirigami.Theme.fixedWidthFont.family
 
             onLinkActivated: link => reference.app.openExternal(link)
 

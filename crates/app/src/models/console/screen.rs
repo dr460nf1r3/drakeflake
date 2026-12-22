@@ -1,6 +1,7 @@
 use qtbridge::QListModelBase as _;
 
 use super::html::row_to_html;
+use super::kind::is_prompt_line;
 use super::{ActivePrompt, ConsoleModel, LogLine, MAX_LOG_LINES, PromptKind, ScreenBlock, diff};
 use crate::hub::emulator::{Changes, Row};
 use crate::hub::{Answer, ConsoleMsg, ConsoleSession, Question};
@@ -50,13 +51,8 @@ impl ConsoleModel {
                 self.drop_oldest();
             }
 
-            self.insert(
-                0,
-                LogLine {
-                    text,
-                    ..LogLine::default()
-                },
-            );
+            let line = LogLine::new(text, String::new(), Row::default(), &self.asked);
+            self.insert(0, line);
         }
     }
 
@@ -131,11 +127,8 @@ impl ConsoleModel {
     }
 
     fn line_from(&self, row: Row) -> LogLine {
-        LogLine {
-            text: row.text(),
-            html: row_to_html(&row, &self.palette),
-            row,
-        }
+        let html = row_to_html(&row, &self.palette);
+        LogLine::new(row.text(), html, row, &self.asked)
     }
 
     pub(super) fn recolour(&mut self, palette: Vec<String>) {
@@ -153,8 +146,7 @@ impl ConsoleModel {
 
             let recoloured = LogLine {
                 html: row_to_html(&line.row, &self.palette),
-                text: line.text.clone(),
-                row: line.row.clone(),
+                ..line.clone()
             };
 
             self.set_line(position, recoloured);
@@ -162,6 +154,10 @@ impl ConsoleModel {
     }
 
     fn on_prompt(&mut self, question: Option<Question>) {
+        if let Some(asked) = question.as_ref().filter(|question| !question.password) {
+            self.remember(&asked.core);
+        }
+
         self.prompt = question.map(|question| ActivePrompt {
             kind: if question.password {
                 PromptKind::Password
@@ -171,5 +167,30 @@ impl ConsoleModel {
             text: question.text,
             core: question.core,
         });
+    }
+
+    /// Lines printed before the question was known repeat it too, so they are checked again.
+    fn remember(&mut self, core: &str) {
+        if core.is_empty() || self.asked.iter().any(|known| known == core) {
+            return;
+        }
+
+        self.asked.push(core.to_owned());
+
+        for position in 0..self.log.len() {
+            let Some(line) = self.log.get(position) else {
+                continue;
+            };
+
+            let hidden = is_prompt_line(&line.text, &self.asked);
+            if hidden != line.hidden {
+                let updated = LogLine {
+                    hidden,
+                    ..line.clone()
+                };
+
+                self.set_line(position, updated);
+            }
+        }
     }
 }

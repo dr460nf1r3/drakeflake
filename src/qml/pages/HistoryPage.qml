@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../components"
 import "../main/helpers.js" as Helpers
 
 Kirigami.ScrollablePage {
@@ -14,6 +15,7 @@ Kirigami.ScrollablePage {
     readonly property var system: page.app.systemModel
     readonly property var generationsModel: page.app.generationsModel
     readonly property var entries: page.generationsModel.history
+    readonly property int shownChanges: 8
 
     function reload(): void {
         page.generationsModel.load_history();
@@ -99,7 +101,7 @@ Kirigami.ScrollablePage {
                     }
 
                     Repeater {
-                        model: row.modelData.changes.slice(0, 8)
+                        model: row.modelData.changes.slice(0, page.shownChanges)
 
                         delegate: Controls.Label {
                             id: change
@@ -107,27 +109,26 @@ Kirigami.ScrollablePage {
                             required property string modelData
 
                             Layout.fillWidth: true
-                            font.family: "monospace"
+                            font.family: Kirigami.Theme.fixedWidthFont.family
                             font.pointSize: Kirigami.Theme.smallFont.pointSize
                             wrapMode: Text.WrapAnywhere
+                            textFormat: Text.PlainText
                             text: change.modelData
                         }
                     }
 
                     Controls.Label {
-                        visible: row.modelData.changes.length > 8
+                        visible: row.modelData.changes.length > page.shownChanges
                         opacity: 0.6
                         font: Kirigami.Theme.smallFont
                         textFormat: Text.PlainText
-                        text: qsTr("… and %1 more").arg(row.modelData.changes.length - 8)
+                        text: qsTr("… and %1 more").arg(row.modelData.changes.length - page.shownChanges)
                     }
                 }
 
-                Controls.Button {
+                LabelButton {
                     text: qsTr("Restore")
                     icon.name: "document-revert"
-                    icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                    icon.height: Kirigami.Units.iconSizes.sizeForLabels
                     enabled: !page.system.running && row.modelData.changes.length > 0
 
                     onClicked: {

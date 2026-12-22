@@ -5,9 +5,11 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../../main/kinds.js" as Kinds
 
-GridLayout {
+TileGrid {
     id: tiles
 
     required property var app
@@ -34,93 +36,134 @@ GridLayout {
     readonly property var functions: tiles.app.functionModel
     readonly property string functionsNote: {
         switch (tiles.functions.state) {
-        case "ready":
+        case Kinds.functionsReady:
             return qsTr("%1 Nix functions").arg(Helpers.count(tiles.functions.size));
-        case "missing":
-        case "error":
+        case Kinds.functionsMissing:
+        case Kinds.functionsError:
             return qsTr("Index not available");
         default:
             return qsTr("Reading the index…");
         }
     }
+    // Only the section list is the model, so a loading tick updates the labels and keeps the cards.
     readonly property var entries: [
         {
             section: "options",
-            title: qsTr("Options"),
-            note: tiles.options.size === 0 ? (tiles.optionsLoading ? qsTr("Loading options…") : "") : !tiles.options.values_ready && tiles.options.values_error === "" ? qsTr("%1 options, reading values…").arg(Helpers.count(tiles.options.size)) : qsTr("%1 options").arg(Helpers.count(tiles.options.size)),
-            accent: false,
-            busy: tiles.optionsLoading || (tiles.options.size > 0 && !tiles.options.values_ready && tiles.options.values_error === "")
+            title: qsTr("Options")
         },
         {
             section: "home",
-            title: qsTr("Home Manager"),
-            note: tiles.homeNote,
-            accent: false,
-            busy: tiles.homeBusy
+            title: qsTr("Home Manager")
         },
         {
             section: "packages",
-            title: qsTr("Packages"),
-            note: tiles.packages.installed_count > 0 ? qsTr("%1 installed").arg(Helpers.count(tiles.packages.installed_count)) : tiles.packagesLoading ? qsTr("Loading packages…") : "",
-            accent: false,
-            busy: tiles.packagesLoading
+            title: qsTr("Packages")
         },
         {
             section: "functions",
-            title: qsTr("Functions"),
-            note: tiles.functionsNote,
-            accent: false,
-            busy: tiles.functions.state === "loading"
+            title: qsTr("Functions")
         },
         {
             section: "generations",
-            title: qsTr("Generations"),
-            note: tiles.running ? qsTr("%1 running").arg(tiles.running.id) : "",
-            accent: false
+            title: qsTr("Generations")
         },
         {
             section: "inputs",
-            title: qsTr("Inputs"),
-            note: tiles.updates > 0 ? (tiles.updates === 1 ? qsTr("1 update available") : qsTr("%1 updates available").arg(tiles.updates)) : tiles.app.inputsModel.inputs.length === 1 ? qsTr("1 input") : qsTr("%1 inputs").arg(tiles.app.inputsModel.inputs.length),
-            accent: tiles.updates > 0
+            title: qsTr("Inputs")
         },
         {
             section: "changes",
-            title: qsTr("Changes"),
-            note: tiles.staged > 0 ? qsTr("%1 staged").arg(tiles.staged) : qsTr("Nothing staged"),
-            accent: tiles.staged > 0
+            title: qsTr("Changes")
         },
         {
             section: "actions",
-            title: qsTr("Actions"),
-            note: tiles.app.systemModel.capabilities.images ? qsTr("Images, VM, recommendations") : qsTr("Recommendations"),
-            accent: false
+            title: qsTr("Actions")
         },
         {
             section: "cleanup",
-            title: qsTr("Cleanup"),
-            note: qsTr("Free disk space"),
-            accent: false
+            title: qsTr("Cleanup")
         }
     ].filter(entry => tiles.generations || entry.section !== "generations")
 
-    columns: Math.max(1, Math.floor(tiles.width / (Kirigami.Units.gridUnit * 11)))
-    columnSpacing: Kirigami.Units.largeSpacing
-    rowSpacing: Kirigami.Units.largeSpacing
+    function noteFor(section: string): string {
+        switch (section) {
+        case "options":
+            if (tiles.options.size === 0)
+                return tiles.optionsLoading ? qsTr("Loading options…") : "";
+            return !tiles.options.values_ready && tiles.options.values_error === "" ? qsTr("%1 options, reading values…").arg(Helpers.count(tiles.options.size)) : qsTr("%1 options").arg(Helpers.count(tiles.options.size));
+        case "home":
+            return tiles.homeNote;
+        case "packages":
+            return tiles.packages.installed_count > 0 ? qsTr("%1 installed").arg(Helpers.count(tiles.packages.installed_count)) : tiles.packagesLoading ? qsTr("Loading packages…") : "";
+        case "functions":
+            return tiles.functionsNote;
+        case "generations":
+            return tiles.running ? qsTr("%1 running").arg(tiles.running.id) : "";
+        case "inputs":
+            if (tiles.updates > 0)
+                return tiles.updates === 1 ? qsTr("1 update available") : qsTr("%1 updates available").arg(tiles.updates);
+            return tiles.app.inputsModel.inputs.length === 1 ? qsTr("1 input") : qsTr("%1 inputs").arg(tiles.app.inputsModel.inputs.length);
+        case "changes":
+            return tiles.staged > 0 ? qsTr("%1 staged").arg(tiles.staged) : qsTr("Nothing staged");
+        case "actions":
+            return tiles.app.systemModel.capabilities.images ? qsTr("Images, VM, recommendations") : qsTr("Recommendations");
+        case "cleanup":
+            return qsTr("Free disk space");
+        default:
+            return "";
+        }
+    }
+
+    function accentFor(section: string): bool {
+        switch (section) {
+        case "inputs":
+            return tiles.updates > 0;
+        case "changes":
+            return tiles.staged > 0;
+        default:
+            return false;
+        }
+    }
+
+    function busyFor(section: string): bool {
+        switch (section) {
+        case "options":
+            return tiles.optionsLoading || (tiles.options.size > 0 && !tiles.options.values_ready && tiles.options.values_error === "");
+        case "home":
+            return tiles.homeBusy;
+        case "packages":
+            return tiles.packagesLoading;
+        case "functions":
+            return tiles.functions.state === Kinds.functionsLoading;
+        default:
+            return false;
+        }
+    }
 
     Repeater {
         model: tiles.entries
 
-        delegate: Kirigami.AbstractCard {
+        delegate: Tile {
             id: tile
 
             required property var modelData
 
-            Layout.fillWidth: true
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 10
-            showClickFeedback: true
             Accessible.name: tile.modelData.title
 
+            // Own background: the vibrancy look must not depend on the inner items of Kirigami's card background.
+            background: Kirigami.ShadowedRectangle {
+                id: tileBackground
+
+                readonly property color baseColor: tiles.app.vibrancy ? Qt.alpha(Kirigami.Theme.textColor, 0.07) : Kirigami.Theme.backgroundColor
+
+                color: tile.down ? Kirigami.ColorUtils.tintWithAlpha(tileBackground.baseColor, Kirigami.Theme.highlightColor, 0.3) : tile.hovered ? Kirigami.ColorUtils.tintWithAlpha(tileBackground.baseColor, Kirigami.Theme.highlightColor, 0.1) : tileBackground.baseColor
+                radius: Kirigami.Units.cornerRadius
+                border.width: 1
+                border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
+                shadow.size: tiles.app.vibrancy ? 0 : Kirigami.Units.gridUnit
+                shadow.color: Qt.rgba(0, 0, 0, 0.05)
+                shadow.yOffset: 2
+            }
             contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
 
@@ -138,37 +181,22 @@ GridLayout {
                     Controls.BusyIndicator {
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small
                         Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                        visible: tile.modelData.busy === true
+                        visible: tiles.busyFor(tile.modelData.section)
                         running: visible
                     }
 
                     Controls.Label {
                         Layout.fillWidth: true
-                        text: tile.modelData.note
+                        text: tiles.noteFor(tile.modelData.section)
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        color: tile.modelData.accent ? Kirigami.Theme.linkColor : Kirigami.Theme.disabledTextColor
-                        font.weight: tile.modelData.accent ? Font.DemiBold : Font.Normal
+                        color: tiles.accentFor(tile.modelData.section) ? Kirigami.Theme.linkColor : Kirigami.Theme.disabledTextColor
+                        font.weight: tiles.accentFor(tile.modelData.section) ? Font.DemiBold : Font.Normal
                     }
                 }
             }
 
             onClicked: tiles.app.showSection(tile.modelData.section)
-
-            Binding {
-                when: tiles.app.vibrancy
-                target: tile.background
-                property: "defaultColor"
-                value: Qt.alpha(Kirigami.Theme.textColor, 0.07)
-            }
-
-            // Kirigami's depth layer under the card would show as a dark slab.
-            Binding {
-                when: tiles.app.vibrancy && tile.background.children.length > 0
-                target: tile.background.children[0] ?? null
-                property: "color"
-                value: "transparent"
-            }
         }
     }
 }

@@ -7,23 +7,19 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../../main/kinds.js" as Kinds
 import "names.js" as Names
 
 Controls.Control {
     id: bar
 
-    property bool clear: false
     required property var functions
     required property string query
+    property bool clear: false
     readonly property var kindOptions: Names.kindOptions(bar.functions.kinds())
     readonly property bool filtered: bar.functions.namespace !== "" || bar.functions.takes !== "" || bar.functions.returns !== ""
 
     signal queryEdited(string text)
-
-    function syncKinds(): void {
-        takesBox.currentIndex = Math.max(0, takesBox.indexOfValue(bar.functions.takes));
-        returnsBox.currentIndex = Math.max(0, returnsBox.indexOfValue(bar.functions.returns));
-    }
 
     function focusSearch(): void {
         field.forceActiveFocus();
@@ -46,13 +42,13 @@ Controls.Control {
             text: bar.query
 
             onQueryEdited: query => bar.queryEdited(query)
-            onQueryChanged: query => bar.functions.search(query)
+            onQueryCommitted: query => bar.functions.search(query)
         }
 
         RowLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
-            visible: bar.functions.state === "ready"
+            visible: bar.functions.state === Kinds.functionsReady
 
             FilterPicker {
                 objectName: "functionNamespaceBox"
@@ -74,7 +70,7 @@ Controls.Control {
                 onPicked: value => bar.functions.set_namespace(value)
             }
 
-            Controls.ComboBox {
+            ValueComboBox {
                 id: takesBox
 
                 objectName: "functionTakesBox"
@@ -82,17 +78,16 @@ Controls.Control {
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 4
                 Layout.preferredWidth: 1
                 model: bar.kindOptions
-                textRole: "text"
-                valueRole: "value"
                 displayText: qsTr("Takes: %1").arg(takesBox.currentText)
                 Controls.ToolTip.visible: takesBox.hovered && !takesBox.popup.visible
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: qsTr("The kind of the first argument, from the documented type")
+                value: bar.functions.takes
 
-                Component.onCompleted: bar.syncKinds()
-                onActivated: bar.functions.set_takes(takesBox.currentValue)
+                onChosen: value => bar.functions.set_takes(value)
             }
 
-            Controls.ComboBox {
+            ValueComboBox {
                 id: returnsBox
 
                 objectName: "functionReturnsBox"
@@ -100,14 +95,13 @@ Controls.Control {
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 4
                 Layout.preferredWidth: 1
                 model: bar.kindOptions
-                textRole: "text"
-                valueRole: "value"
                 displayText: qsTr("Returns: %1").arg(returnsBox.currentText)
                 Controls.ToolTip.visible: returnsBox.hovered && !returnsBox.popup.visible
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: qsTr("The kind of the result, from the documented type")
+                value: bar.functions.returns
 
-                Component.onCompleted: bar.syncKinds()
-                onActivated: bar.functions.set_returns(returnsBox.currentValue)
+                onChosen: value => bar.functions.set_returns(value)
             }
 
             Controls.ToolButton {
@@ -121,6 +115,7 @@ Controls.Control {
                 icon.height: Kirigami.Units.iconSizes.sizeForLabels
                 Accessible.name: clearFilters.text
                 Controls.ToolTip.visible: clearFilters.hovered
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: clearFilters.text
 
                 onClicked: {
@@ -144,8 +139,6 @@ Controls.Control {
     // Overview). Text still waiting for the debounce is not overwritten.
     Connections {
         function onState_changed(): void {
-            if (takesBox.currentValue !== bar.functions.takes || returnsBox.currentValue !== bar.functions.returns)
-                bar.syncKinds();
             if (!field.pending && field.text !== bar.functions.query) {
                 field.text = bar.functions.query;
                 bar.queryEdited(field.text);

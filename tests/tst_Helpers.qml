@@ -36,6 +36,10 @@ Item {
             compare(Helpers.trimSlash("/etc/nixos"), "/etc/nixos");
         }
 
+        function test_handbookUrlIsHttps(): void {
+            verify(Helpers.handbookUrl().startsWith("https://"));
+        }
+
         function test_escapeHtml(): void {
             compare(Helpers.escapeHtml('<a href="x&y">'), '&lt;a href=&quot;x&amp;y&quot;&gt;');
         }
@@ -46,6 +50,19 @@ Item {
 
         function test_richTextWrapsAndEscapes(): void {
             compare(Helpers.richText("a<b"), "<span>a&lt;b</span>");
+        }
+
+        function test_escapeMarkdownKeepsMarksLiteral(): void {
+            compare(Helpers.escapeMarkdown("![x](http://a/b.png) <b>y</b> *z*"), "\\!\\[x\\]\\(http://a/b.png\\) \\<b\\>y\\</b\\> \\*z\\*");
+            compare(Helpers.escapeMarkdown("plain-host"), "plain-host");
+        }
+
+        function test_escapeMarkdownRendersAsTyped(): void {
+            const typed = "![x](http://a/b.png) <b>y</b> _z_ `c` #1 a&amp;b";
+            const edit = Qt.createQmlObject("import QtQuick; TextEdit { textFormat: TextEdit.MarkdownText }", root);
+            edit.text = "**" + Helpers.escapeMarkdown(typed) + "**";
+            compare(edit.getText(0, edit.length), typed);
+            edit.destroy();
         }
 
         function test_linkEscapesUrlAndLabel(): void {
@@ -91,6 +108,86 @@ Item {
 
         function test_docTextUndefined(): void {
             compare(Helpers.docText(undefined), "");
+        }
+
+        function test_externalLinkAllowsHttpAndHttps(): void {
+            compare(Helpers.externalLink("https://nixos.org/manual"), "https://nixos.org/manual");
+            compare(Helpers.externalLink("HTTP://example.com"), "HTTP://example.com");
+        }
+
+        function test_externalLinkRefusesOtherSchemes(): void {
+            compare(Helpers.externalLink("file:///etc/passwd"), "");
+            compare(Helpers.externalLink("javascript:alert(1)"), "");
+            compare(Helpers.externalLink("mailto:a@example.com"), "");
+            compare(Helpers.externalLink(" https://example.com"), "");
+            compare(Helpers.externalLink(""), "");
+        }
+
+        function test_externalLinkUndoesLinkEscaping(): void {
+            compare(Helpers.externalLink("https://example.com/?a=1&amp;b=2"), "https://example.com/?a=1&b=2");
+            compare(Helpers.externalLink(Helpers.escapeHtml("file:///x?y=1&z")), "");
+        }
+
+        function test_guideLink(): void {
+            compare(Helpers.guideLink("options.md", "intro.md"), {
+                file: "options.md",
+                anchor: ""
+            });
+            compare(Helpers.guideLink("#the-console", "applying.md"), {
+                file: "applying.md",
+                anchor: "the-console"
+            });
+            compare(Helpers.guideLink("maintenance.md#cleanup", ""), {
+                file: "maintenance.md",
+                anchor: "cleanup"
+            });
+            compare(Helpers.guideLink("../secret.md", ""), null);
+            compare(Helpers.guideLink("https://example.com/a.md", ""), null);
+            compare(Helpers.guideLink("", "intro.md"), null);
+        }
+
+        function test_dateWithAge(): void {
+            const now = Date.now() / 1000;
+            compare(Helpers.dateWithAge(0), "");
+            verify(Helpers.dateWithAge(now).endsWith("(today)"));
+            verify(Helpers.dateWithAge(now - 86400 - 60).endsWith("(yesterday)"));
+            verify(Helpers.dateWithAge(now - 5 * 86400 - 60).endsWith("(5 days ago)"));
+        }
+
+        function test_canEditTextFollowsTheField(): void {
+            const field = {
+                canUndo: false,
+                canRedo: true,
+                canPaste: true,
+                readOnly: false,
+                selectedText: "",
+                undo: () => {},
+                redo: () => {},
+                cut: () => {},
+                copy: () => {},
+                paste: () => {},
+                selectAll: () => {}
+            };
+            verify(!Helpers.canEditText(field, "undo"));
+            verify(Helpers.canEditText(field, "redo"));
+            verify(!Helpers.canEditText(field, "cut"));
+            verify(!Helpers.canEditText(field, "copy"));
+            verify(Helpers.canEditText(field, "paste"));
+            verify(Helpers.canEditText(field, "selectAll"));
+
+            field.selectedText = "x";
+            verify(Helpers.canEditText(field, "cut"));
+            verify(Helpers.canEditText(field, "copy"));
+            field.readOnly = true;
+            verify(!Helpers.canEditText(field, "cut"));
+            verify(Helpers.canEditText(field, "copy"));
+        }
+
+        function test_canEditTextNeedsTheFunction(): void {
+            verify(!Helpers.canEditText(null, "copy"));
+            verify(!Helpers.canEditText({
+                selectedText: "x"
+            }, "copy"));
         }
 
         name: "HelpersTests"

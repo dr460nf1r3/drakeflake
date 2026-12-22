@@ -9,6 +9,7 @@ import "../components"
 import "setup"
 import "../main/helpers.js" as Helpers
 import "../main/kinds.js" as Kinds
+import "setup/steps.js" as Steps
 
 Kirigami.ScrollablePage {
     id: page
@@ -17,7 +18,7 @@ Kirigami.ScrollablePage {
     readonly property var system: page.app.systemModel
     readonly property var settingsModel: page.app.settingsModel
     readonly property var setupModel: page.app.setupModel
-    property int step: 0
+    property int step: Steps.requirements
     readonly property var candidates: page.setupModel.flake_candidates
     readonly property bool scanning: page.setupModel.flake_scanning
     readonly property var hostList: page.system.hosts
@@ -66,12 +67,27 @@ Kirigami.ScrollablePage {
         page.settingsModel.set_auto_commit(page.autoCommit);
         page.settingsModel.set_tray_report("watch_flake", page.watchFlake);
         page.system.retarget(page.flakeRoot, page.system.host, output);
-        page.step = 2;
+        page.step = Steps.importing;
+    }
+
+    // Enter works like in a dialog: a focused push button takes it, otherwise the highlighted footer button does.
+    function activateDefault(): bool {
+        const focused = page.Window.activeFocusItem as Controls.AbstractButton;
+
+        if (focused && !focused.checkable) {
+            focused.click();
+            return true;
+        }
+
+        return setupFooter.activate();
     }
 
     title: qsTr("Set up DrakeFlake")
+    focus: true
 
     footer: SetupFooter {
+        id: setupFooter
+
         step: page.step
         canContinue: page.canContinue
         canUseFlake: page.flakeRoot.length > 0 && page.flakeRoot !== page.loadedFlake
@@ -80,14 +96,20 @@ Kirigami.ScrollablePage {
         onBack: page.step--
         onUseFlake: page.loadFlake()
         onNext: {
-            if (page.step === 0)
-                page.step = 1;
+            if (page.step === Steps.requirements)
+                page.step = Steps.system;
             else
                 page.useSystem();
         }
         onFinish: page.finished()
     }
 
+    Keys.onReturnPressed: event => {
+        event.accepted = page.activateDefault();
+    }
+    Keys.onEnterPressed: event => {
+        event.accepted = page.activateDefault();
+    }
     Component.onCompleted: page.setupModel.scan_flakes()
 
     ColumnLayout {
@@ -114,6 +136,7 @@ Kirigami.ScrollablePage {
                     text: qsTr("%1. %2").arg(index + 1).arg(modelData)
                     font.bold: index === page.step
                     opacity: index === page.step ? 1 : 0.6
+                    Accessible.name: index === page.step ? qsTr("%1, current step %2 of 3").arg(modelData).arg(index + 1) : qsTr("%1, step %2 of 3").arg(modelData).arg(index + 1)
                 }
             }
 
@@ -133,7 +156,7 @@ Kirigami.ScrollablePage {
             RequirementsStep {
                 scanning: page.scanning
                 foundFlake: page.candidates.length > 0
-                defaultFlake: page.defaultFlake
+                darwin: page.system.capabilities.platform === "darwin"
             }
 
             SystemStep {

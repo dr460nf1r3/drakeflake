@@ -22,6 +22,7 @@ ListView {
     }
 
     currentIndex: -1
+    reuseItems: true
 
     delegate: Controls.ItemDelegate {
         id: hit
@@ -33,6 +34,7 @@ ListView {
 
         width: ListView.view.width
         highlighted: false
+        Accessible.name: results.showName(hit.name)
 
         background: SelectionBackground {
             selected: hit.ListView.isCurrentItem
@@ -45,7 +47,7 @@ ListView {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
                 text: results.showName(hit.name)
-                font.family: "monospace"
+                font.family: Kirigami.Theme.fixedWidthFont.family
                 font.bold: true
                 wrapMode: Text.WrapAnywhere
             }
@@ -55,7 +57,7 @@ ListView {
                 visible: hit.value.length > 0
                 textFormat: Text.PlainText
                 text: "= " + hit.value
-                font.family: "monospace"
+                font.family: Kirigami.Theme.fixedWidthFont.family
                 color: Kirigami.Theme.linkColor
                 elide: Text.ElideRight
             }

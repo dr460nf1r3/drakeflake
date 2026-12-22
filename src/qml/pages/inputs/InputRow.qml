@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../../main/kinds.js" as Kinds
 
 Controls.Control {
     id: row
@@ -19,11 +20,11 @@ Controls.Control {
     readonly property var check: row.modelData.check || null
     readonly property string inputState: {
         if (row.modelData.follows)
-            return "follows";
+            return Kinds.inputFollows;
 
         // A cancelled check says nothing about the input, so it shows like one never checked.
-        if (!row.check || row.check.state === "cancelled")
-            return row.checking ? "checking" : "unknown";
+        if (!row.check || row.check.state === Kinds.inputCancelled)
+            return row.checking ? Kinds.inputChecking : Kinds.inputUnknown;
 
         return row.check.state;
     }
@@ -65,7 +66,7 @@ Controls.Control {
                     text: row.modelData.name
 
                     font {
-                        family: "monospace"
+                        family: Kirigami.Theme.fixedWidthFont.family
                         bold: true
                     }
                 }
@@ -76,19 +77,19 @@ Controls.Control {
                 }
 
                 Tag {
-                    visible: row.inputState === "available"
+                    visible: row.inputState === Kinds.inputAvailable
                     text: qsTr("update available")
                     tone: "warning"
                 }
 
                 Tag {
-                    visible: row.inputState === "up-to-date"
+                    visible: row.inputState === Kinds.inputUpToDate
                     text: qsTr("up to date")
                     tone: "positive"
                 }
 
                 Tag {
-                    visible: row.inputState === "failed"
+                    visible: row.inputState === Kinds.inputFailed
                     text: qsTr("check failed")
                     tone: "negative"
                 }
@@ -104,7 +105,7 @@ Controls.Control {
                 visible: !row.modelData.follows
                 text: row.modelData.web_url ? Helpers.link(row.modelData.web_url, row.modelData.source) : Helpers.escapeHtml(row.modelData.source)
                 textFormat: Text.StyledText
-                font.family: "monospace"
+                font.family: Kirigami.Theme.fixedWidthFont.family
                 wrapMode: Text.WrapAnywhere
 
                 onLinkActivated: link => row.app.openExternal(link)
@@ -136,15 +137,16 @@ Controls.Control {
             }
 
             Controls.Label {
+                objectName: "newestUpstream"
                 Layout.fillWidth: true
-                visible: row.inputState === "available"
+                visible: row.inputState === Kinds.inputAvailable
                 wrapMode: Text.Wrap
                 color: Kirigami.Theme.neutralTextColor
                 textFormat: Text.StyledText
                 text: {
-                    const latest = qsTr("Newest upstream: %1").arg(Helpers.escapeHtml(Helpers.shortRev(row.check ? row.check.rev || "" : "")));
+                    const rev = Helpers.escapeHtml(Helpers.shortRev(row.check ? row.check.rev || "" : ""));
                     const compare = row.check ? row.check.compare_url : "";
-                    return compare ? latest + " · " + Helpers.link(compare, qsTr("see all changes")) : latest;
+                    return compare ? qsTr("Newest upstream: %1 · %2").arg(rev).arg(Helpers.link(compare, qsTr("see all changes"))) : qsTr("Newest upstream: %1").arg(rev);
                 }
 
                 onLinkActivated: link => row.app.openExternal(link)
@@ -152,16 +154,16 @@ Controls.Control {
 
             Controls.Label {
                 Layout.fillWidth: true
-                visible: row.inputState === "not-checkable" || row.inputState === "failed"
-                opacity: row.inputState === "failed" ? 1 : 0.75
-                color: row.inputState === "failed" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                visible: row.inputState === Kinds.inputNotCheckable || row.inputState === Kinds.inputFailed
+                opacity: row.inputState === Kinds.inputFailed ? 1 : 0.75
+                color: row.inputState === Kinds.inputFailed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
                 text: {
                     if (!row.check)
                         return "";
 
-                    return row.inputState === "failed" ? qsTr("Could not check: %1").arg(row.check.error || "") : qsTr("Not checked: %1").arg(row.check.reason || "");
+                    return row.inputState === Kinds.inputFailed ? qsTr("Could not check: %1").arg(row.check.error || "") : qsTr("Not checked: %1").arg(row.check.reason || "");
                 }
             }
 
@@ -192,18 +194,16 @@ Controls.Control {
 
             Layout.preferredWidth: Kirigami.Units.iconSizes.sizeForLabels
             Layout.preferredHeight: Kirigami.Units.iconSizes.sizeForLabels
-            visible: row.inputState === "checking"
+            visible: row.inputState === Kinds.inputChecking
             running: checkingIndicator.visible
         }
 
-        Controls.Button {
+        LabelButton {
             objectName: "updateButton"
             visible: !row.modelData.follows && !row.modelData.pinned
             text: qsTr("Update")
             icon.name: "update-none"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
-            highlighted: row.inputState === "available"
+            highlighted: row.inputState === Kinds.inputAvailable
             enabled: !row.busy
 
             onClicked: row.updateRequested()

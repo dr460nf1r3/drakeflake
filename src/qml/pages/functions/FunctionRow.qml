@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -50,7 +52,7 @@ Controls.ItemDelegate {
                     text: row.path
                     textFormat: Text.PlainText
                     font.bold: true
-                    font.family: "monospace"
+                    font.family: Kirigami.Theme.fixedWidthFont.family
                     wrapMode: Text.WrapAnywhere
                 }
 
@@ -66,7 +68,7 @@ Controls.ItemDelegate {
                 visible: row.signature.length > 0
                 text: row.signature
                 textFormat: Text.PlainText
-                font.family: "monospace"
+                font.family: Kirigami.Theme.fixedWidthFont.family
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                 color: Kirigami.Theme.linkColor
                 elide: Text.ElideRight

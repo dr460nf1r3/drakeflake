@@ -13,6 +13,23 @@ function steps(test) {
             run: () => test.shot("10-settings")
         },
         {
+            name: "tray intervals show their unit",
+            run: () => {
+                const hours = test.findChild(test.app.sectionPages.settings, "trayHours");
+                test.check(hours !== null && hours.displayText === hours.value + (hours.value === 1 ? " hour" : " hours"), "the hours field shows " + (hours ? hours.displayText : "nothing"));
+                test.check(hours.valueFromText("12 hours", hours.locale) === 12, "typed text with a unit lost its number");
+                const minutes = test.findChild(test.app.sectionPages.settings, "trayMinutes");
+                test.check(minutes !== null && minutes.displayText.indexOf("minute") > 0, "the minutes field shows " + (minutes ? minutes.displayText : "nothing"));
+            }
+        },
+        {
+            name: "settings host follows the target",
+            run: () => {
+                const box = test.findChild(test.app.sectionPages.settings, "settingsHost");
+                test.check(box !== null && box.editText === test.app.systemModel.host, "the host field shows " + (box ? box.editText : "nothing") + " for " + test.app.systemModel.host);
+            }
+        },
+        {
             name: "log level and file",
             run: () => {
                 const settings = test.app.settingsModel;

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -8,7 +10,7 @@ ColumnLayout {
 
     required property bool scanning
     required property bool foundFlake
-    required property string defaultFlake
+    required property bool darwin
 
     spacing: Kirigami.Units.largeSpacing
 
@@ -51,6 +53,6 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: !step.scanning && !step.foundFlake
         type: Kirigami.MessageType.Warning
-        text: step.defaultFlake === "/etc/nix-darwin" ? qsTr("No system flake was found in /etc/nix-darwin or your home folder. You can choose its folder in the next step, or create one first, for example with “nix flake init -t nix-darwin”.") : qsTr("No system flake was found in /etc/nixos or your home folder. You can choose its folder in the next step, or create one first, for example with “sudo nixos-generate-config --flake”.")
+        text: step.darwin ? qsTr("No system flake was found in /etc/nix-darwin or your home folder. You can choose its folder in the next step, or create one first, for example with “nix flake init -t nix-darwin”.") : qsTr("No system flake was found in /etc/nixos or your home folder. You can choose its folder in the next step, or create one first, for example with “sudo nixos-generate-config --flake”.")
     }
 }

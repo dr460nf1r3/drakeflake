@@ -61,6 +61,9 @@ Kirigami.ScrollablePage {
                 Layout.preferredHeight: Kirigami.Units.smallSpacing * 2
                 radius: height / 2
                 color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
+                Accessible.role: Accessible.ProgressBar
+                Accessible.name: qsTr("Nix store usage")
+                Accessible.description: usageLabel.text
 
                 Rectangle {
                     width: parent.width * page.usedShare
@@ -73,6 +76,8 @@ Kirigami.ScrollablePage {
             }
 
             Controls.Label {
+                id: usageLabel
+
                 textFormat: Text.PlainText
                 text: page.reading ? qsTr("Reading…") : qsTr("%1 free of %2 (%3% used)").arg(Helpers.gib(page.info.free)).arg(Helpers.gib(page.info.total)).arg(Math.round(page.usedShare * 100))
             }
@@ -94,39 +99,33 @@ Kirigami.ScrollablePage {
         }
 
         FieldLabel {
-            text: qsTr("Keep at least:")
+            id: keepLabel
+
+            text: qsTr("Newest generations to keep:")
         }
 
-        RowLayout {
-            Controls.SpinBox {
-                id: keepBox
+        Controls.SpinBox {
+            id: keepBox
 
-                from: 1
-                to: 100
-                value: 5
-            }
-
-            Controls.Label {
-                text: qsTr("newest generations")
-            }
+            Accessible.name: keepLabel.text
+            from: 1
+            to: 100
+            value: 5
         }
 
         FieldLabel {
-            text: qsTr("And everything from:")
+            id: daysLabel
+
+            text: qsTr("Days of recent generations to keep:")
         }
 
-        RowLayout {
-            Controls.SpinBox {
-                id: daysBox
+        Controls.SpinBox {
+            id: daysBox
 
-                from: 0
-                to: 365
-                value: 7
-            }
-
-            Controls.Label {
-                text: qsTr("last days")
-            }
+            Accessible.name: daysLabel.text
+            from: 0
+            to: 365
+            value: 7
         }
 
         Item {
@@ -156,11 +155,9 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            Controls.Button {
+            LabelButton {
                 text: qsTr("Clean up…")
                 icon.name: "edit-clear-all"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
                 highlighted: true
                 enabled: !page.system.running
 
@@ -170,11 +167,9 @@ Kirigami.ScrollablePage {
                 }
             }
 
-            Controls.Button {
+            LabelButton {
                 text: qsTr("Remove tried packages (%1)").arg(page.info.tried || 0)
                 icon.name: "edit-delete"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
                 enabled: (page.info.tried || 0) > 0
 
                 onClicked: {

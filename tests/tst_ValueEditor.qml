@@ -25,11 +25,6 @@ Item {
     }
 
     TestCase {
-        function test_componentExists(): void {
-            let editor = createTemporaryObject(valueEditorComponent, root);
-            verify(!!editor, "Component exists");
-        }
-
         function test_kindDefaultsToRaw(): void {
             let editor = createTemporaryObject(valueEditorComponent, root);
             verify(!!editor, "Component exists");
@@ -119,13 +114,6 @@ Item {
                     max: 100
                 });
             compare(editor.spinnable, false);
-        }
-
-        function test_textWritesAndReads(): void {
-            let editor = createTemporaryObject(valueEditorComponent, root);
-            verify(!!editor, "Component exists");
-            editor.text = "hello";
-            compare(editor.text, "hello");
         }
 
         function test_nullCheckReportsNull(): void {

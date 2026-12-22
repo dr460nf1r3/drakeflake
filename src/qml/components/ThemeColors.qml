@@ -1,4 +1,8 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
+
+import "themecache.js" as ThemeCache
 
 // Theme colours read from compiled files because names must map to lower case with dashes.
 QtObject {
@@ -20,38 +24,14 @@ QtObject {
         if (name.length === 0)
             return;
 
-        const request = new XMLHttpRequest();
-
-        request.onreadystatechange = () => {
-            if (request.readyState !== XMLHttpRequest.DONE || name !== colors.themeName)
+        ThemeCache.colors(name, found => {
+            if (found === null || name !== colors.themeName)
                 return;
 
-            try {
-                const theme = JSON.parse(request.responseText);
-                const styles = theme["text-styles"] || {};
-                const editor = theme["editor-colors"] || {};
-
-                // Array, not rest parameters: qmlformat breaks those.
-                const style = names => {
-                    for (const key of names) {
-                        if (styles[key] && styles[key]["text-color"])
-                            return styles[key]["text-color"];
-                    }
-                    return "";
-                };
-                const normal = style(["Normal"]);
-
-                if (!editor.BackgroundColor || !normal)
-                    return;
-
-                colors.background = editor.BackgroundColor;
-                colors.text = normal;
-
-                colors.ansi = [style(["Comment"]) || normal, style(["Error", "Alert"]) || normal, style(["String"]) || normal, style(["Warning", "DecVal"]) || normal, style(["Function", "Keyword"]) || normal, style(["ControlFlow", "Keyword"]) || normal, style(["DataType", "Import"]) || normal, normal];
-            } catch (error) {}
-        };
-        request.open("GET", "qrc:/org.kde.syntax-highlighting/themes/" + name.toLowerCase().replace(/\s+/g, "-") + ".theme");
-        request.send();
+            colors.background = found.background;
+            colors.text = found.text;
+            colors.ansi = found.ansi;
+        });
     }
 
     onThemeNameChanged: colors.load()

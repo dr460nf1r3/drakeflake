@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import org.kde.kirigami as Kirigami
 
@@ -5,7 +7,6 @@ Rectangle {
     id: block
 
     property alias text: content.text
-    property int maximumLines: 0
     property bool highlightNix: true
     property string themeName: ""
 
@@ -33,7 +34,7 @@ Rectangle {
         }
 
         font {
-            family: "monospace"
+            family: Kirigami.Theme.fixedWidthFont.family
             pointSize: Kirigami.Theme.defaultFont.pointSize
         }
 

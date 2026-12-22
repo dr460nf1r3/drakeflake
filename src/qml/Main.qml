@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.syntaxhighlighting
 
 import "components"
 import "main"
 import "main/helpers.js" as Helpers
+import "main/sections.js" as Sections
 
 Kirigami.ApplicationWindow {
     id: root
@@ -15,10 +15,10 @@ Kirigami.ApplicationWindow {
     required property var optionModel
     required property var configuredModel
     required property var homeModel
-    readonly property bool hasHomeManager: root.systemModel.home_users.length > 0
     required property var packageModel
     required property var changeModel
     required property var systemModel
+    readonly property bool hasHomeManager: root.systemModel.home_users.length > 0
     // Not `required`: a program with an older API_VERSION must still load far enough to show the rebuild banner.
     property var consoleModel: null
     property var treeModel: null
@@ -33,17 +33,17 @@ Kirigami.ApplicationWindow {
     property var docsModel: null
     property var persistenceModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 34
+    readonly property int expectedApi: 36
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
     property bool vibrancy: false
-    property bool dirty: root.changeModel.count > 0
+    readonly property bool dirty: root.changeModel.count > 0
     readonly property bool fullscreen: root.visibility === Window.FullScreen
     property bool reduceTransparency: false
     property bool reduceMotion: false
     readonly property alias windowKeeper: windowState
-    readonly property alias quitGuard: quitGuard
+    readonly property alias quitGuard: closeGuard
     readonly property bool unifiedTitlebar: root.macos && root.vibrancy
     readonly property real titlebarHeight: root.unifiedTitlebar ? 28 : 0
     readonly property string highlightTheme: root.settingsModel.highlight_theme.length > 0 ? root.settingsModel.highlight_theme : root.desktopHighlightTheme
@@ -64,7 +64,7 @@ Kirigami.ApplicationWindow {
     property bool homeShowTemplated: false
     property string packageQuery: ""
     property bool setupOpen: false
-    readonly property var setupItem: setupOverlay.page
+    readonly property Item setupItem: setupOverlay.page
     property bool packageOnlyInstalled: false
     property string functionQuery: ""
 
@@ -90,29 +90,8 @@ Kirigami.ApplicationWindow {
     // Kirigami pushes Components with a non-visual parent, which logs a "not placed in the graphics scene" warning.
     function createPage(component: Component, properties: var): var {
         const page = component.createObject(root.pageStack, properties || {});
-        root.clearPageBackground(page);
+        pageVibrancy.track(page);
         return page;
-    }
-
-    function clearPageBackground(page: var): void {
-        if (!root.vibrancy || !page)
-            return;
-        page.background = null;
-
-        const clearToolBar = () => {
-            const header = page.globalToolBarItem;
-            if (header && header.background)
-                root.clearFills(header.background);
-        };
-        clearToolBar();
-        page.globalToolBarItemChanged.connect(clearToolBar);
-    }
-
-    function clearFills(item: Item): void {
-        if (item.color !== undefined)
-            item.color = "transparent";
-        for (const child of item.children)
-            root.clearFills(child);
     }
 
     function matchingHighlightTheme(desktop: string): string {
@@ -163,7 +142,7 @@ Kirigami.ApplicationWindow {
     function showOption(name: string, source: var): void {
         const model = source || root.optionModel;
 
-        if (root.section !== "options" && root.section !== "tree" && root.section !== "configured" && root.section !== "home")
+        if (!Sections.showsOptions(root.section))
             root.showSection("options");
 
         const top = root.pageStack.items[root.pageStack.depth - 1];
@@ -231,8 +210,12 @@ Kirigami.ApplicationWindow {
         root.showSection("log");
     }
 
+    // Kirigami's desktop style without Plasma reports Breeze Light link colours on dark schemes too.
     function syncThemeLinks(): void {
         if (root.macos)
+            return;
+        const ours = (current, fallback, applied) => Qt.colorEqual(current, fallback) || (applied !== "" && Qt.colorEqual(current, applied));
+        if (!ours(Kirigami.Theme.linkColor, "#2980b9", root.appliedLink) || !ours(Kirigami.Theme.visitedLinkColor, "#7f8c8d", root.appliedVisited))
             return;
         const dark = Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark;
         const link = dark ? "#1d99f3" : "#2980b9";
@@ -294,12 +277,7 @@ Kirigami.ApplicationWindow {
         onShowConsole: root.showSection("log")
     }
 
-    onVibrancyChanged: {
-        for (const name in root.sectionPages)
-            root.clearPageBackground(root.sectionPages[name]);
-        for (let i = 0; i < root.pageStack.depth; i++)
-            root.clearPageBackground(root.pageStack.items[i]);
-    }
+    onVibrancyChanged: pageVibrancy.applyAll()
     onDirtyChanged: {
         if (!root.programOutdated)
             root.systemModel.set_window_dirty(root.dirty);
@@ -307,7 +285,7 @@ Kirigami.ApplicationWindow {
     // Quitting beats the delayed save below: remember the place at once.
     onClosing: close => {
         windowState.save();
-        quitGuard.intercept(close);
+        closeGuard.intercept(close);
     }
     Component.onCompleted: {
         root.syncThemeLinks();
@@ -348,9 +326,15 @@ Kirigami.ApplicationWindow {
     }
 
     QuitGuard {
-        id: quitGuard
+        id: closeGuard
 
         app: root
+    }
+
+    PageVibrancy {
+        id: pageVibrancy
+
+        active: root.vibrancy
     }
 
     Shortcuts {
@@ -371,9 +355,16 @@ Kirigami.ApplicationWindow {
     }
 
     Loader {
+        id: selfTestLoader
+
         active: root.systemModel.selftest("dir") !== ""
         source: "SelfTest.qml"
+    }
 
-        onLoaded: item.app = root
+    Binding {
+        target: selfTestLoader.item
+        property: "app"
+        value: root
+        when: selfTestLoader.status === Loader.Ready
     }
 }

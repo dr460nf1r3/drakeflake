@@ -45,7 +45,7 @@ configuration.
 
 ### Run it from the flake
 
-The repository is a flake, so you can run the app straight from it without installing anything:
+The repository is a flake, so you can run the app from it without installing it:
 
 ```sh
 nix run github:dr460nf1r3/drakeflake/stable
@@ -79,10 +79,9 @@ install also brings the polkit actions that give the password prompts a clear de
 
 ## Found any issue?
 
-Please open an issue on this repository. Click
-[here](https://github.com/dr460nf1r3/drakeflake/issues/new) to start. The log file at
-`~/.local/state/drakeflake/drakeflake.log` helps a lot, and the
-[troubleshooting page](https://dr460nf1r3.github.io/drakeflake/troubleshooting.html) explains the common problems.
+[Open an issue](https://github.com/dr460nf1r3/drakeflake/issues/new) on this repository and attach the log file
+`~/.local/state/drakeflake/drakeflake.log`. The
+[troubleshooting page](https://dr460nf1r3.github.io/drakeflake/troubleshooting.html) covers the common problems.
 
 ## How to release a new version?
 

@@ -68,6 +68,7 @@ Flow {
             checked: filters.onlyUser
             enabled: filters.options.values_ready || userBox.checked
             Controls.ToolTip.visible: userBox.hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: filters.options.values_ready ? qsTr("Only options your own files define") : qsTr("Available once current values are evaluated")
 
             onToggled: filters.onlyUserToggled(userBox.checked)

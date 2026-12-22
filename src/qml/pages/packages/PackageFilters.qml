@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
@@ -35,6 +37,7 @@ Flow {
         currentValue: filters.packages.package_set
         filterPlaceholder: qsTr("Filter package sets…")
         Controls.ToolTip.visible: setBox.hovered && !setBox.down
+        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         Controls.ToolTip.text: qsTr("Package sets such as python313Packages or haskellPackages")
 
         onPicked: value => filters.packages.set_package_set(value)
@@ -70,6 +73,7 @@ Flow {
         text: qsTr("Search by command")
         checked: filters.packages.command_mode
         Controls.ToolTip.visible: commandMode.hovered
+        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         Controls.ToolTip.text: qsTr("Find the package that provides a program, e.g. rg -> ripgrep")
 
         onToggled: filters.packages.set_command_mode(commandMode.checked)

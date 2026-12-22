@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with the quick fixes. Most problems show up there first.
+Try the quick fixes first. Most problems show up there.
 
 ## Quick fixes
 
@@ -49,8 +49,8 @@ not exist or the flake does not evaluate.
 
 **Cause**
 
-Your changes only take effect when your host configuration imports the
-generated file.
+The flake reads the generated file only when your host configuration imports
+it. Until then, applied changes have no effect.
 
 **Solution**
 
@@ -84,7 +84,7 @@ Flakes ignore files git does not track.
 **Solution**
 
 1. Click **Track in git** on the **Changes** page.
-2. Or run `git add --intent-to-add` on the file yourself.
+2. Alternatively, run `git add --intent-to-add` on the file yourself.
 
 ## "This flake is not a local directory, so it cannot import the generated file"
 
@@ -161,7 +161,8 @@ A host can only be built and activated on the kind of system it describes.
 **Solution**
 
 1. Click **Save only** to write the generated files.
-2. Copy or push the flake to the other machine and apply it there.
+2. Copy or push the flake to the machine the host describes and apply it
+   there.
 
 See [Hosts of the other platform](darwin.md#hosts-of-the-other-platform).
 
@@ -233,13 +234,13 @@ To keep the option, apply from a terminal app that has Full Disk Access
 
 **Cause**
 
-Nix could not get the new revision, usually because GitHub's API rate limit was
+Nix could not get the new revision. Usually GitHub's API rate limit was
 reached.
 
 **Solution**
 
 1. Wait a while and update again.
-2. Or give Nix a GitHub access token, see
+2. Alternatively, give Nix a GitHub access token, see
    [GitHub API rate limit](inputs.md#github-api-rate-limit).
 
 ## The scan of the root file system fails
@@ -275,8 +276,9 @@ blank snapshot name does not exist on the btrfs file system.
 **Cause**
 
 The app's program and its interface files come from different versions, for
-example after updating while an old build is still started. Pages would call
-functions the program does not have, so the app shows this banner instead.
+example after an update while an old build is still started. The pages would
+call functions the program does not have, so the app shows this banner
+instead.
 
 **Solution**
 
@@ -292,10 +294,10 @@ functions the program does not have, so the app shows this banner instead.
 
 **Cause**
 
-The first time, the app builds an option index from your flake, evaluates the
-values of the options your files define and indexes packages. Afterwards the
-results are cached in `~/.cache/drakeflake/` and only the parts that changed
-are evaluated again. The flake's list of hosts is cached too, until
+On the first start, the app builds an option index from your flake,
+evaluates the values of the options your files define and indexes packages.
+Afterwards the results are cached in `~/.cache/drakeflake/` and only the parts
+that changed are evaluated again. The flake's list of hosts is cached too, until
 `flake.lock` or one of the flake's `.nix` files changes.
 
 The status bar may say that some options are skipped because they fail to
@@ -350,8 +352,8 @@ build from a checkout that was moved or deleted.
 1. Start the app with the `drakeflake` command or the **DrakeFlake** menu
    entry, not the program in `libexec/`.
 2. If you run it from a checkout, start it with `nix run .` in that checkout.
-3. Or set `DRAKEFLAKE_QML_DIR` to the folder that contains `Main.qml`, for
-   example `src/qml` in a checkout.
+3. Alternatively, set `DRAKEFLAKE_QML_DIR` to the folder that contains
+   `Main.qml`, for example `src/qml` in a checkout.
 
 ## Where things are
 
@@ -368,7 +370,7 @@ build from a checkout that was moved or deleted.
 
 ## The log file
 
-Everything the app does is written to a log file:
+The app and the tray each write their own log file:
 
 - the app: `~/.local/state/drakeflake/drakeflake.log`
 - the tray: `~/.local/state/drakeflake/drakeflake-tray.log`

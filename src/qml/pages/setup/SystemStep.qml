@@ -86,14 +86,24 @@ GridLayout {
             model: step.candidates
 
             delegate: Controls.RadioButton {
+                id: candidate
+
                 required property string modelData
 
-                text: modelData
-                checked: step.flakePath === modelData
+                text: candidate.modelData
+                checked: step.flakePath === candidate.modelData
+
+                // The style's label reads `&` as a mnemonic and guesses rich text, but this is a scanned path.
+                contentItem: Controls.Label {
+                    leftPadding: candidate.indicator.width + candidate.spacing
+                    verticalAlignment: Text.AlignVCenter
+                    textFormat: Text.PlainText
+                    text: candidate.text
+                }
 
                 onToggled: {
-                    if (checked)
-                        step.flakePathChosen(modelData);
+                    if (candidate.checked)
+                        step.flakePathChosen(candidate.modelData);
                 }
             }
         }
@@ -116,10 +126,8 @@ GridLayout {
             onTextEdited: step.flakePathChosen(flakeField.text.trim())
         }
 
-        Controls.Button {
+        LabelButton {
             icon.name: "document-open-folder"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             text: qsTr("Browse…")
 
             onClicked: step.browseFlake()
@@ -227,20 +235,16 @@ GridLayout {
             onTextEdited: step.folderEdited(folderField.text)
         }
 
-        Controls.Button {
+        LabelButton {
             icon.name: "document-open-folder"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             text: qsTr("Browse…")
 
             onClicked: step.browseFolder()
         }
 
-        Controls.Button {
+        LabelButton {
             visible: !step.folderExists && step.folderInFlake
             icon.name: "folder-new"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
             text: qsTr("Create folder")
 
             onClicked: step.createFolder()
@@ -317,7 +321,7 @@ GridLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Kirigami.Units.gridUnit * 2
                     wrapMode: Text.WrapAnywhere
-                    font.family: "monospace"
+                    font.family: Kirigami.Theme.fixedWidthFont.family
                     font.pointSize: Kirigami.Theme.smallFont.pointSize
                     opacity: 0.7
                     textFormat: Text.PlainText

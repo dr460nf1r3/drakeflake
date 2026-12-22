@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -5,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "packages"
 
 Kirigami.ScrollablePage {
     id: page
@@ -71,7 +74,7 @@ Kirigami.ScrollablePage {
             spacing: Kirigami.Units.largeSpacing
 
             Kirigami.Icon {
-                source: "package-x-generic"
+                source: "package"
                 Layout.preferredWidth: Kirigami.Units.iconSizes.large
                 Layout.preferredHeight: Kirigami.Units.iconSizes.large
             }
@@ -83,10 +86,11 @@ Kirigami.ScrollablePage {
                 Controls.Label {
                     Layout.fillWidth: true
                     text: page.attr
+                    textFormat: Text.PlainText
                     wrapMode: Text.WrapAnywhere
 
                     font {
-                        family: "monospace"
+                        family: Kirigami.Theme.fixedWidthFont.family
                         bold: true
                         pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
                     }
@@ -154,50 +158,43 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            Controls.Button {
+            LabelButton {
                 visible: page.pkgState === "" && page.info.installed !== true
                 text: qsTr("Add to system")
                 icon.name: "list-add"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
                 highlighted: true
 
                 onClicked: page.stage(true)
             }
 
-            Controls.Button {
+            LabelButton {
                 visible: page.pkgState === "managed"
                 text: qsTr("Remove from system")
                 icon.name: "list-remove"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
                 onClicked: page.stage(false)
             }
 
-            Controls.Button {
+            LabelButton {
                 visible: page.pkgState === "add" || page.pkgState === "remove"
                 text: qsTr("Undo")
                 icon.name: "edit-undo"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
                 onClicked: page.changes.unstage("package:" + page.attr)
             }
 
-            Controls.Button {
+            LabelButton {
                 id: tryButton
 
                 visible: !!page.meta.mainProgram
                 text: qsTr("Try it")
                 icon.name: "media-playback-start"
-                icon.width: Kirigami.Units.iconSizes.sizeForLabels
-                icon.height: Kirigami.Units.iconSizes.sizeForLabels
                 Controls.ToolTip.visible: tryButton.hovered
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: qsTr("Run it without installing: apps open as a window, command-line tools in a terminal with the package available")
 
                 onClicked: {
-                    page.stageError = page.app.packageModel.try_package(page.attr);
+                    page.stageError = page.packages.try_package(page.attr);
                     page.trying = page.stageError.length === 0;
                 }
             }
@@ -213,30 +210,42 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.trying
             type: Kirigami.MessageType.Information
-            text: qsTr("Fetching %1 from your system's nixpkgs to try it. It starts by itself when ready. Progress and the result are in the Console.").arg(page.attr)
-            showCloseButton: true
+            text: Helpers.richText(qsTr("Fetching %1 from your system's nixpkgs to try it. It starts by itself when ready. Progress and the result are in the Console.").arg(page.attr))
+
+            // The built-in close button writes `visible` and ends its binding.
+            actions: [
+                Kirigami.Action {
+                    text: qsTr("Dismiss")
+                    icon.name: "dialog-close"
+                    displayHint: Kirigami.DisplayHint.IconOnly
+
+                    onTriggered: page.trying = false
+                }
+            ]
         }
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             visible: page.attr.indexOf(".") >= 0 && page.pkgState === ""
             type: Kirigami.MessageType.Information
-            text: qsTr("This comes from the package set %1. Libraries from sets usually go into an environment (for example python3.withPackages) rather than directly into the system packages.").arg(page.attr.split(".")[0])
+            text: Helpers.richText(qsTr("This comes from the package set %1. Libraries from sets usually go into an environment (for example python3.withPackages) rather than directly into the system packages.").arg(page.attr.split(".")[0]))
         }
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             visible: page.stageError.length > 0
             type: Kirigami.MessageType.Error
-            text: page.stageError
+            text: Helpers.richText(page.stageError)
         }
 
         RowLayout {
+            id: loadingRow
+
             Layout.fillWidth: true
             visible: page.info.state === "loading" || page.info.state === "unknown"
 
             Controls.BusyIndicator {
-                running: parent.visible
+                running: loadingRow.visible
                 Layout.preferredWidth: Kirigami.Units.iconSizes.sizeForLabels
                 Layout.preferredHeight: Kirigami.Units.iconSizes.sizeForLabels
             }
@@ -269,116 +278,11 @@ Kirigami.ScrollablePage {
             onLinkActivated: link => page.app.openExternal(link)
         }
 
-        // FormLayout centres itself on wide pages.
-        GridLayout {
+        PackageFacts {
             Layout.fillWidth: true
             visible: page.info.state === "ready"
-            columns: 2
-            columnSpacing: Kirigami.Units.largeSpacing
-            rowSpacing: Kirigami.Units.smallSpacing
-
-            FieldLabel {
-                visible: program.visible
-                text: qsTr("Program:")
-            }
-
-            Controls.Label {
-                id: program
-
-                Layout.fillWidth: true
-                visible: !!page.meta.mainProgram
-                text: page.meta.mainProgram || ""
-                textFormat: Text.PlainText
-                font.family: "monospace"
-                wrapMode: Text.WrapAnywhere
-            }
-
-            FieldLabel {
-                visible: license.visible
-                text: qsTr("License:")
-            }
-
-            Controls.Label {
-                id: license
-
-                Layout.fillWidth: true
-                visible: (page.meta.licenses || []).length > 0
-                text: (page.meta.licenses || []).join(", ")
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-            }
-
-            FieldLabel {
-                visible: homepage.visible
-                text: qsTr("Homepage:")
-            }
-
-            Controls.Label {
-                id: homepage
-
-                Layout.fillWidth: true
-                visible: !!page.meta.homepage
-                text: Helpers.link(page.meta.homepage || "", page.meta.homepage || "")
-                textFormat: Text.StyledText
-                wrapMode: Text.WrapAnywhere
-
-                onLinkActivated: link => page.app.openExternal(link)
-            }
-
-            FieldLabel {
-                visible: maintainers.visible
-                text: qsTr("Maintainers:")
-            }
-
-            Controls.Label {
-                id: maintainers
-
-                Layout.fillWidth: true
-                visible: (page.meta.maintainers || []).length > 0
-                text: (page.meta.maintainers || []).filter(m => !!m).join(", ")
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-            }
-
-            FieldLabel {
-                visible: outputs.visible
-                text: qsTr("Outputs:")
-            }
-
-            Controls.Label {
-                id: outputs
-
-                Layout.fillWidth: true
-                visible: (page.meta.outputs || []).length > 1
-                text: (page.meta.outputs || []).join(", ")
-                textFormat: Text.PlainText
-                font.family: "monospace"
-                wrapMode: Text.Wrap
-            }
-
-            FieldLabel {
-                visible: definedIn.visible
-                text: qsTr("Defined in:")
-            }
-
-            Controls.Label {
-                id: definedIn
-
-                readonly property string position: (page.meta.position || "").replace(/:(\d+)$/, "#L$1")
-
-                Layout.fillWidth: true
-                visible: definedIn.position.length > 0
-                text: Helpers.link("https://github.com/NixOS/nixpkgs/blob/master/" + definedIn.position, page.meta.position || "")
-                textFormat: Text.StyledText
-                wrapMode: Text.WrapAnywhere
-                font.family: "monospace"
-
-                onLinkActivated: link => page.app.openExternal(link)
-            }
-        }
-
-        Item {
-            Layout.fillHeight: true
+            app: page.app
+            meta: page.meta
         }
     }
 }

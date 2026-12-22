@@ -1,9 +1,9 @@
 # Flake inputs
 
 The **Inputs** page lists the inputs of your system flake from `flake.lock`.
-For each input you see where it comes from, which revision it is locked to,
-when that revision was made, and whether upstream has something newer. From
-here you update your inputs and set up update notifications.
+For each input you see its source, the locked revision and its date, and
+whether upstream has a newer revision. From here you update your inputs and set
+up update notifications.
 
 ![The Inputs page with home-manager and nixpkgs](images/inputs.png)
 
@@ -126,9 +126,9 @@ world-readable Nix store.
 
 ## Update notifications in the tray
 
-`drakeflake-tray` is a small tray icon (not the whole app) that checks your
-flake inputs for updates. It checks two minutes after it starts and then every
-six hours. You can change both the check and the interval (see
+`drakeflake-tray` is a small separate program with a tray icon. It checks
+your flake inputs for updates two minutes after it starts and then every six
+hours. You can turn the check off or change the interval (see
 [Choosing what the tray reports](#choosing-what-the-tray-reports)).
 
 When updates are available, it changes its icon and shows a desktop
@@ -185,14 +185,14 @@ listed. `--check-once` prints these lines too.
 
 Open **Settings** → **Update notifications** to decide what the tray does:
 
-| Setting                                                   | What it controls                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Updates:** **Check the flake inputs every** … hours     | Whether the tray checks for updates, and how often (1 to 168, default 6). |
-| **Also report:** **A restart is needed for a new kernel** | The restart report.                                                       |
-| **Also report:** **System services that failed**          | The failed services report.                                               |
-| **Also report:** **Little disk space left for Nix**       | The disk space report.                                                    |
-| **Also report:** **Changes staged here and not applied**  | The staged changes report.                                                |
-| **Look every** … minutes                                  | How often the tray checks this machine (1 to 60, default 1).              |
+| Setting                                                   | What it controls                                                                   |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Updates:** **Check the flake inputs at this interval:** | Whether the tray checks for updates, and how often in hours (1 to 168, default 6). |
+| **Also report:** **A restart is needed for a new kernel** | The restart report.                                                                |
+| **Also report:** **System services that failed**          | The failed services report.                                                        |
+| **Also report:** **Little disk space left for Nix**       | The disk space report.                                                             |
+| **Also report:** **Changes staged here and not applied**  | The staged changes report.                                                         |
+| **Check this machine at this interval:**                  | How often the tray checks this machine, in minutes (1 to 60, default 1).           |
 
 The tray picks up changes within a minute. They are stored in the same settings
 file as the rest, under `[tray]`:
@@ -211,7 +211,7 @@ watch_flake = false
 
 ### Evaluating when the flake changes
 
-The tray can keep the options and values of your flake up to date.
+The tray can keep the cached options and values of your flake up to date.
 Turn on **Evaluate the flake in the background when its files change** in
 [Settings](settings.md#update-notifications), or tick
 **Evaluate in the background when the flake changes** in the setup assistant.
@@ -222,12 +222,12 @@ stay quiet for 30 seconds, it compares the flake's content hash with the last
 evaluation. Only a changed hash starts an evaluation. The evaluation writes the
 same cache the app reads, so the app opens with current data.
 
-On Linux the evaluation runs at the lowest CPU priority, so your work keeps its
-speed. It does not lower the disk priority, so a large evaluation can still slow
-disk-heavy work. On a Mac it runs at the normal priority. Changes to hidden
-files and folders and to `result` and `target` do not count. It needs the tray to run (see
-[Starting the tray](#starting-the-tray)), and the app shows the result the next
-time the app loads the flake (**Refresh** or a restart).
+On Linux the evaluation runs at the lowest CPU priority, so other programs get
+the CPU first. It does not lower the disk priority, so a large evaluation can
+still slow disk-heavy work. On a Mac it runs at the normal priority. Changes to
+hidden files and folders and to `result` and `target` do not count. The tray
+must be running (see [Starting the tray](#starting-the-tray)). The app shows
+the result the next time it loads the flake (**Refresh** or a restart).
 
 ### Starting the tray
 

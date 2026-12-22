@@ -13,7 +13,7 @@ Item {
     property bool folder: true
     property string suggestedName: ""
     property string startFolder: ""
-    property var nameFilters: [qsTr("Nix files (*.nix)")]
+    property list<string> nameFilters: [qsTr("Nix files (*.nix)")]
     property string defaultSuffix: "nix"
     property int lastSerial: 0
 

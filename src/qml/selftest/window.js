@@ -50,6 +50,31 @@ function steps(test) {
             run: () => test.restoreWindowSize(),
             until: () => test.app.width === 1600 && test.app.height === 900,
             delay: 800
+        },
+        {
+            name: "drawer header lines up with the page toolbar",
+            run: () => {
+                test.check(test.app.menuBar.visible && test.app.menuBar.height > 0, "the menu bar is hidden");
+                test.check(!test.app.globalDrawer.collapsed, "the drawer is collapsed at full size");
+                test.checkHeadersAligned("expanded drawer");
+                test.app.width = test.app.minimumWidth;
+            },
+            until: () => test.app.globalDrawer.collapsed,
+            delay: 800
+        },
+        {
+            name: "collapsed drawer header lines up",
+            run: () => {
+                test.checkHeadersAligned("collapsed drawer");
+                test.shot(test.isDarwin ? "darwin-drawer-collapsed" : "11b-drawer-collapsed");
+            },
+            delay: 500
+        },
+        {
+            name: "window size restored after the drawer",
+            run: () => test.restoreWindowSize(),
+            until: () => test.app.width === 1600 && test.app.height === 900,
+            delay: 800
         }
     ];
 }

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -11,6 +13,7 @@ Kirigami.ScrollablePage {
 
     required property var app
     readonly property var system: page.app.systemModel
+    readonly property bool macos: page.system.capabilities.platform === "darwin"
     readonly property var settingsModel: page.app.settingsModel
     readonly property var setupModel: page.app.setupModel
     readonly property real labelWidth: Math.max(systemSection.labelWidth, layoutSection.labelWidth, traySection.labelWidth, highlightSection.labelWidth, appearanceSection.labelWidth, loggingSection.labelWidth, applySection.labelWidth)
@@ -52,7 +55,7 @@ Kirigami.ScrollablePage {
 
             labelColumnWidth: page.labelWidth
             settingsModel: page.settingsModel
-            macos: page.system.capabilities.platform === "darwin"
+            macos: page.macos
         }
 
         HighlightSection {
@@ -69,7 +72,7 @@ Kirigami.ScrollablePage {
 
             labelColumnWidth: page.labelWidth
             settingsModel: page.settingsModel
-            macos: page.system.capabilities.platform === "darwin"
+            macos: page.macos
         }
 
         LoggingSection {

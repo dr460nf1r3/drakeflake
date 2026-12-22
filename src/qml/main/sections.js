@@ -1,0 +1,196 @@
+.pragma library
+
+// The sidebar follows this order and puts a separator where the group changes.
+function all() {
+    return [
+        {
+            name: "overview",
+            group: 0,
+            title: qsTr("Overview"),
+            icon: "go-home",
+            tooltip: qsTr("This system, a search over everything and the main sections"),
+            help: "overview.md",
+            key: 1
+        },
+        {
+            name: "options",
+            group: 0,
+            title: qsTr("Options"),
+            icon: "view-list-details",
+            tooltip: "",
+            help: "options.md",
+            key: 2,
+            showsOptions: true
+        },
+        {
+            name: "home",
+            group: 0,
+            title: qsTr("Home Manager"),
+            icon: "user",
+            tooltip: qsTr("Home Manager options of the users on this host"),
+            help: "home-manager.md",
+            key: 3,
+            showsOptions: true
+        },
+        {
+            name: "packages",
+            group: 0,
+            title: qsTr("Packages"),
+            icon: "package",
+            tooltip: "",
+            help: "packages.md",
+            key: 4
+        },
+        {
+            name: "functions",
+            group: 0,
+            title: qsTr("Functions"),
+            icon: "code-function",
+            tooltip: qsTr("Nix functions of lib, builtins and pkgs with their documentation, searched offline"),
+            help: "functions.md",
+            key: 5
+        },
+        {
+            name: "generations",
+            group: 0,
+            title: qsTr("Generations"),
+            icon: "view-history",
+            tooltip: qsTr("Earlier versions of your system: compare, test or go back"),
+            help: "maintenance.md#generations",
+            key: 6,
+            needsGenerations: true
+        },
+        {
+            name: "tree",
+            group: 0,
+            title: qsTr("Tree View"),
+            icon: "view-list-tree",
+            tooltip: qsTr("Browse every option as a tree, including defaults"),
+            help: "options.md#browse-all-options-as-a-tree",
+            showsOptions: true
+        },
+        {
+            name: "configured",
+            group: 0,
+            title: qsTr("Configured"),
+            icon: "dialog-ok",
+            tooltip: qsTr("Everything your host's configuration currently sets"),
+            help: "options.md#see-everything-your-host-sets",
+            showsOptions: true
+        },
+        {
+            name: "actions",
+            group: 1,
+            title: qsTr("Actions"),
+            icon: "run-build",
+            tooltip: qsTr("One-off tasks: create images of this system"),
+            help: "maintenance.md#actions",
+            key: 7
+        },
+        {
+            name: "cleanup",
+            group: 1,
+            title: qsTr("Cleanup"),
+            icon: "edit-clear-all",
+            tooltip: qsTr("Free disk space: old generations and unused packages"),
+            help: "maintenance.md#cleanup",
+            key: 8
+        },
+        {
+            name: "inputs",
+            group: 1,
+            title: qsTr("Inputs"),
+            icon: "download",
+            tooltip: qsTr("Flake inputs from flake.lock: sources, revisions and updates"),
+            help: "inputs.md",
+            key: 9
+        },
+        {
+            name: "impermanence",
+            group: 1,
+            title: qsTr("Impermanence"),
+            icon: "edit-clear-history",
+            tooltip: qsTr("What survives a reboot and what is removed"),
+            help: "impermanence.md",
+            linuxOnly: true
+        },
+        {
+            name: "history",
+            group: 1,
+            title: qsTr("History"),
+            icon: "document-revert",
+            tooltip: qsTr("Earlier saved settings: see the differences, restore one"),
+            help: "applying.md#history-and-restoring"
+        },
+        {
+            name: "changes",
+            group: 2,
+            title: qsTr("Changes"),
+            icon: "document-edit",
+            tooltip: "",
+            help: "applying.md"
+        },
+        {
+            name: "log",
+            group: 2,
+            title: qsTr("Console"),
+            icon: "dialog-scripts",
+            tooltip: "",
+            help: "applying.md#the-console"
+        },
+        {
+            name: "settings",
+            group: 3,
+            title: qsTr("Settings"),
+            icon: "configure",
+            tooltip: "",
+            help: "settings.md"
+        },
+        {
+            name: "docs",
+            group: 3,
+            title: qsTr("Documentation"),
+            icon: "documentation",
+            tooltip: qsTr("The DrakeFlake handbook: how to use each page"),
+            help: ""
+        },
+        {
+            name: "about",
+            group: 3,
+            title: qsTr("About"),
+            icon: "help-hint",
+            tooltip: "",
+            help: "introduction.md"
+        }
+    ];
+}
+
+function find(name) {
+    return all().find(section => section.name === name) || null;
+}
+
+function title(name) {
+    const section = find(name);
+    return section ? section.title : "";
+}
+
+function helpTopic(name) {
+    const section = find(name);
+    return section ? section.help : "";
+}
+
+function offered(name, macos) {
+    const section = find(name);
+    return section === null || section.linuxOnly !== true || !macos;
+}
+
+function showsOptions(name) {
+    const section = find(name);
+    return section !== null && section.showsOptions === true;
+}
+
+// Qt maps Ctrl to the Command key on macOS.
+function shortcut(name) {
+    const section = find(name);
+    return section && section.key ? "Ctrl+" + section.key : "";
+}

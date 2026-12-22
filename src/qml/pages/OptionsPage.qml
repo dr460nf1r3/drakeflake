@@ -15,12 +15,7 @@ Kirigami.ScrollablePage {
     readonly property var options: page.app.optionModel
     readonly property var changes: page.app.changeModel
     readonly property var system: page.app.systemModel
-
-    function applyFilter(): void {
-        page.options.set_namespace(page.app.optionNamespace);
-        page.options.set_only_user(page.app.optionOnlyUser);
-        page.options.set_show_templated(page.app.optionShowTemplated);
-    }
+    readonly property int longTypeName: 40
 
     function focusSearch(): void {
         search.forceActiveFocus();
@@ -29,66 +24,53 @@ Kirigami.ScrollablePage {
     title: qsTr("Options")
 
     actions: [
-        Kirigami.Action {
-            text: qsTr("Refresh")
-            icon.name: "view-refresh"
-            enabled: !page.system.busy
-            displayHint: Kirigami.DisplayHint.IconOnly
-            tooltip: qsTr("Re-evaluate options and values")
-
-            onTriggered: page.system.reload()
+        ReloadAction {
+            system: page.system
         }
     ]
-    header: Controls.Control {
-        padding: Kirigami.Units.largeSpacing
+    header: SearchHeader {
+        clear: page.app.vibrancy
 
-        background: SearchHeaderBackground {
-            clear: page.app.vibrancy
+        DebouncedSearchField {
+            id: search
+
+            Layout.fillWidth: true
+            menuObjectName: "optionsFieldMenu"
+            placeholderText: page.options.size > 0 ? qsTr("Search %1 options…").arg(Helpers.count(page.options.size)) : qsTr("Search options…")
+            text: page.app.optionQuery
+
+            onQueryEdited: query => page.app.optionQuery = query
+            onQueryCommitted: query => page.options.search(query)
         }
-        contentItem: ColumnLayout {
-            spacing: Kirigami.Units.smallSpacing
 
-            DebouncedSearchField {
-                id: search
+        OptionFilters {
+            Layout.fillWidth: true
+            options: page.options
+            area: page.app.optionNamespace
+            onlyUser: page.app.optionOnlyUser
+            showTemplated: page.app.optionShowTemplated
 
-                Layout.fillWidth: true
-                menuObjectName: "optionsFieldMenu"
-                placeholderText: page.options.size > 0 ? qsTr("Search %1 options…").arg(Helpers.count(page.options.size)) : qsTr("Search options…")
-                text: page.app.optionQuery
-
-                onQueryEdited: query => page.app.optionQuery = query
-                onQueryChanged: query => page.options.search(query)
+            onAreaPicked: area => {
+                page.app.optionNamespace = area;
+                page.options.set_namespace(area);
             }
-
-            OptionFilters {
-                Layout.fillWidth: true
-                options: page.options
-                area: page.app.optionNamespace
-                onlyUser: page.app.optionOnlyUser
-                showTemplated: page.app.optionShowTemplated
-
-                onAreaPicked: area => {
-                    page.app.optionNamespace = area;
-                    page.options.set_namespace(area);
-                }
-                onOnlyUserToggled: onlyUser => {
-                    page.app.optionOnlyUser = onlyUser;
-                    page.options.set_only_user(onlyUser);
-                }
-                onShowTemplatedToggled: showTemplated => {
-                    page.app.optionShowTemplated = showTemplated;
-                    page.options.set_show_templated(showTemplated);
-                }
+            onOnlyUserToggled: onlyUser => {
+                page.app.optionOnlyUser = onlyUser;
+                page.options.set_only_user(onlyUser);
             }
-
-            Controls.Label {
-                Layout.fillWidth: true
-                visible: page.options.size > 0
-                opacity: 0.7
-                font: Kirigami.Theme.smallFont
-                textFormat: Text.PlainText
-                text: qsTr("%1 matching options").arg(Helpers.count(page.options.total)) + (page.options.values_ready ? "" : qsTr(" · current values are still being evaluated"))
+            onShowTemplatedToggled: showTemplated => {
+                page.app.optionShowTemplated = showTemplated;
+                page.options.set_show_templated(showTemplated);
             }
+        }
+
+        Controls.Label {
+            Layout.fillWidth: true
+            visible: page.options.size > 0
+            opacity: 0.7
+            font: Kirigami.Theme.smallFont
+            textFormat: Text.PlainText
+            text: page.options.values_ready ? qsTr("%1 matching options").arg(Helpers.count(page.options.total)) : qsTr("%1 matching options · current values are still being evaluated").arg(Helpers.count(page.options.total))
         }
     }
 
@@ -137,7 +119,7 @@ Kirigami.ScrollablePage {
                         Layout.fillWidth: true
                         textFormat: Text.PlainText
                         text: row.name
-                        font.family: "monospace"
+                        font.family: Kirigami.Theme.fixedWidthFont.family
                         font.bold: true
                         wrapMode: Text.WrapAnywhere
                     }
@@ -161,7 +143,7 @@ Kirigami.ScrollablePage {
                         spacing: Kirigami.Units.smallSpacing
 
                         Tag {
-                            text: row.type_name.length > 40 ? row.kind : row.type_name
+                            text: row.type_name.length > page.longTypeName ? row.kind : row.type_name
                         }
 
                         Tag {
@@ -213,6 +195,9 @@ Kirigami.ScrollablePage {
             source: page.options
         }
 
+        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+
         Kirigami.PlaceholderMessage {
             objectName: "optionsPlaceholder"
             anchors.centerIn: parent
@@ -230,9 +215,9 @@ Kirigami.ScrollablePage {
             }
             explanation: {
                 if (page.system.target_error.length > 0)
-                    return page.system.target_error;
+                    return Helpers.richText(page.system.target_error);
                 if (page.options.error.length > 0 && page.options.size === 0)
-                    return page.options.error;
+                    return Helpers.richText(page.options.error);
                 if (page.options.size === 0)
                     return qsTr("The option index is built from your system flake. The first run can take a minute.");
                 if (page.app.optionOnlyUser && !page.options.values_ready)

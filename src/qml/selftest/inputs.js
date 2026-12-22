@@ -72,6 +72,7 @@ function steps(test) {
             until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== "",
             then: () => {
                 test.check(test.app.systemModel.last_result === Kinds.outcomeOk, "page-driven update failed");
+                test.check(test.app.systemModel.lock_updated, "the finished lock update offers no rebuild");
                 test.app.showSection("log");
                 const log = test.app.pageStack.currentItem;
                 const modes = test.app.systemModel.capabilities.rebuild;

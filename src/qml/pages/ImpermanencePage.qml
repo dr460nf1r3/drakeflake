@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../components"
 import "../main/helpers.js" as Helpers
 import "impermanence"
 
@@ -68,16 +69,8 @@ Kirigami.Page {
         padding: Kirigami.Units.largeSpacing
         visible: page.model.available
 
-        background: Rectangle {
-            color: page.app.vibrancy ? "transparent" : Kirigami.Theme.backgroundColor
-
-            Kirigami.Separator {
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    bottom: parent.bottom
-                }
-            }
+        background: SearchHeaderBackground {
+            clear: page.app.vibrancy
         }
         contentItem: Flow {
             spacing: Kirigami.Units.smallSpacing
@@ -87,6 +80,7 @@ Kirigami.Page {
                 visible: page.userList.length > 0
                 model: [qsTr("System")].concat(page.userList.map(user => qsTr("Home Manager: %1").arg(user)))
                 currentIndex: page.userList.indexOf(page.scopeUser) + 1
+                Accessible.name: qsTr("Configuration to show")
 
                 onActivated: index => page.syncScope(index)
             }
@@ -102,6 +96,7 @@ Kirigami.Page {
 
                 model: page.model.storages
                 currentIndex: page.model.storages.indexOf(page.model.storage)
+                Accessible.name: qsTr("Store in:")
 
                 onActivated: page.model.set_storage(storageBox.currentText)
             }
@@ -113,17 +108,23 @@ Kirigami.Page {
                 visible: page.model.snapshot_offered
                 width: Kirigami.Units.gridUnit * 12
                 placeholderText: qsTr("Blank snapshot (btrfs)")
-                Controls.ToolTip.visible: snapshotField.hovered
+                Controls.ToolTip.visible: snapshotField.hovered || snapshotField.activeFocus
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: qsTr("Subvolume your btrfs rollback restores, e.g. root-blank. Files in it come back after a reboot.")
+                Accessible.description: qsTr("Subvolume your btrfs rollback restores, e.g. root-blank. Files in it come back after a reboot.")
             }
 
             Controls.Button {
+                id: scanButton
+
                 objectName: "impermanenceScan"
                 text: page.model.scanned ? qsTr("Scan again") : qsTr("Scan")
                 icon.name: "search"
                 enabled: !page.model.scanning
-                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.visible: scanButton.hovered || scanButton.visualFocus
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: qsTr("List what a reboot removes from the root file system. Asks for the administrator password.")
+                Accessible.description: qsTr("List what a reboot removes from the root file system. Asks for the administrator password.")
 
                 onClicked: page.scan()
             }
@@ -139,23 +140,11 @@ Kirigami.Page {
             page.model.load();
     }
 
-    ColumnLayout {
+    Kirigami.LoadingPlaceholder {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
         visible: page.model.loading && !page.model.loaded
-        spacing: Kirigami.Units.largeSpacing
-
-        Controls.BusyIndicator {
-            Layout.alignment: Qt.AlignHCenter
-            running: visible
-        }
-
-        Controls.Label {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            textFormat: Text.PlainText
-            text: qsTr("Reading the persisted folders and files…")
-        }
+        text: qsTr("Reading the persisted folders and files…")
     }
 
     Kirigami.PlaceholderMessage {

@@ -52,7 +52,8 @@ Controls.Button {
         popupType: Controls.Popup.Item
         y: picker.height
         width: Math.max(picker.width, Kirigami.Units.gridUnit * 18)
-        height: Kirigami.Units.gridUnit * 24
+        height: Math.min(Kirigami.Units.gridUnit * 24, popup.implicitHeight)
+        margins: Kirigami.Units.smallSpacing
         padding: Kirigami.Units.smallSpacing
         focus: true
 
@@ -92,6 +93,7 @@ Controls.Button {
                 objectName: "list"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                implicitHeight: list.count === 0 ? emptyHint.implicitHeight : list.contentHeight
                 clip: true
                 model: {
                     const needle = filter.text.trim().toLowerCase();
@@ -114,6 +116,8 @@ Controls.Button {
                 }
 
                 Kirigami.PlaceholderMessage {
+                    id: emptyHint
+
                     objectName: "emptyHint"
                     anchors.centerIn: parent
                     width: parent.width - Kirigami.Units.gridUnit * 2

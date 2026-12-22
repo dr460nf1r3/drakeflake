@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -5,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../../main/kinds.js" as Kinds
 
 Controls.ItemDelegate {
     id: row
@@ -14,7 +17,6 @@ Controls.ItemDelegate {
     required property string version
     required property string description
     required property bool installed
-    required property var app
     required property var changes
     required property string packageSet
     readonly property string pkgState: {
@@ -28,6 +30,8 @@ Controls.ItemDelegate {
     hoverEnabled: true
     down: false
     highlighted: false
+    Accessible.name: row.attr
+    Accessible.description: row.description
     Controls.ToolTip.visible: row.hovered && descriptionLabel.truncated
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     Controls.ToolTip.text: Helpers.richText(row.description)
@@ -40,10 +44,10 @@ Controls.ItemDelegate {
         spacing: Kirigami.Units.largeSpacing
 
         Kirigami.Icon {
-            source: "package-x-generic"
+            source: "package"
             Layout.preferredWidth: Kirigami.Units.iconSizes.medium
             Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-            opacity: row.installed || row.pkgState === "managed" ? 1 : 0.5
+            opacity: row.installed || row.pkgState === Kinds.stagedManaged ? 1 : 0.5
         }
 
         ColumnLayout {
@@ -62,7 +66,7 @@ Controls.ItemDelegate {
                     }
                     textFormat: Text.PlainText
                     font.bold: true
-                    font.family: "monospace"
+                    font.family: Kirigami.Theme.fixedWidthFont.family
                     wrapMode: Text.WrapAnywhere
                     Layout.maximumWidth: row.width * 0.6
                 }
@@ -108,54 +112,48 @@ Controls.ItemDelegate {
                 }
 
                 Tag {
-                    visible: row.pkgState === "managed"
+                    visible: row.pkgState === Kinds.stagedManaged
                     text: qsTr("added by DrakeFlake")
                     tone: "positive"
                 }
 
                 Tag {
-                    visible: row.pkgState === "add"
+                    visible: row.pkgState === Kinds.stagedAdd
                     text: qsTr("will be added")
                     tone: "warning"
                 }
 
                 Tag {
-                    visible: row.pkgState === "remove"
+                    visible: row.pkgState === Kinds.stagedRemove
                     text: qsTr("will be removed")
                     tone: "negative"
                 }
             }
         }
 
-        Controls.Button {
+        LabelButton {
             objectName: "undoButton"
-            visible: row.pkgState === "add" || row.pkgState === "remove"
+            visible: row.pkgState === Kinds.stagedAdd || row.pkgState === Kinds.stagedRemove
             text: qsTr("Undo")
             icon.name: "edit-undo"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
             onClicked: row.undoRequested()
         }
 
-        Controls.Button {
+        LabelButton {
             objectName: "removeButton"
-            visible: row.pkgState === "managed"
+            visible: row.pkgState === Kinds.stagedManaged
             text: qsTr("Remove")
             icon.name: "list-remove"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
             onClicked: row.stageRequested(false)
         }
 
-        Controls.Button {
+        LabelButton {
             objectName: "addButton"
             visible: row.pkgState === "" && !row.installed
             text: qsTr("Add")
             icon.name: "list-add"
-            icon.width: Kirigami.Units.iconSizes.sizeForLabels
-            icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
             onClicked: row.stageRequested(true)
         }

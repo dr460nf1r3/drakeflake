@@ -30,27 +30,6 @@ Item {
     }
 
     TestCase {
-        function test_componentExists(): void {
-            let block = createTemporaryObject(codeBlockComponent, root);
-            verify(!!block, "Component exists");
-        }
-
-        function test_textWritesAndReads(): void {
-            let block = createTemporaryObject(codeBlockComponent, root);
-            verify(!!block, "Component exists");
-            block.text = "{ a = 1; }";
-            compare(block.text, "{ a = 1; }");
-        }
-
-        function test_optionsWriteAndRead(): void {
-            let block = createTemporaryObject(codeBlockComponent, root);
-            verify(!!block, "Component exists");
-            block.maximumLines = 5;
-            block.themeName = "No Such Theme";
-            compare(block.maximumLines, 5);
-            compare(block.themeName, "No Such Theme");
-        }
-
         function test_backgroundWithoutThemeColors(): void {
             let block = createTemporaryObject(codeBlockComponent, root);
             verify(!!block, "Component exists");

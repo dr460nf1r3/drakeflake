@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 // qmllint disable import
 // (`QtQuick.NativeStyle` only builds on macOS and Windows: Linux qmllint cannot resolve it)
 import QtQuick

@@ -1,19 +1,24 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import org.kde.kirigami as Kirigami
+
+import "../../main/helpers.js" as Helpers
+import "../../main/kinds.js" as Kinds
 
 Kirigami.PlaceholderMessage {
     id: placeholder
 
     required property var functions
 
-    icon.name: placeholder.functions.state === "missing" || placeholder.functions.state === "error" ? "data-error" : "search"
+    icon.name: placeholder.functions.state === Kinds.functionsMissing || placeholder.functions.state === Kinds.functionsError ? "data-error" : "search"
     text: {
         switch (placeholder.functions.state) {
-        case "missing":
+        case Kinds.functionsMissing:
             return qsTr("The function index is not installed");
-        case "error":
+        case Kinds.functionsError:
             return qsTr("Could not read the function index");
-        case "ready":
+        case Kinds.functionsReady:
             return qsTr("No matching functions");
         default:
             return qsTr("Reading the function index…");
@@ -21,11 +26,11 @@ Kirigami.PlaceholderMessage {
     }
     explanation: {
         switch (placeholder.functions.state) {
-        case "missing":
-            return qsTr("The package builds it. cargo build does not: in a development build, run scripts/function-index.sh once. Expected at: %1").arg(placeholder.functions.error);
-        case "error":
-            return placeholder.functions.error;
-        case "ready":
+        case Kinds.functionsMissing:
+            return Helpers.richText(qsTr("The package builds it. cargo build does not: in a development build, run scripts/function-index.sh once. Expected at: %1").arg(placeholder.functions.error));
+        case Kinds.functionsError:
+            return Helpers.richText(placeholder.functions.error);
+        case Kinds.functionsReady:
             return qsTr("Try another name, a word from the description or a type such as “string -> list”. The filters above may hide what you look for.");
         default:
             return "";

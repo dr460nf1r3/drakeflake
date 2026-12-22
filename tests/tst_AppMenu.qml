@@ -1,0 +1,124 @@
+import QtQuick
+import QtTest
+
+import "../src/qml/main"
+
+Item {
+    id: root
+
+    width: 400
+    height: 300
+
+    QtObject {
+        id: fakePage
+
+        property int searches: 0
+
+        function focusSearch(): void {
+            fakePage.searches += 1;
+        }
+    }
+
+    QtObject {
+        id: fakeApp
+
+        property bool macos: false
+        property string section: "options"
+        property var activeFocusItem: null
+        property QtObject settingsModel: QtObject {
+            property bool global_menu: false
+        }
+        property var changeModel: ({
+                count: 0
+            })
+        property var pageStack: ({
+                currentItem: fakePage,
+                depth: 1
+            })
+        property int helps: 0
+
+        function showSection(name: string): void {
+            fakeApp.section = name;
+        }
+
+        function showHelp(name: string): void {
+            fakeApp.helps += 1;
+        }
+
+        function close(): void {
+        }
+
+        function showMinimized(): void {
+        }
+
+        function toggleFullScreen(): void {
+        }
+    }
+
+    Component {
+        id: menuComponent
+
+        AppMenu {
+            app: fakeApp
+            generations: true
+            width: root.width
+        }
+    }
+
+    Component {
+        id: shortcutsComponent
+
+        Shortcuts {
+            app: fakeApp
+        }
+    }
+
+    Component {
+        id: fakeGlobalMenu
+
+        QtObject {
+        }
+    }
+
+    TestCase {
+        function init(): void {
+            fakePage.searches = 0;
+            fakeApp.helps = 0;
+            fakeApp.settingsModel.global_menu = false;
+        }
+
+        // The real mirror crashes offscreen, so a stand-in takes its place before the export.
+        function test_turningTheGlobalMenuOffRemovesIt(): void {
+            const menu = createTemporaryObject(menuComponent, root);
+            menu.globalMenu = fakeGlobalMenu.createObject(null);
+
+            fakeApp.settingsModel.global_menu = true;
+            verify(!menu.visible);
+            verify(menu.globalMenu !== null);
+
+            fakeApp.settingsModel.global_menu = false;
+            compare(menu.globalMenu, null);
+            verify(menu.visible);
+        }
+
+        function test_eachKeyFiresOnceWhetherTheBarIsShownOrNot(): void {
+            const menu = createTemporaryObject(menuComponent, root);
+            createTemporaryObject(shortcutsComponent, root);
+
+            keySequence(StandardKey.Find);
+            compare(fakePage.searches, 1);
+            keySequence(StandardKey.HelpContents);
+            compare(fakeApp.helps, 1);
+
+            menu.hiddenForShot = true;
+            verify(!menu.visible);
+            keySequence(StandardKey.Find);
+            compare(fakePage.searches, 2);
+            keySequence(StandardKey.HelpContents);
+            compare(fakeApp.helps, 2);
+        }
+
+        name: "AppMenu"
+        when: windowShown
+    }
+}
