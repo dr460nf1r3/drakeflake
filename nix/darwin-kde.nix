@@ -15,6 +15,7 @@ in
           nativeBuildInputs = usable (old.nativeBuildInputs or [ ]);
           buildInputs = usable (old.buildInputs or [ ]);
           propagatedBuildInputs = usable (old.propagatedBuildInputs or [ ]);
+          cmakeFlags = (old.cmakeFlags or [ ]) ++ [ "-DCMAKE_INSTALL_MESSAGE=NEVER" ];
           meta = old.meta // {
             platforms = old.meta.platforms ++ lib.platforms.darwin;
           };
