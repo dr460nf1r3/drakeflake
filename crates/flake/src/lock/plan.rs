@@ -1,5 +1,6 @@
 //! A plain update hits GitHub's API rate limit, where Nix keeps the old revision and still succeeds.
 
+use super::release::next_release;
 use super::{LockedInput, Pin, UpdateCheck, is_full_rev, is_input_name};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +75,19 @@ impl UpdatePlan {
         }
 
         plan
+    }
+
+    /// Moves every input that follows a release to the one after it.
+    #[must_use = "the plan is only built, nothing is updated"]
+    pub fn next_release(inputs: &[LockedInput]) -> Self {
+        Self {
+            overrides: inputs
+                .iter()
+                .filter(|input| is_input_name(&input.name))
+                .filter_map(|input| Some((input.name.clone(), next_release(input)?.1)))
+                .collect(),
+            ..Self::default()
+        }
     }
 
     #[must_use = "only checks the plan"]

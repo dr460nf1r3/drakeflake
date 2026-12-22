@@ -74,6 +74,17 @@ Kirigami.ScrollablePage {
             visible: page.failed
             type: Kirigami.MessageType.Error
             text: page.failed ? Helpers.richText(page.preview.error) : ""
+
+            actions: [
+                Kirigami.Action {
+                    objectName: "previewAssistant"
+                    text: qsTr("Upgrade assistant")
+                    icon.name: "arrow-up-double"
+                    tooltip: qsTr("Find the options you have to change first")
+
+                    onTriggered: page.app.showSection("upgrade")
+                }
+            ]
         }
 
         Controls.Label {

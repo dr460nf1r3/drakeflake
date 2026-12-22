@@ -16,7 +16,7 @@ use super::{
     Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, apply, cleanup, commands,
     editor, flake_search, fleet, functions, generations, home, images, installed, load, lock,
     package_sets, persistence, portal, preview, pulls, rebuild, review, scans, setup, target,
-    terminal, try_package, values, vm, vulnerabilities,
+    terminal, try_package, upgrade, values, vm, vulnerabilities,
 };
 
 impl Hub {
@@ -337,6 +337,14 @@ impl Hub {
 
     pub fn hide_vulnerability(self: &Arc<Self>, entry: drakeflake_vulnix::Hidden, hide: bool) {
         vulnerabilities::set_hidden(self, entry, hide);
+    }
+
+    pub fn load_upgrade(self: &Arc<Self>) {
+        upgrade::load(self);
+    }
+
+    pub fn check_upgrade(self: &Arc<Self>, basis: upgrade::Basis) -> CancelToken {
+        upgrade::check(self, basis)
     }
 
     pub fn load_pulls(self: &Arc<Self>) {

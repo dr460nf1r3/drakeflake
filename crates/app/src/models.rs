@@ -28,6 +28,7 @@ pub mod search;
 pub mod settings;
 pub mod setup;
 pub mod system;
+pub mod upgrade;
 mod value_state;
 mod vec_model;
 pub mod vulnerabilities;

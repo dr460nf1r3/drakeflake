@@ -1,0 +1,178 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../components"
+import "../main/helpers.js" as Helpers
+import "upgrade"
+
+Kirigami.ScrollablePage {
+    id: page
+
+    required property var app
+    readonly property var upgrade: page.app.upgradeModel
+    readonly property var changes: page.app.changeModel
+    readonly property bool checked: page.upgrade.basis.length > 0
+    readonly property bool current: page.upgrade.basis === "current"
+    property string basis: "current"
+    property string message: ""
+    readonly property var bases: {
+        const bases = [
+            {
+                text: qsTr("Current inputs"),
+                value: "current"
+            },
+            {
+                text: qsTr("Newest inputs"),
+                value: "newest"
+            }
+        ];
+
+        if (page.upgrade.next_release.length > 0)
+            bases.push({
+                text: qsTr("Release %1").arg(page.upgrade.next_release),
+                value: "release"
+            });
+
+        return bases;
+    }
+
+    function openOption(name: string): void {
+        page.app.showOption(name, name.startsWith("home-manager.users.") ? page.app.homeModel : null);
+    }
+
+    title: qsTr("Upgrade assistant")
+
+    actions: [
+        Kirigami.Action {
+            text: qsTr("Review changes")
+            icon.name: "document-edit"
+            visible: page.changes.count > 0
+
+            onTriggered: page.app.showSection("changes")
+        },
+        Kirigami.Action {
+            objectName: "upgradeCheck"
+            text: page.upgrade.checking ? qsTr("Cancel") : qsTr("Check")
+            icon.name: page.upgrade.checking ? "dialog-cancel" : "view-refresh"
+
+            onTriggered: {
+                if (page.upgrade.checking)
+                    page.upgrade.cancel();
+                else
+                    page.upgrade.check(page.basis);
+            }
+        }
+    ]
+    header: SearchHeader {
+        clear: page.app.vibrancy
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            Controls.Label {
+                text: qsTr("Check with")
+            }
+
+            ValueComboBox {
+                objectName: "upgradeBasis"
+                Layout.fillWidth: true
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                enabled: !page.upgrade.checking
+                model: page.bases
+                value: page.basis
+                Accessible.name: qsTr("Check with")
+
+                onChosen: value => page.basis = value
+            }
+        }
+
+        Controls.Label {
+            objectName: "upgradeSummary"
+            Layout.fillWidth: true
+            visible: page.checked && page.upgrade.rows.length > 0
+            opacity: 0.7
+            font: Kirigami.Theme.smallFont
+            wrapMode: Text.Wrap
+            text: {
+                const blocking = page.upgrade.rows.filter(row => row.blocks).length;
+                const other = page.upgrade.rows.length - blocking;
+                return qsTr("Must change: %1 · should change: %2").arg(blocking).arg(other);
+            }
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "upgradeStopped"
+            Layout.fillWidth: true
+            visible: page.upgrade.rows.some(row => row.kind === "unknown")
+            type: Kirigami.MessageType.Warning
+            text: qsTr("Nix stops at the first unknown option. Change it and check again, there can be more.")
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "upgradeError"
+            Layout.fillWidth: true
+            visible: page.message.length > 0
+            type: Kirigami.MessageType.Error
+            text: Helpers.richText(page.message)
+        }
+    }
+
+    onVisibleChanged: {
+        if (page.visible)
+            page.upgrade.load();
+    }
+    Component.onCompleted: page.upgrade.load()
+
+    ListView {
+        id: list
+
+        objectName: "upgradeList"
+        model: page.upgrade.rows
+        currentIndex: -1
+
+        delegate: UpgradeRow {
+            id: row
+
+            generated: {
+                void page.changes.revision;
+                return page.current && page.changes.option_state(row.modelData.option) === "managed" && page.changes.option_state(row.modelData.to) === "";
+            }
+            known: page.current
+
+            onOptionRequested: page.openOption(row.modelData.to)
+            onStageRequested: page.message = page.changes.stage_rename(row.modelData.option, row.modelData.to)
+            onPlaceRequested: (file, line) => page.app.optionModel.open_in_editor(file, line)
+        }
+
+        Kirigami.PlaceholderMessage {
+            objectName: "upgradePlaceholder"
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: list.count === 0
+            icon.name: page.upgrade.error.length > 0 ? "data-error" : page.checked ? "dialog-ok-apply" : "arrow-up-double"
+            text: {
+                if (page.upgrade.checking)
+                    return qsTr("Evaluating your system…");
+
+                if (page.upgrade.error.length > 0)
+                    return qsTr("The check failed");
+
+                return page.checked ? qsTr("Nothing to change") : qsTr("Not checked yet");
+            }
+            explanation: {
+                if (page.upgrade.checking || page.checked)
+                    return "";
+
+                if (page.upgrade.error.length > 0)
+                    return Helpers.richText(page.upgrade.error);
+
+                return qsTr("Finds options in your configuration that were renamed or removed, and shows what to write instead. Your flake is not changed.");
+            }
+        }
+    }
+}

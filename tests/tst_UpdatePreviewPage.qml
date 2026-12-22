@@ -6,6 +6,8 @@ import "../src/qml/pages/inputs"
 Item {
     id: root
 
+    property string section: ""
+
     width: 800
     height: 600
 
@@ -21,6 +23,10 @@ Item {
 
         readonly property var inputsModel: fakeModel
         readonly property var pageStack: null
+
+        function showSection(name: string): void {
+            root.section = name;
+        }
     }
 
     Component {
@@ -105,6 +111,8 @@ Item {
             verify(findChild(page, "previewError").visible);
             verify(findChild(page, "previewError").text.includes("&lt;b&gt;"));
             verify(!findChild(page, "previewSummary").visible);
+            findChild(page, "previewError").actions[0].trigger();
+            compare(root.section, "upgrade");
         }
 
         name: "UpdatePreviewPage"

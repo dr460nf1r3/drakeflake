@@ -47,6 +47,19 @@ fn the_plan_is_what_the_slot_hands_to_apply() {
 }
 
 #[test]
+fn a_rename_keeps_the_value_and_drops_the_old_name() {
+    let mut model = model_with_managed();
+    let old = model.managed.options["a.enable"].clone();
+
+    assert_eq!(model.stage_rename("a.enable".into(), "z.enable".into()), "");
+
+    let plan = model.plan();
+    assert!(!plan.options.contains_key("a.enable"));
+    assert_eq!(plan.options["z.enable"], old);
+    assert_ne!(model.stage_rename("not.here".into(), "z.enable".into()), "");
+}
+
+#[test]
 fn rows_show_the_settings() {
     let mut model = model_with_managed();
     model.stage_setting(

@@ -18,6 +18,7 @@ mod persistence;
 mod pool;
 mod shard;
 mod tree;
+mod upgrade;
 mod values;
 
 pub use command::{NIX_FEATURES, Query};
@@ -46,6 +47,7 @@ pub use persistence::{
 pub use pool::{Priority, eval_jobs};
 pub use shard::{OnSkip, REDUCED_MARKER, Skips};
 pub use tree::OptionSource;
+pub use upgrade::{Fix, Notice, Problem, upgrade_notices};
 pub use values::{TypeCheck, check_value, eval_value, eval_values};
 
 #[cfg(test)]

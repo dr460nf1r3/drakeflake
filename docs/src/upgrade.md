@@ -1,0 +1,47 @@
+# Upgrade assistant
+
+Options of NixOS and Home Manager are renamed or removed over time. The
+**Upgrade assistant** page lists the ones your configuration still uses, with the
+new name and the file to change.
+
+![Renamed options with their new names and files](images/upgrade.png)
+
+1. Under **Check with**, choose the inputs to evaluate your configuration with.
+2. Select **Check**.
+
+| Check with         | Evaluates your configuration with                                    |
+| ------------------ | -------------------------------------------------------------------- |
+| **Current inputs** | the revisions in `flake.lock`                                        |
+| **Newest inputs**  | the newest revision of every input, as after **Update all**          |
+| **Release …**      | the next release, for example `nixos-26.05` instead of `nixos-25.11` |
+
+The last entry is only there when an input follows a release branch or channel.
+Your flake and `flake.lock` are not changed by a check.
+
+## Result
+
+Entries with a red label stop the build. The others still work, but only until
+the old name is removed from nixpkgs.
+
+| Label                         | Meaning                                                             |
+| ----------------------------- | ------------------------------------------------------------------- |
+| **renamed**                   | The same value works under the new name                             |
+| **replaced**                  | The new option takes another type, so the value has to be rewritten |
+| **removed**                   | The option has no effect. The text says what to use instead         |
+| **unknown option**            | No module declares the option                                       |
+| **warning**, **failed check** | Any other message of a module                                       |
+
+Nix stops at the first unknown option. Change it and check again, because there
+can be more.
+
+## Changing the options
+
+- For an option in the file DrakeFlake generates, select **Stage the new name**.
+  Value, priority and host are kept. Then apply it on the
+  [Changes](applying.md) page. The button is only there after a check with the
+  current inputs, because the new name may not exist before the update.
+- For an option in another file, select the file name to open it in your editor.
+  DrakeFlake does not rewrite files it did not generate.
+
+To move to a new release, change the branch in `flake.nix` yourself. Check with
+the release first, fix what is listed as removed, then update.

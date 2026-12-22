@@ -9,6 +9,7 @@
   };
   networking.hostName = "hmhost";
   services.openssh.enable = true;
+  services.xserver.layout = "us";
   environment.systemPackages = [ pkgs.git ];
   system.stateVersion = "26.11";
 

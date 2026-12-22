@@ -56,6 +56,7 @@ pub mod test_support;
 #[cfg(test)]
 mod tests;
 mod try_package;
+mod upgrade;
 mod values;
 mod vm;
 mod vulnerabilities;
@@ -96,6 +97,7 @@ pub use pty::Answer;
 pub use pulls::{LoginUse, PullsError, PullsMsg};
 use services::Services;
 use session::Session;
+pub use upgrade::{Basis, UpgradeMsg, UpgradeReport};
 pub use vulnerabilities::VulnerabilitiesMsg;
 
 #[derive(Default)]
@@ -121,6 +123,7 @@ pub struct Mailboxes {
     pub pulls: Mailbox<PullsMsg>,
     pub installed: Mailbox<InstalledMsg>,
     pub vulnerabilities: Mailbox<VulnerabilitiesMsg>,
+    pub upgrade: Mailbox<UpgradeMsg>,
 }
 
 impl Mailboxes {
@@ -159,6 +162,7 @@ impl Mailboxes {
             pulls,
             installed,
             vulnerabilities,
+            upgrade,
         } = self;
 
         options.detach();
@@ -182,6 +186,7 @@ impl Mailboxes {
         pulls.detach();
         installed.detach();
         vulnerabilities.detach();
+        upgrade.detach();
     }
 }
 

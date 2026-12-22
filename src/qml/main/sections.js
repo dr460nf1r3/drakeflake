@@ -122,6 +122,14 @@ function all() {
             key: 9
         },
         {
+            name: "upgrade",
+            group: 1,
+            title: qsTr("Upgrade assistant"),
+            icon: "arrow-up-double",
+            tooltip: qsTr("Options in your configuration that were renamed or removed"),
+            help: "upgrade.md"
+        },
+        {
             name: "pulls",
             group: 1,
             title: qsTr("Pull requests"),

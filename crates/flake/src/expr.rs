@@ -42,6 +42,8 @@ pub const INSTALLED: &str = include_str!("expr/installed.nix");
 
 pub const OPTIONS_DOC: &str = include_str!("expr/options-doc.nix");
 
+pub const UPGRADE: &str = include_str!("expr/upgrade.nix");
+
 /// Forces the manual on over every module, so the option index ignores the user's docs settings.
 pub const MANUAL: &str = include_str!("expr/manual.nix");
 

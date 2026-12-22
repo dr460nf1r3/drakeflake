@@ -28,6 +28,10 @@
           {
             users.users.alice.isNormalUser = true;
             home-manager.users.alice = {
+              imports = [
+                (nixpkgs.lib.mkRenamedOptionModule [ "programs" "oldGit" ] [ "programs" "git" "package" ])
+              ];
+              programs.oldGit = nixpkgs.legacyPackages.x86_64-linux.git;
               home.stateVersion = "26.11";
               programs.git.enable = true;
               home.persistence."/persist".directories = [ "Documents" ];

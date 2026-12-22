@@ -186,6 +186,28 @@ impl ChangeModel {
         self.refresh();
     }
 
+    /// Moves a generated option to its new name, with the same value, priority and host.
+    #[qslot]
+    pub fn stage_rename(&mut self, from: String, to: String) -> String {
+        let settings = self.staged_settings(from.clone());
+
+        let Some(option) = self
+            .changes
+            .current_option(&from.as_str().into(), &self.managed)
+            .cloned()
+        else {
+            return format!("{from} is not in the generated file.");
+        };
+
+        let error = self.stage_setting(to, option.type_name, option.input, settings);
+
+        if error.is_empty() {
+            self.stage_reset(from);
+        }
+
+        error
+    }
+
     #[qslot]
     pub fn stage_package(&mut self, attr: String, add: bool) -> String {
         log::debug!(

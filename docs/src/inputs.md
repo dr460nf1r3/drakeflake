@@ -72,7 +72,8 @@ The page shows:
 The app locks the newest revisions in a temporary file and evaluates the system
 with it. That takes about as long as the start of a rebuild. If your
 configuration does not evaluate with the new versions, the page shows the error,
-so you can wait with the update.
+so you can wait with the update. The [Upgrade assistant](upgrade.md) lists the
+options you have to change first.
 
 If no input has an update, the page shows what the next rebuild does.
 

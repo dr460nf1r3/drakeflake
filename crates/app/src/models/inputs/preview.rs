@@ -6,7 +6,9 @@ use crate::hub::{PreviewError, UpdatePreview};
 pub fn json_of(preview: &Result<UpdatePreview, PreviewError>) -> Value {
     let found = match preview {
         Ok(found) => found,
-        Err(error) => return json!({ "error": error.to_string() }),
+        Err(error) => {
+            return json!({ "error": error.to_string(), "moved": [], "changes": null, "built": [] });
+        }
     };
 
     let moved: Vec<Value> = found

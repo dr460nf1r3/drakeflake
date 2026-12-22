@@ -99,6 +99,11 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component upgrade: Component {
+        UpgradePage {
+            app: pages.app
+        }
+    }
     readonly property Component pulls: Component {
         PullRequestsPage {
             app: pages.app

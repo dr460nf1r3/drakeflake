@@ -248,6 +248,12 @@ Controls.MenuBar {
         }
 
         Controls.Action {
+            text: Sections.title("upgrade")
+
+            onTriggered: appMenu.app.showSection("upgrade")
+        }
+
+        Controls.Action {
             text: Sections.title("pulls")
 
             onTriggered: appMenu.app.showSection("pulls")

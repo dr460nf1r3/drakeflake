@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 #[cfg(any(test, target_os = "macos"))]
 const SYMBOLS: &[(&str, &str)] = &[
     ("arrow-down", "arrow.down"),
+    ("arrow-up-double", "chevron.up.2"),
     ("checkmark", "checkmark"),
     ("chronometer", "timer"),
     ("code-context", "chevron.left.forwardslash.chevron.right"),
@@ -41,6 +42,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("edit-delete", "trash"),
     ("edit-none", "tray"),
     ("edit-paste", "doc.on.clipboard"),
+    ("edit-rename", "pencil.line"),
     ("edit-undo", "arrow.uturn.backward"),
     ("emblem-error", "xmark.octagon"),
     ("emblem-information", "info.circle"),

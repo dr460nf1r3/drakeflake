@@ -20,6 +20,7 @@ with a flake. With it you can:
 - see the inputs in your `flake.lock`, check them for updates and update them,
 - see what the running system consists of and what brings each package in,
 - list the packages with known vulnerabilities,
+- find renamed and removed options before an update breaks the build,
 - follow a pull request until the change runs on your system,
 - rebuild the system, go back to an earlier generation and free disk space.
 
@@ -104,26 +105,30 @@ flake and host.
 The sidebar on the left lists the sections in four groups (browsing, managing,
 reviewing and the application itself), with dividers between them:
 
-| Section           | What it is for                                                        |
-| ----------------- | --------------------------------------------------------------------- |
-| **Overview**      | The managed system and one search over everything                     |
-| **Options**       | Search and change NixOS options                                       |
-| **Home Manager**  | Settings of the users on this host                                    |
-| **Packages**      | Add, remove or try packages                                           |
-| **Functions**     | Nix functions of lib, builtins and pkgs, with documentation           |
-| **Generations**   | Go back to an earlier system (only for a host of this machine's kind) |
-| **Tree View**     | Every option, including defaults, as an expandable tree               |
-| **Configured**    | Everything set in your flake                                          |
-| **Actions**       | Rebuild, create images, start in a VM                                 |
-| **Cleanup**       | Free disk space                                                       |
-| **Inputs**        | Check and update `flake.lock`                                         |
-| **Impermanence**  | What survives a reboot and what is removed                            |
-| **History**       | Earlier applies and their files                                       |
-| **Changes**       | Review and apply staged changes                                       |
-| **Console**       | Output of the programs the app runs                                   |
-| **Settings**      | Flake, host, layout, tray and logging                                 |
-| **Documentation** | This handbook, inside the app                                         |
-| **About**         | Version, a short description and links                                |
+| Section               | What it is for                                                        |
+| --------------------- | --------------------------------------------------------------------- |
+| **Overview**          | The managed system and one search over everything                     |
+| **Options**           | Search and change NixOS options                                       |
+| **Home Manager**      | Settings of the users on this host                                    |
+| **Packages**          | Add, remove or try packages                                           |
+| **Functions**         | Nix functions of lib, builtins and pkgs, with documentation           |
+| **Generations**       | Go back to an earlier system (only for a host of this machine's kind) |
+| **Tree View**         | Every option, including defaults, as an expandable tree               |
+| **Configured**        | Everything set in your flake                                          |
+| **Actions**           | Rebuild, create images, start in a VM                                 |
+| **Cleanup**           | Free disk space                                                       |
+| **Installed**         | What the running system consists of                                   |
+| **Vulnerabilities**   | Packages with known security problems                                 |
+| **Inputs**            | Check and update `flake.lock`                                         |
+| **Upgrade assistant** | Find renamed and removed options                                      |
+| **Pull requests**     | See when a change reaches your system                                 |
+| **Impermanence**      | What survives a reboot and what is removed                            |
+| **History**           | Earlier applies and their files                                       |
+| **Changes**           | Review and apply staged changes                                       |
+| **Console**           | Output of the programs the app runs                                   |
+| **Settings**          | Flake, host, layout, tray and logging                                 |
+| **Documentation**     | This handbook, inside the app                                         |
+| **About**             | Version, a short description and links                                |
 
 While changes are staged, the sidebar entry shows their number, for example
 **Changes (3)**. While a program runs, it shows **Console (running)**.

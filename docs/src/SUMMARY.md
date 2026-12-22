@@ -18,6 +18,7 @@
 - [Flake inputs](inputs.md)
 - [Installed](installed.md)
 - [Vulnerabilities](vulnerabilities.md)
+- [Upgrade assistant](upgrade.md)
 - [Pull requests](pull-requests.md)
 - [Fleet](fleet.md)
 - [Impermanence](impermanence.md)
