@@ -4,7 +4,7 @@
 <context>
     <name>AboutPage</name>
     <message>
-        <location filename="../src/qml/pages/AboutPage.qml" line="+15"/>
+        <location filename="../src/qml/pages/AboutPage.qml" line="+16"/>
         <source>About</source>
         <translation type="unfinished"></translation>
     </message>
@@ -52,7 +52,7 @@
 <context>
     <name>ActionsPage</name>
     <message>
-        <location filename="../src/qml/pages/ActionsPage.qml" line="+25"/>
+        <location filename="../src/qml/pages/actions/formats.js" line="+5"/>
         <source>Live ISO</source>
         <translation type="unfinished"></translation>
     </message>
@@ -162,22 +162,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+97"/>
+        <location filename="../src/qml/pages/ActionsPage.qml" line="+127"/>
         <source>Build this system (%1) as an image: a live or installer ISO, a VM disk, an SD card image, a container or a cloud image. Building can take a while. Progress shows in the Console.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+87"/>
+        <location line="+85"/>
         <source>Boot it in QEMU. The image itself is not changed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+103"/>
         <source>All files (*)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/actions/recommendations.js" line="+14"/>
+        <location filename="../src/qml/pages/actions/recommendations.js" line="+21"/>
         <source>Fix the documentation of %1 of your options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -268,7 +268,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/ActionsPage.qml" line="-217"/>
+        <location filename="../src/qml/pages/ActionsPage.qml" line="-249"/>
+        <location line="+7"/>
+        <source>%1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Actions</source>
         <translation type="unfinished"></translation>
     </message>
@@ -278,7 +284,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+26"/>
         <source>%1 (this system)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -303,7 +309,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+23"/>
         <source>%1 image ready: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -328,7 +334,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+13"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Nothing to recommend: your configuration already does all of this.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -338,7 +349,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+48"/>
         <source>Stage this change</source>
         <translation type="unfinished"></translation>
     </message>
@@ -361,7 +372,7 @@
 <context>
     <name>AppMenu</name>
     <message>
-        <location filename="../src/qml/main/AppMenu.qml" line="+57"/>
+        <location filename="../src/qml/main/AppMenu.qml" line="+66"/>
         <source>File</source>
         <translation type="unfinished"></translation>
     </message>
@@ -426,97 +437,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>Overview</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Home Manager</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Packages</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Functions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>Generations</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Actions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Cleanup</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Inputs</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>Impermanence</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+96"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
-        <source>Tree View</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Changes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Configured</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>History</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Console</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>About</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
+        <location line="+54"/>
         <source>Window</source>
         <translation type="unfinished"></translation>
     </message>
@@ -554,7 +480,7 @@
 <context>
     <name>AppearanceSection</name>
     <message>
-        <location filename="../src/qml/pages/settings/AppearanceSection.qml" line="+19"/>
+        <location filename="../src/qml/pages/settings/AppearanceSection.qml" line="+21"/>
         <source>Appearance</source>
         <translation type="unfinished"></translation>
     </message>
@@ -564,7 +490,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+12"/>
         <source>Automatic (blur on Wayland)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -579,7 +505,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+14"/>
         <source>DRAKEFLAKE_BLUR=%1 overrides this choice.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -602,7 +528,7 @@
 <context>
     <name>ApplySection</name>
     <message>
-        <location filename="../src/qml/pages/settings/ApplySection.qml" line="+17"/>
+        <location filename="../src/qml/pages/settings/ApplySection.qml" line="+19"/>
         <source>Applying</source>
         <translation type="unfinished"></translation>
     </message>
@@ -623,9 +549,325 @@
     </message>
 </context>
 <context>
+    <name>BootstrapOptions</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/BootstrapOptions.qml" line="+41"/>
+        <source>Phases:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Boot the installer (kexec)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Partition and format (disko)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Reboot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Build on:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Where nixos-anywhere decides</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>This machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The new node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Hardware config:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Do not write one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>nixos-facter report</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>nixos-generate-config file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Options:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Keep the SSH host keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Use substitutes on the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Print build logs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Show trace</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Debug output</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>BootstrapPaths</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/BootstrapPaths.qml" line="+73"/>
+        <source>Write hardware config to:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>A file inside the flake folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Extra files:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>A folder copied to / of the new system</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>kexec image:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>The default installer image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Disk encryption keys:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>path on the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Key path on the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>key file here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Key file on this machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Remove this key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Add key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>SSH options:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Name=value, such as ConnectTimeout=10</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>SSH option</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Remove this SSH option</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Add SSH option</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Nix options:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Choose where nixos-anywhere writes the hardware config of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+26"/>
+        <location line="+13"/>
+        <source>All files (*)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-27"/>
+        <source>Choose the folder copied to the new system</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Choose the kexec installer image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Choose a disk encryption key file</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>BootstrapSheet</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/BootstrapSheet.qml" line="+87"/>
+        <source>Install NixOS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>There are unsaved changes. nixos-anywhere installs the flake as it is on disk, so save or discard them first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Node: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>disko partitions and formats these disks of the target. All data on them is destroyed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The disko phase is off, so these disks are not partitioned or formatted: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Target host:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>User:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>User on the target</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Port:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>SSH port of the target</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Command:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Command that runs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>The disks above lose all data. Type %1 to confirm:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Type %1 to confirm:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Node name to confirm the install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>nixos-anywhere runs in the Console, and the password bar there answers ssh. Cancel stops it, and a disk it was writing is left half written. Run the install again to finish it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ChangeActions</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/ChangeActions.qml" line="+42"/>
+        <location filename="../src/qml/pages/optiondetails/ChangeActions.qml" line="+44"/>
         <source>Written as typed, in parentheses. The names config, lib and pkgs are in scope. It is parsed and type-checked before saving.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -645,17 +887,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Revert</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Unstage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Remove from DrakeFlake file</source>
         <translation type="unfinished"></translation>
     </message>
@@ -663,7 +905,7 @@
 <context>
     <name>ChangesPage</name>
     <message>
-        <location filename="../src/qml/pages/ChangesPage.qml" line="+33"/>
+        <location filename="../src/qml/pages/ChangesPage.qml" line="+45"/>
         <source>Changes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -763,7 +1005,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Target: %1#%2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -793,31 +1035,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+68"/>
-        <source>Add package</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Remove package</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Remove from DrakeFlake file (was %1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Set to %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+29"/>
-        <source>Unstage</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location line="+16"/>
         <source>Managed by DrakeFlake (%1)</source>
         <translation type="unfinished"></translation>
@@ -828,12 +1045,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+13"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+37"/>
         <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Stage removal</source>
         <translation type="unfinished"></translation>
     </message>
@@ -841,12 +1063,12 @@
 <context>
     <name>CleanupPage</name>
     <message>
-        <location filename="../src/qml/pages/CleanupPage.qml" line="+25"/>
+        <location filename="../src/qml/pages/CleanupPage.qml" line="+27"/>
         <source>Cleanup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+16"/>
         <source>Disk</source>
         <translation type="unfinished"></translation>
     </message>
@@ -856,7 +1078,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+15"/>
+        <source>Nix store usage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <location line="+11"/>
         <source>Reading…</source>
         <translation type="unfinished"></translation>
@@ -882,27 +1109,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Keep at least:</source>
+        <location line="+6"/>
+        <source>Newest generations to keep:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>newest generations</source>
+        <location line="+15"/>
+        <source>Days of recent generations to keep:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>And everything from:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>last days</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
+        <location line="+18"/>
         <source>Also deduplicate the store (slow, saves space)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -917,7 +1134,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+12"/>
         <source>Remove tried packages (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -925,7 +1142,7 @@
 <context>
     <name>CommitFields</name>
     <message>
-        <location filename="../src/qml/pages/setup/CommitFields.qml" line="+20"/>
+        <location filename="../src/qml/pages/setup/CommitFields.qml" line="+22"/>
         <source>Commit the changes on apply</source>
         <translation type="unfinished"></translation>
     </message>
@@ -948,22 +1165,12 @@
 <context>
     <name>ConfiguredPage</name>
     <message>
-        <location filename="../src/qml/pages/ConfiguredPage.qml" line="+23"/>
+        <location filename="../src/qml/pages/ConfiguredPage.qml" line="+24"/>
         <source>Configured</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Refresh</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Re-evaluate options and values</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+18"/>
+        <location line="+14"/>
         <source>Filter configured options…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -973,17 +1180,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+88"/>
-        <source>managed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>staged</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+44"/>
+        <location line="+53"/>
         <source>Reading every option your host sets. The first run can take several minutes. Afterwards it is cached.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1014,9 +1211,27 @@
     </message>
 </context>
 <context>
+    <name>ConfiguredRow</name>
+    <message>
+        <location filename="../src/qml/pages/configured/ConfiguredRow.qml" line="+92"/>
+        <source>managed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>staged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CurrentValueSection</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/CurrentValueSection.qml" line="+22"/>
+        <location filename="../src/qml/pages/optiondetails/CurrentValueSection.qml" line="+24"/>
         <source>Current value</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1037,9 +1252,358 @@
     </message>
 </context>
 <context>
+    <name>DeployOptions</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/DeployOptions.qml" line="+43"/>
+        <source>Goal:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Nodes at once:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>no limit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Nodes deployed at once</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Evaluate at once:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>automatic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Nodes evaluated at once</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Build on:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>As each node sets it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Every node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>This machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Evaluate in chunks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Evaluate streaming</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Evaluator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Options:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Upload keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Reboot after the deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Use substitutes on the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Compress the copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Keep the build result</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Replace unknown profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Show trace</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Impure evaluation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Nix options:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DeployReview</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/DeployReview.qml" line="+25"/>
+        <source>waiting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>evaluating</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>building</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>built, reading the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>build failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>not built</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>not comparable: the node did not answer, so its running system is unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>not comparable: the system the node runs is not in the store of this machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>not comparable: the node builds its system itself, and the comparison on the node failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>not comparable: the built system is not in the store of this machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>not comparable: nix store diff-closures failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>no change, the node already runs this system</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>1 change</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>the build failed, so a deploy would fail too</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>not built, the review stopped before this node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Building the nodes to review the changes…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Changes of this deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>The nodes or options changed since this review. Review again to see what the deploy as it is now changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>The review was cancelled.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>%1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Only the first %1 lines are shown.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DeploySheet</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/DeploySheet.qml" line="+62"/>
+        <source>does not evaluate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>this machine, use Apply</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>no target host</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>name colmena cannot select</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Deploy 1 node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Deploy %1 nodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Stop the review</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Review changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Build the nodes without deploying and list what the deploy would change on each</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>There is 1 unsaved change. colmena deploys the flake as it is on disk, so save or discard it first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>There are %1 unsaved changes. colmena deploys the flake as it is on disk, so save or discard them first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Deploys to: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No selected node can be deployed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Left out: %1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Each node uses the options above unless it has its own:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Runs colmena %1 times, once for each set of node options. When a run fails, the later runs do not start.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Reboots after the deploy: %1. A node is down until it has booted again, and one that does not come back needs someone at its console. colmena waits for each reboot, and the health check afterwards waits up to twice its usual time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Command:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Command that runs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Cancel stops colmena. A node that was activating at that moment can be left half switched. Before a switch, boot or test, DrakeFlake records what each node runs, and Roll back on its row returns it to that system.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>DocsPage</name>
     <message>
-        <location filename="../src/qml/pages/DocsPage.qml" line="+30"/>
+        <location filename="../src/qml/pages/DocsPage.qml" line="+38"/>
         <source>Documentation</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1054,7 +1618,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+23"/>
         <source>Search the documentation…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1112,7 +1676,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>not readable</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1145,7 +1709,7 @@
 <context>
     <name>FieldMenu</name>
     <message>
-        <location filename="../src/qml/components/FieldMenu.qml" line="+29"/>
+        <location filename="../src/qml/components/FieldMenu.qml" line="+39"/>
         <source>Undo</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1183,8 +1747,381 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+114"/>
         <source>No match</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FleetHeader</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/FleetHeader.qml" line="+80"/>
+        <source>Deploying. The Console shows the output of colmena.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The deploy finished, but 1 node is not healthy. Its row lists the reasons and offers a roll back where a record exists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The deploy finished, but %1 nodes are not healthy. Their rows list the reasons and offer a roll back where a record exists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The deploy finished on every node.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The deploy failed. The rows show which nodes failed, and the Console shows the output of colmena.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The deploy was cancelled. A node that was activating can be left half switched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>%1 %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Filter nodes by name or tag…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Show nodes with any tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Reading the hive again. The rows below are from the last read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>1 node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 nodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 of %2 nodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 · colmena %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FleetPage</name>
+    <message>
+        <location filename="../src/qml/pages/FleetPage.qml" line="+90"/>
+        <source>Fleet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Deploying…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Deploy %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Deploy…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Deploy the checked nodes with colmena</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Deploy every node with a target host with colmena</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Comparing…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Compare with flake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Evaluate the system of every node and compare it with the system the node runs. A hive that imports from derivations builds them first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Cancel comparison</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Checking…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Read the status of every node with a target host over SSH</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Read again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Evaluate the node list of the hive again with colmena</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Collapse all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Expand all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Hide the details of every row</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the details of every row</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+95"/>
+        <source>Reading the hive. colmena evaluates the deployment options of every node…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>No colmena hive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No node matches</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No nodes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The loaded flake has no colmenaHive output.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Clear the filter or the tag to see every node.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The colmenaHive output of this flake has no nodes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FleetSection</name>
+    <message>
+        <location filename="../src/qml/pages/settings/FleetSection.qml" line="+33"/>
+        <source>Fleet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Status checks:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Only when asked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>While the Fleet page is open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>While DrakeFlake runs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>While DrakeFlake or the tray runs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>every minute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>every %1 minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Minutes between status checks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Wait per node:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+26"/>
+        <source>%1 seconds</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-24"/>
+        <source>Seconds to wait for each node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Wait after a deploy:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Seconds to wait for a node that is offline or still starting after a deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Unit log:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>%1 lines</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Journal lines to read when you show the log of a unit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>colmena:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>The colmena in PATH</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The colmena input of the flake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>The flake input matches the colmena version of the hive. DrakeFlake builds it on first use.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Tray checks:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Deploy defaults. The deploy sheet starts with these and can change them for one run.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>nixos-anywhere:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>The nixos-anywhere in PATH</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The nixos-anywhere input of the flake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Install defaults. The install sheet starts with these, and each node of a flake remembers its own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FleetTrayChecks</name>
+    <message>
+        <location filename="../src/qml/pages/settings/FleetTrayChecks.qml" line="+34"/>
+        <source>Check the loaded hive from the tray</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Read a hive on the Fleet page to turn this on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The tray checks only while status checks are set to run while DrakeFlake or the tray runs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The tray notifies you when a node goes offline, falls out of sync, has failed units or no longer evaluates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Stop checking this hive from the tray</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1196,7 +2133,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+6"/>
         <source>Manual</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1211,7 +2148,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+43"/>
         <source>No function %1 in the index</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1232,12 +2169,12 @@
     </message>
     <message>
         <location line="+6"/>
-        <source>takes %1</source>
+        <source>takes: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
-        <source>returns %1</source>
+        <source>returns: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1264,7 +2201,7 @@
 <context>
     <name>FunctionPlaceholder</name>
     <message>
-        <location filename="../src/qml/pages/functions/FunctionPlaceholder.qml" line="+13"/>
+        <location filename="../src/qml/pages/functions/FunctionPlaceholder.qml" line="+18"/>
         <source>The function index is not installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1297,7 +2234,7 @@
 <context>
     <name>FunctionRow</name>
     <message>
-        <location filename="../src/qml/pages/functions/FunctionRow.qml" line="+59"/>
+        <location filename="../src/qml/pages/functions/FunctionRow.qml" line="+61"/>
         <source>builtin</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1305,7 +2242,7 @@
 <context>
     <name>FunctionSearchBar</name>
     <message>
-        <location filename="../src/qml/pages/functions/FunctionSearchBar.qml" line="+45"/>
+        <location filename="../src/qml/pages/functions/FunctionSearchBar.qml" line="+41"/>
         <source>Search %1 functions by name, description or type…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1330,22 +2267,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+13"/>
         <source>Takes: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>The kind of the first argument, from the documented type</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+14"/>
         <source>Returns: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>The kind of the result, from the documented type</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1355,7 +2292,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+25"/>
         <source>%1 matches</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1368,7 +2305,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+31"/>
         <source>%1 · %2 functions</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1386,20 +2323,15 @@
 <context>
     <name>FunctionsPage</name>
     <message>
-        <location filename="../src/qml/pages/FunctionsPage.qml" line="+19"/>
+        <location filename="../src/qml/pages/FunctionsPage.qml" line="+20"/>
         <source>Functions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+61"/>
-        <source>Show more (%1 left)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>GenerationsPage</name>
     <message>
-        <location filename="../src/qml/pages/GenerationsPage.qml" line="+29"/>
+        <location filename="../src/qml/pages/GenerationsPage.qml" line="+31"/>
         <source>Generations</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1409,7 +2341,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+29"/>
         <source>Every rebuild creates a generation. Test runs one until the next reboot, Boot makes it the default from the next boot on, Switch does both now. Compare lists what differs from the running system.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1454,22 +2386,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Boot</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Test</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Compare</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+16"/>
         <source>No system generations found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1481,6 +2413,14 @@
     <message>
         <location line="+1"/>
         <source>They are read from /nix/var/nix/profiles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>GuideImage</name>
+    <message>
+        <location filename="../src/qml/pages/docs/GuideImage.qml" line="+63"/>
+        <source>Picture missing: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1500,7 +2440,7 @@
 <context>
     <name>HelpAction</name>
     <message>
-        <location filename="../src/qml/main/HelpAction.qml" line="+10"/>
+        <location filename="../src/qml/main/HelpAction.qml" line="+12"/>
         <source>Help</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1513,7 +2453,7 @@
 <context>
     <name>HighlightSection</name>
     <message>
-        <location filename="../src/qml/pages/settings/HighlightSection.qml" line="+19"/>
+        <location filename="../src/qml/pages/settings/HighlightSection.qml" line="+20"/>
         <source>Code highlighting</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1523,7 +2463,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+8"/>
         <source>Automatic (%1, from your desktop theme)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1533,7 +2473,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+15"/>
         <source>Preview:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1541,7 +2481,7 @@
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../src/qml/pages/HistoryPage.qml" line="+22"/>
+        <location filename="../src/qml/pages/HistoryPage.qml" line="+27"/>
         <source>History</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1551,7 +2491,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+26"/>
         <source>Each save keeps the settings it replaced. Restoring writes them back (and keeps the current ones here). Rebuild afterwards to use them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1576,7 +2516,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>… and %1 more</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1586,7 +2526,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+17"/>
         <source>No earlier settings yet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1604,22 +2544,12 @@
 <context>
     <name>HomeManagerPage</name>
     <message>
-        <location filename="../src/qml/pages/HomeManagerPage.qml" line="+32"/>
+        <location filename="../src/qml/pages/HomeManagerPage.qml" line="+27"/>
         <source>Home Manager</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Refresh</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Re-evaluate options and values</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+19"/>
+        <location line="+15"/>
         <source>Search %1 Home Manager options of %2…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1639,17 +2569,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+88"/>
-        <source>managed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>staged</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+31"/>
+        <location line="+41"/>
         <source>No system selected</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1750,7 +2670,7 @@
 <context>
     <name>ImpermanencePage</name>
     <message>
-        <location filename="../src/qml/pages/ImpermanencePage.qml" line="+59"/>
+        <location filename="../src/qml/pages/ImpermanencePage.qml" line="+56"/>
         <source>Impermanence</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1765,7 +2685,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+18"/>
         <source>System</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1775,22 +2695,29 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+2"/>
+        <source>Configuration to show</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+8"/>
         <source>Store in:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+11"/>
         <source>Blank snapshot (btrfs)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <location line="+1"/>
         <source>Subvolume your btrfs rollback restores, e.g. root-blank. Files in it come back after a reboot.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>Scan again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1800,17 +2727,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
+        <location line="+1"/>
         <source>List what a reboot removes from the root file system. Asks for the administrator password.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+20"/>
         <source>Reading the persisted folders and files…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
         <source>The persisted folders could not be read</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1833,12 +2761,12 @@
 <context>
     <name>ImportStep</name>
     <message>
-        <location filename="../src/qml/pages/setup/ImportStep.qml" line="+24"/>
+        <location filename="../src/qml/pages/setup/ImportStep.qml" line="+26"/>
         <source>Add this import to the configuration of **%1**, for example in its `configuration.nix`. If it already has an `imports` list, add the path to it. Paths are relative to the file that contains the import. This is the path from the top folder of the flake:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+20"/>
         <source>Check import writes the generated file if it does not exist yet, adds it to git (flakes only see tracked files) and evaluates your host to see whether it imports the file.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1848,7 +2776,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+18"/>
         <source>Evaluating %1…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1871,7 +2799,7 @@
 <context>
     <name>InputRow</name>
     <message>
-        <location filename="../src/qml/pages/inputs/InputRow.qml" line="+79"/>
+        <location filename="../src/qml/pages/inputs/InputRow.qml" line="+81"/>
         <source>update available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1906,13 +2834,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+16"/>
         <source>Newest upstream: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+0"/>
         <source>see all changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Newest upstream: %1 · %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1944,7 +2877,12 @@
 <context>
     <name>InputsHeader</name>
     <message>
-        <location filename="../src/qml/pages/inputs/InputsHeader.qml" line="+47"/>
+        <location filename="../src/qml/pages/inputs/InputsHeader.qml" line="+43"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>flake.lock was updated. Rebuild to start using the new versions.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1987,7 +2925,7 @@
 <context>
     <name>InputsPage</name>
     <message>
-        <location filename="../src/qml/pages/InputsPage.qml" line="+43"/>
+        <location filename="../src/qml/pages/InputsPage.qml" line="+41"/>
         <source>Inputs</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2027,12 +2965,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+14"/>
         <source>The update failed. See the Console for details.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+45"/>
         <source>Cannot read flake.lock</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2050,7 +2988,7 @@
 <context>
     <name>LayoutSection</name>
     <message>
-        <location filename="../src/qml/pages/settings/LayoutSection.qml" line="+16"/>
+        <location filename="../src/qml/pages/settings/LayoutSection.qml" line="+18"/>
         <source>Generated files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2075,7 +3013,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+14"/>
         <source>Custom rules:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2093,17 +3031,17 @@
 <context>
     <name>LocationList</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/LocationList.qml" line="+21"/>
+        <location filename="../src/qml/pages/optiondetails/LocationList.qml" line="+18"/>
         <source>Set in:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
-        <source>%1:%2</source>
+        <location line="+27"/>
+        <source>Open in the editor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+8"/>
         <source>(flake input, read-only)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2111,7 +3049,7 @@
 <context>
     <name>LogPage</name>
     <message>
-        <location filename="../src/qml/pages/LogPage.qml" line="+58"/>
+        <location filename="../src/qml/pages/LogPage.qml" line="+44"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2131,22 +3069,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+9"/>
         <source>Clear</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-36"/>
+        <location line="-30"/>
         <source>Console</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+25"/>
         <source>Copy the whole output</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+9"/>
         <source>Clear the console</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2161,7 +3099,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+38"/>
         <source>Send</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2196,7 +3134,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+79"/>
         <source>No output yet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2209,7 +3147,7 @@
 <context>
     <name>LoggingSection</name>
     <message>
-        <location filename="../src/qml/pages/settings/LoggingSection.qml" line="+16"/>
+        <location filename="../src/qml/pages/settings/LoggingSection.qml" line="+18"/>
         <source>Troubleshooting</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2219,7 +3157,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+12"/>
         <source>Errors only</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2244,7 +3182,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+14"/>
         <source>Everything the app does is written to %1 (older logs are kept as .1 to .3). Debug messages from the interface itself are added after a restart.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2254,7 +3192,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+7"/>
         <source>Show folder</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2262,7 +3200,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+250"/>
+        <location filename="../src/qml/Main.qml" line="+234"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2275,175 +3213,30 @@
 <context>
     <name>NavigationDrawer</name>
     <message>
-        <location filename="../src/qml/main/NavigationDrawer.qml" line="+67"/>
+        <location filename="../src/qml/main/NavigationDrawer.qml" line="+73"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
-        <source>Overview</source>
+        <location line="+43"/>
+        <source>Fleet (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>This system, a search over everything and the main sections</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Home Manager</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Home Manager options of the users on this host</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Packages</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Functions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Nix functions of lib, builtins and pkgs with their documentation, searched offline</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Generations</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Earlier versions of your system: compare, test or go back</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+32"/>
-        <source>Actions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>One-off tasks: create images of this system</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Cleanup</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Free disk space: old generations and unused packages</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Inputs</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Flake inputs from flake.lock: sources, revisions and updates</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-51"/>
-        <source>Tree View</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Browse every option as a tree, including defaults</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+80"/>
+        <location line="-2"/>
         <source>Changes (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
-        <source>Changes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-73"/>
-        <source>Configured</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Everything your host&apos;s configuration currently sets</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+43"/>
-        <source>Impermanence</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>What survives a reboot and what is removed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>History</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Earlier saved settings: see the differences, restore one</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+20"/>
+        <location line="+3"/>
         <source>Console (running)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Console</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Documentation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>The DrakeFlake handbook: how to use each page</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>About</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>NestedInput</name>
     <message>
-        <location filename="../src/qml/pages/inputs/NestedInput.qml" line="+38"/>
+        <location filename="../src/qml/pages/inputs/NestedInput.qml" line="+40"/>
         <source>same as your %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2484,9 +3277,350 @@
     </message>
 </context>
 <context>
+    <name>NixOptionRows</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NixOptionRows.qml" line="+46"/>
+        <source>name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Nix option name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Nix option value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Remove this Nix option</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Add Nix option</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeActions</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeActions.qml" line="+55"/>
+        <source>Open a terminal on %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Check %1 again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Checking %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Roll back %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Install NixOS on %1 with nixos-anywhere…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeCell</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeCell.qml" line="+25"/>
+        <source>unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeDeployOptions</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeDeployOptions.qml" line="+75"/>
+        <source>own options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Change</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Done changing %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Change the options of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Reset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reset %1 to the options above</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Goal:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Goal of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Build on:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Build %1 on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Options:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeDetails</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeDetails.qml" line="+25"/>
+        <source>builds on the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>colmena cannot evaluate the deployment options of this node.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>colmena cannot evaluate the system of this node.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Failed units: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>sudo on this node asks for a password, which colmena cannot answer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Nodes with another user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Keys: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Disks: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Roll back target: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeHealth</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeHealth.qml" line="+44"/>
+        <source>The state of this node could not be read before the last deploy, so its roll back record is from an earlier one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No roll back record: the state of this node could not be read before the deploy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeOnlineCell</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeOnlineCell.qml" line="+29"/>
+        <source>Checking %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>checking…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>not checked yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeRemote</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeRemote.qml" line="+31"/>
+        <source>The login user may not read the system journal of this node. Add it to the group systemd-journal.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>colmena could not reach the node over SSH.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The log could not be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Show log of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Reading the log of %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Log of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Reload</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>The log was cut at 256 KiB.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeStateCell</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeStateCell.qml" line="+72"/>
+        <source>unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeTableHeader</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeTableHeader.qml" line="+52"/>
+        <source>%1, sorted descending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1, sorted ascending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sort by %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeTableRow</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeTableRow.qml" line="+66"/>
+        <source>%1, details shown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1, details hidden</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <source>Select %1 for a deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Select for a deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This node cannot be deployed from here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>this machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NodeValues</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/NodeValues.qml" line="+32"/>
+        <source>%1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>%1:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Tags:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>none</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>OptionDetailsPage</name>
     <message>
-        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+128"/>
+        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+127"/>
         <source>Option</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2516,7 +3650,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+35"/>
         <source>Option not found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2559,7 +3693,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Only options your own files define</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2577,7 +3711,7 @@
 <context>
     <name>OptionHeader</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/OptionHeader.qml" line="+59"/>
+        <location filename="../src/qml/pages/optiondetails/OptionHeader.qml" line="+62"/>
         <source>read-only</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2610,22 +3744,12 @@
 <context>
     <name>OptionsPage</name>
     <message>
-        <location filename="../src/qml/pages/OptionsPage.qml" line="+29"/>
+        <location filename="../src/qml/pages/OptionsPage.qml" line="+24"/>
         <source>Options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Refresh</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Re-evaluate options and values</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+19"/>
+        <location line="+15"/>
         <source>Search %1 options…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2641,11 +3765,11 @@
     </message>
     <message>
         <location line="+0"/>
-        <source> · current values are still being evaluated</source>
+        <source>%1 matching options · current values are still being evaluated</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+84"/>
         <source>set in config</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2670,7 +3794,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+38"/>
         <source>No system selected</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2713,7 +3837,7 @@
 <context>
     <name>OutdatedBanner</name>
     <message>
-        <location filename="../src/qml/main/OutdatedBanner.qml" line="+24"/>
+        <location filename="../src/qml/main/OutdatedBanner.qml" line="+26"/>
         <source>This program is older than its interface files, so some pages will not work. Rebuild it (cargo build) or start the matching version.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2739,7 +3863,7 @@
 <context>
     <name>OverviewSearch</name>
     <message>
-        <location filename="../src/qml/pages/overview/OverviewSearch.qml" line="+160"/>
+        <location filename="../src/qml/pages/overview/OverviewSearch.qml" line="+171"/>
         <source>Search options, packages, functions, Home Manager, inputs…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2749,7 +3873,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+91"/>
         <source>Nothing found for “%1”.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2757,7 +3881,7 @@
 <context>
     <name>PackageDetailsPage</name>
     <message>
-        <location filename="../src/qml/pages/PackageDetailsPage.qml" line="+43"/>
+        <location filename="../src/qml/pages/PackageDetailsPage.qml" line="+46"/>
         <source>Homepage</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2767,7 +3891,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location line="+62"/>
         <source>installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2802,22 +3926,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Remove from system</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Undo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+10"/>
         <source>Try it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
         <source>Run it without installing: apps open as a window, command-line tools in a terminal with the package available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2832,12 +3956,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+5"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>This comes from the package set %1. Libraries from sets usually go into an environment (for example python3.withPackages) rather than directly into the system packages.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
         <source>Reading package details…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2846,8 +3975,11 @@
         <source>About</source>
         <translation type="unfinished"></translation>
     </message>
+</context>
+<context>
+    <name>PackageFacts</name>
     <message>
-        <location line="+23"/>
+        <location filename="../src/qml/pages/packages/PackageFacts.qml" line="+24"/>
         <source>Program:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2880,7 +4012,7 @@
 <context>
     <name>PackageFilters</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageFilters.qml" line="+29"/>
+        <location filename="../src/qml/pages/packages/PackageFilters.qml" line="+31"/>
         <source>Top-level packages</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2890,7 +4022,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Package sets such as python313Packages or haskellPackages</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2905,7 +4037,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Find the package that provides a program, e.g. rg -&gt; ripgrep</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2918,7 +4050,7 @@
 <context>
     <name>PackagePlaceholder</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackagePlaceholder.qml" line="+16"/>
+        <location filename="../src/qml/pages/packages/PackagePlaceholder.qml" line="+19"/>
         <source>Could not index packages</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2981,7 +4113,7 @@
 <context>
     <name>PackageRow</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageRow.qml" line="+106"/>
+        <location filename="../src/qml/pages/packages/PackageRow.qml" line="+110"/>
         <source>installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3006,17 +4138,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Add</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>From your config</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3024,7 +4156,7 @@
 <context>
     <name>PackageSearchBar</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageSearchBar.qml" line="+42"/>
+        <location filename="../src/qml/pages/packages/PackageSearchBar.qml" line="+44"/>
         <source>Which package has the program… (e.g. rg)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3063,12 +4195,25 @@
         <source>Download</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location line="+25"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PackagesPage</name>
     <message>
-        <location filename="../src/qml/pages/PackagesPage.qml" line="+29"/>
+        <location filename="../src/qml/pages/PackagesPage.qml" line="+30"/>
         <source>Packages</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PathField</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/PathField.qml" line="+38"/>
+        <source>Choose…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3100,7 +4245,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>in %1, set in %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3148,7 +4293,7 @@
 <context>
     <name>PortalPicker</name>
     <message>
-        <location filename="../src/qml/components/PortalPicker.qml" line="+16"/>
+        <location filename="../src/qml/components/PortalPicker.qml" line="+18"/>
         <source>Nix files (*.nix)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3156,7 +4301,7 @@
 <context>
     <name>PreviewPage</name>
     <message>
-        <location filename="../src/qml/pages/PreviewPage.qml" line="+19"/>
+        <location filename="../src/qml/pages/PreviewPage.qml" line="+21"/>
         <source>Preview</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3223,9 +4368,22 @@
     </message>
 </context>
 <context>
+    <name>ReloadAction</name>
+    <message>
+        <location filename="../src/qml/components/ReloadAction.qml" line="+11"/>
+        <source>Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Re-evaluate options and values</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>RequirementsStep</name>
     <message>
-        <location filename="../src/qml/pages/setup/RequirementsStep.qml" line="+19"/>
+        <location filename="../src/qml/pages/setup/RequirementsStep.qml" line="+21"/>
         <source>DrakeFlake edits your NixOS or nix-darwin configuration by writing generated `.nix` files into your system flake. Before you start, you need:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3242,7 +4400,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Looking for system flakes…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3258,9 +4416,53 @@
     </message>
 </context>
 <context>
+    <name>RollbackSheet</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/RollbackSheet.qml" line="+38"/>
+        <location line="+9"/>
+        <source>Roll back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Node: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Recorded on %1, before the deploy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>This record is from an earlier deploy. The last deploy could not read the node, so the roll back can skip the system that ran in between.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>System it goes back to:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>System it goes back to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>The roll back runs as root on the node and restarts the services that differ. Cancel stops colmena, and a node that was activating at that moment can be left half switched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SectionTiles</name>
     <message>
-        <location filename="../src/qml/pages/overview/SectionTiles.qml" line="+26"/>
+        <location filename="../src/qml/pages/overview/SectionTiles.qml" line="+28"/>
         <source>Not set up on this host</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3295,37 +4497,37 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+41"/>
         <source>%1 options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-1"/>
         <source>Loading options…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>%1 options, reading values…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-37"/>
         <source>Home Manager</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+4"/>
         <source>Packages</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+37"/>
         <source>%1 installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3335,27 +4537,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-33"/>
         <source>Functions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+4"/>
         <source>Generations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+33"/>
         <source>%1 running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-29"/>
         <source>Inputs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+32"/>
         <source>1 update available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3365,7 +4567,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>1 input</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3375,12 +4577,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-29"/>
         <source>Changes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+31"/>
         <source>%1 staged</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3390,12 +4592,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-27"/>
         <source>Actions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+29"/>
         <source>Images, VM, recommendations</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3405,12 +4607,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-25"/>
         <source>Cleanup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+27"/>
         <source>Free disk space</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3438,7 +4640,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+29"/>
         <source>Nix expression with config, lib and pkgs, e.g. config.networking.hostName + &quot;-vm&quot;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3456,7 +4658,7 @@
 <context>
     <name>SettingText</name>
     <message>
-        <location filename="../src/qml/components/SettingText.qml" line="+9"/>
+        <location filename="../src/qml/components/SettingText.qml" line="+11"/>
         <source>Override</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3549,12 +4751,12 @@
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../src/qml/pages/SettingsPage.qml" line="+17"/>
+        <location filename="../src/qml/pages/SettingsPage.qml" line="+21"/>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+78"/>
         <source>Choose the generated .nix file</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3572,17 +4774,17 @@
 <context>
     <name>SetupFooter</name>
     <message>
-        <location filename="../src/qml/pages/setup/SetupFooter.qml" line="+30"/>
+        <location filename="../src/qml/pages/setup/SetupFooter.qml" line="+37"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+12"/>
         <source>Finish later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
         <source>Use this flake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3600,12 +4802,12 @@
 <context>
     <name>SetupPage</name>
     <message>
-        <location filename="../src/qml/pages/SetupPage.qml" line="+71"/>
+        <location filename="../src/qml/pages/SetupPage.qml" line="+86"/>
         <source>Set up DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+45"/>
         <source>Requirements</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3625,7 +4827,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+74"/>
+        <location line="+3"/>
+        <source>%1, current step %2 of 3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1, step %2 of 3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+72"/>
         <source>Choose your system flake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3638,7 +4850,7 @@
 <context>
     <name>ShowMoreFooter</name>
     <message>
-        <location filename="../src/qml/components/ShowMoreFooter.qml" line="+19"/>
+        <location filename="../src/qml/components/ShowMoreFooter.qml" line="+21"/>
         <source>Show more (%1 left)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3662,9 +4874,42 @@
     </message>
 </context>
 <context>
+    <name>StagedRow</name>
+    <message>
+        <location filename="../src/qml/pages/changes/StagedRow.qml" line="+73"/>
+        <source>Add package</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Remove package</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Remove from DrakeFlake file (was %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1  →  %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Set to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Unstage</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>StatusBar</name>
     <message>
-        <location filename="../src/qml/main/StatusBar.qml" line="+66"/>
+        <location filename="../src/qml/main/StatusBar.qml" line="+70"/>
         <source>Applying changes…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3677,7 +4922,7 @@
 <context>
     <name>SystemSection</name>
     <message>
-        <location filename="../src/qml/pages/settings/SystemSection.qml" line="+44"/>
+        <location filename="../src/qml/pages/settings/SystemSection.qml" line="+51"/>
         <source>System</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3687,12 +4932,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+23"/>
         <source>Browse…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Choose the folder containing flake.nix</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3707,42 +4952,42 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+40"/>
         <source>Output file:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>%1/drakeflake.nix (default)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+10"/>
         <source>Choose file…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Choose the .nix file the app writes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Choose folder…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Choose a folder. The app writes default.nix inside it (drakeflake.nix with a single-file layout)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Use default</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Write drakeflake.nix next to flake.nix</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3752,22 +4997,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+23"/>
         <source>Use this system</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Reload data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Rebuild caches</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
         <source>Forget cached option, value and package indexes and evaluate everything again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3796,13 +5041,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+42"/>
         <location line="+110"/>
         <source>Folder:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-90"/>
+        <location line="-92"/>
         <location line="+111"/>
         <source>Browse…</source>
         <translation type="unfinished"></translation>
@@ -3828,7 +5073,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+11"/>
+        <source>Choose…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Folder for the generated files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3848,7 +5098,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+33"/>
         <source>Create folder</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3888,7 +5138,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>You can change this and add your own rules later in Settings.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3904,9 +5154,22 @@
     </message>
 </context>
 <context>
+    <name>TagButton</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/TagButton.qml" line="+14"/>
+        <source>Show only nodes tagged %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show only nodes with this tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>TraySection</name>
     <message>
-        <location filename="../src/qml/pages/settings/TraySection.qml" line="+20"/>
+        <location filename="../src/qml/pages/settings/TraySection.qml" line="+31"/>
         <source>Update notifications</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3936,27 +5199,42 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+15"/>
         <source>Updates:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+9"/>
-        <source>Check the flake inputs every</source>
+        <source>Check the flake inputs at this interval:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
-        <source>hour</source>
+        <location line="+15"/>
+        <source>1 hour</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>hours</source>
+        <source>%1 hours</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+78"/>
+        <source>Check this machine at this interval:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>1 minute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-73"/>
         <source>Flake changes:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3991,22 +5269,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
-        <source>Look every</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>minute</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>minutes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-124"/>
+        <location line="-91"/>
         <source>Start it now</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4014,12 +5277,12 @@
 <context>
     <name>TreePage</name>
     <message>
-        <location filename="../src/qml/pages/TreePage.qml" line="+41"/>
+        <location filename="../src/qml/pages/TreePage.qml" line="+51"/>
         <source>Tree View</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+31"/>
         <source>System options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4034,7 +5297,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+14"/>
+        <source>Options to show</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Collapse all</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4044,22 +5312,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-45"/>
-        <source>Refresh</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Re-evaluate options and values</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+59"/>
+        <location line="+18"/>
         <source>Current values are still being evaluated — defaults are shown meanwhile</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+16"/>
         <source>Loading options…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4069,12 +5327,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+1"/>
         <source>The option index is built from your system flake. The first run can take a minute.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+116"/>
         <source>%1 options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4084,7 +5342,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+63"/>
         <source>No system selected</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4097,7 +5355,7 @@
 <context>
     <name>TreeSearchResults</name>
     <message>
-        <location filename="../src/qml/pages/tree/TreeSearchResults.qml" line="+75"/>
+        <location filename="../src/qml/pages/tree/TreeSearchResults.qml" line="+81"/>
         <source>No matching options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4110,12 +5368,12 @@
 <context>
     <name>ValueEditor</name>
     <message>
-        <location filename="../src/qml/components/ValueEditor.qml" line="+27"/>
+        <location filename="../src/qml/components/ValueEditor.qml" line="+31"/>
         <source>Unset (null)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Enabled</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4125,7 +5383,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+32"/>
         <source>Choose…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4166,6 +5424,165 @@
     <message>
         <location filename="../src/qml/selftest/choices.js" line="+70"/>
         <source>Add first</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>columns</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/columns.js" line="+10"/>
+        <source>Node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Target</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Tags</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Online</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>State</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Failed units</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>In sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Test live</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Reboot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Commit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Kernel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Last deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Uptime</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>nixpkgs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Last checked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>%1 (this machine)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <location line="+16"/>
+        <source>matches</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-14"/>
+        <source>uncommitted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>not recorded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>no</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>in sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>out of sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>does not evaluate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>local only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>live</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>needed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>never</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>this machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>not checked yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>checking…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4697,9 +6114,162 @@
     </message>
 </context>
 <context>
+    <name>goals</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/goals.js" line="+7"/>
+        <source>Switch: activate now and at boot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>switch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Boot: activate at the next boot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>boot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Test: activate now, not at boot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>test</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Dry activate: show what would change</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>dry activate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Push: copy the system to the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>push</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Build: build the system only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>build</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Upload keys: only the keys, no new system</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>upload keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>As the node sets it (the node)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>As the node sets it (this machine)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>This machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>built on the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>built here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Upload keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>no keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Reboot after the deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Use substitutes on the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>no substitutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Compress the copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>no compression</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Replace unknown profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>replaces unknown profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>reboots</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>helpers</name>
     <message>
-        <location filename="../src/qml/main/helpers.js" line="+89"/>
+        <location filename="../src/qml/main/helpers.js" line="+100"/>
         <source>%1 (today)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4714,7 +6284,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+110"/>
+        <location line="+91"/>
         <source>%1 GiB</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4860,7 +6430,7 @@
 <context>
     <name>results</name>
     <message>
-        <location filename="../src/qml/pages/overview/results.js" line="+54"/>
+        <location filename="../src/qml/pages/overview/results.js" line="+55"/>
         <source>Set in %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5002,6 +6572,452 @@
     <message>
         <location line="+0"/>
         <source>All %1 in Home Manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>sections</name>
+    <message>
+        <location filename="../src/qml/main/sections.js" line="+9"/>
+        <source>Overview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This system, a search over everything and the main sections</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Home Manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Home Manager options of the users on this host</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Packages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Functions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Nix functions of lib, builtins and pkgs with their documentation, searched offline</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Generations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Earlier versions of your system: compare, test or go back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Tree View</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Browse every option as a tree, including defaults</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Configured</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Everything your host&apos;s configuration currently sets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Actions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>One-off tasks: create images of this system</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Cleanup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Free disk space: old generations and unused packages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Inputs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Flake inputs from flake.lock: sources, revisions and updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Fleet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The nodes of this flake&apos;s colmena hive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Impermanence</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>What survives a reboot and what is removed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>History</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Earlier saved settings: see the differences, restore one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Console</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Documentation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The DrakeFlake handbook: how to use each page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>About</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>status</name>
+    <message>
+        <location filename="../src/qml/pages/fleet/status.js" line="+20"/>
+        <source>online</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>offline</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>check failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>up 1 day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>up %1 days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>up 1 hour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>up %1 hours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>up 1 minute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>up %1 minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>/ %1 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>/nix %1 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>matches the flake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1, differs from the flake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>matches, built from uncommitted changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>not recorded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>matches the lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1, differs from the lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>deploy waiting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>evaluating</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>building</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>copying to the node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>uploading keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>activating</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>rebooting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>deployed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>deploy failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>deploy stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>not started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>An earlier colmena run of this deploy failed, so the run of this node did not start.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The deploy was cancelled before the run of this node started.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>did not answer before the wait after the deploy ended</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>its status could not be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>runs another system than the deploy built: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>runs another system than the deploy built</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>its state went from running to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>units that failed after the deploy: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The roll back makes this system the boot default and activates it now, as the deploy did.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The roll back makes this system the boot default again. The node runs it after the next reboot.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The roll back activates this system until the next reboot. The boot default stays as it is, as the test deploy left it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Rolling back %1. The Console shows the output of colmena.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 was rolled back to the system it ran before the deploy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 was not rolled back: the recorded system is no longer on the node. The garbage collector removed it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 was not rolled back: colmena could not reach the node.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The roll back of %1 failed. The Console shows the output of colmena.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The roll back of %1 was cancelled. A node that was activating can be left half switched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The roll back of %1 did not start. The Console says why.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Installing NixOS on %1. The Console shows the output of nixos-anywhere.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>NixOS is installed on %1. nixos-anywhere wrote %2, and the flake is read again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>NixOS is installed on %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The install on %1 failed. The Console shows the output of nixos-anywhere.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The install on %1 was cancelled. Its disks can be half written. Run the install again to finish it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>nixos-anywhere did not start for %1. %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>nixos-anywhere did not start for %1. The Console says why.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>healthy after the deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>not healthy after the deploy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>does not evaluate</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
