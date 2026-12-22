@@ -37,7 +37,7 @@ impl<'a> FromIterator<(&'a str, EntryKind)> for Kept<'a> {
 impl Kept<'_> {
     #[must_use = "the check has no other effect"]
     pub fn contains(&self, path: &str) -> bool {
-        let mut ancestors = std::iter::successors(Some(path), |at| {
+        let mut ancestors = core::iter::successors(Some(path), |at| {
             let cut = at.rfind('/')?;
 
             at.get(..cut)

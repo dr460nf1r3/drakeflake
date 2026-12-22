@@ -68,11 +68,19 @@ fn nh_clean_arguments() {
 
 #[test]
 fn the_live_store_has_no_more_free_space_than_its_size() {
-    let usage = usage();
+    let tried = tempfile::tempdir().unwrap();
+    for name in ["hello", "xterm"] {
+        std::os::unix::fs::symlink(format!("/nix/store/abc-{name}"), tried.path().join(name))
+            .unwrap();
+    }
+
+    let usage = usage_in(Some(tried.path()));
     assert!(
         usage.space.is_none_or(|space| space.total >= space.free),
         "{usage:?}"
     );
+    assert_eq!(usage.tried, 2);
+    assert_eq!(usage_in(None).tried, 0);
 }
 
 #[test]

@@ -13,7 +13,7 @@ use crate::header::has_generated_header;
 use crate::refusal::Refusal;
 use crate::root::find_flake_root;
 use crate::state::check_state_line;
-use crate::syntax::check_syntax;
+use crate::syntax::{Parser, check_syntax};
 
 /// Enough for the header, and for an empty file padded with blank lines.
 const READ_LIMIT: u64 = 64 * 1024;
@@ -125,9 +125,9 @@ fn inspect_overwritable(opened: rustix::io::Result<OwnedFd>, target: &Path) -> R
     }
 }
 
-pub fn check_write_content(text: &str) -> Result<(), Refusal> {
+pub fn check_write_content(text: &str, parser: &Parser) -> Result<(), Refusal> {
     check_generated_content(text)?;
-    check_syntax(text)?;
+    check_syntax(parser, text)?;
 
     Ok(())
 }

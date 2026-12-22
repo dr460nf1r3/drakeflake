@@ -1,6 +1,7 @@
 //! The generated files only assign values, so declarations and the package set stay.
 
 mod error;
+mod fingerprint;
 mod names;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -9,21 +10,22 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use drakeflake_evaluate::Cache;
-use drakeflake_evaluate::cache::{FINGERPRINT_FILE, Refresh, VALUES_FILE};
-use drakeflake_flake::{Nix, OptionTree, Target};
+use drakeflake_evaluate::cache::{Refresh, VALUES_FILE};
+use drakeflake_flake::{Nix, OptionSource};
 use drakeflake_plan::ManagedState;
 use drakeflake_render::{OptionName, UserName};
 use drakeflake_store::ValueSnapshot;
 use error::MergeError;
+use fingerprint::{Basis, adopt_if_unchanged, fingerprint_of};
+pub(super) use fingerprint::{adopt_fingerprint, flake_matches_cache};
 pub(super) use names::HOME_PREFIX;
-use names::{changed_options, split_names};
+use names::{Layout, changed_options, split_names};
 use serde_json::{Map, Value};
 
 use super::home::{HomeCache, HomeFiles};
-use super::ids::LoadGeneration;
 use super::load::{Loader, forget_skips};
 use super::services::Services;
-use super::{CacheRoot, Hub, OptionsMsg, steps, target};
+use super::{Hub, OptionsMsg, steps, target};
 
 impl Loader<'_> {
     fn reload_everything(&self, cache: &Cache) -> bool {
@@ -79,7 +81,7 @@ impl Loader<'_> {
                 format!("Updating {} changed option values…", names.len()),
             );
 
-            drakeflake_flake::selected_values(self.nix, self.target, &OptionTree::System, names)
+            drakeflake_flake::selected_values(self.nix, self.target, &OptionSource::System, names)
         };
 
         if !self.is_current() {
@@ -127,7 +129,7 @@ impl Loader<'_> {
                 continue;
             }
 
-            let tree = OptionTree::HomeManager(user.clone());
+            let tree = OptionSource::HomeManager(user.clone());
             let result = drakeflake_flake::selected_values(self.nix, self.target, &tree, names);
 
             if !self.is_current() {
@@ -199,76 +201,6 @@ pub(super) fn state_before_write(
         })
 }
 
-pub(super) fn flake_matches_cache(
-    fresh: &str,
-    cache_root: &CacheRoot,
-    nix: &Nix,
-    target: &Target,
-) -> bool {
-    let cache = cache_root.for_target(target);
-    let cached =
-        cache.read(FINGERPRINT_FILE).as_deref() == Some(fresh) && cache.read(VALUES_FILE).is_some();
-
-    cached
-        && drakeflake_flake::fingerprint(nix, target)
-            .inspect_err(|error| log::warn!("cannot fingerprint the configuration: {error}"))
-            .is_ok_and(|now| now == fresh)
-}
-
-/// The write left every value alone, so the data cached for `expected` holds for the new flake.
-pub(super) fn adopt_fingerprint(
-    services: Services<'_>,
-    generation: LoadGeneration,
-    nix: &Nix,
-    target: &Target,
-    expected: &str,
-) {
-    let Some(fingerprint) = fingerprint_of(nix, target) else {
-        return;
-    };
-
-    match services
-        .caches
-        .for_target(target)
-        .adopt(expected, &fingerprint)
-    {
-        Ok(true) => _ = services.session.mark_fresh(generation, Some(&fingerprint)),
-        Ok(false) => log::debug!("the cache changed meanwhile, its fingerprint is not adopted"),
-        Err(error) => log::debug!("the fingerprint is not adopted: {error}"),
-    }
-}
-
-fn fingerprint_of(nix: &Nix, target: &Target) -> Option<String> {
-    drakeflake_flake::fingerprint(nix, target)
-        .inspect_err(|error| log::warn!("cannot fingerprint the configuration: {error}"))
-        .ok()
-}
-
-/// Only a reload that merged into values current for the flake before the write may mark the
-/// cache current, and only when no write happened while it ran.
-fn adopt_if_unchanged(
-    loader: &Loader<'_>,
-    refresh: Option<Refresh<'_>>,
-    merged: bool,
-    before: Option<&str>,
-) {
-    if !merged {
-        log::debug!("the reload did not start from current data, its fingerprint is not adopted");
-        return;
-    }
-
-    let after = fingerprint_of(loader.nix, loader.target);
-
-    if before.is_none() || before != after.as_deref() {
-        log::debug!("the configuration changed during the reload, its fingerprint is not adopted");
-        return;
-    }
-
-    if !loader.commit(refresh, after.as_deref()) {
-        log::debug!("a newer load or reload replaced this one, its fingerprint is not adopted");
-    }
-}
-
 pub(super) fn reload_after_write(
     hub: &Arc<Hub>,
     nix: &Nix,
@@ -285,7 +217,12 @@ pub(super) fn reload_after_write(
 
     target::check(hub.services(), nix, generation, &target);
 
-    let moved = hub.session().note_written_layout();
+    let layout = if hub.session().note_written_layout() {
+        Layout::Moved
+    } else {
+        Layout::Same
+    };
+
     let token = hub.session().scoped_token();
     let number = hub.evaluation().begin_reload(token.clone());
 
@@ -305,7 +242,7 @@ pub(super) fn reload_after_write(
 
         let started = Instant::now();
         let changed = merge_base(previous, refresh.as_ref())
-            .map(|previous| changed_options(&previous, &applied, moved));
+            .map(|previous| changed_options(&previous, &applied, layout));
 
         let merged = changed.is_some();
         let forgotten = forget_skips(refresh.as_ref(), before.as_deref());
@@ -319,7 +256,13 @@ pub(super) fn reload_after_write(
         );
 
         if complete {
-            adopt_if_unchanged(&loader, refresh, merged && forgotten, before.as_deref());
+            let basis = if merged && forgotten {
+                Basis::Current
+            } else {
+                Basis::Stale
+            };
+
+            adopt_if_unchanged(&loader, refresh, basis, before.as_deref());
         }
 
         log::info!(
@@ -352,7 +295,9 @@ fn merge_into(
         .ok_or_else(|| MergeError::NotCached(name.to_owned()))?;
 
     let merged = merge_snapshot_text(&cached, fresh, requested)?;
-    let snapshot = ValueSnapshot::from_json_str(&merged).map_err(MergeError::Snapshot)?;
+    let snapshot = merged
+        .parse::<ValueSnapshot>()
+        .map_err(MergeError::Snapshot)?;
 
     cache
         .write(name, &merged)

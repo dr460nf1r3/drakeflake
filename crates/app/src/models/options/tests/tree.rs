@@ -1,5 +1,6 @@
+use core::time::Duration;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use drakeflake_render::OptionName;
 use drakeflake_store::OptionIndex;
@@ -53,7 +54,7 @@ fn wait_for_builds(model: &OptionModel, count: usize) -> Vec<(TreeNumber, Option
         }
     }
 
-    builds.sort_by_key(|(number, _)| std::cmp::Reverse(*number));
+    builds.sort_by_key(|(number, _)| core::cmp::Reverse(*number));
     builds
 }
 
@@ -159,7 +160,7 @@ fn the_tree_lists_folders_and_values_without_templates() {
 #[test]
 fn values_arriving_later_update_nodes_in_place() {
     let mut model = tree();
-    model.collapsed.insert("boot".to_owned());
+    model.tree.collapsed.insert("boot".to_owned());
     model.show_tree();
 
     model.handle(OptionsMsg::Value {
@@ -191,13 +192,19 @@ fn values_arriving_later_update_nodes_in_place() {
     );
     assert!(!model.rows.first().unwrap().open);
     assert_eq!(
-        model.shown_rows.get(&OptionName::from("services.ssh.port")),
+        model
+            .tree
+            .shown_rows
+            .get(&OptionName::from("services.ssh.port")),
         Some(&4)
     );
-    assert_eq!(model.shown_rows.get(&OptionName::from("boot.enable")), None);
-    assert_eq!(model.changed_values, Vec::<String>::new());
+    assert_eq!(
+        model.tree.shown_rows.get(&OptionName::from("boot.enable")),
+        None
+    );
+    assert_eq!(model.tree.changed_values, Vec::<String>::new());
 
-    model.collapsed.clear();
+    model.tree.collapsed.clear();
     model.show_tree();
     assert_eq!(
         shown(&model).get(1),

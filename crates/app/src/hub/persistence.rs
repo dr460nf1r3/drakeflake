@@ -1,8 +1,8 @@
 mod error;
 
+use core::time::Duration;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
 
 use drakeflake_exec::{Context, Invocation};
 use drakeflake_flake::Persistence;
@@ -35,6 +35,12 @@ pub struct Scan {
     pub snapshot: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Snapshot {
+    Compare,
+    Skip,
+}
+
 struct TestRoot {
     root: PathBuf,
     snapshot: Option<PathBuf>,
@@ -50,8 +56,12 @@ impl TestRoot {
         })
     }
 
-    fn scan(&self, compare: bool) -> Result<Scan, PersistenceError> {
-        let snapshot = self.snapshot.as_deref().filter(|_| compare);
+    fn scan(&self, snapshot: Snapshot) -> Result<Scan, PersistenceError> {
+        let snapshot = self
+            .snapshot
+            .as_deref()
+            .filter(|_| snapshot == Snapshot::Compare);
+
         let tree = drakeflake_scan::scan(&self.root, snapshot, &[], ScanLimits::default())
             .map_err(PersistenceError::Scan)?;
 
@@ -69,8 +79,12 @@ pub fn load_persistence(owner: &Arc<Hub>) {
             .target()
             .ok_or(PersistenceError::NoTarget)
             .and_then(|target| {
-                drakeflake_evaluate::persistence_current(nix, &target)
-                    .map_err(PersistenceError::Evaluate)
+                drakeflake_evaluate::persistence_current(
+                    nix,
+                    &target,
+                    &hub.caches().for_target(&target),
+                )
+                .map_err(PersistenceError::Evaluate)
             });
 
         if let Err(error) = &result {
@@ -124,7 +138,13 @@ fn offers_snapshot(file_system: Option<&str>) -> bool {
 fn scan(exec: &Context, subvolume: Option<&str>) -> Result<Scan, PersistenceError> {
     TestRoot::from_env().map_or_else(
         || scan_elevated(exec, subvolume),
-        |test| test.scan(subvolume.is_some()),
+        |test| {
+            test.scan(if subvolume.is_some() {
+                Snapshot::Compare
+            } else {
+                Snapshot::Skip
+            })
+        },
     )
 }
 
@@ -150,10 +170,12 @@ fn scan_elevated(exec: &Context, subvolume: Option<&str>) -> Result<Scan, Persis
         .map_err(PersistenceError::Run)?;
 
     if !captured.success() {
-        return Err(PersistenceError::Refused(captured.stderr.trim().to_owned()));
+        return Err(PersistenceError::Refused(
+            captured.stderr().trim().to_owned(),
+        ));
     }
 
-    let tree = serde_json::from_str(&captured.stdout).map_err(PersistenceError::Unexpected)?;
+    let tree = serde_json::from_str(captured.stdout()).map_err(PersistenceError::Unexpected)?;
 
     Ok(Scan {
         tree,

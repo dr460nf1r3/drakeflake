@@ -2,6 +2,7 @@ mod rows;
 #[cfg(test)]
 mod tests;
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_functions::{Filter, FunctionIndex, TypeKind};
@@ -19,7 +20,7 @@ enum LoadState {
     Idle,
     Loading,
     Ready,
-    Missing(String),
+    Missing(Option<PathBuf>),
     Failed(String),
 }
 
@@ -57,13 +58,7 @@ impl FunctionModel {
                 self.index = index;
                 self.load_state = LoadState::Ready;
             }
-            FunctionsMsg::Missing(path) => {
-                let shown = path
-                    .map(|path| path.display().to_string())
-                    .unwrap_or_default();
-
-                self.load_state = LoadState::Missing(shown);
-            }
+            FunctionsMsg::Missing(path) => self.load_state = LoadState::Missing(path),
             FunctionsMsg::Failed(error) => self.load_state = LoadState::Failed(error),
         }
     }
@@ -144,7 +139,11 @@ impl FunctionModel {
 
     pub fn error(&self) -> String {
         match &self.load_state {
-            LoadState::Missing(text) | LoadState::Failed(text) => text.clone(),
+            LoadState::Missing(path) => path
+                .as_ref()
+                .map(|path| path.display().to_string())
+                .unwrap_or_default(),
+            LoadState::Failed(text) => text.clone(),
             LoadState::Idle | LoadState::Loading | LoadState::Ready => String::new(),
         }
     }

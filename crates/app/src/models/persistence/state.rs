@@ -1,6 +1,6 @@
 use drakeflake_file::{LIST_TYPE, list_input, listed};
 use drakeflake_flake::{
-    PersistKind, PersistPlace, PersistScope, PersistedRow, Persistence, PlaceIn, RowState,
+    NewPlace, PersistKind, PersistScope, PersistedRow, Persistence, PlaceIn, RowState,
 };
 use drakeflake_plan::ManagedState;
 use drakeflake_scan::{EntryKind, Kept};
@@ -129,7 +129,7 @@ impl PersistenceModel {
         &self,
         path: &str,
         kind: PersistKind,
-    ) -> Result<(PersistPlace, String), PersistError> {
+    ) -> Result<NewPlace, PersistError> {
         let data = self.data.as_ref().ok_or(PersistError::NotLoaded)?;
 
         let place_in = match self.scope {
@@ -145,7 +145,6 @@ impl PersistenceModel {
         };
 
         data.new_place(place_in, &self.storage, path, kind)
-            .map(|new| (new.place, new.entry))
             .map_err(PersistError::Place)
     }
 

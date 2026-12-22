@@ -111,8 +111,8 @@ pub fn search_dir(cache: &Path, appearance: super::Appearance) -> PathBuf {
 
     let variant = appearance.as_str();
     cache.join("icons").join(format!(
-        "sf-{variant}-{:016x}",
-        drakeflake_fs::fnv1a(key.as_bytes())
+        "sf-{variant}-{}",
+        drakeflake_fs::fnv1a_hex(key.as_bytes())
     ))
 }
 

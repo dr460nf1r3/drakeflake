@@ -1,17 +1,20 @@
 use qtbridge::QListModelBase as _;
 
-use super::html::ansi_to_html;
+use super::html::row_to_html;
 use super::{ActivePrompt, ConsoleModel, LogLine, MAX_LOG_LINES, PromptKind, ScreenBlock, diff};
-use crate::hub::emulator::Changes;
+use crate::hub::emulator::{Changes, Row};
 use crate::hub::{Answer, ConsoleMsg, ConsoleSession, Question};
 
 impl ConsoleModel {
-    pub(super) fn row(&self, position: usize) -> Option<usize> {
+    /// The deque is oldest first and the model newest first, so a line printed above
+    /// nom's live tree leaves the tree in place. Maps a deque position to a model
+    /// index and back.
+    pub(super) fn mirror(&self, position: usize) -> Option<usize> {
         self.log.len().checked_sub(position + 1)
     }
 
     fn set_line(&mut self, position: usize, line: LogLine) {
-        if let Some(index) = self.row(position) {
+        if let Some(index) = self.mirror(position) {
             self.set(index, line);
         }
     }
@@ -22,7 +25,7 @@ impl ConsoleModel {
     }
 
     fn remove_line(&mut self, position: usize) {
-        if let Some(index) = self.row(position) {
+        if let Some(index) = self.mirror(position) {
             self.remove(index);
         }
     }
@@ -64,32 +67,35 @@ impl ConsoleModel {
                 session,
                 base: self.log.len(),
                 rows: 0,
+                clipped: 0,
             },
         };
 
-        let start = (block.base + changes.first).min(self.log.len());
-        let end = (block.base + block.rows).clamp(start, self.log.len());
-        let hunks = {
-            let old: Vec<&str> = self
-                .log
-                .range(start..end)
-                .map(|line| line.raw.as_str())
-                .collect();
+        let mut rows = changes.rows;
+        let hidden = block.clipped.saturating_sub(changes.first);
+        rows.drain(..hidden.min(rows.len()));
 
-            diff::hunks(&old, &changes.rows)
+        let start = (block.base + changes.first.saturating_sub(block.clipped)).min(self.log.len());
+        let end =
+            (block.base + block.rows.saturating_sub(block.clipped)).clamp(start, self.log.len());
+
+        let hunks = {
+            let old: Vec<&Row> = self.log.range(start..end).map(|line| &line.row).collect();
+
+            let new: Vec<&Row> = rows.iter().collect();
+            diff::hunks(&old, &new)
         };
 
         // Bottom up: the rows of the stretches above keep their positions.
-        let mut rows = changes.rows;
         for hunk in hunks.iter().rev() {
             let at = start + hunk.old_start;
             for offset in 0..hunk.added {
-                let raw = rows
+                let row = rows
                     .get_mut(hunk.new_start + offset)
-                    .map(std::mem::take)
+                    .map(core::mem::take)
                     .unwrap_or_default();
 
-                let line = self.line_from(raw);
+                let line = self.line_from(row);
                 if offset < hunk.removed {
                     self.set_line(at + offset, line);
                 } else {
@@ -104,6 +110,7 @@ impl ConsoleModel {
 
         self.screen_block = Some(ScreenBlock {
             rows: changes.total,
+            clipped: block.clipped.min(changes.total),
             ..block
         });
 
@@ -115,15 +122,19 @@ impl ConsoleModel {
     fn drop_oldest(&mut self) {
         self.pop();
         if let Some(shown) = self.screen_block.as_mut() {
-            shown.base = shown.base.saturating_sub(1);
+            if shown.base == 0 {
+                shown.clipped = (shown.clipped + 1).min(shown.rows);
+            } else {
+                shown.base -= 1;
+            }
         }
     }
 
-    fn line_from(&self, raw: String) -> LogLine {
+    fn line_from(&self, row: Row) -> LogLine {
         LogLine {
-            text: crate::hub::strip_ansi(&raw),
-            html: ansi_to_html(&raw, &self.palette),
-            raw,
+            text: row.text(),
+            html: row_to_html(&row, &self.palette),
+            row,
         }
     }
 
@@ -136,13 +147,14 @@ impl ConsoleModel {
         self.palette = palette;
 
         for position in 0..self.log.len() {
-            let Some(line) = self.log.get(position).filter(|line| !line.raw.is_empty()) else {
+            let Some(line) = self.log.get(position).filter(|line| !line.row.is_empty()) else {
                 continue;
             };
 
             let recoloured = LogLine {
-                html: ansi_to_html(&line.raw, &self.palette),
-                ..line.clone()
+                html: row_to_html(&line.row, &self.palette),
+                text: line.text.clone(),
+                row: line.row.clone(),
             };
 
             self.set_line(position, recoloured);
@@ -159,13 +171,5 @@ impl ConsoleModel {
             text: question.text,
             core: question.core,
         });
-    }
-
-    pub(super) fn log_lines(&self) -> String {
-        self.log
-            .iter()
-            .map(|line| line.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n")
     }
 }

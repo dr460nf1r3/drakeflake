@@ -8,13 +8,14 @@ use drakeflake_fs::{fnv1a, fnv1a_from};
 
 use crate::expr::EVAL_VERSION;
 use crate::flake_target::{SystemKind, Target, local_flake_dir};
+use crate::nix::Nix;
 
 const FILE_LIMIT: usize = 20_000;
 
 /// A remote flake has no files to hash, so its locked `narHash` keys the index.
 #[must_use = "hashing the sources is wasted if the key is dropped"]
 pub fn option_index_key(
-    nix: &crate::nix::Nix,
+    nix: &Nix,
     target: &Target,
     generated: &[PathBuf],
     nar_hash: Option<&str>,
@@ -119,7 +120,7 @@ fn flake_files(exec: &Context, dir: &Path) -> Vec<PathBuf> {
 
     if let Some(captured) = tracked {
         return captured
-            .stdout
+            .stdout()
             .split('\0')
             .filter(|name| !name.is_empty())
             .map(PathBuf::from)
@@ -140,12 +141,16 @@ fn walk_files(dir: &Path) -> Vec<PathBuf> {
         };
 
         for entry in entries.flatten() {
+            if files.len() >= FILE_LIMIT {
+                log::debug!(
+                    "{} has over {FILE_LIMIT} files. Only those are hashed",
+                    dir.display()
+                );
+                return files;
+            }
+
             let name = entry.file_name();
             let kind = entry.file_type();
-
-            if files.len() >= FILE_LIMIT {
-                continue;
-            }
 
             if name == ".git" {
                 continue;

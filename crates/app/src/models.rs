@@ -29,25 +29,27 @@ mod value_state;
 mod vec_model;
 
 #[cfg(test)]
+mod test_rng;
+#[cfg(test)]
 mod tests;
 
+use core::fmt;
 use std::ffi::OsString;
-use std::fmt;
 use std::path::Path;
 
 use qtbridge::{QListModel, QListModelBase};
 use serde::Serialize;
 
-pub const PAGE_SIZE: usize = 100;
+const PAGE_SIZE: usize = 100;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct TopResult<Row> {
+struct TopResult<Row> {
     pub total: usize,
     pub rows: Vec<Row>,
 }
 
 #[derive(Debug)]
-pub enum OpenFolderError {
+enum OpenFolderError {
     NoFolder,
     Opener(crate::hub::terminal::LaunchError),
 }
@@ -71,8 +73,18 @@ impl fmt::Display for OpenFolderError {
     }
 }
 
+/// `Display` shows the opener's message, so its cause comes next in the chain.
+impl core::error::Error for OpenFolderError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::NoFolder => None,
+            Self::Opener(error) => error.source(),
+        }
+    }
+}
+
 /// A reset makes every view recreate all delegates, which is slow on every keystroke.
-pub fn replace_rows<M>(model: &mut M, rows: Vec<<M as QListModel>::Item>)
+fn replace_rows<M>(model: &mut M, rows: Vec<<M as QListModel>::Item>)
 where
     M: QListModelBase,
     <M as QListModel>::Item: PartialEq,
@@ -99,12 +111,12 @@ where
 }
 
 #[must_use = "the clamped count is the only result"]
-pub fn count_i32(count: usize) -> i32 {
+fn count_i32(count: usize) -> i32 {
     i32::try_from(count).unwrap_or(i32::MAX)
 }
 
 #[must_use = "the shortened line is the only result"]
-pub fn one_line(text: &str, max: usize) -> String {
+fn one_line(text: &str, max: usize) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
 
     if flat.chars().nth(max).is_none() {
@@ -116,7 +128,7 @@ pub fn one_line(text: &str, max: usize) -> String {
     cut
 }
 
-pub fn open_folder(folder: &Path) -> Result<(), OpenFolderError> {
+fn open_folder(folder: &Path) -> Result<(), OpenFolderError> {
     if folder.as_os_str().is_empty() {
         return Err(OpenFolderError::NoFolder);
     }

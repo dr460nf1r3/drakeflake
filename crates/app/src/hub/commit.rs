@@ -49,7 +49,7 @@ pub fn prepare(run: &Exclusive, target: &Target) -> Prepared {
     };
 
     let context = run.nix().context();
-    let lock = std::fs::read(dir.join("flake.lock")).ok();
+    let lock = read_lock_bytes(&dir.join("flake.lock"));
 
     match ensure_repository(context, &dir) {
         Ok(Repository::Existing) => Prepared {
@@ -106,7 +106,7 @@ pub fn commit_applied(
         Scope::Folder => (stage_all(context, dir), worktree_lock(dir)),
         Scope::Written(applied) => {
             let lock = dir.join("flake.lock");
-            let lock_changed = std::fs::read(&lock).ok() != prepared.lock;
+            let lock_changed = read_lock_bytes(&lock) != prepared.lock;
             let mut files: Vec<&Path> = applied.write.keys().map(PathBuf::as_path).collect();
 
             if lock_changed {
@@ -162,4 +162,15 @@ pub fn commit_applied(
             .console()
             .warn(format!("Automatic commit failed: {error}")),
     }
+}
+
+/// A missing lock is normal. Any other read error is logged, since the lock then stays unstaged.
+fn read_lock_bytes(lock: &Path) -> Option<Vec<u8>> {
+    std::fs::read(lock)
+        .inspect_err(|err| {
+            if err.kind() != std::io::ErrorKind::NotFound {
+                log::warn!("cannot read {}: {err}", lock.display());
+            }
+        })
+        .ok()
 }

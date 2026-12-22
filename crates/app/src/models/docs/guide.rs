@@ -1,9 +1,9 @@
 //! Splits the guide into blocks because Qt's Markdown cannot do notes, scaled images or the app's code view.
 
+use core::str::Lines;
 use std::collections::HashMap;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
-use std::str::Lines;
 
 use serde::Serialize;
 
@@ -356,7 +356,8 @@ fn png_dimensions(path: &Path) -> Option<(u32, u32)> {
 }
 
 fn attribute<'line>(tag: &'line str, name: &str) -> Option<&'line str> {
-    let start = tag.find(&format!(" {name}=\""))? + name.len() + 3;
+    let needle = format!(" {name}=\"");
+    let start = tag.find(&needle)? + needle.len();
     let value = tag.get(start..)?;
     value.split_once('"').map(|(value, _)| value)
 }

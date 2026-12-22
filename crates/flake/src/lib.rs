@@ -42,8 +42,8 @@ pub use persistence::{
     PersistedRow, Persistence, PlaceError, PlaceIn, RowState, persisted_rows, persistence,
 };
 pub use pool::{Priority, eval_jobs};
-pub use shard::{OnSkip, Skips};
-pub use tree::OptionTree;
+pub use shard::{OnSkip, REDUCED_MARKER, Skips};
+pub use tree::OptionSource;
 pub use values::{TypeCheck, check_value, eval_value, eval_values};
 
 #[cfg(test)]

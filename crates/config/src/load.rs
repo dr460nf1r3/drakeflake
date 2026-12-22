@@ -1,3 +1,4 @@
+use std::io;
 use std::path::Path;
 
 use crate::error::ConfigError;
@@ -12,7 +13,7 @@ pub struct Loaded {
 }
 
 impl Loaded {
-    fn defaults_after(err: &impl std::fmt::Display) -> Self {
+    fn defaults_after(err: &impl core::fmt::Display) -> Self {
         log::warn!("using default settings: {err}");
 
         Self {
@@ -24,23 +25,24 @@ impl Loaded {
 
 #[must_use = "the loaded configuration and its load error are lost"]
 pub fn load() -> Loaded {
-    let path = match config_path() {
-        Ok(path) => path,
-        Err(err) => return Loaded::defaults_after(&err),
-    };
-
-    if !path.exists() {
-        log::debug!("no config at {}, using defaults", path.display());
-        return Loaded::default();
+    match config_path() {
+        Ok(path) => load_at(&path),
+        Err(err) => Loaded::defaults_after(&err),
     }
+}
 
-    match load_with_notes(&path) {
+fn load_at(path: &Path) -> Loaded {
+    match load_with_notes(path) {
         Ok((config, notes)) => {
             log::debug!("config loaded from {}", path.display());
             Loaded {
                 config,
                 warning: (!notes.is_empty()).then(|| notes.join(" ")),
             }
+        }
+        Err(ConfigError::Read { path: _, source }) if source.kind() == io::ErrorKind::NotFound => {
+            log::debug!("no config at {}, using defaults", path.display());
+            Loaded::default()
         }
         Err(err) => Loaded::defaults_after(&err),
     }
@@ -69,3 +71,6 @@ pub fn load_with_notes(path: &Path) -> Result<(Config, Vec<String>), ConfigError
 
     Ok((config, notes))
 }
+
+#[cfg(test)]
+mod tests;

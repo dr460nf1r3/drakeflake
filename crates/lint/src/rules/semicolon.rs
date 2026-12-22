@@ -32,14 +32,12 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
                 continue;
             }
 
-            findings.push(
-                Finding::new(
-                    position(&unit, offset),
-                    Rule::Semicolon,
-                    "Semicolon in comment prose.".to_owned(),
-                )
-                .fix("End the sentence and start a new one, or use a comma or \"and\". Drop the second clause if the code already says it."),
-            );
+            findings.push(Finding::new(
+                position(&unit, offset),
+                Rule::Semicolon,
+                "Semicolon in comment prose.".to_owned(),
+                "End the sentence and start a new one, or use a comma or \"and\". Drop the second clause if the code already says it.",
+            ));
         }
     }
 

@@ -10,19 +10,19 @@ use serde_json::Value;
 use super::OptionModel;
 use super::rows::RowValues;
 use super::tree::TreeBuild;
-use crate::hub::OptionsMsg;
+use crate::hub::{EvalError, OptionsMsg};
 
 pub(super) struct TreeInput {
     pub(super) index: Arc<OptionIndex>,
     pub(super) snapshot: Option<Arc<ValueSnapshot>>,
-    pub(super) evaluated: HashMap<OptionName, Result<Value, String>>,
+    pub(super) evaluated: HashMap<OptionName, Result<Value, EvalError>>,
 }
 
 impl OptionModel {
     pub(super) fn start_tree_build(&mut self) {
-        self.tree_generation = self.tree_generation.next();
-        let number = self.tree_generation;
-        self.tree_build = TreeBuild::Building(number);
+        self.tree.generation = self.tree.generation.next();
+        let number = self.tree.generation;
+        self.tree.build = TreeBuild::Building(number);
 
         let input = TreeInput {
             index: Arc::clone(&self.index),
@@ -37,7 +37,7 @@ impl OptionModel {
             let tree = build_tree(&input);
             log::debug!(
                 "{view:?}: {} tree nodes in {:?} (build {number})",
-                tree.nodes.len(),
+                tree.len(),
                 started.elapsed()
             );
 

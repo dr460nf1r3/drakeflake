@@ -29,8 +29,8 @@ log.workspace = true
 qtbridge.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-# Pseudo-terminals for running nh inside the app.
-rustix = { workspace = true, features = ["fs", "pipe", "pty", "process", "termios", "stdio"] }
+# Pseudo-terminals for nh, the stderr capture and the debugger opt-in.
+rustix = { workspace = true, features = ["event", "fs", "pipe", "pty", "process", "termios", "stdio"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The file chooser portal and the global menu registrar.

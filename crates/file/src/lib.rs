@@ -27,7 +27,7 @@ mod integration;
 #[cfg(test)]
 mod tests;
 
-pub use backup::{backup_dir, backup_to, staged_dir};
+pub use backup::{backup_dir, backup_dir_for, backup_to, staged_dir};
 pub use elevation::{Elevation, Prompt, find_elevation};
 pub use error::FileError;
 pub use git::{GitState, git_state, git_track, outside_work_tree};
@@ -43,8 +43,8 @@ pub use rendered::{Rendered, RenderedFile, write_plan};
 pub use source_files::nix_files;
 pub use staged::{
     ChangeKey, CheckNeeded, OptionChange, OptionState, PackageChange, PackageState,
-    PriorityChoices, StageError, StagedChanges, StagedSource, StoredStaged, check_key, parse_mode,
-    priority_choices, read_staged, remove_migrated, staged_file, staged_key,
+    PriorityChoices, StageError, StagedChanges, StagedSource, StoredStaged, UnknownChangeKey,
+    check_key, parse_mode, priority_choices, read_staged, remove_migrated, staged_file, staged_key,
 };
 pub use state::load_state;
 pub use string_list::{LIST_TYPE, list_input, listed};

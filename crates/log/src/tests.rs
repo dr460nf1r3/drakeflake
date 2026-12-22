@@ -1,5 +1,6 @@
+use core::time::Duration;
 use std::fs;
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::UNIX_EPOCH;
 
 use crate::file::rotate;
 use crate::format::{Style, format_record, timestamp};

@@ -18,10 +18,10 @@ mod stderr_log;
 mod window_state;
 mod wiring;
 
+use core::time::Duration;
 use std::io::Write as _;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
 
 use hub::Hub;
 use models::relay::Relay;
@@ -46,11 +46,16 @@ fn qml_file(file: &str) -> PathBuf {
     path.canonicalize().unwrap_or(path)
 }
 
-pub fn fail_startup(message: &str, hint: &str, code: i32) -> ! {
+pub fn fail_startup(message: &str, hint: Option<&str>, code: i32) -> ! {
     log::error!("{message}");
     log::logger().flush();
 
-    writeln!(std::io::stderr(), "{PROGRAM}: {message}{hint}").ok();
+    writeln!(
+        std::io::stderr(),
+        "{PROGRAM}: {message}{}",
+        hint.unwrap_or_default()
+    )
+    .ok();
     #[expect(
         clippy::exit,
         reason = "a failed start ends the process with its own exit code"
@@ -69,26 +74,43 @@ fn load_config() -> drakeflake_config::Loaded {
     loaded
 }
 
+/// Returns the controls style and the renderer.
+fn prepare_environment(
+    start: environment::BeforeThreads,
+    level: log::LevelFilter,
+) -> (String, graphics::Renderer) {
+    environment::start_logging(&start, level);
+    crash::install_panic_hook();
+    environment::allow_debugger_attach();
+    let style = environment::choose_controls_style(&start);
+
+    let renderer = graphics::choose_renderer(&start, &drakeflake_exec::Context::system());
+
+    environment::allow_qml_file_reads(&start);
+    environment::ensure_qt_paths(&start);
+    macos::add_kirigami_theme(&start);
+    start.end();
+
+    (style, renderer)
+}
+
 fn main() {
-    if std::env::args().nth(1).as_deref() == Some(graphics::PROBE_ARG) {
+    if graphics::probe_requested(std::env::args_os()) {
         std::process::exit(graphics::run_probe());
     }
 
     // The default level first, so loading the config is logged too.
     drakeflake_log::init(PROGRAM, drakeflake_log::DEFAULT_LEVEL);
     let loaded = load_config();
-    environment::start_logging(loaded.config.general.log_level);
-    crash::install_panic_hook();
-    environment::allow_debugger_attach();
-    let style = environment::choose_controls_style();
 
-    let renderer = graphics::choose_renderer(&drakeflake_exec::Context::system());
+    #[expect(unsafe_code, reason = "the environment is changed only inside")]
+    // SAFETY: no thread that reads the environment through C code exists yet,
+    // and the token ends before the stderr capture and Qt start one.
+    let (style, renderer) = prepare_environment(
+        unsafe { environment::BeforeThreads::new() },
+        loaded.config.general.log_level,
+    );
 
-    environment::allow_qml_file_reads();
-    environment::ensure_qt_paths();
-    macos::add_kirigami_theme();
-
-    // Its thread reads the environment, which `set_var` above must not race.
     stderr_log::capture();
     environment::register_icon_theme();
     macos::prepare();
@@ -99,7 +121,7 @@ fn main() {
     if !main_qml.is_file() {
         fail_startup(
             &format!("{} not found (set DRAKEFLAKE_QML_DIR)", main_qml.display()),
-            "",
+            None,
             1,
         );
     }
@@ -110,7 +132,8 @@ fn main() {
 
     let launch = startup.launch();
     log::info!(
-        "renderer {renderer}, controls style {style}, blur {}, QML {}",
+        "renderer {}, controls style {style}, blur {}, QML {}",
+        renderer.as_str(),
         mode.as_str(),
         main_qml.display()
     );

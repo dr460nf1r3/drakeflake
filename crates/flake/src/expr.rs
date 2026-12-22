@@ -1,5 +1,5 @@
 use crate::error::FlakeError;
-use crate::tree::OptionTree;
+use crate::tree::OptionSource;
 
 /// Bump on every expression change, so cached results of an older app version are not reused.
 pub const EVAL_VERSION: u32 = 4;
@@ -64,7 +64,7 @@ pub fn fill(template: &str, values: &[(&str, &str)]) -> Result<String, FlakeErro
 
 /// Fills the option tree placeholders of the system configuration.
 pub fn resolve(template: &str) -> Result<String, FlakeError> {
-    OptionTree::System.specialise(template, &[])
+    OptionSource::System.specialise(template, &[])
 }
 
 fn fill_into(

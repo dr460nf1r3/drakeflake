@@ -3,7 +3,7 @@ use drakeflake_plan::ManagedState;
 use serde_json::{Value, json};
 
 use super::model_with_managed;
-use crate::hub::{ChangesMsg, HubError, ManagedError};
+use crate::hub::{ChangesMsg, HubError, ManagedError, Staged};
 use crate::models::changes::ChangeModel;
 
 fn stage(model: &mut ChangeModel, name: &str, input: &str, settings: Value) -> String {
@@ -161,7 +161,7 @@ fn restored_edits_never_replace_current_ones() {
     assert_eq!(model.staged_input("c.port".to_owned()), "2");
     assert_eq!(status(&model, "c.port"), "pending");
     assert_eq!(
-        model.checks.get("b.port").map(|(input, _)| input.as_str()),
+        model.checks.get("b.port").map(|check| check.input.as_str()),
         Some("typed:80"),
         "the restored edit lost, so it must not replace the pending check"
     );
@@ -173,7 +173,7 @@ fn hub_messages_update_the_managed_state() {
     let mut model = model_with_managed();
     stage(&mut model, "b.port", "80", Value::Null);
 
-    model.handle(ChangesMsg::Reset { keep_staged: true });
+    model.handle(ChangesMsg::Reset(Staged::Keep));
     assert!(!model.ready());
     assert_eq!(model.option_state("b.port".to_owned()), "set");
 
@@ -191,7 +191,7 @@ fn hub_messages_update_the_managed_state() {
     assert!(model.ready());
     assert_eq!(model.managed_count(), 1_i32);
 
-    model.handle(ChangesMsg::Reset { keep_staged: false });
+    model.handle(ChangesMsg::Reset(Staged::Drop));
     assert_eq!(model.option_state("b.port".to_owned()), "");
     assert_eq!(model.checks_pending(), 0_i32);
 }

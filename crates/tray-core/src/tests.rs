@@ -1,6 +1,8 @@
+use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
 
 use super::*;
+use crate::error::CheckError;
 
 pub fn update(name: &str, link: Option<&str>) -> InputUpdate {
     InputUpdate {
@@ -14,30 +16,60 @@ pub fn update(name: &str, link: Option<&str>) -> InputUpdate {
 fn check_once_exits_non_zero_only_on_errors() {
     assert_eq!(
         check_once_result(Ok(Vec::new())),
-        (0_i32, "up to date".to_owned())
+        OneOff {
+            code: 0_i32,
+            lines: vec!["up to date".to_owned()]
+        }
     );
     assert_eq!(
         check_once_result(Ok(vec![update("nixpkgs", None), update("nur", None)])),
-        (0_i32, "updates available: nixpkgs, nur".to_owned())
+        OneOff {
+            code: 0_i32,
+            lines: vec!["updates available: nixpkgs, nur".to_owned()]
+        }
     );
     assert_eq!(
         check_once_result(Err(CheckError::NotLocal)),
-        (
-            1_i32,
-            "error: the configured flake is not a local directory".to_owned()
-        )
+        OneOff {
+            code: 1_i32,
+            lines: vec!["error: the configured flake is not a local directory".to_owned()]
+        }
     );
 }
 
 #[test]
-fn a_one_off_check_logs_to_its_own_file() {
-    let tray = Mode::from_arg(None);
-    let once = Mode::from_arg(Some(OsStr::new("--check-once")));
-
+fn only_the_check_flag_starts_a_one_off_check() {
+    assert_eq!(Mode::from_arg(None), Mode::Tray);
+    assert_eq!(
+        Mode::from_arg(Some(OsStr::new("--check-once"))),
+        Mode::CheckOnce
+    );
     assert_eq!(Mode::from_arg(Some(OsStr::from_bytes(b"\xff"))), Mode::Tray);
+}
 
-    assert_eq!(tray, Mode::Tray);
-    assert_eq!(once, Mode::CheckOnce);
-    assert_eq!(tray.log_name("drakeflake-tray"), "drakeflake-tray");
-    assert_eq!(once.log_name("drakeflake-tray"), "drakeflake-tray-check");
+#[test]
+fn a_one_off_check_logs_to_its_own_file() {
+    assert_eq!(Mode::Tray.log_name("drakeflake-tray"), "drakeflake-tray");
+    assert_eq!(
+        Mode::CheckOnce.log_name("drakeflake-tray"),
+        "drakeflake-tray-check"
+    );
+}
+
+#[test]
+fn a_shown_lock_error_is_not_its_own_cause() {
+    let error = CheckError::Lock(drakeflake_flake::LockError::NoNodes);
+
+    assert!(core::error::Error::source(&error).is_none());
+}
+
+#[test]
+fn only_the_check_flag_is_a_known_argument() {
+    let args = ["--check-once", "--check-onc", "--help"].map(OsString::from);
+
+    assert_eq!(
+        unknown_args(&args).collect::<Vec<_>>(),
+        ["--check-onc", "--help"]
+    );
+    assert_eq!(unknown_args(&[]).count(), 0);
 }

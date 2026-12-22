@@ -1,8 +1,9 @@
 #[cfg(test)]
 mod tests;
 
+use core::fmt;
 use std::path::{Path, PathBuf};
-use std::{fmt, fs, io};
+use std::{fs, io};
 
 pub const NIX_STORE: &str = "/nix/store";
 
@@ -49,8 +50,8 @@ impl fmt::Display for ProgramError {
     }
 }
 
-impl std::error::Error for ProgramError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for ProgramError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::NoCache(error) => Some(error),
             Self::BuildDir { source, dir: _ } | Self::Unresolvable { source, path: _ } => {
@@ -128,16 +129,7 @@ fn pick_helper(
 }
 
 pub fn find_program(name: &str) -> Option<PathBuf> {
-    use std::os::unix::fs::PermissionsExt as _;
-
-    let paths = std::env::var_os("PATH")?;
-
-    std::env::split_paths(&paths)
-        .map(|dir| dir.join(name))
-        .find(|candidate| {
-            fs::metadata(candidate)
-                .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
-        })
+    drakeflake_fs::find_in_path(&std::env::var_os("PATH")?, name)
 }
 
 pub fn find_root_program(name: &str) -> Result<PathBuf, ProgramError> {

@@ -1,5 +1,6 @@
+use core::fmt;
+use std::io;
 use std::path::PathBuf;
-use std::{fmt, io};
 
 use crate::mounts::MOUNT_TABLE;
 
@@ -18,8 +19,8 @@ impl fmt::Display for ScanError {
     }
 }
 
-impl std::error::Error for ScanError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for ScanError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Open { path: _, source } | Self::MountTable(source) => Some(source),
         }

@@ -1,4 +1,5 @@
-use std::cell::Cell;
+use core::cell::Cell;
+use core::str::FromStr as _;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -7,7 +8,7 @@ use drakeflake_store::ValueSnapshot;
 use super::{Located, Locations};
 
 fn snapshot() -> Arc<ValueSnapshot> {
-    Arc::new(ValueSnapshot::from_json_str("{}").unwrap())
+    Arc::new(ValueSnapshot::from_str("{}").unwrap())
 }
 
 #[test]

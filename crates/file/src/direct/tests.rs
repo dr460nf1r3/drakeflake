@@ -68,7 +68,7 @@ fn a_failed_swap_puts_the_removed_files_back() {
 
     fs::remove_file(&staged.last().unwrap().temp).unwrap();
 
-    commit(&staged, std::slice::from_ref(&removed)).unwrap_err();
+    commit(&staged, core::slice::from_ref(&removed)).unwrap_err();
 
     assert_eq!(fs::read_to_string(&removed).unwrap(), "kept");
     assert_eq!(files_in(dir.path()), ["old.nix"]);

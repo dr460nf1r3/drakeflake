@@ -1,5 +1,4 @@
-use crate::check::{InputUpdate, names};
-use crate::error::CheckError;
+use crate::check::{CheckResult, InputUpdate, names};
 use crate::health::Health;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,10 +25,7 @@ pub struct State {
 
 impl State {
     #[must_use = "this only builds the state, the tray shows it"]
-    pub(crate) fn from_result(
-        result: Result<Vec<InputUpdate>, CheckError>,
-        known: &[InputUpdate],
-    ) -> Self {
+    pub(crate) fn from_result(result: CheckResult, known: &[InputUpdate]) -> Self {
         match result {
             Ok(updates) => Self {
                 updates,

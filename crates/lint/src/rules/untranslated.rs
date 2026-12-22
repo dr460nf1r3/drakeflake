@@ -51,14 +51,12 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
                 continue;
             }
 
-            findings.push(
-                Finding::new(
-                    string.start_position(),
-                    Rule::Untranslated,
-                    format!("Untranslated `{name}: {}`.", excerpt(text)),
-                )
-                .fix("Wrap the text in `qsTr(\"…\")` (with `.arg()` for values), so it lands in the translation files."),
-            );
+            findings.push(Finding::new(
+                string.start_position(),
+                Rule::Untranslated,
+                format!("Untranslated `{name}: {}`.", excerpt(text)),
+                "Wrap the text in `qsTr(\"…\")` (with `.arg()` for values), so it lands in the translation files.",
+            ));
         }
     }
 
@@ -81,8 +79,7 @@ fn strings_shown<'t>(source: &Source<'t>, value: Node<'t>) -> Vec<Node<'t>> {
             "string" => found.push(node),
             _ => {
                 let mut cursor = node.walk();
-                let children: Vec<Node<'_>> = node.named_children(&mut cursor).collect();
-                stack.extend(children);
+                stack.extend(node.named_children(&mut cursor));
             }
         }
     }

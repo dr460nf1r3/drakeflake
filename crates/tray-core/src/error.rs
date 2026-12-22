@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 
 use drakeflake_flake::{FlakeError, LockError};
 
@@ -34,19 +34,19 @@ impl fmt::Display for EvaluationError {
     }
 }
 
-impl std::error::Error for CheckError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for CheckError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Lock(error) => Some(error),
+            Self::Lock(error) => error.source(),
             Self::NotLocal | Self::Lost => None,
         }
     }
 }
 
-impl std::error::Error for EvaluationError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for EvaluationError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Flake(error) => Some(error),
+            Self::Flake(error) => error.source(),
             Self::Incomplete => None,
         }
     }

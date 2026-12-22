@@ -2,7 +2,7 @@ use std::io::ErrorKind;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
-use rustix::fs::Mode;
+use rustix::fs::{Gid, Mode, Uid};
 
 use crate::secure::owner::{Owner, check_folder};
 use crate::secure::{self, Trusted};
@@ -13,7 +13,7 @@ fn checked(dir: &Path, trusted: Trusted) -> std::io::Result<()> {
 
     check_folder(
         dir,
-        Owner::of(&stat),
+        Owner::from(&stat),
         Mode::from_raw_mode(stat.st_mode),
         trusted,
     )
@@ -22,8 +22,8 @@ fn checked(dir: &Path, trusted: Trusted) -> std::io::Result<()> {
 #[test]
 fn only_folders_of_root_or_the_caller_are_trusted() {
     let dir = tempfile::tempdir().unwrap();
-    let me = rustix::process::getuid().as_raw();
-    let someone = me.wrapping_add(1).max(1);
+    let me = rustix::process::getuid();
+    let someone = Uid::from_raw(me.as_raw().wrapping_add(1).max(1));
 
     checked(dir.path(), Trusted::RootAnd(me)).unwrap();
     checked(dir.path(), Trusted::Anyone).unwrap();
@@ -34,14 +34,18 @@ fn only_folders_of_root_or_the_caller_are_trusted() {
         ErrorKind::PermissionDenied
     );
 
-    let root = Owner { uid: 0, gid: 0 };
+    let root = Owner {
+        uid: Uid::ROOT,
+        gid: Gid::ROOT,
+    };
+
     check_folder(dir.path(), root, Mode::RWXU, Trusted::RootAnd(someone)).unwrap();
 }
 
 #[test]
 fn a_world_writable_folder_needs_the_sticky_bit() {
     let dir = tempfile::tempdir().unwrap();
-    let me = Trusted::RootAnd(rustix::process::getuid().as_raw());
+    let me = Trusted::RootAnd(rustix::process::getuid());
 
     std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o777)).unwrap();
     assert_eq!(
@@ -57,7 +61,7 @@ fn a_world_writable_folder_needs_the_sticky_bit() {
 fn a_write_into_a_foreign_folder_creates_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let root = secure::canonical(dir.path()).unwrap();
-    let someone = rustix::process::getuid().as_raw().wrapping_add(1).max(1);
+    let someone = Uid::from_raw(rustix::process::getuid().as_raw().wrapping_add(1).max(1));
     let target = root.join("new/x.nix");
 
     let error = secure::write_file(&target, b"x", Trusted::RootAnd(someone)).unwrap_err();

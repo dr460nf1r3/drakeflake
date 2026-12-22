@@ -24,11 +24,6 @@ fn broken_file_means_unset() {
 }
 
 #[test]
-fn default_is_unset_without_touching_the_disk() {
-    assert_eq!(WindowState::default().geometry(), Geometry::default());
-}
-
-#[test]
 fn absurd_geometries_are_rejected() {
     assert!(Geometry::placed(30_i32, 40_i32, 800_i32, 600_i32).is_valid());
     assert!(!Geometry::placed(0_i32, 0_i32, 0_i32, 600_i32).is_valid());

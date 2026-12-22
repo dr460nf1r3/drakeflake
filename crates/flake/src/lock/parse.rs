@@ -2,14 +2,12 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::Deserialize;
-use serde_json::Value;
+use serde::de::IgnoredAny;
 
 use super::kind::InputKind;
 use super::urls::Urls;
 use super::{LockedInput, NestedInput, Pin};
-use crate::error::LockError;
-
-const LOCK_VERSION: u32 = 7;
+use crate::error::{LOCK_VERSION, LockError};
 
 #[derive(Deserialize)]
 struct LockFile {
@@ -49,7 +47,11 @@ pub(super) struct Attrs {
     pub id: Option<String>,
     pub last_modified: Option<i64>,
     #[serde(flatten)]
-    pub other: BTreeMap<String, Value>,
+    #[expect(
+        clippy::zero_sized_map_values,
+        reason = "serde fills a flattened field only from a map, and only its keys are read"
+    )]
+    pub other: BTreeMap<String, IgnoredAny>,
 }
 
 pub fn read_lock(flake_dir: &Path) -> Result<Vec<LockedInput>, LockError> {

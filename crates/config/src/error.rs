@@ -1,5 +1,6 @@
+use core::fmt;
+use std::io;
 use std::path::PathBuf;
-use std::{fmt, io};
 
 use drakeflake_fs::DirsError;
 
@@ -68,10 +69,10 @@ impl fmt::Display for ConfigError {
     }
 }
 
-impl std::error::Error for ConfigError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for ConfigError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Dirs(error) => Some(error),
+            Self::Dirs(error) => error.source(),
             Self::Read { path: _, source }
             | Self::CreateDir { path: _, source }
             | Self::Write { path: _, source }

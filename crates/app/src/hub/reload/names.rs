@@ -7,11 +7,19 @@ use drakeflake_render::{OptionName, UserName};
 pub(in crate::hub) const HOME_PREFIX: &str = "home-manager.users.";
 pub(super) const HOME_USERS: &str = "home-manager.users";
 
+/// Whether the write put the generated files somewhere new, which changes every option.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Layout {
+    Moved,
+    Same,
+}
+
 pub(super) fn changed_options(
     previous: &ManagedState,
     applied: &ManagedState,
-    moved: bool,
+    layout: Layout,
 ) -> BTreeSet<OptionName> {
+    let moved = layout == Layout::Moved;
     let differs =
         |name: &OptionName| moved || previous.options.get(name) != applied.options.get(name);
 

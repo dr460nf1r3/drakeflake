@@ -1,6 +1,6 @@
 //! The file keeps lowercase level names, whatever the type in memory.
 
-use std::str::FromStr as _;
+use core::str::FromStr as _;
 
 use log::LevelFilter;
 use serde::{Deserialize as _, Deserializer, Serializer};
@@ -18,8 +18,15 @@ pub fn parse_log_level(name: &str) -> Option<LevelFilter> {
 }
 
 #[must_use = "only names the level"]
-pub fn log_level_name(level: LevelFilter) -> String {
-    level.as_str().to_ascii_lowercase()
+pub const fn log_level_name(level: LevelFilter) -> &'static str {
+    match level {
+        LevelFilter::Off => "off",
+        LevelFilter::Error => "error",
+        LevelFilter::Warn => "warn",
+        LevelFilter::Info => "info",
+        LevelFilter::Debug => "debug",
+        LevelFilter::Trace => "trace",
+    }
 }
 
 #[expect(
@@ -30,7 +37,7 @@ pub fn serialize<S>(level: &LevelFilter, serializer: S) -> Result<S::Ok, S::Erro
 where
     S: Serializer,
 {
-    serializer.serialize_str(&log_level_name(*level))
+    serializer.serialize_str(log_level_name(*level))
 }
 
 /// An unknown name falls back to the default instead of failing the whole file.

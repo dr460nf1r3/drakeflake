@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, Ordering};
 
 use drakeflake_config::Config;
 use drakeflake_evaluate::{Cache, Refreshed};
@@ -35,11 +35,12 @@ pub fn spawn(nix: Nix, config: Config) -> Spawned {
         return Spawned::AlreadyRunning;
     }
 
+    // Cleared on every exit, a panic or a failed spawn included.
+    let running = Running;
     let started = std::thread::Builder::new()
         .name("evaluate".to_owned())
         .spawn(move || {
-            // Cleared on every exit, a panic included.
-            let _running = Running;
+            let _running = running;
             lower_priority();
 
             if let Err(error) = run(&nix, &config) {
@@ -50,7 +51,6 @@ pub fn spawn(nix: Nix, config: Config) -> Spawned {
     match started {
         Ok(_) => Spawned::Started,
         Err(error) => {
-            RUNNING.store(false, Ordering::Release);
             drakeflake_log::warn!("cannot start the background evaluation: {error}");
             Spawned::Failed
         }
@@ -115,7 +115,7 @@ fn run(nix: &Nix, config: &Config) -> Result<(), EvaluationError> {
 fn resolve_target(nix: &Nix, config: &Config) -> Result<Target, FlakeError> {
     let flake = normalize_flake(&config.nix.flake_path);
     let hosts = list_hosts(nix, &flake)?;
-    let local = local_hostname();
+    let local = local_hostname(nix.context());
     let host = choose_host(
         &hosts,
         config.nix.host.as_ref().map(AsRef::<str>::as_ref),

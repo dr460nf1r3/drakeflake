@@ -161,3 +161,14 @@ fn a_plain_folder_lists_dotfiles_but_not_git() {
         ]
     );
 }
+
+#[test]
+fn a_plain_folder_stops_at_the_file_limit() {
+    let dir = tempfile::tempdir().unwrap();
+
+    for number in 0..FILE_LIMIT + 3 {
+        std::fs::write(dir.path().join(format!("{number}.nix")), "").unwrap();
+    }
+
+    assert_eq!(walk_files(dir.path()).len(), FILE_LIMIT);
+}

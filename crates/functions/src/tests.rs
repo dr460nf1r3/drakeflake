@@ -32,7 +32,7 @@ fn function(path: &str, doc: &str) -> Function {
 }
 
 fn index() -> FunctionIndex {
-    FunctionIndex::from_file(IndexFile {
+    FunctionIndex::from(IndexFile {
         version: FORMAT_VERSION,
         source: Source::default(),
         functions: vec![
@@ -62,27 +62,33 @@ fn signature_comes_from_the_type_section() {
 
 #[test]
 fn shapes_compare_the_first_argument_and_the_result() {
-    let concat = Shape::of("concatStrings :: [String] -> String");
+    let concat = Shape::from("concatStrings :: [String] -> String");
     assert_eq!(concat.takes, Some(TypeKind::List));
     assert_eq!(concat.returns, Some(TypeKind::String));
 
-    let map = Shape::of("mapAttrs :: (String -> Any -> Any) -> AttrSet -> AttrSet");
+    let map = Shape::from("mapAttrs :: (String -> Any -> Any) -> AttrSet -> AttrSet");
     assert_eq!(map.takes, Some(TypeKind::Function));
     assert_eq!(map.returns, Some(TypeKind::Attrset));
 
-    let generic = Shape::of("id :: a -> a");
+    let generic = Shape::from("id :: a -> a");
     assert_eq!(generic.takes, Some(TypeKind::Any));
 
-    assert_eq!(Shape::of("version :: String"), Shape::default());
-    let unnamed = Shape::of("{ a :: Int } -> String");
+    assert_eq!(Shape::from("version :: String"), Shape::default());
+    let unnamed = Shape::from("{ a :: Int } -> String");
     assert_eq!(unnamed.takes, Some(TypeKind::Attrset));
     assert_eq!(unnamed.returns, Some(TypeKind::String));
-    let named = Shape::of("f :: { a :: Int } -> String");
+    let named = Shape::from("f :: { a :: Int } -> String");
     assert_eq!(named.takes, Some(TypeKind::Attrset));
     assert_eq!("attrset".parse(), Ok(TypeKind::Attrset));
     assert_eq!(TypeKind::Attrset.to_string(), "attrset");
-    assert_eq!("nope".parse::<TypeKind>(), Err(UnknownTypeKind));
-    assert_eq!(UnknownTypeKind.to_string(), "unknown type kind");
+    assert_eq!(
+        "nope".parse::<TypeKind>(),
+        Err(UnknownTypeKind("nope".to_owned()))
+    );
+    assert_eq!(
+        UnknownTypeKind("nope".to_owned()).to_string(),
+        "unknown type kind \"nope\""
+    );
 }
 
 #[test]
@@ -201,7 +207,7 @@ fn a_newer_format_is_named_even_when_its_fields_changed() {
     let text = r#"{"version": 999, "functions": "now a map"}"#;
 
     assert_eq!(
-        FunctionIndex::from_json_str(text).unwrap_err().to_string(),
+        text.parse::<FunctionIndex>().unwrap_err().to_string(),
         format!("the function index has format 999, this program reads format {FORMAT_VERSION}")
     );
 }
@@ -209,14 +215,15 @@ fn a_newer_format_is_named_even_when_its_fields_changed() {
 #[test]
 fn other_format_versions_are_refused() {
     let text = r#"{"version": 999, "source": {}, "functions": []}"#;
-    FunctionIndex::from_json_str(text).unwrap_err();
+    text.parse::<FunctionIndex>().unwrap_err();
 
     let current = format!(
         r#"{{"version": {FORMAT_VERSION}, "source": {{}}, "functions": [{{"path": "lib.id"}}]}}"#
     );
 
     assert_eq!(
-        FunctionIndex::from_json_str(&current)
+        current
+            .parse::<FunctionIndex>()
             .map(|index| index.len())
             .ok(),
         Some(1)
@@ -225,7 +232,7 @@ fn other_format_versions_are_refused() {
 
 #[test]
 fn lookups_stay_aligned_after_sorting_and_deduplicating() {
-    let index = FunctionIndex::from_file(IndexFile {
+    let index = FunctionIndex::from(IndexFile {
         version: FORMAT_VERSION,
         source: Source::default(),
         functions: vec![
@@ -245,7 +252,8 @@ fn lookups_stay_aligned_after_sorting_and_deduplicating() {
     assert_eq!(index.shape(zip).takes, Some(TypeKind::List));
     assert_eq!(
         index
-            .by_path("builtins.add")
+            .position("builtins.add")
+            .and_then(|found| index.get(found))
             .map(|found| found.doc.as_str()),
         Some("Add two numbers.")
     );
@@ -255,7 +263,7 @@ fn lookups_stay_aligned_after_sorting_and_deduplicating() {
 
 #[test]
 fn summaries_are_the_first_paragraph_on_one_line() {
-    let index = FunctionIndex::from_file(IndexFile {
+    let index = FunctionIndex::from(IndexFile {
         version: FORMAT_VERSION,
         source: Source::default(),
         functions: vec![
@@ -324,7 +332,7 @@ fn namespaces_with_enough_functions_get_a_card() {
         )
         .collect();
 
-    let namespaces = FunctionIndex::from_file(IndexFile {
+    let namespaces = FunctionIndex::from(IndexFile {
         version: FORMAT_VERSION,
         source: Source::default(),
         functions,

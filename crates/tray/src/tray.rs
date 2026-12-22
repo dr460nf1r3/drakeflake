@@ -59,7 +59,7 @@ impl ksni::Tray for Tray {
     fn tool_tip(&self) -> ToolTip {
         ToolTip {
             title: "DrakeFlake".to_owned(),
-            description: std::iter::once(self.state.summary())
+            description: core::iter::once(self.state.summary())
                 .chain(self.state.health.notes())
                 .collect::<Vec<_>>()
                 .join("\n"),

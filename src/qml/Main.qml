@@ -50,7 +50,7 @@ Kirigami.ApplicationWindow {
     readonly property ThemeColors consoleColors: ThemeColors {
         themeName: root.highlightTheme.length > 0 ? root.highlightTheme : Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark ? "Breeze Dark" : "Breeze Light"
 
-        onAnsiChanged: root.consoleModel.set_console_palette(root.consoleColors.ansi)
+        onAnsiChanged: root.consoleModel.set_console_palette(root.consoleColors.ansi.length > 0 ? root.consoleColors.ansi.concat([root.consoleColors.background.toString()]) : [])
     }
     property string section: "overview"
     property string optionQuery: ""

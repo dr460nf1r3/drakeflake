@@ -1,35 +1,36 @@
+use std::os::fd::OwnedFd;
+use std::time::Instant;
+
 use super::*;
 
 #[test]
-fn split_utf8_waits_for_the_rest() {
-    let mut bytes = "aé".as_bytes().to_vec();
-    let last = bytes.pop().unwrap();
+fn a_stopped_reader_ends_while_the_writer_stays_open() {
+    let (reader, writer) = std::io::pipe().unwrap();
+    let (sender, receiver) = mpsc::channel();
 
-    assert_eq!(take_decoded(&mut bytes), Some("a".to_owned()));
-    assert_eq!(bytes.len(), 1);
-    bytes.push(last);
-    assert_eq!(take_decoded(&mut bytes), Some("é".to_owned()));
-    assert_eq!(take_decoded(&mut bytes), None);
+    let stop = read_output(File::from(OwnedFd::from(reader)), sender);
+    stop.store(true, Ordering::Relaxed);
+    let started = Instant::now();
+
+    assert_eq!(
+        receiver.recv_timeout(Duration::from_secs(5)),
+        Err(mpsc::RecvTimeoutError::Disconnected)
+    );
+    assert!(started.elapsed() < Duration::from_secs(2));
+    drop(writer);
 }
 
 #[test]
-fn decoding_does_not_depend_on_where_the_bytes_are_split() {
-    for text in ["plain", "aé", "€ and 😀", "ñ\u{1b}[1m✓\n", "😀😀"] {
-        let bytes = text.as_bytes();
+fn output_is_passed_on_as_it_arrives() {
+    let (reader, mut writer) = std::io::pipe().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    let stop = read_output(File::from(OwnedFd::from(reader)), sender);
 
-        for first in 0..=bytes.len() {
-            for second in first..=bytes.len() {
-                let mut pending = Vec::new();
-                let mut decoded = String::new();
+    std::io::Write::write_all(&mut writer, b"first").unwrap();
 
-                for part in [&bytes[..first], &bytes[first..second], &bytes[second..]] {
-                    pending.extend_from_slice(part);
-                    decoded.extend(take_decoded(&mut pending));
-                }
-
-                assert_eq!(decoded, text, "{text:?} split at {first} and {second}");
-                assert!(pending.is_empty(), "{text:?} split at {first} and {second}");
-            }
-        }
-    }
+    assert_eq!(
+        receiver.recv_timeout(Duration::from_secs(5)).unwrap(),
+        b"first"
+    );
+    stop.store(true, Ordering::Relaxed);
 }

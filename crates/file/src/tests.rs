@@ -81,11 +81,7 @@ fn featured() -> ManagedState {
 
 /// The test derivation has no git, so a test asks whether a program exists before it expects one to run.
 fn find_in_path(program: &str) -> Option<PathBuf> {
-    let paths = std::env::var_os("PATH")?;
-
-    std::env::split_paths(&paths)
-        .map(|dir| dir.join(program))
-        .find(|candidate| candidate.is_file())
+    drakeflake_fs::find_in_path(&std::env::var_os("PATH")?, program)
 }
 
 /// The dev shell and the test derivation both put nix on the PATH, so a missing parser is a broken setup, not a skip.

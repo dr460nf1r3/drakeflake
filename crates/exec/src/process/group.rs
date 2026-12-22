@@ -1,6 +1,7 @@
+use core::time::Duration;
 use std::os::unix::process::CommandExt as _;
 use std::process::{Child, Command};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use rustix::process::{Pid, Signal};
 
@@ -9,6 +10,14 @@ const KILL_GRACE: Duration = Duration::from_secs(2);
 const EXIT_POLL: Duration = Duration::from_millis(10);
 
 type Signaller = fn(&Child, Signal, &str);
+
+#[derive(Debug)]
+enum Exit {
+    Exited,
+    Running,
+    /// `try_wait` failed, which with `WNOHANG` means the child was already reaped.
+    Unknown(std::io::Error),
+}
 
 pub fn own_group(command: &mut Command) {
     command.process_group(0);
@@ -25,8 +34,13 @@ fn stop_with(mut child: Child, program: &str, signal: Signaller, kill_grace: Dur
     // Also after a clean exit: descendants may have ignored SIGTERM.
     signal(&child, Signal::KILL, program);
 
-    if exits_before(&mut child, Instant::now() + kill_grace) {
-        return;
+    match exits_before(&mut child, Instant::now() + kill_grace) {
+        Exit::Exited => return,
+        Exit::Unknown(err) => {
+            log::warn!("cannot tell whether {program} exited: {err}");
+            return;
+        }
+        Exit::Running => {}
     }
 
     // A root child (pkexec) cannot be signalled, and waiting for it would hold the operation.
@@ -40,16 +54,13 @@ fn stop_with(mut child: Child, program: &str, signal: Signaller, kill_grace: Dur
     });
 }
 
-fn exits_before(child: &mut Child, deadline: Instant) -> bool {
+fn exits_before(child: &mut Child, deadline: Instant) -> Exit {
     loop {
         match child.try_wait() {
-            Ok(Some(_)) => return true,
+            Ok(Some(_)) => return Exit::Exited,
             Ok(None) if Instant::now() < deadline => std::thread::sleep(EXIT_POLL),
-            Ok(None) => return false,
-            Err(err) => {
-                log::warn!("checking whether a stopped command exited failed: {err}");
-                return false;
-            }
+            Ok(None) => return Exit::Running,
+            Err(err) => return Exit::Unknown(err),
         }
     }
 }

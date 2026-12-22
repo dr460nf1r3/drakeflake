@@ -1,4 +1,4 @@
-use std::time::Duration;
+use core::time::Duration;
 
 use drakeflake_tray_core::Context;
 

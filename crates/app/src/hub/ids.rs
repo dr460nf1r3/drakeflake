@@ -1,8 +1,8 @@
 //! Bare `u64`s mix at every boundary (a console session passed where a load
 //! generation belongs compiles). The field is private, so only a counter makes a new value.
 
-use std::fmt;
-use std::sync::atomic::{AtomicU64, Ordering};
+use core::fmt;
+use core::sync::atomic::{AtomicU64, Ordering};
 
 macro_rules! counter {
     ($name:ident, $doc:literal) => {
@@ -23,15 +23,27 @@ macro_rules! counter {
             }
         }
     };
+    ($name:ident, $doc:literal, next) => {
+        counter!($name, $doc);
+
+        impl $name {
+            #[must_use = "the next counter value is the only result"]
+            pub const fn next(self) -> Self {
+                Self(self.0.wrapping_add(1))
+            }
+        }
+    };
 }
 
 counter!(
     LoadGeneration,
-    "One load of one target: stale results carry an older one."
+    "One load of one target: stale results carry an older one.",
+    next
 );
 counter!(
     HomeEpoch,
-    "Home Manager user selections: answers for a previous user are dropped."
+    "Home Manager user selections: answers for a previous user are dropped.",
+    next
 );
 counter!(
     ConsoleSession,
@@ -39,18 +51,29 @@ counter!(
 );
 counter!(
     ReloadNumber,
-    "One reload after a write: an older reload must not post after a newer one."
+    "One reload after a write: an older reload must not post after a newer one.",
+    next
 );
 counter!(
     SearchNumber,
     "One source search: hits of an older query are dropped."
 );
 counter!(
+    OperationId,
+    "One exclusive operation: only the running one may end the slot.",
+    next
+);
+counter!(
+    ActivityId,
+    "One status bar activity: a guard removes only its own entry.",
+    next
+);
+counter!(
     TreeNumber,
-    "One option tree build of a view: an older build is dropped."
+    "One option tree build of a view: an older build is dropped.",
+    next
 );
 
-/// Hands out counter values shared between threads.
 pub struct Sequence(AtomicU64);
 
 impl Sequence {
@@ -72,34 +95,6 @@ impl Sequence {
 impl Default for Sequence {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-impl LoadGeneration {
-    #[must_use = "the next counter value is the only result"]
-    pub const fn next(self) -> Self {
-        Self(self.0.wrapping_add(1))
-    }
-}
-
-impl HomeEpoch {
-    #[must_use = "the next counter value is the only result"]
-    pub const fn next(self) -> Self {
-        Self(self.0.wrapping_add(1))
-    }
-}
-
-impl ReloadNumber {
-    #[must_use = "the next counter value is the only result"]
-    pub const fn next(self) -> Self {
-        Self(self.0.wrapping_add(1))
-    }
-}
-
-impl TreeNumber {
-    #[must_use = "the next counter value is the only result"]
-    pub const fn next(self) -> Self {
-        Self(self.0.wrapping_add(1))
     }
 }
 

@@ -5,6 +5,10 @@ use crate::option_type::{Editor, OptionType};
 
 /// The key `simplify.nix` puts in place of a value that failed to evaluate.
 pub const ERROR_KEY: &str = "_drakeflakeError";
+/// Every key `simplify.nix` puts in place of a value starts with it.
+const MARKER_PREFIX: &str = "_drakeflake";
+const DRV_KEY: &str = "_drakeflakeDrv";
+const OPAQUE_KEY: &str = "_drakeflakeOpaque";
 
 #[must_use = "the converted text is the only result"]
 pub fn value_to_input(ty: &OptionType, value: &Value) -> Option<String> {
@@ -25,7 +29,7 @@ fn editor_input(editor: &Editor, value: &Value) -> Option<String> {
         Editor::Bool => value.as_bool().map(|flag| flag.to_string()),
         Editor::Int { min: _, max: _ } => value.as_i64().map(|number| number.to_string()),
         Editor::Float => value.as_f64().map(|number| number.to_string()),
-        Editor::Str { multiline: _ } | Editor::Path => value.as_str().map(str::to_owned),
+        Editor::Str | Editor::Lines | Editor::Path => value.as_str().map(str::to_owned),
         Editor::Enum(_) => match value {
             Value::String(text) => Some(text.clone()),
             other @ (Value::Null
@@ -36,7 +40,7 @@ fn editor_input(editor: &Editor, value: &Value) -> Option<String> {
         },
         Editor::List(element) => {
             let items = value.as_array()?;
-            let separator = if matches!(**element, Editor::Str { multiline: _ } | Editor::Path) {
+            let separator = if matches!(**element, Editor::Str | Editor::Lines | Editor::Path) {
                 "\n"
             } else {
                 " "
@@ -67,7 +71,7 @@ pub fn json_to_nix(value: &Value) -> Option<NixValue> {
             NixValue::List(items.iter().map(json_to_nix).collect::<Option<Vec<_>>>()?)
         }
         Value::Object(map) => {
-            if map.keys().any(|key| key.starts_with("_drakeflake")) {
+            if map.keys().any(|key| key.starts_with(MARKER_PREFIX)) {
                 return None;
             }
 
@@ -100,11 +104,11 @@ fn display_inner(value: &Value, indent: usize) -> String {
             format!("[\n{}\n{close}]", inner.join("\n"))
         }
         Value::Object(map) => {
-            if let Some(name) = map.get("_drakeflakeDrv").and_then(Value::as_str) {
+            if let Some(name) = map.get(DRV_KEY).and_then(Value::as_str) {
                 return format!("«derivation {name}»");
             }
 
-            if let Some(kind) = map.get("_drakeflakeOpaque").and_then(Value::as_str) {
+            if let Some(kind) = map.get(OPAQUE_KEY).and_then(Value::as_str) {
                 return format!("«{kind}»");
             }
 

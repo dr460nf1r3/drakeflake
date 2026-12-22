@@ -100,8 +100,8 @@ impl Session {
         lock(&self.state).home_user.clone()
     }
 
-    pub fn select_home_user(&self, generation: LoadGeneration, user: Option<UserName>) -> bool {
-        self.change_if_current(generation, |state| state.home_user = user)
+    pub fn select_home_user(&self, generation: LoadGeneration, user: UserName) -> bool {
+        self.change_if_current(generation, |state| state.home_user = Some(user))
             .is_some()
     }
 
@@ -116,10 +116,10 @@ impl Session {
         clippy::significant_drop_tightening,
         reason = "the selection stays locked while posting"
     )]
-    pub fn while_home_user_is(&self, user: &str, post: impl FnOnce()) -> bool {
+    pub fn while_home_user_is(&self, user: &UserName, post: impl FnOnce()) -> bool {
         let state = lock(&self.state);
 
-        if state.home_user.as_ref().map(UserName::as_str) != Some(user) {
+        if state.home_user.as_ref() != Some(user) {
             return false;
         }
 
@@ -183,7 +183,7 @@ impl Session {
     }
 
     pub fn set_managed_setting(&self, setting: Option<String>) {
-        lock(&self.state).managed_setting = setting.filter(|text| !text.trim().is_empty());
+        lock(&self.state).managed_setting = non_blank(setting);
     }
 
     pub fn begin_load(
@@ -195,12 +195,12 @@ impl Session {
 
         state.generation = state.generation.next();
         let token = CancelToken::new();
-        std::mem::replace(&mut state.load, token.clone()).cancel();
+        core::mem::replace(&mut state.load, token.clone()).cancel();
         let same_system = is_same_system(state.target.as_ref());
         state.target = None;
         state.fresh = None;
         state.index_key = None;
-        state.managed_setting = managed_setting.filter(|text| !text.trim().is_empty());
+        state.managed_setting = non_blank(managed_setting);
 
         LoadStart {
             generation: state.generation,
@@ -224,14 +224,8 @@ impl Session {
     }
 
     pub fn store_target_if_current(&self, generation: LoadGeneration, target: &Target) -> bool {
-        let mut state = lock(&self.state);
-
-        if state.generation != generation {
-            return false;
-        }
-
-        state.target = Some(target.clone());
-        true
+        self.change_if_current(generation, |state| state.target = Some(target.clone()))
+            .is_some()
     }
 
     fn change_if_current<R>(
@@ -287,6 +281,10 @@ fn resolve_managed(
         mode,
     )
     .map_err(HubError::from)
+}
+
+fn non_blank(setting: Option<String>) -> Option<String> {
+    setting.filter(|text| !text.trim().is_empty())
 }
 
 #[cfg(test)]

@@ -7,7 +7,7 @@ import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 
 ColumnLayout {
-    id: actions
+    id: changeActions
 
     required property var app
     required property bool editable
@@ -26,21 +26,21 @@ ColumnLayout {
     signal removeRequested
 
     // An empty group would still add spacing in the page's column.
-    visible: actions.editable || actions.checkStatus.length > 0
+    visible: changeActions.editable || changeActions.checkStatus.length > 0
     spacing: Kirigami.Units.largeSpacing
 
     Controls.Label {
         id: hint
 
         Layout.fillWidth: true
-        visible: actions.editable && hint.text.length > 0
+        visible: changeActions.editable && hint.text.length > 0
         wrapMode: Text.Wrap
         font: Kirigami.Theme.smallFont
         opacity: 0.75
         text: {
-            if (actions.expressionMode)
+            if (changeActions.expressionMode)
                 return qsTr("Written as typed, in parentheses. The names config, lib and pkgs are in scope. It is parsed and type-checked before saving.");
-            if (actions.kind === "raw")
+            if (changeActions.kind === "raw")
                 return qsTr("Entered as a Nix expression. It is syntax-checked before saving.");
             return "";
         }
@@ -48,25 +48,25 @@ ColumnLayout {
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
-        visible: actions.editable && (actions.validation.length > 0 || actions.stageError.length > 0)
+        visible: changeActions.editable && (changeActions.validation.length > 0 || changeActions.stageError.length > 0)
         type: Kirigami.MessageType.Error
-        text: Helpers.richText(actions.stageError.length > 0 ? actions.stageError : actions.validation)
+        text: Helpers.richText(changeActions.stageError.length > 0 ? changeActions.stageError : changeActions.validation)
     }
 
     Flow {
         Layout.fillWidth: true
-        visible: actions.editable
+        visible: changeActions.editable
         spacing: Kirigami.Units.smallSpacing
 
         Controls.Button {
-            text: actions.stagedState === "set" ? qsTr("Update staged change") : qsTr("Stage change")
+            text: changeActions.stagedState === "set" ? qsTr("Update staged change") : qsTr("Stage change")
             icon.name: "dialog-ok-apply"
             icon.width: Kirigami.Units.iconSizes.sizeForLabels
             icon.height: Kirigami.Units.iconSizes.sizeForLabels
             highlighted: true
-            enabled: actions.dirty && actions.validation.length === 0
+            enabled: changeActions.dirty && changeActions.validation.length === 0
 
-            onClicked: actions.stageRequested()
+            onClicked: changeActions.stageRequested()
         }
 
         Controls.Button {
@@ -74,36 +74,36 @@ ColumnLayout {
             icon.name: "edit-undo"
             icon.width: Kirigami.Units.iconSizes.sizeForLabels
             icon.height: Kirigami.Units.iconSizes.sizeForLabels
-            enabled: actions.dirty
+            enabled: changeActions.dirty
 
-            onClicked: actions.revertRequested()
+            onClicked: changeActions.revertRequested()
         }
 
         Controls.Button {
-            visible: actions.stagedState === "set" || actions.stagedState === "reset"
+            visible: changeActions.stagedState === "set" || changeActions.stagedState === "reset"
             text: qsTr("Unstage")
             icon.name: "edit-clear"
             icon.width: Kirigami.Units.iconSizes.sizeForLabels
             icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
-            onClicked: actions.unstageRequested()
+            onClicked: changeActions.unstageRequested()
         }
 
         Controls.Button {
-            visible: actions.stagedState === "managed"
+            visible: changeActions.stagedState === "managed"
             text: qsTr("Remove from DrakeFlake file")
             icon.name: "edit-delete"
             icon.width: Kirigami.Units.iconSizes.sizeForLabels
             icon.height: Kirigami.Units.iconSizes.sizeForLabels
 
-            onClicked: actions.removeRequested()
+            onClicked: changeActions.removeRequested()
         }
     }
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
-        visible: actions.checkStatus.length > 0
-        type: actions.checkStatus === Kinds.checkOk ? Kirigami.MessageType.Positive : actions.checkStatus === Kinds.checkInvalid || actions.checkStatus === Kinds.checkFailed ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
-        text: Helpers.richText(actions.checkMessage)
+        visible: changeActions.checkStatus.length > 0
+        type: changeActions.checkStatus === Kinds.checkOk ? Kirigami.MessageType.Positive : changeActions.checkStatus === Kinds.checkInvalid || changeActions.checkStatus === Kinds.checkFailed ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
+        text: Helpers.richText(changeActions.checkMessage)
     }
 }

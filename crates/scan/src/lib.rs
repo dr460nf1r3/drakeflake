@@ -10,18 +10,18 @@ mod tests;
 
 pub use error::ScanError;
 pub use kept::{Kept, child_path, without_kept};
-pub use mounts::{MountSource, mount_points, mount_source, root_file_system};
+pub use mounts::{MountSource, mount_points, root_file_system, root_mount};
 pub use scan::scan;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScanLimits {
-    pub(crate) depth: usize,
-    pub(crate) per_dir: usize,
-    pub(crate) nodes: usize,
+    depth: usize,
+    per_dir: usize,
+    nodes: usize,
     /// Bounds the memory a directory with millions of entries can use.
-    pub(crate) visit_per_dir: usize,
-    pub(crate) visit_total: usize,
+    visit_per_dir: usize,
+    visit_total: usize,
 }
 
 impl Default for ScanLimits {
@@ -55,7 +55,7 @@ pub struct ScanNode {
     pub children: Vec<Self>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub hidden: u64,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
     pub denied: bool,
 }
 

@@ -34,7 +34,7 @@ pub struct ChangeRow {
 }
 
 impl ChangeModel {
-    pub(super) fn rebuild_rows(&mut self) {
+    pub(super) fn refresh(&mut self) {
         self.persist();
         self.publish_plan();
         let rows = self.build_rows();

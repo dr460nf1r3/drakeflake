@@ -22,7 +22,7 @@ fn live_docs() {
     let on_skip = report("docs");
     let mut skips = Skips::new(Vec::new(), &on_skip);
     let started = Instant::now();
-    let docs = eval_options_doc(&nix(), &target, &OptionTree::System, &mut skips).unwrap();
+    let docs = eval_options_doc(&nix(), &target, &OptionSource::System, &mut skips).unwrap();
     let skip = skips.list;
 
     let docs: Map<String, Value> = serde_json::from_str(&docs).unwrap();
@@ -34,7 +34,11 @@ fn live_docs() {
     );
     assert!(docs.len() > 1000);
     assert!(docs.contains_key("networking.hostName"));
-    let reduced = skip.iter().filter(|entry| entry.starts_with('~')).count();
+    let reduced = skip
+        .iter()
+        .filter(|entry| entry.starts_with(REDUCED_MARKER))
+        .count();
+
     let dropped = skip.len() - reduced;
     eprintln!("docs: {reduced} options without descriptions, {dropped} dropped");
 }
@@ -118,7 +122,7 @@ fn live_type_checks() {
     assert_eq!(check("no.such.option", "1").unwrap(), TypeCheck::Unknown);
 }
 
-fn assert_home_manager_values(target: &Target, tree: &OptionTree) {
+fn assert_home_manager_values(target: &Target, tree: &OptionSource) {
     let values_started = Instant::now();
     let values: Map<String, Value> = serde_json::from_str(
         &snapshot_values(&nix(), target, tree, &mut Skips::quiet(Vec::new())).unwrap(),
@@ -160,7 +164,7 @@ fn live_home_manager() {
         ..Default::default()
     };
 
-    let tree = OptionTree::HomeManager("alice".into());
+    let tree = OptionSource::HomeManager("alice".into());
 
     assert_eq!(
         home_manager_users(&nix, &target).unwrap(),
@@ -215,7 +219,7 @@ fn live_selected_values() {
 
     let started = Instant::now();
     let selected: Map<String, Value> = serde_json::from_str(
-        &selected_values(&nix(), &target, &OptionTree::System, &names).unwrap(),
+        &selected_values(&nix(), &target, &OptionSource::System, &names).unwrap(),
     )
     .unwrap();
 
@@ -258,7 +262,8 @@ fn live_packages_snapshot() {
     let on_value_skip = report("values");
     let mut values_skip = Skips::new(Vec::new(), &on_value_skip);
     let values_started = Instant::now();
-    let snapshot = snapshot_values(&nix(), &target, &OptionTree::System, &mut values_skip).unwrap();
+    let snapshot =
+        snapshot_values(&nix(), &target, &OptionSource::System, &mut values_skip).unwrap();
 
     let snapshot: Map<String, Value> = serde_json::from_str(&snapshot).unwrap();
     eprintln!(
@@ -293,7 +298,8 @@ fn live_flake_roundtrip() {
     let on_skip = report("values");
     let mut values_skip = Skips::new(Vec::new(), &on_skip);
     let started = Instant::now();
-    let snapshot = snapshot_values(&nix(), &target, &OptionTree::System, &mut values_skip).unwrap();
+    let snapshot =
+        snapshot_values(&nix(), &target, &OptionSource::System, &mut values_skip).unwrap();
 
     eprintln!(
         "snapshot {} bytes in {:?}, skipped {}",

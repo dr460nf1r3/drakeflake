@@ -1,3 +1,4 @@
+use core::str::FromStr as _;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -31,13 +32,13 @@ pub fn model(view: View, infos: Vec<OptionDecl>, snapshot: &str) -> OptionModel 
         infos,
     ))));
     model.handle(OptionsMsg::Snapshot(Arc::new(
-        ValueSnapshot::from_json_str(snapshot).unwrap(),
+        ValueSnapshot::from_str(snapshot).unwrap(),
     )));
     model
 }
 
 fn value_of(model: &OptionModel, name: &str) -> String {
-    model.value_text(model.index.get(&OptionName::from(name)).unwrap())
+    model.value_text(model.index.get(name).unwrap())
 }
 
 fn shown(model: &OptionModel) -> Vec<String> {
@@ -106,7 +107,7 @@ fn rows_name_the_files_that_define_the_option() {
     ];
 
     let model = model(View::Search, infos, snapshot);
-    let row = |name: &str| model.row_for(model.index.get(&OptionName::from(name)).unwrap());
+    let row = |name: &str| model.row_for(model.index.get(name).unwrap());
 
     assert_eq!(row("a.none").defined_in, "");
     assert_eq!(row("a.one").defined_in, "hosts/a.nix");
@@ -226,7 +227,7 @@ fn messages_ask_for_the_least_work_that_shows_them() {
         }),
         Refresh::Values
     );
-    assert_eq!(tree.changed_values, [OptionName::from("a")]);
+    assert_eq!(tree.tree.changed_values, [OptionName::from("a")]);
 
     assert_eq!(search.handle(OptionsMsg::Reset), Refresh::Search);
     assert!(search.snapshot.is_none());
@@ -235,8 +236,7 @@ fn messages_ask_for_the_least_work_that_shows_them() {
 
 #[test]
 fn a_new_snapshot_drops_values_evaluated_on_demand() {
-    let new_snapshot =
-        || Arc::new(ValueSnapshot::from_json_str(r#"{ "kept": { "v": 1 } }"#).unwrap());
+    let new_snapshot = || Arc::new(ValueSnapshot::from_str(r#"{ "kept": { "v": 1 } }"#).unwrap());
 
     let mut configured = model(View::Configured, Vec::new(), "{}");
     configured.handle(OptionsMsg::Value {

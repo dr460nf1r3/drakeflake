@@ -2,12 +2,12 @@ use std::collections::HashMap;
 
 use drakeflake_render::{OptionName, attr_separators};
 use drakeflake_store::{OptionDecl, OptionText, TreeNode, ValueSnapshot};
-use drakeflake_validate::{ERROR_KEY, display_value, parse_type};
+use drakeflake_validate::{ERROR_KEY, OptionType, display_value};
 use qtbridge::{QListModelBase as _, QModelItem};
 use serde_json::Value;
 
 use super::{OptionModel, View};
-use crate::hub::NIX_STORE;
+use crate::hub::{EvalError, NIX_STORE};
 use crate::models::vec_model::match_rows;
 use crate::models::{PAGE_SIZE, TopResult, count_i32, one_line, replace_rows};
 
@@ -39,7 +39,7 @@ pub struct OptionRow {
 
 pub(super) struct RowValues<'a> {
     pub(super) snapshot: Option<&'a ValueSnapshot>,
-    pub(super) evaluated: &'a HashMap<OptionName, Result<Value, String>>,
+    pub(super) evaluated: &'a HashMap<OptionName, Result<Value, EvalError>>,
 }
 
 impl<'a> RowValues<'a> {
@@ -85,7 +85,7 @@ impl<'a> RowValues<'a> {
         OptionText {
             summary: one_line(&info.summary(), SUMMARY_WIDTH),
             type_name: info.type_name.clone(),
-            kind: parse_type(&info.type_name).kind().to_owned(),
+            kind: OptionType::from(info.type_name.as_str()).kind(),
             value: self.value_text(info),
             user_set: self.is_user_set(&info.name),
             read_only: info.read_only || info.templated,
@@ -118,7 +118,7 @@ impl OptionRow {
             name,
             summary,
             type_name,
-            kind,
+            kind: kind.to_owned(),
             value,
             user_set,
             read_only,
@@ -234,7 +234,7 @@ impl OptionModel {
             .iter()
             .map(|row| {
                 self.index
-                    .get(&OptionName::from(&row.name))
+                    .get(&row.name)
                     .map_or_else(|| row.clone(), |info| self.row_for(info))
             })
             .collect();
@@ -258,15 +258,12 @@ pub(super) fn short_path(path: &str) -> &str {
 
 /// The raw text of part `HOME_AREA_PART` of an option name, quotes included.
 fn attr_part(name: &str) -> &str {
-    let separators = attr_separators(name);
-    let Some(&dot) = separators.get(HOME_AREA_PART - 1) else {
+    let mut separators = attr_separators(name).skip(HOME_AREA_PART - 1);
+    let Some(dot) = separators.next() else {
         return "";
     };
 
-    let end = separators
-        .get(HOME_AREA_PART)
-        .copied()
-        .unwrap_or(name.len());
+    let end = separators.next().unwrap_or(name.len());
 
     name.get(dot + 1..end).unwrap_or_default()
 }

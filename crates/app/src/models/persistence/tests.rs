@@ -79,7 +79,7 @@ fn state(lists: &[(&str, &[&str])]) -> ManagedState {
         let entries: Vec<String> = entries.iter().map(|&text| text.to_owned()).collect();
         state.options.insert(
             OptionName::from(*option),
-            ManagedOption::typed(LIST_TYPE, &list_input(&entries)),
+            ManagedOption::typed(LIST_TYPE, list_input(&entries)),
         );
     }
 

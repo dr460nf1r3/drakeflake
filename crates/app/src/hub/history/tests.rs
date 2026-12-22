@@ -121,7 +121,7 @@ fn no_backup_folder_means_no_history() {
 #[test]
 fn each_generated_file_has_its_own_history() {
     assert_ne!(
-        history_dir(Path::new("/etc/nixos/drakeflake.nix")).unwrap(),
-        history_dir(Path::new("/etc/nixos/drakeflake/default.nix")).unwrap()
+        drakeflake_file::backup_dir_for(Path::new("/etc/nixos/drakeflake.nix")).unwrap(),
+        drakeflake_file::backup_dir_for(Path::new("/etc/nixos/drakeflake/default.nix")).unwrap()
     );
 }

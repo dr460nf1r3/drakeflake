@@ -83,8 +83,8 @@ fn path() -> Result<PathBuf, drakeflake_fs::DirsError> {
 fn load_from(path: &Path) -> Geometry {
     let text = match std::fs::read(path) {
         Ok(text) => text,
-        // A denied read recurs on the next save, so it is worth a debug line.
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Geometry::default(),
+        // A denied read recurs on the next save, so it is worth a debug line.
         Err(err) => {
             log::debug!("window geometry in {} ignored: {err}", path.display());
             return Geometry::default();

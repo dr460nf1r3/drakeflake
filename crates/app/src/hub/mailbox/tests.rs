@@ -25,7 +25,7 @@ fn a_waiting_take_wakes_on_a_post_from_another_thread() {
     let worker = std::thread::spawn(move || sender.post(7));
 
     assert_eq!(
-        mailbox.wait_take(std::time::Duration::from_secs(10)),
+        mailbox.wait_take(core::time::Duration::from_secs(10)),
         vec![7]
     );
     worker.join().unwrap();
@@ -36,7 +36,7 @@ fn a_waiting_take_gives_up_empty() {
     let mailbox: Mailbox<u32> = Mailbox::default();
 
     assert_eq!(
-        mailbox.wait_take(std::time::Duration::from_millis(1)),
+        mailbox.wait_take(core::time::Duration::from_millis(1)),
         Vec::<u32>::new()
     );
 }

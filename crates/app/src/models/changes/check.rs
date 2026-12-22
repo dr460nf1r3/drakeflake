@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 
 use drakeflake_file::check_key;
 use drakeflake_flake::TypeCheck;
@@ -6,12 +6,6 @@ use drakeflake_render::OptionName;
 
 use super::ChangeModel;
 use crate::hub::CheckRequest;
-
-const CHECK_PENDING: &str = "pending";
-const CHECK_OK: &str = "ok";
-const CHECK_INVALID: &str = "invalid";
-const CHECK_FAILED: &str = "failed";
-const CHECK_UNKNOWN: &str = "unknown";
 
 const UNRENDERED: &str = "The restored value cannot be read. Enter it again";
 
@@ -22,14 +16,21 @@ pub enum CheckState {
     Error(String),
 }
 
+/// The state belongs to this input. A newer input makes it stale.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Check {
+    pub input: String,
+    pub state: CheckState,
+}
+
 impl fmt::Display for CheckState {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Pending => CHECK_PENDING,
-            Self::Done(TypeCheck::Valid) => CHECK_OK,
-            Self::Done(TypeCheck::Invalid(_)) => CHECK_INVALID,
-            Self::Done(TypeCheck::Failed(_)) | Self::Error(_) => CHECK_FAILED,
-            Self::Done(TypeCheck::Unknown) => CHECK_UNKNOWN,
+            Self::Pending => "pending",
+            Self::Done(TypeCheck::Valid) => "ok",
+            Self::Done(TypeCheck::Invalid(_)) => "invalid",
+            Self::Done(TypeCheck::Failed(_)) | Self::Error(_) => "failed",
+            Self::Done(TypeCheck::Unknown) => "unknown",
         })
     }
 }
@@ -59,20 +60,20 @@ impl CheckState {
 
 impl ChangeModel {
     pub(super) fn check_of(&self, name: &OptionName) -> Option<&CheckState> {
-        self.checks.get(name).map(|(_, state)| state)
+        self.checks.get(name).map(|check| &check.state)
     }
 
     pub(super) fn count_pending(&self) -> usize {
         self.checks
             .values()
-            .filter(|(_, state)| *state == CheckState::Pending)
+            .filter(|check| check.state == CheckState::Pending)
             .count()
     }
 
     pub(super) fn count_failed(&self) -> usize {
         self.checks
             .values()
-            .filter(|(_, state)| state.blocks() && *state != CheckState::Pending)
+            .filter(|check| check.state.blocks() && check.state != CheckState::Pending)
             .count()
     }
 
@@ -84,12 +85,17 @@ impl ChangeModel {
     ) {
         let Some(nix_value) = nix_value else {
             let state = CheckState::Error(UNRENDERED.to_owned());
-            self.checks.insert(name.clone(), (input, state));
+            self.checks.insert(name.clone(), Check { input, state });
             return;
         };
 
-        self.checks
-            .insert(name.clone(), (input.clone(), CheckState::Pending));
+        self.checks.insert(
+            name.clone(),
+            Check {
+                input: input.clone(),
+                state: CheckState::Pending,
+            },
+        );
         self.hub.request_check(CheckRequest {
             name: name.clone(),
             input,
@@ -115,6 +121,6 @@ impl ChangeModel {
 
         let state = result.map_or_else(CheckState::Error, CheckState::Done);
         log::debug!("type check of {name}: {state}");
-        self.checks.insert(name, (input, state));
+        self.checks.insert(name, Check { input, state });
     }
 }

@@ -2,7 +2,7 @@
 mod wayland;
 
 #[cfg(target_os = "linux")]
-use std::ffi::c_void;
+use core::ffi::c_void;
 
 use drakeflake_config::BlurMode;
 

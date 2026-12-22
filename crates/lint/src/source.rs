@@ -3,8 +3,8 @@ mod comment;
 #[cfg(test)]
 mod tests;
 
+use core::fmt;
 use std::borrow::Cow;
-use std::fmt;
 use std::path::Path;
 
 pub use code::looks_like_code;
@@ -44,16 +44,16 @@ pub enum ParseError {
 impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Grammar { lang, source } => {
-                write!(f, "cannot load the {} grammar: {source}", lang.name())
+            Self::Grammar { lang, source: _ } => {
+                write!(f, "cannot load the {} grammar", lang.name())
             }
             Self::NoTree(lang) => write!(f, "the {} parser gave no syntax tree", lang.name()),
         }
     }
 }
 
-impl std::error::Error for ParseError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for ParseError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Grammar { lang: _, source } => Some(source),
             Self::NoTree(_) => None,
@@ -79,17 +79,19 @@ impl Lang {
             return Cow::Borrowed(text);
         }
 
-        let blanked = text
-            .split('\n')
-            .map(|line| {
-                if line.starts_with('.') {
-                    " ".repeat(line.len())
-                } else {
-                    line.to_owned()
-                }
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
+        let mut blanked = String::with_capacity(text.len());
+
+        for (index, line) in text.split('\n').enumerate() {
+            if index > 0 {
+                blanked.push('\n');
+            }
+
+            if line.starts_with('.') {
+                blanked.extend(core::iter::repeat_n(' ', line.len()));
+            } else {
+                blanked.push_str(line);
+            }
+        }
 
         Cow::Owned(blanked)
     }
@@ -221,7 +223,7 @@ impl<'t> Source<'t> {
             .collect()
     }
 
-    fn line(&self, row: usize) -> &'t str {
+    pub fn line(&self, row: usize) -> &'t str {
         self.lines.get(row).copied().unwrap_or_default()
     }
 
@@ -276,5 +278,5 @@ fn parser(lang: Lang) -> Result<Parser, ParseError> {
 }
 
 fn ancestors(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
-    std::iter::successors(node.parent(), Node::parent)
+    core::iter::successors(node.parent(), Node::parent)
 }

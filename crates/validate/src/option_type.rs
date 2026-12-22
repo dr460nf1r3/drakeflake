@@ -1,18 +1,18 @@
-use std::iter::Peekable;
-use std::str::Chars;
+use core::iter::{Peekable, from_fn};
+use core::str::Chars;
 
 use drakeflake_render::{NixValue, render_value};
 
-pub const KIND_BOOL: &str = "bool";
-pub const KIND_INT: &str = "int";
-pub const KIND_FLOAT: &str = "float";
-pub const KIND_STRING: &str = "string";
-pub const KIND_TEXT: &str = "text";
-pub const KIND_PATH: &str = "path";
-pub const KIND_ENUM: &str = "enum";
-pub const KIND_LIST: &str = "list";
-pub const KIND_PACKAGE: &str = "package";
-pub const KIND_RAW: &str = "raw";
+const KIND_BOOL: &str = "bool";
+const KIND_INT: &str = "int";
+const KIND_FLOAT: &str = "float";
+const KIND_STRING: &str = "string";
+const KIND_TEXT: &str = "text";
+const KIND_PATH: &str = "path";
+const KIND_ENUM: &str = "enum";
+const KIND_LIST: &str = "list";
+const KIND_PACKAGE: &str = "package";
+const KIND_RAW: &str = "raw";
 
 /// Nesting deeper than this is never editable. The cap also bounds recursion.
 const MAX_EDITOR_DEPTH: usize = 4;
@@ -29,7 +29,8 @@ pub enum Editor {
     Bool,
     Int { min: Option<i64>, max: Option<i64> },
     Float,
-    Str { multiline: bool },
+    Str,
+    Lines,
     Path,
     Enum(Vec<NixValue>),
     List(Box<Self>),
@@ -43,6 +44,17 @@ pub struct OptionType {
     pub editor: Editor,
 }
 
+impl From<&str> for OptionType {
+    fn from(type_name: &str) -> Self {
+        let (nullable, rest) = strip_nullable(type_name);
+
+        Self {
+            nullable,
+            editor: parse_editor(rest, 0),
+        }
+    }
+}
+
 impl OptionType {
     #[must_use = "the name is only returned"]
     pub const fn kind(&self) -> &'static str {
@@ -50,8 +62,8 @@ impl OptionType {
             Editor::Bool => KIND_BOOL,
             Editor::Int { min: _, max: _ } => KIND_INT,
             Editor::Float => KIND_FLOAT,
-            Editor::Str { multiline: false } => KIND_STRING,
-            Editor::Str { multiline: true } => KIND_TEXT,
+            Editor::Str => KIND_STRING,
+            Editor::Lines => KIND_TEXT,
             Editor::Path => KIND_PATH,
             Editor::Enum(_) => KIND_ENUM,
             Editor::List(_) => KIND_LIST,
@@ -67,7 +79,8 @@ impl OptionType {
             Editor::Bool
             | Editor::Int { min: _, max: _ }
             | Editor::Float
-            | Editor::Str { multiline: _ }
+            | Editor::Str
+            | Editor::Lines
             | Editor::Path
             | Editor::List(_)
             | Editor::Package
@@ -81,7 +94,8 @@ impl OptionType {
             Editor::Int { min, max } => (min, max),
             Editor::Bool
             | Editor::Float
-            | Editor::Str { multiline: _ }
+            | Editor::Str
+            | Editor::Lines
             | Editor::Path
             | Editor::Enum(_)
             | Editor::List(_)
@@ -92,10 +106,7 @@ impl OptionType {
 
     #[must_use = "the check has no other effect"]
     pub const fn merges(&self) -> bool {
-        matches!(
-            self.editor,
-            Editor::List(_) | Editor::Str { multiline: true }
-        )
+        matches!(self.editor, Editor::List(_) | Editor::Lines)
     }
 }
 
@@ -136,16 +147,6 @@ pub fn choice_text(value: &NixValue) -> String {
         | NixValue::Attrs(_)
         | NixValue::Null
         | NixValue::Raw(_)) => render_value(other),
-    }
-}
-
-#[must_use = "parsing the type has no other effect"]
-pub fn parse_type(type_name: &str) -> OptionType {
-    let (nullable, rest) = strip_nullable(type_name);
-
-    OptionType {
-        nullable,
-        editor: parse_editor(rest, 0),
     }
 }
 
@@ -214,7 +215,8 @@ fn parse_editor(text: &str, depth: usize) -> Editor {
             element @ (Editor::Bool
             | Editor::Int { min: _, max: _ }
             | Editor::Float
-            | Editor::Str { multiline: _ }
+            | Editor::Str
+            | Editor::Lines
             | Editor::Path
             | Editor::Enum(_)
             | Editor::Package) => Editor::List(Box::new(element)),
@@ -230,7 +232,7 @@ fn parse_editor(text: &str, depth: usize) -> Editor {
     }
 
     if lower.starts_with("strings concatenated with") || lower == "lines" {
-        return Editor::Str { multiline: true };
+        return Editor::Lines;
     }
 
     if lower.contains("integer") {
@@ -254,7 +256,7 @@ fn parse_editor(text: &str, depth: usize) -> Editor {
         || lower.starts_with("single-line string")
         || lower == "str"
     {
-        return Editor::Str { multiline: false };
+        return Editor::Str;
     }
 
     Editor::Raw
@@ -306,7 +308,7 @@ fn parse_choices(text: &str) -> Option<Vec<NixValue>> {
                 NixValue::Str(quoted_choice(&mut chars)?)
             }
             Some(_) => {
-                let token: String = std::iter::from_fn(|| chars.next_if(|ch| *ch != ',')).collect();
+                let token: String = from_fn(|| chars.next_if(|ch| *ch != ',')).collect();
                 bare_choice(token.trim())?
             }
         };

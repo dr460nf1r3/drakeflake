@@ -1,5 +1,5 @@
-use std::fmt;
-use std::str::FromStr;
+use core::fmt;
+use core::str::FromStr;
 
 use drakeflake_plan::{InputMode, ManagedOption, Priority};
 use serde::{Deserialize, Deserializer, de};
@@ -28,8 +28,8 @@ impl fmt::Display for StageError {
     }
 }
 
-impl std::error::Error for StageError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for StageError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::InvalidSettings(error) => Some(error),
             Self::Option(error) => Some(error),
@@ -55,15 +55,19 @@ pub struct PriorityChoices {
     pub implicit: Priority,
 }
 
-impl SettingsInput {
-    pub fn from_value(value: &Value) -> Result<Self, StageError> {
+impl TryFrom<&Value> for SettingsInput {
+    type Error = StageError;
+
+    fn try_from(value: &Value) -> Result<Self, Self::Error> {
         if value.is_null() {
             return Ok(Self::default());
         }
 
         Self::deserialize(value).map_err(StageError::InvalidSettings)
     }
+}
 
+impl SettingsInput {
     pub fn apply(self, name: &str, mut option: ManagedOption) -> Result<ManagedOption, StageError> {
         option.mode = self.mode.unwrap_or_default();
         option.priority = self.priority;

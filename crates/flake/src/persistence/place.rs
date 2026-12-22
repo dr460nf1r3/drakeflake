@@ -1,12 +1,13 @@
 #[cfg(test)]
 mod tests;
 
+use core::fmt;
 use std::borrow::Cow;
-use std::fmt;
 
 use drakeflake_render::render_attr_name;
 
 use super::{PersistEntry, PersistKind, PersistScope, Persistence};
+use crate::flake_target::store_relative;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PersistPlace {
@@ -23,16 +24,14 @@ pub enum Owner {
     Home(String),
 }
 
-impl Owner {
-    #[must_use = "only builds the owner"]
-    pub fn new(scope: PersistScope, user: &str) -> Self {
-        match scope {
-            PersistScope::System => Self::System,
-            PersistScope::User => Self::User(user.to_owned()),
-            PersistScope::Home => Self::Home(user.to_owned()),
-        }
-    }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OwnerRef<'a> {
+    System,
+    User(&'a str),
+    Home(&'a str),
+}
 
+impl Owner {
     #[must_use = "only reads the scope"]
     pub const fn scope(&self) -> PersistScope {
         match self {
@@ -47,6 +46,14 @@ impl Owner {
         match self {
             Self::System => None,
             Self::User(user) | Self::Home(user) => Some(user),
+        }
+    }
+
+    fn owner_ref(&self) -> OwnerRef<'_> {
+        match self {
+            Self::System => OwnerRef::System,
+            Self::User(user) => OwnerRef::User(user),
+            Self::Home(user) => OwnerRef::Home(user),
         }
     }
 }
@@ -83,37 +90,26 @@ impl fmt::Display for PlaceError {
     }
 }
 
-impl std::error::Error for PlaceError {}
+impl core::error::Error for PlaceError {}
 
 impl PersistPlace {
-    #[must_use = "only derives the place"]
-    pub fn of(entry: &PersistEntry) -> Self {
-        Self {
-            owner: Owner::new(entry.scope, &entry.user),
-            storage: entry.storage.clone(),
-            kind: entry.kind,
-        }
-    }
-
     #[must_use = "only derives the name"]
     pub fn option(&self) -> String {
-        let list = match self.kind {
-            PersistKind::Dir => "directories",
-            PersistKind::File => "files",
-        };
+        option_name(self.owner.owner_ref(), &self.storage, self.kind)
+    }
+}
 
-        let storage = render_attr_name(&self.storage);
+impl PersistEntry {
+    #[must_use = "only derives the name"]
+    pub fn option(&self) -> String {
+        option_name(self.owner_ref(), &self.storage, self.kind)
+    }
 
-        match &self.owner {
-            Owner::System => format!("environment.persistence.{storage}.{list}"),
-            Owner::User(user) => format!(
-                "environment.persistence.{storage}.users.{}.{list}",
-                render_attr_name(user)
-            ),
-            Owner::Home(user) => format!(
-                "home-manager.users.{}.home.persistence.{storage}.{list}",
-                render_attr_name(user)
-            ),
+    fn owner_ref(&self) -> OwnerRef<'_> {
+        match self.scope {
+            PersistScope::System => OwnerRef::System,
+            PersistScope::User => OwnerRef::User(&self.user),
+            PersistScope::Home => OwnerRef::Home(&self.user),
         }
     }
 }
@@ -233,8 +229,27 @@ impl Persistence {
 }
 
 #[must_use = "only builds the path"]
-pub fn flake_relative(file: &str) -> String {
-    file.strip_prefix("/nix/store/")
-        .and_then(|rest| rest.split_once('/'))
-        .map_or_else(|| file.to_owned(), |(_, inside)| inside.to_owned())
+fn flake_relative(file: &str) -> String {
+    store_relative(file).unwrap_or(file).to_owned()
+}
+
+fn option_name(owner: OwnerRef<'_>, storage: &str, kind: PersistKind) -> String {
+    let list = match kind {
+        PersistKind::Dir => "directories",
+        PersistKind::File => "files",
+    };
+
+    let storage = render_attr_name(storage);
+
+    match owner {
+        OwnerRef::System => format!("environment.persistence.{storage}.{list}"),
+        OwnerRef::User(user) => format!(
+            "environment.persistence.{storage}.users.{}.{list}",
+            render_attr_name(user)
+        ),
+        OwnerRef::Home(user) => format!(
+            "home-manager.users.{}.home.persistence.{storage}.{list}",
+            render_attr_name(user)
+        ),
+    }
 }

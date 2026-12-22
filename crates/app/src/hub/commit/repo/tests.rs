@@ -19,8 +19,8 @@ fn git(dir: &Path, args: &[&str]) -> String {
         .command("git", &full, GIT_TIMEOUT)
         .unwrap();
 
-    assert!(captured.success(), "{args:?}: {}", captured.stderr);
-    captured.stdout
+    assert!(captured.success(), "{args:?}: {}", captured.stderr());
+    captured.into_stdout()
 }
 
 fn repo_with_lock() -> tempfile::TempDir {
@@ -83,6 +83,20 @@ fn clean_checkout_stages_nothing() {
         stage_all(&Context::system(), dir.path()).unwrap(),
         Vec::<OsString>::new()
     );
+}
+
+#[test]
+fn a_file_name_that_is_not_utf8_is_staged_and_committed() {
+    let dir = repo_with_lock();
+    let path = dir.path();
+    let name = OsString::from_vec(b"caf\xe9.nix".to_vec());
+    std::fs::write(path.join(&name), "{ }\n").unwrap();
+
+    let staged = stage_all(&Context::system(), path).unwrap();
+
+    assert_eq!(staged, vec![name]);
+    commit_staged(&Context::system(), path, COMMIT_SUBJECT, "", &staged).unwrap();
+    assert_eq!(git(path, &["status", "--porcelain"]), "");
 }
 
 #[test]
@@ -351,4 +365,21 @@ fn only_the_written_files_are_staged_and_committed() {
         Vec::<OsString>::new(),
         "a file outside the flake is skipped"
     );
+}
+
+#[test]
+fn a_git_failure_without_stderr_still_says_something() {
+    let quiet = GitError::failed(&Captured::new(Some(128_i32), Vec::new(), " \n".to_owned()));
+    assert_eq!(quiet.to_string(), "git exited with code 128");
+
+    let killed = GitError::failed(&Captured::new(None, Vec::new(), String::new()));
+    assert_eq!(killed.to_string(), "git was stopped by a signal");
+
+    let loud = GitError::failed(&Captured::new(
+        Some(1_i32),
+        Vec::new(),
+        "fatal: no\n".to_owned(),
+    ));
+
+    assert_eq!(loud.to_string(), "git exited with code 1: fatal: no");
 }

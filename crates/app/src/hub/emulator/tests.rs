@@ -4,11 +4,26 @@ fn emulator() -> Emulator {
     Emulator::new(40, 10)
 }
 
-fn shown(emulator: &mut Emulator) -> Vec<String> {
+fn plain(text: &str) -> Row {
+    Row::from(vec![span(Style::default(), text)])
+}
+
+fn span(style: Style, text: &str) -> Span {
+    Span {
+        style,
+        text: text.to_owned(),
+    }
+}
+
+fn styled(emulator: &mut Emulator) -> Vec<Row> {
     emulator
         .take_changes()
         .map(|changes| changes.rows)
         .unwrap_or_default()
+}
+
+fn shown(emulator: &mut Emulator) -> Vec<String> {
+    styled(emulator).iter().map(Row::text).collect()
 }
 
 #[test]
@@ -19,13 +34,13 @@ fn a_fresh_terminal_has_no_changes() {
 #[test]
 fn plain_lines_are_reported_once() {
     let mut terminal = emulator();
-    terminal.feed("first\r\nlast");
+    terminal.feed(b"first\r\nlast");
 
     assert_eq!(
         terminal.take_changes(),
         Some(Changes {
             first: 0,
-            rows: vec!["first".to_owned(), "last".to_owned()],
+            rows: vec![plain("first"), plain("last")],
             total: 2,
         })
     );
@@ -35,45 +50,87 @@ fn plain_lines_are_reported_once() {
 #[test]
 fn trailing_blanks_are_not_rows() {
     let mut terminal = emulator();
-    terminal.feed("padded   \r\n");
+    terminal.feed(b"padded   \r\n");
 
     assert_eq!(shown(&mut terminal), ["padded".to_owned()]);
 }
 
 #[test]
-fn colours_and_bold_come_back_as_ansi() {
+fn colours_and_bold_come_back_as_spans() {
     let mut terminal = emulator();
-    terminal.feed("\x1b[1;32mok\x1b[m and \x1b[38;5;9mbright");
+    terminal.feed(b"\x1b[1;32mok\x1b[m and \x1b[38;5;9mbright");
+
+    let green = Style {
+        fg: Colour::Ansi(2),
+        attrs: Attrs::BOLD,
+        ..Style::default()
+    };
+
+    let indexed = Style {
+        fg: Colour::Indexed(9),
+        ..Style::default()
+    };
 
     assert_eq!(
-        shown(&mut terminal),
-        ["\x1b[1;32mok\x1b[m and \x1b[38;5;9mbright".to_owned()]
+        styled(&mut terminal),
+        [Row::from(vec![
+            span(green, "ok"),
+            span(Style::default(), " and "),
+            span(indexed, "bright"),
+        ])]
     );
 }
 
 #[test]
-fn true_colours_come_back_as_ansi() {
+fn true_colours_come_back_whole() {
     let mut terminal = emulator();
-    terminal.feed("\x1b[48;2;1;2;3mback");
+    terminal.feed(b"\x1b[48;2;1;2;3mback");
 
-    assert_eq!(shown(&mut terminal), ["\x1b[48;2;1;2;3mback".to_owned()]);
+    let back = Style {
+        bg: Colour::Rgb(1, 2, 3),
+        ..Style::default()
+    };
+
+    assert_eq!(styled(&mut terminal), [Row::from(vec![span(back, "back")])]);
 }
 
 #[test]
-fn inverse_comes_back_as_ansi() {
+fn inverse_is_part_of_the_style() {
     let mut terminal = emulator();
-    terminal.feed("\x1b[7;31mX");
+    terminal.feed(b"\x1b[7;31mX");
 
-    assert_eq!(shown(&mut terminal), ["\x1b[7;31mX".to_owned()]);
+    let inverse = Style {
+        fg: Colour::Ansi(1),
+        attrs: Attrs::INVERSE,
+        ..Style::default()
+    };
+
+    assert_eq!(styled(&mut terminal), [Row::from(vec![span(inverse, "X")])]);
+}
+
+#[test]
+fn styled_blanks_at_the_end_are_dropped() {
+    let mut terminal = emulator();
+    terminal.feed(b"text\x1b[41m   \x1b[m");
+
+    assert_eq!(styled(&mut terminal), [plain("text")]);
+}
+
+#[test]
+fn other_escapes_leave_only_text() {
+    let mut terminal = emulator();
+    terminal.feed(b"\x1b]8;;https://x\x1b\\link\x1b]8;;\x1b\\ \x1b]0;title\x07\x1b7saved\x1b8");
+
+    assert_eq!(shown(&mut terminal), ["link saved".to_owned()]);
 }
 
 #[test]
 fn a_cursor_move_rewrites_the_row() {
     let mut terminal = emulator();
-    terminal.feed("old\r\n");
+    terminal.feed(b"old\r\n");
     shown(&mut terminal);
 
-    terminal.feed("\x1b[1Anew\r\n");
+    terminal.feed(b"\x1b[1Anew\r\n");
 
     assert_eq!(shown(&mut terminal), ["new".to_owned()]);
 }
@@ -81,7 +138,7 @@ fn a_cursor_move_rewrites_the_row() {
 #[test]
 fn an_erased_row_is_empty() {
     let mut terminal = emulator();
-    terminal.feed("abcdef\r\x1b[Kxy");
+    terminal.feed(b"abcdef\r\x1b[Kxy");
 
     assert_eq!(shown(&mut terminal), ["xy".to_owned()]);
 }
@@ -89,7 +146,7 @@ fn an_erased_row_is_empty() {
 #[test]
 fn a_charset_selection_is_not_text() {
     let mut terminal = emulator();
-    terminal.feed("\x1b(B\x1b[mplain");
+    terminal.feed(b"\x1b(B\x1b[mplain");
 
     assert_eq!(shown(&mut terminal), ["plain".to_owned()]);
 }
@@ -97,7 +154,7 @@ fn a_charset_selection_is_not_text() {
 #[test]
 fn a_synchronized_update_lands_whole() {
     let mut terminal = emulator();
-    terminal.feed("\x1b[?2026h\x1b[2Ktree\r\nleaves\x1b[?2026l");
+    terminal.feed(b"\x1b[?2026h\x1b[2Ktree\r\nleaves\x1b[?2026l");
 
     assert_eq!(
         shown(&mut terminal),
@@ -108,7 +165,7 @@ fn a_synchronized_update_lands_whole() {
 #[test]
 fn wide_characters_take_one_cell() {
     let mut terminal = emulator();
-    terminal.feed("あ\r\n");
+    terminal.feed("あ\r\n".as_bytes());
 
     assert_eq!(shown(&mut terminal), ["あ".to_owned()]);
 }
@@ -116,16 +173,16 @@ fn wide_characters_take_one_cell() {
 #[test]
 fn only_touched_rows_are_reported() {
     let mut terminal = emulator();
-    terminal.feed("a\r\nb\r\nc\r\n");
+    terminal.feed(b"a\r\nb\r\nc\r\n");
     shown(&mut terminal);
 
-    terminal.feed("\x1b[2;5Hx");
+    terminal.feed(b"\x1b[2;5Hx");
 
     assert_eq!(
         terminal.take_changes(),
         Some(Changes {
             first: 1,
-            rows: vec!["b   x".to_owned(), "c".to_owned()],
+            rows: vec![plain("b   x"), plain("c")],
             total: 3,
         })
     );
@@ -134,11 +191,11 @@ fn only_touched_rows_are_reported() {
 #[test]
 fn the_cursor_line_is_the_unfinished_one() {
     let mut terminal = emulator();
-    terminal.feed("Apply? [y/N] ");
+    terminal.feed(b"Apply? [y/N] ");
 
     assert_eq!(terminal.unfinished_line(), Some("Apply? [y/N]".to_owned()));
 
-    terminal.feed("\r\nbuilt\r\n");
+    terminal.feed(b"\r\nbuilt\r\n");
 
     assert_eq!(terminal.unfinished_line(), None);
 }
@@ -146,10 +203,86 @@ fn the_cursor_line_is_the_unfinished_one() {
 #[test]
 fn resizing_keeps_the_grid_usable() {
     let mut terminal = emulator();
-    terminal.feed("kept\r\n");
+    terminal.feed(b"kept\r\n");
     terminal.resize(20, 5);
 
     let changes = terminal.take_changes().unwrap();
     assert_eq!(changes.total, 1);
-    assert!(changes.rows.iter().any(|row| row.contains("kept")));
+    assert!(changes.rows.iter().any(|row| row.text().contains("kept")));
+}
+
+#[test]
+fn text_attributes_come_back_as_flags() {
+    for (sgr, attrs) in [
+        ("2", Attrs::FAINT),
+        ("3", Attrs::ITALIC),
+        ("4", Attrs::UNDERLINE),
+        ("8", Attrs::HIDDEN),
+        ("9", Attrs::STRIKEOUT),
+    ] {
+        let mut terminal = emulator();
+        terminal.feed(format!("\x1b[{sgr}mx").as_bytes());
+
+        let style = Style {
+            attrs,
+            ..Style::default()
+        };
+
+        assert_eq!(
+            styled(&mut terminal),
+            [Row::from(vec![span(style, "x")])],
+            "SGR {sgr}"
+        );
+    }
+}
+
+#[test]
+fn bright_colours_are_the_upper_eight() {
+    let mut terminal = emulator();
+    terminal.feed(b"\x1b[91mx");
+
+    let bright = Style {
+        fg: Colour::Ansi(9),
+        ..Style::default()
+    };
+
+    assert_eq!(styled(&mut terminal), [Row::from(vec![span(bright, "x")])]);
+}
+
+#[test]
+fn dim_named_colours_are_faint() {
+    use alacritty_terminal::term::cell::Cell;
+    use alacritty_terminal::vte::ansi::{Color, NamedColor};
+
+    let cell = Cell {
+        fg: Color::Named(NamedColor::DimRed),
+        ..Cell::default()
+    };
+
+    assert_eq!(
+        Style::from(&cell),
+        Style {
+            fg: Colour::Ansi(1),
+            attrs: Attrs::FAINT,
+            ..Style::default()
+        }
+    );
+}
+
+#[test]
+fn an_erased_last_row_reports_no_rows_past_the_end() {
+    let mut terminal = emulator();
+    terminal.feed(b"a\r\nb\r\nc");
+    shown(&mut terminal);
+
+    terminal.feed(b"\x1b[2K");
+
+    assert_eq!(
+        terminal.take_changes(),
+        Some(Changes {
+            first: 2,
+            rows: Vec::new(),
+            total: 2,
+        })
+    );
 }

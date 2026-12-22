@@ -28,6 +28,14 @@ fn invalid_settings_are_refused_without_saving() {
         model.set_tray_interval("check_hours".to_owned(), -1),
         "-1 is not allowed for check_hours"
     );
+    assert_eq!(
+        model.set_tray_interval("health_minutes".to_owned(), 0),
+        "0 is not allowed for health_minutes"
+    );
+    assert_eq!(
+        model.set_tray_interval("weekly".to_owned(), 3),
+        "weekly is not a tray interval"
+    );
     model.set_log_level("loud".to_owned());
     assert_eq!(model.log_level(), level);
 

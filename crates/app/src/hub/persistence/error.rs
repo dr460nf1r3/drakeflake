@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 
 use drakeflake_evaluate::EvaluateError;
 use drakeflake_exec::ExecError;
@@ -42,8 +42,8 @@ impl fmt::Display for PersistenceError {
     }
 }
 
-impl std::error::Error for PersistenceError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for PersistenceError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Evaluate(error) => Some(error),
             Self::Scan(error) => Some(error),

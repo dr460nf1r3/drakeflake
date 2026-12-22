@@ -29,17 +29,17 @@ pub fn log_file(program: &str) -> Result<PathBuf, DirsError> {
     Ok(log_dir()?.join(format!("{program}.log")))
 }
 
-pub fn init(program: &str, level: LevelFilter) -> Option<PathBuf> {
+pub fn init(program: &str, level: LevelFilter) {
     let path = log_file(program);
-    let logger = LOGGER.get_or_init(|| match &path {
-        Ok(path) => FileLogger::open(path.clone()),
-        Err(err) => FileLogger::unavailable(err.to_string()),
+    let logger = LOGGER.get_or_init(|| match path {
+        Ok(path) => FileLogger::open(path),
+        Err(err) => FileLogger::Unavailable(err.to_string()),
     });
 
     // A second init keeps the first logger, which may write to another file.
     if let Err(err) = log::set_logger(logger) {
         warn!("logging was already set up, the log file stays as it was: {err}");
-        return None;
+        return;
     }
 
     set_level(level);
@@ -51,10 +51,7 @@ pub fn init(program: &str, level: LevelFilter) -> Option<PathBuf> {
 
     if let Some(reason) = logger.failure() {
         warn!("no log file: {reason}. Logging to the terminal only");
-        return None;
     }
-
-    path.ok()
 }
 
 pub fn set_level(level: LevelFilter) {

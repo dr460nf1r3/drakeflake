@@ -1,7 +1,7 @@
+use core::sync::atomic::{AtomicU32, Ordering};
 use std::fs::File;
 use std::io::Write as _;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::hub::{ConsoleMsg, Mailbox, lock};
 

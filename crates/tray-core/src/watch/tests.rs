@@ -1,6 +1,7 @@
+use core::time::Duration;
 use std::ffi::OsStr;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use drakeflake_flake::Nix;
 

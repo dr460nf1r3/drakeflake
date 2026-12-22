@@ -96,7 +96,7 @@ fn quiet_questions_are_offered_once() {
     let mut prompted = Offered::default();
     let mut screen = Emulator::new(140, 40);
 
-    screen.feed("building\r\nApply the config? [y/N] ");
+    screen.feed(b"building\r\nApply the config? [y/N] ");
     run.offer_question(&screen, Instant::now(), &mut prompted);
     assert_eq!(
         prompts(&hub),
@@ -115,7 +115,7 @@ fn quiet_questions_are_offered_once() {
         })]
     );
 
-    screen.feed("\r\nbuilt\r\n");
+    screen.feed(b"\r\nbuilt\r\n");
     run.offer_question(&screen, quiet, &mut prompted);
     assert_eq!(
         prompts(&hub),
@@ -130,7 +130,7 @@ fn password_prompts_in_echoing_output_are_not_offered() {
     let run = Exclusive::detached(&hub);
     let quiet = Instant::now().checked_sub(PROMPT_QUIET * 2).unwrap();
     let mut screen = Emulator::new(140, 40);
-    screen.feed("[sudo] password for nico: ");
+    screen.feed(b"[sudo] password for nico: ");
 
     run.offer_question(&screen, quiet, &mut Offered::default());
     assert_eq!(
@@ -164,12 +164,12 @@ fn wrong_password_then_the_same_prompt_again_is_offered() {
     let terminal = attached_terminal(&hub);
     set_echo(&terminal, false);
 
-    screen.feed("[sudo] password for nico: ");
+    screen.feed(b"[sudo] password for nico: ");
     run.offer_question(&screen, first, &mut prompted);
     run.offer_question(&screen, first, &mut prompted);
     assert_eq!(prompts(&hub), vec![Some(sudo_prompt())]);
 
-    screen.feed("\r\nSorry, try again.\r\n[sudo] password for nico: ");
+    screen.feed(b"\r\nSorry, try again.\r\n[sudo] password for nico: ");
     run.offer_question(&screen, second, &mut prompted);
     assert_eq!(
         prompts(&hub),

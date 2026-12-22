@@ -15,14 +15,12 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
             Kind::Doc => {
                 let count = description_lines(&unit);
                 if count > DOC_DESCRIPTION {
-                    findings.push(
-                        Finding::new(
-                            unit.start(),
-                            Rule::LongDoc,
-                            format!("Doc description has {count} lines, more than {DOC_DESCRIPTION}."),
-                        )
-                        .fix("Keep the contract (what, preconditions, side effects) and move background and history to the module docs or the docs folder."),
-                    );
+                    findings.push(Finding::new(
+                        unit.start(),
+                        Rule::LongDoc,
+                        format!("Doc description has {count} lines, more than {DOC_DESCRIPTION}."),
+                        "Keep the contract (what, preconditions, side effects) and move background and history to the module docs or the docs folder.",
+                    ));
                 }
             }
             Kind::Line | Kind::Block => {
@@ -37,16 +35,18 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
                     Finding::new(
                         unit.start(),
                         Rule::LongBodyComment,
-                        format!("Comment inside a function body has {count} lines, more than {max}."),
+                        format!(
+                            "Comment inside a function body has {count} lines, more than {max}."
+                        ),
+                        "Cut it to the one non-obvious reason. Extract a well-named function for the rest, and move background to the docs or the commit message.",
                     )
-                    .fix("Cut it to the one non-obvious reason. Extract a well-named function for the rest, and move background to the docs or the commit message.")
                 } else {
                     Finding::new(
                         unit.start(),
                         Rule::LongComment,
                         format!("Comment has {count} lines, more than {max}."),
+                        "Shorten it to what the code cannot say. If it describes an item, make it a doc comment.",
                     )
-                    .fix("Shorten it to what the code cannot say. If it describes an item, make it a doc comment.")
                 };
 
                 findings.push(finding);

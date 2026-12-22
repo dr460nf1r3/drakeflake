@@ -1,6 +1,6 @@
+use core::str::FromStr;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::str::FromStr;
 
 use crate::error::HelperError;
 use crate::exec::{resolve, run};

@@ -39,8 +39,8 @@ fn a_superseded_user_posts_nothing() {
     let target = Target::default();
     let loader = Loader::new(hub.services(), &nix, LoadGeneration::default(), &target);
 
-    assert!(!loader.post_home_for("alice", vec![OptionsMsg::Reset]));
-    assert!(loader.post_home_for("bob", vec![OptionsMsg::Reset]));
+    assert!(!loader.post_home_for(&"alice".into(), vec![OptionsMsg::Reset]));
+    assert!(loader.post_home_for(&"bob".into(), vec![OptionsMsg::Reset]));
     assert_eq!(hub.mail.home.take().len(), 1);
 }
 

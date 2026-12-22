@@ -17,7 +17,10 @@ struct Lengths {
 }
 
 impl Lengths {
-    fn new(old: &[&str], new: &[String]) -> Self {
+    fn new<T>(old: &[T], new: &[T]) -> Self
+    where
+        T: PartialEq,
+    {
         let width = new.len() + 1;
         let mut lengths = Self {
             cells: vec![0; (old.len() + 1) * width],
@@ -46,7 +49,10 @@ impl Lengths {
     }
 }
 
-pub fn hunks(old: &[&str], new: &[String]) -> Vec<Hunk> {
+pub fn hunks<T>(old: &[T], new: &[T]) -> Vec<Hunk>
+where
+    T: PartialEq,
+{
     let (prefix, suffix) = common_ends(old, new);
     let old = old.get(prefix..old.len() - suffix).unwrap_or_default();
     let new = new.get(prefix..new.len() - suffix).unwrap_or_default();
@@ -98,11 +104,14 @@ pub fn hunks(old: &[&str], new: &[String]) -> Vec<Hunk> {
     hunks
 }
 
-fn common_ends(old: &[&str], new: &[String]) -> (usize, usize) {
+fn common_ends<T>(old: &[T], new: &[T]) -> (usize, usize)
+where
+    T: PartialEq,
+{
     let prefix = old
         .iter()
         .zip(new)
-        .take_while(|(old, new)| **old == new.as_str())
+        .take_while(|(old, new)| old == new)
         .count();
 
     let longest = old.len().min(new.len()) - prefix;
@@ -111,14 +120,17 @@ fn common_ends(old: &[&str], new: &[String]) -> (usize, usize) {
         .rev()
         .zip(new.iter().rev())
         .take(longest)
-        .take_while(|(old, new)| **old == new.as_str())
+        .take_while(|(old, new)| old == new)
         .count();
 
     (prefix, suffix)
 }
 
-fn same(old: &[&str], new: &[String], i: usize, j: usize) -> bool {
+fn same<T>(old: &[T], new: &[T], i: usize, j: usize) -> bool
+where
+    T: PartialEq,
+{
     old.get(i)
         .zip(new.get(j))
-        .is_some_and(|(old, new)| *old == new.as_str())
+        .is_some_and(|(old, new)| old == new)
 }

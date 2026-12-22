@@ -1,5 +1,5 @@
+use core::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use drakeflake_flake::SystemKind;
 
@@ -167,7 +167,7 @@ fn only_the_token_of_the_current_generation_survives_concurrent_loads() {
     let session = Arc::new(Session::default());
     let barrier = Arc::new(std::sync::Barrier::new(8));
 
-    let starts: Vec<LoadStart> = std::iter::repeat_with(|| {
+    let starts: Vec<LoadStart> = core::iter::repeat_with(|| {
         let session = Arc::clone(&session);
         let barrier = Arc::clone(&barrier);
 
@@ -201,7 +201,7 @@ fn a_superseded_loader_changes_nothing() {
     assert!(!session.mark_fresh(old, None));
     assert!(!session.set_index_key(old, None));
     assert!(!session.set_package_version(old, Some("old")));
-    assert!(!session.select_home_user(old, Some("alice".into())));
+    assert!(!session.select_home_user(old, "alice".into()));
     assert_eq!(session.next_home_epoch(old), None);
 
     let state = session.snapshot();

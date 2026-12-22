@@ -7,7 +7,6 @@ fn blur_mode_parses_and_resolves() {
     assert_eq!(" 0 ".parse(), Ok(BlurMode::Off));
     assert_eq!("sometimes".parse::<BlurMode>(), Err(UnknownBlurMode));
     assert_eq!(BlurMode::Auto.as_str(), "auto");
-    assert_eq!(BlurMode::default(), BlurMode::Auto);
 
     assert!(BlurMode::On.resolve(Session::Other));
     assert!(!BlurMode::Off.resolve(Session::Wayland));
@@ -35,13 +34,34 @@ fn only_a_known_override_replaces_the_saved_choice() {
 
 #[test]
 fn wayland_session_follows_the_qt_platform() {
-    assert!(wayland_session_from(None, true, None));
-    assert!(wayland_session_from(None, false, Some("Wayland")));
-    assert!(!wayland_session_from(None, false, Some("x11")));
-    assert!(!wayland_session_from(None, false, None));
-    assert!(wayland_session_from(Some("wayland;xcb"), false, None));
-    assert!(wayland_session_from(Some("wayland-egl"), false, None));
-    assert!(!wayland_session_from(Some("xcb"), true, Some("wayland")));
-    assert!(!wayland_session_from(Some("offscreen"), true, None));
-    assert!(wayland_session_from(Some(" "), true, None));
+    assert_eq!(wayland_session_from(None, true, None), Session::Wayland);
+    assert_eq!(
+        wayland_session_from(None, false, Some("Wayland")),
+        Session::Wayland
+    );
+    assert_eq!(
+        wayland_session_from(None, false, Some("x11")),
+        Session::Other
+    );
+    assert_eq!(wayland_session_from(None, false, None), Session::Other);
+    assert_eq!(
+        wayland_session_from(Some("wayland;xcb"), false, None),
+        Session::Wayland
+    );
+    assert_eq!(
+        wayland_session_from(Some("wayland-egl"), false, None),
+        Session::Wayland
+    );
+    assert_eq!(
+        wayland_session_from(Some("xcb"), true, Some("wayland")),
+        Session::Other
+    );
+    assert_eq!(
+        wayland_session_from(Some("offscreen"), true, None),
+        Session::Other
+    );
+    assert_eq!(
+        wayland_session_from(Some(" "), true, None),
+        Session::Wayland
+    );
 }

@@ -24,7 +24,7 @@ pub struct TreeShape {
 pub struct OptionText {
     pub summary: String,
     pub type_name: String,
-    pub kind: String,
+    pub kind: &'static str,
     pub value: String,
     pub user_set: bool,
     pub read_only: bool,
@@ -39,27 +39,23 @@ pub struct TreeNode {
 
 #[derive(Clone, Debug, Default)]
 pub struct OptionTree {
-    pub nodes: Vec<TreeNode>,
-    pub positions: HashMap<OptionName, usize>,
+    nodes: Vec<TreeNode>,
+    positions: HashMap<OptionName, usize>,
 }
 
 impl OptionTree {
     /// Every option that is not templated, depth first, with its folders.
     pub fn build(index: &OptionIndex, text: impl Fn(&OptionDecl) -> OptionText) -> Self {
         let names: Vec<&str> = index
-            .search("", |info| !info.templated)
-            .into_iter()
-            .filter_map(|position| index.entry(position))
+            .iter()
+            .filter(|info| !info.templated)
             .map(|info| info.name.as_str())
             .collect();
 
         let nodes: Vec<TreeNode> = tree_shape(&names)
             .into_iter()
             .map(|shape| {
-                let info = shape
-                    .is_option
-                    .then(|| index.get(&OptionName::from(&shape.path)))
-                    .flatten();
+                let info = shape.is_option.then(|| index.get(&shape.path)).flatten();
 
                 TreeNode {
                     text: info.map(&text).unwrap_or_default(),
@@ -77,10 +73,26 @@ impl OptionTree {
 
         Self { nodes, positions }
     }
+
+    #[must_use = "counting has no other effect"]
+    pub const fn len(&self) -> usize {
+        self.nodes.len()
+    }
+
+    #[must_use = "checking emptiness has no other effect"]
+    pub const fn is_empty(&self) -> bool {
+        self.nodes.is_empty()
+    }
+
+    /// The positions index into the nodes, so the two only leave together.
+    #[must_use = "the parts are the only result"]
+    pub fn into_parts(self) -> (Vec<TreeNode>, HashMap<OptionName, usize>) {
+        (self.nodes, self.positions)
+    }
 }
 
 #[must_use = "the shape is only computed"]
-pub fn tree_shape(names: &[&str]) -> Vec<TreeShape> {
+fn tree_shape(names: &[&str]) -> Vec<TreeShape> {
     let known: HashSet<&str> = names.iter().copied().collect();
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut kids: HashSet<&str> = HashSet::new();
@@ -106,13 +118,20 @@ pub fn tree_shape(names: &[&str]) -> Vec<TreeShape> {
 
     paths
         .into_iter()
-        .map(|path| TreeShape {
-            path: path.to_owned(),
-            label: split_option_name(path).pop().unwrap_or_default(),
-            depth: attr_separators(path).len(),
-            is_option: known.contains(path),
-            has_children: kids.contains(path),
-            option_count: counts.get(path).copied().unwrap_or(0),
+        .map(|path| {
+            let (depth, last) =
+                attr_separators(path).fold((0, 0), |(depth, _), dot| (depth + 1, dot + 1));
+
+            TreeShape {
+                path: path.to_owned(),
+                label: split_option_name(path.get(last..).unwrap_or(path))
+                    .pop()
+                    .unwrap_or_default(),
+                depth,
+                is_option: known.contains(path),
+                has_children: kids.contains(path),
+                option_count: counts.get(path).copied().unwrap_or(0),
+            }
         })
         .collect()
 }
@@ -120,7 +139,6 @@ pub fn tree_shape(names: &[&str]) -> Vec<TreeShape> {
 fn segments(path: &str) -> Vec<&str> {
     let mut start = 0;
     let mut parts: Vec<&str> = attr_separators(path)
-        .into_iter()
         .filter_map(|dot| {
             let part = path.get(start..dot);
             start = dot + 1;

@@ -1,4 +1,6 @@
-use std::path::PathBuf;
+use core::fmt;
+use core::str::FromStr;
+use std::path::{Path, PathBuf};
 
 use drakeflake_fs::DirsError;
 use serde::{Deserialize, Serialize};
@@ -36,12 +38,29 @@ impl Report {
             Self::WatchFlake => "watch_flake",
         }
     }
+}
 
-    #[must_use = "only looks the key up"]
-    pub fn from_key(key: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|report| report.key() == key)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnknownReport;
+
+impl FromStr for Report {
+    type Err = UnknownReport;
+
+    fn from_str(key: &str) -> Result<Self, Self::Err> {
+        Self::ALL
+            .into_iter()
+            .find(|report| report.key() == key)
+            .ok_or(UnknownReport)
     }
 }
+
+impl fmt::Display for UnknownReport {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("unknown tray report")
+    }
+}
+
+impl core::error::Error for UnknownReport {}
 
 #[expect(
     clippy::struct_excessive_bools,
@@ -76,26 +95,28 @@ impl Default for Tray {
 }
 
 impl Tray {
-    pub(crate) const CHECK_HOURS: std::ops::RangeInclusive<u32> = 1..=168;
-    pub(crate) const HEALTH_MINUTES: std::ops::RangeInclusive<u32> = 1..=60;
+    pub(crate) const CHECK_HOURS: core::ops::RangeInclusive<u32> = 1..=168;
+    pub(crate) const HEALTH_MINUTES: core::ops::RangeInclusive<u32> = 1..=60;
 
     /// A hand-edited file may say anything, so the value is clamped.
     #[must_use = "the check interval is only useful for scheduling"]
-    pub fn check_every(&self) -> std::time::Duration {
-        let hours = self
-            .check_hours
-            .clamp(*Self::CHECK_HOURS.start(), *Self::CHECK_HOURS.end());
-
-        std::time::Duration::from_hours(u64::from(hours))
+    pub fn check_every(&self) -> core::time::Duration {
+        core::time::Duration::from_hours(u64::from(self.clamped(Interval::CheckHours)))
     }
 
     #[must_use = "the health interval is only useful for scheduling"]
-    pub fn health_every(&self) -> std::time::Duration {
-        let minutes = self
-            .health_minutes
-            .clamp(*Self::HEALTH_MINUTES.start(), *Self::HEALTH_MINUTES.end());
+    pub fn health_every(&self) -> core::time::Duration {
+        core::time::Duration::from_mins(u64::from(self.clamped(Interval::HealthMinutes)))
+    }
 
-        std::time::Duration::from_mins(u64::from(minutes))
+    fn clamped(&self, interval: Interval) -> u32 {
+        let range = interval.range();
+        let value = match interval {
+            Interval::CheckHours => self.check_hours,
+            Interval::HealthMinutes => self.health_minutes,
+        };
+
+        value.clamp(*range.start(), *range.end())
     }
 
     pub fn set_interval(&mut self, interval: Interval, value: u32) -> Result<(), OutOfRange> {
@@ -139,7 +160,7 @@ pub fn tray_running() -> bool {
 }
 
 /// A shared probe, so a tray starting at the same moment can still take the lock after a retry.
-pub fn lock_held(path: &std::path::Path) -> bool {
+pub fn lock_held(path: &Path) -> bool {
     std::fs::OpenOptions::new()
         .read(true)
         .open(path)

@@ -20,11 +20,7 @@ fn the_named_entry_goes_last_whatever_the_parts_contain() {
     };
 
     let validated = plan.validate_local().unwrap();
-    let order: Vec<&Path> = validated
-        .ordered_writes()
-        .into_iter()
-        .map(|(path, _)| path)
-        .collect();
+    let order: Vec<&Path> = validated.ordered_writes().map(|(path, _)| path).collect();
 
     assert_eq!(order, [dir.join("z.nix"), dir.join("a.nix")]);
 }

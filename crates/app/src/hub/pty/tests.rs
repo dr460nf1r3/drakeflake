@@ -10,6 +10,7 @@ use super::spawn::spawn_in_pty;
 use super::*;
 use crate::hub::Hub;
 use crate::hub::argv::arg;
+use crate::hub::emulator::Row;
 
 #[test]
 fn password_prompts_are_recognised() {
@@ -29,72 +30,6 @@ fn password_prompts_are_recognised() {
         "Password changed.",
     ] {
         assert!(!looks_like_password_prompt(line), "{line}");
-    }
-}
-
-#[test]
-fn ansi_is_stripped() {
-    assert_eq!(strip_ansi("\u{1b}[1;32mok\u{1b}[0m done"), "ok done");
-    assert_eq!(strip_ansi("\u{1b}]0;title\u{7}text"), "text");
-    assert_eq!(strip_ansi("plain"), "plain");
-    assert_eq!(strip_ansi("\u{1b}"), "");
-}
-
-/// Every text of up to three fragments, so escapes meet each other and their halves.
-fn mixed_texts() -> Vec<String> {
-    const FRAGMENTS: [&str; 12] = [
-        "x",
-        "é",
-        "<b>",
-        "\u{1b}",
-        "\u{1b}[",
-        "\u{1b}[1;31m",
-        "\u{1b}[0m",
-        "\u{1b}]0;title\u{7}",
-        "\u{1b}]8;;u\u{1b}\\",
-        "\u{1b}(B",
-        "\u{7}",
-        "]",
-    ];
-
-    let mut texts = vec![String::new()];
-
-    for _ in 0_u8..3_u8 {
-        let longer: Vec<String> = texts
-            .iter()
-            .flat_map(|text| {
-                FRAGMENTS
-                    .iter()
-                    .map(move |fragment| format!("{text}{fragment}"))
-            })
-            .collect();
-
-        texts.extend(longer);
-    }
-
-    texts
-}
-
-#[test]
-fn stripping_leaves_no_escape_and_changes_nothing_twice() {
-    for text in mixed_texts() {
-        let stripped = strip_ansi(&text);
-
-        assert!(!stripped.contains('\u{1b}'), "{text:?} gave {stripped:?}");
-        assert_eq!(strip_ansi(&stripped), stripped, "{text:?}");
-    }
-}
-
-#[test]
-fn osc_and_other_escapes_are_stripped() {
-    for (text, plain) in [
-        ("\u{1b}]8;;https://x\u{1b}\\link\u{1b}]8;;\u{1b}\\", "link"),
-        ("\u{1b}(B\u{1b}[mplain", "plain"),
-        ("\u{1b}7saved\u{1b}8", "saved"),
-        ("\u{1b}]0;never ends", ""),
-        ("a\u{1b}[", "a"),
-    ] {
-        assert_eq!(strip_ansi(text), plain, "{text:?}");
     }
 }
 
@@ -197,7 +132,7 @@ fn questions_are_answered_through_the_hub() {
 
     assert_eq!(asked, "Continue? [y/N]");
     assert!(
-        output.iter().any(|line| line.contains("got:y")),
+        output.iter().any(|line| line.text().contains("got:y")),
         "{output:?}"
     );
 }
@@ -222,16 +157,36 @@ fn a_missing_working_directory_is_an_error_naming_it() {
 #[test]
 fn output_arriving_after_the_exit_is_still_collected() {
     let (sender, receiver) = mpsc::channel();
-    sender
-        .send(Output::Chunk("last error\n".to_owned()))
-        .unwrap();
-    sender.send(Output::Closed).unwrap();
-    sender.send(Output::Chunk("never".to_owned())).unwrap();
+    sender.send(b"last error\n".to_vec()).unwrap();
+    drop(sender);
 
     let mut screen = Emulator::new(140, 40);
     drain_after_exit(&mut screen, &receiver);
     screen.take_changes();
-    assert_eq!(screen.rows(), ["last error".to_owned()]);
+    assert_eq!(
+        screen.rows().map(|row| row.text()).collect::<Vec<_>>(),
+        ["last error".to_owned()]
+    );
+}
+
+#[test]
+fn a_character_split_across_reads_is_shown_whole() {
+    let (sender, receiver) = mpsc::channel();
+    let bytes = "a\u{e9}\u{1f600}".as_bytes();
+
+    for byte in bytes {
+        sender.send(vec![*byte]).unwrap();
+    }
+
+    drop(sender);
+    let mut screen = Emulator::new(80, 24);
+    feed_queued(&mut screen, &receiver);
+    screen.take_changes();
+
+    assert_eq!(
+        screen.rows().map(|row| row.text()).collect::<Vec<_>>(),
+        ["a\u{e9}\u{1f600}".to_owned()]
+    );
 }
 
 #[test]
@@ -247,12 +202,12 @@ fn a_gone_reader_does_not_end_the_wait_for_the_program() {
 
     let started = Instant::now();
     let mut screen = Emulator::new(80, 24);
-    let mut display = Display {
+    let mut output = Output {
         visibility: Visibility::Shown,
         screen: &mut screen,
     };
 
-    let status = Exclusive::detached(&hub).pump_pty("sleep", &mut child, &receiver, &mut display);
+    let status = Exclusive::detached(&hub).pump_pty("sleep", &mut child, &receiver, &mut output);
 
     assert!(matches!(status, Exit::Status(status) if status.success()));
     assert!(started.elapsed() >= Duration::from_millis(250));
@@ -276,7 +231,7 @@ fn the_last_output_of_a_quick_program_is_shown() {
             ConsoleMsg::Screen {
                 changes,
                 session: _,
-            } => Some(changes.rows),
+            } => Some(changes.rows.iter().map(Row::text).collect::<Vec<_>>()),
             ConsoleMsg::Prompt(_) | ConsoleMsg::Lines(_) => None,
         })
         .flatten()
@@ -339,10 +294,9 @@ fn live_nix_output_monitor() {
     master.read_to_end(&mut raw).ok();
 
     child.wait().ok();
-    let text = String::from_utf8_lossy(&raw);
 
     let mut screen = Emulator::new(usize::from(TERMINAL_COLUMNS), usize::from(TERMINAL_ROWS));
-    screen.feed(&text);
+    screen.feed(&raw);
     let changes = screen.take_changes().unwrap();
 
     assert!(changes.total > 0);

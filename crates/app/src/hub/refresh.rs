@@ -23,7 +23,7 @@ impl Loader<'_> {
         let evaluated = {
             let activity = self
                 .console
-                .activity("options", "Building the option index…".to_owned());
+                .activity("options", "Building the option index…");
 
             let fallback = format!(
                 "Evaluating option documentation, {} in parallel (the {} manual could not be built)…",
@@ -80,7 +80,7 @@ impl Loader<'_> {
         let result = {
             let _activity = self
                 .console
-                .activity("installed", "Reading installed packages…".to_owned());
+                .activity("installed", "Reading installed packages…");
 
             drakeflake_flake::installed_packages(self.nix, self.target)
         };

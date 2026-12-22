@@ -67,7 +67,7 @@ impl StagedChanges {
             return Err(StageError::NoOption);
         }
 
-        let option = SettingsInput::from_value(settings)?.apply(name.as_str(), option)?;
+        let option = SettingsInput::try_from(settings)?.apply(name.as_str(), option)?;
         let nix_value = option.check_source().map_err(StageError::Option)?;
         let key = check_key(&option);
 

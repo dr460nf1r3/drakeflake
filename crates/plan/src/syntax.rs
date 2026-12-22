@@ -1,8 +1,11 @@
-use std::fmt;
-use std::io::Read as _;
+use core::fmt;
+use core::time::Duration;
+use std::ffi::OsStr;
+use std::io::{Read as _, Write as _};
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use log::{debug, warn};
 
@@ -10,7 +13,24 @@ pub const SYNTAX_CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 /// A finished parser closes stderr at once. This only guards against a hang.
 const PIPE_GRACE: Duration = Duration::from_secs(5);
-const PARSER: &str = "nix-instantiate";
+pub const PARSER: &str = "nix-instantiate";
+
+/// A root caller passes `At`, so it never searches its own `PATH` for the parser.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Parser {
+    OnPath,
+    At(PathBuf),
+}
+
+impl Parser {
+    #[must_use = "only names the program"]
+    pub fn program(&self) -> &OsStr {
+        match self {
+            Self::OnPath => OsStr::new(PARSER),
+            Self::At(path) => path.as_os_str(),
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyntaxRun {
@@ -37,11 +57,11 @@ where
     }
 }
 
-impl<E> std::error::Error for SyntaxError<E>
+impl<E> core::error::Error for SyntaxError<E>
 where
-    E: std::error::Error + 'static,
+    E: core::error::Error + 'static,
 {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Invalid(_) => None,
             Self::Run(error) => Some(error),
@@ -77,8 +97,8 @@ impl fmt::Display for SyntaxRunError {
     }
 }
 
-impl std::error::Error for SyntaxRunError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for SyntaxRunError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Spawn { source, program: _ } | Self::Wait { source, program: _ } => Some(source),
             Self::Timeout {
@@ -91,10 +111,11 @@ impl std::error::Error for SyntaxRunError {
 
 /// The text goes over stdin, so no file with a guessable name is ever written.
 pub fn check_syntax_with<E>(
+    parser: &Parser,
     text: &str,
-    run: impl FnOnce(&str, &[&str], &str) -> Result<SyntaxRun, E>,
+    run: impl FnOnce(&OsStr, &[&str], &str) -> Result<SyntaxRun, E>,
 ) -> Result<(), SyntaxError<E>> {
-    let finished = run(PARSER, &["--parse", "-"], text).map_err(SyntaxError::Run)?;
+    let finished = run(parser.program(), &["--parse", "-"], text).map_err(SyntaxError::Run)?;
 
     if finished.success {
         Ok(())
@@ -105,19 +126,21 @@ pub fn check_syntax_with<E>(
     }
 }
 
-pub fn check_syntax(text: &str) -> Result<(), SyntaxError> {
-    check_syntax_with(text, |program, args, input| {
+pub fn check_syntax(parser: &Parser, text: &str) -> Result<(), SyntaxError> {
+    check_syntax_with(parser, text, |program, args, input| {
         run_with_timeout(program, args, input, SYNTAX_CHECK_TIMEOUT)
     })
 }
 
 fn run_with_timeout(
-    program: &str,
+    executable: &OsStr,
     args: &[&str],
     input: &str,
     timeout: Duration,
 ) -> Result<SyntaxRun, SyntaxRunError> {
-    let mut child = Command::new(program)
+    let name = executable.to_string_lossy();
+    let program: &str = &name;
+    let mut child = Command::new(executable)
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -142,7 +165,7 @@ fn run_with_timeout(
     let text = input.to_owned();
     std::thread::spawn(move || {
         if let Some(mut writer) = feed
-            && let Err(err) = std::io::Write::write_all(&mut writer, text.as_bytes())
+            && let Err(err) = writer.write_all(text.as_bytes())
         {
             warn!("cannot pass the text to {PARSER}: {err}");
         }

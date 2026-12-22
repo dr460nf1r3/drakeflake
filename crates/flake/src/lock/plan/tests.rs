@@ -53,7 +53,7 @@ fn known_versions_are_locked_directly() {
     let plan = plan_of(&inputs, checks, &[]);
 
     assert_eq!(
-        plan.args(),
+        plan.args().collect::<Vec<_>>(),
         [
             "flake",
             "update",
@@ -83,7 +83,7 @@ fn only_overrides_use_flake_lock() {
     let plan = plan_of(&inputs, checks, &["hm".to_owned()]);
 
     assert_eq!(
-        plan.args(),
+        plan.args().collect::<Vec<_>>(),
         ["flake", "lock", "--override-input", "hm", "github:a/b/dddd"]
     );
     assert!(plan_of(&inputs, [UpdateCheck::UpToDate, UpdateCheck::UpToDate], &[]).is_empty());
@@ -130,7 +130,7 @@ fn inputs_that_did_not_move_are_reported() {
 #[test]
 fn unknown_or_failed_checks_are_left_to_nix() {
     let not_checkable = || UpdateCheck::NotCheckable {
-        reason: "local path".to_owned(),
+        reason: "local path",
     };
 
     let inputs = [
@@ -161,7 +161,10 @@ fn unknown_or_failed_checks_are_left_to_nix() {
 
     assert_eq!(plan.update, ["local", "offline"]);
     assert_eq!(plan.overrides, Vec::<(String, String)>::new());
-    assert_eq!(plan.args(), ["flake", "update", "local", "offline"]);
+    assert_eq!(
+        plan.args().collect::<Vec<_>>(),
+        ["flake", "update", "local", "offline"]
+    );
 }
 
 #[test]

@@ -1,13 +1,13 @@
 mod errors;
 
+use core::str::FromStr;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::str::FromStr;
 use std::sync::Arc;
 
 use drakeflake_functions::FunctionIndex;
 use drakeflake_plan::ManagedState;
-use drakeflake_render::{OptionName, PackageAttr, UserName};
+use drakeflake_render::{HostName, OptionName, PackageAttr, UserName};
 use drakeflake_store::{OptionIndex, OptionTree, PackageIndex, ValueSnapshot};
 pub use errors::{CommandLookupError, EvalError, LockReadError, ManagedError, UnknownMode};
 use serde::Serialize;
@@ -74,11 +74,16 @@ pub enum PackagesMsg {
     },
 }
 
+/// What a new load does with the staged changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Staged {
+    Keep,
+    Drop,
+}
+
 #[derive(Debug)]
 pub enum ChangesMsg {
-    Reset {
-        keep_staged: bool,
-    },
+    Reset(Staged),
     Managed(Result<ManagedState, ManagedError>),
     Saved(ManagedState),
     Checked {
@@ -98,7 +103,7 @@ pub struct CheckRequest {
 #[derive(Debug, Clone, Default)]
 pub struct TargetInfo {
     pub flake: String,
-    pub host: String,
+    pub host: HostName,
     pub kind: drakeflake_flake::SystemKind,
     pub hosts: Vec<drakeflake_flake::Host>,
     pub managed_path: Option<PathBuf>,

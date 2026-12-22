@@ -1,5 +1,6 @@
+use core::fmt;
+use std::io;
 use std::path::PathBuf;
-use std::{fmt, io};
 
 use crate::index::FORMAT_VERSION;
 
@@ -23,8 +24,8 @@ impl fmt::Display for IndexError {
     }
 }
 
-impl std::error::Error for IndexError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for IndexError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Read { path: _, source } => Some(source),
             Self::Json(source) => Some(source),

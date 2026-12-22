@@ -4,18 +4,23 @@ mod atomic;
 mod env;
 mod hash;
 mod private;
+mod program;
 
+use core::fmt;
+use std::io;
 use std::path::PathBuf;
-use std::{fmt, io};
 
-pub use atomic::{NewFile, atomic_write, sibling, stage};
+pub use atomic::{
+    NewFile, PendingWrite, PublishedWrite, atomic_write, prepare_write, sibling, stage,
+};
 use env::{Env, Kind};
-pub use hash::{FNV_OFFSET, fnv1a, fnv1a_from, fnv1a_hex};
+pub use hash::{fnv1a, fnv1a_from, fnv1a_hex};
+pub use program::{find_in_path, is_executable_file};
 
 #[derive(Debug)]
 pub struct DirsError {
-    pub(crate) path: PathBuf,
-    pub(crate) reason: Unsafe,
+    path: PathBuf,
+    reason: Unsafe,
 }
 
 #[derive(Debug)]
@@ -50,8 +55,8 @@ impl fmt::Display for DirsError {
     }
 }
 
-impl std::error::Error for DirsError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for DirsError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match &self.reason {
             Unsafe::Create(err) | Unsafe::Inspect(err) => Some(err),
             Unsafe::NotAFolder | Unsafe::OtherOwner | Unsafe::OpenToOthers => None,

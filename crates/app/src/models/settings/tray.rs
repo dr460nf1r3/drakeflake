@@ -1,10 +1,10 @@
 #[cfg(test)]
 mod tests;
 
-use std::fmt;
+use core::fmt;
 use std::path::{Path, PathBuf};
 
-use drakeflake_config::{OutOfRange, Tray};
+use drakeflake_config::{Interval, OutOfRange, Tray};
 
 use super::SettingsModel;
 
@@ -54,10 +54,25 @@ impl fmt::Display for TrayError {
     }
 }
 
+impl core::error::Error for TrayError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Start(error) => Some(error),
+            Self::Autostart { error, file: _ } => Some(error),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Autostart {
     On,
     Off,
+}
+
+impl From<bool> for Autostart {
+    fn from(on: bool) -> Self {
+        if on { Self::On } else { Self::Off }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -82,6 +97,20 @@ impl SettingsModel {
             TrayEdit::Unchanged => Ok(()),
             TrayEdit::Refused(error) => Err(error),
         }
+    }
+
+    /// The error is the text QML shows next to the field.
+    pub(super) fn set_named_interval(&self, name: &str, value: i32) -> Result<(), String> {
+        let Ok(interval) = name.parse::<Interval>() else {
+            return Err(format!("{name} is not a tray interval"));
+        };
+
+        let Ok(count) = u32::try_from(value) else {
+            return Err(format!("{value} is not allowed for {name}"));
+        };
+
+        self.edit_tray_settings(|tray| tray.set_interval(interval, count))
+            .map_err(|error| error.to_string())
     }
 }
 

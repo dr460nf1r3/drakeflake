@@ -10,7 +10,7 @@ fn env(temp: &Path) -> Env {
         cache_home: None,
         runtime_dir: None,
         temp: temp.to_path_buf(),
-        uid: rustix::process::getuid().as_raw(),
+        uid: rustix::process::getuid(),
     }
 }
 

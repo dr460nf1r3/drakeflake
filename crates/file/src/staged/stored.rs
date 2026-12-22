@@ -93,8 +93,5 @@ fn staged_path(key: &str) -> Option<PathBuf> {
         .inspect_err(|err| log::warn!("staged edits are not kept: {err}"))
         .ok()?;
 
-    Some(dir.join(format!(
-        "{:016x}.json",
-        drakeflake_fs::fnv1a(key.as_bytes())
-    )))
+    Some(dir.join(format!("{}.json", drakeflake_fs::fnv1a_hex(key.as_bytes()))))
 }

@@ -43,7 +43,7 @@ pub(super) fn hosts_of(
     let hosts = {
         let _activity = services
             .console
-            .activity("target", "Reading hosts from the flake…".to_owned());
+            .activity("target", "Reading hosts from the flake…");
 
         drakeflake_flake::list_hosts(nix, flake)?
     };

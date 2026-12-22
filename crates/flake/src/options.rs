@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use drakeflake_exec::SHORT_TIMEOUT;
-use drakeflake_render::split_option_name;
+use drakeflake_render::{OptionName, UserName, split_option_name};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -13,7 +13,7 @@ use crate::nix::Nix;
 use crate::shard::{
     Broken, EvalJob, Output, Shard, Skips, eval_merged, eval_with_retries, merge_shards,
 };
-use crate::tree::{OptionTree, prefix_keys};
+use crate::tree::{OptionSource, prefix_keys};
 
 /// A broken option restarts its shard's evaluation, so smaller shards make restarts cheaper.
 const SNAPSHOT_SPLIT: usize = 4;
@@ -32,11 +32,8 @@ impl<'a> WantedOption<'a> {
     }
 }
 
-pub fn home_manager_users(
-    nix: &Nix,
-    target: &Target,
-) -> Result<Option<Vec<drakeflake_render::UserName>>, FlakeError> {
-    let users: Option<Vec<drakeflake_render::UserName>> = target.eval_json(
+pub fn home_manager_users(nix: &Nix, target: &Target) -> Result<Option<Vec<UserName>>, FlakeError> {
+    let users: Option<Vec<UserName>> = target.eval_json(
         nix,
         &Query::new("home-manager users", SHORT_TIMEOUT).apply(HOME_MANAGER_USERS),
     )?;
@@ -55,7 +52,7 @@ pub fn home_manager_users(
 pub fn eval_options_doc(
     nix: &Nix,
     target: &Target,
-    tree: &OptionTree,
+    tree: &OptionSource,
     skips: &mut Skips<'_>,
 ) -> Result<String, FlakeError> {
     let installable = target.config_ref()?;
@@ -80,7 +77,7 @@ pub fn eval_options_doc(
 pub fn snapshot_values(
     nix: &Nix,
     target: &Target,
-    tree: &OptionTree,
+    tree: &OptionSource,
     skips: &mut Skips<'_>,
 ) -> Result<String, FlakeError> {
     let installable = target.config_ref()?;
@@ -95,7 +92,7 @@ pub fn snapshot_values(
             broken: Broken::Skip,
             output: Output::Walker,
             // Home Manager trees are small: more shards only add overhead.
-            split: if *tree == OptionTree::System {
+            split: if *tree == OptionSource::System {
                 SNAPSHOT_SPLIT
             } else {
                 1
@@ -107,10 +104,7 @@ pub fn snapshot_values(
     Ok(prefix_keys(values, &tree.prefix()))
 }
 
-fn relative_wanted<'a>(
-    tree: &OptionTree,
-    names: &'a [drakeflake_render::OptionName],
-) -> Vec<WantedOption<'a>> {
+fn relative_wanted<'a>(tree: &OptionSource, names: &'a [OptionName]) -> Vec<WantedOption<'a>> {
     let prefix = split_option_name(tree.prefix().trim_end_matches('.'));
 
     names
@@ -132,8 +126,8 @@ fn relative_wanted<'a>(
 pub fn selected_values(
     nix: &Nix,
     target: &Target,
-    tree: &OptionTree,
-    names: &[drakeflake_render::OptionName],
+    tree: &OptionSource,
+    names: &[OptionName],
 ) -> Result<String, FlakeError> {
     let wanted = relative_wanted(tree, names);
     let wanted_json = json_arg(&wanted)?;

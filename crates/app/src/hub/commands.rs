@@ -1,11 +1,11 @@
 mod error;
 
+use core::time::Duration;
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
 use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
@@ -28,7 +28,11 @@ pub fn find_command(owner: &Arc<Hub>, command: String) {
             Err(CommandLookupError::MissingIndex) => {
                 log::debug!("command {command}: no nix-index database");
             }
-            Err(error @ (CommandLookupError::NotAProgramName | CommandLookupError::Failed(_))) => {
+            Err(
+                error @ (CommandLookupError::NotAProgramName
+                | CommandLookupError::Run(_)
+                | CommandLookupError::Failed(_)),
+            ) => {
                 log::warn!("command {command}: lookup failed: {error}");
             }
         }
@@ -76,11 +80,11 @@ fn locate(
     let captured = nix.context().command(&locate, args, LOCATE_TIMEOUT)?;
     if !captured.success() {
         return Err(CommandLookupError::Failed(
-            captured.stderr.trim().to_owned(),
+            captured.stderr().trim().to_owned(),
         ));
     }
 
-    Ok(attributes(&captured.stdout))
+    Ok(attributes(captured.stdout()))
 }
 
 pub fn commands_ready() -> bool {
@@ -98,7 +102,7 @@ fn nix_locate(services: Services<'_>, nix: &Nix) -> Result<PathBuf, LocatorError
     let built = {
         let _activity = services
             .console
-            .activity("find-command", "Getting nix-locate…".to_owned());
+            .activity("find-command", "Getting nix-locate…");
 
         try_package::build_tool(nix, &target, "nix-index")
     };
@@ -116,14 +120,14 @@ pub fn download_command_index(owner: &Arc<Hub>) {
         let result = {
             let _activity = hub
                 .console()
-                .activity("command-index", "Downloading the command index…".to_owned());
+                .activity("command-index", "Downloading the command index…");
 
             download_database(nix.context())
         };
 
         match result {
             Ok(()) => {
-                hub.log("Command index downloaded.".to_owned());
+                hub.log("Command index downloaded.");
                 hub.mail.packages.post(PackagesMsg::CommandIndexReady);
             }
             Err(error) => {
@@ -200,7 +204,7 @@ fn download_database(exec: &Context) -> Result<(), DownloadError> {
             log::warn!("cannot remove {}: {err}", partial.display());
         }
 
-        return Err(DownloadError::Failed(captured.stderr.trim().to_owned()));
+        return Err(DownloadError::Failed(captured.stderr().trim().to_owned()));
     }
 
     let database = dir.join("files");

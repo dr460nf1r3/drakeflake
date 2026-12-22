@@ -27,3 +27,15 @@ fn a_stopped_child_is_reaped() {
 
     assert!(rustix::process::test_kill_process(pid).is_err());
 }
+
+#[test]
+fn a_child_reaped_elsewhere_is_not_reported_as_running() {
+    let mut child = Command::new("true").spawn().unwrap();
+    let pid = Pid::from_raw(i32::try_from(child.id()).unwrap()).unwrap();
+    rustix::process::waitpid(Some(pid), rustix::process::WaitOptions::empty()).unwrap();
+
+    assert!(matches!(
+        exits_before(&mut child, Instant::now()),
+        Exit::Unknown(_)
+    ));
+}

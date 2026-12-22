@@ -1,3 +1,6 @@
+mod shapes;
+
+use core::str::FromStr as _;
 use std::time::Instant;
 
 use serde_json::Value;
@@ -6,7 +9,7 @@ use crate::options::strip_roles;
 use crate::{NamespaceCount, OptionIndex, OptionName, PackageAttr, PackageIndex, ValueSnapshot};
 
 fn fixture() -> OptionIndex {
-    OptionIndex::from_json_str(
+    OptionIndex::from_str(
         r#"{
             "services.printing.enable": {"description": "Whether to enable printing support.\n\nMore text.", "type": "boolean", "default": {"_type": "literalExpression", "text": "false"}, "declarations": ["nixos/modules/services/printing/cupsd.nix"], "readOnly": false},
             "services.printing.drivers": {"description": "Printer drivers", "type": "list of package"},
@@ -40,19 +43,19 @@ fn parses_and_skips_malformed() {
     let index = fixture();
 
     assert_eq!(index.len(), 6);
-    let printing = index.get(&option_name("services.printing.enable")).unwrap();
+    let printing = index.get("services.printing.enable").unwrap();
     assert_eq!(printing.default_text.as_deref(), Some("false"));
     assert_eq!(printing.summary(), "Whether to enable printing support.");
     assert_eq!(printing.namespace(), "services");
     assert!(
         index
-            .get(&option_name("users.users.<name>.isNormalUser"))
+            .get("users.users.<name>.isNormalUser")
             .unwrap()
             .templated
     );
     assert_eq!(
         index
-            .get(&option_name("networking.hostName"))
+            .get("networking.hostName")
             .unwrap()
             .example_text
             .as_deref(),
@@ -110,7 +113,7 @@ fn namespaces_counted() {
 
 #[test]
 fn option_fields_are_read_in_all_their_shapes() {
-    let index = OptionIndex::from_json_str(
+    let index = OptionIndex::from_str(
         r#"{
             "a.list": {"default": [1, 2], "example": {"_type": "literalMD"}, "readOnly": true,
                        "declarations": ["/nix/store/x/a.nix", {"name": "<hm/b.nix>", "url": "https://u"}, {"url": "https://only-url"}, 3]},
@@ -120,7 +123,7 @@ fn option_fields_are_read_in_all_their_shapes() {
     .unwrap();
 
     assert_eq!(index.len(), 1);
-    let option = index.get(&option_name("a.list")).unwrap();
+    let option = index.get("a.list").unwrap();
     assert_eq!(option.type_name, "unspecified");
     assert_eq!(option.default_text.as_deref(), Some("[\n  1,\n  2\n]"));
     assert_eq!(option.example_text, None);
@@ -133,15 +136,15 @@ fn option_fields_are_read_in_all_their_shapes() {
 
 #[test]
 fn invalid_json_is_an_error_not_a_panic() {
-    OptionIndex::from_json_str("").unwrap_err();
-    OptionIndex::from_json_str("[1,2]").unwrap_err();
-    PackageIndex::from_json_str("{").unwrap_err();
-    ValueSnapshot::from_json_str("null").unwrap_err();
+    OptionIndex::from_str("").unwrap_err();
+    OptionIndex::from_str("[1,2]").unwrap_err();
+    PackageIndex::from_str("{").unwrap_err();
+    ValueSnapshot::from_str("null").unwrap_err();
 }
 
 #[test]
 fn packages() {
-    let index = PackageIndex::from_json_str(
+    let index = PackageIndex::from_str(
         r#"{"firefox": {"v": "1.0", "d": "Web browser"}, "firefox-esr": {"v": "0.9", "d": "Web browser (ESR)"}, "git": {"d": "Version control"}, "chromium": {"v": "2", "d": "Another web browser"}, "lib": null, "broken": null}"#,
     )
     .unwrap();
@@ -168,7 +171,7 @@ fn packages() {
 
 #[test]
 fn snapshot() {
-    let snapshot = ValueSnapshot::from_json_str(
+    let snapshot = ValueSnapshot::from_str(
         r#"{"a.b": {"v": true, "u": ["/etc/nixos/configuration.nix"]}, "c": {"v": 3, "u": []}}"#,
     )
     .unwrap();
@@ -187,7 +190,7 @@ fn snapshot() {
 
 #[test]
 fn snapshot_without_values_of_undefined_options() {
-    let snapshot = ValueSnapshot::from_json_str(
+    let snapshot = ValueSnapshot::from_str(
         r#"{"a.b": {"v": false, "u": ["/flake/drakeflake.nix"]}, "c.d": {"u": []}, "e": {"v": null, "u": ["/x.nix"]}}"#,
     )
     .unwrap();
@@ -213,7 +216,7 @@ fn real_options_json_search_speed() {
     };
 
     let started = Instant::now();
-    let index = OptionIndex::from_json_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let index = OptionIndex::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     println!("loaded {} options in {:?}", index.len(), started.elapsed());
 
     for query in [
@@ -243,7 +246,7 @@ fn real_packages_json_search() {
         return;
     };
 
-    let index = PackageIndex::from_json_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let index = PackageIndex::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let hits = index.search("firefox");
     println!("{} packages, {} hits for firefox", index.len(), hits.len());
     assert_ne!(hits, Vec::<usize>::new());
@@ -251,9 +254,9 @@ fn real_packages_json_search() {
 
 #[test]
 fn a_parse_error_keeps_the_json_error_as_its_source() {
-    use std::error::Error as _;
+    use core::error::Error as _;
 
-    let error = OptionIndex::from_json_str("{").unwrap_err();
+    let error = OptionIndex::from_str("{").unwrap_err();
 
     assert!(error.source().is_some());
     assert!(
@@ -262,7 +265,7 @@ fn a_parse_error_keeps_the_json_error_as_its_source() {
             .starts_with("options.json is not valid JSON: ")
     );
     assert!(
-        ValueSnapshot::from_json_str("null")
+        ValueSnapshot::from_str("null")
             .unwrap_err()
             .source()
             .is_none()
@@ -271,7 +274,7 @@ fn a_parse_error_keeps_the_json_error_as_its_source() {
 
 #[test]
 fn a_quoted_first_segment_is_one_namespace() {
-    let index = OptionIndex::from_json_str(
+    let index = OptionIndex::from_str(
         r#"{
             "\"my.app\".enable": {"type": "boolean"},
             "\"my.app\".port": {"type": "integer"},

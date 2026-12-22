@@ -23,6 +23,9 @@ fn installed_names_are_stored_as_a_list() {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::at(dir.path().to_path_buf());
 
-    assert!(store_installed(&cache, &["git", "vim"]));
+    assert!(store_installed(
+        &cache,
+        &[PackageAttr::from("git"), PackageAttr::from("vim")]
+    ));
     assert_eq!(cache.read_list(INSTALLED_FILE), ["git", "vim"]);
 }

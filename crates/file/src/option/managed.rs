@@ -1,8 +1,7 @@
 use drakeflake_plan::{InputMode, ManagedOption, Priority};
 use drakeflake_render::{NixValue, render_value};
 use drakeflake_validate::{
-    Editor, OptionType, ValueShape, parse_expression, parse_input, parse_type, value_shape,
-    wrap_expression,
+    Editor, OptionType, ValueShape, parse_expression, parse_input, value_shape, wrap_expression,
 };
 
 use super::priority;
@@ -65,7 +64,7 @@ impl ManagedOptionExt for ManagedOption {
     }
 
     fn implicit_priority(&self) -> Priority {
-        let ty = parse_type(&self.type_name);
+        let ty = OptionType::from(self.type_name.as_str());
         let value = match self.mode {
             InputMode::Typed => parse_input(&ty, &self.input).ok(),
             InputMode::Expression => None,
@@ -101,7 +100,8 @@ impl ManagedOptionExt for ManagedOption {
 
     fn check_settings(&self, name: &str) -> Result<(), FileError> {
         if let Some(priority) = self.priority
-            && !self.priority_choices().contains(&priority)
+            && priority != self.implicit_priority()
+            && !priority::choices(self.shape()).contains(&priority)
         {
             return Err(FileError::PriorityNotApplicable(priority));
         }
@@ -118,7 +118,7 @@ impl ManagedOptionExt for ManagedOption {
     fn value(&self) -> Result<RenderedValue, FileError> {
         match self.mode {
             InputMode::Typed => {
-                let value = parse_input(&parse_type(&self.type_name), &self.input)?;
+                let value = parse_input(&OptionType::from(self.type_name.as_str()), &self.input)?;
 
                 Ok(RenderedValue {
                     text: render_value(&value),
@@ -173,7 +173,7 @@ fn implicit_priority(
         Editor::Bool
             | Editor::Int { min: _, max: _ }
             | Editor::Float
-            | Editor::Str { multiline: false }
+            | Editor::Str
             | Editor::Path
             | Editor::Enum(_)
             | Editor::Package
@@ -182,7 +182,24 @@ fn implicit_priority(
     match (shape, value) {
         (_, Some(NixValue::Null)) => Priority::Override,
         (ValueShape::List | ValueShape::Attrs, _) => Priority::Merge,
-        _ if scalar_editor || mode == InputMode::Expression => Priority::Override,
-        _ => Priority::Normal,
+        (
+            ValueShape::Scalar,
+            None
+            | Some(
+                NixValue::Bool(_)
+                | NixValue::Int(_)
+                | NixValue::Float(_)
+                | NixValue::Str(_)
+                | NixValue::List(_)
+                | NixValue::Attrs(_)
+                | NixValue::Raw(_),
+            ),
+        ) => {
+            if scalar_editor || mode == InputMode::Expression {
+                Priority::Override
+            } else {
+                Priority::Normal
+            }
+        }
     }
 }

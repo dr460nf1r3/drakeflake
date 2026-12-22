@@ -17,7 +17,7 @@ fn entries(texts: &[&str]) -> Vec<String> {
 #[test]
 fn lists_survive_a_round_trip() {
     let saved = entries(&["/var/lib/foo", "/srv/my data"]);
-    let state = state_with(ManagedOption::typed(LIST_TYPE, &list_input(&saved)));
+    let state = state_with(ManagedOption::typed(LIST_TYPE, list_input(&saved)));
 
     assert_eq!(listed(&state, OPTION), Some(saved));
     assert_eq!(listed(&state, "other.option"), Some(Vec::new()));

@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use core::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -7,7 +7,6 @@ use drakeflake_config::{Config, ConfigError};
 use crate::hub::Hub;
 use crate::startup::Overrides;
 
-/// Where settings are written. Tests point this at a temp file.
 #[derive(Default)]
 pub enum SaveTo {
     #[default]
@@ -72,12 +71,12 @@ impl SavedConfig {
 
         if self.overrides.flake.is_some() || self.overrides.host.is_some() {
             self.hub.log(
-                "Note: DRAKEFLAKE_FLAKE or DRAKEFLAKE_HOST is set and overrides the saved target on the next start.".to_owned(),
+                "Note: DRAKEFLAKE_FLAKE or DRAKEFLAKE_HOST is set and overrides the saved target on the next start.",
             );
         }
 
         if self.overrides.managed.is_some() {
-            self.hub.log("Note: DRAKEFLAKE_MANAGED_FILE is set and overrides the saved output path on the next start.".to_owned());
+            self.hub.log("Note: DRAKEFLAKE_MANAGED_FILE is set and overrides the saved output path on the next start.");
         }
     }
 }

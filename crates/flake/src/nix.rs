@@ -65,7 +65,7 @@ impl Nix {
 
     #[must_use = "the contexts are only built"]
     pub fn workers(&self, count: usize) -> Vec<Self> {
-        let workers = std::iter::repeat_with(|| self.sibling())
+        let workers = core::iter::repeat_with(|| self.sibling())
             .take(count)
             .collect();
 
@@ -88,8 +88,8 @@ impl Nix {
     }
 }
 
-impl std::fmt::Debug for Nix {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Debug for Nix {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("Nix")
             .field("exec", &self.exec)
             .field("urgent", &self.priority.is_urgent())

@@ -12,6 +12,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use anyhow::{Context as _, Result};
 use finding::Located;
 use source::Lang;
 
@@ -31,35 +32,31 @@ fn main() -> ExitCode {
         Ok(_) => ExitCode::FAILURE,
         Err(error) => {
             // A closed stderr leaves nowhere to report the error.
-            writeln!(std::io::stderr(), "drakeflake-lint: {error}").ok();
+            writeln!(std::io::stderr(), "drakeflake-lint: {error:#}").ok();
             ExitCode::from(2)
         }
     }
 }
 
-fn run(roots: &[PathBuf]) -> Result<usize, String> {
-    source::check_grammars().map_err(|err| err.to_string())?;
+fn run(roots: &[PathBuf]) -> Result<usize> {
+    source::check_grammars()?;
 
     let mut files = Vec::new();
     for root in roots {
         files.extend(collect_files(root)?);
     }
 
-    files.sort();
+    files.sort_by(|(left, _), (right, _)| left.cmp(right));
 
     let mut out = std::io::stdout().lock();
     let mut count = 0;
 
-    for path in &files {
-        let Some(lang) = Lang::of(path) else {
-            continue;
-        };
+    for (path, lang) in &files {
+        let text =
+            fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))?;
 
-        let text = fs::read_to_string(path)
-            .map_err(|err| format!("cannot read {}: {err}", path.display()))?;
-
-        let findings = rules::lint_text(lang, &text)
-            .map_err(|err| format!("cannot lint {}: {err}", path.display()))?;
+        let findings = rules::lint_text(*lang, &text)
+            .with_context(|| format!("cannot lint {}", path.display()))?;
 
         for finding in findings {
             writeln!(
@@ -70,7 +67,7 @@ fn run(roots: &[PathBuf]) -> Result<usize, String> {
                     finding: &finding
                 }
             )
-            .map_err(|err| format!("cannot write the report: {err}"))?;
+            .context("cannot write the report")?;
             count += 1;
         }
     }
@@ -84,21 +81,20 @@ fn run(roots: &[PathBuf]) -> Result<usize, String> {
     Ok(count)
 }
 
-fn collect_files(path: &Path) -> Result<Vec<PathBuf>, String> {
+fn collect_files(path: &Path) -> Result<Vec<(PathBuf, Lang)>> {
     if path.is_file() {
         return Ok(Lang::of(path)
-            .map(|_| path.to_owned())
+            .map(|lang| (path.to_owned(), lang))
             .into_iter()
             .collect());
     }
 
     let mut files = Vec::new();
 
-    let entries =
-        fs::read_dir(path).map_err(|err| format!("cannot read {}: {err}", path.display()))?;
+    let entries = fs::read_dir(path).with_context(|| format!("cannot read {}", path.display()))?;
 
     for entry in entries {
-        let entry = entry.map_err(|err| format!("cannot read {}: {err}", path.display()))?;
+        let entry = entry.with_context(|| format!("cannot read {}", path.display()))?;
         let child = entry.path();
         let skipped = child
             .file_name()

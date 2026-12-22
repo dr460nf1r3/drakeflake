@@ -1,3 +1,4 @@
+use super::refresh::LOCK_FILE;
 use super::*;
 
 fn temp_cache() -> (tempfile::TempDir, Cache) {
@@ -17,24 +18,35 @@ fn target(flake: &str, host: &str) -> Target {
 
 #[test]
 fn cache_folders_follow_the_trimmed_flake_and_the_host() {
-    let laptop = Cache::for_target(&target("/etc/nixos", "laptop")).dir;
+    let root = Some(Path::new("/cache"));
+    let laptop = Cache::for_target_in(root, &target("/etc/nixos", "laptop")).dir;
 
     assert_eq!(
-        Cache::for_target(&target("  /etc/nixos\n", "laptop")).dir,
+        Cache::for_target_in(root, &target("  /etc/nixos\n", "laptop")).dir,
         laptop
     );
     assert_ne!(
-        Cache::for_target(&target("/etc/nixos", "desktop")).dir,
+        Cache::for_target_in(root, &target("/etc/nixos", "desktop")).dir,
         laptop
     );
     assert_ne!(
-        Cache::for_target(&target("/srv/nixos", "laptop")).dir,
+        Cache::for_target_in(root, &target("/srv/nixos", "laptop")).dir,
         laptop
     );
-    assert_ne!(Cache::for_flake("/etc/nixos").dir, laptop);
+    assert_ne!(Cache::for_flake_in(root, "/etc/nixos").dir, laptop);
     assert_eq!(
-        Cache::for_flake(" /etc/nixos ").dir,
-        Cache::for_flake("/etc/nixos").dir
+        Cache::for_flake_in(root, " /etc/nixos ").dir,
+        Cache::for_flake_in(root, "/etc/nixos").dir
+    );
+}
+
+#[test]
+fn cache_folder_names_stay_the_same_across_versions() {
+    let root = Path::new("/cache");
+
+    assert_eq!(
+        Cache::for_flake_in(Some(root), "/etc/nixos").dir,
+        Some(root.join("a4323d015bcc5b57"))
     );
 }
 
@@ -92,6 +104,7 @@ fn removed_and_cleared_files_are_gone_and_missing_ones_are_fine() {
     cache.remove("a").unwrap();
     cache.remove("a").unwrap();
     assert_eq!(cache.read("a"), None);
+    assert!(!cache.contains("a"));
     assert_eq!(cache.read("b").as_deref(), Some("2"));
 
     let refresh = cache.begin_refresh(Wait::No).unwrap();
@@ -130,6 +143,18 @@ fn a_cache_without_a_folder_stores_and_finds_nothing() {
     cache.remove("a").unwrap();
 
     assert_eq!(cache.read("a"), None);
+    assert!(!cache.contains("a"));
     assert!(!cache.is_current(Some("fp")));
     assert!(cache.dir().is_none());
+}
+
+#[test]
+fn only_a_present_file_is_contained() {
+    let (_dir, cache) = temp_cache();
+    cache.write("a.json", "{}").unwrap();
+    fs::create_dir_all(cache.dir().unwrap().join("sub")).unwrap();
+
+    assert!(cache.contains("a.json"));
+    assert!(!cache.contains("missing.json"));
+    assert!(!cache.contains("sub"));
 }

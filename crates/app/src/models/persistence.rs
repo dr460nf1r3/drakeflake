@@ -5,12 +5,12 @@ mod tree;
 #[cfg(test)]
 mod tests;
 
+use core::fmt;
+use core::str::FromStr;
 use std::collections::BTreeSet;
-use std::fmt;
-use std::str::FromStr;
 use std::sync::Arc;
 
-use drakeflake_flake::{PersistedRow, Persistence};
+use drakeflake_flake::{NewPlace, PersistedRow, Persistence};
 use drakeflake_plan::ManagedState;
 use qtbridge::qobject;
 use serde_json::{Value, json};
@@ -297,7 +297,7 @@ impl PersistenceModel {
         let placed = state::persist_kind(&kind).and_then(|parsed| self.place_for(&path, parsed));
 
         match placed {
-            Ok((place, entry)) => self.edit(&place.option(), |entries| {
+            Ok(NewPlace { place, entry }) => self.edit(&place.option(), |entries| {
                 state::push_absent(entries, entry);
             }),
             Err(error) => json!({ "error": error.to_string() }),

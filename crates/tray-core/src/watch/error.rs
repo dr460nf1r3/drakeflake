@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::path::PathBuf;
 
 /// The causes are OS or `notify` errors that differ per platform, so they are kept as text.
@@ -25,4 +25,4 @@ impl fmt::Display for WatchError {
     }
 }
 
-impl std::error::Error for WatchError {}
+impl core::error::Error for WatchError {}

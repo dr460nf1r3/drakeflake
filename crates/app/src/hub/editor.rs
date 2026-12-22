@@ -1,9 +1,9 @@
+use core::fmt;
+use core::time::Duration;
 use std::collections::HashMap;
 use std::ffi::OsString;
-use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
 use drakeflake_exec::Context;
 use drakeflake_render::OptionName;
@@ -50,8 +50,8 @@ impl fmt::Display for OpenError {
     }
 }
 
-impl std::error::Error for OpenError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for OpenError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Launch { source, file: _ } => Some(source),
             Self::NotAbsolute(_) | Self::NotNix(_) | Self::Symlink(_) => None,
@@ -131,7 +131,7 @@ fn find_line(text: &str, option: &str) -> usize {
         .and_then(|rest| rest.split_once('.'))
         .map(|(_, inside)| inside);
 
-    std::iter::once(option)
+    core::iter::once(option)
         .chain(relative)
         .find_map(|name| {
             drakeflake_validate::definition_sites(text, &OptionName::from(name))
@@ -213,7 +213,7 @@ fn at_line(file: &Path, line: usize) -> OsString {
 }
 
 fn mac_editor_command(file: &Path, line: usize) -> Option<Vec<OsString>> {
-    let (app, bundle) = crate::macos::default_text_app()?;
+    let crate::macos::TextApp { path: app, bundle } = crate::macos::default_text_app()?;
     log::debug!("default text editor: {bundle} at {}", app.display());
 
     Some(mac_editor_arguments(&app, &bundle, file, line))
@@ -276,7 +276,7 @@ fn gui_editor_command(exec: &Context, file: &Path, line: usize) -> Option<Vec<Os
         .inspect_err(|err| log::debug!("xdg-mime failed: {err}"))
         .ok()?;
 
-    let desktop = output.stdout.to_ascii_lowercase();
+    let desktop = output.stdout().to_ascii_lowercase();
     log::debug!("default text editor: {}", desktop.trim());
 
     let (program, args) = editor_arguments(&desktop, file, line)?;

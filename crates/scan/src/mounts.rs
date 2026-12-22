@@ -48,9 +48,13 @@ pub fn mount_source(text: &str, point: &Path) -> Option<MountSource> {
 }
 
 pub fn root_file_system() -> Result<Option<String>, ScanError> {
+    root_mount().map(|source| source.map(|source| source.kind))
+}
+
+pub fn root_mount() -> Result<Option<MountSource>, ScanError> {
     let text = fs::read_to_string(MOUNT_TABLE).map_err(ScanError::MountTable)?;
 
-    Ok(mount_source(&text, Path::new("/")).map(|source| source.kind))
+    Ok(mount_source(&text, Path::new("/")))
 }
 
 fn mount_point(field: &str) -> PathBuf {

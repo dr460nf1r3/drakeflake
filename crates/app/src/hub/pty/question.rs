@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Offered {
     question: String,
     output: Option<Instant>,
@@ -19,7 +19,7 @@ impl Offered {
 
 pub fn looks_like_password_prompt(text: &str) -> bool {
     let lower = text.trim().to_ascii_lowercase();
-    lower.contains("password") && (lower.ends_with(':') || lower.ends_with(": "))
+    lower.contains("password") && lower.ends_with(':')
 }
 
 pub fn looks_like_question(text: &str) -> bool {

@@ -18,7 +18,7 @@ fn parse_with(editor: &Editor, text: &str) -> Result<NixValue, InputError> {
         Editor::Bool => parse_bool(text).map(NixValue::Bool),
         Editor::Int { min, max } => parse_int_value(text, *min, *max).map(NixValue::Int),
         Editor::Float => parse_float(text).map(NixValue::Float),
-        Editor::Str { multiline: _ } => Ok(NixValue::Str(text.to_owned())),
+        Editor::Str | Editor::Lines => Ok(NixValue::Str(text.to_owned())),
         Editor::Path => parse_path(text).map(NixValue::Str),
         Editor::Enum(choices) => parse_enum(choices, text),
         Editor::Package => parse_package(text).map(NixValue::Raw),
@@ -74,7 +74,7 @@ fn parse_path(text: &str) -> Result<String, InputError> {
     if trimmed.starts_with('/') {
         Ok(trimmed.to_owned())
     } else {
-        Err(InputError::RelativePath)
+        Err(InputError::RelativePath(trimmed.to_owned()))
     }
 }
 

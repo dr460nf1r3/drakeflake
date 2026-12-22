@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 pub use self::validated::ValidatedPlan;
 use crate::refusal::Refusal;
 use crate::resolve::resolve_parent;
+use crate::syntax::Parser;
 use crate::target::{
     check_generated_content, check_local_remove_target, check_local_write_target, check_path_shape,
     check_remove_target, check_write_content, check_write_target,
@@ -30,8 +31,12 @@ pub struct WritePlan {
 }
 
 impl WritePlan {
-    pub fn validate(self) -> Result<ValidatedPlan, Refusal> {
-        self.check_each(check_write_target, check_write_content, check_remove_target)?;
+    pub fn validate(self, parser: &Parser) -> Result<ValidatedPlan, Refusal> {
+        self.check_each(
+            check_write_target,
+            |text| check_write_content(text, parser),
+            check_remove_target,
+        )?;
 
         Ok(ValidatedPlan::new(self))
     }

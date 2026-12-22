@@ -10,7 +10,7 @@ fn levels_parse_with_the_warning_alias() {
     assert_eq!(parse_log_level(""), None);
 
     for level in LevelFilter::iter() {
-        assert_eq!(parse_log_level(&log_level_name(level)), Some(level));
+        assert_eq!(parse_log_level(log_level_name(level)), Some(level));
     }
 }
 

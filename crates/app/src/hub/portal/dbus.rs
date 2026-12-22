@@ -1,9 +1,9 @@
 mod error;
 
+use core::sync::atomic::{AtomicU64, Ordering};
 use std::collections::HashMap;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 pub use error::PortalError;
 use zbus::blocking::{Connection, Proxy};
@@ -68,7 +68,7 @@ pub fn choose(title: &str, pick: &Pick, start: &Path) -> Result<Option<PathBuf>,
     }
 
     let message = responses.next().ok_or(PortalError::Closed)?;
-    let (code, results): (u32, HashMap<String, OwnedValue>) = message
+    let (code, mut results): (u32, HashMap<String, OwnedValue>) = message
         .body()
         .deserialize()
         .map_err(|err| PortalError::Answer(Box::new(err)))?;
@@ -81,9 +81,7 @@ pub fn choose(title: &str, pick: &Pick, start: &Path) -> Result<Option<PathBuf>,
         return Err(PortalError::Failed(code));
     }
 
-    let uris = results
-        .get("uris")
-        .map(|value| Vec::<String>::try_from(value.clone()));
+    let uris = results.remove("uris").map(Vec::<String>::try_from);
 
     match uris {
         None => Err(PortalError::NoFile),
@@ -148,13 +146,9 @@ fn file_uri_path(uri: &str) -> Option<PathBuf> {
     Some(PathBuf::from(std::ffi::OsStr::from_bytes(&bytes)))
 }
 
-const fn hex_value(digit: u8) -> Option<u8> {
-    match digit {
-        b'0'..=b'9' => Some(digit - b'0'),
-        b'a'..=b'f' => Some(digit - b'a' + 10),
-        b'A'..=b'F' => Some(digit - b'A' + 10),
-        _ => None,
-    }
+fn hex_value(digit: u8) -> Option<u8> {
+    let value = char::from(digit).to_digit(16)?;
+    u8::try_from(value).ok()
 }
 
 #[cfg(test)]

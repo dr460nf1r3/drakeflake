@@ -13,7 +13,8 @@
 
 - `selftest` runs all four suites against `.#default`. It needs `nix` and
   network, and uploads screenshots and logs.
-- `rust-tests` and `selftest` publish JUnit (`scripts/selftest-junit.sh`).
+- `rust-tests`, `qml-tests` and `selftest` publish JUnit. `selftest` builds its
+  report with `scripts/selftest-junit.sh`.
 - `coverage` runs `scripts/coverage.sh` and never fails on test failures.
 - Live tests stay out of CI.
 
@@ -30,6 +31,9 @@
 
 - Clippy's pedantic, nursery and cargo groups are denied. Useful `restriction`
   lints are denied by name.
+- `std_instead_of_core` is denied, so items that live in `core` are imported
+  from `core`. Clippy misses `use std::fmt;` and code behind
+  `cfg(target_os = "macos")`, so write those as `core::` by hand.
 - Exceptions use `#[expect(lint, reason = …)]`, never `#[allow]`.
 - `unsafe` needs `#[expect(unsafe_code, reason = …)]` and a `// SAFETY:` comment
   directly above the block.

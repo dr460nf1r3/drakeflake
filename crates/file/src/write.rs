@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::path::Path;
 
 use drakeflake_exec::Context;
@@ -9,7 +9,7 @@ use crate::direct::apply_direct;
 use crate::elevated::write_elevated;
 use crate::error::FileError;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WriteMethod {
     Direct,
     Elevated,

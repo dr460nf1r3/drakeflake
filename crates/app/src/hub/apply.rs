@@ -82,7 +82,7 @@ impl Exclusive {
             }
         };
 
-        let texts = std::iter::once((path.as_path(), &rendered.entry)).chain(
+        let texts = core::iter::once((path.as_path(), &rendered.entry)).chain(
             rendered
                 .parts
                 .iter()

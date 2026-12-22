@@ -13,16 +13,16 @@ use super::failure;
 pub enum Trusted {
     /// An unprivileged run, which the kernel already keeps to the user's own rights.
     Anyone,
-    RootAnd(u32),
+    RootAnd(Uid),
 }
 
 impl Trusted {
     /// Without `PKEXEC_UID` or `SUDO_UID` a root run trusts only root's folders.
     pub fn current() -> Self {
-        Self::of_caller(crate::lock::caller_uid().unwrap_or(0))
+        Self::of_caller(crate::lock::caller_uid().unwrap_or(Uid::ROOT))
     }
 
-    pub fn of_caller(caller: u32) -> Self {
+    pub fn of_caller(caller: Uid) -> Self {
         if rustix::process::geteuid().is_root() {
             Self::RootAnd(caller)
         } else {
@@ -33,15 +33,15 @@ impl Trusted {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Owner {
-    pub uid: u32,
-    pub gid: u32,
+    pub uid: Uid,
+    pub gid: Gid,
 }
 
-impl Owner {
-    pub const fn of(stat: &Stat) -> Self {
+impl From<&Stat> for Owner {
+    fn from(stat: &Stat) -> Self {
         Self {
-            uid: stat.st_uid,
-            gid: stat.st_gid,
+            uid: Uid::from_raw(stat.st_uid),
+            gid: Gid::from_raw(stat.st_gid),
         }
     }
 }
@@ -52,8 +52,12 @@ pub fn check_folder(path: &Path, owner: Owner, mode: Mode, trusted: Trusted) -> 
         return Ok(());
     };
 
-    if owner.uid != 0 && owner.uid != caller {
-        let why = format!("owned by uid {}, neither root nor the caller", owner.uid);
+    if !owner.uid.is_root() && owner.uid != caller {
+        let why = format!(
+            "owned by uid {}, neither root nor the caller",
+            owner.uid.as_raw()
+        );
+
         return Err(failure(ErrorKind::PermissionDenied, path, &why));
     }
 
@@ -72,11 +76,8 @@ pub fn check_folder(path: &Path, owner: Owner, mode: Mode, trusted: Trusted) -> 
 pub fn hand_over(fd: impl AsFd, owner: Owner, trusted: Trusted) -> io::Result<()> {
     match trusted {
         Trusted::Anyone => Ok(()),
-        Trusted::RootAnd(_) => rustix::fs::fchown(
-            fd,
-            Some(Uid::from_raw(owner.uid)),
-            Some(Gid::from_raw(owner.gid)),
-        )
-        .map_err(io::Error::from),
+        Trusted::RootAnd(_) => {
+            rustix::fs::fchown(fd, Some(owner.uid), Some(owner.gid)).map_err(io::Error::from)
+        }
     }
 }

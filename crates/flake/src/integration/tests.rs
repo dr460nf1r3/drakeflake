@@ -123,7 +123,7 @@ fn vm_toplevels_seeded() {
             kind: SystemKind::NixOs,
         });
 
-    for one in std::iter::once(&target).chain(second.as_ref()) {
+    for one in core::iter::once(&target).chain(second.as_ref()) {
         let installable = format!("{}.config.system.build.toplevel", one.config_ref().unwrap());
 
         let path = run_nix(

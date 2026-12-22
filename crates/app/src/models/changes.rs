@@ -9,11 +9,11 @@ mod tests;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use check::CheckState;
+use check::{Check, CheckState};
 use drakeflake_file::{ChangeKey, PackageChange, StagedChanges};
 use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
-use drakeflake_validate::{parse_input, parse_type};
+use drakeflake_validate::{OptionType, parse_input};
 use qtbridge::qobject;
 use rows::ChangeRow;
 use serde_json::{Value, json};
@@ -37,7 +37,7 @@ pub struct ChangeModel {
     managed_read: ManagedRead,
     changes: StagedChanges,
     saved: StagedChanges,
-    checks: HashMap<OptionName, (String, CheckState)>,
+    checks: HashMap<OptionName, Check>,
     rows: Vec<ChangeRow>,
     /// Saving before the saved edits are restored would overwrite them.
     restored: bool,
@@ -54,7 +54,7 @@ impl ChangeModel {
         }
     }
 
-    pub fn plan(&self) -> ManagedState {
+    fn plan(&self) -> ManagedState {
         self.changes.plan(&self.managed)
     }
 
@@ -62,10 +62,10 @@ impl ChangeModel {
         self.changes.normalize(&self.managed);
 
         let changes = &self.changes;
-        self.checks.retain(|name, (input, _)| {
+        self.checks.retain(|name, check| {
             changes
                 .staged_option(name)
-                .is_some_and(|option| drakeflake_file::check_key(option) == *input)
+                .is_some_and(|option| drakeflake_file::check_key(option) == check.input)
         });
     }
 }
@@ -121,14 +121,14 @@ impl ChangeModel {
 
         if handle_all(self, messages, Self::handle) {
             self.normalize();
-            self.rebuild_rows();
+            self.refresh();
         }
     }
 
     #[qslot]
     #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
     pub fn validate(&self, type_name: String, input: String) -> String {
-        parse_input(&parse_type(&type_name), &input)
+        parse_input(&OptionType::from(type_name.as_str()), &input)
             .err()
             .map_or_else(String::new, |error| error.to_string())
     }
@@ -149,7 +149,7 @@ impl ChangeModel {
         let name = OptionName::from(name);
         let staged = self.changes.stage_option(
             &name,
-            ManagedOption::typed(&type_name, &input),
+            ManagedOption::typed(type_name, input),
             &settings,
             &self.managed,
         );
@@ -162,12 +162,12 @@ impl ChangeModel {
                     && self
                         .checks
                         .get(&name)
-                        .is_none_or(|(checked, _)| *checked != needed.key)
+                        .is_none_or(|check| check.input != needed.key)
                 {
                     self.request_check(&name, needed.key, needed.nix_value);
                 }
 
-                self.rebuild_rows();
+                self.refresh();
                 String::new()
             }
             Err(error) => {
@@ -183,7 +183,7 @@ impl ChangeModel {
 
         self.changes.stage_reset(name.into(), &self.managed);
         self.normalize();
-        self.rebuild_rows();
+        self.refresh();
     }
 
     #[qslot]
@@ -201,11 +201,11 @@ impl ChangeModel {
 
         match self.changes.stage_package(&attr, change, &self.managed) {
             Ok(()) => {
-                self.rebuild_rows();
+                self.refresh();
                 String::new()
             }
             Err(error) => {
-                log::warn!("not staging package {attr:?}: {error}");
+                log::debug!("not staging package {attr:?}: {error}");
                 error.to_string()
             }
         }
@@ -213,7 +213,7 @@ impl ChangeModel {
 
     #[qslot]
     pub fn unstage(&mut self, key: String) {
-        if let Some(parsed) = ChangeKey::parse(&key) {
+        if let Ok(parsed) = key.parse::<ChangeKey>() {
             self.changes.unstage(&parsed);
             log::debug!("unstaged {key}");
         } else {
@@ -221,7 +221,7 @@ impl ChangeModel {
         }
 
         self.normalize();
-        self.rebuild_rows();
+        self.refresh();
     }
 
     #[qslot]
@@ -233,7 +233,7 @@ impl ChangeModel {
         );
         self.changes.clear();
         self.normalize();
-        self.rebuild_rows();
+        self.refresh();
     }
 
     #[qslot]

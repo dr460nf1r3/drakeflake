@@ -1,5 +1,5 @@
-use std::sync::atomic::AtomicBool;
-use std::time::Duration;
+use core::sync::atomic::AtomicBool;
+use core::time::Duration;
 
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 

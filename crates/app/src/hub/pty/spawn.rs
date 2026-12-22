@@ -3,6 +3,24 @@ use std::fs::File;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
+#[derive(Debug)]
+struct StageError {
+    stage: &'static str,
+    source: std::io::Error,
+}
+
+impl core::fmt::Display for StageError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{}: {}", self.stage, self.source)
+    }
+}
+
+impl core::error::Error for StageError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        Some(&self.source)
+    }
+}
+
 #[cfg(target_os = "linux")]
 pub(super) fn open_master() -> std::io::Result<std::os::fd::OwnedFd> {
     use rustix::pty::{OpenptFlags, openpt};
@@ -21,9 +39,15 @@ pub(super) fn open_master() -> std::io::Result<std::os::fd::OwnedFd> {
     Ok(master)
 }
 
-pub(super) fn stage_error(stage: &str, err: impl Into<std::io::Error>) -> std::io::Error {
-    let err = err.into();
-    std::io::Error::new(err.kind(), format!("{stage}: {err}"))
+fn stage_error(stage: &'static str, err: impl Into<std::io::Error>) -> std::io::Error {
+    let source = err.into();
+    std::io::Error::new(source.kind(), StageError { stage, source })
+}
+
+fn share(slave: &File) -> std::io::Result<File> {
+    slave
+        .try_clone()
+        .map_err(|err| stage_error("share a terminal", err))
 }
 
 pub(super) fn spawn_in_pty(
@@ -63,8 +87,8 @@ pub(super) fn spawn_in_pty(
     command
         .args(args)
         .env("TERM", "xterm-256color")
-        .stdin(Stdio::from(slave.try_clone()?))
-        .stdout(Stdio::from(slave.try_clone()?))
+        .stdin(Stdio::from(share(&slave)?))
+        .stdout(Stdio::from(share(&slave)?))
         .stderr(Stdio::from(slave))
         .current_dir(workdir);
 

@@ -5,6 +5,8 @@ use crate::error::CheckError;
 
 const DAY_SECONDS: i64 = 24 * 60 * 60;
 
+pub type CheckResult = Result<Vec<InputUpdate>, CheckError>;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InputUpdate {
     pub name: String,
@@ -57,16 +59,41 @@ impl Notified {
         self.names.clear();
     }
 
-    pub fn report(
-        &mut self,
-        result: &Result<Vec<InputUpdate>, CheckError>,
-        notify: impl Fn(&str, &str),
-    ) {
-        report(result, &mut self.names, notify);
+    pub fn report(&mut self, result: &CheckResult, notify: impl Fn(&str, &str)) {
+        match result {
+            Ok(updates) if updates.is_empty() => drakeflake_log::info!("inputs up to date"),
+            Ok(updates) => drakeflake_log::info!("updates available: {}", names(updates)),
+            Err(error) => drakeflake_log::warn!("check failed: {error}"),
+        }
+
+        let Ok(updates) = result else {
+            return;
+        };
+
+        // Once everything is up to date, the next update of the same input is news again.
+        if updates.is_empty() {
+            self.names.clear();
+            return;
+        }
+
+        if updates
+            .iter()
+            .map(|update| &update.name)
+            .ne(self.names.iter())
+        {
+            notify(
+                "Flake updates available",
+                &format!(
+                    "{} can be updated. Open DrakeFlake → Inputs to update.",
+                    names(updates)
+                ),
+            );
+            self.names = updates.iter().map(|update| update.name.clone()).collect();
+        }
     }
 }
 
-pub fn check(nix: &Nix) -> Result<Vec<InputUpdate>, CheckError> {
+pub fn check(nix: &Nix) -> CheckResult {
     let config = drakeflake_config::load().config;
     let dir = drakeflake_flake::local_flake_dir(&config.nix.flake_path).ok_or_else(|| {
         drakeflake_log::debug!("{} is not a local flake", config.nix.flake_path);
@@ -90,41 +117,6 @@ pub fn names(updates: &[InputUpdate]) -> String {
         .map(|update| update.name.as_str())
         .collect::<Vec<_>>()
         .join(", ")
-}
-
-fn report(
-    result: &Result<Vec<InputUpdate>, CheckError>,
-    notified: &mut Vec<String>,
-    notify: impl Fn(&str, &str),
-) {
-    match result {
-        Ok(updates) if updates.is_empty() => drakeflake_log::info!("inputs up to date"),
-        Ok(updates) => drakeflake_log::info!("updates available: {}", names(updates)),
-        Err(error) => drakeflake_log::warn!("check failed: {error}"),
-    }
-
-    let Ok(updates) = result else {
-        return;
-    };
-
-    let current: Vec<String> = updates.iter().map(|update| update.name.clone()).collect();
-
-    // Once everything is up to date, the next update of the same input is news again.
-    if current.is_empty() {
-        notified.clear();
-        return;
-    }
-
-    if current != *notified {
-        notify(
-            "Flake updates available",
-            &format!(
-                "{} can be updated. Open DrakeFlake → Inputs to update.",
-                names(updates)
-            ),
-        );
-        *notified = current;
-    }
 }
 
 #[cfg(test)]

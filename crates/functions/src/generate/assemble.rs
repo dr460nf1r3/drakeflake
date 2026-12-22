@@ -65,7 +65,7 @@ pub fn assemble(collected: Vec<Collected>, builtins: Vec<Function>, root: &str) 
 
     // `finish` writes the doc back from the entry.
     entries.extend(builtins.into_iter().map(|mut function| {
-        let doc = std::mem::take(&mut function.doc);
+        let doc = core::mem::take(&mut function.doc);
 
         Entry {
             doc: (!doc.is_empty()).then_some(doc),
@@ -78,8 +78,20 @@ pub fn assemble(collected: Vec<Collected>, builtins: Vec<Function>, root: &str) 
     }));
 
     let groups = alias_groups(&entries);
-    let mut functions: Vec<Function> = (0..entries.len())
-        .filter_map(|index| finish(&entries, &groups, index))
+    let mut members: HashMap<usize, Vec<usize>> = HashMap::new();
+
+    for (index, group) in groups.iter().enumerate() {
+        members.entry(*group).or_default().push(index);
+    }
+
+    let mut functions: Vec<Function> = entries
+        .iter()
+        .zip(&groups)
+        .map(|(entry, group)| {
+            let group = members.get(group).map_or(&[][..], Vec::as_slice);
+
+            finish(&entries, entry, group)
+        })
         .collect();
 
     functions.sort_by(|left, right| left.path.cmp(&right.path));
@@ -139,6 +151,16 @@ fn text_of(comment: Option<&Comment>, kind: CommentKind) -> Option<String> {
 fn alias_groups(entries: &[Entry]) -> Vec<usize> {
     let mut groups = Groups((0..entries.len()).collect());
     let mut by_lambda: HashMap<&RawPos, usize> = HashMap::new();
+    let mut by_suffix: HashMap<&str, Vec<usize>> = HashMap::new();
+
+    for (index, entry) in entries.iter().enumerate() {
+        let path = entry.function.path.as_str();
+        let starts = core::iter::once(0).chain(path.match_indices('.').map(|(dot, _)| dot + 1));
+
+        for suffix in starts.filter_map(|start| path.get(start..)) {
+            by_suffix.entry(suffix).or_default().push(index);
+        }
+    }
 
     for (index, entry) in entries.iter().enumerate() {
         if let Some(lambda) = &entry.lambda {
@@ -153,7 +175,7 @@ fn alias_groups(entries: &[Entry]) -> Vec<usize> {
         if let Some(target) = entry
             .copies
             .as_deref()
-            .and_then(|copies| copied(entries, index, copies))
+            .and_then(|copies| copied(&by_suffix, index, copies))
         {
             groups.join(target, index);
         }
@@ -162,20 +184,17 @@ fn alias_groups(entries: &[Entry]) -> Vec<usize> {
     (0..entries.len()).map(|index| groups.root(index)).collect()
 }
 
-fn copied(entries: &[Entry], index: usize, copies: &str) -> Option<usize> {
+fn copied(by_suffix: &HashMap<&str, Vec<usize>>, index: usize, copies: &str) -> Option<usize> {
     let segments: Vec<&str> = copies.split('.').collect();
 
     for skip in 0..segments.len().saturating_sub(1) {
         let ending = segments.get(skip..).unwrap_or_default().join(".");
-        let dotted = format!(".{ending}");
-        let found: Vec<usize> = entries
-            .iter()
-            .enumerate()
-            .filter(|(other, entry)| {
-                *other != index
-                    && (entry.function.path == ending || entry.function.path.ends_with(&dotted))
-            })
-            .map(|(other, _)| other)
+        let found: Vec<usize> = by_suffix
+            .get(ending.as_str())
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|other| *other != index)
             .collect();
 
         match found.as_slice() {
@@ -188,14 +207,10 @@ fn copied(entries: &[Entry], index: usize, copies: &str) -> Option<usize> {
     None
 }
 
-fn finish(entries: &[Entry], groups: &[usize], index: usize) -> Option<Function> {
-    let entry = entries.get(index)?;
-    let group = groups.get(index)?;
-    let members: Vec<&Entry> = entries
+fn finish(entries: &[Entry], entry: &Entry, group: &[usize]) -> Function {
+    let members: Vec<&Entry> = group
         .iter()
-        .zip(groups)
-        .filter(|(_, root)| *root == group)
-        .map(|(member, _)| member)
+        .filter_map(|member| entries.get(*member))
         .collect();
 
     let mut function = entry.function.clone();
@@ -227,7 +242,7 @@ fn finish(entries: &[Entry], groups: &[usize], index: usize) -> Option<Function>
     }
 
     function.signature = signature_from_doc(&function.doc);
-    Some(function)
+    function
 }
 
 fn relative(position: &RawPos, root: &str) -> Position {

@@ -65,9 +65,13 @@ fn a_qml_module_needs_its_qmldir() {
 #[test]
 fn a_path_list_that_cannot_be_joined_leaves_the_variable_alone() {
     const KEY: &str = "DRAKEFLAKE_TEST_PATH_LIST";
-    set_path_env(KEY, ["/one", "/two"]);
+    #[expect(unsafe_code, reason = "the test changes the environment")]
+    // SAFETY: nextest runs each test in its own process, so no other thread reads the environment.
+    let start = unsafe { BeforeThreads::for_tests() };
+
+    set_path_env(&start, KEY, ["/one", "/two"]);
     assert_eq!(std::env::var(KEY).as_deref(), Ok("/one:/two"));
 
-    set_path_env(KEY, ["/three", "/with:colon"]);
+    set_path_env(&start, KEY, ["/three", "/with:colon"]);
     assert_eq!(std::env::var(KEY).as_deref(), Ok("/one:/two"));
 }

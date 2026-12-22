@@ -54,7 +54,7 @@ fn an_answer_without_a_local_file_is_an_error() {
 
 #[test]
 fn every_escaped_byte_decodes_to_itself() {
-    use std::fmt::Write as _;
+    use core::fmt::Write as _;
     use std::os::unix::ffi::OsStrExt as _;
 
     for byte in 1_u8..=u8::MAX {

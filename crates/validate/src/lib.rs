@@ -12,7 +12,7 @@ pub use drakeflake_render::wrap_expression;
 pub use error::{ExpressionError, InputError, Position};
 pub use expression::parse_expression;
 pub use input::{parse_input, parse_package};
-pub use option_type::{Editor, OptionType, ValueShape, parse_type, value_shape};
+pub use option_type::{Editor, OptionType, ValueShape, value_shape};
 pub use search::{HitKind, SourceHit, search_source};
 pub use source::{Site, definition_sites, import_paths};
 pub use value::{ERROR_KEY, display_value, json_to_nix, value_to_input};

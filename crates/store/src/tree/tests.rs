@@ -1,4 +1,4 @@
-use crate::tree_shape;
+use super::tree_shape;
 
 #[test]
 fn tree_shape_lists_folders_and_options_depth_first() {

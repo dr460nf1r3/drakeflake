@@ -1,53 +1,54 @@
+use std::collections::BTreeMap;
+
 use anyhow::{Context as _, Result};
 use drakeflake_functions::Function;
-use serde_json::{Map, Value};
+use serde::Deserialize;
 
 const MANUAL: &str = "https://nix.dev/manual/nix/latest";
 
-pub fn parse(text: &str) -> Result<Vec<Function>> {
-    let dump: Value = serde_json::from_str(text).context("the builtins dump is not JSON")?;
-    let top = dump
-        .as_object()
-        .context("the builtins dump is not an object")?;
+/// An entry without `args` is a constant, not a function.
+#[derive(Debug, Deserialize)]
+struct RawBuiltin {
+    args: Option<Vec<String>>,
+    #[serde(default)]
+    doc: Option<String>,
+    #[serde(rename = "experimental-feature", default)]
+    experimental: Option<String>,
+    #[serde(rename = "impure-only", default)]
+    impure: bool,
+}
 
-    // Older Nix versions nest them as `{ "builtins": { … }, "constants": … }`.
-    let entries: &Map<String, Value> = match top.get("builtins").and_then(Value::as_object) {
-        Some(nested) if !nested.contains_key("doc") => nested,
-        _ => top,
-    };
+/// Older Nix versions nest them under `builtins`. A flat dump has a `builtins` constant too, whose `doc` string sends it to `Flat`.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Dump {
+    Nested {
+        builtins: BTreeMap<String, RawBuiltin>,
+    },
+    Flat(BTreeMap<String, RawBuiltin>),
+}
+
+pub fn parse(text: &str) -> Result<Vec<Function>> {
+    let (Dump::Nested { builtins: entries } | Dump::Flat(entries)) =
+        serde_json::from_str(text).context("the builtins dump is not an object of builtins")?;
 
     Ok(entries
-        .iter()
+        .into_iter()
         .filter_map(|(name, entry)| {
-            let args: Vec<String> = entry
-                .get("args")?
-                .as_array()?
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect();
-
             Some(Function {
                 path: format!("builtins.{name}"),
-                doc: manual_links(entry.get("doc").and_then(Value::as_str).unwrap_or("")),
-                args,
+                doc: manual_links(entry.doc.as_deref().unwrap_or("")),
+                args: entry.args?,
                 builtin: true,
-                experimental: entry
-                    .get("experimental-feature")
-                    .and_then(Value::as_str)
-                    .filter(|feature| !feature.is_empty())
-                    .map(str::to_owned),
-                impure: entry
-                    .get("impure-only")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false),
+                experimental: entry.experimental.filter(|feature| !feature.is_empty()),
+                impure: entry.impure,
                 ..Function::default()
             })
         })
         .collect())
 }
 
-pub fn manual_links(doc: &str) -> String {
+fn manual_links(doc: &str) -> String {
     let mut result = String::with_capacity(doc.len());
     let mut rest = doc;
 

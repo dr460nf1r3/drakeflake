@@ -16,6 +16,17 @@ pub fn backup_dir() -> Result<PathBuf, DirsError> {
     Ok(drakeflake_fs::state_dir()?.join("backups"))
 }
 
+pub fn backup_dir_for(entry: &Path) -> Result<PathBuf, DirsError> {
+    Ok(backup_dir()?.join(entry_folder(entry)))
+}
+
+/// Raw bytes keep two non-UTF-8 paths apart, and a UTF-8 path keeps its existing folder.
+pub fn entry_folder(entry: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    drakeflake_fs::fnv1a_hex(entry.as_os_str().as_bytes())
+}
+
 pub fn staged_dir() -> Result<PathBuf, DirsError> {
     Ok(drakeflake_fs::state_dir()?.join("staged"))
 }
@@ -68,12 +79,14 @@ fn copy_unique(path: &Path, dir: &Path, seconds: u64) -> std::io::Result<PathBuf
 
         match File::create_new(&target) {
             Ok(mut backup) => {
-                return std::io::copy(&mut source, &mut backup)
-                    .and_then(|_| backup.sync_all())
-                    .map(|()| target.clone())
-                    .inspect_err(|_| {
+                return match std::io::copy(&mut source, &mut backup).and_then(|_| backup.sync_all())
+                {
+                    Ok(()) => Ok(target),
+                    Err(err) => {
                         fs::remove_file(&target).ok();
-                    });
+                        Err(err)
+                    }
+                };
             }
             Err(err) if err.kind() == ErrorKind::AlreadyExists && attempts < MAX_NAME_RETRIES => {
                 attempts += 1;

@@ -1,10 +1,10 @@
-use std::fmt::Write as _;
 use std::fs;
 use std::io::Write as _;
 use std::path::{Component, Path, PathBuf};
 
-use drakeflake_scan::{MountSource, ScanLimits, ScanNode, mount_points, mount_source, scan};
+use drakeflake_scan::{MountSource, ScanLimits, ScanNode, mount_points, root_mount, scan};
 use rustix::mount::{MountFlags, MountPropagationFlags, UnmountFlags};
+use rustix::rand::GetRandomFlags;
 
 use crate::error::{HelperError, ScanFailure};
 
@@ -14,18 +14,14 @@ const TOP_LEVEL: &str = "/run/drakeflake-scan-";
 
 fn random_suffix() -> String {
     let mut bytes = [0_u8; 8];
-    let random = fs::File::open("/dev/urandom")
-        .and_then(|mut file| std::io::Read::read_exact(&mut file, &mut bytes));
 
-    match random {
-        Ok(()) => {
-            let mut hex = String::with_capacity(bytes.len() * 2);
-            for byte in bytes {
-                write!(hex, "{byte:02x}").ok();
-            }
-
-            return hex;
+    match rustix::rand::getrandom(&mut bytes, GetRandomFlags::empty()) {
+        Ok(filled) if filled == bytes.len() => {
+            return format!("{:016x}", u64::from_ne_bytes(bytes));
         }
+        Ok(filled) => crate::note(&format!(
+            "only {filled} random bytes for the mount point, using the clock"
+        )),
         Err(err) => crate::note(&format!(
             "no random bytes for the mount point, using the clock: {err}"
         )),
@@ -65,10 +61,10 @@ pub fn scan_ephemeral(subvolume: Option<&str>) -> Result<(), HelperError> {
 
 fn scan_root(snapshot: Option<&Path>) -> Result<ScanNode, HelperError> {
     // Without the mount table, persistent bind mounts would be listed as wiped.
-    let mounts = mount_points().map_err(|err| HelperError::ScanFailed(ScanFailure::Walk(err)))?;
+    let mounts = mount_points().map_err(|err| HelperError::ScanFailed(ScanFailure::Scan(err)))?;
 
     scan(Path::new("/"), snapshot, &mounts, ScanLimits::default())
-        .map_err(|err| HelperError::ScanFailed(ScanFailure::Walk(err)))
+        .map_err(|err| HelperError::ScanFailed(ScanFailure::Scan(err)))
 }
 
 pub fn checked_subvolume(name: &str) -> Result<PathBuf, HelperError> {
@@ -106,13 +102,8 @@ fn snapshot_in(top: &Path, name: &Path) -> Result<PathBuf, HelperError> {
 }
 
 fn mount_top_level() -> Result<PathBuf, HelperError> {
-    let table =
-        fs::read_to_string("/proc/self/mountinfo").map_err(|source| HelperError::ScanIo {
-            context: "cannot read the mount table".to_owned(),
-            source,
-        })?;
-
-    let MountSource { kind, device } = mount_source(&table, Path::new("/"))
+    let MountSource { kind, device } = root_mount()
+        .map_err(|err| HelperError::ScanFailed(ScanFailure::Scan(err)))?
         .ok_or(HelperError::ScanFailed(ScanFailure::NoRootMount))?;
 
     if kind != "btrfs" {

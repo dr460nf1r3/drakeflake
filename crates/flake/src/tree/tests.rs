@@ -3,17 +3,17 @@ use crate::expr::{SNAPSHOT, resolve};
 
 #[test]
 fn option_trees() {
-    assert_eq!(OptionTree::System.prefix(), "");
+    assert_eq!(OptionSource::System.prefix(), "");
     assert_eq!(
-        OptionTree::HomeManager("nico".into()).prefix(),
+        OptionSource::HomeManager("nico".into()).prefix(),
         "home-manager.users.nico."
     );
     assert_eq!(
-        OptionTree::HomeManager("first.last".into()).prefix(),
+        OptionSource::HomeManager("first.last".into()).prefix(),
         "home-manager.users.\"first.last\"."
     );
     assert!(
-        OptionTree::HomeManager("x".into())
+        OptionSource::HomeManager("x".into())
             .config_expr()
             .contains("sys.config.home-manager.users.${\"x\"}")
     );
@@ -50,6 +50,9 @@ fn user_names_are_quoted_when_they_are_no_plain_attribute() {
         ("-dash", "\"-dash\""),
         ("a\"b", "\"a\\\"b\""),
         ("", "\"\""),
+        ("a\\b", "\"a\\\\b\""),
+        ("a$b", "\"a\\$b\""),
+        ("a.b", "\"a.b\""),
     ];
 
     for (name, quoted) in cases {

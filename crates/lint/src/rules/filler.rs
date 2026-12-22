@@ -6,7 +6,7 @@ use super::excerpt;
 use crate::finding::Finding;
 use crate::pattern::re;
 use crate::rule::Rule;
-use crate::source::Source;
+use crate::source::{Source, flatten};
 
 static FILLER: LazyLock<Regex> = LazyLock::new(|| {
     re(concat!(
@@ -34,36 +34,25 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
     let mut findings = Vec::new();
 
     for comment in source.comments.iter().filter(|comment| !comment.directive) {
-        let text = comment
-            .lines
-            .iter()
-            .map(|line| line.text.as_str())
-            .collect::<Vec<_>>()
-            .join(" ");
+        let text = flatten(&comment.text());
 
-        let text = text.trim();
-
-        if DIVIDER.is_match(text) || LABEL.is_match(text) {
-            findings.push(
-                Finding::new(
-                    comment.start(),
-                    Rule::Divider,
-                    format!("Section divider or label comment: \"{}\".", excerpt(text)),
-                )
-                .fix("Delete it. If the file needs sections, split it into smaller files along those sections."),
-            );
+        if DIVIDER.is_match(&text) || LABEL.is_match(&text) {
+            findings.push(Finding::new(
+                comment.start(),
+                Rule::Divider,
+                format!("Section divider or label comment: \"{}\".", excerpt(&text)),
+                "Delete it. If the file needs sections, split it into smaller files along those sections.",
+            ));
             continue;
         }
 
-        if FILLER.is_match(&QUOTED.replace_all(text, "")) {
-            findings.push(
-                Finding::new(
-                    comment.start(),
-                    Rule::Filler,
-                    format!("Comment uses filler phrasing: \"{}\".", excerpt(text)),
-                )
-                .fix("Delete the filler and keep only the fact. If nothing is left, delete the comment."),
-            );
+        if FILLER.is_match(&QUOTED.replace_all(&text, "")) {
+            findings.push(Finding::new(
+                comment.start(),
+                Rule::Filler,
+                format!("Comment uses filler phrasing: \"{}\".", excerpt(&text)),
+                "Delete the filler and keep only the fact. If nothing is left, delete the comment.",
+            ));
         }
     }
 

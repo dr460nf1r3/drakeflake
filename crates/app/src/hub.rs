@@ -33,7 +33,7 @@ mod package_sets;
 pub mod persistence;
 pub mod portal;
 mod programs;
-pub mod pty;
+mod pty;
 pub mod qml_path;
 mod rebuild;
 mod refresh;
@@ -54,12 +54,13 @@ mod tests;
 mod try_package;
 mod values;
 
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use core::panic::AssertUnwindSafe;
+use core::time::Duration;
+use std::panic::catch_unwind;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
 
-pub use apply::RenderError;
-pub use cache_root::{CacheRoot, CacheUse};
+use cache_root::CacheRoot;
+pub use cache_root::CacheUse;
 pub use capabilities::Capabilities;
 pub use commands::commands_ready;
 use console::Console;
@@ -72,17 +73,18 @@ pub use ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
 pub use load::LoadRequest;
 pub use lock::Upstream;
 pub use mailbox::Mailbox;
+use messages::WarningId;
 pub use messages::{
     ChangesMsg, CheckRequest, CommandLookupError, ConsoleMsg, EvalError, FunctionsMsg,
     GenerationsMsg, ImagesMsg, InputsMsg, LockReadError, ManagedError, Mode, OptionsMsg,
-    PackagesMsg, Question, SearchMsg, SettingsMsg, SetupMsg, SystemMsg, TargetInfo, Warning,
-    WarningId,
+    PackagesMsg, Question, SearchMsg, SettingsMsg, SetupMsg, Staged, SystemMsg, TargetInfo,
+    Warning,
 };
-use operations::Operations;
-pub use operations::{Exclusive, Outcome, Reporting};
+pub use operations::Outcome;
+use operations::{Exclusive, Operations, Reporting};
 pub use programs::NIX_STORE;
 use programs::{find_program, find_root_program, helper_path, in_store};
-pub use pty::{Answer, strip_ansi};
+pub use pty::Answer;
 use services::Services;
 use session::Session;
 
@@ -204,15 +206,15 @@ impl Hub {
         &self.mail
     }
 
-    pub const fn session(&self) -> &Session {
+    const fn session(&self) -> &Session {
         &self.session
     }
 
-    pub const fn operations(&self) -> &Operations {
+    const fn operations(&self) -> &Operations {
         &self.operations
     }
 
-    pub const fn evaluation(&self) -> &Evaluation {
+    const fn evaluation(&self) -> &Evaluation {
         &self.evaluation
     }
 
@@ -221,21 +223,20 @@ impl Hub {
         CacheRoot::user()
     }
 
-    /// Every test hub caches in its own temporary folder.
     #[cfg(test)]
     fn cache_root() -> CacheRoot {
         CacheRoot::temporary()
     }
 
-    pub const fn caches(&self) -> &CacheRoot {
+    const fn caches(&self) -> &CacheRoot {
         &self.caches
     }
 
-    pub const fn console(&self) -> &Console {
+    const fn console(&self) -> &Console {
         &self.console
     }
 
-    pub fn services(&self) -> Services<'_> {
+    fn services(&self) -> Services<'_> {
         Services {
             session: &self.session,
             console: &self.console,
@@ -263,7 +264,7 @@ impl Hub {
         launch(self, name, move |hub| job(hub, &nix));
     }
 
-    pub fn spawn_persistent(
+    fn spawn_persistent(
         self: &Arc<Self>,
         name: &str,
         job: impl FnOnce(&Arc<Self>, &Nix) + Send + 'static,
@@ -272,7 +273,7 @@ impl Hub {
         launch(self, name, move |hub| job(hub, &nix));
     }
 
-    pub fn spawn_exclusive(
+    fn spawn_exclusive(
         self: &Arc<Self>,
         name: &str,
         reporting: Reporting,

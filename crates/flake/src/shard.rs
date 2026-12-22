@@ -1,5 +1,5 @@
+use core::sync::atomic::{AtomicUsize, Ordering};
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
@@ -14,6 +14,8 @@ use crate::parallel::par_map;
 use crate::pool::{eval_jobs, eval_slot, lock};
 use crate::tree::flatten_options;
 
+/// Marks a skip list entry that `options-doc.nix` keeps without the part that fails.
+pub const REDUCED_MARKER: char = '~';
 const MAX_RETRIES: usize = 80;
 
 const FRAME_MARKERS: [&str; 2] = [
@@ -57,8 +59,8 @@ impl Shard {
     }
 }
 
-impl std::fmt::Display for Shard {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for Shard {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "{}/{}", self.index, self.count)
     }
 }
@@ -76,7 +78,7 @@ pub enum Output {
     Flat,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct EvalJob<'a> {
     pub what: &'a str,
     pub installable: &'a str,
@@ -91,7 +93,7 @@ const fn ignore_skip(_: &str, _: usize) {}
 
 /// Walker output nests keys that extend each other, so the deepest frame of the chain is the broken entry.
 #[must_use = "stderr is only parsed"]
-pub fn failing_attribute(stderr: &str) -> Option<String> {
+fn failing_attribute(stderr: &str) -> Option<String> {
     let mut frames = stderr.lines().flat_map(|line| {
         FRAME_MARKERS.iter().filter_map(move |marker| {
             let (_, rest) = line.split_once(marker)?;
@@ -121,7 +123,7 @@ fn unquote_attr(text: &str) -> String {
 }
 
 fn next_skip(skip: &[String], name: &str, broken: Broken) -> Option<String> {
-    let bare = format!("~{name}");
+    let bare = format!("{REDUCED_MARKER}{name}");
 
     if broken == Broken::Degrade && !skip.contains(&bare) {
         Some(bare)
@@ -168,13 +170,13 @@ pub fn eval_with_retries(
         )?;
 
         if captured.success() {
-            return Ok(captured.stdout);
+            return Ok(captured.into_stdout());
         }
 
         let Some(entry) =
-            failing_attribute(&captured.stderr).and_then(|bad| next_skip(skip, &bad, job.broken))
+            failing_attribute(captured.stderr()).and_then(|bad| next_skip(skip, &bad, job.broken))
         else {
-            let error = failure(&captured.stderr);
+            let error = failure(captured.stderr());
             log::warn!("shard {shard}: evaluation failed and names nothing to skip: {error}");
             return Err(error);
         };
@@ -203,7 +205,7 @@ fn eval_sharded(
 
     // Relaxed: the count only numbers the progress messages.
     let total = AtomicUsize::new(skips.list.len());
-    let shared = Mutex::new(std::mem::take(&mut skips.list));
+    let shared = Mutex::new(core::mem::take(&mut skips.list));
     let workers = nix.child().workers(count);
 
     let run_shard = |index: usize, worker: &Nix| {
@@ -247,8 +249,7 @@ fn run_shards(
     })
 }
 
-/// All outputs, or the first real error: a sibling stopped because of it
-/// reports `Cancelled`, which must not hide the cause.
+/// A sibling stopped by the first real error reports `Cancelled`, which must not hide the cause.
 fn first_failure(results: Vec<Result<String, FlakeError>>) -> Result<Vec<String>, FlakeError> {
     let mut outputs = Vec::with_capacity(results.len());
     let mut cancelled = None;

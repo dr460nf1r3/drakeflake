@@ -65,7 +65,7 @@ fn only_nixos_builds_images_and_tests_without_switching() {
 
 #[test]
 fn json_names_the_modes() {
-    let json = Capabilities::of(SystemKind::Darwin, SystemKind::Darwin).to_json();
+    let json = Value::from(Capabilities::of(SystemKind::Darwin, SystemKind::Darwin));
 
     assert_eq!(json["apply"], json!(["save", "build", "switch"]));
     assert_eq!(json["native"], json!(true));

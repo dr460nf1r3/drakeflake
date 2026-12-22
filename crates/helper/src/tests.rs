@@ -4,11 +4,12 @@ mod swap;
 
 use std::os::unix::fs::{PermissionsExt as _, symlink};
 
-use drakeflake_plan::{HEADER, exit};
+use drakeflake_plan::{HEADER, Parser, exit};
+use rustix::fs::Uid;
 
 use super::*;
 use crate::activate::{activate, checked_system};
-use crate::exec::run;
+use crate::exec::{find_program, run};
 use crate::lock::{check_lock, checked_flake_dir, install_lock};
 use crate::secure::Trusted;
 
@@ -16,6 +17,30 @@ use crate::secure::Trusted;
 const ANYONE: Trusted = Trusted::Anyone;
 
 const LOCK: &str = r#"{ "nodes": { "root": { } }, "root": "root", "version": 7 }"#;
+
+fn apply_json(json: &str, trusted: Trusted) -> Result<(), HelperError> {
+    apply::apply_json(json, trusted, &Parser::OnPath)
+}
+
+#[test]
+fn the_parser_is_found_only_as_an_executable_in_the_given_folders() {
+    let dir = tempfile::tempdir().unwrap();
+    let empty = dir.path().join("empty");
+    let plain = dir.path().join("plain");
+    let bin = dir.path().join("bin");
+    for folder in [&empty, &plain, &bin] {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+
+    std::fs::write(plain.join("nix-instantiate"), "").unwrap();
+    let program = bin.join("nix-instantiate");
+    std::fs::write(&program, "").unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let folders = [empty.as_path(), plain.as_path(), bin.as_path()];
+    assert_eq!(find_program(folders, "nix-instantiate"), Some(program));
+    assert_eq!(find_program([empty.as_path()], "nix-instantiate"), None);
+}
 
 #[test]
 fn rejects_non_systems() {
@@ -46,7 +71,7 @@ fn only_lock_files_are_installed() {
         matches!(not_json, HelperError::InvalidLock(_)),
         "{not_json:?}"
     );
-    assert!(std::error::Error::source(&not_json).is_some());
+    assert!(core::error::Error::source(&not_json).is_some());
     assert!(matches!(
         check_lock(br#"{ "nodes": [] }"#),
         Err(HelperError::IncompleteLock)
@@ -61,7 +86,7 @@ fn only_lock_files_are_installed() {
     let link = dir.path().join("link.lock");
     symlink(&new_lock, &link).unwrap();
     assert!(matches!(
-        install_lock(dir.path(), &link, Some(rustix::process::getuid().as_raw())),
+        install_lock(dir.path(), &link, Some(rustix::process::getuid())),
         Err(HelperError::ReadLock { path: _, source: _ })
     ));
 
@@ -81,10 +106,10 @@ fn only_lock_files_are_installed() {
     }
 
     assert!(matches!(
-        install_lock(dir.path(), &new_lock, Some(owner + 1)),
+        install_lock(dir.path(), &new_lock, Some(Uid::from_raw(owner + 1))),
         Err(HelperError::ReadLock { path: _, source: _ })
     ));
-    install_lock(dir.path(), &new_lock, Some(owner)).unwrap();
+    install_lock(dir.path(), &new_lock, Some(Uid::from_raw(owner))).unwrap();
     let installed = dir.path().join("flake.lock");
     assert_eq!(std::fs::read_to_string(&installed).unwrap(), LOCK);
     assert_eq!(
@@ -113,7 +138,13 @@ fn writes_do_not_follow_a_swapped_directory() {
         std::fs::read_to_string(flake.join("new/x.nix")).unwrap(),
         HEADER
     );
-    secure::commit(&[], &[flake.join("new/x.nix")], ANYONE).unwrap();
+    secure::commit(
+        &mut secure::Folders::default(),
+        &[],
+        &[flake.join("new/x.nix")],
+        ANYONE,
+    )
+    .unwrap();
     assert!(!flake.join("new").exists(), "the emptied folder is removed");
 }
 
@@ -175,13 +206,14 @@ fn every_class_of_failure_has_its_own_exit_code_outside_pkexecs() {
     let distinct: std::collections::BTreeSet<u8> = codes.into_iter().collect();
     assert_eq!(distinct.len(), codes.len());
     assert!(codes.iter().all(|code| ![0, 1, 126, 127].contains(code)));
+    assert_eq!(HelperError::NoParser.exit_code(), exit::REFUSED);
 }
 
 #[test]
 fn temp_names_differ_within_the_same_instant() {
     let name = std::ffi::OsStr::new("drakeflake.nix");
     let names: std::collections::BTreeSet<String> =
-        std::iter::repeat_with(|| secure::temp_name(name))
+        core::iter::repeat_with(|| secure::temp_name(name))
             .take(1000)
             .collect();
 
@@ -218,6 +250,13 @@ fn subvolume_names_stay_inside_the_top_level() {
             "{refused} was accepted"
         );
     }
+
+    assert!(
+        checked_subvolume("../etc")
+            .unwrap_err()
+            .to_string()
+            .starts_with("refusing the scan: ")
+    );
 }
 
 #[cfg(target_os = "linux")]

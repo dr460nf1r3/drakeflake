@@ -111,6 +111,7 @@ pub fn render_string(text: &str) -> String {
     escaped
 }
 
+#[must_use = "the rendered Nix text is the only result"]
 pub fn render_list(items: &[NixValue]) -> String {
     if items.is_empty() {
         return "[ ]".to_owned();
@@ -120,7 +121,6 @@ pub fn render_list(items: &[NixValue]) -> String {
     format!("[ {} ]", rendered.join(" "))
 }
 
-#[must_use = "the rendered Nix text is the only result"]
 fn render_attrs(pairs: &[(String, NixValue)]) -> String {
     let mut sorted: Vec<&(String, NixValue)> = pairs.iter().collect();
     sorted.sort_by(|left, right| left.0.cmp(&right.0));
@@ -180,23 +180,24 @@ pub fn render_attr_name(part: &str) -> String {
 
 /// Byte offsets of the dots that separate the parts [`split_option_name`] returns.
 #[must_use = "the offsets are only computed"]
-pub fn attr_separators(name: &str) -> Vec<usize> {
-    let mut dots = Vec::new();
+pub fn attr_separators(name: &str) -> impl Iterator<Item = usize> + '_ {
     let mut quoted = false;
     let mut chars = name.char_indices();
 
-    while let Some((index, ch)) = chars.next() {
-        match ch {
-            '"' => quoted = !quoted,
-            '\\' if quoted => {
-                chars.next();
+    core::iter::from_fn(move || {
+        while let Some((index, ch)) = chars.next() {
+            match ch {
+                '"' => quoted = !quoted,
+                '\\' if quoted => {
+                    chars.next();
+                }
+                '.' if !quoted => return Some(index),
+                _ => {}
             }
-            '.' if !quoted => dots.push(index),
-            _ => {}
         }
-    }
 
-    dots
+        None
+    })
 }
 
 #[must_use = "the name is not changed in place"]
@@ -215,7 +216,7 @@ pub fn split_option_name(name: &str) -> Vec<String> {
                 Some('t') => current.push('\t'),
                 other => current.extend(other),
             },
-            '.' if !quoted => parts.push(std::mem::take(&mut current)),
+            '.' if !quoted => parts.push(core::mem::take(&mut current)),
             _ => current.push(ch),
         }
     }

@@ -1,11 +1,11 @@
 use super::*;
 
 fn ran(success: bool, stdout: &str, stderr: &str) -> Captured {
-    Captured {
-        code: Some(if success { 0 } else { 128 }),
-        stdout: stdout.to_owned(),
-        stderr: stderr.to_owned(),
-    }
+    Captured::new(
+        Some(if success { 0 } else { 128 }),
+        stdout.into(),
+        stderr.to_owned(),
+    )
 }
 
 #[test]

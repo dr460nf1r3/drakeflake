@@ -1,4 +1,5 @@
-use std::time::{Duration, SystemTime};
+use core::time::Duration;
+use std::time::{Instant, SystemTime};
 
 use super::*;
 
@@ -125,4 +126,16 @@ fn time_spent_asleep_counts_toward_the_next_check() {
 
     assert!(next_check.is_some_and(|at| at <= after_a_night));
     assert!(wake <= after_a_night);
+}
+
+#[test]
+fn a_running_check_reads_the_settings_once_a_minute() {
+    let loaded = Instant::now();
+
+    let mut settings = Settings::default();
+    assert!(settings.stale(loaded));
+
+    settings.loaded = Some(loaded);
+    assert!(!settings.stale(loaded + RESULT_POLL));
+    assert!(settings.stale(loaded + SETTINGS_EVERY));
 }

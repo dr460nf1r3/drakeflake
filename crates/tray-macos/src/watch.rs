@@ -1,6 +1,6 @@
+use core::time::Duration;
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
-use std::time::Duration;
 
 use ::notify::event::{Event as FsEvent, EventKind};
 use ::notify::{RecommendedWatcher, RecursiveMode, Watcher as _};

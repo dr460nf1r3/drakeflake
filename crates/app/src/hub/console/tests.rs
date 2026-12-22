@@ -25,9 +25,9 @@ fn posted(mail: &Mailboxes) -> Vec<Vec<String>> {
 fn guard_clears_on_drop() {
     let (console, mail) = console();
     {
-        let activity = console.activity("test", "Working…".to_owned());
+        let activity = console.activity("test", "Working…");
         assert_eq!(posted(&mail).last(), Some(&vec!["Working…".to_owned()]));
-        activity.update("Still working…".to_owned());
+        activity.update("Still working…");
         assert_eq!(
             posted(&mail).last(),
             Some(&vec!["Still working…".to_owned()])
@@ -40,7 +40,7 @@ fn guard_clears_on_drop() {
 #[test]
 fn guard_clears_on_early_return() {
     fn work(console: &Console, fail: bool) -> Result<(), String> {
-        let _activity = console.activity("test", "Working…".to_owned());
+        let _activity = console.activity("test", "Working…");
         if fail {
             return Err("failed".to_owned());
         }
@@ -57,8 +57,8 @@ fn guard_clears_on_early_return() {
 fn a_guard_only_removes_its_own_entry() {
     let (console, mail) = console();
 
-    let first = console.activity("lock", "Checking inputs…".to_owned());
-    let second = console.activity("lock", "Checking inputs again…".to_owned());
+    let first = console.activity("lock", "Checking inputs…");
+    let second = console.activity("lock", "Checking inputs again…");
     drop(first);
 
     assert_eq!(
@@ -75,9 +75,9 @@ fn a_guard_only_removes_its_own_entry() {
 fn a_replaced_loads_guards_remove_nothing_of_the_next_one() {
     let (console, mail) = console();
 
-    let old = console.activity("target", "Old load…".to_owned());
+    let old = console.activity("target", "Old load…");
     console.clear_activities();
-    let new = console.activity("target", "New load…".to_owned());
+    let new = console.activity("target", "New load…");
     drop(old);
 
     assert_eq!(posted(&mail).last(), Some(&vec!["New load…".to_owned()]));
@@ -94,7 +94,7 @@ fn snapshots_arrive_in_the_order_they_were_made() {
         let console = Arc::clone(&console);
         threads.push(std::thread::spawn(move || {
             for _ in 0_u16..200 {
-                let _activity = console.activity("work", "Working…".to_owned());
+                let _activity = console.activity("work", "Working…");
             }
         }));
     }

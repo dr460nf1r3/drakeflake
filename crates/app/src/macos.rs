@@ -10,17 +10,17 @@ unsafe extern "C" {
     fn drakeflake_window_alpha();
     fn drakeflake_register_system_theme();
     fn drakeflake_default_text_app(
-        path: *mut std::ffi::c_char,
+        path: *mut core::ffi::c_char,
         path_size: usize,
-        bundle: *mut std::ffi::c_char,
+        bundle: *mut core::ffi::c_char,
         bundle_size: usize,
     ) -> bool;
     fn drakeflake_render_symbol(
-        symbol: *const std::ffi::c_char,
+        symbol: *const core::ffi::c_char,
         points: u32,
         scale: u32,
         dark: bool,
-        path: *const std::ffi::c_char,
+        path: *const core::ffi::c_char,
     ) -> bool;
 }
 
@@ -40,6 +40,11 @@ const KIRIGAMI_INLINE_MESSAGE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../src/qml/kirigami/InlineMessage.qml"
 ));
+
+#[cfg(target_os = "macos")]
+const PATH_BUFFER: usize = 4096;
+#[cfg(target_os = "macos")]
+const BUNDLE_BUFFER: usize = 256;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Appearance {
@@ -74,9 +79,14 @@ struct SymbolImage<'a> {
     appearance: Appearance,
 }
 
+pub struct TextApp {
+    pub path: std::path::PathBuf,
+    pub bundle: String,
+}
+
 /// Kirigami reads `Theme.qml` only from the first import path with `org/kde/kirigami`, so our mirror must come first.
 #[cfg(target_os = "macos")]
-pub fn add_kirigami_theme() {
+pub fn add_kirigami_theme(start: &crate::environment::BeforeThreads) {
     let Ok(root) = drakeflake_fs::cache_dir() else {
         log::warn!("no cache folder: the Kirigami theme is not mirrored");
         return;
@@ -102,12 +112,12 @@ pub fn add_kirigami_theme() {
     log::debug!("Kirigami from {} with the macOS theme", mirror.display());
 
     let current = std::env::var_os("QML_IMPORT_PATH").unwrap_or_default();
-    let paths = std::iter::once(mirror).chain(std::env::split_paths(&current));
-    crate::environment::set_path_env("QML_IMPORT_PATH", paths);
+    let paths = core::iter::once(mirror).chain(std::env::split_paths(&current));
+    crate::environment::set_path_env(start, "QML_IMPORT_PATH", paths);
 }
 
 #[cfg(not(target_os = "macos"))]
-pub const fn add_kirigami_theme() {}
+pub const fn add_kirigami_theme(_start: &crate::environment::BeforeThreads) {}
 
 #[cfg(target_os = "macos")]
 fn kirigami_dir(cache: &std::path::Path) -> Option<std::path::PathBuf> {
@@ -346,9 +356,9 @@ fn render_symbol(image: &SymbolImage<'_>, path: &std::path::Path) -> bool {
 }
 
 #[cfg(target_os = "macos")]
-pub fn default_text_app() -> Option<(std::path::PathBuf, String)> {
-    let mut path = vec![0_u8; 4096];
-    let mut bundle = vec![0_u8; 256];
+pub fn default_text_app() -> Option<TextApp> {
+    let mut path = vec![0_u8; PATH_BUFFER];
+    let mut bundle = vec![0_u8; BUNDLE_BUFFER];
 
     #[expect(unsafe_code, reason = "one AppKit lookup writing into buffers we own")]
     // SAFETY: both buffers outlive the call and their sizes are passed with
@@ -368,16 +378,19 @@ pub fn default_text_app() -> Option<(std::path::PathBuf, String)> {
     }
 
     let text = |buffer: &[u8]| {
-        std::ffi::CStr::from_bytes_until_nul(buffer)
+        core::ffi::CStr::from_bytes_until_nul(buffer)
             .ok()
             .map(|text| text.to_string_lossy().into_owned())
     };
 
-    Some((std::path::PathBuf::from(text(&path)?), text(&bundle)?))
+    Some(TextApp {
+        path: std::path::PathBuf::from(text(&path)?),
+        bundle: text(&bundle)?,
+    })
 }
 
 #[cfg(not(target_os = "macos"))]
-pub const fn default_text_app() -> Option<(std::path::PathBuf, String)> {
+pub const fn default_text_app() -> Option<TextApp> {
     None
 }
 

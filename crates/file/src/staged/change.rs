@@ -1,4 +1,5 @@
-use std::fmt;
+use core::fmt;
+use core::str::FromStr;
 
 use drakeflake_plan::ManagedOption;
 use drakeflake_render::{OptionName, PackageAttr};
@@ -24,16 +25,28 @@ pub enum ChangeKey {
     Package(PackageAttr),
 }
 
-impl ChangeKey {
-    #[must_use = "the key is only parsed"]
-    pub fn parse(key: &str) -> Option<Self> {
-        key.strip_prefix("option:").map_or_else(
-            || {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownChangeKey(pub String);
+
+impl fmt::Display for UnknownChangeKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "unknown change key \"{}\"", self.0)
+    }
+}
+
+impl core::error::Error for UnknownChangeKey {}
+
+impl FromStr for ChangeKey {
+    type Err = UnknownChangeKey;
+
+    fn from_str(key: &str) -> Result<Self, Self::Err> {
+        key.strip_prefix("option:")
+            .map(|name| Self::Option(OptionName::from(name)))
+            .or_else(|| {
                 key.strip_prefix("package:")
                     .map(|attr| Self::Package(PackageAttr::from(attr)))
-            },
-            |name| Some(Self::Option(OptionName::from(name))),
-        )
+            })
+            .ok_or_else(|| UnknownChangeKey(key.to_owned()))
     }
 }
 

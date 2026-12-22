@@ -1,5 +1,6 @@
+use core::time::Duration;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use super::*;
 use crate::context::Context;
@@ -60,11 +61,11 @@ fn commands_time_out_and_report_missing_binaries() {
         .command_with_input("cat", NO_ARGS, "from stdin", SHORT_TIMEOUT)
         .unwrap();
 
-    assert_eq!(piped.stdout, "from stdin");
+    assert_eq!(piped.stdout(), "from stdin");
 
     let ok = context.command("echo", ["hi"], SHORT_TIMEOUT).unwrap();
     assert!(ok.success());
-    assert_eq!(ok.stdout.trim(), "hi");
+    assert_eq!(ok.stdout().trim(), "hi");
 }
 
 #[test]
@@ -198,7 +199,7 @@ fn an_argument_that_is_not_utf8_reaches_the_child_unchanged() {
 
     let captured = system().command("sh", &args, SHORT_TIMEOUT).unwrap();
 
-    assert_eq!(captured.stdout.trim(), "61 ff fe 7a");
+    assert_eq!(captured.stdout().trim(), "61 ff fe 7a");
 }
 
 #[test]
@@ -219,6 +220,38 @@ fn signalling_a_group_reaches_it_and_ignores_a_gone_one() {
 }
 
 #[test]
+fn a_failed_wait_stops_the_whole_group() {
+    let dir = tempfile::tempdir().unwrap();
+    let pid_file = dir.path().join("pid");
+    let script = format!("sleep 30 & echo $! > {}; wait", pid_file.display());
+    let mut command = Command::new("sh");
+    command.args(["-c", &script]);
+    own_group(&mut command);
+    let child = command.spawn().unwrap();
+    let written = (0_u8..100).any(|_| {
+        std::thread::sleep(Duration::from_millis(20));
+        std::fs::read_to_string(&pid_file).is_ok_and(|pid| pid.ends_with('\n'))
+    });
+
+    assert!(written);
+
+    let failing: Poll = |_| Err(std::io::Error::other("no status"));
+    let err = wait_polling(child, "sh", SHORT_TIMEOUT, &CancelToken::new(), failing).unwrap_err();
+
+    assert!(
+        matches!(
+            err,
+            ExecError::Wait {
+                program: _,
+                cause: _
+            }
+        ),
+        "{err}"
+    );
+    assert_eq!(surviving_grandchild(&pid_file), None);
+}
+
+#[test]
 fn stderr_that_leaves_exec_hides_url_credentials() {
     let script = "echo 'fatal: https://user:token@host.example/r.git' >&2\necho next >&2; exit 1";
     let captured = system()
@@ -226,7 +259,7 @@ fn stderr_that_leaves_exec_hides_url_credentials() {
         .unwrap();
 
     assert_eq!(
-        captured.stderr,
+        captured.stderr(),
         "fatal: https://***@host.example/r.git\nnext\n"
     );
 }
@@ -243,7 +276,7 @@ fn a_grandchild_holding_stdout_after_a_normal_exit_is_stopped() {
         .unwrap();
 
     assert!(started.elapsed() < Duration::from_secs(9));
-    assert_eq!(captured.stdout, "out\n");
+    assert_eq!(captured.stdout(), "out\n");
     assert_eq!(
         surviving_grandchild(&pid_file),
         None,
@@ -266,7 +299,7 @@ fn output_past_the_limit_is_a_typed_error() {
 
     let small = Invocation::new("echo", ["fits"], SHORT_TIMEOUT).max_output(1000);
 
-    assert_eq!(system().run(small).unwrap().stdout, "fits\n");
+    assert_eq!(system().run(small).unwrap().stdout(), "fits\n");
 }
 
 #[test]
@@ -274,18 +307,29 @@ fn variables_set_on_an_invocation_reach_the_program() {
     let invocation =
         Invocation::new("sh", ["-c", "printf %s \"$LC_ALL\""], SHORT_TIMEOUT).env("LC_ALL", "C");
 
-    assert_eq!(system().run(invocation).unwrap().stdout, "C");
+    assert_eq!(system().run(invocation).unwrap().stdout(), "C");
 }
 
 #[test]
 fn only_exit_code_zero_is_success() {
-    let ended = |code| Captured {
-        code,
-        stdout: String::new(),
-        stderr: String::new(),
-    };
+    let ended = |code| Captured::new(code, Vec::new(), String::new());
 
     assert!(ended(Some(0_i32)).success());
     assert!(!ended(Some(1_i32)).success());
     assert!(!ended(None).success());
+}
+
+#[test]
+fn stdout_bytes_keep_what_utf8_cannot_hold() {
+    let raw = system()
+        .command("sh", ["-c", r"printf '\377'"], SHORT_TIMEOUT)
+        .unwrap();
+
+    assert_eq!(raw.stdout_bytes(), [0xff]);
+    assert_eq!(raw.stdout(), "\u{fffd}");
+
+    let text = system().command("echo", ["hi"], SHORT_TIMEOUT).unwrap();
+
+    assert_eq!(text.stdout_bytes(), text.stdout().as_bytes());
+    assert_eq!(text.stdout(), "hi\n");
 }

@@ -2,10 +2,7 @@ use std::sync::mpsc;
 
 use drakeflake_flake::Nix;
 
-use crate::check::InputUpdate;
-use crate::error::CheckError;
-
-pub type CheckResult = Result<Vec<InputUpdate>, CheckError>;
+use crate::check::CheckResult;
 
 pub enum Poll {
     Running,

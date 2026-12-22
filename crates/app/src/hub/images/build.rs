@@ -51,7 +51,7 @@ impl Exclusive {
 
         let Some(file) = image_file(self.nix(), target, &installable, &link) else {
             self.console()
-                .error("The build finished but produced no image file.".to_owned());
+                .error("The build finished but produced no image file.");
             return Outcome::Failed;
         };
 

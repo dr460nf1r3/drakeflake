@@ -22,17 +22,15 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
             }
 
             if next.start_position().row == prev.end_position().row + 1 {
-                findings.push(
-                    Finding::new(
-                        next.start_position(),
-                        Rule::SeparateStatements,
-                        format!(
-                            "Multiline {} touches the next statement.",
-                            describe(prev.kind())
-                        ),
-                    )
-                    .fix("Add a blank line between them."),
-                );
+                findings.push(Finding::new(
+                    next.start_position(),
+                    Rule::SeparateStatements,
+                    format!(
+                        "Multiline {} touches the next statement.",
+                        describe(prev.kind())
+                    ),
+                    "Add a blank line between them.",
+                ));
             }
         }
     }

@@ -63,7 +63,7 @@ fn a_rule_in_a_config_file_goes_through_the_same_checks() {
 }
 
 #[test]
-fn rules_that_are_not_even_a_table_with_both_keys_are_dropped_too() {
+fn rules_missing_a_key_are_dropped() {
     let text = "[[layout.rules]]\nprefix = \"a\"\n\n[[layout.rules]]\nfile = \"x.nix\"\n";
     let config = toml::from_str::<crate::Config>(text).unwrap();
 
@@ -78,7 +78,7 @@ fn the_messages_name_the_rule_and_the_reason() {
     assert_eq!(
         dropped_rules(text),
         [
-            "Ignored layout rule 1 (\"services\") in config.toml: \"/etc/x.nix\" must be a relative file name"
+            "Ignored layout rule 1 (\"services\") in config.toml: \"/etc/x.nix\" must be a relative file name."
         ]
     );
 }

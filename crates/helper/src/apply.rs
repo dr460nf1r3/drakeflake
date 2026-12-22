@@ -2,10 +2,11 @@ use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 use std::io::Read as _;
 
-use drakeflake_plan::{MAX_PLAN_FILES, Refusal, WritePlan};
+use drakeflake_plan::{MAX_PLAN_FILES, Parser, Refusal, WritePlan};
 
 use crate::MAX_INPUT_BYTES;
 use crate::error::HelperError;
+use crate::exec::system_parser;
 use crate::secure::{self, Trusted};
 
 pub fn apply() -> Result<(), HelperError> {
@@ -22,7 +23,7 @@ pub fn apply() -> Result<(), HelperError> {
         HelperError::ReadPlan(std::io::Error::new(std::io::ErrorKind::InvalidData, err))
     })?;
 
-    apply_json(&json, Trusted::current())
+    apply_json(&json, Trusted::current(), &system_parser()?)
 }
 
 fn check_size(len: usize) -> Result<(), HelperError> {
@@ -41,7 +42,7 @@ pub const fn check_entries(writes: usize, removes: usize) -> Result<(), HelperEr
     }
 }
 
-pub fn apply_json(json: &str, trusted: Trusted) -> Result<(), HelperError> {
+pub fn apply_json(json: &str, trusted: Trusted, parser: &Parser) -> Result<(), HelperError> {
     check_size(json.len())?;
 
     let plan: WritePlan = serde_json::from_str(json).map_err(HelperError::InvalidPlan)?;
@@ -83,7 +84,7 @@ pub fn apply_json(json: &str, trusted: Trusted) -> Result<(), HelperError> {
             .map_err(HelperError::ApplyPlan)?,
     };
 
-    let validated = plan.validate().map_err(HelperError::Refused)?;
+    let validated = plan.validate(parser).map_err(HelperError::Refused)?;
 
     secure::apply_plan(&validated, trusted).map_err(applying)
 }

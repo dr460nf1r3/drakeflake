@@ -34,7 +34,7 @@ impl Located {
         entries.retain(|entry| entry.snapshot.strong_count() > 0);
 
         if let Some(entry) = entries.iter().find(|entry| {
-            std::ptr::eq(entry.snapshot.as_ptr(), Arc::as_ptr(snapshot))
+            core::ptr::eq(entry.snapshot.as_ptr(), Arc::as_ptr(snapshot))
                 && entry.flake_dir.as_deref() == flake_dir
         }) {
             return Arc::clone(&entry.locations);

@@ -2,7 +2,7 @@ mod boot;
 mod build;
 mod save;
 
-use std::fmt;
+use core::fmt;
 use std::sync::Arc;
 
 pub use boot::start_image;
@@ -32,8 +32,8 @@ impl fmt::Display for ImageError {
     }
 }
 
-impl std::error::Error for ImageError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for ImageError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Target(error) => Some(error),
             Self::List(error) => Some(error),

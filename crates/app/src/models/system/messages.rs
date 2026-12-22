@@ -35,8 +35,8 @@ impl SystemModel {
             } => {
                 log::debug!("home manager users {users:?}, selected {selected:?}");
                 self.home_users = users.into_iter().map(String::from).collect();
-                self.home_user = selected.map(String::from).unwrap_or_default();
-                self.home_check = HomeCheck::from_error(error);
+                self.home_user = selected.map(String::from);
+                self.home_check = HomeCheck::from(error);
             }
             SystemMsg::CheckUi => self.check_ui(),
         }
@@ -71,6 +71,6 @@ impl SystemModel {
             " (QML errors above. Set QT_FORCE_STDERR_LOGGING=1 to see them)"
         };
 
-        crate::fail_startup("the user interface failed to load", hint, 2);
+        crate::fail_startup("the user interface failed to load", Some(hint), 2);
     }
 }

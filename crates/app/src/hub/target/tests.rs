@@ -113,9 +113,9 @@ fn generated_paths_are_the_entry_and_its_parts_folder() {
 #[test]
 fn an_unlisted_flake_falls_back_to_a_valid_preferred_host() {
     let hub = hub_with(None);
-    let failed = || Err(FlakeError::Nix("eval failed".to_owned()));
+    let failed = || FlakeError::Nix("eval failed".to_owned());
 
-    let chosen = choose_host(hub.console(), failed(), Some("box")).unwrap();
+    let chosen = fallback_host(hub.console(), failed(), Some("box")).unwrap();
     assert_eq!(chosen.name, "box");
     assert_eq!(chosen.kind, SystemKind::native());
     assert_eq!(
@@ -126,7 +126,7 @@ fn an_unlisted_flake_falls_back_to_a_valid_preferred_host() {
     for preferred in [None, Some(""), Some("box\"; rm")] {
         assert!(
             matches!(
-                choose_host(hub.console(), failed(), preferred),
+                fallback_host(hub.console(), failed(), preferred),
                 Err(FlakeError::Nix(reason)) if reason == "eval failed"
             ),
             "{preferred:?}"

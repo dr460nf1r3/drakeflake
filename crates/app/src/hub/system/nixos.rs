@@ -144,7 +144,7 @@ pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode
 
     let Some(helper) = helper_path() else {
         run.console()
-            .error("The privileged helper is not available. Install the packaged app.".to_owned());
+            .error("The privileged helper is not available. Install the packaged app.");
         return Outcome::Failed;
     };
 

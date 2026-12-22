@@ -93,7 +93,7 @@ impl InputsModel {
         }
 
         self.hub
-            .log("flake.lock updated. Rebuild to start using the new versions.".to_owned());
+            .log("flake.lock updated. Rebuild to start using the new versions.");
         self.checking = true;
         self.hub.load_lock(self.flake.clone(), Upstream::Check);
         self.relay.system.post(SystemNote::Reload);

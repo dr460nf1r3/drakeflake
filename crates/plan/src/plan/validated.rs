@@ -15,15 +15,19 @@ impl ValidatedPlan {
 
     /// The entry goes last, so a failure in between never leaves an entry that imports parts not yet written.
     #[must_use = "the order is only computed"]
-    pub fn ordered_writes(&self) -> Vec<(&Path, &str)> {
-        let (entries, parts): (Vec<_>, Vec<_>) = self
+    pub fn ordered_writes(&self) -> impl Iterator<Item = (&Path, &str)> {
+        let writes = self
             .plan
             .write
             .iter()
-            .map(|(path, text)| (path.as_path(), text.as_str()))
-            .partition(|(path, _)| *path == self.plan.entry);
+            .map(|(path, text)| (path.as_path(), text.as_str()));
 
-        parts.into_iter().chain(entries).collect()
+        let entry = self.plan.entry.as_path();
+
+        writes
+            .clone()
+            .filter(move |(path, _)| *path != entry)
+            .chain(writes.filter(move |(path, _)| *path == entry))
     }
 
     #[must_use = "only returns the paths"]

@@ -1,5 +1,7 @@
 //! The cache rules shared by the app's load and the tray's background evaluation.
 
+use drakeflake_store::PackageAttr;
+
 use crate::cache::{Cache, INSTALLED_FILE, OPTIONS_FILE, OPTIONS_KEY_FILE};
 
 /// The option index only depends on the declarations, which its key covers.
@@ -7,7 +9,7 @@ use crate::cache::{Cache, INSTALLED_FILE, OPTIONS_FILE, OPTIONS_KEY_FILE};
 pub fn options_reusable(cache: &Cache, index_key: Option<&str>) -> bool {
     index_key.is_some()
         && cache.read(OPTIONS_KEY_FILE).as_deref() == index_key
-        && cache.read(OPTIONS_FILE).is_some()
+        && cache.contains(OPTIONS_FILE)
 }
 
 /// The old key goes first, so a crash never leaves it beside a newer index.
@@ -19,13 +21,8 @@ pub fn store_option_index(cache: &Cache, text: &str, index_key: Option<&str>) ->
 }
 
 #[must_use = "a list that was not stored must not count as saved"]
-pub fn store_installed<T>(cache: &Cache, names: &[T]) -> bool
-where
-    T: ToString,
-{
-    let names: Vec<String> = names.iter().map(ToString::to_string).collect();
-
-    cache.write_list(INSTALLED_FILE, &names).is_ok()
+pub fn store_installed(cache: &Cache, names: &[PackageAttr]) -> bool {
+    cache.write_list(INSTALLED_FILE, names).is_ok()
 }
 
 #[cfg(test)]

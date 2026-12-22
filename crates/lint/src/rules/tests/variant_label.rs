@@ -16,3 +16,15 @@ fn reasons_and_outside_functions_pass() {
 
     assert_eq!(count(Lang::Rust, RULE, "// Use `K` for erase.\n"), 0);
 }
+
+#[test]
+fn any_match_arm_is_checked() {
+    let text = "fn f() {\nmatch c {\n// `Some` when set.\nSome(x) => {},\n}\n}\n";
+    assert_eq!(count(Lang::Rust, RULE, text), 1);
+}
+
+#[test]
+fn terms_the_arm_does_not_name_pass() {
+    let text = "fn f() {\nmatch c {\n// `f -1` is a subtraction in Nix.\nSome(x) => {},\n}\n}\n";
+    assert_eq!(count(Lang::Rust, RULE, text), 0);
+}

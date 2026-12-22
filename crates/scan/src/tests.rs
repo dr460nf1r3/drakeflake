@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::*;
-use crate::mounts::parse_mountinfo;
+use crate::mounts::{mount_source, parse_mountinfo};
 
 fn tree(root: &Path, files: &[&str]) {
     for file in files {
@@ -333,7 +333,7 @@ fn an_unreadable_root_names_the_path_and_keeps_the_io_error() {
         matches!(&error, ScanError::Open { path, source } if path == missing && source.kind() == std::io::ErrorKind::NotFound),
         "{error:?}"
     );
-    assert!(std::error::Error::source(&error).is_some());
+    assert!(core::error::Error::source(&error).is_some());
 }
 
 #[test]

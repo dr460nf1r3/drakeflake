@@ -1,4 +1,4 @@
-use std::time::Duration;
+use core::time::Duration;
 
 use super::*;
 use crate::testing::{ScriptedRunner, success};
@@ -10,7 +10,7 @@ fn a_run_carries_the_contexts_token_and_the_invocation_fields() {
     let invocation = Invocation::new("tool", ["a"], Duration::from_secs(3)).input("in");
     let captured = context.run(invocation).unwrap();
 
-    assert_eq!(captured.stdout, "out");
+    assert_eq!(captured.stdout(), "out");
 
     let calls = runner.calls();
     assert_eq!(calls.len(), 1);

@@ -28,7 +28,7 @@ where
     let queue = Mutex::new(items.into_iter().enumerate().collect::<VecDeque<_>>());
 
     let joined: Vec<_> = std::thread::scope(|scope| {
-        let handles: Vec<_> = std::iter::repeat_with(|| {
+        let handles: Vec<_> = core::iter::repeat_with(|| {
             scope.spawn(|| {
                 let _stop = StopOnPanic(&queue);
                 let mut done = Vec::new();

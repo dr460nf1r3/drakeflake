@@ -5,7 +5,7 @@ pub mod tray;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use drakeflake_config::{Enabled, Interval, Report};
+use drakeflake_config::{Enabled, Report};
 use qtbridge::qobject;
 
 use crate::hub::{Hub, SettingsMsg};
@@ -121,7 +121,7 @@ impl SettingsModel {
 
     pub fn log_level(&self) -> String {
         self.config
-            .read(|config| drakeflake_config::log_level_name(config.general.log_level))
+            .read(|config| drakeflake_config::log_level_name(config.general.log_level).to_owned())
     }
 
     pub fn auto_commit(&self) -> bool {
@@ -245,7 +245,7 @@ impl SettingsModel {
 
     #[qslot]
     pub fn set_tray_report(&mut self, name: String, enabled: bool) {
-        if let Some(report) = Report::from_key(&name) {
+        if let Ok(report) = name.parse::<Report>() {
             let edited = self.edit_tray_settings(|tray| {
                 tray.set_report(report, Enabled::from(enabled));
                 Ok(())
@@ -263,20 +263,18 @@ impl SettingsModel {
 
     #[qslot]
     pub fn set_tray_interval(&mut self, name: String, value: i32) -> String {
-        let accepted = Interval::from_key(&name)
-            .zip(u32::try_from(value).ok())
-            .is_some_and(|(interval, value)| {
-                self.edit_tray_settings(|tray| tray.set_interval(interval, value))
-                    .is_ok()
-            });
+        let result = self.set_named_interval(&name, value);
 
         self.state_changed();
-        if accepted {
-            log::info!("tray interval {name} = {value}");
-            String::new()
-        } else {
-            log::warn!("ignoring tray interval {name} = {value}");
-            format!("{value} is not allowed for {name}")
+        match result {
+            Ok(()) => {
+                log::info!("tray interval {name} = {value}");
+                String::new()
+            }
+            Err(refusal) => {
+                log::warn!("ignoring tray interval {name} = {value}: {refusal}");
+                refusal
+            }
         }
     }
 
@@ -335,20 +333,25 @@ impl SettingsModel {
 
     #[qslot]
     pub fn show_log_folder(&self) {
-        let opened = drakeflake_log::log_dir()
-            .map_err(|error| error.to_string())
-            .and_then(|folder| open_folder(&folder).map_err(|error| error.to_string()));
-
-        if let Err(error) = opened {
+        let report = |error: &dyn core::fmt::Display| {
             self.hub
                 .log_error(format!("Could not open the log folder: {error}"));
+        };
+
+        match drakeflake_log::log_dir() {
+            Ok(folder) => {
+                if let Err(error) = open_folder(&folder) {
+                    report(&error);
+                }
+            }
+            Err(error) => report(&error),
         }
     }
 
     #[qslot]
     pub fn start_tray(&self) {
         if drakeflake_config::tray_running() {
-            self.hub.log("The tray icon is already running.".to_owned());
+            self.hub.log("The tray icon is already running.");
             return;
         }
 
@@ -364,11 +367,7 @@ impl SettingsModel {
             return;
         };
 
-        let autostart = if enabled {
-            tray::Autostart::On
-        } else {
-            tray::Autostart::Off
-        };
+        let autostart = tray::Autostart::from(enabled);
 
         if let Err(error) = tray::set_autostart(&file, autostart) {
             self.hub.log_error(error.to_string());

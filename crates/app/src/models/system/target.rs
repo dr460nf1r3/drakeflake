@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::path::{Path, PathBuf};
 
 use drakeflake_config::Nix;
@@ -11,7 +11,7 @@ use super::home::HomeCheck;
 use crate::hub::{CacheUse, Capabilities, InputsMsg, LoadRequest, SetupMsg, TargetInfo};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub enum TargetStatus {
+enum TargetStatus {
     #[default]
     Loading,
     Ready {
@@ -52,6 +52,16 @@ impl fmt::Display for TargetError {
         match self {
             Self::Host(error) => error.fmt(f),
             Self::Managed(error) => error.fmt(f),
+        }
+    }
+}
+
+/// `Display` shows the inner message, so the inner cause comes next in the chain.
+impl core::error::Error for TargetError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Host(error) => error.source(),
+            Self::Managed(error) => error.source(),
         }
     }
 }
@@ -179,7 +189,7 @@ impl SystemModel {
     pub(super) fn switch_target(&mut self, flake: &str, host: &str, managed: &str) {
         if flake.is_empty() {
             self.hub
-                .log_warn("The flake path is empty. Keeping the current target.".to_owned());
+                .log_warn("The flake path is empty. Keeping the current target.");
             return;
         }
 
@@ -216,7 +226,6 @@ impl SystemModel {
     pub(super) fn on_target(&mut self, info: TargetInfo) {
         let corrected = info.flake != self.target.flake;
         self.set_flake(info.flake);
-        self.target.host = non_empty(&info.host).map(HostName::from);
         self.target.hosts = info.hosts;
         log::info!(
             "system loaded: {}#{} ({} hosts), managed file {:?}",
@@ -225,6 +234,7 @@ impl SystemModel {
             self.target.hosts.len(),
             info.managed_path
         );
+        self.target.host = Some(info.host).filter(|host| !host.as_str().is_empty());
         self.target.status = TargetStatus::Ready {
             kind: info.kind,
             managed_path: info.managed_path,

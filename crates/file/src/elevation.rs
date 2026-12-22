@@ -1,7 +1,8 @@
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use drakeflake_fs::{find_in_path, is_executable_file};
 use log::{debug, warn};
 
 /// The store copy on PATH is not setuid and cannot elevate, so the wrapper path is used.
@@ -72,25 +73,21 @@ pub fn find_elevation(prompt: Prompt) -> Option<Elevation> {
 }
 
 fn choose_elevation(
-    paths: &std::ffi::OsStr,
+    paths: &OsStr,
     prompt: Prompt,
     mac: Option<PathBuf>,
     is_setuid: impl Fn(&Path) -> bool,
 ) -> Option<Elevation> {
     let on_path = |name: &'static str| std::env::split_paths(paths).map(move |dir| dir.join(name));
     let setuid = |wrapper: &str, name: &'static str| {
-        std::iter::once(PathBuf::from(wrapper))
+        core::iter::once(PathBuf::from(wrapper))
             .chain(on_path(name))
             .find(|candidate| is_setuid(candidate))
     };
 
     mac.map(Elevation::MacDialog)
         .or_else(|| setuid(PKEXEC_WRAPPER, "pkexec").map(Elevation::Pkexec))
-        .or_else(|| {
-            on_path("run0")
-                .find(|candidate| is_executable_file(candidate))
-                .map(Elevation::Run0)
-        })
+        .or_else(|| find_in_path(paths, "run0").map(Elevation::Run0))
         .or_else(|| match prompt {
             Prompt::TerminalAllowed => setuid(SUDO_WRAPPER, "sudo").map(Elevation::Sudo),
             Prompt::DialogOnly => None,
@@ -138,15 +135,6 @@ fn is_setuid_root(path: &Path) -> bool {
 
     fs::metadata(path)
         .is_ok_and(|meta| meta.is_file() && meta.uid() == 0 && meta.mode() & SETUID != 0)
-}
-
-fn is_executable_file(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt as _;
-
-    const ANY_EXECUTE: u32 = 0o111;
-
-    fs::metadata(path)
-        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & ANY_EXECUTE != 0)
 }
 
 #[cfg(test)]

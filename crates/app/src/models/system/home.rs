@@ -6,19 +6,20 @@ pub enum HomeCheck {
     Failed(String),
 }
 
-impl HomeCheck {
-    #[must_use = "the check is only built"]
-    pub fn from_error(error: Option<String>) -> Self {
+impl From<Option<String>> for HomeCheck {
+    fn from(error: Option<String>) -> Self {
         error.map_or(Self::Ok, Self::Failed)
     }
+}
 
+impl HomeCheck {
     #[must_use = "the state is only read"]
-    pub const fn state(&self, has_users: bool) -> &'static str {
+    pub const fn state(&self, users: &[String]) -> &'static str {
         match self {
             Self::Unknown => "unknown",
             Self::Failed(_) => "error",
-            Self::Ok if has_users => "available",
-            Self::Ok => "none",
+            Self::Ok if users.is_empty() => "none",
+            Self::Ok => "available",
         }
     }
 

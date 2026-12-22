@@ -65,7 +65,7 @@ macro_rules! vec_list_model {
     };
 }
 
-pub(crate) use vec_list_model;
+pub(super) use vec_list_model;
 
 /// `false` when nothing was queued, so there is nothing to notify.
 pub fn handle_all<M, T>(

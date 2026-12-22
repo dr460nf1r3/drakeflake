@@ -1,4 +1,4 @@
-//! Runs from `main` before any other thread exists, since `set_var` is only sound then.
+//! Changes the environment only while a `BeforeThreads` token exists, since `set_var` is only sound then.
 
 use crate::macos::Appearance;
 use crate::{PROGRAM, stderr_log};
@@ -10,9 +10,43 @@ use crate::{PROGRAM, stderr_log};
 unsafe extern "C" {
     fn drakeflake_use_breeze_icons();
     fn drakeflake_use_icon_theme(
-        search_path: *const std::ffi::c_char,
-        name: *const std::ffi::c_char,
+        search_path: *const core::ffi::c_char,
+        name: *const core::ffi::c_char,
     );
+}
+
+/// Proof that no thread reads the environment through C code yet, which `set_var` needs.
+#[derive(Debug)]
+pub struct BeforeThreads(());
+
+impl BeforeThreads {
+    /// # Safety
+    ///
+    /// Only `main` calls this, once, before `stderr_log::capture` and Qt start
+    /// their threads, and calls `end` before they start. Threads that
+    /// exist earlier (graphics probe pipe readers) must use only Rust's std,
+    /// whose environment access takes the lock `set_var` takes.
+    #[expect(
+        unsafe_code,
+        reason = "the caller vouches that no thread reads the environment"
+    )]
+    pub const unsafe fn new() -> Self {
+        Self(())
+    }
+
+    pub const fn end(self) {
+        let Self(()) = self;
+    }
+
+    /// Same contract as `new`. Only a test run in its own process can keep it.
+    #[cfg(test)]
+    #[expect(
+        unsafe_code,
+        reason = "the caller vouches that no thread reads the environment"
+    )]
+    pub const unsafe fn for_tests() -> Self {
+        Self(())
+    }
 }
 
 pub fn qml_import_paths() -> Vec<std::path::PathBuf> {
@@ -36,7 +70,7 @@ fn module_in(dirs: &[std::path::PathBuf], relative: &str) -> bool {
         .any(|dir| dir.join(relative).join("qmldir").is_file())
 }
 
-pub fn ensure_qt_paths() {
+pub fn ensure_qt_paths(start: &BeforeThreads) {
     if qml_module_available("org/kde/kirigami") {
         return;
     }
@@ -51,7 +85,7 @@ pub fn ensure_qt_paths() {
     }
 
     log::debug!("QML import paths from the build: {fallback}");
-    set_path_env("QML_IMPORT_PATH", paths);
+    set_path_env(start, "QML_IMPORT_PATH", paths);
 
     if std::env::var_os("QT_PLUGIN_PATH").is_none() {
         let plugins = option_env!("DRAKEFLAKE_QT_PLUGIN_FALLBACK_PATH").unwrap_or_default();
@@ -60,13 +94,13 @@ pub fn ensure_qt_paths() {
             .collect();
 
         if !dirs.is_empty() {
-            set_path_env("QT_PLUGIN_PATH", dirs);
+            set_path_env(start, "QT_PLUGIN_PATH", dirs);
         }
     }
 }
 
 /// The QWidget-based `org.kde.desktop` style needs a `QApplication` and misrenders without one.
-pub fn choose_controls_style() -> String {
+pub fn choose_controls_style(start: &BeforeThreads) -> String {
     let current = std::env::var("QT_QUICK_CONTROLS_STYLE").unwrap_or_default();
     let Some(style) = replacement_style(&current, cfg!(target_os = "macos"), || {
         qml_module_available("org/kde/breeze")
@@ -76,7 +110,7 @@ pub fn choose_controls_style() -> String {
 
     log::debug!("controls style {current:?} replaced by {style}");
 
-    set_env("QT_QUICK_CONTROLS_STYLE", style);
+    set_env(start, "QT_QUICK_CONTROLS_STYLE", style);
     style.to_owned()
 }
 
@@ -100,8 +134,8 @@ fn replacement_style(
 }
 
 /// Only the app's own QML runs, so this opens nothing to outside content.
-pub fn allow_qml_file_reads() {
-    set_env("QML_XHR_ALLOW_FILE_READ", "1");
+pub fn allow_qml_file_reads(start: &BeforeThreads) {
+    set_env(start, "QML_XHR_ALLOW_FILE_READ", "1");
 }
 
 /// Lets a same-user debugger attach despite Yama `ptrace_scope` 1. Release builds keep the restriction.
@@ -205,7 +239,7 @@ const fn appearance() -> Appearance {
     Appearance::Light
 }
 
-pub fn start_logging(level: log::LevelFilter) {
+pub fn start_logging(start: &BeforeThreads, level: log::LevelFilter) {
     drakeflake_log::set_level(level);
     log::debug!(
         "logging to {} at level {}",
@@ -215,40 +249,42 @@ pub fn start_logging(level: log::LevelFilter) {
     );
 
     // Qt logs to the journal instead of stderr when there is no terminal.
-    set_env("QT_FORCE_STDERR_LOGGING", "1");
+    set_env(start, "QT_FORCE_STDERR_LOGGING", "1");
 
     if std::env::var_os("QT_MESSAGE_PATTERN").is_none() {
-        set_env("QT_MESSAGE_PATTERN", stderr_log::qt_message_pattern());
+        set_env(
+            start,
+            "QT_MESSAGE_PATTERN",
+            stderr_log::qt_message_pattern(),
+        );
     }
 
     // Qt reads the rules once at startup, so QML debug output follows
     // the level the app started with.
     if log::max_level() >= log::LevelFilter::Debug && std::env::var_os("QT_LOGGING_RULES").is_none()
     {
-        set_env("QT_LOGGING_RULES", "qml.debug=true;js.debug=true");
+        set_env(start, "QT_LOGGING_RULES", "qml.debug=true;js.debug=true");
     }
 }
 
-/// Only for `main`, before `stderr_log::capture` and Qt start their threads.
-pub fn set_env(key: &str, value: impl AsRef<std::ffi::OsStr>) {
+pub fn set_env(_start: &BeforeThreads, key: &str, value: impl AsRef<std::ffi::OsStr>) {
     #[expect(
         unsafe_code,
         reason = "set_var is unsafe in Rust 2024 because C code may read the environment concurrently"
     )]
-    // SAFETY: callers run from `main` before the stderr capture thread and Qt
-    // start. Earlier threads (graphics probe pipe readers) only use Rust's std,
-    // whose environment access takes the lock `set_var` takes.
+    // SAFETY: a `BeforeThreads` exists only while no thread reads the
+    // environment through C code (see `BeforeThreads::new`).
     unsafe {
         std::env::set_var(key, value);
     }
 }
 
-pub fn set_path_env<P>(key: &str, paths: impl IntoIterator<Item = P>)
+pub fn set_path_env<P>(start: &BeforeThreads, key: &str, paths: impl IntoIterator<Item = P>)
 where
     P: AsRef<std::ffi::OsStr>,
 {
     match std::env::join_paths(paths) {
-        Ok(joined) => set_env(key, joined),
+        Ok(joined) => set_env(start, key, joined),
         Err(error) => log::warn!("{key} left unchanged: {error}"),
     }
 }

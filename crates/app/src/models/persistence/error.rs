@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 
 use drakeflake_flake::PlaceError;
 
@@ -23,6 +23,19 @@ impl fmt::Display for PersistError {
             Self::NoUser => f.write_str("No user is selected"),
             Self::UnknownHome(user) => write!(f, "The home folder of {user} is not known"),
             Self::Place(error) => error.fmt(f),
+        }
+    }
+}
+
+/// `Display` shows the place error's message, so its cause comes next in the chain.
+impl core::error::Error for PersistError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Place(error) => error.source(),
+            Self::UnknownKind { kind: _, reason: _ }
+            | Self::NotLoaded
+            | Self::NoUser
+            | Self::UnknownHome(_) => None,
         }
     }
 }

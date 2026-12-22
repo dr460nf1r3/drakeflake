@@ -3,17 +3,19 @@ mod invocation;
 mod pipe;
 mod redact;
 
+use core::time::Duration;
 use std::borrow::Cow;
 use std::ffi::{OsStr, OsString};
+use std::io::Write as _;
 use std::process::{Child, Command, ExitStatus, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use rustix::process::Signal;
 
 pub use self::group::signal_group;
 use self::group::{kill_with_parent, own_group, signal_group_of, stop};
 pub use self::invocation::Invocation;
-use self::pipe::{Collector, Overflowed, read_pipe};
+use self::pipe::{Collector, Overflowed, decode, read_pipe};
 use self::redact::redact_output;
 pub use self::redact::redact_urls;
 use crate::cancel::CancelToken;
@@ -29,18 +31,66 @@ const LEFTOVER_GRACE: Duration = Duration::from_secs(1);
 const TAIL_LINES: usize = 4;
 const LOGGED_ARG_CHARS: usize = 160;
 
+type Poll = fn(&mut Child) -> std::io::Result<Option<ExitStatus>>;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Captured {
-    /// `None` when a signal ended the program.
-    pub code: Option<i32>,
-    pub stdout: String,
-    pub stderr: String,
+    code: Option<i32>,
+    stdout: String,
+    /// The stdout bytes when they were not valid UTF-8, since `stdout` then holds a lossy copy.
+    raw_stdout: Option<Vec<u8>>,
+    stderr: String,
 }
 
 impl Captured {
+    #[must_use = "the output is only built"]
+    pub fn new(code: Option<i32>, stdout: Vec<u8>, stderr: String) -> Self {
+        let (stdout, raw_stdout) = decode(stdout);
+
+        Self {
+            code,
+            stdout,
+            raw_stdout,
+            stderr,
+        }
+    }
+
+    /// `None` when a signal ended the program.
+    #[must_use = "only reads the exit code"]
+    pub const fn code(&self) -> Option<i32> {
+        self.code
+    }
+
+    #[must_use = "only reads the output"]
+    pub fn stdout(&self) -> &str {
+        &self.stdout
+    }
+
+    /// Spares copying large outputs such as evaluation results.
+    #[must_use = "the output is the only result"]
+    pub fn into_stdout(self) -> String {
+        self.stdout
+    }
+
+    #[must_use = "only reads the output"]
+    pub fn raw_stdout(&self) -> Option<&[u8]> {
+        self.raw_stdout.as_deref()
+    }
+
+    #[must_use = "only reads the output"]
+    pub fn stderr(&self) -> &str {
+        &self.stderr
+    }
+
     #[must_use = "only reads the exit code"]
     pub const fn success(&self) -> bool {
         matches!(self.code, Some(0))
+    }
+
+    /// For output that may name files, whose names need not be UTF-8.
+    #[must_use = "only reads the output"]
+    pub fn stdout_bytes(&self) -> &[u8] {
+        self.raw_stdout.as_deref().unwrap_or(self.stdout.as_bytes())
     }
 }
 
@@ -77,17 +127,15 @@ pub fn run_logged(invocation: Invocation<'_>, cancel: &CancelToken) -> Result<Ca
 
 #[must_use = "the tail is only built, nothing is logged"]
 pub fn stderr_tail(stderr: &str) -> String {
-    let tail: Vec<&str> = stderr
+    let mut tail: Vec<&str> = stderr
         .lines()
         .map(str::trim_end)
         .filter(|line| !line.trim_start().is_empty())
         .rev()
         .take(TAIL_LINES)
-        .collect::<Vec<_>>()
-        .into_iter()
-        .rev()
         .collect();
 
+    tail.reverse();
     tail.join("\n")
 }
 
@@ -164,7 +212,7 @@ fn spawn_and_wait(invocation: Invocation<'_>, cancel: &CancelToken) -> Result<Ca
 
         // A child that does not read its stdin must not block us.
         std::thread::spawn(move || {
-            if let Err(err) = std::io::Write::write_all(&mut stdin, text.as_bytes()) {
+            if let Err(err) = stdin.write_all(text.as_bytes()) {
                 log::debug!("writing stdin of {owner} failed: {err}");
             }
         });
@@ -178,11 +226,10 @@ fn spawn_and_wait(invocation: Invocation<'_>, cancel: &CancelToken) -> Result<Ca
 
     end_leftovers(leader, &name, &mut stdout, &mut stderr);
 
-    Ok(Captured {
-        code: status.code(),
-        stdout: take_output(stdout, &name, "stdout", limit)?,
-        stderr: redact_output(&take_output(stderr, &name, "stderr", limit)?),
-    })
+    let stdout = take_output(stdout, &name, "stdout", limit)?;
+    let (stderr, _) = decode(take_output(stderr, &name, "stderr", limit)?);
+
+    Ok(Captured::new(status.code(), stdout, redact_output(&stderr)))
 }
 
 fn take_output(
@@ -190,7 +237,7 @@ fn take_output(
     program: &str,
     pipe: &str,
     limit: usize,
-) -> Result<String, ExecError> {
+) -> Result<Vec<u8>, ExecError> {
     collector
         .take(program, pipe)
         .map_err(|Overflowed| ExecError::OutputTooLarge {
@@ -220,20 +267,32 @@ fn end_leftovers(leader: u32, program: &str, stdout: &mut Collector, stderr: &mu
 }
 
 fn wait_for_exit(
+    child: Child,
+    program: &str,
+    timeout: Duration,
+    cancel: &CancelToken,
+) -> Result<ExitStatus, ExecError> {
+    wait_polling(child, program, timeout, cancel, Child::try_wait)
+}
+
+fn wait_polling(
     mut child: Child,
     program: &str,
     timeout: Duration,
     cancel: &CancelToken,
+    poll: Poll,
 ) -> Result<ExitStatus, ExecError> {
     let started = Instant::now();
     let mut pause = MIN_POLL;
 
     loop {
-        if let Some(status) = child
-            .try_wait()
-            .map_err(|err| ExecError::wait(program, &err))?
-        {
-            return Ok(status);
+        match poll(&mut child) {
+            Ok(Some(status)) => return Ok(status),
+            Ok(None) => {}
+            Err(err) => {
+                stop(child, program);
+                return Err(ExecError::wait(program, &err));
+            }
         }
 
         let cancelled = cancel.is_cancelled();

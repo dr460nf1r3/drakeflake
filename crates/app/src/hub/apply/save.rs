@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_file::{GitState, WriteMethod};
 
+use super::super::helper_path;
 use super::super::operations::{Exclusive, Logged, Outcome};
-use super::super::{helper_path, history};
 
 impl Exclusive {
     pub(in crate::hub) fn save_plan(
@@ -98,7 +98,7 @@ impl Exclusive {
     }
 
     fn back_up(&self, path: &Path) -> Result<Option<PathBuf>, Logged> {
-        let backup = history::history_dir(path)
+        let backup = drakeflake_file::backup_dir_for(path)
             .map_err(|error| error.to_string())
             .and_then(|dir| {
                 drakeflake_file::backup_to(path, &dir).map_err(|error| error.to_string())

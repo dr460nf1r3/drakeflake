@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 
 #[derive(Debug)]
 pub enum ParseError {
@@ -7,12 +7,6 @@ pub enum ParseError {
         source: serde_json::Error,
     },
     NotAnObject(&'static str),
-}
-
-impl ParseError {
-    pub(crate) fn json(what: &'static str) -> impl FnOnce(serde_json::Error) -> Self {
-        move |source| Self::Json { what, source }
-    }
 }
 
 impl fmt::Display for ParseError {
@@ -24,8 +18,8 @@ impl fmt::Display for ParseError {
     }
 }
 
-impl std::error::Error for ParseError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for ParseError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Json { what: _, source } => Some(source),
             Self::NotAnObject(_) => None,

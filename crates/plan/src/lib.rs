@@ -17,15 +17,18 @@ mod unique;
 #[cfg(test)]
 mod tests;
 
-pub use header::{FILE_NAME, HEADER, STATE_PREFIX, has_generated_header, header_line, state_line};
+pub use header::{
+    FILE_NAME, HEADER, HEADER_SCAN_LINES, STATE_PREFIX, has_generated_header, header_line,
+};
 pub use option::{InputMode, ManagedOption, Priority, UnknownMode, UnknownPriority};
 pub use plan::{MAX_PLAN_FILES, ValidatedPlan, WritePlan};
 pub use refusal::Refusal;
-pub use resolve::resolve_parent;
+pub use resolve::{resolve_parent, split_file_path};
 pub use root::find_flake_root;
 pub use state::{ManagedState, StateError};
 pub use syntax::{
-    SYNTAX_CHECK_TIMEOUT, SyntaxError, SyntaxRun, SyntaxRunError, check_syntax, check_syntax_with,
+    PARSER, Parser, SYNTAX_CHECK_TIMEOUT, SyntaxError, SyntaxRun, SyntaxRunError, check_syntax,
+    check_syntax_with,
 };
 pub use target::{
     check_overwritable_at, check_removable_at, check_write_content, check_write_target,

@@ -23,6 +23,13 @@ pub struct TextLine {
     pub text: String,
 }
 
+impl Kind {
+    /// Doc comments describe an item, so only these hold free prose.
+    pub const fn is_plain(self) -> bool {
+        matches!(self, Self::Line | Self::Block)
+    }
+}
+
 impl TextLine {
     pub fn opens_section(&self) -> bool {
         let text = self.text.trim_start();
@@ -88,11 +95,7 @@ impl<'t> Comment<'t> {
     }
 
     pub fn text(&self) -> String {
-        self.lines
-            .iter()
-            .map(|line| line.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n")
+        join_lines(&self.lines)
     }
 
     pub fn start(&self) -> Point {
@@ -140,10 +143,7 @@ impl<'a, 't> Unit<'a, 't> {
     }
 
     pub fn text(&self) -> String {
-        self.lines()
-            .map(|line| line.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n")
+        join_lines(self.lines())
     }
 
     pub fn flat_text(&self) -> String {
@@ -157,6 +157,14 @@ impl<'a, 't> Unit<'a, 't> {
 
 pub fn flatten(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn join_lines<'l>(lines: impl IntoIterator<Item = &'l TextLine>) -> String {
+    lines
+        .into_iter()
+        .map(|line| line.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[expect(clippy::panic, reason = "a unit is never empty")]

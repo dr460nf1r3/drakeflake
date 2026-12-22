@@ -40,7 +40,7 @@ impl Exclusive {
     pub fn rebuild_with_review(&self, target: &Target, mode: Mode) -> Outcome {
         let Some(dir) = target.local_dir() else {
             self.console()
-                .error("Reviewing a rebuild needs a local flake directory.".to_owned());
+                .error("Reviewing a rebuild needs a local flake directory.");
             return Outcome::Failed;
         };
 
@@ -124,7 +124,7 @@ impl Exclusive {
 
     fn run_command(&self, command: &[OsString], workdir: &Path, visibility: Visibility) -> Outcome {
         let Some((program, args)) = command.split_first() else {
-            self.console().error("Nothing to run.".to_owned());
+            self.console().error("Nothing to run.");
             return Outcome::Failed;
         };
 
@@ -165,7 +165,7 @@ pub(super) fn console_elevation(console: &Console) -> Option<drakeflake_file::El
             other.name()
         )),
         None => console.warn(
-            "No way to get administrator rights: neither a setuid pkexec, run0 nor sudo was found.".to_owned(),
+            "No way to get administrator rights: neither a setuid pkexec, run0 nor sudo was found.",
         ),
     }
 

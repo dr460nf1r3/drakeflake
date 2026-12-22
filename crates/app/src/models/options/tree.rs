@@ -1,6 +1,6 @@
 //! Tree View rows, built in Rust: converting the whole tree (about 25 000 rows) to JavaScript on every fold would be too slow.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use drakeflake_render::OptionName;
@@ -21,11 +21,23 @@ pub(super) enum TreeBuild {
     Shown,
 }
 
+#[derive(Default)]
+pub(super) struct TreeState {
+    pub(super) nodes: Vec<OptionRow>,
+    pub(super) positions: HashMap<OptionName, usize>,
+    /// Visible tree rows by option name, rebuilt whenever folders open or close.
+    pub(super) shown_rows: HashMap<OptionName, usize>,
+    pub(super) collapsed: HashSet<String>,
+    pub(super) build: TreeBuild,
+    pub(super) generation: TreeNumber,
+    pub(super) changed_values: Vec<OptionName>,
+}
+
 impl OptionModel {
     pub(super) fn refresh_tree(&mut self) {
-        match self.tree_build {
+        match self.tree.build {
             TreeBuild::Shown | TreeBuild::Building(_) => self.start_tree_build(),
-            TreeBuild::Unseen | TreeBuild::Stale => self.tree_build = TreeBuild::Stale,
+            TreeBuild::Unseen | TreeBuild::Stale => self.tree.build = TreeBuild::Stale,
         }
     }
 
@@ -34,42 +46,42 @@ impl OptionModel {
             return;
         }
 
-        match self.tree_build {
+        match self.tree.build {
             TreeBuild::Stale => self.start_tree_build(),
-            TreeBuild::Unseen => self.tree_build = TreeBuild::Shown,
+            TreeBuild::Unseen => self.tree.build = TreeBuild::Shown,
             TreeBuild::Building(_) | TreeBuild::Shown => {}
         }
     }
 
     /// Values evaluated while the build ran are missing from it.
     pub(super) fn apply_built_tree(&mut self, number: TreeNumber, tree: Arc<OptionTree>) {
-        if self.tree_build != TreeBuild::Building(number) {
+        if self.tree.build != TreeBuild::Building(number) {
             log::debug!("{:?}: tree build {number} superseded", self.view);
             return;
         }
 
-        let OptionTree { nodes, positions } = Arc::unwrap_or_clone(tree);
-        self.tree_build = TreeBuild::Shown;
-        self.tree_nodes = nodes.into_iter().map(OptionRow::from).collect();
-        self.tree_positions = positions;
-        self.changed_values = self.evaluated.keys().cloned().collect();
+        let (nodes, positions) = Arc::unwrap_or_clone(tree).into_parts();
+        self.tree.build = TreeBuild::Shown;
+        self.tree.nodes = nodes.into_iter().map(OptionRow::from).collect();
+        self.tree.positions = positions;
+        self.tree.changed_values = self.evaluated.keys().cloned().collect();
         self.show_tree();
         self.update_tree_values();
     }
 
     pub(super) fn update_tree_values(&mut self) {
-        for name in std::mem::take(&mut self.changed_values) {
-            let Some(&position) = self.tree_positions.get(&name) else {
+        for name in core::mem::take(&mut self.tree.changed_values) {
+            let Some(&position) = self.tree.positions.get(&name) else {
                 continue;
             };
 
-            let Some(info) = self.index.get(&name) else {
+            let Some(info) = self.index.get(name.as_str()) else {
                 continue;
             };
 
             let value = self.value_text(info);
             let user_set = self.row_values().is_user_set(&name);
-            let Some(node) = self.tree_nodes.get_mut(position) else {
+            let Some(node) = self.tree.nodes.get_mut(position) else {
                 continue;
             };
 
@@ -77,8 +89,9 @@ impl OptionModel {
             node.user_set = user_set;
             let node = node.clone();
 
-            let shown = self.shown_rows.get(&name).copied();
-            if let Some((row, open)) = shown.and_then(|row| Some((row, self.rows.get(row)?.open))) {
+            if let Some(&row) = self.tree.shown_rows.get(&name)
+                && let Some(open) = self.rows.get(row).map(|shown| shown.open)
+            {
                 self.set(row, OptionRow { open, ..node });
             }
         }
@@ -92,8 +105,8 @@ impl OptionModel {
         }
 
         // `reset_unnotified` swaps these in between the reset signals.
-        self.next_rows = visible_nodes(&self.tree_nodes, &self.collapsed);
-        self.shown_rows = self
+        self.next_rows = visible_nodes(&self.tree.nodes, &self.tree.collapsed);
+        self.tree.shown_rows = self
             .next_rows
             .iter()
             .enumerate()
@@ -105,7 +118,8 @@ impl OptionModel {
     }
 
     pub(super) fn top_folders(&self) -> impl Iterator<Item = String> + '_ {
-        self.tree_nodes
+        self.tree
+            .nodes
             .iter()
             .filter(|node| node.depth == 0_i32 && node.has_children)
             .map(|node| node.name.clone())

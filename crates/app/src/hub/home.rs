@@ -1,3 +1,4 @@
+use core::str::FromStr as _;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -14,7 +15,7 @@ use super::{Hub, OptionsMsg, SystemMsg, steps};
 type TreeEval = fn(
     &Nix,
     &Target,
-    &drakeflake_flake::OptionTree,
+    &drakeflake_flake::OptionSource,
     &mut drakeflake_flake::Skips<'_>,
 ) -> Result<String, FlakeError>;
 
@@ -87,10 +88,7 @@ impl Loader<'_> {
         };
 
         log::debug!("home manager users {users:?}, selected {user:?}");
-        if !self
-            .session
-            .select_home_user(self.generation, Some(user.clone()))
-        {
+        if !self.session.select_home_user(self.generation, user.clone()) {
             return false;
         }
 
@@ -114,7 +112,7 @@ impl Loader<'_> {
             return false;
         };
 
-        if !self.post_home_for(user.as_str(), vec![OptionsMsg::HomeReset { epoch }]) {
+        if !self.post_home_for(user, vec![OptionsMsg::HomeReset { epoch }]) {
             return false;
         }
 
@@ -124,8 +122,8 @@ impl Loader<'_> {
             return false;
         }
 
-        let index = parse_json(docs, OptionIndex::from_json_str);
-        let snapshot = parse_json(values, ValueSnapshot::from_json_str);
+        let index = parse_json(docs, OptionIndex::from_str);
+        let snapshot = parse_json(values, ValueSnapshot::from_str);
 
         match (index, snapshot) {
             (Ok((docs_text, index)), Ok((values_text, snapshot))) => {
@@ -145,7 +143,7 @@ impl Loader<'_> {
                 });
 
                 self.post_home_for(
-                    user.as_str(),
+                    user,
                     vec![
                         OptionsMsg::Index(Arc::new(index)),
                         OptionsMsg::Snapshot(Arc::new(snapshot)),
@@ -154,16 +152,13 @@ impl Loader<'_> {
             }
             (Err(error), _) | (_, Err(error)) => {
                 log_step_failure(&format!("home manager options of {user}"), &error);
-                self.post_home_for(
-                    user.as_str(),
-                    vec![OptionsMsg::IndexError(error.to_string())],
-                );
+                self.post_home_for(user, vec![OptionsMsg::IndexError(error.to_string())]);
                 false
             }
         }
     }
 
-    fn post_home_for(&self, user: &str, messages: Vec<OptionsMsg>) -> bool {
+    fn post_home_for(&self, user: &UserName, messages: Vec<OptionsMsg>) -> bool {
         let posted = self.unless_reloaded(|| {
             self.session.while_home_user_is(user, || {
                 for message in messages {
@@ -210,7 +205,7 @@ impl Loader<'_> {
             .console
             .activity("home", format!("Reading Home Manager options of {user}…"));
 
-        let tree = drakeflake_flake::OptionTree::HomeManager(user.into());
+        let tree = drakeflake_flake::OptionSource::HomeManager(user.into());
         let evaluate = |running: &Nix, cached: Option<String>, skip_file: &str, eval: TreeEval| {
             cached.map_or_else(
                 || {

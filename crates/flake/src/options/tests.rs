@@ -10,7 +10,7 @@ fn wanted_options_are_relative_to_their_tree() {
         "services.openssh.enable".to_owned(),
     ];
 
-    let locs = |tree: &OptionTree, asked: &[String]| {
+    let locs = |tree: &OptionSource, asked: &[String]| {
         let asked: Vec<OptionName> = asked.iter().map(OptionName::from).collect();
         relative_wanted(tree, &asked)
             .into_iter()
@@ -19,7 +19,7 @@ fn wanted_options_are_relative_to_their_tree() {
     };
 
     assert_eq!(
-        locs(&OptionTree::HomeManager("nico".into()), &names),
+        locs(&OptionSource::HomeManager("nico".into()), &names),
         [
             (names[0].clone(), vec!["programs", "git", "enable"]),
             (names[1].clone(), vec![]),
@@ -28,7 +28,7 @@ fn wanted_options_are_relative_to_their_tree() {
         .map(|(name, loc)| (name, loc.into_iter().map(str::to_owned).collect::<Vec<_>>()))
     );
     assert_eq!(
-        locs(&OptionTree::System, &names[2..]),
+        locs(&OptionSource::System, &names[2..]),
         [(
             names[2].clone(),
             vec![
@@ -41,7 +41,7 @@ fn wanted_options_are_relative_to_their_tree() {
 
     let dotted = ["home-manager.users.\"first.last\".home.stateVersion".to_owned()];
     assert_eq!(
-        locs(&OptionTree::HomeManager("first.last".into()), &dotted),
+        locs(&OptionSource::HomeManager("first.last".into()), &dotted),
         [(
             dotted[0].clone(),
             vec!["home".to_owned(), "stateVersion".to_owned()]

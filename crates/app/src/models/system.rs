@@ -33,7 +33,7 @@ pub struct SystemModel {
     activities: Vec<String>,
     warnings: Vec<Warning>,
     home_users: Vec<String>,
-    home_user: String,
+    home_user: Option<String>,
     home_check: HomeCheck,
     ui_ready: bool,
 }
@@ -102,7 +102,7 @@ impl SystemModel {
     }
 
     pub fn capabilities(&self) -> Value {
-        self.target.capabilities().to_json()
+        self.target.capabilities().into()
     }
 
     pub fn managed_path(&self) -> String {
@@ -157,13 +157,11 @@ impl SystemModel {
     }
 
     pub fn home_user(&self) -> String {
-        self.home_user.clone()
+        self.home_user.clone().unwrap_or_default()
     }
 
     pub fn home_state(&self) -> String {
-        self.home_check
-            .state(!self.home_users.is_empty())
-            .to_owned()
+        self.home_check.state(&self.home_users).to_owned()
     }
 
     pub fn home_error(&self) -> String {
@@ -259,9 +257,9 @@ impl SystemModel {
             return;
         }
 
-        if user != self.home_user {
+        if self.home_user.as_ref() != Some(&user) {
             log::info!("home manager user selected: {user}");
-            self.home_user.clone_from(&user);
+            self.home_user = Some(user.clone());
             self.hub.select_home_user(user);
             self.state_changed();
         }

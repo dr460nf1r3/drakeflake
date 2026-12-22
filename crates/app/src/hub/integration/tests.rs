@@ -1,5 +1,5 @@
+use core::time::Duration;
 use std::sync::Arc;
-use std::time::Duration;
 
 use drakeflake_config::{LayoutConfig, LayoutMode};
 use drakeflake_flake::Nix;

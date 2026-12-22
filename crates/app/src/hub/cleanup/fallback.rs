@@ -1,4 +1,4 @@
-use std::cmp::Reverse;
+use core::cmp::Reverse;
 use std::ffi::OsString;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -29,7 +29,7 @@ impl Exclusive {
         };
 
         self.console().warn(
-            "nh is not installed. Only old system generations are deleted, with nix-env and nix-collect-garbage, and the store is not optimised.".to_owned(),
+            "nh is not installed. Only old system generations are deleted, with nix-env and nix-collect-garbage, and the store is not optimised.",
         );
         let Some(dir) = self.work_dir() else {
             return Outcome::Failed;
@@ -44,7 +44,7 @@ impl Exclusive {
 
         if ids.is_empty() {
             self.console()
-                .log("No system generation is old enough to delete.".to_owned());
+                .log("No system generation is old enough to delete.");
         } else {
             let outcome = self.stream_command(
                 &delete_command(&elevation.prefix(), &env, &profiles.join("system"), &ids),

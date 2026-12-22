@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn suffixes_never_repeat_within_a_process() {
-    let suffixes: BTreeSet<String> = std::iter::repeat_with(unique_suffix).take(1000).collect();
+    let suffixes: BTreeSet<String> = core::iter::repeat_with(unique_suffix).take(1000).collect();
     assert_eq!(suffixes.len(), 1000);
 }
 
@@ -26,6 +26,30 @@ fn a_failed_write_leaves_no_temporary_file() {
     let path = dir.path().join("missing").join("a.toml");
 
     atomic_write(&path, "text").unwrap_err();
+
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn a_prepared_write_changes_nothing_until_published() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.toml");
+    fs::write(&path, "old").unwrap();
+
+    let pending = prepare_write(&path, "new").unwrap();
+
+    assert_eq!(fs::read_to_string(&path).unwrap(), "old");
+    pending.publish().unwrap().sync().unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn a_prepared_write_dropped_unpublished_leaves_no_temporary_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.toml");
+
+    drop(prepare_write(&path, "new").unwrap());
 
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
 }

@@ -16,6 +16,24 @@ pub struct Capabilities {
     pub images: bool,
 }
 
+impl From<Capabilities> for Value {
+    fn from(capabilities: Capabilities) -> Self {
+        let names = |modes: &[Mode]| modes.iter().map(|mode| mode.verb()).collect::<Vec<_>>();
+
+        json!({
+            "platform": capabilities.platform.as_str(),
+            "default_flake": capabilities.platform.default_flake_path(),
+            "native": capabilities.native,
+            "apply": names(capabilities.apply),
+            "review": names(capabilities.review),
+            "rebuild": names(capabilities.rebuild),
+            "generations": capabilities.generations,
+            "generation_modes": names(capabilities.generation_modes),
+            "images": capabilities.images,
+        })
+    }
+}
+
 impl Capabilities {
     #[must_use = "only describes what the host allows"]
     pub const fn of(kind: SystemKind, native: SystemKind) -> Self {
@@ -71,23 +89,6 @@ impl Capabilities {
                 .target()
                 .map_or_else(SystemKind::native, |target| target.kind),
         )
-    }
-
-    #[must_use = "the JSON is only built for QML"]
-    pub fn to_json(self) -> Value {
-        let names = |modes: &[Mode]| modes.iter().map(|mode| mode.verb()).collect::<Vec<_>>();
-
-        json!({
-            "platform": self.platform.as_str(),
-            "default_flake": self.platform.default_flake_path(),
-            "native": self.native,
-            "apply": names(self.apply),
-            "review": names(self.review),
-            "rebuild": names(self.rebuild),
-            "generations": self.generations,
-            "generation_modes": names(self.generation_modes),
-            "images": self.images,
-        })
     }
 }
 

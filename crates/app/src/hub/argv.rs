@@ -1,7 +1,7 @@
 use std::ffi::{OsStr, OsString};
 
-pub(super) fn arg(value: impl AsRef<OsStr>) -> OsString {
-    value.as_ref().to_owned()
+pub(super) fn arg(value: impl Into<OsString>) -> OsString {
+    value.into()
 }
 
 pub(super) fn echo(program: &OsStr, args: &[OsString]) -> String {

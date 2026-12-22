@@ -4,7 +4,7 @@ use drakeflake_exec::LONG_TIMEOUT;
 
 use crate::command::Query;
 use crate::error::FlakeError;
-use crate::flake_target::Target;
+use crate::flake_target::{Target, store_relative};
 use crate::nix::Nix;
 
 pub fn module_arg_files(nix: &Nix, target: &Target) -> Result<Vec<String>, FlakeError> {
@@ -24,12 +24,10 @@ pub fn lists_file(files: &[String], relative: &Path) -> bool {
         .flatten();
 
     files.iter().any(|file| {
-        file.strip_prefix("/nix/store/")
-            .and_then(|rest| rest.split_once('/'))
-            .is_some_and(|(_, inside)| {
-                let inside = Path::new(inside);
-                inside == relative || folder == Some(inside)
-            })
+        store_relative(file).is_some_and(|inside| {
+            let inside = Path::new(inside);
+            inside == relative || folder == Some(inside)
+        })
     })
 }
 

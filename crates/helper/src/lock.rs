@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use rustix::fs::Uid;
+
 use crate::error::HelperError;
 use crate::exec::resolve;
 use crate::{MAX_INPUT_BYTES, secure};
@@ -34,17 +36,24 @@ pub fn check_lock(content: &[u8]) -> Result<(), HelperError> {
 }
 
 /// pkexec sets `PKEXEC_UID` itself and drops the caller's environment.
-pub fn caller_uid() -> Option<u32> {
-    if rustix::process::geteuid().as_raw() != 0 {
+pub fn caller_uid() -> Option<Uid> {
+    if !rustix::process::geteuid().is_root() {
         return None;
     }
 
     ["PKEXEC_UID", "SUDO_UID"]
         .iter()
-        .find_map(|name| std::env::var(name).ok()?.parse().ok())
+        .find_map(|name| {
+            std::env::var(name)
+                .ok()?
+                .parse::<u32>()
+                .ok()
+                .filter(|raw| *raw != u32::MAX)
+        })
+        .map(Uid::from_raw)
 }
 
-pub fn install_lock(dir: &Path, lock_file: &Path, owner: Option<u32>) -> Result<(), HelperError> {
+pub fn install_lock(dir: &Path, lock_file: &Path, owner: Option<Uid>) -> Result<(), HelperError> {
     let owner = owner.ok_or(HelperError::UnknownCaller)?;
     let dir = checked_flake_dir(dir)?;
     let content = secure::canonical(lock_file)

@@ -1,6 +1,7 @@
+use core::time::Duration;
 use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use drakeflake_exec::Context;
 
@@ -46,10 +47,10 @@ fn git_nix_files(exec: &Context, dir: &Path) -> Option<Vec<PathBuf>> {
 
     Some(
         captured
-            .stdout
-            .split('\0')
+            .stdout_bytes()
+            .split(|byte| *byte == 0)
             .filter(|name| !name.is_empty())
-            .map(|name| dir.join(name))
+            .map(|name| dir.join(OsStr::from_bytes(name)))
             .filter(|path| path.is_file())
             .collect(),
     )

@@ -40,3 +40,18 @@ fn kinds_deserialize_from_their_names() {
         [InputKind::Github, InputKind::Other("mercurial".to_owned())]
     );
 }
+
+#[test]
+fn kinds_serialize_as_plain_strings() {
+    let kinds = [
+        InputKind::Untyped,
+        InputKind::Github,
+        InputKind::Follows("hm/nixpkgs".to_owned()),
+        InputKind::Other("mercurial".to_owned()),
+    ];
+
+    assert_eq!(
+        serde_json::to_string(&kinds).unwrap(),
+        r#"["","github","follows","mercurial"]"#
+    );
+}

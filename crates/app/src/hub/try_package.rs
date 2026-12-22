@@ -181,11 +181,7 @@ fn parse_desktop_entry(text: &str, package: &Path) -> Option<Launch> {
         }
     }
 
-    let mut command: Vec<OsString> = exec?
-        .split_whitespace()
-        .filter(|word| !(word.len() == 2 && word.starts_with('%')))
-        .map(|word| arg(word.trim_matches('"')))
-        .collect();
+    let mut command: Vec<OsString> = exec_words(&exec?).into_iter().map(OsString::from).collect();
 
     let program = command.first_mut()?;
     let local = package.join("bin").join(&*program);
@@ -201,6 +197,35 @@ fn parse_desktop_entry(text: &str, package: &Path) -> Option<Launch> {
         command,
         terminal,
     })
+}
+
+/// The Desktop Entry rules: double quotes group words, a backslash inside them takes the next
+/// character as is, `%%` is a percent sign and the field codes for files and URLs are dropped.
+fn exec_words(exec: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word: Option<String> = None;
+    let mut quoted = false;
+    let mut chars = exec.chars();
+
+    while let Some(ch) = chars.next() {
+        match ch {
+            '"' => {
+                quoted = !quoted;
+                word.get_or_insert_default();
+            }
+            '\\' if quoted => word.get_or_insert_default().extend(chars.next()),
+            '%' if !quoted => {
+                if chars.next() == Some('%') {
+                    word.get_or_insert_default().push('%');
+                }
+            }
+            _ if ch.is_whitespace() && !quoted => words.extend(word.take()),
+            _ => word.get_or_insert_default().push(ch),
+        }
+    }
+
+    words.extend(word);
+    words
 }
 
 fn start(attr: &str, launch: &Launch) -> Result<String, TryError> {

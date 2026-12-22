@@ -1,10 +1,11 @@
 #[cfg(test)]
 mod tests;
 
+use core::fmt;
+use core::time::Duration;
 use std::ffi::OsString;
-use std::fmt;
+use std::os::unix::ffi::OsStringExt as _;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use drakeflake_exec::{Captured, Context, ExecError};
 use drakeflake_file::{GitState, outside_work_tree, resolve_existing};
@@ -19,30 +20,44 @@ const FALLBACK_NAME: &str = "DrakeFlake";
 #[derive(Debug)]
 pub enum GitError {
     Run(ExecError),
-    Failed(String),
+    Failed { code: Option<i32>, stderr: String },
 }
 
 impl fmt::Display for GitError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Run(error) => error.fmt(f),
-            Self::Failed(stderr) => f.write_str(stderr),
+            Self::Failed { code, stderr } => {
+                match code {
+                    Some(code) => write!(f, "git exited with code {code}")?,
+                    None => f.write_str("git was stopped by a signal")?,
+                }
+
+                if stderr.is_empty() {
+                    Ok(())
+                } else {
+                    write!(f, ": {stderr}")
+                }
+            }
         }
     }
 }
 
-impl std::error::Error for GitError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for GitError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Run(error) => Some(error),
-            Self::Failed(_) => None,
+            Self::Failed { code: _, stderr: _ } => None,
         }
     }
 }
 
 impl GitError {
     fn failed(captured: &Captured) -> Self {
-        Self::Failed(captured.stderr.trim().to_owned())
+        Self::Failed {
+            code: captured.code(),
+            stderr: captured.stderr().trim().to_owned(),
+        }
     }
 }
 
@@ -141,19 +156,20 @@ fn staged_names(exec: &Context, dir: &Path, paths: &[OsString]) -> Result<Vec<Os
     )?;
 
     Ok(staged
-        .split('\0')
+        .stdout_bytes()
+        .split(|byte| *byte == 0)
         .filter(|name| !name.is_empty())
-        .map(arg)
+        .map(|name| OsString::from_vec(name.to_vec()))
         .collect())
 }
 
-fn run_git(exec: &Context, args: &[OsString]) -> Result<String, GitError> {
+fn run_git(exec: &Context, args: &[OsString]) -> Result<Captured, GitError> {
     let captured = exec
         .command("git", args, GIT_TIMEOUT)
         .map_err(GitError::Run)?;
 
     if captured.success() {
-        Ok(captured.stdout)
+        Ok(captured)
     } else {
         Err(GitError::failed(&captured))
     }
@@ -168,13 +184,13 @@ pub fn commit_staged(
 ) -> Result<String, GitError> {
     let configured = |key: &str| {
         exec.probe("git", git_in(dir, &["config", key]), GIT_TIMEOUT)
-            .is_ok_and(|captured| captured.success() && !captured.stdout.trim().is_empty())
+            .is_ok_and(|captured| captured.success() && !captured.stdout().trim().is_empty())
     };
 
     let identity = fallback_identity(
         configured("user.name"),
         configured("user.email"),
-        drakeflake_flake::local_hostname().as_deref(),
+        drakeflake_flake::local_hostname(exec).as_deref(),
     );
 
     let mut args = git_in(dir, &["--literal-pathspecs"]);
@@ -182,7 +198,7 @@ pub fn commit_staged(
     args.extend(["commit", "-m", subject, "-m", body, "--"].map(arg));
     args.extend(paths.iter().cloned());
 
-    let stdout = run_git(exec, &args)?;
+    let stdout = run_git(exec, &args)?.into_stdout();
 
     Ok(stdout.lines().next().unwrap_or_default().trim().to_owned())
 }
@@ -226,7 +242,7 @@ pub fn head_lock(exec: &Context, dir: &Path) -> Option<Vec<LockedInput>> {
     ) {
         Ok(shown) if shown.success() => shown,
         Ok(shown) => {
-            log::debug!("no flake.lock at HEAD: {}", shown.stderr.trim());
+            log::debug!("no flake.lock at HEAD: {}", shown.stderr().trim());
             return None;
         }
         Err(error) => {
@@ -235,7 +251,7 @@ pub fn head_lock(exec: &Context, dir: &Path) -> Option<Vec<LockedInput>> {
         }
     };
 
-    parse_lock(&shown.stdout)
+    parse_lock(shown.stdout())
         .inspect_err(|error| log::warn!("flake.lock at HEAD is not readable: {error}"))
         .ok()
 }

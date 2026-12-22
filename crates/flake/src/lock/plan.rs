@@ -83,22 +83,21 @@ impl UpdatePlan {
 
     /// `flake lock` when only overrides remain, since an update without names updates every input.
     #[must_use = "the arguments are only built, nothing runs"]
-    pub fn args(&self) -> Vec<String> {
+    pub fn args(&self) -> impl Iterator<Item = &str> {
         let command = if self.update.is_empty() {
             "lock"
         } else {
             "update"
         };
 
-        ["flake".to_owned(), command.to_owned()]
+        ["flake", command]
             .into_iter()
-            .chain(self.update.iter().cloned())
+            .chain(self.update.iter().map(String::as_str))
             .chain(
-                self.overrides.iter().flat_map(|(name, url)| {
-                    ["--override-input".to_owned(), name.clone(), url.clone()]
-                }),
+                self.overrides
+                    .iter()
+                    .flat_map(|(name, url)| ["--override-input", name, url]),
             )
-            .collect()
     }
 
     #[must_use = "the inputs are only listed, nothing is reported"]

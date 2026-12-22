@@ -1,4 +1,3 @@
-mod ansi;
 mod cancel;
 mod handle;
 mod question;
@@ -7,18 +6,18 @@ mod spawn;
 #[cfg(test)]
 mod tests;
 
+use core::sync::atomic::Ordering;
+use core::time::Duration;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::{Child, ExitStatus};
-use std::sync::atomic::Ordering;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-pub use ansi::strip_ansi;
-use cancel::Cancellation;
+use cancel::{Cancellation, Stage, interrupt};
 pub use handle::{Answer, Pty};
 use question::{Offered, looks_like_password_prompt, looks_like_question, question_core};
-use read::{Output, read_output};
+use read::read_output;
 use spawn::spawn_in_pty;
 
 use super::emulator::Emulator;
@@ -48,7 +47,7 @@ pub(super) enum Visibility {
     Quiet,
 }
 
-struct Display<'a> {
+struct Output<'a> {
     visibility: Visibility,
     screen: &'a mut Emulator,
 }
@@ -86,7 +85,7 @@ impl Exclusive {
         let size = self.pty().size();
         let mut screen = Emulator::new(usize::from(size.ws_col), usize::from(size.ws_row));
 
-        let (mut child, master) = match spawn_in_pty(program, args, workdir, self.pty().size()) {
+        let (mut child, master) = match spawn_in_pty(program, args, workdir, size) {
             Ok(spawned) => spawned,
             Err(err) => {
                 self.console()
@@ -109,12 +108,12 @@ impl Exclusive {
         );
         let (sender, receiver) = mpsc::channel();
         let stop_reader = read_output(master, sender);
-        let mut display = Display {
+        let mut output = Output {
             visibility,
             screen: &mut screen,
         };
 
-        let exit = self.pump_pty(program_name, &mut child, &receiver, &mut display);
+        let exit = self.pump_pty(program_name, &mut child, &receiver, &mut output);
         log::debug!("{program_name} exited: {exit:?}");
 
         if matches!(exit, Exit::Abandoned(_))
@@ -134,8 +133,8 @@ impl Exclusive {
         &self,
         program: &str,
         child: &mut Child,
-        receiver: &mpsc::Receiver<Output>,
-        display: &mut Display<'_>,
+        receiver: &mpsc::Receiver<Vec<u8>>,
+        output: &mut Output<'_>,
     ) -> Exit {
         let session = super::ids::ConsoleSession::issue(&SESSIONS);
         let mut last_output = Instant::now();
@@ -145,7 +144,7 @@ impl Exclusive {
         let mut reader_open = true;
 
         loop {
-            let wait = if display.screen.is_dirty() {
+            let wait = if output.screen.is_dirty() {
                 FRAME_INTERVAL.saturating_sub(last_shown.elapsed())
             } else {
                 POLL_INTERVAL
@@ -153,13 +152,13 @@ impl Exclusive {
 
             if reader_open {
                 match receiver.recv_timeout(wait) {
-                    Ok(Output::Chunk(text)) => {
-                        display.screen.feed(&text);
+                    Ok(bytes) => {
+                        output.screen.feed(&bytes);
                         last_output = Instant::now();
 
-                        feed_queued(display.screen, receiver);
+                        feed_queued(output.screen, receiver);
                     }
-                    Ok(Output::Closed) | Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    Err(mpsc::RecvTimeoutError::Disconnected) => {
                         reader_open = false;
                     }
                     Err(mpsc::RecvTimeoutError::Timeout) => {}
@@ -168,15 +167,15 @@ impl Exclusive {
                 std::thread::sleep(wait);
             }
 
-            if display.visibility == Visibility::Shown && last_shown.elapsed() >= FRAME_INTERVAL {
-                self.show(session, display.screen);
+            if output.visibility == Visibility::Shown && last_shown.elapsed() >= FRAME_INTERVAL {
+                self.show(session, output.screen);
                 last_shown = Instant::now();
             }
 
-            self.offer_question(display.screen, last_output, &mut prompted);
+            self.offer_question(output.screen, last_output, &mut prompted);
 
             let size = self.pty().size();
-            display
+            output
                 .screen
                 .resize(usize::from(size.ws_col), usize::from(size.ws_row));
 
@@ -187,14 +186,14 @@ impl Exclusive {
             match child.try_wait() {
                 Ok(Some(status)) => {
                     if reader_open {
-                        drain_after_exit(display.screen, receiver);
+                        drain_after_exit(output.screen, receiver);
                     }
 
-                    if display.visibility == Visibility::Shown {
-                        self.show(session, display.screen);
+                    if output.visibility == Visibility::Shown {
+                        self.show(session, output.screen);
                     }
 
-                    log_screen(program, display.screen, status.success());
+                    log_screen(program, output.screen, status);
                     return Exit::Status(status);
                 }
                 Ok(None) => {}
@@ -225,8 +224,9 @@ impl Exclusive {
             return false;
         }
 
-        self.pty()
-            .with_input(|input| cancellation.step(program, child, input));
+        if cancellation.step(program, child) == Some(Stage::Interrupt) {
+            self.pty().with_input(|input| interrupt(program, input));
+        }
 
         if cancellation.overdue(Instant::now()) {
             self.console().error(format!(
@@ -241,8 +241,7 @@ impl Exclusive {
     fn show_final(&self, screen: &Emulator) {
         let rows: Vec<String> = screen
             .rows()
-            .iter()
-            .map(|row| strip_ansi(row))
+            .map(|row| row.text())
             .filter(|row| !row.trim().is_empty())
             .collect();
 
@@ -252,17 +251,17 @@ impl Exclusive {
     }
 
     fn offer_question(&self, screen: &Emulator, last_output: Instant, prompted: &mut Offered) {
-        let question = screen
-            .unfinished_line()
-            .map(|line| strip_ansi(&line).trim().to_owned())
-            .unwrap_or_default();
+        if last_output.elapsed() < PROMPT_QUIET {
+            return;
+        }
+
+        let Some(question) = screen.unfinished_line().map(|line| line.trim().to_owned()) else {
+            return;
+        };
 
         let password = looks_like_password_prompt(&question) && !self.pty().echoes();
 
-        if last_output.elapsed() >= PROMPT_QUIET
-            && (password || looks_like_question(&question))
-            && prompted.is_new(&question, last_output)
-        {
+        if (password || looks_like_question(&question)) && prompted.is_new(&question, last_output) {
             log::debug!("question detected (password: {password}): {question}");
             prompted.record(&question, last_output);
             self.mail().console.post(ConsoleMsg::Prompt(Some(Question {
@@ -276,7 +275,7 @@ impl Exclusive {
     fn report_exit(&self, exit: Exit) -> Outcome {
         match exit {
             Exit::Status(status) if status.success() => {
-                self.console().log("Finished successfully.".to_owned());
+                self.console().log("Finished successfully.");
                 Outcome::Succeeded
             }
             Exit::Status(status) if self.is_cancelled() => {
@@ -288,7 +287,7 @@ impl Exclusive {
                 Outcome::Failed
             }
             Exit::NotStarted if self.is_cancelled() => {
-                self.console().warn("Cancelled.".to_owned());
+                self.console().warn("Cancelled.");
                 Outcome::Cancelled
             }
             Exit::NotStarted => Outcome::Failed,
@@ -302,27 +301,25 @@ impl Exclusive {
     }
 }
 
-fn feed_queued(screen: &mut Emulator, receiver: &mpsc::Receiver<Output>) {
-    for message in receiver.try_iter() {
-        if let Output::Chunk(more) = message {
-            screen.feed(&more);
-        }
+fn feed_queued(screen: &mut Emulator, receiver: &mpsc::Receiver<Vec<u8>>) {
+    for bytes in receiver.try_iter() {
+        screen.feed(&bytes);
     }
 }
 
-fn drain_after_exit(screen: &mut Emulator, receiver: &mpsc::Receiver<Output>) {
+fn drain_after_exit(screen: &mut Emulator, receiver: &mpsc::Receiver<Vec<u8>>) {
     let deadline = Instant::now() + EXIT_GRACE;
 
     while let Some(left) = deadline.checked_duration_since(Instant::now()) {
         match receiver.recv_timeout(left) {
-            Ok(Output::Chunk(text)) => screen.feed(&text),
-            Ok(Output::Closed) | Err(_) => return,
+            Ok(bytes) => screen.feed(&bytes),
+            Err(_) => return,
         }
     }
 }
 
-fn log_screen(program: &str, screen: &Emulator, success: bool) {
-    let level = if success {
+fn log_screen(program: &str, screen: &Emulator, status: ExitStatus) {
+    let level = if status.success() {
         log::Level::Debug
     } else {
         log::Level::Warn
@@ -331,8 +328,7 @@ fn log_screen(program: &str, screen: &Emulator, success: bool) {
     if log::log_enabled!(target: "console", level) {
         let text = screen
             .rows()
-            .iter()
-            .map(|row| strip_ansi(row))
+            .map(|row| row.text())
             .collect::<Vec<_>>()
             .join("\n");
 

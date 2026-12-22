@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::path::PathBuf;
 
 use drakeflake_plan::ManagedState;
@@ -10,14 +10,14 @@ use crate::hub::generations::GenerationAction;
 use crate::hub::{Capabilities, HubError, Mode};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum Outcome {
+pub enum LastResult {
     #[default]
     Unknown,
     Ok,
     Failed,
 }
 
-impl fmt::Display for Outcome {
+impl fmt::Display for LastResult {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Unknown => "",
@@ -30,7 +30,7 @@ impl fmt::Display for Outcome {
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RunState {
     running: bool,
-    last_result: Outcome,
+    last_result: LastResult,
     last_backup: Option<PathBuf>,
     last_commit: Option<String>,
 }
@@ -40,7 +40,7 @@ impl RunState {
         self.running
     }
 
-    pub const fn last_result(&self) -> Outcome {
+    pub const fn last_result(&self) -> LastResult {
         self.last_result
     }
 
@@ -62,18 +62,18 @@ impl RunState {
     }
 
     pub fn start(&mut self) {
-        self.last_result = Outcome::Unknown;
+        self.last_result = LastResult::Unknown;
         self.last_commit = None;
         self.running = true;
     }
 
     pub fn forget(&mut self) {
         self.last_backup = None;
-        self.last_result = Outcome::Unknown;
+        self.last_result = LastResult::Unknown;
     }
 
     pub fn can_restore(&self) -> bool {
-        !self.running && self.last_result == Outcome::Failed && self.last_backup.is_some()
+        !self.running && self.last_result == LastResult::Failed && self.last_backup.is_some()
     }
 
     pub fn finished(
@@ -85,9 +85,9 @@ impl RunState {
         self.running = false;
         self.last_commit = commit;
         self.last_result = if outcome.is_success() {
-            Outcome::Ok
+            LastResult::Ok
         } else {
-            Outcome::Failed
+            LastResult::Failed
         };
 
         match &backup {

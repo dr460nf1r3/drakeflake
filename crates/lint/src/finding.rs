@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -17,7 +17,7 @@ pub struct Finding {
     pub at: Point,
     pub rule: Rule,
     pub problem: String,
-    pub fix: String,
+    pub fix: &'static str,
 }
 
 pub struct Located<'a> {
@@ -28,23 +28,22 @@ pub struct Located<'a> {
 struct Allow {
     at: Point,
     row: usize,
-    rules: Vec<String>,
-    used: Vec<bool>,
+    rules: Vec<AllowedRule>,
+}
+
+struct AllowedRule {
+    name: String,
+    used: bool,
 }
 
 impl Finding {
-    pub const fn new(at: Point, rule: Rule, problem: String) -> Self {
+    pub const fn new(at: Point, rule: Rule, problem: String, fix: &'static str) -> Self {
         Self {
             at,
             rule,
             problem,
-            fix: String::new(),
+            fix,
         }
-    }
-
-    pub fn fix(mut self, fix: impl Into<String>) -> Self {
-        self.fix = fix.into();
-        self
     }
 }
 
@@ -84,26 +83,24 @@ pub fn apply_allows(source: &Source<'_>, findings: Vec<Finding>, known: &[&str])
         let reason = captures.get(2).map_or("", |group| group.as_str()).trim();
 
         if reason.is_empty() {
-            kept.push(
-                Finding::new(
-                    comment.start(),
-                    Rule::AllowWithoutReason,
-                    "`drakeflake-lint: allow(…)` without a reason.".to_owned(),
-                )
-                .fix("Add the reason after the closing parenthesis, in one sentence."),
-            );
+            kept.push(Finding::new(
+                comment.start(),
+                Rule::AllowWithoutReason,
+                "`drakeflake-lint: allow(…)` without a reason.".to_owned(),
+                "Add the reason after the closing parenthesis, in one sentence.",
+            ));
         }
-
-        let rules: Vec<String> = rules
-            .split(',')
-            .map(|rule| rule.trim().to_owned())
-            .collect();
 
         allows.push(Allow {
             at: comment.start(),
             row: comment.end.row,
-            used: vec![false; rules.len()],
-            rules,
+            rules: rules
+                .split(',')
+                .map(|rule| AllowedRule {
+                    name: rule.trim().to_owned(),
+                    used: false,
+                })
+                .collect(),
         });
     }
 
@@ -124,9 +121,9 @@ fn suppress(allows: &mut [Allow], finding: &Finding) -> bool {
         .iter_mut()
         .filter(|allow| allow.row == finding.at.row || allow.row + 1 == finding.at.row)
     {
-        for (rule, used) in allow.rules.iter().zip(&mut allow.used) {
-            if rule == finding.rule.name() {
-                *used = true;
+        for rule in &mut allow.rules {
+            if rule.name == finding.rule.name() {
+                rule.used = true;
                 suppressed = true;
             }
         }
@@ -139,28 +136,23 @@ fn stale(allow: &Allow, known: &[&str]) -> Vec<Finding> {
     allow
         .rules
         .iter()
-        .zip(&allow.used)
-        .filter_map(|(rule, used)| {
-            if !known.contains(&rule.as_str()) {
-                Some(
-                    Finding::new(
-                        allow.at,
-                        Rule::AllowUnknown,
-                        format!("`allow({rule})` names no rule."),
-                    )
-                    .fix("Use a rule name as the lint prints it."),
-                )
+        .filter_map(|AllowedRule { name, used }| {
+            if !known.contains(&name.as_str()) {
+                Some(Finding::new(
+                    allow.at,
+                    Rule::AllowUnknown,
+                    format!("`allow({name})` names no rule."),
+                    "Use a rule name as the lint prints it.",
+                ))
             } else if *used {
                 None
             } else {
-                Some(
-                    Finding::new(
-                        allow.at,
-                        Rule::AllowUnused,
-                        format!("`allow({rule})` suppresses nothing here."),
-                    )
-                    .fix("Remove the rule from the directive, or the whole directive."),
-                )
+                Some(Finding::new(
+                    allow.at,
+                    Rule::AllowUnused,
+                    format!("`allow({name})` suppresses nothing here."),
+                    "Remove the rule from the directive, or the whole directive.",
+                ))
             }
         })
         .collect()

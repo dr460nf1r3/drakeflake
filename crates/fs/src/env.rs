@@ -1,5 +1,7 @@
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
+
+use rustix::process::Uid;
 
 use crate::DirsError;
 use crate::private::private_dir;
@@ -14,7 +16,7 @@ pub struct Env {
     pub cache_home: Option<OsString>,
     pub runtime_dir: Option<OsString>,
     pub temp: PathBuf,
-    pub uid: u32,
+    pub uid: Uid,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,12 +55,12 @@ impl Env {
             cache_home: var("XDG_CACHE_HOME"),
             runtime_dir: var("XDG_RUNTIME_DIR"),
             temp: std::env::temp_dir(),
-            uid: rustix::process::getuid().as_raw(),
+            uid: rustix::process::getuid(),
         }
     }
 
     pub fn home(&self) -> Option<PathBuf> {
-        absolute(self.home.as_ref())
+        absolute(self.home.as_deref())
     }
 
     pub fn base(&self, kind: Kind) -> Option<PathBuf> {
@@ -68,7 +70,7 @@ impl Env {
             Kind::Cache => &self.cache_home,
         };
 
-        absolute(variable.as_ref()).or_else(|| Some(self.home()?.join(kind.home_default())))
+        absolute(variable.as_deref()).or_else(|| Some(self.home()?.join(kind.home_default())))
     }
 
     pub fn app_dir(&self, kind: Kind) -> Result<PathBuf, DirsError> {
@@ -79,11 +81,11 @@ impl Env {
     }
 
     pub fn runtime(&self) -> Result<PathBuf, DirsError> {
-        absolute(self.runtime_dir.as_ref()).map_or_else(|| self.app_dir(Kind::State), Ok)
+        absolute(self.runtime_dir.as_deref()).map_or_else(|| self.app_dir(Kind::State), Ok)
     }
 }
 
-fn absolute(value: Option<&OsString>) -> Option<PathBuf> {
+fn absolute(value: Option<&OsStr>) -> Option<PathBuf> {
     value
         .map(Path::new)
         .filter(|path| path.is_absolute())

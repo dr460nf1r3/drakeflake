@@ -4,29 +4,40 @@ mod tests;
 
 use alacritty_terminal::event::VoidListener;
 use alacritty_terminal::grid::Dimensions;
-use alacritty_terminal::index::{Column, Line};
-use alacritty_terminal::term::cell::Flags;
+use alacritty_terminal::index::Line;
+use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::term::{Config, Term, TermDamage};
 use alacritty_terminal::vte::ansi::Processor;
-use style::Style;
+#[cfg(test)]
+pub use style::Span;
+pub use style::{Attrs, Colour, Row, Style};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Changes {
     pub first: usize,
-    pub rows: Vec<String>,
+    pub rows: Vec<Row>,
     pub total: usize,
 }
 
 pub struct Emulator {
     term: Term<VoidListener>,
     parser: Processor,
-    lines: usize,
     dirty: bool,
 }
 
+#[derive(Debug)]
 struct Size {
     columns: usize,
     lines: usize,
+}
+
+impl Size {
+    fn new(columns: usize, lines: usize) -> Self {
+        Self {
+            columns: columns.max(1),
+            lines: lines.max(1),
+        }
+    }
 }
 
 impl Dimensions for Size {
@@ -45,20 +56,14 @@ impl Dimensions for Size {
 
 impl Emulator {
     pub fn new(columns: usize, lines: usize) -> Self {
-        let size = Size {
-            columns: columns.max(1),
-            lines: lines.max(1),
-        };
-
         let config = Config {
             scrolling_history: 0,
             ..Default::default()
         };
 
         let mut emulator = Self {
-            term: Term::new(config, &size, VoidListener),
+            term: Term::new(config, &Size::new(columns, lines), VoidListener),
             parser: Processor::new(),
-            lines: size.lines,
             dirty: false,
         };
 
@@ -66,23 +71,19 @@ impl Emulator {
         emulator
     }
 
-    pub fn feed(&mut self, text: &str) {
-        self.parser.advance(&mut self.term, text.as_bytes());
+    pub fn feed(&mut self, bytes: &[u8]) {
+        self.parser.advance(&mut self.term, bytes);
         self.dirty = true;
     }
 
     pub fn resize(&mut self, columns: usize, lines: usize) {
-        let size = Size {
-            columns: columns.max(1),
-            lines: lines.max(1),
-        };
+        let size = Size::new(columns, lines);
 
         if size.columns == self.term.columns() && size.lines == self.term.screen_lines() {
             return;
         }
 
         self.term.resize(size);
-        self.lines = self.term.screen_lines();
         self.dirty = true;
     }
 
@@ -96,110 +97,72 @@ impl Emulator {
         }
 
         self.dirty = false;
-        let mut range: Option<(usize, usize)> = None;
-
-        match self.term.damage() {
-            TermDamage::Full => range = Some((0, self.lines.saturating_sub(1))),
-            TermDamage::Partial(damaged) => {
-                for bounds in damaged {
-                    let line = bounds.line.min(self.lines.saturating_sub(1));
-                    range = Some(match range {
-                        Some((first, end)) => (first.min(line), end.max(line)),
-                        None => (line, line),
-                    });
-                }
-            }
-        }
+        let damaged = match self.term.damage() {
+            TermDamage::Full => Some(0),
+            TermDamage::Partial(damaged) => damaged.map(|bounds| bounds.line).min(),
+        };
 
         self.term.reset_damage();
 
         let total = self.content_lines();
-        let first = range.map_or(0, |(first, _)| first.min(total));
+        let last = self.term.screen_lines().saturating_sub(1);
+        let first = damaged.map_or(0, |first| first.min(last).min(total));
         let rows = (first..total).map(|line| self.render(line)).collect();
 
         Some(Changes { first, rows, total })
     }
 
     fn content_lines(&self) -> usize {
-        (0..self.lines)
+        (0..self.term.screen_lines())
             .rfind(|line| !self.line_is_blank(*line))
             .map_or(0, |last| last + 1)
     }
 
-    pub fn rows(&self) -> Vec<String> {
-        (0..self.content_lines())
-            .map(|line| self.render(line))
-            .collect()
+    pub fn rows(&self) -> impl Iterator<Item = Row> {
+        (0..self.content_lines()).map(|line| self.render(line))
     }
 
     pub fn unfinished_line(&self) -> Option<String> {
         let point = self.term.grid().cursor.point;
         let cursor = usize::try_from(point.line.0).ok()?;
 
-        if cursor >= self.lines || self.line_is_blank(cursor) {
+        let lines = self.term.screen_lines();
+
+        if cursor >= lines || self.line_is_blank(cursor) {
             return None;
         }
 
-        if (cursor + 1..self.lines).any(|line| !self.line_is_blank(line)) {
+        if (cursor + 1..lines).any(|line| !self.line_is_blank(line)) {
             return None;
         }
 
-        Some(self.render(cursor))
+        Some(self.render(cursor).text())
+    }
+
+    /// Lines always fit an `i32`, the terminal is a few hundred tall.
+    fn cells(&self, line: usize) -> impl Iterator<Item = &Cell> {
+        let row = &self.term.grid()[Line(i32::try_from(line).unwrap_or(0_i32))];
+        row.into_iter().take(self.term.columns())
     }
 
     fn line_is_blank(&self, line: usize) -> bool {
-        let row = &self.term.grid()[Line(i32::try_from(line).unwrap_or(0_i32))];
-
-        (0..self.term.columns()).all(|column| {
-            let cell = &row[Column(column)];
-            cell.c == ' ' || cell.c == '\0'
-        })
+        self.cells(line).all(|cell| cell.c == ' ' || cell.c == '\0')
     }
 
-    fn render(&self, line: usize) -> String {
-        let row = &self.term.grid()[Line(i32::try_from(line).unwrap_or(0_i32))];
-        let mut out = String::new();
-        let mut style = Style::default();
+    fn render(&self, line: usize) -> Row {
+        let mut out = Row::default();
 
-        for column in 0..self.term.columns() {
-            let cell = &row[Column(column)];
-
+        for cell in self.cells(line) {
             if cell.flags.contains(Flags::WIDE_CHAR_SPACER)
                 || cell.flags.contains(Flags::LEADING_WIDE_CHAR_SPACER)
             {
                 continue;
             }
 
-            let next = Style::of(cell);
-
-            if next != style {
-                if style != Style::default() {
-                    out.push_str("\x1b[m");
-                }
-
-                next.push_sgr(&mut out);
-                style = next;
-            }
-
-            out.push(cell.c);
+            out.push(Style::from(cell), cell.c);
         }
 
-        while out.ends_with(' ') {
-            out.pop();
-        }
-
-        if let Some(start) = out.rfind('\x1b')
-            && let Some(tail) = out.get(start..)
-            && let Some(params) = tail
-                .strip_prefix("\x1b[")
-                .and_then(|tail| tail.strip_suffix('m'))
-            && params
-                .bytes()
-                .all(|byte| byte.is_ascii_digit() || byte == b';')
-        {
-            out.truncate(start);
-        }
-
+        out.trim_end();
         out
     }
 }

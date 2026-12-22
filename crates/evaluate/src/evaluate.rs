@@ -1,8 +1,9 @@
+use core::str::FromStr as _;
 use std::fs;
 use std::time::Instant;
 
-use drakeflake_flake::{Nix, OnSkip, OptionTree, Skips, Target};
-use drakeflake_store::{OptionIndex, PackageIndex, ParseError, ValueSnapshot};
+use drakeflake_flake::{FlakeError, Nix, OnSkip, OptionSource, Skips, Target};
+use drakeflake_store::{OptionIndex, PackageIndex, ParseError, ValueSnapshot, validate_object};
 
 use crate::cache::{
     Cache, OPTIONS_SKIP_FILE, PACKAGES_FILE, PACKAGES_SKIP_FILE, Refresh, RefreshError,
@@ -14,8 +15,7 @@ use crate::store::{options_reusable, store_installed, store_option_index};
 
 pub type Progress<'a> = &'a (dyn Fn(&str) + Sync);
 
-/// The running Nix, the configuration and its cache, which every evaluation step reads.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct EvalContext<'a> {
     pub nix: &'a Nix,
     pub target: &'a Target,
@@ -91,9 +91,28 @@ pub fn option_index(
     on_fallback: impl FnOnce(),
     on_skip: OnSkip<'_>,
 ) -> Evaluated<OptionIndex> {
+    Evaluated::parsed(
+        options_text(context, on_fallback, on_skip),
+        OptionIndex::from_str,
+    )
+}
+
+pub fn option_values(context: EvalContext<'_>, on_skip: OnSkip<'_>) -> Evaluated<ValueSnapshot> {
+    Evaluated::parsed(values_text(context, on_skip), ValueSnapshot::from_str)
+}
+
+pub fn package_index(context: EvalContext<'_>, on_skip: OnSkip<'_>) -> Evaluated<PackageIndex> {
+    Evaluated::parsed(packages_text(context, on_skip), PackageIndex::from_str)
+}
+
+fn options_text(
+    context: EvalContext<'_>,
+    on_fallback: impl FnOnce(),
+    on_skip: OnSkip<'_>,
+) -> (Result<String, EvaluateError>, Vec<Skipped>) {
     let EvalContext { nix, target, cache } = context;
 
-    let evaluated = match drakeflake_flake::build_options_json(nix, target) {
+    match drakeflake_flake::build_options_json(nix, target) {
         Ok(path) => (
             fs::read_to_string(&path).map_err(|source| EvaluateError::Read { path, source }),
             Vec::new(),
@@ -105,7 +124,9 @@ pub fn option_index(
             let (text, skipped) = evaluate_skipping(
                 cache,
                 OPTIONS_SKIP_FILE,
-                |skips| drakeflake_flake::eval_options_doc(nix, target, &OptionTree::System, skips),
+                |skips| {
+                    drakeflake_flake::eval_options_doc(nix, target, &OptionSource::System, skips)
+                },
                 on_skip,
             );
 
@@ -117,35 +138,35 @@ pub fn option_index(
                 skipped,
             )
         }
-    };
-
-    Evaluated::parsed(evaluated, OptionIndex::from_json_str)
+    }
 }
 
-pub fn option_values(context: EvalContext<'_>, on_skip: OnSkip<'_>) -> Evaluated<ValueSnapshot> {
+fn values_text(
+    context: EvalContext<'_>,
+    on_skip: OnSkip<'_>,
+) -> (Result<String, FlakeError>, Vec<Skipped>) {
     let EvalContext { nix, target, cache } = context;
 
-    let evaluated = evaluate_skipping(
+    evaluate_skipping(
         cache,
         VALUES_SKIP_FILE,
-        |skips| drakeflake_flake::snapshot_values(nix, target, &OptionTree::System, skips),
+        |skips| drakeflake_flake::snapshot_values(nix, target, &OptionSource::System, skips),
         on_skip,
-    );
-
-    Evaluated::parsed(evaluated, ValueSnapshot::from_json_str)
+    )
 }
 
-pub fn package_index(context: EvalContext<'_>, on_skip: OnSkip<'_>) -> Evaluated<PackageIndex> {
+fn packages_text(
+    context: EvalContext<'_>,
+    on_skip: OnSkip<'_>,
+) -> (Result<String, FlakeError>, Vec<Skipped>) {
     let EvalContext { nix, target, cache } = context;
 
-    let evaluated = evaluate_skipping(
+    evaluate_skipping(
         cache,
         PACKAGES_SKIP_FILE,
         |skips| drakeflake_flake::package_index(nix, target, skips),
         on_skip,
-    );
-
-    Evaluated::parsed(evaluated, PackageIndex::from_json_str)
+    )
 }
 
 /// The fingerprint is saved only after a complete run, so a partial one is evaluated again.
@@ -248,10 +269,13 @@ fn save_options(context: EvalContext<'_>, index_key: Option<&str>, progress: Pro
         ));
     };
 
-    let evaluated = option_index(
-        context,
-        || progress("Evaluating option documentation…"),
-        &on_skip,
+    let evaluated = Evaluated::parsed(
+        options_text(
+            context,
+            || progress("Evaluating option documentation…"),
+            &on_skip,
+        ),
+        |text| validate_object(text, "options.json"),
     );
 
     save("option index", evaluated, |text| {
@@ -277,7 +301,9 @@ fn save_values(context: EvalContext<'_>, progress: Progress<'_>) -> bool {
         ));
     };
 
-    let evaluated = option_values(context, &on_skip);
+    let evaluated = Evaluated::parsed(values_text(context, &on_skip), |text| {
+        validate_object(text, "value snapshot")
+    });
 
     save("option values", evaluated, |text| {
         context.cache.write(VALUES_FILE, text).is_ok()
@@ -290,7 +316,9 @@ fn save_packages(context: EvalContext<'_>, progress: Progress<'_>) -> bool {
         progress(&format!("Indexing packages (skipping {count} broken)"));
     };
 
-    let evaluated = package_index(context, &on_skip);
+    let evaluated = Evaluated::parsed(packages_text(context, &on_skip), |text| {
+        validate_object(text, "package index")
+    });
 
     save("package index", evaluated, |text| {
         context.cache.write(PACKAGES_FILE, text).is_ok()

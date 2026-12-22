@@ -1,5 +1,6 @@
+use core::fmt;
+use std::io;
 use std::path::PathBuf;
-use std::{fmt, io};
 
 use drakeflake_flake::FlakeError;
 use drakeflake_store::ParseError;
@@ -49,15 +50,15 @@ impl fmt::Display for EvaluateError {
     }
 }
 
-impl std::error::Error for EvaluateError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for EvaluateError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Flake(error) => Some(error),
+            Self::Flake(error) => error.source(),
             Self::Read { path: _, source } => Some(source),
-            Self::Fallback { build: _, eval } => Some(eval.as_ref()),
+            Self::Fallback { build: _, eval } => eval.source(),
             Self::Encode(error) => Some(error),
             Self::CacheWrite(error) => Some(error),
-            Self::Parse(error) => Some(error),
+            Self::Parse(error) => error.source(),
         }
     }
 }

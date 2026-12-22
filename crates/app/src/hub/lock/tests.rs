@@ -85,6 +85,24 @@ fn only_local_lock_files_are_read() {
 }
 
 #[test]
+fn the_write_probe_leaves_a_file_of_its_name_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let target = outside.path().join("kept");
+    fs::write(&target, "kept").unwrap();
+    let probe = dir.path().join(".drakeflake-write-test");
+    std::os::unix::fs::symlink(&target, &probe).unwrap();
+
+    assert!(
+        !lock_writable(dir.path()),
+        "a leftover probe counts as read-only"
+    );
+
+    assert_eq!(fs::read_to_string(&target).unwrap(), "kept");
+    assert!(fs::symlink_metadata(&probe).is_ok(), "the link was removed");
+}
+
+#[test]
 fn a_read_only_lock_is_updated_elsewhere() {
     let dir = tempfile::tempdir().unwrap();
     let lock = dir.path().join("flake.lock");

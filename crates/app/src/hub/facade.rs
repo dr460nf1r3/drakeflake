@@ -6,25 +6,26 @@ use drakeflake_flake::Target;
 use drakeflake_plan::ManagedState;
 use drakeflake_store::ValueSnapshot;
 
+use super::apply::RenderError;
 use super::cleanup::{Optimise, Retention};
 use super::evaluation::Locations;
 use super::load::LoadRequest;
 use super::{
-    Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, RenderError, apply, cleanup,
-    commands, editor, flake_search, functions, generations, home, images, load, lock, package_sets,
+    Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, apply, cleanup, commands,
+    editor, flake_search, functions, generations, home, images, load, lock, package_sets,
     persistence, portal, rebuild, review, scans, setup, target, try_package, values,
 };
 
 impl Hub {
-    pub fn log(&self, line: String) {
+    pub fn log(&self, line: impl Into<String>) {
         self.console().log(line);
     }
 
-    pub fn log_warn(&self, line: String) {
+    pub fn log_warn(&self, line: impl Into<String>) {
         self.console().warn(line);
     }
 
-    pub fn log_error(&self, line: String) {
+    pub fn log_error(&self, line: impl Into<String>) {
         self.console().error(line);
     }
 
@@ -67,7 +68,7 @@ impl Hub {
 
     pub fn cancel_apply(&self) {
         if self.operations().cancel() {
-            self.log("Cancelling…".to_owned());
+            self.log("Cancelling…");
         }
     }
 }
@@ -77,7 +78,7 @@ impl Hub {
         load::start(self, request);
     }
 
-    pub fn restart_load(self: &Arc<Self>) {
+    pub(super) fn restart_load(self: &Arc<Self>) {
         load::restart(self);
     }
 

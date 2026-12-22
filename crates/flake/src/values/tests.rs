@@ -24,9 +24,16 @@ fn type_check_results_map_to_outcomes() {
         (json!({ "result": "unknown" }), TypeCheck::Unknown),
         (json!({ "result": true }), TypeCheck::Unknown),
         (Value::Null, TypeCheck::Unknown),
+        (
+            json!({ "result": "invalid", "type": 5_i32 }),
+            TypeCheck::Invalid("unspecified".to_owned()),
+        ),
+        (json!(["ok"]), TypeCheck::Unknown),
     ];
 
     for (outcome, expected) in cases {
-        assert_eq!(type_check_of(&outcome), expected, "{outcome}");
+        let parsed = serde_json::from_value(outcome.clone()).unwrap();
+
+        assert_eq!(type_check_of(parsed), expected, "{outcome}");
     }
 }

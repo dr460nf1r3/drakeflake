@@ -118,7 +118,7 @@ fn a_missing_kirigami_is_an_error_and_leaves_no_mirror() {
 #[cfg(target_os = "macos")]
 #[test]
 fn plain_text_has_a_default_app() {
-    let (app, bundle) = default_text_app().unwrap();
+    let TextApp { path: app, bundle } = default_text_app().unwrap();
 
     assert!(
         app.extension().is_some_and(|ext| ext == "app"),

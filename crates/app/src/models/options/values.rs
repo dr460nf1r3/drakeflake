@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use drakeflake_render::OptionName;
 use drakeflake_store::ValueSnapshot;
-use drakeflake_validate::{display_value, parse_type, value_to_input};
+use drakeflake_validate::{OptionType, display_value, value_to_input};
 use serde_json::{Value, json};
 
 use super::details::{OptionDetails, ValueDetails};
@@ -73,11 +73,10 @@ impl OptionModel {
 
         self.pending.remove(&name);
         if self.view.is_tree() {
-            self.changed_values.push(name.clone());
+            self.tree.changed_values.push(name.clone());
         }
 
-        self.evaluated
-            .insert(name, result.map_err(|error| error.to_string()));
+        self.evaluated.insert(name, result);
         Refresh::Values
     }
 
@@ -181,16 +180,16 @@ impl OptionModel {
     }
 
     pub(super) fn details_value(&self, name: &OptionName) -> Value {
-        let Some(info) = self.index.get(name) else {
+        let Some(info) = self.index.get(name.as_str()) else {
             return json!({});
         };
 
-        let ty = parse_type(&info.type_name);
+        let ty = OptionType::from(info.type_name.as_str());
         let (min, max) = ty.bounds();
 
         let values = self.row_values();
         let value = match (self.evaluated.get(name), values.snapshot_value(name)) {
-            (Some(Err(error)), _) => ValueDetails::failed(error.clone()),
+            (Some(Err(error)), _) => ValueDetails::failed(error.to_string()),
             (Some(Ok(value)), _) | (None, Some(value)) if is_error(value) => ValueDetails::failed(
                 "This option fails to evaluate in the current configuration".to_owned(),
             ),

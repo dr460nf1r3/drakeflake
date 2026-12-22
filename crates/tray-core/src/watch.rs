@@ -1,9 +1,10 @@
 mod error;
 
+use core::time::Duration;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use drakeflake_flake::Nix;
 
@@ -12,18 +13,18 @@ use crate::evaluate::{Spawned, spawn};
 
 /// Editors save in bursts.
 const QUIET: Duration = Duration::from_secs(30);
-pub(crate) const RECHECK: Duration = Duration::from_secs(60);
+const RECHECK: Duration = Duration::from_secs(60);
 /// Build outputs change without the configuration changing.
 const SKIPPED_FOLDERS: [&str; 2] = ["result", "target"];
 
 #[must_use = "a watch on the old folder or with the switch off must end"]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Tick {
+enum Tick {
     Continue,
     Restart,
 }
 
-pub(crate) struct Settle {
+struct Settle {
     nix: Nix,
     pending: Option<Instant>,
     last_recheck: Instant,
@@ -31,7 +32,7 @@ pub(crate) struct Settle {
 
 impl Settle {
     #[must_use = "the wait state does nothing by itself"]
-    pub fn new(nix: Nix, carried: Option<Instant>) -> Self {
+    fn new(nix: Nix, carried: Option<Instant>) -> Self {
         Self {
             nix,
             pending: carried,
@@ -40,21 +41,21 @@ impl Settle {
     }
 
     #[must_use = "the time to wait for the next event"]
-    pub fn wait(&self) -> Duration {
+    fn wait(&self) -> Duration {
         self.pending
             .map_or(RECHECK, |since| QUIET.saturating_sub(since.elapsed()))
     }
 
-    pub fn changed(&mut self) {
+    fn changed(&mut self) {
         self.pending = Some(Instant::now());
     }
 
     #[must_use = "a waiting change is lost unless the next watch carries it"]
-    pub const fn pending(&self) -> Option<Instant> {
+    const fn pending(&self) -> Option<Instant> {
         self.pending
     }
 
-    pub fn tick(&mut self, folder: &Path) -> Tick {
+    fn tick(&mut self, folder: &Path) -> Tick {
         if self.pending.is_some_and(|since| since.elapsed() >= QUIET) {
             self.pending = evaluate(&self.nix);
         }
@@ -86,7 +87,7 @@ pub trait Source {
 }
 
 #[must_use = "only reads the settings"]
-pub(crate) fn watched_folder() -> Option<PathBuf> {
+fn watched_folder() -> Option<PathBuf> {
     let config = drakeflake_config::load().config;
 
     drakeflake_flake::local_flake_dir(&config.nix.flake_path).filter(|_| config.tray.watch_flake)

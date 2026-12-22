@@ -89,7 +89,7 @@ pub enum UpdateCheck {
         lock_url: Option<String>,
     },
     NotCheckable {
-        reason: String,
+        reason: &'static str,
     },
     Failed {
         error: String,

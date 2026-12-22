@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LayoutRuleError {
@@ -20,7 +20,7 @@ impl fmt::Display for LayoutRuleError {
     }
 }
 
-impl std::error::Error for LayoutRuleError {}
+impl core::error::Error for LayoutRuleError {}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RulesTextError {
@@ -37,8 +37,8 @@ impl fmt::Display for RulesTextError {
     }
 }
 
-impl std::error::Error for RulesTextError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for RulesTextError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::MissingEquals { line: _ } => None,
             Self::Rule { line: _, error } => Some(error),

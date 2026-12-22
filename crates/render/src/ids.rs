@@ -1,7 +1,7 @@
 //! Plain strings mix at every boundary. These wrappers serialize as their string, so the state line and caches keep their shape.
 
-use std::borrow::Borrow;
-use std::fmt;
+use core::borrow::Borrow;
+use core::fmt;
 
 use serde::{Deserialize, Serialize};
 

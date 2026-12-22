@@ -1,3 +1,4 @@
+use core::str::FromStr;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -47,11 +48,11 @@ pub struct Function {
     pub signature: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<String>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(skip_serializing_if = "core::ops::Not::not")]
     pub builtin: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub experimental: Option<String>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[serde(skip_serializing_if = "core::ops::Not::not")]
     pub impure: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attr: Option<Position>,
@@ -95,10 +96,15 @@ struct Counts {
 #[derive(Debug, Default)]
 pub struct FunctionIndex {
     source: Source,
-    functions: Vec<Function>,
-    summaries: Vec<String>,
-    shapes: Vec<Shape>,
+    entries: Vec<Entry>,
     haystacks: Haystacks,
+}
+
+#[derive(Debug)]
+struct Entry {
+    function: Function,
+    summary: String,
+    shape: Shape,
 }
 
 impl Function {
@@ -142,8 +148,10 @@ impl Filter {
     }
 }
 
-impl FunctionIndex {
-    pub fn from_json_str(text: &str) -> Result<Self, IndexError> {
+impl FromStr for FunctionIndex {
+    type Err = IndexError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         let started = Instant::now();
         let file = match serde_json::from_str::<IndexFile>(text) {
             Ok(file) if file.version == FORMAT_VERSION => file,
@@ -151,7 +159,7 @@ impl FunctionIndex {
             Err(error) => return Err(newer_format(text).unwrap_or(IndexError::Json(error))),
         };
 
-        let index = Self::from_file(file);
+        let index = Self::from(file);
         log::debug!(
             "function index: {} functions from {} bytes in {:?}",
             index.len(),
@@ -160,73 +168,71 @@ impl FunctionIndex {
         );
         Ok(index)
     }
+}
 
+impl From<IndexFile> for FunctionIndex {
+    fn from(file: IndexFile) -> Self {
+        let mut functions = file.functions;
+        functions.sort_by(|left, right| left.path.cmp(&right.path));
+        functions.dedup_by(|later, kept| later.path == kept.path);
+
+        let entries: Vec<Entry> = functions
+            .into_iter()
+            .map(|function| Entry {
+                summary: summary(&function.doc),
+                shape: function
+                    .signature
+                    .as_deref()
+                    .map(Shape::from)
+                    .unwrap_or_default(),
+                function,
+            })
+            .collect();
+
+        let descriptions: Vec<String> = entries
+            .iter()
+            .map(|entry| {
+                format!(
+                    "{} {}",
+                    entry.summary,
+                    entry.function.signature.as_deref().unwrap_or_default()
+                )
+            })
+            .collect();
+
+        let haystacks = Haystacks::new(
+            entries
+                .iter()
+                .zip(&descriptions)
+                .map(|(entry, description)| (entry.function.path.as_str(), description.as_str())),
+        );
+
+        Self {
+            source: file.source,
+            entries,
+            haystacks,
+        }
+    }
+}
+
+impl FunctionIndex {
     pub fn load(path: &Path) -> Result<Self, IndexError> {
         let text = std::fs::read_to_string(path).map_err(|source| IndexError::Read {
             path: path.to_owned(),
             source,
         })?;
 
-        Self::from_json_str(&text)
-    }
-
-    #[must_use = "building the index is costly and has no other effect"]
-    pub fn from_file(file: IndexFile) -> Self {
-        let mut functions = file.functions;
-        functions.sort_by(|left, right| left.path.cmp(&right.path));
-        functions.dedup_by(|later, kept| later.path == kept.path);
-
-        let summaries: Vec<String> = functions
-            .iter()
-            .map(|function| summary(&function.doc))
-            .collect();
-
-        let shapes = functions
-            .iter()
-            .map(|function| {
-                function
-                    .signature
-                    .as_deref()
-                    .map(Shape::of)
-                    .unwrap_or_default()
-            })
-            .collect();
-
-        let descriptions: Vec<String> = functions
-            .iter()
-            .zip(&summaries)
-            .map(|(function, summary)| {
-                format!(
-                    "{summary} {}",
-                    function.signature.as_deref().unwrap_or_default()
-                )
-            })
-            .collect();
-
-        let haystacks = Haystacks::new(
-            functions
-                .iter()
-                .zip(&descriptions)
-                .map(|(function, description)| (function.path.as_str(), description.as_str())),
-        );
-
-        Self {
-            source: file.source,
-            functions,
-            summaries,
-            shapes,
-            haystacks,
-        }
+        text.parse()
     }
 
     #[must_use = "counting has no other effect"]
     pub const fn len(&self) -> usize {
-        self.functions.len()
+        self.entries.len()
     }
 
     #[must_use = "checking emptiness has no other effect"]
     pub const fn is_empty(&self) -> bool {
-        self.functions.is_empty()
+        self.entries.is_empty()
     }
 
     #[must_use = "the source is only returned"]
@@ -236,41 +242,38 @@ impl FunctionIndex {
 
     #[must_use = "the lookup has no other effect"]
     pub fn get(&self, index: usize) -> Option<&Function> {
-        self.functions.get(index)
+        self.entries.get(index).map(|entry| &entry.function)
     }
 
     #[must_use = "the lookup has no other effect"]
     pub fn summary(&self, index: usize) -> Option<&str> {
-        self.summaries
+        self.entries
             .get(index)
-            .map(String::as_str)
+            .map(|entry| entry.summary.as_str())
             .filter(|summary| !summary.is_empty())
     }
 
     #[must_use = "the lookup has no other effect"]
     pub fn shape(&self, index: usize) -> Shape {
-        self.shapes.get(index).copied().unwrap_or_default()
+        self.entries
+            .get(index)
+            .map(|entry| entry.shape)
+            .unwrap_or_default()
     }
 
     #[must_use = "the lookup has no other effect"]
     pub fn position(&self, path: &str) -> Option<usize> {
-        self.functions
-            .binary_search_by(|function| function.path.as_str().cmp(path))
+        self.entries
+            .binary_search_by(|entry| entry.function.path.as_str().cmp(path))
             .ok()
-    }
-
-    #[must_use = "the lookup has no other effect"]
-    pub fn by_path(&self, path: &str) -> Option<&Function> {
-        let index = self.position(path)?;
-        self.functions.get(index)
     }
 
     #[must_use = "the ranked matches are the only result of the search"]
     pub fn search(&self, query: &str, filter: &Filter) -> Vec<usize> {
-        rank(query, self.functions.len(), |index| {
-            let function = self.functions.get(index)?;
+        rank(query, self.entries.len(), |index| {
+            let entry = self.entries.get(index)?;
 
-            if filter.admits(function, self.shape(index)) {
+            if filter.admits(&entry.function, entry.shape) {
                 self.haystacks.get(index)
             } else {
                 None
@@ -282,8 +285,8 @@ impl FunctionIndex {
     pub fn namespaces(&self) -> Vec<Namespace> {
         let mut counts: BTreeMap<&str, Counts> = BTreeMap::new();
 
-        for function in &self.functions {
-            let Some(namespace) = function.namespace() else {
+        for entry in &self.entries {
+            let Some(namespace) = entry.function.namespace() else {
                 continue;
             };
 

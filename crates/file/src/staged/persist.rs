@@ -2,23 +2,25 @@ use std::collections::BTreeMap;
 use std::io;
 use std::path::Path;
 
-use serde::Deserialize as _;
+use serde::de::value::StrDeserializer;
+use serde::de::{DeserializeOwned, IntoDeserializer as _};
 use serde_json::{Value, json};
 
 use super::StagedChanges;
+
+impl From<&Value> for StagedChanges {
+    fn from(saved: &Value) -> Self {
+        Self {
+            options: parse_field(saved, "options"),
+            packages: parse_field(saved, "packages"),
+        }
+    }
+}
 
 impl StagedChanges {
     #[must_use = "only builds the text"]
     pub fn to_json(&self) -> String {
         json!({ "options": self.options, "packages": self.packages }).to_string()
-    }
-
-    #[must_use = "only parses the value"]
-    pub fn from_value(saved: &Value) -> Self {
-        Self {
-            options: parse_field(saved, "options"),
-            packages: parse_field(saved, "packages"),
-        }
     }
 
     pub fn load(path: &Path) -> io::Result<Option<Self>> {
@@ -31,7 +33,7 @@ impl StagedChanges {
         let saved = serde_json::from_str::<Value>(&text)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
 
-        Ok(Some(Self::from_value(&saved)))
+        Ok(Some(Self::from(&saved)))
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
@@ -52,21 +54,24 @@ impl StagedChanges {
 
 fn parse_field<MapKey, Change>(saved: &Value, field: &str) -> BTreeMap<MapKey, Change>
 where
-    MapKey: Ord + for<'de> serde::Deserialize<'de>,
-    Change: for<'de> serde::Deserialize<'de>,
+    MapKey: Ord + DeserializeOwned,
+    Change: DeserializeOwned,
 {
     let Some(value) = saved.get(field) else {
         return BTreeMap::new();
     };
 
-    let Ok(map) = serde_json::Map::deserialize(value) else {
+    let Some(map) = value.as_object() else {
         log::warn!("ignoring invalid staged {field}: not an object");
         return BTreeMap::new();
     };
 
     let mut kept = BTreeMap::new();
     for (raw_key, raw_value) in map {
-        let key: MapKey = match MapKey::deserialize(Value::String(raw_key)) {
+        let raw: StrDeserializer<'_, serde::de::value::Error> =
+            raw_key.as_str().into_deserializer();
+
+        let key: MapKey = match MapKey::deserialize(raw) {
             Ok(key) => key,
             Err(error) => {
                 log::warn!("ignoring invalid staged {field} key: {error}");
@@ -74,7 +79,7 @@ where
             }
         };
 
-        match Change::deserialize(&raw_value) {
+        match Change::deserialize(raw_value) {
             Ok(staged) => {
                 kept.insert(key, staged);
             }

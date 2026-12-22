@@ -10,7 +10,9 @@ pub fn trim(root: &mut ScanNode, limits: &ScanLimits) {
 
         for node in level {
             if depth >= limits.depth {
-                node.hidden += u64::try_from(node.children.len()).unwrap_or(u64::MAX);
+                node.hidden = node
+                    .hidden
+                    .saturating_add(u64::try_from(node.children.len()).unwrap_or(u64::MAX));
                 node.children.clear();
                 continue;
             }
@@ -24,7 +26,9 @@ pub fn trim(root: &mut ScanNode, limits: &ScanLimits) {
                         .cmp(&one.size)
                         .then_with(|| one.name.cmp(&other.name))
                 });
-                node.hidden += u64::try_from(node.children.len() - allowed).unwrap_or(u64::MAX);
+                node.hidden = node.hidden.saturating_add(
+                    u64::try_from(node.children.len() - allowed).unwrap_or(u64::MAX),
+                );
                 node.children.truncate(allowed);
             }
 

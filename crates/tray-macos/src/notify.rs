@@ -1,6 +1,6 @@
 //! Notifications go through `osascript`, because the unsigned nix build cannot use `UNUserNotificationCenter`.
 //! The texts go in as arguments, never into the script itself.
-use std::time::Duration;
+use core::time::Duration;
 
 use drakeflake_tray_core::Context;
 

@@ -3,7 +3,7 @@ use tree_sitter::Node;
 use crate::finding::Finding;
 use crate::rule::Rule;
 use crate::rules::excerpt;
-use crate::source::{Kind, Lang, Source, Unit};
+use crate::source::{Lang, Source, Unit};
 
 /// The groups a QML object lists its members in, in no particular order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,7 +21,7 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
 
     for unit in source.units() {
         let first = unit.first();
-        if !matches!(unit.kind(), Kind::Line | Kind::Block) || !first.alone {
+        if !unit.kind().is_plain() || !first.alone {
             continue;
         }
 
@@ -44,22 +44,20 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
             continue;
         };
 
-        let line_above = source.lines.get(above).copied().unwrap_or_default();
+        let line_above = source.line(above);
         if may_touch(source.lang, line_above.trim()) {
             continue;
         }
 
-        findings.push(
-            Finding::new(
-                start,
-                Rule::BlankBeforeComment,
-                format!(
-                    "Comment \"{}\" touches the line above.",
-                    excerpt(&unit.text())
-                ),
-            )
-            .fix("Add a blank line above the comment."),
-        );
+        findings.push(Finding::new(
+            start,
+            Rule::BlankBeforeComment,
+            format!(
+                "Comment \"{}\" touches the line above.",
+                excerpt(&unit.text())
+            ),
+            "Add a blank line above the comment.",
+        ));
     }
 
     findings

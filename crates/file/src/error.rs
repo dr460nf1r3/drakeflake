@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::io::{self, ErrorKind};
 use std::path::PathBuf;
 
@@ -158,8 +158,8 @@ impl fmt::Display for FileError {
     }
 }
 
-impl std::error::Error for FileError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for FileError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Input(error)
             | Self::Package {

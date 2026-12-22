@@ -7,7 +7,10 @@
   store them in `Target`. Threads get a clone (`Nix::sibling`, `Nix::workers`).
 - Pty and detached programs (`hub/pty*`, `hub/terminal`) are outside the port.
 - A new load cancels the previous one. Each operation has its own cancel token.
-- Test `is_cancelled()` and `is_timeout()` on errors. Never search program output.
+- Test `is_cancelled()` and `is_timeout()` on errors. Never search program
+  output to detect a cancel or a timeout. The few stderr matches
+  (`missing_attribute`, `failing_attribute`, `is_missing_output`) match exact
+  Nix wording.
 - Sharded evaluations share one slot pool, sized by CPU and half the free memory.
 - Never reload fully when only the output path changes (`Hub::set_managed`).
 

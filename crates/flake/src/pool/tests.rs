@@ -15,7 +15,7 @@ fn normal_work_yields_to_waiting_urgent_work() {
     let urgent_waiting = UrgentWaiter::register();
     let limit = eval_limit();
     let take = || eval_slot(&with(Priority::urgent())).unwrap();
-    let held: Vec<EvalSlot> = std::iter::repeat_with(take)
+    let held: Vec<EvalSlot> = core::iter::repeat_with(take)
         .take(limit.saturating_sub(1))
         .collect();
 
@@ -46,7 +46,7 @@ fn a_full_pool_makes_everyone_wait_until_a_slot_is_freed() {
     let limit = eval_limit();
     let take = || eval_slot(&with(Priority::urgent())).unwrap();
     let last = take();
-    let _held: Vec<EvalSlot> = std::iter::repeat_with(take).take(limit - 1).collect();
+    let _held: Vec<EvalSlot> = core::iter::repeat_with(take).take(limit - 1).collect();
 
     let full = eval_slot(&cancelled_nix(Priority::urgent()));
     assert!(
@@ -123,4 +123,15 @@ fn parallelism_follows_threads_and_memory() {
     assert_eq!(jobs_for(0, None), 1);
     assert_eq!(jobs_for(3, None), 3);
     assert!(eval_jobs() >= 1);
+}
+
+#[test]
+fn a_configured_job_count_is_positive_and_capped_by_the_budget() {
+    assert_eq!(configured_jobs(" 3 "), Some(3));
+    assert_eq!(configured_jobs("0"), None);
+    assert_eq!(configured_jobs("many"), None);
+    assert_eq!(limit_for(None, 4), 4);
+    assert_eq!(limit_for(Some(2), 4), 2);
+    assert_eq!(limit_for(Some(6), 4), 4);
+    assert_eq!(limit_for(Some(1000), 1000), MAX_CONFIGURED_EVAL_JOBS);
 }

@@ -1,7 +1,6 @@
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use drakeflake_fs::fnv1a_hex;
 use drakeflake_plan::ManagedState;
 use serde::Serialize;
 
@@ -22,13 +21,9 @@ pub struct HistoryEntry {
     pub changes: Vec<String>,
 }
 
-pub fn history_dir(entry: &Path) -> Result<PathBuf, drakeflake_fs::DirsError> {
-    Ok(drakeflake_file::backup_dir()?.join(fnv1a_hex(entry.to_string_lossy().as_bytes())))
-}
-
 #[must_use = "only reads the backups, nothing is restored"]
 pub fn list_history(entry: &Path, current: &ManagedState) -> Vec<HistoryEntry> {
-    history_dir(entry).map_or_else(
+    drakeflake_file::backup_dir_for(entry).map_or_else(
         |err| {
             log::warn!("no history for {}: {err}", entry.display());
             Vec::new()
@@ -67,7 +62,7 @@ fn list_backups(dir: &Path, entry: &Path, current: &ManagedState) -> Vec<History
         })
         .collect();
 
-    entries.sort_by_key(|earlier| std::cmp::Reverse(earlier.saved));
+    entries.sort_by_key(|earlier| core::cmp::Reverse(earlier.saved));
     log::debug!("history of {}: {} entries", entry.display(), entries.len());
     entries
 }

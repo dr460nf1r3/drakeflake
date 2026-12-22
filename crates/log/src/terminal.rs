@@ -1,6 +1,6 @@
+use core::sync::atomic::{AtomicBool, Ordering};
 use std::fs::File;
 use std::io::{IsTerminal as _, Write as _};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Once, PoisonError};
 use std::time::SystemTime;
 

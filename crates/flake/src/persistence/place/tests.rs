@@ -24,7 +24,11 @@ fn data() -> Persistence {
 
 fn place(scope: PersistScope, user: &str, storage: &str, kind: PersistKind) -> PersistPlace {
     PersistPlace {
-        owner: Owner::new(scope, user),
+        owner: match scope {
+            PersistScope::System => Owner::System,
+            PersistScope::User => Owner::User(user.to_owned()),
+            PersistScope::Home => Owner::Home(user.to_owned()),
+        },
         storage: storage.to_owned(),
         kind,
     }
@@ -50,6 +54,29 @@ fn option_names_quote_the_storage_path() {
         drakeflake_render::split_option_name(SYSTEM_DIRS),
         ["environment", "persistence", "/persist", "directories"]
     );
+}
+
+#[test]
+fn an_entry_names_the_option_of_its_place() {
+    for (scope, user) in [
+        (PersistScope::System, ""),
+        (PersistScope::User, "bob"),
+        (PersistScope::Home, "alice"),
+    ] {
+        let entry = PersistEntry {
+            kind: PersistKind::File,
+            path: "/home/bob/.zshrc".to_owned(),
+            entry: ".zshrc".to_owned(),
+            storage: "/persist".to_owned(),
+            scope,
+            user: user.to_owned(),
+        };
+
+        assert_eq!(
+            entry.option(),
+            place(scope, user, "/persist", PersistKind::File).option()
+        );
+    }
 }
 
 #[test]

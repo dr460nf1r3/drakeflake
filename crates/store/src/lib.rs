@@ -3,6 +3,7 @@
 mod error;
 mod options;
 mod packages;
+mod raw;
 mod search;
 mod tree;
 mod values;
@@ -14,6 +15,7 @@ pub use drakeflake_render::{OptionName, PackageAttr};
 pub use error::ParseError;
 pub use options::{NamespaceCount, OptionDecl, OptionIndex};
 pub use packages::{Package, PackageIndex};
+pub use raw::validate_object;
 pub use search::{Haystacks, rank};
-pub use tree::{OptionText, OptionTree, TreeNode, TreeShape, tree_shape};
+pub use tree::{OptionText, OptionTree, TreeNode, TreeShape};
 pub use values::ValueSnapshot;

@@ -1,7 +1,7 @@
 //! Runs every minute, so each check stays cheap: file reads, one `statvfs` or one `systemctl` call.
 
+use core::time::Duration;
 use std::path::Path;
-use std::time::Duration;
 
 use drakeflake_exec::Context;
 use drakeflake_file::StagedChanges;
@@ -181,7 +181,7 @@ fn failed_units(exec: &Context) -> Vec<String> {
     exec.probe("systemctl", args, SYSTEMCTL_TIMEOUT)
         .ok()
         .filter(drakeflake_exec::Captured::success)
-        .map(|captured| failed_units_in(&captured.stdout))
+        .map(|captured| failed_units_in(captured.stdout()))
         .unwrap_or_default()
 }
 

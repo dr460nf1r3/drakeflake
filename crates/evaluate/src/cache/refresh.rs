@@ -1,12 +1,16 @@
 //! The fingerprint is the only proof that the data files belong together, so it is removed before
 //! the first data file changes and written back last.
 
+use core::fmt;
+use core::time::Duration;
 use std::fs::{self, File, OpenOptions, TryLockError};
-use std::path::Path;
-use std::time::Duration;
-use std::{fmt, io};
+use std::io;
 
-use super::{Cache, FINGERPRINT_FILE, HOME_FILE_PREFIX, HOME_VALUES_SUFFIX, SKIP_SUFFIX};
+use drakeflake_fs::{PendingWrite, PublishedWrite, prepare_write};
+
+use super::{
+    Cache, FINGERPRINT_FILE, HOME_FILE_PREFIX, HOME_VALUES_SUFFIX, SKIP_SUFFIX, remove_if_present,
+};
 
 pub const LOCK_FILE: &str = ".lock";
 
@@ -36,8 +40,8 @@ impl fmt::Display for RefreshError {
     }
 }
 
-impl std::error::Error for RefreshError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for RefreshError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Io(error) => Some(error),
             Self::Busy | Self::Cancelled => None,
@@ -142,7 +146,20 @@ impl Cache {
     }
 }
 
-impl Refresh<'_> {
+impl<'a> Refresh<'a> {
+    /// The slow part of `commit`, so the caller can publish the result under its own locks.
+    pub fn stage_commit(self, fingerprint: &str) -> io::Result<StagedCommit<'a>> {
+        let pending = match &self.cache.dir {
+            Some(dir) => Some(prepare_write(&dir.join(FINGERPRINT_FILE), fingerprint)?),
+            None => None,
+        };
+
+        Ok(StagedCommit {
+            refresh: self,
+            pending,
+        })
+    }
+
     /// The fingerprint the complete data belonged to when the refresh began.
     #[must_use = "only reads what was found"]
     pub fn previous(&self) -> Option<&str> {
@@ -172,7 +189,7 @@ impl Refresh<'_> {
     }
 
     pub fn commit(self, fingerprint: &str) -> io::Result<()> {
-        self.cache.write_fingerprint(fingerprint)
+        self.stage_commit(fingerprint)?.publish()?.sync()
     }
 
     /// A system refresh does not read Home Manager values, so they must not outlive the old fingerprint.
@@ -225,10 +242,36 @@ impl Refresh<'_> {
     }
 }
 
-fn remove_if_present(path: &Path) -> io::Result<()> {
-    match fs::remove_file(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-        _ => Ok(()),
+/// The new fingerprint is written and synced but not in place. Dropping it removes the file.
+#[derive(Debug)]
+#[must_use = "dropping it leaves the cache not current"]
+pub struct StagedCommit<'a> {
+    refresh: Refresh<'a>,
+    pending: Option<PendingWrite>,
+}
+
+/// Keeps the cache lock until the folder holding the fingerprint is synced.
+#[derive(Debug)]
+#[must_use = "the fingerprint survives a crash only after `sync`"]
+pub struct PublishedCommit<'a> {
+    _refresh: Refresh<'a>,
+    published: Option<PublishedWrite>,
+}
+
+impl<'a> StagedCommit<'a> {
+    pub fn publish(self) -> io::Result<PublishedCommit<'a>> {
+        let published = self.pending.map(PendingWrite::publish).transpose()?;
+
+        Ok(PublishedCommit {
+            _refresh: self.refresh,
+            published,
+        })
+    }
+}
+
+impl PublishedCommit<'_> {
+    pub fn sync(self) -> io::Result<()> {
+        self.published.map_or(Ok(()), PublishedWrite::sync)
     }
 }
 

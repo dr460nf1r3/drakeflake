@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 
 use drakeflake_file::FileError;
 
@@ -25,8 +25,8 @@ impl fmt::Display for RenderError {
     }
 }
 
-impl std::error::Error for RenderError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for RenderError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::File(error) => Some(error),
             Self::Values(_) => None,

@@ -12,7 +12,7 @@ use qtbridge::qobject;
 use search::{CommandSearch, PackageRow, Refresh};
 use serde_json::{Value, json};
 
-use crate::hub::Hub;
+use crate::hub::{EvalError, Hub};
 use crate::models::count_i32;
 use crate::models::vec_model::{count_arg, handle_all, vec_list_model};
 
@@ -28,7 +28,7 @@ pub struct PackageModel {
     overview_command: String,
     overview_commands: Vec<PackageAttr>,
     installed: HashSet<PackageAttr>,
-    details: HashMap<PackageAttr, Result<Value, String>>,
+    details: HashMap<PackageAttr, Result<Value, EvalError>>,
     pending: HashSet<PackageAttr>,
     matches: Vec<usize>,
     rows: Vec<PackageRow>,

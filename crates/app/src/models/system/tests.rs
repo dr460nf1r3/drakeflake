@@ -6,12 +6,10 @@ use drakeflake_render::{HostName, UserName};
 use serde_json::json;
 
 use super::SystemModel;
-use super::runs::{Outcome, RunState};
+use super::runs::{LastResult, RunState};
 use super::target::TargetState;
 use crate::hub::test_support::console_lines;
-use crate::hub::{
-    HubError, InputsMsg, Mode, Outcome as HubOutcome, SetupMsg, SystemMsg, TargetInfo,
-};
+use crate::hub::{HubError, InputsMsg, Mode, Outcome, SetupMsg, SystemMsg, TargetInfo};
 use crate::startup::Overrides;
 
 fn posted_flakes(model: &SystemModel) -> Vec<String> {
@@ -71,18 +69,18 @@ fn restore_is_offered_only_after_a_failed_run_with_a_backup() {
     let mut run = RunState::default();
     assert!(!run.can_restore());
 
-    run.finished(HubOutcome::Failed, Some(backup.clone()), None);
+    run.finished(Outcome::Failed, Some(backup.clone()), None);
     assert!(run.can_restore());
 
-    run.finished(HubOutcome::Failed, None, None);
+    run.finished(Outcome::Failed, None, None);
     assert_eq!(run.last_backup(), Some(backup.as_path()));
     assert!(run.can_restore());
 
     run.mark_running();
     assert!(!run.can_restore(), "not while another run is going");
 
-    run.finished(HubOutcome::Succeeded, None, None);
-    assert_eq!(run.last_result(), Outcome::Ok);
+    run.finished(Outcome::Succeeded, None, None);
+    assert_eq!(run.last_result(), LastResult::Ok);
     assert!(!run.can_restore());
 }
 
@@ -123,7 +121,7 @@ fn finished_runs_report_their_outcome() {
     assert_eq!(model.last_result(), "");
 
     model.handle(SystemMsg::Finished {
-        outcome: HubOutcome::Failed,
+        outcome: Outcome::Failed,
         backup: Some(PathBuf::from("/tmp/b.nix")),
         commit: None,
     });
@@ -139,7 +137,7 @@ fn the_commit_is_visible_with_the_outcome() {
     assert_eq!(model.last_commit(), "");
 
     model.handle(SystemMsg::Finished {
-        outcome: HubOutcome::Succeeded,
+        outcome: Outcome::Succeeded,
         backup: None,
         commit: Some("b19350d".to_owned()),
     });
@@ -267,7 +265,7 @@ fn bad_generation_actions_go_to_the_console() {
 #[test]
 fn started_runs_show_as_running() {
     let mut model = SystemModel::default();
-    model.run.finished(HubOutcome::Failed, None, None);
+    model.run.finished(Outcome::Failed, None, None);
 
     assert_eq!(model.started(Err(HubError::invalid("busy"))), "busy");
     assert!(!model.running());
@@ -282,7 +280,7 @@ fn a_refused_start_keeps_restore_on_offer() {
     let mut model = SystemModel::default();
     model
         .run
-        .finished(HubOutcome::Failed, Some(PathBuf::from("/tmp/b.nix")), None);
+        .finished(Outcome::Failed, Some(PathBuf::from("/tmp/b.nix")), None);
     assert!(model.can_restore());
 
     assert_ne!(model.start_lock_update(&json!([])), "");

@@ -29,11 +29,19 @@ fn an_unusable_lock_path_is_not_mistaken_for_a_running_tray() {
 
     assert!(matches!(
         claim(&blocker.join("drakeflake-tray.lock"), SHORT),
-        Err(NotStarted::NoLock(reason)) if reason.starts_with("cannot create")
+        Err(NotStarted::NoLock {
+            action: "create",
+            path: _,
+            source: _
+        })
     ));
     assert!(matches!(
         claim(dir.path(), SHORT),
-        Err(NotStarted::NoLock(reason)) if reason.starts_with("cannot open")
+        Err(NotStarted::NoLock {
+            action: "open",
+            path: _,
+            source: _
+        })
     ));
 }
 
@@ -49,6 +57,23 @@ fn a_tray_waits_out_a_brief_probe_of_the_lock() {
         drop(probe);
     });
 
-    assert!(claim(&path, Duration::from_secs(5)).is_ok());
+    claim(&path, Duration::from_secs(5)).unwrap();
     released.join().unwrap();
+}
+
+#[test]
+fn only_an_unguarded_tray_fails() {
+    let unguarded = NotStarted::NoLock {
+        action: "open",
+        path: PathBuf::from("/run/user/1000/drakeflake-tray.lock"),
+        source: io::Error::from(io::ErrorKind::PermissionDenied),
+    };
+
+    assert_eq!(NotStarted::AlreadyRunning.exit_code(), 0_i32);
+    assert_eq!(NotStarted::AlreadyRunning.to_string(), "already running");
+    assert_eq!(unguarded.exit_code(), 1_i32);
+    assert_eq!(
+        unguarded.to_string(),
+        "not starting: cannot open /run/user/1000/drakeflake-tray.lock: permission denied"
+    );
 }

@@ -107,7 +107,7 @@ fn an_unwritable_log_drops_lines_without_failing() {
 
 #[test]
 fn a_logger_without_a_folder_reports_why_and_drops_lines() {
-    let logger = FileLogger::unavailable("no safe place".to_owned());
+    let logger = FileLogger::Unavailable("no safe place".to_owned());
 
     assert_eq!(logger.failure(), Some("no safe place"));
     logger.write_line("lost\n");
@@ -119,18 +119,21 @@ fn a_poisoned_lock_keeps_the_log_going() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("app.log");
     let logger = FileLogger::open(path.clone());
+    let FileLogger::File(file) = &logger else {
+        panic!("the log file did not open");
+    };
 
     std::thread::scope(|scope| {
         scope
             .spawn(|| {
-                let _guard = logger.sink.lock().unwrap();
+                let _guard = file.sink.lock().unwrap();
                 std::panic::resume_unwind(Box::new("poison"));
             })
             .join()
             .unwrap_err();
     });
 
-    assert!(logger.sink.is_poisoned());
+    assert!(file.sink.is_poisoned());
     logger.write_line("after\n");
 
     assert_eq!(fs::read_to_string(&path).unwrap(), "after\n");

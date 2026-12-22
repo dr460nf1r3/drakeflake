@@ -24,12 +24,14 @@ impl<T> Default for Scanned<T> {
     }
 }
 
-impl<T: Serialize> Scanned<T> {
+impl<T> Scanned<T> {
     fn arrived(&mut self, value: T) {
         self.value = Some(value);
         self.loading = false;
     }
+}
 
+impl<T: Serialize> Scanned<T> {
     fn value(&self, empty: Value) -> Value {
         self.value.as_ref().map_or(empty, |value| json!(value))
     }

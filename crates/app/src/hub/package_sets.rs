@@ -117,7 +117,7 @@ impl Loader<'_> {
         }
 
         let result = text.map_err(EvaluateError::from).and_then(|text| {
-            PackageIndex::from_json_str(&text)
+            text.parse::<PackageIndex>()
                 .map(Arc::new)
                 .map_err(EvaluateError::Parse)
         });

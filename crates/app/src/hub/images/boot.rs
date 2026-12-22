@@ -1,5 +1,5 @@
+use core::fmt;
 use std::ffi::OsString;
-use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -83,9 +83,7 @@ fn qemu(services: Services<'_>, nix: &Nix) -> Result<PathBuf, BootError> {
 
     log::debug!("{name} not on PATH: building qemu_kvm");
     let built = {
-        let _activity = services
-            .console
-            .activity("qemu", "Getting QEMU…".to_owned());
+        let _activity = services.console.activity("qemu", "Getting QEMU…");
 
         try_package::build_tool(nix, &target, "qemu_kvm")
     };

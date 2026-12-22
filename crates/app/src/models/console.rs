@@ -1,5 +1,6 @@
 mod diff;
 mod html;
+mod item;
 mod screen;
 #[cfg(test)]
 mod tests;
@@ -7,28 +8,24 @@ mod tests;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use qtbridge::{QListModel, QListModelBase as _, QModelItem, qobject};
+use qtbridge::{QListModel, QListModelBase as _, qobject};
 use serde::Deserialize as _;
 use serde_json::Value;
 
+pub use self::item::LogLine;
 use crate::hub::{Answer, ConsoleSession, Hub};
 use crate::models::count_i32;
 use crate::models::vec_model::handle_all;
 
 const MAX_LOG_LINES: usize = 5000;
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem)]
-pub struct LogLine {
-    pub text: String,
-    pub html: String,
-    pub raw: String,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct ScreenBlock {
     session: ConsoleSession,
     base: usize,
     rows: usize,
+    /// Leading rows dropped with the oldest lines while the block sat at the top.
+    clipped: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,18 +52,16 @@ pub struct ConsoleModel {
 impl QListModel for ConsoleModel {
     type Item = LogLine;
 
-    // Newest first, so a line printed above nom's live tree leaves the tree in place.
-
     fn len(&self) -> usize {
         self.log.len()
     }
 
     fn get(&self, index: usize) -> Option<&Self::Item> {
-        self.log.get(self.row(index)?)
+        self.log.get(self.mirror(index)?)
     }
 
     fn set_unnotified(&mut self, index: usize, value: Self::Item) -> bool {
-        self.row(index)
+        self.mirror(index)
             .and_then(|position| self.log.get_mut(position))
             .map(|line| *line = value)
             .is_some()
@@ -86,7 +81,7 @@ impl QListModel for ConsoleModel {
     }
 
     fn remove_unnotified(&mut self, index: usize) -> Self::Item {
-        self.row(index)
+        self.mirror(index)
             .and_then(|position| self.log.remove(position))
             .unwrap_or_default()
     }
@@ -184,7 +179,11 @@ impl ConsoleModel {
 
     #[qslot]
     pub fn log_text(&self) -> String {
-        self.log_lines()
+        self.log
+            .iter()
+            .map(|line| line.text.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 
     #[qslot]

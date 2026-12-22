@@ -13,22 +13,31 @@ mod worker;
 #[cfg(test)]
 mod tests;
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
+use std::fs::File;
 use std::io::Write as _;
 
 pub use check::InputUpdate;
-use check::{check, names};
+use check::{CheckResult, check, names};
 pub use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
-use error::CheckError;
-use health::Health;
+pub use health::Health;
 pub use icons::icon_dir;
 pub use links::{InputLine, MenuLines, menu_lines, open_link, open_manager};
 pub use run::run;
-pub use single_instance::single_instance_or_exit;
+use single_instance::single_instance;
 pub use state::{CheckStatus, Request, State};
 
 const CHECK_ONCE: &str = "--check-once";
+
+/// Both trays write one log, so the troubleshooting page names one file.
+const LOG_NAME: &str = "drakeflake-tray";
+
+#[derive(Debug, PartialEq, Eq)]
+struct OneOff {
+    code: i32,
+    lines: Vec<String>,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Mode {
@@ -54,41 +63,82 @@ impl Mode {
     }
 }
 
-/// Each tray's `main` exits with the code of a one-off check.
-pub enum Start {
-    Tray(Nix),
-    CheckOnce(i32),
-}
-
-#[must_use = "a one-off check must end the process with its code"]
-pub fn start(program: &str) -> Start {
-    let mode = Mode::from_arg(std::env::args_os().nth(1).as_deref());
-
-    // Default level first so the config load itself is logged.
-    drakeflake_log::init(&mode.log_name(program), drakeflake_log::DEFAULT_LEVEL);
-    let config = drakeflake_config::load().config;
-    drakeflake_log::set_level(config.general.log_level);
-    let nix = Nix::system();
+/// The returned file holds the tray lock until the process exits.
+#[must_use = "dropping the file releases the tray lock"]
+pub fn tray_or_exit(bin: &str) -> (Nix, File) {
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let mode = Mode::from_arg(args.first().map(OsString::as_os_str));
 
     if mode == Mode::CheckOnce {
-        let (code, line) = check_once_result(check(&nix));
+        let config = open_log(mode, &args);
+        let nix = Nix::system();
+        let mut once = check_once_result(check(&nix));
+        once.lines
+            .extend(Health::read(config.tray, nix.context()).notes());
 
-        // The exit code still tells the result when stdout is closed.
-        writeln!(std::io::stdout(), "{line}").ok();
-        for note in Health::read(config.tray, nix.context()).notes() {
-            writeln!(std::io::stdout(), "{note}").ok();
-        }
-
-        return Start::CheckOnce(code);
+        print_and_exit(&once);
     }
 
-    Start::Tray(nix)
+    // A refused second tray must not write to, or rotate, the running tray's log.
+    let instance = single_instance_or_exit(bin);
+    open_log(mode, &args);
+
+    (Nix::system(), instance)
 }
 
-fn check_once_result(result: Result<Vec<InputUpdate>, CheckError>) -> (i32, String) {
-    match result {
+fn open_log(mode: Mode, args: &[OsString]) -> drakeflake_config::Config {
+    // Default level first so the config load itself is logged.
+    drakeflake_log::init(&mode.log_name(LOG_NAME), drakeflake_log::DEFAULT_LEVEL);
+    for arg in unknown_args(args) {
+        drakeflake_log::warn!("ignoring the unknown argument {}", arg.display());
+    }
+
+    let config = drakeflake_config::load().config;
+    drakeflake_log::set_level(config.general.log_level);
+
+    config
+}
+
+/// A typo of `--check-once` starts the tray, so the log names it.
+fn unknown_args(args: &[OsString]) -> impl Iterator<Item = &OsString> {
+    args.iter().filter(|arg| *arg != CHECK_ONCE)
+}
+
+fn check_once_result(result: CheckResult) -> OneOff {
+    let (code, line) = match result {
         Ok(updates) if updates.is_empty() => (0_i32, "up to date".to_owned()),
         Ok(updates) => (0_i32, format!("updates available: {}", names(&updates))),
         Err(error) => (1_i32, format!("error: {error}")),
+    };
+
+    OneOff {
+        code,
+        lines: vec![line],
     }
+}
+
+fn print_and_exit(once: &OneOff) -> ! {
+    // The exit code still tells the result when stdout is closed.
+    for line in &once.lines {
+        writeln!(std::io::stdout(), "{line}").ok();
+    }
+
+    #[expect(
+        clippy::exit,
+        reason = "a one-off check ends the process with its code"
+    )]
+    std::process::exit(once.code);
+}
+
+fn single_instance_or_exit(bin: &str) -> File {
+    single_instance().unwrap_or_else(|refusal| {
+        // The exit code still tells the refusal when stderr is closed.
+        writeln!(std::io::stderr(), "{bin}: {refusal}").ok();
+
+        #[expect(
+            clippy::exit,
+            reason = "a second or unguarded tray must not run, and nothing needs cleaning up"
+        )]
+        std::process::exit(refusal.exit_code());
+    })
 }

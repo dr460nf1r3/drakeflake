@@ -137,12 +137,15 @@ fn relative_paths_fall_back_to_a_string_when_a_literal_cannot_hold_them() {
 #[test]
 fn separators_skip_dots_inside_quoted_parts() {
     let name = "boot.kernel.sysctl.\"net.core.rmem_max\"";
-    let separators = attr_separators(name);
+    let separators: Vec<usize> = attr_separators(name).collect();
 
     assert_eq!(separators, vec![4, 11, 18]);
     assert_eq!(separators.len() + 1, split_option_name(name).len());
-    assert_eq!(attr_separators("a.\"b\\\".c\".d"), vec![1, 9]);
-    assert_eq!(attr_separators(""), Vec::<usize>::new());
+    assert_eq!(
+        attr_separators("a.\"b\\\".c\".d").collect::<Vec<_>>(),
+        vec![1, 9]
+    );
+    assert_eq!(attr_separators("").next(), None);
 }
 
 /// Every string of up to three characters from an alphabet that holds each escape and separator.
@@ -176,6 +179,6 @@ fn split_option_name_reads_back_every_rendered_attr_path() {
             .join(".");
 
         assert_eq!(split_option_name(&name), parts, "{name:?}");
-        assert_eq!(attr_separators(&name).len(), 2, "{name:?}");
+        assert_eq!(attr_separators(&name).count(), 2, "{name:?}");
     }
 }

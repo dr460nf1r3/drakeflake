@@ -1,10 +1,13 @@
 //! Qt aborts (qFatal) when the GPU backend fails, so the renderer is probed in a child process first.
 
+use core::time::Duration;
+use std::ffi::OsString;
 use std::io::Write as _;
-use std::time::Duration;
 
 use drakeflake_exec::Context;
 use qtbridge::QApp;
+
+use crate::environment::BeforeThreads;
 
 pub const PROBE_ARG: &str = "--drakeflake-probe-graphics";
 
@@ -23,23 +26,46 @@ Window {
 }
 "#;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Renderer {
+    FromEnvironment,
+    Hardware,
+    Software,
+}
+
+impl Renderer {
+    #[must_use = "only names the renderer"]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::FromEnvironment => "set by the environment",
+            Self::Hardware => "hardware",
+            Self::Software => "software",
+        }
+    }
+}
+
+/// Reads the arguments as `OsString`, because `std::env::args` panics on one that is not UTF-8.
+pub fn probe_requested(args: impl IntoIterator<Item = OsString>) -> bool {
+    args.into_iter().nth(1).is_some_and(|arg| arg == PROBE_ARG)
+}
+
 pub fn run_probe() -> i32 {
     let mut app = QApp::new();
     app.load_qml(PROBE_QML);
     app.run()
 }
 
-pub fn choose_renderer(exec: &Context) -> &'static str {
+pub fn choose_renderer(start: &BeforeThreads, exec: &Context) -> Renderer {
     if std::env::var_os("QT_QUICK_BACKEND").is_some()
         || std::env::var_os("QSG_RHI_BACKEND").is_some()
     {
-        return "set by the environment";
+        return Renderer::FromEnvironment;
     }
 
     let forced = std::env::var("DRAKEFLAKE_SOFTWARE_RENDERING").is_ok_and(|value| value == "1");
 
     if !forced && probe(exec) {
-        return "hardware";
+        return Renderer::Hardware;
     }
 
     if !forced {
@@ -50,9 +76,9 @@ pub fn choose_renderer(exec: &Context) -> &'static str {
         .ok();
     }
 
-    crate::environment::set_env("QT_QUICK_BACKEND", "software");
+    crate::environment::set_env(start, "QT_QUICK_BACKEND", "software");
 
-    "software"
+    Renderer::Software
 }
 
 fn probe(exec: &Context) -> bool {
@@ -69,7 +95,7 @@ fn probe(exec: &Context) -> bool {
             log::debug!(
                 "graphics probe success: {}, stderr: {}",
                 captured.success(),
-                captured.stderr.trim()
+                captured.stderr().trim()
             );
             captured.success()
         }
@@ -79,3 +105,6 @@ fn probe(exec: &Context) -> bool {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

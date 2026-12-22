@@ -6,10 +6,6 @@ license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
-[[bin]]
-name = "drakeflake-tray"
-path = "src/main.rs"
-
 # A StatusNotifierItem needs D-Bus: Linux only (macOS: crates/tray-macos).
 [target.'cfg(target_os = "linux")'.dependencies]
 drakeflake-fs.workspace = true

@@ -1,6 +1,7 @@
+use core::fmt;
 use std::collections::{BTreeMap, BTreeSet};
+use std::io;
 use std::path::PathBuf;
-use std::{fmt, io};
 
 use drakeflake_render::{OptionName, PackageAttr};
 use serde::{Deserialize, Serialize};
@@ -55,8 +56,8 @@ impl fmt::Display for StateError {
     }
 }
 
-impl std::error::Error for StateError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for StateError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Corrupt(err) => Some(err),
             Self::Read { path: _, source } => Some(source),

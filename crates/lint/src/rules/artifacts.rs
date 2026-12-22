@@ -30,14 +30,12 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
     for comment in source.comments.iter().filter(|comment| !comment.directive) {
         let text = comment.text();
         if ARTIFACT.is_match(&text) {
-            findings.push(
-                Finding::new(
-                    comment.start(),
-                    Rule::Placeholder,
-                    format!("Placeholder comment \"{}\".", excerpt(&text)),
-                )
-                .fix("Write the missing code or delete the comment."),
-            );
+            findings.push(Finding::new(
+                comment.start(),
+                Rule::Placeholder,
+                format!("Placeholder comment \"{}\".", excerpt(&text)),
+                "Write the missing code or delete the comment.",
+            ));
         }
     }
 
@@ -54,14 +52,12 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
             .map(|argument| source.node_text(argument));
 
         if message.is_some_and(|text| NOT_IMPLEMENTED.is_match(text)) {
-            findings.push(
-                Finding::new(
-                    throw.start_position(),
-                    Rule::Stub,
-                    "This function only throws \"not implemented\".".to_owned(),
-                )
-                .fix("Implement it, or remove it and its callers until it is needed."),
-            );
+            findings.push(Finding::new(
+                throw.start_position(),
+                Rule::Stub,
+                "This function only throws \"not implemented\".".to_owned(),
+                "Implement it, or remove it and its callers until it is needed.",
+            ));
         }
     }
 

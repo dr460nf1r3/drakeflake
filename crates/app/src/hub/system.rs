@@ -3,9 +3,9 @@ mod nixos;
 #[cfg(test)]
 mod tests;
 
+use core::time::Duration;
 use std::ffi::OsString;
 use std::path::Path;
-use std::time::Duration;
 
 use drakeflake_exec::Context;
 use drakeflake_flake::{SystemKind, Target};
@@ -138,7 +138,7 @@ impl System {
 
 pub fn probe_nh(exec: &Context, nh: &Path, help: &[&str]) -> NhFeatures {
     match exec.command(nh, help, NH_HELP_TIMEOUT) {
-        Ok(captured) => NhFeatures::from_help(&captured.stdout),
+        Ok(captured) => NhFeatures::from_help(captured.stdout()),
         Err(error) => {
             log::warn!(
                 "cannot ask {} for its options, assuming the oldest: {error}",

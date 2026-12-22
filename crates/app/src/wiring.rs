@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use core::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -57,11 +57,11 @@ impl Models {
         ));
 
         Self {
-            options: shared(OptionModel::new(Arc::clone(hub))),
-            configured: shared(OptionModel::configured(Arc::clone(hub))),
-            home: shared(OptionModel::home(Arc::clone(hub))),
-            tree: shared(OptionModel::tree(Arc::clone(hub), View::Tree)),
-            home_tree: shared(OptionModel::tree(Arc::clone(hub), View::HomeTree)),
+            options: shared(OptionModel::with_view(Arc::clone(hub), View::Search)),
+            configured: shared(OptionModel::with_view(Arc::clone(hub), View::Configured)),
+            home: shared(OptionModel::with_view(Arc::clone(hub), View::Home)),
+            tree: shared(OptionModel::with_view(Arc::clone(hub), View::Tree)),
+            home_tree: shared(OptionModel::with_view(Arc::clone(hub), View::HomeTree)),
             packages: shared(PackageModel::new(Arc::clone(hub))),
             changes: shared(ChangeModel::new(Arc::clone(hub))),
             system: shared(SystemModel::new(

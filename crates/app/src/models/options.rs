@@ -14,11 +14,11 @@ use drakeflake_store::{NamespaceCount, OptionIndex, ValueSnapshot};
 use qtbridge::qobject;
 use rows::OptionRow;
 use serde_json::{Value, json};
-use tree::TreeBuild;
+use tree::{TreeBuild, TreeState};
 use values::Refresh;
 
 use crate::hub::editor::Location;
-use crate::hub::{HomeEpoch, Hub, Mailbox, Mailboxes, OptionsMsg, TreeNumber};
+use crate::hub::{EvalError, HomeEpoch, Hub, Mailbox, Mailboxes, OptionsMsg};
 use crate::models::count_i32;
 use crate::models::vec_model::{count_arg, vec_list_model};
 
@@ -39,7 +39,7 @@ pub enum View {
 }
 
 impl View {
-    pub const fn is_tree(self) -> bool {
+    const fn is_tree(self) -> bool {
         matches!(self, Self::Tree | Self::HomeTree)
     }
 
@@ -60,7 +60,7 @@ pub struct OptionModel {
     view: View,
     index: Arc<OptionIndex>,
     snapshot: Option<Arc<ValueSnapshot>>,
-    evaluated: HashMap<OptionName, Result<Value, String>>,
+    evaluated: HashMap<OptionName, Result<Value, EvalError>>,
     pending: HashSet<OptionName>,
     locations: Arc<HashMap<OptionName, Vec<Location>>>,
     matches: Vec<usize>,
@@ -72,16 +72,9 @@ pub struct OptionModel {
     index_error: String,
     values_error: String,
     revision: i32,
-    tree_nodes: Vec<OptionRow>,
-    tree_positions: HashMap<OptionName, usize>,
-    /// Visible tree rows by option name, rebuilt whenever folders open or close.
-    shown_rows: HashMap<OptionName, usize>,
-    collapsed: HashSet<String>,
+    tree: TreeState,
     next_rows: Vec<OptionRow>,
-    tree_build: TreeBuild,
-    tree_generation: TreeNumber,
     home_epoch: HomeEpoch,
-    changed_values: Vec<OptionName>,
 }
 
 vec_list_model!(
@@ -95,37 +88,11 @@ vec_list_model!(
 
 impl OptionModel {
     #[must_use = "the model is only built"]
-    pub fn new(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            ..Self::default()
-        }
-    }
-
-    #[must_use = "the model is only built"]
-    pub fn home(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            view: View::Home,
-            ..Self::default()
-        }
-    }
-
-    #[must_use = "the model is only built"]
-    pub fn tree(hub: Arc<Hub>, view: View) -> Self {
+    pub fn with_view(hub: Arc<Hub>, view: View) -> Self {
         Self {
             hub,
             view,
-            ..Self::default()
-        }
-    }
-
-    #[must_use = "the model is only built"]
-    pub fn configured(hub: Arc<Hub>) -> Self {
-        Self {
-            hub,
-            view: View::Configured,
-            only_user: true,
+            only_user: view == View::Configured,
             ..Self::default()
         }
     }
@@ -176,11 +143,11 @@ impl OptionModel {
     }
 
     pub fn all_open(&self) -> bool {
-        self.collapsed.is_empty()
+        self.tree.collapsed.is_empty()
     }
 
     pub const fn tree_building(&self) -> bool {
-        matches!(self.tree_build, TreeBuild::Building(_))
+        matches!(self.tree.build, TreeBuild::Building(_))
     }
 
     #[qsignal]
@@ -289,8 +256,8 @@ impl OptionModel {
 
     #[qslot]
     pub fn toggle_folder(&mut self, path: String) {
-        if !self.collapsed.remove(&path) {
-            self.collapsed.insert(path);
+        if !self.tree.collapsed.remove(&path) {
+            self.tree.collapsed.insert(path);
         }
 
         self.show_tree();
@@ -298,13 +265,13 @@ impl OptionModel {
 
     #[qslot]
     pub fn collapse_all(&mut self) {
-        self.collapsed = self.top_folders().collect();
+        self.tree.collapsed = self.top_folders().collect();
         self.show_tree();
     }
 
     #[qslot]
     pub fn expand_all(&mut self) {
-        self.collapsed.clear();
+        self.tree.collapsed.clear();
         self.show_tree();
     }
 
@@ -319,7 +286,7 @@ impl OptionModel {
 
         if name.as_str().is_empty()
             || self.pending.contains(&name)
-            || self.index.get(&name).is_none()
+            || self.index.get(name.as_str()).is_none()
             || self.hub.target().is_none()
         {
             return;

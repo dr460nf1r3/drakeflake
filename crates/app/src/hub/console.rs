@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use drakeflake_evaluate::{Cache, Skipped};
 use drakeflake_flake::{OnSkip, Skips};
 
+use super::ids::ActivityId;
 use super::steps::Evaluated;
 use super::{ConsoleMsg, Mailboxes, SystemMsg, lock};
 
@@ -12,13 +13,14 @@ use super::{ConsoleMsg, Mailboxes, SystemMsg, lock};
 #[must_use = "the activity ends when the guard is dropped"]
 pub struct ActivityGuard<'a> {
     console: &'a Console,
-    id: u64,
+    id: ActivityId,
     key: &'static str,
 }
 
 impl ActivityGuard<'_> {
-    pub fn update(&self, text: String) {
-        self.console.set_activity(self.id, self.key, Some(text));
+    pub fn update(&self, text: impl Into<String>) {
+        self.console
+            .set_activity(self.id, self.key, Some(text.into()));
     }
 }
 
@@ -37,8 +39,8 @@ pub struct Progress<'a> {
 
 #[derive(Default)]
 struct Activities {
-    next_id: u64,
-    shown: BTreeMap<u64, String>,
+    next_id: ActivityId,
+    shown: BTreeMap<ActivityId, String>,
 }
 
 pub struct Console {
@@ -54,16 +56,16 @@ impl Console {
         }
     }
 
-    pub fn log(&self, line: String) {
-        self.line(log::Level::Info, line);
+    pub fn log(&self, line: impl Into<String>) {
+        self.line(log::Level::Info, line.into());
     }
 
-    pub fn warn(&self, line: String) {
-        self.line(log::Level::Warn, line);
+    pub fn warn(&self, line: impl Into<String>) {
+        self.line(log::Level::Warn, line.into());
     }
 
-    pub fn error(&self, line: String) {
-        self.line(log::Level::Error, line);
+    pub fn error(&self, line: impl Into<String>) {
+        self.line(log::Level::Error, line.into());
     }
 
     fn line(&self, level: log::Level, line: String) {
@@ -71,14 +73,14 @@ impl Console {
         self.mail.console.post(ConsoleMsg::Lines(vec![line]));
     }
 
-    pub fn activity(&self, key: &'static str, text: String) -> ActivityGuard<'_> {
+    pub fn activity(&self, key: &'static str, text: impl Into<String>) -> ActivityGuard<'_> {
         let id = {
             let mut activities = lock(&self.activities);
-            activities.next_id += 1;
+            activities.next_id = activities.next_id.next();
             activities.next_id
         };
 
-        self.set_activity(id, key, Some(text));
+        self.set_activity(id, key, Some(text.into()));
         ActivityGuard {
             console: self,
             id,
@@ -86,7 +88,7 @@ impl Console {
         }
     }
 
-    fn set_activity(&self, id: u64, key: &'static str, text: Option<String>) {
+    fn set_activity(&self, id: ActivityId, key: &'static str, text: Option<String>) {
         let mut activities = lock(&self.activities);
 
         if let Some(text) = text {

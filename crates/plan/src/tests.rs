@@ -2,6 +2,7 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
+use crate::header::state_line;
 use crate::state::check_state_line;
 use crate::target::{check_local_write_target, check_remove_target};
 use crate::*;
@@ -103,17 +104,20 @@ fn syntax_runner_failures_are_reported() {
         stderr: stderr.to_owned(),
     };
 
-    let err = check_syntax_with::<String>("{ }", |_, _, _| Ok(run(false, " bad\n"))).unwrap_err();
+    let err =
+        check_syntax_with::<String>(&Parser::OnPath, "{ }", |_, _, _| Ok(run(false, " bad\n")))
+            .unwrap_err();
+
     assert!(
         matches!(&err, SyntaxError::Invalid(message) if message == "bad"),
         "{err}"
     );
-    check_syntax_with::<String>("{ }", |_, _, _| Ok(run(true, ""))).unwrap();
+    check_syntax_with::<String>(&Parser::OnPath, "{ }", |_, _, _| Ok(run(true, ""))).unwrap();
 }
 
 #[test]
 fn the_parse_check_reads_the_text_from_stdin() {
-    let result = check_syntax_with("{ a = 1; }", |program, args, input| {
+    let result = check_syntax_with(&Parser::OnPath, "{ a = 1; }", |program, args, input| {
         assert_eq!(program, "nix-instantiate");
         assert_eq!(args, ["--parse", "-"]);
         assert_eq!(input, "{ a = 1; }");
@@ -123,6 +127,18 @@ fn the_parse_check_reads_the_text_from_stdin() {
     let err = result.unwrap_err();
     assert!(matches!(err, SyntaxError::Run(_)), "{err}");
     assert_eq!(err.to_string(), "cannot run nix-instantiate");
+}
+
+#[test]
+fn a_parser_at_a_path_is_run_by_that_path() {
+    let parser = Parser::At(PathBuf::from("/run/current-system/sw/bin/nix-instantiate"));
+
+    let result = check_syntax_with(&parser, "{ }", |program, _, _| {
+        assert_eq!(program, "/run/current-system/sw/bin/nix-instantiate");
+        Err("not run".to_owned())
+    });
+
+    assert!(matches!(result, Err(SyntaxError::Run(_))));
 }
 
 #[test]
@@ -141,11 +157,7 @@ fn the_entry_is_written_last() {
     };
 
     let validated = plan.validate_local().unwrap();
-    let order: Vec<&Path> = validated
-        .ordered_writes()
-        .into_iter()
-        .map(|(path, _)| path)
-        .collect();
+    let order: Vec<&Path> = validated.ordered_writes().map(|(path, _)| path).collect();
 
     assert_eq!(order, [dir.join("z.nix"), dir.join("a.nix")]);
     assert_eq!(validated.removals(), Vec::<PathBuf>::new());
@@ -163,7 +175,7 @@ fn a_file_cannot_be_written_and_removed() {
     };
 
     for refused in [
-        plan.clone().validate().unwrap_err(),
+        plan.clone().validate(&Parser::OnPath).unwrap_err(),
         plan.validate_local().unwrap_err(),
     ] {
         assert!(
@@ -251,7 +263,9 @@ fn local_validation_needs_no_flake_but_keeps_the_other_rules() {
     plan(&[("new.nix", HEADER)], &["ours.nix", "gone.nix"])
         .validate_local()
         .unwrap();
-    plan(&[("new.nix", HEADER)], &[]).validate().unwrap_err();
+    plan(&[("new.nix", HEADER)], &[])
+        .validate(&Parser::OnPath)
+        .unwrap_err();
 
     for refused in [
         plan(&[("theirs.nix", HEADER)], &[]),
@@ -299,7 +313,7 @@ fn content_is_refused_before_the_parser_runs() {
             remove: Vec::new(),
         };
 
-        let refused = plan.validate().unwrap_err().to_string();
+        let refused = plan.validate(&Parser::OnPath).unwrap_err().to_string();
         assert!(
             refused.starts_with(&format!("{}: {reason}", flake.join("new.nix").display())),
             "{refused}"
@@ -323,10 +337,10 @@ fn header_lines_are_only_read_from_the_header() {
 #[test]
 #[ignore = "needs nix-instantiate"]
 fn vm_syntax_real_parser() {
-    if check_syntax("{ }").is_err() {
+    if check_syntax(&Parser::OnPath, "{ }").is_err() {
         return;
     }
 
-    check_syntax("{ owned = 1; }").unwrap();
-    assert!(check_syntax("{ owned = ").is_err());
+    check_syntax(&Parser::OnPath, "{ owned = 1; }").unwrap();
+    assert!(check_syntax(&Parser::OnPath, "{ owned = ").is_err());
 }

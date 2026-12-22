@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::path::PathBuf;
 
 use drakeflake_flake::FlakeError;
@@ -29,8 +29,8 @@ impl fmt::Display for BuildError {
     }
 }
 
-impl std::error::Error for BuildError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for BuildError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::NotAttribute(_) => None,
             Self::NoCache(error) => Some(error),

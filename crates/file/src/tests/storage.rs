@@ -349,3 +349,20 @@ fn a_parent_reference_cannot_place_the_output_outside_the_flake() {
     assert!(is_inside(&flake, &flake.join("modules/../x.nix")));
     assert!(!is_inside(&flake, &flake.join("modules/../../x.nix")));
 }
+
+#[test]
+fn each_entry_file_has_its_own_backup_folder() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let utf8 = Path::new("/etc/nixos/drakeflake.nix");
+    assert_eq!(
+        backup::entry_folder(utf8),
+        drakeflake_fs::fnv1a_hex(b"/etc/nixos/drakeflake.nix"),
+        "a UTF-8 path keeps its existing folder"
+    );
+
+    let first = Path::new(OsStr::from_bytes(b"/flake/\xff.nix"));
+    let second = Path::new(OsStr::from_bytes(b"/flake/\xfe.nix"));
+    assert_ne!(backup::entry_folder(first), backup::entry_folder(second));
+}

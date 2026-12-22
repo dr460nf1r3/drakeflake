@@ -14,11 +14,16 @@ const MAX_SIZE: u64 = 5 * 1024 * 1024;
 const RETRY_BYTES: u64 = 256 * 1024;
 const KEEP: u32 = 3;
 
-pub struct FileLogger {
+/// Once open, the file stays: a failed rotation keeps writing to the old one.
+pub enum FileLogger {
+    File(LogFile),
+    Unavailable(String),
+}
+
+pub struct LogFile {
     path: PathBuf,
     limit: u64,
-    sink: Mutex<Option<Sink>>,
-    failure: Option<String>,
+    sink: Mutex<Sink>,
 }
 
 struct Sink {
@@ -32,50 +37,44 @@ impl FileLogger {
         Self::open_with_limit(path, MAX_SIZE)
     }
 
-    pub const fn unavailable(reason: String) -> Self {
-        Self {
-            path: PathBuf::new(),
-            limit: MAX_SIZE,
-            sink: Mutex::new(None),
-            failure: Some(reason),
-        }
-    }
-
     fn open_with_limit(path: PathBuf, limit: u64) -> Self {
-        let (sink, failure) = match open_sink(&path, limit) {
-            Ok(sink) => (Some(sink), None),
-            Err(err) => (None, Some(format!("cannot open {}: {err}", path.display()))),
-        };
-
-        Self {
-            path,
-            limit,
-            sink: Mutex::new(sink),
-            failure,
+        match open_sink(&path, limit) {
+            Ok(sink) => Self::File(LogFile {
+                path,
+                limit,
+                sink: Mutex::new(sink),
+            }),
+            Err(err) => Self::Unavailable(format!("cannot open {}: {err}", path.display())),
         }
     }
 
     pub fn failure(&self) -> Option<&str> {
-        self.failure.as_deref()
+        match self {
+            Self::File(_) => None,
+            Self::Unavailable(reason) => Some(reason),
+        }
     }
 
     fn write_line(&self, line: &str) {
-        let mut guard = self.sink.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Self::File(file) = self {
+            file.write_line(line);
+        }
+    }
+}
 
-        if let Some(sink) = guard.as_mut()
-            && sink.size >= sink.rotate_at
-        {
-            // The open file is renamed along with its path. On failure the
-            // lines keep going to it and the next try comes later.
+impl LogFile {
+    fn write_line(&self, line: &str) {
+        let mut sink = self.sink.lock().unwrap_or_else(PoisonError::into_inner);
+
+        if sink.size >= sink.rotate_at {
+            // The open file is renamed with its path, so on failure the lines keep going to it.
             match rotate(&self.path).and_then(|()| open_sink(&self.path, self.limit)) {
                 Ok(fresh) => *sink = fresh,
                 Err(_) => sink.rotate_at = sink.size.saturating_add(RETRY_BYTES),
             }
         }
 
-        if let Some(sink) = guard.as_mut()
-            && sink.file.write_all(line.as_bytes()).is_ok()
-        {
+        if sink.file.write_all(line.as_bytes()).is_ok() {
             sink.size = sink
                 .size
                 .saturating_add(u64::try_from(line.len()).unwrap_or(u64::MAX));
@@ -103,12 +102,9 @@ impl log::Log for FileLogger {
     }
 
     fn flush(&self) {
-        if let Some(sink) = self
-            .sink
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .as_mut()
-        {
+        if let Self::File(file) = self {
+            let mut sink = file.sink.lock().unwrap_or_else(PoisonError::into_inner);
+
             // A logger has nowhere to report its own failures.
             sink.file.flush().ok();
         }

@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::path::{Path, PathBuf};
 
 use drakeflake_config::{DEFAULT_DARWIN_FLAKE_PATH, DEFAULT_FLAKE_PATH};
@@ -162,6 +162,14 @@ pub fn local_flake_dir(flake: &str) -> Option<PathBuf> {
         Some(dir) if Path::new(&dir).is_relative() => Some(root.join(dir)),
         _ => Some(root),
     }
+}
+
+/// The path inside the flake's store copy, `None` for a path outside the store.
+#[must_use = "only reads the path"]
+pub fn store_relative(file: &str) -> Option<&str> {
+    file.strip_prefix("/nix/store/")
+        .and_then(|rest| rest.split_once('/'))
+        .map(|(_, inside)| inside)
 }
 
 pub fn validate_flake(flake: &str) -> Result<(), FlakeError> {

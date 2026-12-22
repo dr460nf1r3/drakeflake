@@ -1,7 +1,7 @@
+use core::time::Duration;
 use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
 
 use crate::cancel::CancelToken;
 use crate::context::Context;
@@ -68,8 +68,7 @@ impl ScriptedRunner {
             calls: Mutex::new(Vec::new()),
         });
 
-        let handle = Arc::clone(&runner);
-        let shared: Arc<dyn Runner> = handle;
+        let shared: Arc<dyn Runner> = Arc::<Self>::clone(&runner);
         (runner, Context::new(shared))
     }
 
@@ -108,20 +107,12 @@ impl Runner for ScriptedRunner {
 
 #[must_use = "the reply is only built"]
 pub fn success(stdout: &str) -> Captured {
-    Captured {
-        code: Some(0),
-        stdout: stdout.to_owned(),
-        stderr: String::new(),
-    }
+    Captured::new(Some(0), stdout.into(), String::new())
 }
 
 #[must_use = "the reply is only built"]
 pub fn failure(stderr: &str) -> Captured {
-    Captured {
-        code: Some(1),
-        stdout: String::new(),
-        stderr: stderr.to_owned(),
-    }
+    Captured::new(Some(1), Vec::new(), stderr.to_owned())
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

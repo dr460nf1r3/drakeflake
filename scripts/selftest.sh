@@ -44,7 +44,11 @@ if [ -n "${SELFTEST_DESKTOP_THEME:-}" ]; then
     export QT_QPA_PLATFORM=cocoa DRAKEFLAKE_BLUR="${DRAKEFLAKE_BLUR:-off}"
     unset QT_QUICK_BACKEND
   else
-    cp "${HOME}/.config/kdeglobals" "$dir/config/"
+    if [ -f "${HOME}/.config/kdeglobals" ]; then
+      cp "${HOME}/.config/kdeglobals" "$dir/config/"
+    else
+      echo "selftest: no ~/.config/kdeglobals, the desktop theme falls back to defaults" >&2
+    fi
     integration=$(nix build --no-link --print-out-paths --inputs-from "${SELFTEST_INPUTS_FROM:-$repo}" nixpkgs#kdePackages.plasma-integration)
     export QT_QPA_PLATFORMTHEME=kde QT_PLUGIN_PATH="$integration/lib/qt-6/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
   fi
@@ -98,7 +102,8 @@ if [ -n "${SELFTEST_BINARY:-}" ] || command -v qmllint >/dev/null; then
   # shellcheck disable=SC2086 # the wrapper is a command line
   timeout 2400 ${SELFTEST_WRAPPER:-} "$binary" >"$dir/out.log" 2>&1
 else
-  timeout 2400 nix develop "$repo" -c "$binary" >"$dir/out.log" 2>&1
+  # shellcheck disable=SC2086 # the wrapper is a command line
+  timeout 2400 nix develop "$repo" -c ${SELFTEST_WRAPPER:-} "$binary" >"$dir/out.log" 2>&1
 fi
 code=$?
 set -e

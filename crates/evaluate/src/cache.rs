@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 use std::{fs, io};
 
 use drakeflake_flake::Target;
-use drakeflake_fs::fnv1a;
-pub use refresh::{LOCK_FILE, Refresh, RefreshError, Wait, WriteLock};
+use drakeflake_fs::fnv1a_hex;
+pub use refresh::{PublishedCommit, Refresh, RefreshError, StagedCommit, Wait, WriteLock};
 
 pub const FINGERPRINT_FILE: &str = "fingerprint";
 pub const HOME_FILE_PREFIX: &str = "hm-";
@@ -68,9 +68,17 @@ impl Cache {
     }
 
     fn keyed(root: Option<&Path>, key: &str) -> Self {
-        let dir = root.map(|root| root.join(format!("{:016x}", fnv1a(key.as_bytes()))));
+        let dir = root.map(|root| root.join(fnv1a_hex(key.as_bytes())));
 
         Self { dir }
+    }
+
+    /// Without reading the file, which may be many megabytes.
+    #[must_use = "only checks for the file"]
+    pub fn contains(&self, name: &str) -> bool {
+        self.dir
+            .as_ref()
+            .is_some_and(|dir| dir.join(name).is_file())
     }
 
     #[must_use = "the cached text is the only result of reading it"]
@@ -97,7 +105,7 @@ impl Cache {
         parse: impl FnOnce(&str) -> Result<T, E>,
     ) -> Option<T>
     where
-        E: std::fmt::Display,
+        E: core::fmt::Display,
     {
         parse(&self.read(name)?)
             .inspect_err(|err| log::warn!("ignoring corrupt cache file {name}: {err:#}"))
@@ -123,7 +131,7 @@ impl Cache {
             .unwrap_or_default()
     }
 
-    pub fn write_list(&self, name: &str, items: &[String]) -> io::Result<()> {
+    pub fn write_list(&self, name: &str, items: &[impl serde::Serialize]) -> io::Result<()> {
         let text = serde_json::to_string(items)
             .inspect_err(|err| log::warn!("cannot serialise cache file {name}: {err}"))?;
 
@@ -141,7 +149,7 @@ impl Cache {
 
         let complete = [OPTIONS_FILE, VALUES_FILE, PACKAGES_FILE, INSTALLED_FILE]
             .iter()
-            .all(|name| dir.join(name).is_file());
+            .all(|name| self.contains(name));
 
         let fingerprint = complete.then(|| self.read(FINGERPRINT_FILE)).flatten();
 
@@ -159,13 +167,8 @@ impl Cache {
 
         let path = dir.join(name);
 
-        match fs::remove_file(&path) {
-            Err(err) if err.kind() != io::ErrorKind::NotFound => {
-                log::warn!("cannot remove {}: {err}", path.display());
-                Err(err)
-            }
-            _ => Ok(()),
-        }
+        remove_if_present(&path)
+            .inspect_err(|err| log::warn!("cannot remove {}: {err}", path.display()))
     }
 }
 
@@ -175,6 +178,13 @@ pub fn user_root() -> Option<PathBuf> {
     drakeflake_fs::cache_dir()
         .inspect_err(|err| log::warn!("not caching: {err}"))
         .ok()
+}
+
+fn remove_if_present(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]

@@ -1,11 +1,15 @@
-use std::cmp::Reverse;
+mod raw;
+
+use core::cmp::Reverse;
+use core::str::FromStr;
 use std::collections::BTreeMap;
 use std::time::Instant;
 
 use drakeflake_render::{OptionName, attr_separators};
-use serde_json::{Map, Value};
 
+use self::raw::RawOption;
 use crate::error::ParseError;
+use crate::raw::parse_object;
 use crate::search::{Haystacks, rank};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -40,8 +44,8 @@ impl OptionDecl {
         let name = self.name.as_str();
 
         attr_separators(name)
-            .first()
-            .and_then(|&dot| name.get(..dot))
+            .next()
+            .and_then(|dot| name.get(..dot))
             .unwrap_or(name)
     }
 }
@@ -52,35 +56,33 @@ pub struct OptionIndex {
     haystacks: Haystacks,
 }
 
-impl OptionIndex {
-    pub fn from_json_str(text: &str) -> Result<Self, ParseError> {
-        let started = Instant::now();
-        let data: Value = serde_json::from_str(text).map_err(ParseError::json("options.json"))?;
-        let map = data
-            .as_object()
-            .ok_or(ParseError::NotAnObject("options.json"))?;
+impl FromStr for OptionIndex {
+    type Err = ParseError;
 
-        let index = Self::from_map(map);
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let started = Instant::now();
+        let map = parse_object::<RawOption>(text, "options.json")?;
+        let total = map.len();
+
+        let entries: Vec<OptionDecl> = map
+            .into_iter()
+            .filter_map(|(name, entry)| entry.valid()?.into_option(name))
+            .collect();
+
+        let index = Self::from_entries(entries);
 
         log::debug!(
             "option index: {} of {} entries from {} bytes in {:?}",
             index.len(),
-            map.len(),
+            total,
             text.len(),
             started.elapsed()
         );
         Ok(index)
     }
+}
 
-    fn from_map(map: &Map<String, Value>) -> Self {
-        let entries: Vec<OptionDecl> = map
-            .iter()
-            .filter_map(|(name, entry)| parse_option(name, entry.as_object()?))
-            .collect();
-
-        Self::from_entries(entries)
-    }
-
+impl OptionIndex {
     #[must_use = "building the index is costly and has no other effect"]
     pub fn from_entries(mut entries: Vec<OptionDecl>) -> Self {
         entries.sort_by(|left, right| left.name.cmp(&right.name));
@@ -108,11 +110,16 @@ impl OptionIndex {
         self.entries.get(index)
     }
 
+    /// Sorted by name.
+    pub fn iter(&self) -> impl Iterator<Item = &OptionDecl> {
+        self.entries.iter()
+    }
+
     #[must_use = "the lookup has no other effect"]
-    pub fn get(&self, name: &OptionName) -> Option<&OptionDecl> {
+    pub fn get(&self, name: &str) -> Option<&OptionDecl> {
         let index = self
             .entries
-            .binary_search_by(|entry| entry.name.cmp(name))
+            .binary_search_by(|entry| entry.name.as_str().cmp(name))
             .ok()?;
 
         self.entries.get(index)
@@ -188,58 +195,4 @@ pub fn strip_roles(text: &str) -> String {
 
     out.push_str(rest);
     out
-}
-
-fn parse_option(name: &str, entry: &Map<String, Value>) -> Option<OptionDecl> {
-    if name.is_empty() || name.starts_with('_') {
-        return None;
-    }
-
-    Some(OptionDecl {
-        name: OptionName::new(name),
-        description: doc_text(entry.get("description")).unwrap_or_default(),
-        type_name: entry
-            .get("type")
-            .and_then(Value::as_str)
-            .unwrap_or("unspecified")
-            .to_owned(),
-        default_text: doc_text(entry.get("default")),
-        example_text: doc_text(entry.get("example")),
-        declarations: entry
-            .get("declarations")
-            .and_then(Value::as_array)
-            .map(|items| items.iter().filter_map(declaration_text).collect())
-            .unwrap_or_default(),
-        read_only: entry
-            .get("readOnly")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-        templated: name.contains('<') || name.contains('*'),
-    })
-}
-
-fn doc_text(value: Option<&Value>) -> Option<String> {
-    match value? {
-        Value::String(text) => Some(text.clone()),
-        Value::Object(map) if map.contains_key("_type") => {
-            map.get("text").and_then(Value::as_str).map(str::to_owned)
-        }
-        other @ (Value::Null
-        | Value::Bool(_)
-        | Value::Number(_)
-        | Value::Array(_)
-        | Value::Object(_)) => Some(serde_json::to_string_pretty(other).unwrap_or_default()),
-    }
-}
-
-fn declaration_text(value: &Value) -> Option<String> {
-    match value {
-        Value::String(text) => Some(text.clone()),
-        Value::Object(map) => map
-            .get("name")
-            .or_else(|| map.get("url"))
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) => None,
-    }
 }

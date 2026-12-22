@@ -13,7 +13,7 @@ struct PackageDetails<'a> {
     installed: bool,
     state: ValueState,
     meta: Option<&'a Value>,
-    error: &'a str,
+    error: String,
 }
 
 #[derive(Serialize)]
@@ -34,10 +34,10 @@ impl PackageModel {
             });
 
         let (state, meta, error) = match self.details.get(attr) {
-            Some(Ok(meta)) => (ValueState::Ready, Some(meta), ""),
-            Some(Err(error)) => (ValueState::Error, None, error.as_str()),
-            None if self.pending.contains(attr) => (ValueState::Loading, None, ""),
-            None => (ValueState::Unknown, None, ""),
+            Some(Ok(meta)) => (ValueState::Ready, Some(meta), String::new()),
+            Some(Err(error)) => (ValueState::Error, None, error.to_string()),
+            None if self.pending.contains(attr) => (ValueState::Loading, None, String::new()),
+            None => (ValueState::Unknown, None, String::new()),
         };
 
         serde_json::json!(PackageDetails {

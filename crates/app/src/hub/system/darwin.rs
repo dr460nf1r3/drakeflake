@@ -24,7 +24,7 @@ fn ensure_switch(run: &Exclusive, mode: Mode) -> bool {
 
     if !only_switch {
         run.console()
-            .error("nix-darwin hosts can only be switched.".to_owned());
+            .error("nix-darwin hosts can only be switched.");
     }
 
     only_switch
@@ -86,7 +86,7 @@ pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -
 
     if !system.nh_features(run.nix().context(), &nh).diff {
         run.console()
-            .log("Changes from the running system to the rebuilt one:".to_owned());
+            .log("Changes from the running system to the rebuilt one:");
         let shown = run.diff_systems(Path::new(CURRENT_SYSTEM), &built);
         if !shown.is_success() {
             return shown;
@@ -100,7 +100,7 @@ pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -
     );
 
     if !confirmed.is_success() {
-        run.console().log("Not applying.".to_owned());
+        run.console().log("Not applying.");
         return confirmed;
     }
 

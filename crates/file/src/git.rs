@@ -1,8 +1,8 @@
 //! Git tracking of the managed file: flakes ignore untracked files.
 
+use core::time::Duration;
 use std::ffi::OsStr;
 use std::path::Path;
-use std::time::Duration;
 
 use drakeflake_exec::{Captured, Context, ExecError};
 use log::{debug, error, warn};
@@ -90,24 +90,27 @@ pub fn outside_work_tree(probe: Result<&Captured, &ExecError>, dir: &Path) -> Op
 
 /// Git exits 128 both for a folder that is no repository and for one it distrusts.
 fn classify_work_tree(captured: &Captured) -> WorkTree {
-    let trimmed = captured.stdout.trim();
+    let trimmed = captured.stdout().trim();
 
     if trimmed == "true" {
         WorkTree::Inside
     } else if trimmed == "false" {
         // Inside `.git` itself: there is no work tree to track a file in.
         WorkTree::Outside
-    } else if captured.stderr.contains("dubious ownership") {
+    } else if captured.stderr().contains("dubious ownership") {
         WorkTree::Refused
     } else if captured
-        .stderr
+        .stderr()
         .lines()
         .any(|line| line.contains("not a git repository"))
     {
         WorkTree::Outside
     } else {
         // Anything else must not be reported as no repository, or git init would run on it.
-        warn!("git did not answer as expected: {}", captured.stderr.trim());
+        warn!(
+            "git did not answer as expected: {}",
+            captured.stderr().trim()
+        );
         WorkTree::Unknown
     }
 }
@@ -152,7 +155,7 @@ pub fn git_track(exec: &Context, managed: &Path) -> Result<(), FileError> {
         );
         Ok(())
     } else {
-        let message = captured.stderr.trim();
+        let message = captured.stderr().trim();
         error!(
             "cannot git add {} in {}: {message}",
             Path::new(name).display(),

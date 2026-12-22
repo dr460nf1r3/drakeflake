@@ -1,15 +1,15 @@
 #[cfg(test)]
 mod tests;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
 use crate::hub::{Hub, ImagesMsg};
-use crate::models::open_folder;
 use crate::models::vec_model::handle_all;
+use crate::models::{OpenFolderError, open_folder};
 
 struct BuiltImage {
     file: PathBuf,
@@ -51,10 +51,10 @@ impl ImagesModel {
         }
     }
 
-    fn built_image(&self) -> Option<&BuiltImage> {
+    fn require_built(&self) -> Option<&BuiltImage> {
         let built = self.built.as_ref();
         if built.is_none() {
-            self.hub.log_warn("No image has been built yet.".to_owned());
+            self.hub.log_warn("No image has been built yet.");
         }
 
         built
@@ -125,11 +125,10 @@ impl ImagesModel {
 
     #[qslot]
     pub fn save(&mut self, destination: String) {
-        let Some(built) = self.built_image() else {
+        let Some(built) = self.require_built() else {
             return;
         };
 
-        let destination = destination.strip_prefix("file://").unwrap_or(&destination);
         self.hub
             .save_image(built.file.clone(), PathBuf::from(destination));
         self.saving = true;
@@ -138,11 +137,14 @@ impl ImagesModel {
 
     #[qslot]
     pub fn show(&self) {
-        let Some(built) = self.built_image() else {
+        let Some(built) = self.require_built() else {
             return;
         };
 
-        let folder = built.file.parent().unwrap_or_else(|| Path::new(""));
+        let Some(folder) = built.file.parent() else {
+            self.hub.log_error(OpenFolderError::NoFolder.to_string());
+            return;
+        };
 
         if let Err(error) = open_folder(folder) {
             self.hub.log_error(error.to_string());
@@ -151,7 +153,7 @@ impl ImagesModel {
 
     #[qslot]
     pub fn start(&self) {
-        if let Some(built) = self.built_image() {
+        if let Some(built) = self.require_built() {
             self.hub
                 .start_image(built.file.clone(), built.format.clone());
         }

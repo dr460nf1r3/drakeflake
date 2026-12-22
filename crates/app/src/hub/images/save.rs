@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

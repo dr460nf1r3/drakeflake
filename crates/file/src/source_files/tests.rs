@@ -10,7 +10,7 @@ fn git(dir: &Path, args: &[&str]) {
         .command("git", &full, GIT_TIMEOUT)
         .unwrap();
 
-    assert!(captured.success(), "{args:?}: {}", captured.stderr);
+    assert!(captured.success(), "{args:?}: {}", captured.stderr());
 }
 
 fn names(dir: &Path) -> Vec<String> {
@@ -58,4 +58,17 @@ fn a_repository_lists_tracked_and_new_files_but_not_ignored_ones() {
         names(path),
         vec![".hidden/x.nix", "flake.nix", "hosts/laptop.nix"]
     );
+}
+
+#[test]
+fn a_file_name_that_is_not_utf8_is_listed() {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let dir = flake();
+    let path = dir.path();
+    git(path, &["init", "-q"]);
+    let odd = path.join(OsStr::from_bytes(b"caf\xe9.nix"));
+    fs::write(&odd, "{ }").unwrap();
+
+    assert!(nix_files(&Context::system(), path).contains(&odd));
 }

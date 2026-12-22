@@ -30,14 +30,14 @@ for file in crates/**/*.rs src/qml/**/*.qml src/qml/**/*.js; do
     echo "too long: $file has $lines lines (limit $limit): split it into modules"
     failed=1
   elif [ "$lines" -le "$limit" ] && is_allowed "$file"; then
-    echo "stale exception: $file has $lines lines now; remove it from .file-size-allow"
+    echo "stale exception: $file has $lines lines now. Remove it from .file-size-allow"
     failed=1
   fi
 done
 
 for file in "${allowed[@]}"; do
   if [ ! -f "$file" ]; then
-    echo "stale exception: $file does not exist; remove it from .file-size-allow"
+    echo "stale exception: $file does not exist. Remove it from .file-size-allow"
     failed=1
   fi
 done

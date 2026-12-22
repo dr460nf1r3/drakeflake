@@ -26,9 +26,9 @@ pub fn request_check(owner: &Arc<Hub>, request: CheckRequest) {
             };
 
             let nix = &job_nix.with_cancel(hub.session().scoped_token());
-            let pending = std::iter::once(first).chain(receiver.try_iter());
+            let pending = core::iter::once(first).chain(receiver.try_iter());
 
-            for job in newest_by_key(pending, |job| job.request.name.clone()) {
+            for job in newest_by_key(pending, |job| &job.request.name) {
                 let CheckJob {
                     generation: queued_generation,
                     request: queued,
@@ -89,9 +89,9 @@ pub fn request_package(owner: &Arc<Hub>, attr: PackageAttr) {
             };
 
             let nix = &job_nix.with_cancel(hub.session().scoped_token());
-            let pending = std::iter::once(first).chain(receiver.try_iter());
+            let pending = core::iter::once(first).chain(receiver.try_iter());
 
-            for request in newest_by_key(pending, |request| request.attr.clone()) {
+            for request in newest_by_key(pending, |request| &request.attr) {
                 if !hub.is_current(request.generation) {
                     continue;
                 }
@@ -136,12 +136,11 @@ pub fn request_value(owner: &Arc<Hub>, name: OptionName) {
             };
 
             let nix = &job_nix.with_cancel(hub.session().scoped_token());
-            let pending = std::iter::once(first).chain(receiver.try_iter());
-            let requests: Vec<ValueRequest> =
-                newest_by_key(pending, |request| request.name.clone())
-                    .into_iter()
-                    .filter(|request| hub.is_current(request.generation))
-                    .collect();
+            let pending = core::iter::once(first).chain(receiver.try_iter());
+            let requests: Vec<ValueRequest> = newest_by_key(pending, |request| &request.name)
+                .into_iter()
+                .filter(|request| hub.is_current(request.generation))
+                .collect();
 
             let Some(current) = requests.first().map(|request| request.generation) else {
                 continue;
@@ -186,7 +185,7 @@ fn expression_syntax_error(exec: &Context, key: &str) -> Option<String> {
 }
 
 /// Keeps the last item per key, in the order the last ones arrived.
-fn newest_by_key<T, K>(pending: impl IntoIterator<Item = T>, key: impl Fn(&T) -> K) -> Vec<T>
+fn newest_by_key<T, K>(pending: impl IntoIterator<Item = T>, key: impl Fn(&T) -> &K) -> Vec<T>
 where
     K: PartialEq,
 {

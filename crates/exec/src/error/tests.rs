@@ -27,12 +27,6 @@ fn messages_display_as_before() {
 }
 
 #[test]
-fn only_the_cancelled_variant_is_cancelled() {
-    assert!(ExecError::Cancelled(None).is_cancelled());
-    assert!(!ExecError::Failed("cancelled".to_owned()).is_cancelled());
-}
-
-#[test]
 fn only_the_timed_out_variant_is_a_timeout() {
     let timed_out = ExecError::TimedOut {
         program: "nix".to_owned(),
@@ -51,11 +45,13 @@ fn spawn_and_wait_errors_keep_the_os_error() {
     assert_eq!(error.io_kind(), Some(ErrorKind::NotFound));
     assert_eq!(error.to_string(), format!("cannot run nix: {missing}"));
 
-    let plain = ExecError::wait("nix", &std::io::Error::from(ErrorKind::Interrupted));
+    let interrupted = std::io::Error::from(ErrorKind::Interrupted);
+    let plain = ExecError::wait("nix", &interrupted);
 
+    assert_eq!(plain.io_kind(), Some(ErrorKind::Interrupted));
     assert_eq!(
         plain.to_string(),
-        "waiting for nix failed: operation interrupted"
+        format!("waiting for nix failed: {interrupted}")
     );
 }
 

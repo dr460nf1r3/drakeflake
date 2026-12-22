@@ -1,4 +1,4 @@
-use std::time::Duration;
+use core::time::Duration;
 
 use drakeflake_exec::{Captured, Context, ExecError, Invocation, redact_urls};
 
@@ -37,7 +37,7 @@ fn ls_remote_rev(captured: &Captured, reference: Option<&str>) -> Result<String,
     if !captured.success() {
         return Err(LockError::Git(
             captured
-                .stderr
+                .stderr()
                 .lines()
                 .last()
                 .map(str::trim)
@@ -46,7 +46,7 @@ fn ls_remote_rev(captured: &Captured, reference: Option<&str>) -> Result<String,
         ));
     }
 
-    pick_rev(&captured.stdout, reference)
+    pick_rev(captured.stdout(), reference)
         .ok_or_else(|| LockError::NotFoundUpstream(pattern.to_owned()))
 }
 
@@ -120,10 +120,10 @@ pub fn immutable_link(exec: &Context, url: &str) -> Result<Option<String>, LockE
         })?;
 
     if !captured.success() {
-        return Err(LockError::Curl(captured.stderr.trim().to_owned()));
+        return Err(LockError::Curl(captured.stderr().trim().to_owned()));
     }
 
-    let link = parse_immutable_link(&captured.stdout);
+    let link = parse_immutable_link(captured.stdout());
 
     log::debug!(
         "immutable link of {}: {}",
@@ -140,7 +140,7 @@ pub fn parse_immutable_link(headers: &str) -> Option<String> {
             let (name, value) = line.split_once(':')?;
             name.trim().eq_ignore_ascii_case("link").then_some(value)
         })
-        .flat_map(|value| split_link_entries(value))
+        .flat_map(split_link_entries)
         .filter(|entry| {
             let lower = entry.to_ascii_lowercase();
             lower.contains("rel=\"immutable\"") || lower.contains("rel='immutable'")
@@ -151,45 +151,34 @@ pub fn parse_immutable_link(headers: &str) -> Option<String> {
             let end = rest.find('>')?;
             entry.get(start + 1..start + end).map(str::to_owned)
         })
-        .next_back()
+        .last()
 }
 
-fn split_link_entries(value: &str) -> Vec<&str> {
-    let mut entries = Vec::new();
+/// Only reads forward, since the split keeps the bracket and quote state of what came before.
+fn split_link_entries(value: &str) -> impl Iterator<Item = &str> {
     let mut depth = 0_usize;
     let mut quote = None;
-    let mut start = 0_usize;
 
-    for (index, byte) in value.bytes().enumerate() {
-        match byte {
-            b'<' if quote.is_none() => depth += 1,
-            b'>' if quote.is_none() => depth = depth.saturating_sub(1),
-            b'"' | b'\'' if depth == 0 => {
-                if quote == Some(byte) {
-                    quote = None;
-                } else {
-                    quote = quote.or(Some(byte));
+    value
+        .split(move |ch| {
+            match ch {
+                '<' if quote.is_none() => depth += 1,
+                '>' if quote.is_none() => depth = depth.saturating_sub(1),
+                '"' | '\'' if depth == 0 => {
+                    if quote == Some(ch) {
+                        quote = None;
+                    } else {
+                        quote = quote.or(Some(ch));
+                    }
                 }
+                ',' => return depth == 0 && quote.is_none(),
+                _ => {}
             }
-            b',' if depth == 0 && quote.is_none() => {
-                if let Some(part) = value.get(start..index) {
-                    entries.push(part.trim());
-                }
 
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-
-    if let Some(part) = value.get(start..) {
-        entries.push(part.trim());
-    }
-
-    entries
-        .into_iter()
+            false
+        })
+        .map(str::trim)
         .filter(|entry| !entry.is_empty())
-        .collect()
 }
 
 pub fn without_query(url: &str) -> &str {
@@ -204,7 +193,9 @@ fn percent_decode(text: &str) -> String {
         match ch {
             '%' => {
                 let hex: String = chars.by_ref().take(2).collect();
-                if let Ok(byte) = u8::from_str_radix(&hex, 16) {
+                let exact = hex.len() == 2 && hex.bytes().all(|byte| byte.is_ascii_hexdigit());
+
+                if let Some(byte) = exact.then(|| u8::from_str_radix(&hex, 16).ok()).flatten() {
                     out.push(byte);
                 } else {
                     out.push(b'%');

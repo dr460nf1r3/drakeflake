@@ -76,7 +76,7 @@ pub fn managed_path(flake_dir: &Path) -> PathBuf {
 
 fn expand_home(text: &str) -> PathBuf {
     text.strip_prefix("~/")
-        .and_then(|rest| std::env::var_os("HOME").map(|home| Path::new(&home).join(rest)))
+        .and_then(|rest| drakeflake_fs::home_dir().map(|home| home.join(rest)))
         .unwrap_or_else(|| PathBuf::from(text))
 }
 

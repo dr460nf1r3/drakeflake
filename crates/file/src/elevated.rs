@@ -1,6 +1,6 @@
+use core::time::Duration;
 use std::ffi::OsString;
 use std::path::Path;
-use std::time::Duration;
 
 use drakeflake_exec::{Captured, Context};
 use drakeflake_plan::{WritePlan, exit};
@@ -36,9 +36,9 @@ pub fn write_elevated(
 }
 
 fn helper_failure(captured: &Captured) -> FileError {
-    let stderr = captured.stderr.trim().to_owned();
+    let stderr = captured.stderr().trim().to_owned();
 
-    match captured.code.and_then(|code| u8::try_from(code).ok()) {
+    match captured.code().and_then(|code| u8::try_from(code).ok()) {
         Some(exit::REFUSED) => FileError::HelperRefused(stderr),
         Some(exit::PKEXEC_DISMISSED) => FileError::AuthenticationDismissed,
         Some(exit::PKEXEC_NOT_AUTHORIZED) => FileError::NotAuthorized(stderr),

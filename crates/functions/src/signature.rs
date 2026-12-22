@@ -1,5 +1,5 @@
-use std::fmt;
-use std::str::FromStr;
+use core::fmt;
+use core::str::FromStr;
 
 use serde::Serialize;
 
@@ -54,7 +54,7 @@ impl TypeKind {
         }
     }
 
-    fn of(text: &str) -> Self {
+    fn guess(text: &str) -> Self {
         let text = text.trim();
 
         if text.starts_with('[') {
@@ -101,16 +101,16 @@ impl fmt::Display for TypeKind {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct UnknownTypeKind;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownTypeKind(pub String);
 
 impl fmt::Display for UnknownTypeKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("unknown type kind")
+        write!(f, "unknown type kind \"{}\"", self.0)
     }
 }
 
-impl std::error::Error for UnknownTypeKind {}
+impl core::error::Error for UnknownTypeKind {}
 
 impl FromStr for TypeKind {
     type Err = UnknownTypeKind;
@@ -119,13 +119,12 @@ impl FromStr for TypeKind {
         Self::ALL
             .into_iter()
             .find(|kind| kind.as_str() == name)
-            .ok_or(UnknownTypeKind)
+            .ok_or_else(|| UnknownTypeKind(name.to_owned()))
     }
 }
 
-impl Shape {
-    #[must_use = "parsing the signature has no other effect"]
-    pub fn of(signature: &str) -> Self {
+impl From<&str> for Shape {
+    fn from(signature: &str) -> Self {
         let flat = signature.split_whitespace().collect::<Vec<_>>().join(" ");
 
         // Only a `::` outside brackets names the function, so `{ a :: Int } -> X` has no name.
@@ -137,8 +136,8 @@ impl Shape {
 
         match (parts.first(), parts.last()) {
             (Some(first), Some(last)) if parts.len() > 1 => Self {
-                takes: Some(TypeKind::of(first)),
-                returns: Some(TypeKind::of(last)),
+                takes: Some(TypeKind::guess(first)),
+                returns: Some(TypeKind::guess(last)),
             },
             _ => Self::default(),
         }

@@ -1,5 +1,5 @@
-use std::error::Error;
-use std::fmt;
+use core::error::Error;
+use core::fmt;
 
 use drakeflake_file::FileError;
 use drakeflake_plan::StateError;

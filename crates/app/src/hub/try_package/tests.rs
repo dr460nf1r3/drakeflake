@@ -211,3 +211,25 @@ fn live_launch_kinds() {
         }
     ));
 }
+
+#[test]
+fn exec_lines_keep_quoted_words_together() {
+    let package = Path::new("/nix/store/x-demo");
+    let entry =
+        "[Desktop Entry]\nName=Demo\nExec=demo \"two words\" \"a \\\"quote\\\"\" 100%% %f \"\"\n";
+
+    assert_eq!(
+        parse_desktop_entry(entry, package),
+        Some(Launch::App {
+            name: "Demo".to_owned(),
+            command: vec![
+                arg("demo"),
+                arg("two words"),
+                arg("a \"quote\""),
+                arg("100%"),
+                arg(""),
+            ],
+            terminal: false,
+        })
+    );
+}

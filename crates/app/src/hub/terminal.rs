@@ -1,6 +1,7 @@
+use core::fmt;
 use std::ffi::OsString;
+use std::io;
 use std::process::{Child, Command, Stdio};
-use std::{fmt, io};
 
 use super::argv::arg;
 use super::find_program;
@@ -43,8 +44,8 @@ impl fmt::Display for LaunchError {
     }
 }
 
-impl std::error::Error for LaunchError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for LaunchError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Spawn { source, program: _ } => Some(source),
             Self::NoTerminal | Self::EmptyCommand => None,

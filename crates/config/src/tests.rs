@@ -68,9 +68,12 @@ fn auto_commit_can_be_switched_off() {
 
 #[test]
 fn missing_file_errors() {
-    let result = load_from(Path::new("/nonexistent-dir-xyz/config.toml"));
+    let path = Path::new("/nonexistent-dir-xyz/config.toml");
 
-    result.unwrap_err();
+    assert!(matches!(
+        load_from(path),
+        Err(ConfigError::Read { path: read, source }) if read == path && source.kind() == std::io::ErrorKind::NotFound
+    ));
 }
 
 #[test]
@@ -153,9 +156,10 @@ fn blur_defaults_to_auto() {
 fn broken_toml_errors() {
     let file = write_temp("flake_path = [unclosed\n");
 
-    let result = load_from(file.path());
-
-    result.unwrap_err();
+    assert!(matches!(
+        load_from(file.path()),
+        Err(ConfigError::Parse { path, source: _ }) if path == file.path()
+    ));
 }
 
 #[test]
@@ -179,7 +183,7 @@ fn saving_creates_missing_folders_and_reports_unwritable_ones() {
     save_to(&Config::default(), &nested).unwrap();
     assert_eq!(
         load_from(&nested).unwrap().general.log_level,
-        default_log_level()
+        General::default().log_level
     );
 
     let blocker = dir.path().join("file");
@@ -292,6 +296,7 @@ fn layout_modes_round_trip_through_their_names() {
     assert_eq!(modes.map(|mode| mode.to_string().parse()), modes.map(Ok));
     assert_eq!(LayoutMode::AreaModule.to_string(), "area-module");
     assert_eq!("nope".parse::<LayoutMode>(), Err(UnknownLayoutMode));
+    assert_eq!(UnknownLayoutMode.to_string(), "unknown layout mode");
 }
 
 #[test]

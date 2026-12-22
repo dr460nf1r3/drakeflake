@@ -1,5 +1,6 @@
 mod guard;
 
+use core::str::FromStr as _;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -20,7 +21,9 @@ use super::ids::{LoadGeneration, ReloadNumber};
 use super::services::Services;
 use super::session::{LoadStart, Session};
 use super::target::{self, Requested};
-use super::{CacheRoot, CacheUse, ChangesMsg, Hub, Mailboxes, OptionsMsg, PackagesMsg, steps};
+use super::{
+    CacheRoot, CacheUse, ChangesMsg, Hub, Mailboxes, OptionsMsg, PackagesMsg, Staged, steps,
+};
 
 #[derive(Clone, Copy)]
 pub struct Loader<'a> {
@@ -214,7 +217,7 @@ impl<'a> Loader<'a> {
     fn identify(&self) -> Identity {
         let activity = self
             .console
-            .activity("target", "Checking for configuration changes…".to_owned());
+            .activity("target", "Checking for configuration changes…");
 
         let nar_hash = drakeflake_flake::locked_nar_hash(self.nix, self.target)
             .inspect_err(|error| log::warn!("cannot fingerprint the configuration: {error}"))
@@ -274,18 +277,18 @@ impl<'a> Loader<'a> {
             });
         }
 
-        let options = cache.read_parsed(OPTIONS_FILE, OptionIndex::from_json_str);
+        let options = cache.read_parsed(OPTIONS_FILE, OptionIndex::from_str);
         let index_shown = options.is_some();
 
         if let Some(options) = options {
             self.post(|mail| mail.post_options(OptionsMsg::Index(Arc::new(options))));
         }
 
-        if let Some(snapshot) = cache.read_parsed(VALUES_FILE, ValueSnapshot::from_json_str) {
+        if let Some(snapshot) = cache.read_parsed(VALUES_FILE, ValueSnapshot::from_str) {
             self.post(|mail| mail.post_options(OptionsMsg::Snapshot(Arc::new(snapshot))));
         }
 
-        if let Some(index) = cache.read_parsed(PACKAGES_FILE, PackageIndex::from_json_str) {
+        if let Some(index) = cache.read_parsed(PACKAGES_FILE, PackageIndex::from_str) {
             self.post(|mail| mail.packages.post(PackagesMsg::Index(Arc::new(index))));
         }
 
@@ -327,9 +330,14 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
     hub.mail().post_options(OptionsMsg::Reset);
     hub.mail().post_home(OptionsMsg::Reset);
     hub.mail().packages.post(PackagesMsg::Reset);
-    hub.mail().changes.post(ChangesMsg::Reset {
-        keep_staged: same_system,
-    });
+
+    let staged = if same_system {
+        Staged::Keep
+    } else {
+        Staged::Drop
+    };
+
+    hub.mail().changes.post(ChangesMsg::Reset(staged));
 
     hub.spawn_background("loader", move |hub, nix| {
         let nix = &nix.with_cancel(token);

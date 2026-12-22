@@ -27,13 +27,31 @@ fn a_file_that_cannot_be_written_leaves_the_run_incomplete() {
 
 #[test]
 fn a_parse_error_keeps_its_cause() {
-    use std::error::Error as _;
+    use core::error::Error as _;
 
     let error = parse_json(
         Ok::<_, EvaluateError>("{".to_owned()),
-        OptionIndex::from_json_str,
+        OptionIndex::from_str,
     )
     .unwrap_err();
 
-    assert!(error.source().and_then(|parse| parse.source()).is_some());
+    assert!(
+        error
+            .source()
+            .is_some_and(<dyn core::error::Error>::is::<serde_json::Error>)
+    );
+}
+
+#[test]
+fn both_failed_steps_are_shown_once() {
+    let error = EvaluateError::Fallback {
+        build: Box::new(FlakeError::Nix("build".to_owned())),
+        eval: Box::new(FlakeError::Nix("eval".to_owned())),
+    };
+
+    assert_eq!(error.to_string(), "build\neval");
+    assert!(
+        core::error::Error::source(&error).is_none(),
+        "the message already holds both steps"
+    );
 }

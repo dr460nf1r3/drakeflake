@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_plan::{HEADER, MAX_PLAN_FILES, Refusal, WritePlan};
 
-use super::ANYONE;
+use super::{ANYONE, apply_json};
 use crate::activate::{activate, checked_system};
-use crate::apply::{apply_json, check_entries};
+use crate::apply::check_entries;
 use crate::error::HelperError;
 use crate::lock::check_lock;
 
@@ -231,18 +231,39 @@ fn a_file_swapped_after_validation_is_refused_at_write_time() {
         assert!(
             error
                 .get_ref()
-                .is_some_and(<dyn std::error::Error + Send + Sync>::is::<Refusal>),
+                .is_some_and(<dyn core::error::Error + Send + Sync>::is::<Refusal>),
             "{error}"
         );
     };
 
     refused(
-        crate::secure::stage_path(&target, HEADER.as_bytes(), ANYONE)
-            .err()
-            .unwrap(),
+        crate::secure::stage_path(
+            &mut crate::secure::Folders::default(),
+            &target,
+            HEADER.as_bytes(),
+            ANYONE,
+        )
+        .err()
+        .unwrap(),
     );
-    refused(crate::secure::commit(&[], std::slice::from_ref(&removed), ANYONE).unwrap_err());
-    refused(crate::secure::commit(&[], &[root.join("link.nix")], ANYONE).unwrap_err());
+    refused(
+        crate::secure::commit(
+            &mut crate::secure::Folders::default(),
+            &[],
+            core::slice::from_ref(&removed),
+            ANYONE,
+        )
+        .unwrap_err(),
+    );
+    refused(
+        crate::secure::commit(
+            &mut crate::secure::Folders::default(),
+            &[],
+            &[root.join("link.nix")],
+            ANYONE,
+        )
+        .unwrap_err(),
+    );
 
     assert_eq!(std::fs::read_to_string(&target).unwrap(), "mine");
     assert_eq!(std::fs::read_to_string(&removed).unwrap(), "mine");

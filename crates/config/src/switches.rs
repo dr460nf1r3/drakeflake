@@ -1,5 +1,6 @@
-use std::fmt;
-use std::ops::RangeInclusive;
+use core::fmt;
+use core::ops::RangeInclusive;
+use core::str::FromStr;
 
 use crate::Tray;
 
@@ -22,19 +23,14 @@ pub enum Interval {
 }
 
 impl Interval {
-    pub const ALL: [Self; 2] = [Self::CheckHours, Self::HealthMinutes];
+    const ALL: [Self; 2] = [Self::CheckHours, Self::HealthMinutes];
 
     #[must_use = "only names the interval"]
-    pub const fn key(self) -> &'static str {
+    const fn key(self) -> &'static str {
         match self {
             Self::CheckHours => "check_hours",
             Self::HealthMinutes => "health_minutes",
         }
-    }
-
-    #[must_use = "only looks the key up"]
-    pub fn from_key(key: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|interval| interval.key() == key)
     }
 
     #[must_use = "only reads the allowed values"]
@@ -45,6 +41,28 @@ impl Interval {
         }
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnknownInterval;
+
+impl FromStr for Interval {
+    type Err = UnknownInterval;
+
+    fn from_str(key: &str) -> Result<Self, Self::Err> {
+        Self::ALL
+            .into_iter()
+            .find(|interval| interval.key() == key)
+            .ok_or(UnknownInterval)
+    }
+}
+
+impl fmt::Display for UnknownInterval {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("unknown tray interval")
+    }
+}
+
+impl core::error::Error for UnknownInterval {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OutOfRange {
@@ -63,4 +81,4 @@ impl fmt::Display for OutOfRange {
     }
 }
 
-impl std::error::Error for OutOfRange {}
+impl core::error::Error for OutOfRange {}

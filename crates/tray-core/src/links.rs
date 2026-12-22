@@ -80,6 +80,7 @@ pub fn open_manager() {
 fn spawn_detached(command: &mut Command) {
     use std::os::unix::process::CommandExt as _;
 
+    let program = command.get_program().to_string_lossy().into_owned();
     let child = command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -89,22 +90,20 @@ fn spawn_detached(command: &mut Command) {
 
     match child {
         Ok(mut child) => {
+            let waited = program.clone();
             let reaper = std::thread::Builder::new()
-                .name("reap-manager".to_owned())
+                .name("reap-child".to_owned())
                 .spawn(move || {
                     if let Err(error) = child.wait() {
-                        drakeflake_log::warn!("waiting for the manager failed: {error}");
+                        drakeflake_log::warn!("waiting for {waited} failed: {error}");
                     }
                 });
 
             if let Err(error) = reaper {
-                drakeflake_log::warn!("cannot watch the manager process: {error}");
+                drakeflake_log::warn!("cannot watch {program}: {error}");
             }
         }
-        Err(error) => drakeflake_log::warn!(
-            "cannot start {}: {error}",
-            command.get_program().to_string_lossy()
-        ),
+        Err(error) => drakeflake_log::warn!("cannot start {program}: {error}"),
     }
 }
 

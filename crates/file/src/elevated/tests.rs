@@ -1,11 +1,7 @@
 use super::*;
 
 fn ended(code: Option<i32>, stderr: &str) -> Captured {
-    Captured {
-        code,
-        stdout: String::new(),
-        stderr: stderr.to_owned(),
-    }
+    Captured::new(code, Vec::new(), stderr.to_owned())
 }
 
 #[test]

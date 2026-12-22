@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::fmt::Write as _;
+use core::fmt::Write as _;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
 

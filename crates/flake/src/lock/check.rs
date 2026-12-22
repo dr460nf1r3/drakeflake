@@ -1,4 +1,5 @@
-use std::time::{Duration, Instant};
+use core::time::Duration;
+use std::time::Instant;
 
 use drakeflake_exec::{Context, redact_urls};
 
@@ -63,9 +64,7 @@ fn log_checks(checked: &[(&LockedInput, UpdateCheck)], elapsed: Duration) {
 
 #[must_use = "the network check is wasted if the result is dropped"]
 pub fn check_update(exec: &Context, input: &LockedInput) -> UpdateCheck {
-    let not_checkable = |reason: &str| UpdateCheck::NotCheckable {
-        reason: reason.to_owned(),
-    };
+    let not_checkable = |reason| UpdateCheck::NotCheckable { reason };
 
     if !is_input_name(&input.name) {
         return not_checkable("the input name is not a plain identifier");
@@ -147,7 +146,7 @@ fn compare_tarball(input: &LockedInput, link: Result<Option<String>, LockError>)
         Ok(Some(link)) => link,
         Ok(None) => {
             return UpdateCheck::NotCheckable {
-                reason: "the server does not say which version it serves".to_owned(),
+                reason: "the server does not say which version it serves",
             };
         }
         Err(error) => return failed(&error),

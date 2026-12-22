@@ -14,17 +14,16 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
             (_, Kind::Block) => "Write it as `//` lines.",
             (Lang::Rust, Kind::Doc) => "Write it as `///` lines.",
             (Lang::Rust, Kind::InnerDoc) => "Write it as `//!` lines.",
-            _ => continue,
+            (Lang::Rust | Lang::Qml | Lang::Js, Kind::Line)
+            | (Lang::Qml | Lang::Js, Kind::Doc | Kind::InnerDoc) => continue,
         };
 
-        findings.push(
-            Finding::new(
-                comment.start(),
-                Rule::CommentStyle,
-                "Block comment.".to_owned(),
-            )
-            .fix(fix),
-        );
+        findings.push(Finding::new(
+            comment.start(),
+            Rule::CommentStyle,
+            "Block comment.".to_owned(),
+            fix,
+        ));
     }
 
     findings

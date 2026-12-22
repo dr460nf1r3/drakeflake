@@ -1,6 +1,6 @@
-use std::fmt;
-use std::str::FromStr;
-use std::sync::atomic::{AtomicBool, Ordering};
+use core::fmt;
+use core::str::FromStr;
+use core::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
 
@@ -76,7 +76,7 @@ impl fmt::Display for UnknownBlurMode {
     }
 }
 
-impl std::error::Error for UnknownBlurMode {}
+impl core::error::Error for UnknownBlurMode {}
 
 #[must_use = "the override is lost otherwise"]
 pub fn blur_env_override() -> Option<BlurMode> {
@@ -109,22 +109,16 @@ pub fn effective_blur(saved: BlurMode) -> bool {
 
 #[must_use = "reading the session has no other effect"]
 pub fn wayland_session() -> Session {
-    let wayland = wayland_session_from(
+    wayland_session_from(
         std::env::var("QT_QPA_PLATFORM").ok().as_deref(),
         std::env::var_os("WAYLAND_DISPLAY").is_some(),
         std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
-    );
-
-    if wayland {
-        Session::Wayland
-    } else {
-        Session::Other
-    }
+    )
 }
 
 /// An explicit Qt platform wins since xcb or offscreen draw no Wayland surface.
-fn wayland_session_from(platform: Option<&str>, display: bool, session: Option<&str>) -> bool {
-    platform
+fn wayland_session_from(platform: Option<&str>, display: bool, session: Option<&str>) -> Session {
+    let wayland = platform
         .map(str::trim)
         .filter(|name| !name.is_empty())
         .map_or_else(
@@ -135,7 +129,13 @@ fn wayland_session_from(platform: Option<&str>, display: bool, session: Option<&
                     .next()
                     .is_some_and(|first| first.trim().starts_with("wayland"))
             },
-        )
+        );
+
+    if wayland {
+        Session::Wayland
+    } else {
+        Session::Other
+    }
 }
 
 #[cfg(test)]

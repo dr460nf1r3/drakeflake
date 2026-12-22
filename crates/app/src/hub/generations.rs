@@ -1,6 +1,6 @@
+use core::str::FromStr;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::str::FromStr;
 use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
@@ -54,13 +54,13 @@ impl GenerationAction {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnknownAction(String);
 
-impl std::fmt::Display for UnknownAction {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for UnknownAction {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "Unknown generation action \"{}\"", self.0)
     }
 }
 
-impl std::error::Error for UnknownAction {}
+impl core::error::Error for UnknownAction {}
 
 impl FromStr for GenerationAction {
     type Err = UnknownAction;
@@ -118,7 +118,7 @@ impl Exclusive {
             )
         } else {
             self.console()
-                .error("Neither nvd nor nix is available to compare systems.".to_owned());
+                .error("Neither nvd nor nix is available to compare systems.");
             return Outcome::Failed;
         };
 
@@ -200,7 +200,7 @@ fn generations_in(profiles: &Path, pointers: &Pointers) -> Vec<Generation> {
         .filter_map(|entry| generation(&entry.path(), pointers))
         .collect();
 
-    generations.sort_by_key(|generation| std::cmp::Reverse(generation.id));
+    generations.sort_by_key(|generation| core::cmp::Reverse(generation.id));
     log::debug!(
         "generations: {} listed in {}, current {:?}, running {:?}",
         generations.len(),
@@ -218,7 +218,7 @@ fn generations_in(profiles: &Path, pointers: &Pointers) -> Vec<Generation> {
 }
 
 fn generation(link: &Path, pointers: &Pointers) -> Option<Generation> {
-    let name = link.file_name()?.to_string_lossy().into_owned();
+    let name = link.file_name()?.to_str()?;
     let id: u32 = name
         .strip_prefix("system-")?
         .strip_suffix("-link")?

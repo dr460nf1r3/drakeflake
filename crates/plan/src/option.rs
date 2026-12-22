@@ -19,10 +19,10 @@ pub struct ManagedOption {
 
 impl ManagedOption {
     #[must_use = "only constructs the value"]
-    pub fn typed(type_name: &str, input: &str) -> Self {
+    pub fn typed(type_name: impl Into<String>, input: impl Into<String>) -> Self {
         Self {
-            type_name: type_name.to_owned(),
-            input: input.to_owned(),
+            type_name: type_name.into(),
+            input: input.into(),
             ..Self::default()
         }
     }

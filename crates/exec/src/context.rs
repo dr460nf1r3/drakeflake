@@ -1,6 +1,6 @@
+use core::time::Duration;
 use std::ffi::OsStr;
 use std::sync::Arc;
-use std::time::Duration;
 
 use crate::cancel::CancelToken;
 use crate::error::ExecError;
@@ -87,8 +87,8 @@ impl Context {
     }
 }
 
-impl std::fmt::Debug for Context {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Debug for Context {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("Context")
             .field("cancel", &self.cancel)
             .finish_non_exhaustive()

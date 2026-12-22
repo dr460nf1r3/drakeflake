@@ -13,13 +13,7 @@ fn main() {
     use drakeflake_tray_core::State;
     use ksni::blocking::TrayMethods as _;
 
-    let nix = match drakeflake_tray_core::start("drakeflake-tray") {
-        drakeflake_tray_core::Start::Tray(nix) => nix,
-        drakeflake_tray_core::Start::CheckOnce(code) => std::process::exit(code),
-    };
-
-    // Held (locked) until the process exits: one tray per user session.
-    let _instance = drakeflake_tray_core::single_instance_or_exit();
+    let (nix, _instance) = drakeflake_tray_core::tray_or_exit(env!("CARGO_BIN_NAME"));
 
     drakeflake_tray_core::watch::start(&nix, watch::open);
 

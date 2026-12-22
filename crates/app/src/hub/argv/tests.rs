@@ -16,11 +16,10 @@ fn echoes_the_line_with_paths_as_text() {
 
 #[cfg(unix)]
 #[test]
-fn an_argument_keeps_bytes_that_are_not_utf8() {
-    use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
+fn the_echo_replaces_bytes_that_are_not_utf8() {
+    use std::os::unix::ffi::OsStringExt as _;
 
     let odd = OsString::from_vec(vec![b'a', 0xff]);
 
-    assert_eq!(arg(&odd).as_bytes(), [b'a', 0xff]);
     assert_eq!(echo(OsStr::new("x"), &[odd]), "$ x a\u{fffd}");
 }

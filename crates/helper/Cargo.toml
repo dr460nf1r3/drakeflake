@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 drakeflake-plan.workspace = true
-rustix = { workspace = true, features = ["fs", "mount", "process", "thread"] }
+rustix = { workspace = true, features = ["fs", "mount", "process", "rand", "thread"] }
 serde_json.workspace = true
 
 # Linux only, like the scan module that uses it.

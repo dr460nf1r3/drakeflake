@@ -45,7 +45,7 @@ fn settings_are_validated_and_normalized() {
 
     let refused = |json: &str| {
         let value: Value = serde_json::from_str(json).unwrap();
-        SettingsInput::from_value(&value).unwrap_err().to_string()
+        SettingsInput::try_from(&value).unwrap_err().to_string()
     };
 
     assert_eq!(
@@ -94,9 +94,9 @@ fn modes_go_through_one_parser() {
 
 #[test]
 fn invalid_settings_keep_the_json_error_as_their_source() {
-    use std::error::Error as _;
+    use core::error::Error as _;
 
-    let error = SettingsInput::from_value(&serde_json::json!({ "mode": 3_u8 })).unwrap_err();
+    let error = SettingsInput::try_from(&serde_json::json!({ "mode": 3_u8 })).unwrap_err();
 
     assert!(error.source().is_some(), "{error}");
 }

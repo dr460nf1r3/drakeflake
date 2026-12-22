@@ -1,12 +1,13 @@
-use std::fmt;
+use core::fmt;
 use std::path::PathBuf;
 use std::process::ExitStatus;
 
-use drakeflake_plan::{Refusal, exit};
+use drakeflake_plan::{PARSER, Refusal, exit};
 #[cfg(target_os = "linux")]
 use drakeflake_scan::ScanError;
 
 use crate::USAGE;
+use crate::exec::SYSTEM_PATH;
 
 #[derive(Debug)]
 pub enum HelperError {
@@ -44,6 +45,7 @@ pub enum HelperError {
     UnknownMode(String),
     NotAbsolute(PathBuf),
     NotAFlake(PathBuf),
+    NoParser,
     Spawn {
         program: String,
         source: std::io::Error,
@@ -66,7 +68,7 @@ impl fmt::Display for HelperError {
             ),
             Self::Refused(reason) => write!(f, "refusing the plan: {reason}"),
             #[cfg(target_os = "linux")]
-            Self::Denied(reason) => write!(f, "refusing the plan: {reason}"),
+            Self::Denied(reason) => write!(f, "refusing the scan: {reason}"),
             Self::ScanFailed(reason) => write!(f, "cannot list the root file system: {reason}"),
             #[cfg(target_os = "linux")]
             Self::ScanIo { context, source } => write!(f, "{context}: {source}"),
@@ -93,14 +95,19 @@ impl fmt::Display for HelperError {
             Self::UnknownMode(mode) => write!(f, "unknown activation mode \"{mode}\""),
             Self::NotAbsolute(path) => write!(f, "{} is not an absolute path", path.display()),
             Self::NotAFlake(path) => write!(f, "{} is not a flake directory", path.display()),
+            Self::NoParser => write!(
+                f,
+                "refusing the plan: cannot check its syntax, {PARSER} is in none of {}",
+                SYSTEM_PATH.replace(':', ", ")
+            ),
             Self::Spawn { program, source } => write!(f, "cannot run {program}: {source}"),
             Self::Failed { program, status } => write!(f, "{program} failed ({status})"),
         }
     }
 }
 
-impl std::error::Error for HelperError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for HelperError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::ReadPlan(err) | Self::ApplyPlan(err) => Some(err),
             Self::InvalidPlan(err) | Self::InvalidLock(err) => Some(err),
@@ -123,6 +130,7 @@ impl std::error::Error for HelperError {
             | Self::UnknownMode(_)
             | Self::NotAbsolute(_)
             | Self::NotAFlake(_)
+            | Self::NoParser
             | Self::Failed {
                 program: _,
                 status: _,
@@ -148,7 +156,8 @@ impl HelperError {
             | Self::NotASystem(_)
             | Self::UnknownMode(_)
             | Self::NotAbsolute(_)
-            | Self::NotAFlake(_) => exit::REFUSED,
+            | Self::NotAFlake(_)
+            | Self::NoParser => exit::REFUSED,
             Self::ReadPlan(_)
             | Self::ScanFailed(_)
             | Self::ApplyPlan(_)
@@ -175,7 +184,7 @@ impl HelperError {
 #[derive(Debug)]
 pub enum ScanFailure {
     #[cfg(target_os = "linux")]
-    Walk(ScanError),
+    Scan(ScanError),
     #[cfg(target_os = "linux")]
     Encode(serde_json::Error),
     #[cfg(target_os = "linux")]
@@ -188,7 +197,7 @@ impl fmt::Display for ScanFailure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             #[cfg(target_os = "linux")]
-            Self::Walk(err) => err.fmt(f),
+            Self::Scan(err) => err.fmt(f),
             #[cfg(target_os = "linux")]
             Self::Encode(err) => write!(f, "cannot encode the result: {err}"),
             #[cfg(target_os = "linux")]
@@ -199,11 +208,11 @@ impl fmt::Display for ScanFailure {
     }
 }
 
-impl std::error::Error for ScanFailure {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for ScanFailure {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             #[cfg(target_os = "linux")]
-            Self::Walk(err) => Some(err),
+            Self::Scan(err) => Some(err),
             #[cfg(target_os = "linux")]
             Self::Encode(err) => Some(err),
             #[cfg(target_os = "linux")]

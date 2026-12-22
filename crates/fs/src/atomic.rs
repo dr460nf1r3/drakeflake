@@ -1,12 +1,12 @@
 #[cfg(test)]
 mod tests;
 
+use core::sync::atomic::{AtomicU64, Ordering};
 use std::ffi::OsString;
 use std::fs::{self, File, Permissions};
 use std::io::{self, ErrorKind, Write as _};
 use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Tells apart names made within the same nanosecond.
@@ -24,17 +24,64 @@ pub enum NewFile {
     Readable,
 }
 
+/// A written and synced temporary file. Dropping it unpublished removes the file.
+#[derive(Debug)]
+#[must_use = "dropping it removes the temporary file"]
+pub struct PendingWrite {
+    temp: Option<PathBuf>,
+    target: PathBuf,
+}
+
+/// The rename is done, only the folder still has to reach the disk.
+#[derive(Debug)]
+#[must_use = "the rename survives a crash only after `sync`"]
+pub struct PublishedWrite {
+    target: PathBuf,
+}
+
+impl PendingWrite {
+    pub fn publish(mut self) -> io::Result<PublishedWrite> {
+        if let Some(temp) = &self.temp {
+            fs::rename(temp, &self.target)?;
+        }
+
+        self.temp = None;
+
+        Ok(PublishedWrite {
+            target: core::mem::take(&mut self.target),
+        })
+    }
+}
+
+impl Drop for PendingWrite {
+    fn drop(&mut self) {
+        if let Some(temp) = &self.temp {
+            fs::remove_file(temp).ok();
+        }
+    }
+}
+
+impl PublishedWrite {
+    pub fn sync(self) -> io::Result<()> {
+        sync_parent(&self.target)
+    }
+}
+
 /// Follows a final symlink, so a link managed elsewhere (Home Manager) stays a link.
 pub fn atomic_write(path: &Path, text: &str) -> io::Result<()> {
+    prepare_write(path, text)?.publish()?.sync()
+}
+
+/// The slow part of `atomic_write`, so a caller can do it before taking its own locks.
+pub fn prepare_write(path: &Path, text: &str) -> io::Result<PendingWrite> {
     let target = resolve_link(path)?;
     let temp = stage(&target, text, NewFile::Private)
         .map_err(|err| explain_read_only(path, &target, err))?;
 
-    fs::rename(&temp, &target).inspect_err(|_| {
-        fs::remove_file(&temp).ok();
-    })?;
-
-    sync_parent(&target)
+    Ok(PendingWrite {
+        temp: Some(temp),
+        target,
+    })
 }
 
 /// A hidden sibling of `path`, so it is never taken for a module.

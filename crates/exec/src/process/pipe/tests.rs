@@ -1,5 +1,5 @@
+use core::time::Duration;
 use std::io::Write as _;
-use std::time::Duration;
 
 use super::*;
 
@@ -7,7 +7,7 @@ fn collect(reader: std::io::PipeReader, grace: Duration) -> (bool, String) {
     let mut collector = read_pipe(Some(reader), usize::MAX);
     let closed = collector.closed_by(Instant::now() + grace);
 
-    (closed, collector.take("test", "stdout").unwrap())
+    (closed, decode(collector.take("test", "stdout").unwrap()).0)
 }
 
 #[test]
@@ -55,6 +55,15 @@ fn invalid_utf8_is_replaced() {
     drop(writer);
 
     assert_eq!(collect(reader, Duration::from_secs(5)).1, "a\u{fffd}b");
+}
+
+#[test]
+fn the_original_bytes_are_kept_only_when_they_are_not_utf8() {
+    assert_eq!(
+        decode(vec![b'a', 0xff]),
+        ("a\u{fffd}".to_owned(), Some(vec![b'a', 0xff]))
+    );
+    assert_eq!(decode(b"ab".to_vec()), ("ab".to_owned(), None));
 }
 
 #[test]

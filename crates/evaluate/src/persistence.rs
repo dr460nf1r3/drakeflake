@@ -19,10 +19,11 @@ struct CachedRef<'a> {
 pub fn persistence_current(
     nix: &Nix,
     target: &Target,
+    cache: &Cache,
 ) -> Result<Option<Persistence>, EvaluateError> {
     let fingerprint = drakeflake_flake::fingerprint(nix, target)?;
 
-    persistence_for(nix, target, &Cache::for_target(target), &fingerprint)
+    persistence_for(nix, target, cache, &fingerprint)
 }
 
 pub fn persistence_for(

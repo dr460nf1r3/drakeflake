@@ -29,7 +29,7 @@ impl Exclusive {
         };
 
         if plan.is_empty() {
-            self.console().log("Everything is up to date.".to_owned());
+            self.console().log("Everything is up to date.");
             return Outcome::Succeeded;
         }
 
@@ -43,7 +43,7 @@ impl Exclusive {
         let mut args: Vec<OsString> = drakeflake_flake::NIX_FEATURES
             .iter()
             .map(arg)
-            .chain(plan.args().iter().map(arg))
+            .chain(plan.args().map(arg))
             .collect();
 
         if let Some(output) = &output {
@@ -109,7 +109,7 @@ impl Exclusive {
         let checked = {
             let _activity = self
                 .console()
-                .activity("lock", "Checking flake inputs for updates…".to_owned());
+                .activity("lock", "Checking flake inputs for updates…");
 
             drakeflake_flake::lock::check_updates(self.nix().context(), &locked)
         };
@@ -153,7 +153,7 @@ impl Exclusive {
         let (Some(helper), Some(elevation)) = (helper_path(), console_elevation(self.console()))
         else {
             self.console().error(
-                "flake.lock is not writable and the privileged helper is not available. Update it with `sudo nix flake update` in the flake directory.".to_owned(),
+                "flake.lock is not writable and the privileged helper is not available. Update it with `sudo nix flake update` in the flake directory.",
             );
             return Outcome::Failed;
         };
@@ -187,7 +187,7 @@ pub fn load(hub: &Arc<Hub>, flake: String, upstream: Upstream) {
             let checked = {
                 let _activity = hub
                     .console()
-                    .activity("lock", "Checking flake inputs for updates…".to_owned());
+                    .activity("lock", "Checking flake inputs for updates…");
 
                 drakeflake_flake::lock::check_updates(nix.context(), &inputs)
             };
@@ -252,18 +252,23 @@ fn read_flake_lock(flake: &str) -> Result<Vec<LockedInput>, LockReadError> {
 }
 
 fn lock_writable(dir: &Path) -> bool {
-    let lock = dir.join("flake.lock");
-
-    if lock.exists() {
-        std::fs::OpenOptions::new().append(true).open(&lock).is_ok()
-    } else {
-        can_create_in(dir)
+    match std::fs::OpenOptions::new()
+        .append(true)
+        .open(dir.join("flake.lock"))
+    {
+        Ok(_) => true,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => can_create_in(dir),
+        Err(_) => false,
     }
 }
 
 fn can_create_in(dir: &Path) -> bool {
     let probe = dir.join(".drakeflake-write-test");
-    let created = std::fs::File::create(&probe).is_ok();
+    let created = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+        .is_ok();
 
     if created && let Err(err) = std::fs::remove_file(&probe) {
         log::warn!("cannot remove the write probe {}: {err}", probe.display());

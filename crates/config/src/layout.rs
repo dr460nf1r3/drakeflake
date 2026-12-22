@@ -1,7 +1,8 @@
 mod error;
 
-use std::fmt;
-use std::str::FromStr;
+use core::fmt;
+use core::str::FromStr;
+use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use toml::Value;
@@ -49,6 +50,14 @@ impl FromStr for LayoutMode {
             .ok_or(UnknownLayoutMode)
     }
 }
+
+impl fmt::Display for UnknownLayoutMode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("unknown layout mode")
+    }
+}
+
+impl core::error::Error for UnknownLayoutMode {}
 
 /// Only built through [`Self::new`] and deserialization, which both check that the file stays inside its folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -112,7 +121,7 @@ impl LayoutConfig {
             .map(|(number, line)| {
                 (
                     number + 1,
-                    line.split('#').next().unwrap_or_default().trim(),
+                    line.split_once('#').map_or(line, |(code, _)| code).trim(),
                 )
             })
             .filter(|(_, line)| !line.is_empty())
@@ -184,9 +193,9 @@ fn sort_rules(rules: Vec<Value>) -> SortedRules {
         match rule.try_into::<LayoutRule>() {
             Ok(rule) => valid.push(rule),
             Err(err) => dropped.push(format!(
-                "Ignored layout rule {}{named} in config.toml: {}",
+                "Ignored layout rule {}{named} in config.toml: {}.",
                 index + 1,
-                err.message()
+                err.message().trim_end_matches('.')
             )),
         }
     }
@@ -214,7 +223,7 @@ fn clean_file(file: &str) -> Result<String, LayoutRuleError> {
         return Err(LayoutRuleError::BadCharacters(trimmed.to_owned()));
     }
 
-    let has_extension = std::path::Path::new(trimmed)
+    let has_extension = Path::new(trimmed)
         .extension()
         .is_some_and(|ext| ext == "nix");
 

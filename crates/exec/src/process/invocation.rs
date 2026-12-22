@@ -1,6 +1,6 @@
+use core::time::Duration;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
-use std::time::Duration;
 
 use super::stderr_tail;
 

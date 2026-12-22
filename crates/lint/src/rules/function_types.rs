@@ -40,14 +40,12 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
             missing.push("the result".to_owned());
         }
 
-        findings.push(
-            Finding::new(
-                function.start_position(),
-                Rule::FunctionTypes,
-                format!("Function `{name}` has no type for {}.", missing.join(", ")),
-            )
-            .fix("Annotate each parameter (`name: string`) and the result (`): void`, `): var`)."),
-        );
+        findings.push(Finding::new(
+            function.start_position(),
+            Rule::FunctionTypes,
+            format!("Function `{name}` has no type for {}.", missing.join(", ")),
+            "Annotate each parameter (`name: string`) and the result (`): void`, `): var`).",
+        ));
     }
 
     findings

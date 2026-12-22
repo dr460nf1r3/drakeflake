@@ -1,7 +1,8 @@
 //! Relative to open folders and without following symlinks, so a swapped folder cannot redirect root.
 
+use core::ffi::CStr;
 use std::collections::HashSet;
-use std::ffi::{CStr, OsStr, OsString};
+use std::ffi::{OsStr, OsString};
 use std::io::{self, ErrorKind};
 use std::os::fd::{AsFd as _, BorrowedFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt as _;

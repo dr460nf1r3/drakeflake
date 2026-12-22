@@ -1,13 +1,9 @@
-use std::cell::RefCell;
+use core::cell::RefCell;
 
 use super::*;
 
 fn update(name: &str) -> InputUpdate {
-    InputUpdate {
-        name: name.to_owned(),
-        locked_at: None,
-        link: None,
-    }
+    crate::tests::update(name, None)
 }
 
 #[test]

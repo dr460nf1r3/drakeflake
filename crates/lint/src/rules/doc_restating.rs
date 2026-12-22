@@ -84,14 +84,12 @@ pub fn check(source: &Source<'_>) -> Vec<Finding> {
         let name_words: HashSet<String> = identifier_words(name).into_iter().collect();
 
         if only_known_words(&description(unit), &name_words, GENERIC) {
-            findings.push(
-                Finding::new(
-                    unit.start(),
-                    Rule::DocRepeatsName,
-                    format!("The doc description of `{name}` only repeats its name."),
-                )
-                .fix("Delete it, or say what the name cannot: preconditions, side effects, units, the rule behind it."),
-            );
+            findings.push(Finding::new(
+                unit.start(),
+                Rule::DocRepeatsName,
+                format!("The doc description of `{name}` only repeats its name."),
+                "Delete it, or say what the name cannot: preconditions, side effects, units, the rule behind it.",
+            ));
         }
 
         findings.extend(check_tags(unit, &name_words));
@@ -115,14 +113,12 @@ fn check_tags(unit: &Unit<'_, '_>, name_words: &HashSet<String>) -> Vec<Finding>
                 &words,
                 GENERIC,
             ) {
-                findings.push(
-                    Finding::new(
-                        line.at,
-                        Rule::ParamRepeatsName,
-                        format!("`@param {name}` only repeats the parameter name."),
-                    )
-                    .fix("Delete the tag, or say what is not obvious: allowed values, units, where it comes from, what happens when it is empty."),
-                );
+                findings.push(Finding::new(
+                    line.at,
+                    Rule::ParamRepeatsName,
+                    format!("`@param {name}` only repeats the parameter name."),
+                    "Delete the tag, or say what is not obvious: allowed values, units, where it comes from, what happens when it is empty.",
+                ));
             }
 
             continue;
@@ -131,14 +127,12 @@ fn check_tags(unit: &Unit<'_, '_>, name_words: &HashSet<String>) -> Vec<Finding>
         if let Some(returns) = RETURNS_TAG.captures(text) {
             let what = returns.get(1).map_or("", |group| group.as_str());
             if only_known_words(what, name_words, GENERIC_RETURNS) {
-                findings.push(
-                    Finding::new(
-                        line.at,
-                        Rule::EmptyReturns,
-                        format!("`@returns {what}` says nothing about the result."),
-                    )
-                    .fix("Delete the tag, or describe the result: its shape, ordering, units, or when it is empty."),
-                );
+                findings.push(Finding::new(
+                    line.at,
+                    Rule::EmptyReturns,
+                    format!("`@returns {what}` says nothing about the result."),
+                    "Delete the tag, or describe the result: its shape, ordering, units, or when it is empty.",
+                ));
             }
         }
     }

@@ -13,10 +13,11 @@ const MAX_SCAN_DEPTH: usize = 4;
 const SKIPPED_DIRS: [&str; 2] = ["result", "node_modules"];
 
 /// Read from the syntax tree, so comments, strings and mentions of the file name never count as imports.
-pub fn imports_file(text: &str, dir: &Path, managed: &Path) -> bool {
+/// Without a usable home a `~/` import names no file.
+pub fn imports_file(text: &str, dir: &Path, managed: &Path, home: Option<&Path>) -> bool {
     drakeflake_validate::import_paths(text).iter().any(|entry| {
         let target = match entry.strip_prefix("~/") {
-            Some(rest) => std::env::var_os("HOME").map(|home| Path::new(&home).join(rest)),
+            Some(rest) => home.map(|home| home.join(rest)),
             None if entry.starts_with('/') => Some(PathBuf::from(entry)),
             None => Some(dir.join(entry)),
         };
@@ -64,7 +65,7 @@ fn wanted_names(managed: &Path) -> Vec<String> {
         .flatten()
         .map(|folder| folder.to_string_lossy().into_owned());
 
-    std::iter::once(name).chain(folder).collect()
+    core::iter::once(name).chain(folder).collect()
 }
 
 /// A link is followed for files only, never for folders (loops).
@@ -81,18 +82,26 @@ fn is_regular(path: &Path, kind: fs::FileType) -> bool {
 }
 
 /// The cheap name check runs first, so most files are never parsed.
-fn file_imports(path: &Path, wanted: &[String], dir: &Path, managed: &Path) -> bool {
+fn file_imports(
+    path: &Path,
+    wanted: &[String],
+    dir: &Path,
+    managed: &Path,
+    home: Option<&Path>,
+) -> bool {
     let Ok(text) = fs::read_to_string(path) else {
         return false;
     };
 
-    wanted.iter().any(|needle| text.contains(needle.as_str())) && imports_file(&text, dir, managed)
+    wanted.iter().any(|needle| text.contains(needle.as_str()))
+        && imports_file(&text, dir, managed, home)
 }
 
 #[must_use = "only checks the imports, nothing is changed"]
 pub fn is_imported(flake_dir: &Path, managed: &Path) -> bool {
     let wanted = wanted_names(managed);
     let managed = &resolved(managed);
+    let home = drakeflake_fs::home_dir();
 
     // Breadth-first: configurations import from near the top of the flake.
     let mut pending = VecDeque::from([(flake_dir.to_path_buf(), 0_usize)]);
@@ -144,7 +153,7 @@ pub fn is_imported(flake_dir: &Path, managed: &Path) -> bool {
                 && path.extension().is_some_and(|ext| ext == "nix")
                 && path != *managed;
 
-            if nix_file && file_imports(&path, &wanted, &file_dir, managed) {
+            if nix_file && file_imports(&path, &wanted, &file_dir, managed, home.as_deref()) {
                 debug!("{} imports {}", path.display(), managed.display());
                 return true;
             }

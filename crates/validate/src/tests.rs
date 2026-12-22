@@ -7,55 +7,58 @@ const PORT: &str = "16 bit unsigned integer; between 0 and 65535 (both inclusive
 
 #[test]
 fn kinds() {
-    assert_eq!(parse_type("boolean").kind(), "bool");
-    assert_eq!(parse_type("signed integer").kind(), "int");
+    assert_eq!(OptionType::from("boolean").kind(), "bool");
+    assert_eq!(OptionType::from("signed integer").kind(), "int");
     assert_eq!(
-        parse_type(PORT).bounds(),
+        OptionType::from(PORT).bounds(),
         (Some(0), Some(i64::from(u16::MAX)))
     );
     assert_eq!(
-        parse_type("positive integer, meaning >0").bounds(),
+        OptionType::from("positive integer, meaning >0").bounds(),
         (Some(1), None)
     );
     assert_eq!(
-        parse_type("unsigned integer, meaning >=0").bounds(),
+        OptionType::from("unsigned integer, meaning >=0").bounds(),
         (Some(0), None)
     );
-    assert_eq!(parse_type("list of string").kind(), "list");
-    assert_eq!(parse_type("attribute set of (submodule)").kind(), "raw");
-    assert_eq!(parse_type("package").kind(), "package");
-    assert_eq!(parse_type("absolute path").kind(), "path");
+    assert_eq!(OptionType::from("list of string").kind(), "list");
     assert_eq!(
-        parse_type("strings concatenated with \"\\n\"").kind(),
+        OptionType::from("attribute set of (submodule)").kind(),
+        "raw"
+    );
+    assert_eq!(OptionType::from("package").kind(), "package");
+    assert_eq!(OptionType::from("absolute path").kind(), "path");
+    assert_eq!(
+        OptionType::from("strings concatenated with \"\\n\"").kind(),
         "text"
     );
     assert_eq!(
-        parse_type("string matching the pattern [a-z]+").kind(),
+        OptionType::from("string matching the pattern [a-z]+").kind(),
         "string"
     );
-    assert_eq!(parse_type("string or signed integer").kind(), "raw");
-    assert_eq!(parse_type("something exotic").kind(), "raw");
-    assert_eq!(parse_type("list of (submodule)").kind(), "raw");
-    assert_eq!(parse_type("floating point number").kind(), "float");
+    assert_eq!(OptionType::from("string or signed integer").kind(), "raw");
+    assert_eq!(OptionType::from("something exotic").kind(), "raw");
+    assert_eq!(OptionType::from("list of (submodule)").kind(), "raw");
+    assert_eq!(OptionType::from("floating point number").kind(), "float");
 }
 
 #[test]
 fn nullable_types() {
-    let ty = parse_type("null or boolean");
+    let ty = OptionType::from("null or boolean");
     assert!(ty.nullable);
     assert_eq!(ty.kind(), "bool");
     assert_eq!(parse_input(&ty, "null"), Ok(NixValue::Null));
 
-    let list = parse_type("null or (list of string)");
+    let list = OptionType::from("null or (list of string)");
     assert!(list.nullable);
     assert_eq!(list.kind(), "list");
 
-    parse_input(&parse_type("boolean"), "null").unwrap_err();
+    parse_input(&OptionType::from("boolean"), "null").unwrap_err();
 }
 
 #[test]
 fn enums() {
-    let ty = parse_type(r#"one of "auto", "manual", 3"#);
+    let ty = OptionType::from(r#"one of "auto", "manual", 3"#);
     assert_eq!(ty.choices(), vec!["auto", "manual", "3"]);
     assert_eq!(
         parse_input(&ty, "manual"),
@@ -64,14 +67,14 @@ fn enums() {
     assert_eq!(parse_input(&ty, "3"), Ok(NixValue::Int(3)));
     parse_input(&ty, "other").unwrap_err();
 
-    let tricky = parse_type(r#"one of "a or b", "c\"d""#);
+    let tricky = OptionType::from(r#"one of "a or b", "c\"d""#);
     assert_eq!(tricky.choices(), vec!["a or b", "c\"d"]);
-    assert_eq!(parse_type("one of \"unterminated").kind(), "raw");
+    assert_eq!(OptionType::from("one of \"unterminated").kind(), "raw");
 }
 
 #[test]
 fn bool_words() {
-    let ty = parse_type("boolean");
+    let ty = OptionType::from("boolean");
     for word in ["true", "yes", "on", "1", " TRUE "] {
         assert_eq!(parse_input(&ty, word), Ok(NixValue::Bool(true)), "{word}");
     }
@@ -85,13 +88,13 @@ fn bool_words() {
 
 #[test]
 fn int_and_port_range() {
-    let ty = parse_type("signed integer");
+    let ty = OptionType::from("signed integer");
     assert_eq!(parse_input(&ty, "8080"), Ok(NixValue::Int(8080)));
     assert_eq!(parse_input(&ty, "-5"), Ok(NixValue::Int(-5)));
     parse_input(&ty, "abc").unwrap_err();
     parse_input(&ty, "99999999999999999999999").unwrap_err();
 
-    let port = parse_type(PORT);
+    let port = OptionType::from(PORT);
     assert_eq!(parse_input(&port, "443"), Ok(NixValue::Int(443)));
     parse_input(&port, "99999").unwrap_err();
     parse_input(&port, "-1").unwrap_err();
@@ -100,21 +103,28 @@ fn int_and_port_range() {
 #[test]
 fn lists() {
     assert_eq!(
-        parse_input(&parse_type("list of string"), "a b\n\nc, d\n"),
+        parse_input(&OptionType::from("list of string"), "a b\n\nc, d\n"),
         Ok(NixValue::List(vec![
             NixValue::Str("a b".into()),
             NixValue::Str("c, d".into()),
         ]))
     );
     assert_eq!(
-        parse_input(&parse_type(&format!("list of {PORT}")), "22, 80 443"),
+        parse_input(
+            &OptionType::from(format!("list of {PORT}").as_str()),
+            "22, 80 443"
+        ),
         Ok(NixValue::List(vec![
             NixValue::Int(22),
             NixValue::Int(80),
             NixValue::Int(443)
         ]))
     );
-    let err = parse_input(&parse_type(&format!("list of {PORT}")), "22 nope");
+    let err = parse_input(
+        &OptionType::from(format!("list of {PORT}").as_str()),
+        "22 nope",
+    );
+
     assert_eq!(
         err,
         Err(InputError::Item {
@@ -123,7 +133,10 @@ fn lists() {
         })
     );
     assert_eq!(
-        parse_input(&parse_type("list of package"), "git, kdePackages.kate"),
+        parse_input(
+            &OptionType::from("list of package"),
+            "git, kdePackages.kate"
+        ),
         Ok(NixValue::List(vec![
             NixValue::Raw("pkgs.git".into()),
             NixValue::Raw("pkgs.kdePackages.kate".into()),
@@ -133,7 +146,7 @@ fn lists() {
 
 #[test]
 fn packages_paths_raw() {
-    let pkg = parse_type("package");
+    let pkg = OptionType::from("package");
     assert_eq!(
         parse_input(&pkg, "pkgs.firefox"),
         Ok(NixValue::Raw("pkgs.firefox".into()))
@@ -141,14 +154,17 @@ fn packages_paths_raw() {
     parse_input(&pkg, "rm -rf /").unwrap_err();
     parse_input(&pkg, "").unwrap_err();
 
-    let path = parse_type("absolute path");
-    parse_input(&path, "relative").unwrap_err();
+    let path = OptionType::from("absolute path");
+    assert_eq!(
+        parse_input(&path, " relative ").unwrap_err().to_string(),
+        "\"relative\" is not absolute (start with /)"
+    );
     assert_eq!(
         parse_input(&path, " /etc/x "),
         Ok(NixValue::Str("/etc/x".into()))
     );
 
-    let raw = parse_type("attribute set of string");
+    let raw = OptionType::from("attribute set of string");
     parse_input(&raw, "{ a = \"}\"; }").unwrap();
     parse_input(&raw, "{ a = 1;").unwrap_err();
     parse_input(&raw, "[ ) ").unwrap_err();
@@ -158,7 +174,7 @@ fn packages_paths_raw() {
 
 #[test]
 fn raw_input_cannot_hide_a_binding_in_a_string_or_comment() {
-    let raw = parse_type("attribute set of string");
+    let raw = OptionType::from("attribute set of string");
 
     for escape in ["'' \" '' ) ; evil = ( '' \" ''", "{ } # )\n; evil = ("] {
         assert!(
@@ -177,32 +193,38 @@ fn raw_input_cannot_hide_a_binding_in_a_string_or_comment() {
 #[test]
 fn values_to_editor_text() {
     assert_eq!(
-        value_to_input(&parse_type("boolean"), &json!(true)),
+        value_to_input(&OptionType::from("boolean"), &json!(true)),
         Some("true".into())
     );
     assert_eq!(
-        value_to_input(&parse_type("list of string"), &json!(["a", "b"])),
+        value_to_input(&OptionType::from("list of string"), &json!(["a", "b"])),
         Some("a\nb".into())
     );
     assert_eq!(
         value_to_input(
-            &parse_type(&format!("list of {PORT}")),
+            &OptionType::from(format!("list of {PORT}").as_str()),
             &json!([22_u16, 80_u16])
         ),
         Some("22 80".into())
     );
-    assert_eq!(value_to_input(&parse_type("boolean"), &json!(null)), None);
     assert_eq!(
-        value_to_input(&parse_type("null or string"), &json!(null)),
+        value_to_input(&OptionType::from("boolean"), &json!(null)),
+        None
+    );
+    assert_eq!(
+        value_to_input(&OptionType::from("null or string"), &json!(null)),
         Some("null".into())
     );
     assert_eq!(
-        value_to_input(&parse_type("attribute set of string"), &json!({"a": "b"})),
+        value_to_input(
+            &OptionType::from("attribute set of string"),
+            &json!({"a": "b"})
+        ),
         Some("{\n  a = \"b\";\n}".into())
     );
     assert_eq!(
         value_to_input(
-            &parse_type("attribute set of package"),
+            &OptionType::from("attribute set of package"),
             &json!({"a": {"_drakeflakeDrv": "x"}})
         ),
         None
@@ -265,7 +287,7 @@ fn never_panics_on_garbage() {
         "((((",
         "null or null or null or boolean",
     ] {
-        let parsed = parse_type(ty);
+        let parsed = OptionType::from(ty);
         drop(parse_input(&parsed, ""));
         drop(parse_input(&parsed, "\u{0}\"[{("));
     }
@@ -282,6 +304,10 @@ fn input_errors_keep_their_wording() {
     };
 
     assert_eq!(item.to_string(), "Item 3: -1 is below the minimum of 0");
+    assert!(
+        core::error::Error::source(&item).is_none(),
+        "the message already holds the cause"
+    );
     assert_eq!(
         InputError::NotOneOf(vec!["a".to_owned(), "b".to_owned()]).to_string(),
         "Must be one of: a, b"

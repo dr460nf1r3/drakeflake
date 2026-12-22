@@ -21,6 +21,39 @@ fn complete_cache(fingerprint: &str) -> (tempfile::TempDir, Cache) {
 }
 
 #[test]
+fn a_staged_commit_counts_only_once_published_and_keeps_the_lock() {
+    let (dir, cache) = complete_cache("old");
+    let staged = cache
+        .begin_refresh(Wait::No)
+        .unwrap()
+        .stage_commit("new")
+        .unwrap();
+
+    assert!(!cache.is_current(Some("new")));
+    drop(staged);
+    assert!(!cache.is_current(Some("new")));
+    let files = fs::read_dir(dir.path().join("host")).unwrap().count();
+
+    let published = cache
+        .begin_refresh(Wait::No)
+        .unwrap()
+        .stage_commit("new")
+        .unwrap()
+        .publish()
+        .unwrap();
+
+    assert!(cache.is_current(Some("new")));
+    assert!(matches!(cache.lock_for_write(), Err(RefreshError::Busy)));
+    published.sync().unwrap();
+
+    assert_eq!(
+        fs::read_dir(dir.path().join("host")).unwrap().count(),
+        files + 1
+    );
+    let _lock = cache.lock_for_write().unwrap();
+}
+
+#[test]
 fn a_refresh_that_stops_halfway_never_leaves_the_old_fingerprint() {
     let (_dir, cache) = complete_cache("old");
 

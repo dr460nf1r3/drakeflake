@@ -45,7 +45,7 @@ fn loaded() -> FunctionModel {
         ),
     ];
 
-    let index = FunctionIndex::from_file(IndexFile {
+    let index = FunctionIndex::from(IndexFile {
         version: 1,
         source: Source {
             rev: "abc".to_owned(),
@@ -230,18 +230,13 @@ fn a_missing_or_broken_index_is_reported() {
 #[test]
 fn replacing_rows_leaves_exactly_the_new_rows() {
     let mut seed = 11_u64;
-    let mut pick = |below: usize| {
-        seed = seed
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        usize::try_from(seed >> 33_u32).unwrap() % below
-    };
+    let mut pick = |below: usize| crate::models::test_rng::pick(&mut seed, below);
 
     let mut model = FunctionModel::default();
 
     for _ in 0_u32..300_u32 {
         let len = pick(8);
-        let rows: Vec<FunctionRow> = std::iter::repeat_with(|| FunctionRow {
+        let rows: Vec<FunctionRow> = core::iter::repeat_with(|| FunctionRow {
             path: ["a", "b", "c"][pick(3)].to_owned(),
             ..FunctionRow::default()
         })

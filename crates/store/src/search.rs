@@ -1,4 +1,4 @@
-use std::cmp::Reverse;
+use core::cmp::Reverse;
 
 // Points per query word, by how well it matches. Only the order of the tiers
 // matters: each one must beat any realistic sum of the weaker ones.

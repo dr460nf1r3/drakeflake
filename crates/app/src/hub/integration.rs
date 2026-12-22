@@ -1,11 +1,13 @@
-use std::fmt::Write as _;
+use core::fmt::Write as _;
+use core::time::Duration;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use drakeflake_flake::{SystemKind, Target};
 use drakeflake_render::HostName;
 
+use super::emulator::Row;
 use super::generations::{Generation, PROFILES, list_generations};
 use super::{ConsoleMsg, Hub, ImagesMsg, SystemMsg};
 
@@ -168,7 +170,7 @@ fn wait_for_finish(hub: &Hub, timeout: Duration) -> Option<Finished> {
                     session: _,
                     changes,
                 } => {
-                    console.extend(changes.rows);
+                    console.extend(changes.rows.iter().map(Row::text));
                     let excess = console.len().saturating_sub(CONSOLE_TAIL);
                     console.drain(..excess);
                 }

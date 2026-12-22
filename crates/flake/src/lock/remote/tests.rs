@@ -7,11 +7,7 @@ enum Plain {
 }
 
 fn captured(success: bool, stdout: &str, stderr: &str) -> Captured {
-    Captured {
-        code: Some(i32::from(!success)),
-        stdout: stdout.to_owned(),
-        stderr: stderr.to_owned(),
-    }
+    Captured::new(Some(i32::from(!success)), stdout.into(), stderr.to_owned())
 }
 
 #[test]
@@ -204,4 +200,7 @@ fn percent_decode_reads_back_every_encoded_byte() {
     }
 
     assert_eq!(percent_decode("a+b"), "a b");
+    assert_eq!(percent_decode("x%A"), "x%A");
+    assert_eq!(percent_decode("%+5"), "%+5");
+    assert_eq!(percent_decode("%5"), "%5");
 }

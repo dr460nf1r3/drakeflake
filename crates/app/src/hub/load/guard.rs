@@ -1,5 +1,5 @@
 use drakeflake_evaluate::Cache;
-use drakeflake_evaluate::cache::{Refresh, RefreshError, Wait};
+use drakeflake_evaluate::cache::{PublishedCommit, Refresh, RefreshError, Wait};
 
 use super::Loader;
 
@@ -55,22 +55,32 @@ impl Loader<'_> {
         }
     }
 
-    /// A superseded load leaves the fingerprint alone.
+    /// A superseded load leaves the fingerprint alone. GUI slots wait for the Session lock, so only the rename runs under it.
     pub fn commit(&self, refresh: Option<Refresh<'_>>, fingerprint: Option<&str>) -> bool {
         let (Some(refresh), Some(fingerprint)) = (refresh, fingerprint) else {
             log::debug!("the configuration fingerprint is not saved");
             return false;
         };
 
-        let mut saved = false;
-        self.post(|_| {
-            saved = refresh
-                .commit(fingerprint)
-                .inspect_err(|error| {
-                    log::warn!("cannot save the configuration fingerprint: {error}");
-                })
-                .is_ok();
-        });
+        let staged = match refresh.stage_commit(fingerprint) {
+            Ok(staged) => staged,
+            Err(error) => {
+                log::warn!("cannot save the configuration fingerprint: {error}");
+                return false;
+            }
+        };
+
+        let mut published = None;
+        self.post(|_| published = Some(staged.publish()));
+
+        let Some(published) = published else {
+            return false;
+        };
+
+        let saved = published
+            .and_then(PublishedCommit::sync)
+            .inspect_err(|error| log::warn!("cannot save the configuration fingerprint: {error}"))
+            .is_ok();
 
         saved && self.session.mark_fresh(self.generation, Some(fingerprint))
     }

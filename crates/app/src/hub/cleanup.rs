@@ -68,9 +68,8 @@ impl Exclusive {
 
         let Some(nh) = find_program("nh") else {
             let Some(elevation) = elevation else {
-                self.console().error(
-                    "Cleaning up needs nh, or a way to get root (pkexec, run0 or sudo).".to_owned(),
-                );
+                self.console()
+                    .error("Cleaning up needs nh, or a way to get root (pkexec, run0 or sudo).");
                 return Outcome::Failed;
             };
 
@@ -104,6 +103,10 @@ pub fn clean_up(hub: &Arc<Hub>, retention: Retention, optimise: Optimise) -> Res
 
 #[must_use = "only measures the store, nothing is cleaned"]
 pub fn usage() -> Usage {
+    usage_in(tried_dir().as_deref())
+}
+
+fn usage_in(tried: Option<&Path>) -> Usage {
     let space = rustix::fs::statvfs(NIX_STORE)
         .inspect_err(|err| log::warn!("cannot read the size of /nix/store: {err}"))
         .ok()
@@ -115,9 +118,7 @@ pub fn usage() -> Usage {
     Usage {
         space,
         generations: generations::list_generations(Path::new(generations::PROFILES)).len(),
-        tried: tried_dir()
-            .and_then(|dir| list(&dir))
-            .map_or(0, Iterator::count),
+        tried: tried.and_then(list).map_or(0, Iterator::count),
     }
 }
 

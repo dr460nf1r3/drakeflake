@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 
 #[derive(Debug)]
 pub enum PortalError {
@@ -39,8 +39,8 @@ impl fmt::Display for PortalError {
     }
 }
 
-impl std::error::Error for PortalError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for PortalError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::NoBus(error) | Self::NoChooser(error) | Self::Answer(error) => {
                 Some(error.as_ref())

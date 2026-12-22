@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use super::*;
-use crate::option_type::parse_type;
+use crate::option_type::OptionType;
 
 const PORT: &str = "16 bit unsigned integer; between 0 and 65535 (both inclusive)";
 
@@ -21,7 +21,7 @@ fn editor_text_follows_the_editor_of_the_type() {
 
     for (type_name, value, expected) in cases {
         assert_eq!(
-            value_to_input(&parse_type(type_name), &value).as_deref(),
+            value_to_input(&OptionType::from(type_name), &value).as_deref(),
             expected,
             "{type_name}: {value}"
         );
@@ -84,7 +84,7 @@ fn parse_input_reads_back_every_value_to_input() {
     ];
 
     for (type_name, value) in cases {
-        let ty = parse_type(type_name);
+        let ty = OptionType::from(type_name);
         let message = format!("{type_name}: {value}");
         let input = value_to_input(&ty, &value).unwrap_or_else(|| panic!("{message}"));
 

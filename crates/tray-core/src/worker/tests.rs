@@ -1,6 +1,8 @@
-use std::time::{Duration, Instant};
+use core::time::Duration;
+use std::time::Instant;
 
 use super::*;
+use crate::error::CheckError;
 
 fn wait_for(worker: &Worker) -> Poll {
     let deadline = Instant::now() + Duration::from_secs(5);

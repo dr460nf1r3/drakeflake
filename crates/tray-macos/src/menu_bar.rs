@@ -1,6 +1,7 @@
 //! `AppKit` objects live on the main thread only, so state from the check thread arrives as blocks on the main queue.
 
-use std::cell::RefCell;
+use core::cell::RefCell;
+use core::fmt;
 use std::sync::mpsc;
 
 use dispatch2::DispatchQueue;
@@ -21,17 +22,41 @@ thread_local! {
     static MENU_BAR: RefCell<Option<MenuBar>> = const { RefCell::new(None) };
 }
 
+#[derive(Debug)]
+enum MenuBarError {
+    Menu(tray_icon::menu::Error),
+    Item(tray_icon::Error),
+}
+
 struct MenuBar {
     item: TrayIcon,
     links: Vec<Option<String>>,
     icons: Icons,
 }
 
+impl fmt::Display for MenuBarError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Menu(error) => error.fmt(f),
+            Self::Item(error) => error.fmt(f),
+        }
+    }
+}
+
+impl core::error::Error for MenuBarError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Menu(error) => Some(error),
+            Self::Item(error) => Some(error),
+        }
+    }
+}
+
 impl MenuBar {
-    fn new() -> Result<Self, String> {
+    fn new() -> Result<Self, MenuBarError> {
         let icons = Icons::load();
         let state = State::default();
-        let (menu, links) = menu(&state)?;
+        let (menu, links) = menu(&state).map_err(MenuBarError::Menu)?;
 
         let builder = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
@@ -43,7 +68,7 @@ impl MenuBar {
             None => builder.with_title("DrakeFlake"),
         };
 
-        let item = builder.build().map_err(|error| error.to_string())?;
+        let item = builder.build().map_err(MenuBarError::Item)?;
 
         Ok(Self { item, links, icons })
     }
@@ -78,14 +103,12 @@ impl MenuBar {
     }
 }
 
-fn menu(state: &State) -> Result<(Menu, Vec<Option<String>>), String> {
+fn menu(state: &State) -> Result<(Menu, Vec<Option<String>>), tray_icon::menu::Error> {
     let menu = Menu::new();
     let MenuLines { notes, inputs } = menu_lines(state);
     let mut links = Vec::new();
 
-    let append = |item: &dyn tray_icon::menu::IsMenuItem| {
-        menu.append(item).map_err(|error| error.to_string())
-    };
+    let append = |item: &dyn tray_icon::menu::IsMenuItem| menu.append(item);
 
     append(&MenuItem::new(state.summary(), false, None))?;
     for note in notes {
@@ -146,10 +169,7 @@ pub fn install(requests: mpsc::Sender<Request>) {
         Ok(menu_bar) => MENU_BAR.with(|slot| *slot.borrow_mut() = Some(menu_bar)),
         Err(error) => {
             drakeflake_log::error!("no menu bar item: {error}");
-            #[expect(
-                clippy::exit,
-                reason = "a tray without its menu bar item has nothing to show, and AppKit's run loop never returns by itself"
-            )]
+            #[expect(clippy::exit, reason = "AppKit's run loop never returns by itself")]
             std::process::exit(1);
         }
     });

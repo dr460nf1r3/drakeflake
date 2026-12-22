@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::sync::Arc;
 
 use drakeflake_flake::{FlakeError, LockError};
@@ -11,6 +11,7 @@ use super::super::error::state_failure;
 pub enum CommandLookupError {
     MissingIndex,
     NotAProgramName,
+    Run(drakeflake_exec::ExecError),
     Failed(String),
 }
 
@@ -19,16 +20,24 @@ impl fmt::Display for CommandLookupError {
         match self {
             Self::MissingIndex => f.write_str("the nix-index database is missing"),
             Self::NotAProgramName => f.write_str("Type the name of a program, e.g. rg"),
+            Self::Run(error) => error.fmt(f),
             Self::Failed(reason) => f.write_str(reason),
         }
     }
 }
 
-impl std::error::Error for CommandLookupError {}
+impl core::error::Error for CommandLookupError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Run(error) => Some(error),
+            Self::MissingIndex | Self::NotAProgramName | Self::Failed(_) => None,
+        }
+    }
+}
 
 impl From<drakeflake_exec::ExecError> for CommandLookupError {
     fn from(error: drakeflake_exec::ExecError) -> Self {
-        Self::Failed(error.to_string())
+        Self::Run(error)
     }
 }
 
@@ -41,7 +50,7 @@ impl fmt::Display for UnknownMode {
     }
 }
 
-impl std::error::Error for UnknownMode {}
+impl core::error::Error for UnknownMode {}
 
 /// Cloned because one answer goes to every option model.
 #[derive(Debug, Clone)]
@@ -67,8 +76,8 @@ impl fmt::Display for EvalError {
     }
 }
 
-impl std::error::Error for EvalError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for EvalError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Flake(error) => Some(error.as_ref()),
             Self::NoTarget | Self::NotEvaluated => None,
@@ -91,8 +100,8 @@ impl fmt::Display for ManagedError {
     }
 }
 
-impl std::error::Error for ManagedError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for ManagedError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::File(error) => Some(error),
             Self::State(error) => Some(error),
@@ -117,8 +126,8 @@ impl fmt::Display for LockReadError {
     }
 }
 
-impl std::error::Error for LockReadError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for LockReadError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Read(error) => Some(error),
             Self::NotLocal => None,

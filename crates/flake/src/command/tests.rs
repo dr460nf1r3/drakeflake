@@ -23,6 +23,20 @@ fn json_arguments_are_nix_strings() {
 }
 
 #[test]
+fn an_argument_that_cannot_be_encoded_says_so() {
+    let keyed_by_lists = std::collections::BTreeMap::from([(vec![1_u8], 1_u8)]);
+    let error = json_arg(&keyed_by_lists).unwrap_err();
+
+    assert!(matches!(error, FlakeError::EncodeArgument(_)), "{error:?}");
+    assert!(
+        error
+            .to_string()
+            .starts_with("cannot encode the evaluation argument: "),
+        "{error}"
+    );
+}
+
+#[test]
 fn json_output_of_the_wrong_shape_names_what_it_was() {
     let wrong_shape = parse_json::<Vec<u8>>("{}", "host list").unwrap_err();
     assert!(

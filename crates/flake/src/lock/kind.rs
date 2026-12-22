@@ -1,8 +1,9 @@
-use std::fmt;
+use core::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
 pub enum InputKind {
     /// The lock names no fetcher type.
     #[default]
@@ -34,7 +35,6 @@ impl InputKind {
             Self::Indirect => "indirect",
             Self::Follows(_) => "follows",
             Self::Untyped => "",
-
             Self::Other(name) => name,
         }
     }
@@ -74,7 +74,6 @@ impl From<&str> for InputKind {
             "file" => Self::File,
             "indirect" => Self::Indirect,
             "" => Self::Untyped,
-
             other => Self::Other(other.to_owned()),
         }
     }
@@ -86,21 +85,15 @@ impl fmt::Display for InputKind {
     }
 }
 
-impl<'de> Deserialize<'de> for InputKind {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        String::deserialize(deserializer).map(|name| Self::from(name.as_str()))
+impl From<String> for InputKind {
+    fn from(name: String) -> Self {
+        Self::from(name.as_str())
     }
 }
 
-impl Serialize for InputKind {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(self.as_str())
+impl From<InputKind> for String {
+    fn from(kind: InputKind) -> Self {
+        kind.as_str().to_owned()
     }
 }
 

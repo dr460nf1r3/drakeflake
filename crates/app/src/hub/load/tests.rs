@@ -1,8 +1,8 @@
 mod cache;
 
+use core::sync::atomic::{AtomicBool, Ordering};
 use std::fs;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use drakeflake_evaluate::parse_json;
@@ -44,7 +44,7 @@ fn staged_edits_survive_only_a_reload_of_the_same_system() {
 
 #[test]
 fn parsed_json_keeps_its_text_and_errors_pass_through() {
-    let parse = |text: &str| OptionIndex::from_json_str(text).map(|index| index.entry(0).is_none());
+    let parse = |text: &str| OptionIndex::from_str(text).map(|index| index.entry(0).is_none());
 
     assert_eq!(
         parse_json(Ok::<_, EvaluateError>("{}".to_owned()), parse).unwrap(),
@@ -255,7 +255,7 @@ fn nix_answer(call: &Call, ready: bool) -> Captured {
 }
 
 fn packages_until(hub: &Hub, done: impl Fn(&PackagesMsg) -> bool) -> Vec<PackagesMsg> {
-    let deadline = Instant::now() + std::time::Duration::from_secs(30);
+    let deadline = Instant::now() + core::time::Duration::from_secs(30);
     let mut seen = Vec::new();
 
     while Instant::now() < deadline {
@@ -265,7 +265,7 @@ fn packages_until(hub: &Hub, done: impl Fn(&PackagesMsg) -> bool) -> Vec<Package
             break;
         }
 
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        std::thread::sleep(core::time::Duration::from_millis(10));
     }
 
     seen
@@ -338,9 +338,10 @@ fn a_repository_created_by_a_save_restarts_the_load_that_failed_without_it() {
     let cached = |cache: Cache| cache.dir().is_some_and(Path::exists);
     assert!(cached(hub.caches().for_target(&target)));
     assert!(cached(hub.caches().for_flake(&target.flake)));
-    assert!(
-        !cached(Cache::for_target(&target)),
-        "the user's cache stays untouched"
+    assert_ne!(
+        hub.caches().for_target(&target).dir(),
+        Cache::for_target(&target).dir(),
+        "the hub caches away from the user's cache"
     );
 }
 

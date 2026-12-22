@@ -25,16 +25,11 @@ fn an_empty_folder_is_not_opened() {
 #[test]
 fn one_line_never_exceeds_its_limit() {
     let mut seed = 3_u64;
-    let mut pick = |below: usize| {
-        seed = seed
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        usize::try_from(seed >> 33_u32).unwrap() % below
-    };
+    let mut pick = |below: usize| test_rng::pick(&mut seed, below);
 
     for _ in 0_u32..500_u32 {
         let len = pick(30);
-        let text: String = std::iter::repeat_with(|| ['a', 'ä', ' ', '\n', '\t', '…'][pick(6)])
+        let text: String = core::iter::repeat_with(|| ['a', 'ä', ' ', '\n', '\t', '…'][pick(6)])
             .take(len)
             .collect();
 

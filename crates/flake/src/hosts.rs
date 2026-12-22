@@ -1,7 +1,7 @@
 use std::ffi::OsStr;
 use std::path::Path;
 
-use drakeflake_exec::SHORT_TIMEOUT;
+use drakeflake_exec::{Context, SHORT_TIMEOUT};
 use drakeflake_render::HostName;
 use serde::{Deserialize, Serialize};
 
@@ -117,13 +117,13 @@ fn worktree_state(nix: &Nix, target: &Target) -> String {
 
     match diffed {
         Ok(captured) if captured.success() => {
-            format!("{:016x}", drakeflake_fs::fnv1a(captured.stdout.as_bytes()))
+            drakeflake_fs::fnv1a_hex(captured.stdout().as_bytes())
         }
         Ok(captured) => {
             log::debug!(
                 "no worktree state for {}: {}",
                 dir.display(),
-                captured.stderr.trim()
+                captured.stderr().trim()
             );
             String::new()
         }
@@ -192,15 +192,15 @@ fn attr_names(
     )?;
 
     if captured.success() {
-        return parse_json(&captured.stdout, "host list");
+        return parse_json(captured.stdout(), "host list");
     }
 
-    if is_missing_output(&captured.stderr, attr) {
+    if is_missing_output(captured.stderr(), attr) {
         log::debug!("{} has no {attr}", flake.trim());
         return Ok(Vec::new());
     }
 
-    let error = failure(&captured.stderr);
+    let error = failure(captured.stderr());
     log::warn!("listing {attr} of {} failed: {error}", flake.trim());
     Err(error)
 }
@@ -217,14 +217,14 @@ fn is_missing_output(stderr: &str, attr: &str) -> bool {
 }
 
 #[must_use = "only reads the host name"]
-pub fn local_hostname() -> Option<String> {
+pub fn local_hostname(context: &Context) -> Option<String> {
     let clean = |text: String| Some(text.trim().to_owned()).filter(|host| !host.is_empty());
 
     std::fs::read_to_string("/etc/hostname")
         .ok()
         .and_then(clean)
         .or_else(|| std::env::var("HOSTNAME").ok().and_then(clean))
-        .or_else(|| macos_hostname().and_then(clean))
+        .or_else(|| macos_hostname(context).and_then(clean))
 }
 
 pub fn choose_host(
@@ -272,18 +272,16 @@ fn host_names(hosts: &[Host]) -> String {
 
 /// macOS has neither `/etc/hostname` nor `HOSTNAME` set by default.
 #[cfg(target_os = "macos")]
-fn macos_hostname() -> Option<String> {
-    let out = std::process::Command::new("scutil")
-        .args(["--get", "LocalHostName"])
-        .output()
+fn macos_hostname(context: &Context) -> Option<String> {
+    context
+        .probe("scutil", ["--get", "LocalHostName"], SHORT_TIMEOUT)
         .ok()
-        .filter(|out| out.status.success())?;
-
-    String::from_utf8(out.stdout).ok()
+        .filter(|captured| captured.success() && captured.raw_stdout().is_none())
+        .map(drakeflake_exec::Captured::into_stdout)
 }
 
 #[cfg(not(target_os = "macos"))]
-const fn macos_hostname() -> Option<String> {
+const fn macos_hostname(_context: &Context) -> Option<String> {
     None
 }
 

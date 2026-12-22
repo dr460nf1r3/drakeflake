@@ -1,19 +1,19 @@
+use core::time::Duration;
 use std::sync::mpsc;
-use std::time::{Duration, SystemTime};
+use std::time::{Instant, SystemTime};
 
 use drakeflake_flake::Nix;
 
-use crate::check::{Notified, check};
+use crate::check::{CheckResult, Notified, check};
 use crate::error::CheckError;
 use crate::health::{Health, report_health};
 use crate::state::{CheckStatus, Request, State};
-use crate::worker::{CheckResult, Poll, Worker};
+use crate::worker::{Poll, Worker};
 
 /// The first update check waits until the session has settled after login.
 const FIRST_CHECK: Duration = Duration::from_secs(120);
 /// The longest sleep: changed settings apply within it.
 const SETTINGS_EVERY: Duration = Duration::from_mins(1);
-/// How often a running update check is asked for its result.
 const RESULT_POLL: Duration = Duration::from_millis(500);
 
 /// Wall-clock time, because a monotonic clock stops during suspend and a check would be skipped after a night of sleep.
@@ -31,9 +31,23 @@ struct Due {
     wake: SystemTime,
 }
 
+/// A running check wakes the loop every [`RESULT_POLL`], too often to read the config file each time.
+#[derive(Debug, Default)]
+struct Settings {
+    tray: drakeflake_config::Tray,
+    loaded: Option<Instant>,
+}
+
 impl Schedule {
+    const fn new(started: SystemTime) -> Self {
+        Self {
+            started,
+            last_check: None,
+            last_health: None,
+        }
+    }
+
     /// A clock set back pulls past times to `now`, so no check waits for the jump to pass.
-    /// The wake-up is never later than [`SETTINGS_EVERY`] after `now`, so changed settings apply.
     fn due(&self, settings: drakeflake_config::Tray, now: SystemTime) -> Due {
         let started = self.started.min(now);
         let last_check = self.last_check.map(|at| at.min(now));
@@ -57,26 +71,39 @@ impl Schedule {
     }
 }
 
+impl Settings {
+    fn get(&mut self, running: Option<&Worker>) -> drakeflake_config::Tray {
+        if running.is_none() || self.stale(Instant::now()) {
+            self.tray = drakeflake_config::load().config.tray;
+            self.loaded = Some(Instant::now());
+        }
+
+        self.tray
+    }
+
+    fn stale(&self, now: Instant) -> bool {
+        self.loaded
+            .is_none_or(|at| now.duration_since(at) >= SETTINGS_EVERY)
+    }
+}
+
 pub fn run(
     nix: &Nix,
     requests: &mpsc::Receiver<Request>,
     mut show: impl FnMut(&State),
     notify: impl Fn(&str, &str),
 ) {
-    let mut schedule = Schedule {
-        started: SystemTime::now(),
-        last_check: None,
-        last_health: None,
-    };
+    let mut schedule = Schedule::new(SystemTime::now());
 
     let mut notified = Notified::default();
     let mut running: Option<Worker> = None;
+    let mut config = Settings::default();
 
     // The last result stays on show while the next check runs.
     let mut current = State::default();
 
     loop {
-        let settings = drakeflake_config::load().config.tray;
+        let settings = config.get(running.as_ref());
         let Due {
             next_check,
             next_health,

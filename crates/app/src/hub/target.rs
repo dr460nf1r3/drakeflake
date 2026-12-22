@@ -50,9 +50,9 @@ pub(super) fn resolve(
     }
 
     let (host, hosts) = match hosts {
-        Ok(list) => (choose_host(services.console, Ok(&list), preferred), list),
+        Ok(list) => (choose_listed(nix.context(), &list, preferred), list),
         Err(error) => (
-            choose_host(services.console, Err(error), preferred),
+            fallback_host(services.console, error, preferred),
             Vec::new(),
         ),
     };
@@ -144,7 +144,7 @@ fn announce(
 
     let info = TargetInfo {
         flake: target.flake.clone(),
-        host: target.host.to_string(),
+        host: target.host.clone(),
         kind: target.kind,
         hosts,
         managed_path: managed.as_ref().ok().cloned(),
@@ -162,30 +162,33 @@ fn announce(
     check(services, nix, generation, target);
 }
 
-fn choose_host(
-    console: &Console,
-    hosts: Result<&[drakeflake_flake::Host], drakeflake_flake::FlakeError>,
+fn choose_listed(
+    context: &drakeflake_exec::Context,
+    list: &[drakeflake_flake::Host],
     preferred: Option<&str>,
 ) -> Result<drakeflake_flake::Host, drakeflake_flake::FlakeError> {
-    match hosts {
-        Ok(list) => {
-            let local = drakeflake_flake::local_hostname();
-            log::debug!(
-                "hosts {list:?}, preferred {preferred:?}, local hostname {:?}",
-                local.as_deref()
-            );
-            drakeflake_flake::choose_host(list, preferred, local.as_deref())
+    let local = drakeflake_flake::local_hostname(context);
+    log::debug!(
+        "hosts {list:?}, preferred {preferred:?}, local hostname {:?}",
+        local.as_deref()
+    );
+    drakeflake_flake::choose_host(list, preferred, local.as_deref())
+}
+
+fn fallback_host(
+    console: &Console,
+    error: drakeflake_flake::FlakeError,
+    preferred: Option<&str>,
+) -> Result<drakeflake_flake::Host, drakeflake_flake::FlakeError> {
+    match preferred {
+        Some(name) if drakeflake_flake::validate_host(name).is_ok() => {
+            console.warn(format!("Could not list hosts ({error}). Trying \"{name}\""));
+            Ok(drakeflake_flake::Host {
+                name: name.into(),
+                kind: drakeflake_flake::SystemKind::native(),
+            })
         }
-        Err(error) => match preferred {
-            Some(name) if drakeflake_flake::validate_host(name).is_ok() => {
-                console.warn(format!("Could not list hosts ({error}). Trying \"{name}\""));
-                Ok(drakeflake_flake::Host {
-                    name: name.into(),
-                    kind: drakeflake_flake::SystemKind::native(),
-                })
-            }
-            _ => Err(error),
-        },
+        _ => Err(error),
     }
 }
 

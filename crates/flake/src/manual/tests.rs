@@ -61,8 +61,8 @@ fn options_json_is_found_in_the_nixos_or_darwin_manual() {
 }
 
 #[test]
-fn both_failed_builds_keep_the_last_one_as_their_source() {
-    use std::error::Error as _;
+fn both_failed_builds_are_shown_once() {
+    use core::error::Error as _;
 
     let error = FlakeError::ManualBuilds {
         forced: Box::new(FlakeError::Nix("forced".to_owned())),
@@ -70,8 +70,8 @@ fn both_failed_builds_keep_the_last_one_as_their_source() {
     };
 
     assert_eq!(error.to_string(), "forced\nplain");
-    assert_eq!(
-        error.source().map(ToString::to_string).as_deref(),
-        Some("plain")
+    assert!(
+        error.source().is_none(),
+        "the message already holds both builds"
     );
 }

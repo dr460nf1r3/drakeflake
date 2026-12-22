@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::io::Write as _;
 
 use drakeflake_functions::common_indent;
 use rnix::{NodeOrToken, SyntaxKind, SyntaxNode, TextSize};
@@ -134,7 +135,12 @@ impl Sources {
             .or_insert_with(|| match std::fs::read_to_string(file) {
                 Ok(text) => Some(Parsed::new(text)),
                 Err(error) => {
-                    log::warn!("cannot read {file}: {error}");
+                    // The build tool installs no logger, and a closed stderr leaves nowhere to report to.
+                    writeln!(
+                        std::io::stderr(),
+                        "drakeflake-function-index: cannot read {file}: {error}"
+                    )
+                    .ok();
                     None
                 }
             })
@@ -145,7 +151,7 @@ impl Sources {
 impl Parsed {
     fn new(text: String) -> Self {
         let root = rnix::Root::parse(&text).syntax();
-        let line_starts = std::iter::once(0)
+        let line_starts = core::iter::once(0)
             .chain(text.match_indices('\n').map(|(offset, _)| offset + 1))
             .collect();
 
@@ -314,7 +320,7 @@ fn dedent(text: &str) -> String {
     let rest: Vec<&str> = lines.collect();
     let common = common_indent(rest.iter().copied());
 
-    std::iter::once(first)
+    core::iter::once(first)
         .chain(
             rest.iter()
                 .map(|line| line.get(common..).unwrap_or("").trim_end()),

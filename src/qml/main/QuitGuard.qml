@@ -10,22 +10,22 @@ Item {
     property bool quitting: false
     property bool confirmed: false
     property bool busy: guard.app.systemModel.running
-    readonly property alias dialog: dialog
+    readonly property alias dialog: quitDialog
 
     function intercept(close: var): void {
         if (guard.confirmed || !guard.busy)
             return;
         close.accepted = false;
         if (!guard.quitting)
-            dialog.open();
+            quitDialog.open();
     }
 
     function keepRunning(): void {
-        dialog.close();
+        quitDialog.close();
     }
 
     function quit(): void {
-        dialog.close();
+        quitDialog.close();
         guard.quitting = true;
         guard.app.systemModel.cancel();
 
@@ -57,7 +57,7 @@ Item {
     }
 
     Kirigami.PromptDialog {
-        id: dialog
+        id: quitDialog
 
         title: qsTr("Operation still running")
         subtitle: qsTr("An operation is still running. Quit anyway?")

@@ -1,6 +1,6 @@
 use super::*;
 use crate::tests::write_temp;
-use crate::{Interval, load_from};
+use crate::{Interval, UnknownInterval, load_from};
 
 #[test]
 fn tray_reports_default_on_and_can_be_switched_off() {
@@ -11,11 +11,11 @@ fn tray_reports_default_on_and_can_be_switched_off() {
     assert!(!config.tray.low_space);
 
     config.tray.set_report(Report::Staged, Enabled::Off);
-    assert_eq!(Report::from_key("unknown"), None);
+    assert_eq!("unknown".parse::<Report>(), Err(UnknownReport));
     assert!(!config.tray.staged);
     assert_eq!(
         config.tray.check_every(),
-        std::time::Duration::from_hours(6)
+        core::time::Duration::from_hours(6)
     );
     config.tray.set_interval(Interval::CheckHours, 12).unwrap();
     config
@@ -31,12 +31,12 @@ fn tray_reports_default_on_and_can_be_switched_off() {
     );
     assert_eq!(
         config.tray.check_every(),
-        std::time::Duration::from_hours(12)
+        core::time::Duration::from_hours(12)
     );
     config.tray.health_minutes = 0;
     assert_eq!(
         config.tray.health_every(),
-        std::time::Duration::from_mins(1)
+        core::time::Duration::from_mins(1)
     );
 
     let text = toml::to_string(&config).unwrap();
@@ -63,7 +63,7 @@ fn each_report_switch_changes_only_its_own_field() {
 
     for (name, value, change) in cases {
         let mut switched = Tray::default();
-        switched.set_report(Report::from_key(name).unwrap(), Enabled::from(value));
+        switched.set_report(name.parse::<Report>().unwrap(), Enabled::from(value));
         let mut expected = Tray::default();
         change(&mut expected);
         assert_eq!(switched, expected, "{name}");
@@ -72,7 +72,7 @@ fn each_report_switch_changes_only_its_own_field() {
     assert_eq!(cases.map(|(name, _, _)| name), Report::ALL.map(Report::key));
 
     for report in Report::ALL {
-        assert_eq!(Report::from_key(report.key()), Some(report));
+        assert_eq!(report.key().parse::<Report>(), Ok(report));
         assert_eq!(
             enabled(Tray::default(), report),
             report != Report::WatchFlake
@@ -85,8 +85,8 @@ fn hand_edited_intervals_are_clamped_to_their_range() {
     let file = write_temp("[tray]\ncheck_hours = 1000\nhealth_minutes = 0\n");
     let tray = load_from(file.path()).unwrap().tray;
 
-    assert_eq!(tray.check_every(), std::time::Duration::from_hours(168));
-    assert_eq!(tray.health_every(), std::time::Duration::from_mins(1));
+    assert_eq!(tray.check_every(), core::time::Duration::from_hours(168));
+    assert_eq!(tray.health_every(), core::time::Duration::from_mins(1));
 
     let mut edited = Tray::default();
     for (name, value, accepted) in [
@@ -96,7 +96,7 @@ fn hand_edited_intervals_are_clamped_to_their_range() {
         ("health_minutes", 60, true),
         ("health_minutes", 0, false),
     ] {
-        let interval = Interval::from_key(name).unwrap();
+        let interval = name.parse::<Interval>().unwrap();
 
         assert_eq!(
             edited.set_interval(interval, value).is_ok(),
@@ -105,11 +105,17 @@ fn hand_edited_intervals_are_clamped_to_their_range() {
         );
     }
 
-    assert_eq!(Interval::from_key("updates"), None);
+    assert_eq!("updates".parse::<Interval>(), Err(UnknownInterval));
 
     assert_eq!((edited.check_hours, edited.health_minutes), (168, 60));
 }
 
 const fn enabled(mut tray: Tray, report: Report) -> bool {
     *tray.switch(report)
+}
+
+#[test]
+fn unknown_keys_say_what_they_are() {
+    assert_eq!(UnknownReport.to_string(), "unknown tray report");
+    assert_eq!(UnknownInterval.to_string(), "unknown tray interval");
 }

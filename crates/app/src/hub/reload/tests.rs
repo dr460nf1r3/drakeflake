@@ -1,6 +1,7 @@
 use drakeflake_evaluate::cache::Wait;
 use drakeflake_exec::CancelToken;
 use drakeflake_file::PACKAGES_PATH;
+use drakeflake_flake::Target;
 
 use super::names::HOME_USERS;
 use super::*;
@@ -37,10 +38,13 @@ fn only_changed_options_are_re_evaluated() {
     );
 
     assert_eq!(
-        changed_options(&before, &after, false),
+        changed_options(&before, &after, Layout::Same),
         names(&["a.change", "a.drop", "a.new"])
     );
-    assert_eq!(changed_options(&after, &after, false), BTreeSet::default());
+    assert_eq!(
+        changed_options(&after, &after, Layout::Same),
+        BTreeSet::default()
+    );
 }
 
 #[test]
@@ -49,16 +53,16 @@ fn package_and_layout_changes() {
     let after = state(&[("a.keep", "true")], &["git", "vim"]);
 
     assert_eq!(
-        changed_options(&before, &after, false),
+        changed_options(&before, &after, Layout::Same),
         names(&[PACKAGES_PATH])
     );
 
     assert_eq!(
-        changed_options(&before, &before, true),
+        changed_options(&before, &before, Layout::Moved),
         names(&["a.keep", PACKAGES_PATH])
     );
     assert_eq!(
-        changed_options(&state(&[], &[]), &state(&[], &[]), true),
+        changed_options(&state(&[], &[]), &state(&[], &[]), Layout::Moved),
         BTreeSet::default()
     );
 }

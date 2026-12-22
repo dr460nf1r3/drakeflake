@@ -7,6 +7,8 @@ User-facing text is in `docs/src/security.md`.
 - Labels showing flake, package or build text set `textFormat: Text.PlainText`.
 - Rich text goes through `Helpers.link(url, label)` or `Helpers.richText(x)`.
   Markdown goes through `app.docText`, which strips images.
+- Console rows are rich text from `models/console/html.rs`. It escapes program
+  output and writes only its own tags and parsed `#rrggbb` colours.
 - Links open only through `app.openExternal`, and only for http and https.
 - Paths from evaluation are untrusted. An image's `filePath` stays inside the
   image output, QEMU option values double their commas, and only `.nix` files
@@ -29,8 +31,11 @@ User-facing text is in `docs/src/security.md`.
   `auth_admin` without keep. Only `scan-ephemeral` is `auth_admin_keep`.
 - `apply` validates paths once, stages every file under a temp name, swaps them
   in with the entry last, and rolls back on failure. Removals are renamed aside
-  first and put back on failure too. The walk uses `openat` with
-  `O_NOFOLLOW` (`helper/src/secure.rs`). Each target is checked again on the
+  first and put back on failure too. A removal whose file or folder is already
+  gone is skipped, as in the direct writer. The walk uses `openat` with
+  `O_NOFOLLOW` (`helper/src/secure.rs`). Each folder is walked and checked
+  once per plan, and its files share that descriptor (`secure/folders.rs`), so
+  a large plan stays below the fd limit. Each target is checked again on the
   folder descriptor the write or removal uses (`check_overwritable_at`,
   `check_removable_at`), so a file swapped after validation is refused with the
   refusal exit code. As root it enters only folders of
@@ -42,6 +47,10 @@ User-facing text is in `docs/src/security.md`.
   (the helper drops set-id and sticky bits), and a new file is 0644.
 - Writer and helper take only a `ValidatedPlan` (`WritePlan::validate` or
   `validate_local`).
+- `WritePlan::validate` takes a `Parser`. The helper passes `Parser::At` with
+  the `nix-instantiate` it found in its fixed system folders
+  (`exec::system_parser`), so root never searches a `PATH` for it. Without one
+  it refuses the plan and names the folders.
 - `install-lock` refuses without `PKEXEC_UID` or `SUDO_UID`.
 - The helper never evaluates, builds or updates a flake. Lock updates run as the
   user.

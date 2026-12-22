@@ -1,10 +1,10 @@
+use core::mem::MaybeUninit;
+use core::time::Duration;
 use std::collections::HashMap;
 use std::ffi::OsStr;
-use std::mem::MaybeUninit;
 use std::os::fd::{AsFd as _, BorrowedFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use drakeflake_tray_core::watch::{Event, Source, WatchError, is_skipped};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};

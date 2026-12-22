@@ -1,8 +1,12 @@
+use core::fmt;
+use std::io;
 use std::path::PathBuf;
-use std::{fmt, io};
 
 use drakeflake_exec::ExecError;
 use drakeflake_render::HostName;
+
+/// The oldest `flake.lock` version that is read.
+pub const LOCK_VERSION: u32 = 7;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlakeProblem {
@@ -53,6 +57,7 @@ pub enum FlakeError {
         what: String,
         source: serde_json::Error,
     },
+    EncodeArgument(serde_json::Error),
     Lock(LockError),
     NoContentHash,
     NoOutputPath,
@@ -103,6 +108,7 @@ impl FlakeError {
             | Self::InvalidHost(_)
             | Self::Nix(_)
             | Self::UnexpectedOutput { what: _, source: _ }
+            | Self::EncodeArgument(_)
             | Self::Lock(_)
             | Self::NoContentHash
             | Self::NoOutputPath
@@ -155,7 +161,7 @@ impl fmt::Display for LockError {
             Self::Version(Some(version)) => {
                 write!(
                     f,
-                    "flake.lock has version {version}, version 7 or newer is supported"
+                    "flake.lock has version {version}, version {LOCK_VERSION} or newer is supported"
                 )
             }
             Self::Version(None) => f.write_str("flake.lock has no version"),
@@ -186,6 +192,9 @@ impl fmt::Display for FlakeError {
             }
             Self::UnexpectedOutput { what, source } => {
                 write!(f, "unexpected {what} output: {source}")
+            }
+            Self::EncodeArgument(source) => {
+                write!(f, "cannot encode the evaluation argument: {source}")
             }
             Self::Lock(err) => err.fmt(f),
             Self::NoContentHash => f.write_str("the flake metadata has no content hash"),
@@ -218,12 +227,13 @@ impl fmt::Display for FlakeError {
     }
 }
 
-impl std::error::Error for LockError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for LockError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Read { path: _, source } => Some(source),
             Self::NotJson(err) | Self::Malformed(err) => Some(err),
-            Self::CurlUnavailable(err) | Self::Exec(err) => Some(err),
+            Self::CurlUnavailable(err) => Some(err),
+            Self::Exec(err) => err.source(),
             Self::NoNodes
             | Self::NoRootNode
             | Self::Version(_)
@@ -235,12 +245,14 @@ impl std::error::Error for LockError {
     }
 }
 
-impl std::error::Error for FlakeError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for FlakeError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Exec(err) => Some(err),
-            Self::UnexpectedOutput { what: _, source } => Some(source),
-            Self::Lock(err) => Some(err),
+            Self::Exec(err) => err.source(),
+            Self::UnexpectedOutput { what: _, source } | Self::EncodeArgument(source) => {
+                Some(source)
+            }
+            Self::Lock(err) => err.source(),
             Self::InvalidFlake(_)
             | Self::InvalidHost(_)
             | Self::Nix(_)
@@ -258,7 +270,7 @@ impl std::error::Error for FlakeError {
             | Self::SeveralHosts(_)
             | Self::ThreadCrashed(_)
             | Self::UnfilledPlaceholder(_) => None,
-            Self::ManualBuilds { forced: _, plain } => Some(plain.as_ref()),
+            Self::ManualBuilds { forced: _, plain } => plain.source(),
         }
     }
 }

@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use drakeflake_exec::{LONG_TIMEOUT, SHORT_TIMEOUT};
+use drakeflake_render::PackageAttr;
 use serde_json::{Map, Value};
 
 use crate::command::{Query, json_arg};
@@ -65,7 +66,7 @@ fn set_names(merged: Map<String, Value>) -> Vec<String> {
 }
 
 #[must_use = "only checks the name"]
-pub fn is_package_set_name(name: &str) -> bool {
+fn is_package_set_name(name: &str) -> bool {
     !name.is_empty()
         && name
             .chars()
@@ -116,11 +117,7 @@ const fn flat_job<'a>(
     }
 }
 
-pub fn package_meta(
-    nix: &Nix,
-    target: &Target,
-    attr: &drakeflake_render::PackageAttr,
-) -> Result<Value, FlakeError> {
+pub fn package_meta(nix: &Nix, target: &Target, attr: &PackageAttr) -> Result<Value, FlakeError> {
     let apply = format!("({PACKAGE_META}) {}", json_arg(&attr)?);
 
     target.eval_json(
@@ -129,11 +126,8 @@ pub fn package_meta(
     )
 }
 
-pub fn installed_packages(
-    nix: &Nix,
-    target: &Target,
-) -> Result<Vec<drakeflake_render::PackageAttr>, FlakeError> {
-    let installed: Vec<drakeflake_render::PackageAttr> = with_eval_slot(nix, || {
+pub fn installed_packages(nix: &Nix, target: &Target) -> Result<Vec<PackageAttr>, FlakeError> {
+    let installed: Vec<PackageAttr> = with_eval_slot(nix, || {
         target.eval_json(
             nix,
             &Query::new("package list", LONG_TIMEOUT).apply(INSTALLED),

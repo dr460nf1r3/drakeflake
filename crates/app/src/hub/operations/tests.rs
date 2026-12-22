@@ -1,5 +1,5 @@
+use core::time::Duration;
 use std::sync::mpsc;
-use std::time::Duration;
 
 use super::super::test_support::{console_lines, hub_with, system_until_finished};
 use super::*;

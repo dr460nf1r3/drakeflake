@@ -42,6 +42,15 @@ fn only_the_current_loader_saves_the_fingerprint() {
     let superseded = Loader::new(hub.services(), &nix, stale, &target);
     assert!(!superseded.commit(cache.begin_refresh(Wait::No).ok(), Some("fp")));
     assert!(!cache.is_current(Some("fp")));
+    let hidden = fs::read_dir(dir.path())
+        .unwrap()
+        .filter(|entry| {
+            let name = entry.as_ref().unwrap().file_name();
+            name.to_string_lossy().starts_with(".fingerprint")
+        })
+        .count();
+
+    assert_eq!(hidden, 0, "the staged fingerprint is removed");
 
     let loader = Loader::new(hub.services(), &nix, current, &target);
     assert!(loader.commit(cache.begin_refresh(Wait::No).ok(), Some("fp")));

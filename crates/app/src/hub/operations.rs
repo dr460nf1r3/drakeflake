@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use core::cell::Cell;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -7,6 +7,7 @@ use drakeflake_flake::Nix;
 
 use super::console::Console;
 use super::error::HubError;
+use super::ids::OperationId;
 use super::pty::Pty;
 use super::session::Session;
 use super::{Hub, Mailbox, Mailboxes, SystemMsg, lock};
@@ -45,14 +46,14 @@ pub enum Reporting {
 }
 
 struct Running {
-    id: u64,
+    id: OperationId,
     cancel: CancelToken,
 }
 
 #[derive(Default)]
 struct State {
     running: Option<Running>,
-    last_id: u64,
+    last_id: OperationId,
 }
 
 #[derive(Default)]
@@ -86,14 +87,14 @@ impl Operations {
         &self,
         system: &Mailbox<SystemMsg>,
         reporting: Reporting,
-    ) -> Result<(u64, CancelToken), HubError> {
+    ) -> Result<(OperationId, CancelToken), HubError> {
         let mut state = lock(&self.state);
 
         if state.running.is_some() {
             return Err(HubError::Busy);
         }
 
-        state.last_id += 1;
+        state.last_id = state.last_id.next();
         let id = state.last_id;
         let cancel = CancelToken::new();
 
@@ -135,7 +136,7 @@ impl Operations {
 }
 
 struct Ending<'a> {
-    id: u64,
+    id: OperationId,
     outcome: Outcome,
     backup: Option<PathBuf>,
     commit: Option<String>,
@@ -220,7 +221,7 @@ impl Exclusive {
 /// Owns the run so that a panicking job still ends the operation when the closure unwinds.
 struct Finish {
     run: Exclusive,
-    id: u64,
+    id: OperationId,
     outcome: Outcome,
     reporting: Reporting,
 }
@@ -233,7 +234,7 @@ impl Finish {
 
 impl Drop for Finish {
     fn drop(&mut self) {
-        let outcome = std::mem::replace(&mut self.outcome, Outcome::Failed);
+        let outcome = core::mem::replace(&mut self.outcome, Outcome::Failed);
         let hub = &self.run.hub;
 
         hub.operations().finish(Ending {

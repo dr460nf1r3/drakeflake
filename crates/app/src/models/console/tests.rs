@@ -2,7 +2,7 @@ use qtbridge::QListModel as _;
 use serde_json::json;
 
 use super::{ConsoleModel, MAX_LOG_LINES};
-use crate::hub::emulator::Changes;
+use crate::hub::emulator::{Changes, Colour, Row, Span, Style};
 use crate::hub::{ConsoleMsg, ConsoleSession, Question};
 
 fn post(model: &mut ConsoleModel, message: ConsoleMsg) {
@@ -15,6 +15,13 @@ fn lines(model: &mut ConsoleModel, lines: &[&str]) {
     post(model, ConsoleMsg::Lines(lines));
 }
 
+fn row(style: Style, text: &str) -> Row {
+    Row::from(vec![Span {
+        style,
+        text: text.to_owned(),
+    }])
+}
+
 fn screen(
     model: &mut ConsoleModel,
     session: ConsoleSession,
@@ -22,8 +29,13 @@ fn screen(
     rows: &[&str],
     total: usize,
 ) {
-    let rows = rows.iter().map(|&row| row.to_owned()).collect();
+    let rows = rows
+        .iter()
+        .map(|text| row(Style::default(), text))
+        .collect();
+
     let changes = Changes { first, rows, total };
+
     post(model, ConsoleMsg::Screen { session, changes });
 }
 
@@ -85,6 +97,19 @@ fn dropped_lines_move_the_live_block_up() {
 }
 
 #[test]
+fn a_clipped_live_block_leaves_the_lines_below_it_alone() {
+    let mut model = ConsoleModel::default();
+    screen(&mut model, ConsoleSession::from(1), 0, &["a", "b"], 2);
+    let filler: Vec<String> = (0..MAX_LOG_LINES - 1).map(|n| n.to_string()).collect();
+    post(&mut model, ConsoleMsg::Lines(filler));
+    assert_eq!(shown(&model).get(..2), Some(["b", "0"].as_slice()));
+
+    screen(&mut model, ConsoleSession::from(1), 0, &["a", "c"], 2);
+    assert_eq!(model.log.len(), MAX_LOG_LINES);
+    assert_eq!(shown(&model).get(..3), Some(["c", "0", "1"].as_slice()));
+}
+
+#[test]
 fn a_live_display_redraws_its_own_rows() {
     let mut model = ConsoleModel::default();
     lines(&mut model, &["note"]);
@@ -122,13 +147,25 @@ fn a_live_display_redraws_its_own_rows() {
 fn program_output_is_recoloured_with_the_theme() {
     let mut model = ConsoleModel::default();
     lines(&mut model, &["plain"]);
-    screen(
+    let red = Style {
+        fg: Colour::Ansi(1),
+        ..Style::default()
+    };
+
+    let changes = Changes {
+        first: 0,
+        rows: vec![row(red, "red")],
+        total: 1,
+    };
+
+    post(
         &mut model,
-        ConsoleSession::from(1),
-        0,
-        &["\u{1b}[31mred\u{1b}[0m"],
-        1,
+        ConsoleMsg::Screen {
+            session: ConsoleSession::from(1),
+            changes,
+        },
     );
+
     let html = |console: &ConsoleModel| {
         console
             .log
@@ -151,7 +188,7 @@ fn program_output_is_recoloured_with_the_theme() {
     );
     assert_ne!(after.get(1), before.get(1));
     assert!(
-        after.get(1).is_some_and(|line| line.contains("#f00")),
+        after.get(1).is_some_and(|line| line.contains("#ff0000")),
         "{after:?}"
     );
 

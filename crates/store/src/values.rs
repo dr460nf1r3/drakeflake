@@ -1,10 +1,24 @@
+use core::str::FromStr;
 use std::collections::HashMap;
 use std::time::Instant;
 
 use drakeflake_render::OptionName;
+use serde::Deserialize;
+use serde::de::IgnoredAny;
 use serde_json::Value;
 
 use crate::error::ParseError;
+use crate::raw::{Lenient, parse_object, present};
+
+#[derive(Deserialize)]
+struct RawEntry {
+    #[serde(default, rename = "v", deserialize_with = "present")]
+    value: Option<Value>,
+    #[serde(default, rename = "u")]
+    files: Lenient<Vec<Lenient<String>>>,
+    #[serde(flatten)]
+    _rest: IgnoredAny,
+}
 
 #[derive(Debug, Default)]
 pub struct ValueSnapshot {
@@ -13,13 +27,12 @@ pub struct ValueSnapshot {
     entries: usize,
 }
 
-impl ValueSnapshot {
-    pub fn from_json_str(text: &str) -> Result<Self, ParseError> {
+impl FromStr for ValueSnapshot {
+    type Err = ParseError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         let started = Instant::now();
-        let data: Value = serde_json::from_str(text).map_err(ParseError::json("value snapshot"))?;
-        let Value::Object(map) = data else {
-            return Err(ParseError::NotAnObject("value snapshot"));
-        };
+        let map = parse_object::<RawEntry>(text, "value snapshot")?;
 
         let mut snapshot = Self {
             entries: map.len(),
@@ -27,29 +40,22 @@ impl ValueSnapshot {
         };
 
         for (name, entry) in map {
-            let Value::Object(mut fields) = entry else {
+            let Some(RawEntry {
+                value,
+                files,
+                _rest: _,
+            }) = entry.valid()
+            else {
                 continue;
             };
 
             let name = OptionName::new(name);
-            let value = fields.remove("v");
-            let files: Vec<String> = fields
-                .remove("u")
-                .and_then(|files| match files {
-                    Value::Array(items) => Some(items),
-                    Value::Null
-                    | Value::Bool(_)
-                    | Value::Number(_)
-                    | Value::String(_)
-                    | Value::Object(_) => None,
-                })
-                .map(|items| {
-                    items
-                        .into_iter()
-                        .filter_map(|item| item.as_str().map(str::to_owned))
-                        .collect()
-                })
-                .unwrap_or_default();
+            let files: Vec<String> = files
+                .valid()
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(Lenient::valid)
+                .collect();
 
             if !files.is_empty() {
                 snapshot.user_files.insert(name.clone(), files);
@@ -70,7 +76,9 @@ impl ValueSnapshot {
         );
         Ok(snapshot)
     }
+}
 
+impl ValueSnapshot {
     #[must_use = "the lookup has no other effect"]
     pub fn value(&self, name: &OptionName) -> Option<&Value> {
         self.values.get(name)
@@ -81,7 +89,6 @@ impl ValueSnapshot {
         self.user_files.get(name).map_or(&[], Vec::as_slice)
     }
 
-    /// Every option set in the user's files, with those files.
     pub fn user_set(&self) -> impl Iterator<Item = (&OptionName, &[String])> {
         self.user_files
             .iter()

@@ -7,6 +7,7 @@ use drakeflake_render::HostName;
 const FLAKE_VAR: &str = "DRAKEFLAKE_FLAKE";
 const HOST_VAR: &str = "DRAKEFLAKE_HOST";
 const MANAGED_VAR: &str = "DRAKEFLAKE_MANAGED_FILE";
+const SETUP_VAR: &str = "DRAKEFLAKE_SETUP";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Launch {
@@ -31,10 +32,17 @@ pub struct Overrides {
 
 impl Overrides {
     pub fn from_env() -> Self {
-        Self::from_lookup(|name| std::env::var(name).ok())
+        Self::from_lookup(|name| match std::env::var(name) {
+            Ok(value) => Some(value),
+            Err(std::env::VarError::NotPresent) => None,
+            Err(std::env::VarError::NotUnicode(_)) => {
+                log::warn!("{name} is ignored because it is not UTF-8");
+                None
+            }
+        })
     }
 
-    pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Self {
+    fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Self {
         let value = |name: &str| {
             let value = lookup(name).filter(|value| !is_blank(value))?;
             log::info!("{name}={value} overrides the saved settings");
@@ -105,12 +113,12 @@ impl Startup {
     }
 }
 
-pub fn is_blank(value: &str) -> bool {
+fn is_blank(value: &str) -> bool {
     value.trim().is_empty()
 }
 
 fn needs_setup(flake: &str, overrides: &Overrides) -> bool {
-    if std::env::var("DRAKEFLAKE_SETUP").is_ok_and(|value| value == "1") {
+    if std::env::var(SETUP_VAR).is_ok_and(|value| value == "1") {
         return true;
     }
 

@@ -5,7 +5,7 @@ use drakeflake_plan::ManagedOption;
 use serde_json::Value;
 
 use super::ChangeModel;
-use super::check::CheckState;
+use super::check::{Check, CheckState};
 use crate::hub::persistence::PersistenceMsg;
 
 fn model_with_managed() -> ChangeModel {
@@ -16,6 +16,13 @@ fn model_with_managed() -> ChangeModel {
         .insert("a.enable".into(), ManagedOption::typed("boolean", "true"));
     model.managed.packages.insert("git".into());
     model
+}
+
+fn check(input: &str) -> Check {
+    Check {
+        input: input.to_owned(),
+        state: CheckState::Pending,
+    }
 }
 
 #[test]
@@ -89,12 +96,8 @@ fn stale_checks_are_dropped_by_normalize() {
         "80".into(),
         Value::Null,
     );
-    model
-        .checks
-        .insert("b.port".into(), ("70".into(), CheckState::Pending));
-    model
-        .checks
-        .insert("gone".into(), ("1".into(), CheckState::Pending));
+    model.checks.insert("b.port".into(), check("70"));
+    model.checks.insert("gone".into(), check("1"));
 
     model.normalize();
 

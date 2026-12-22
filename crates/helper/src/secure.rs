@@ -1,19 +1,23 @@
 //! Root writes walk from `/` with `O_NOFOLLOW` so a directory swapped for a symlink cannot redirect them.
 
+mod folders;
 pub mod owner;
 mod remove;
 
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
-use std::io::{self, Write as _};
+use std::io::{self, Read as _, Write as _};
 use std::os::fd::{AsFd as _, OwnedFd};
 use std::path::{Component, Path, PathBuf};
+use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub use drakeflake_plan::resolve_parent as canonical;
-use drakeflake_plan::{Refusal, ValidatedPlan};
-use rustix::fs::{AtFlags, Mode, OFlags};
+use drakeflake_plan::{Refusal, ValidatedPlan, split_file_path};
+use rustix::fs::{AtFlags, Mode, OFlags, Uid};
 use rustix::io::Errno;
 
+pub use self::folders::Folders;
 use self::owner::Owner;
 pub use self::owner::Trusted;
 
@@ -34,19 +38,20 @@ const DIR_MODE: Mode = Mode::RWXU
     .union(Mode::XOTH);
 
 pub struct Staged {
-    pub dir: OwnedFd,
-    pub name: std::ffi::OsString,
+    pub dir: Rc<OwnedFd>,
+    pub name: OsString,
     pub temp: String,
 }
 
-struct Folder {
-    fd: OwnedFd,
+#[derive(Clone)]
+pub struct Folder {
+    fd: Rc<OwnedFd>,
     owner: Owner,
 }
 
 /// What to do with a folder on the way that does not exist yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Missing {
+pub enum Missing {
     Create,
     Refuse,
 }
@@ -62,13 +67,6 @@ fn invalid(path: &Path, what: &str) -> io::Error {
 /// Carries the refusal, so the helper still exits with the refusal's code.
 pub fn refused(refusal: Refusal) -> io::Error {
     io::Error::new(io::ErrorKind::PermissionDenied, refusal)
-}
-
-fn split(path: &Path) -> io::Result<(&Path, &std::ffi::OsStr)> {
-    match (path.parent(), path.file_name()) {
-        (Some(dir), Some(name)) if path.is_absolute() => Ok((dir, name)),
-        _ => Err(invalid(path, "not an absolute file path")),
-    }
 }
 
 fn open_dir(dir: &Path, missing: Missing, trusted: Trusted) -> io::Result<Folder> {
@@ -98,17 +96,20 @@ fn open_dir(dir: &Path, missing: Missing, trusted: Trusted) -> io::Result<Folder
         owner = checked_folder(&fd, &walked, trusted)?;
     }
 
-    Ok(Folder { fd, owner })
+    Ok(Folder {
+        fd: Rc::new(fd),
+        owner,
+    })
 }
 
 fn checked_folder(fd: &OwnedFd, path: &Path, trusted: Trusted) -> io::Result<Owner> {
     let stat = rustix::fs::fstat(fd)?;
-    let owner = Owner::of(&stat);
+    let owner = Owner::from(&stat);
     owner::check_folder(path, owner, Mode::from_raw_mode(stat.st_mode), trusted)?;
     Ok(owner)
 }
 
-pub fn temp_name(name: &std::ffi::OsStr) -> String {
+pub fn temp_name(name: &OsStr) -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |age| age.as_nanos());
@@ -117,7 +118,7 @@ pub fn temp_name(name: &std::ffi::OsStr) -> String {
 }
 
 /// The serial keeps two writes that read the same clock value apart.
-pub fn temp_name_at(name: &std::ffi::OsStr, nanos: u128) -> String {
+pub fn temp_name_at(name: &OsStr, nanos: u128) -> String {
     format!(
         ".{}.tmp-{}-{nanos}-{}",
         name.to_string_lossy(),
@@ -127,7 +128,7 @@ pub fn temp_name_at(name: &std::ffi::OsStr, nanos: u128) -> String {
 }
 
 pub fn write_file(path: &Path, content: &[u8], trusted: Trusted) -> io::Result<()> {
-    let (dir_path, name) = split(path)?;
+    let (dir_path, name) = split_file_path(path)?;
     let folder = open_dir(dir_path, Missing::Create, trusted)?;
     let temp = stage(&folder, name, content, trusted)?;
     let dir = folder.fd;
@@ -140,12 +141,7 @@ pub fn write_file(path: &Path, content: &[u8], trusted: Trusted) -> io::Result<(
         })
 }
 
-fn stage(
-    folder: &Folder,
-    name: &std::ffi::OsStr,
-    content: &[u8],
-    trusted: Trusted,
-) -> io::Result<String> {
+fn stage(folder: &Folder, name: &OsStr, content: &[u8], trusted: Trusted) -> io::Result<String> {
     let dir = &folder.fd;
     let temp = temp_name(name);
     let mode = kept_mode(dir, name).unwrap_or(FILE_MODE);
@@ -176,7 +172,7 @@ fn stage(
 }
 
 /// An existing file keeps its permission bits, as the app's own writer keeps them, but never a set-id or sticky bit.
-fn kept_mode(dir: &OwnedFd, name: &std::ffi::OsStr) -> Option<Mode> {
+fn kept_mode(dir: &OwnedFd, name: &OsStr) -> Option<Mode> {
     let stat = rustix::fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW).ok()?;
 
     (rustix::fs::FileType::from_raw_mode(stat.st_mode) == rustix::fs::FileType::RegularFile)
@@ -185,11 +181,11 @@ fn kept_mode(dir: &OwnedFd, name: &std::ffi::OsStr) -> Option<Mode> {
 
 /// Every file is staged and flushed before the first swap, so a failure up to then leaves the files as they were.
 pub fn apply_plan(plan: &ValidatedPlan, trusted: Trusted) -> io::Result<()> {
-    let writes = plan.ordered_writes();
-    let mut staged = Vec::with_capacity(writes.len());
+    let mut staged = Vec::with_capacity(plan.plan().write.len());
+    let mut folders = Folders::default();
 
-    for (path, content) in writes {
-        match stage_path(path, content.as_bytes(), trusted) {
+    for (path, content) in plan.ordered_writes() {
+        match stage_path(&mut folders, path, content.as_bytes(), trusted) {
             Ok(file) => staged.push(file),
             Err(err) => {
                 discard(&staged);
@@ -198,12 +194,17 @@ pub fn apply_plan(plan: &ValidatedPlan, trusted: Trusted) -> io::Result<()> {
         }
     }
 
-    commit(&staged, plan.removals(), trusted)
+    commit(&mut folders, &staged, plan.removals(), trusted)
 }
 
 /// Removals are only renamed until every write landed, so a failure on either side undoes both.
-pub fn commit(staged: &[Staged], removals: &[PathBuf], trusted: Trusted) -> io::Result<()> {
-    let removed = match remove::set_aside(removals, trusted) {
+pub fn commit(
+    folders: &mut Folders,
+    staged: &[Staged],
+    removals: &[PathBuf],
+    trusted: Trusted,
+) -> io::Result<()> {
+    let removed = match remove::set_aside(folders, removals, trusted) {
         Ok(removed) => removed,
         Err(err) => {
             discard(staged);
@@ -216,14 +217,19 @@ pub fn commit(staged: &[Staged], removals: &[PathBuf], trusted: Trusted) -> io::
         return Err(err);
     }
 
-    remove::finish(&removed, trusted);
+    remove::finish(folders, &removed, trusted);
     Ok(())
 }
 
 /// Checked again on the folder descriptor the write goes through, so a file swapped after validation is refused.
-pub fn stage_path(path: &Path, content: &[u8], trusted: Trusted) -> io::Result<Staged> {
-    let (dir_path, name) = split(path)?;
-    let folder = open_dir(dir_path, Missing::Create, trusted)?;
+pub fn stage_path(
+    folders: &mut Folders,
+    path: &Path,
+    content: &[u8],
+    trusted: Trusted,
+) -> io::Result<Staged> {
+    let (dir_path, name) = split_file_path(path)?;
+    let folder = folders.open(dir_path, Missing::Create, trusted)?;
     drakeflake_plan::check_overwritable_at(folder.fd.as_fd(), name, path).map_err(refused)?;
     let temp = stage(&folder, name, content, trusted)?;
 
@@ -294,8 +300,7 @@ fn swap(file: &Staged) -> io::Result<Option<String>> {
         Ok(()) => Ok(kept.then_some(backup)),
         Err(err) => {
             if kept {
-                rustix::fs::renameat(&file.dir, backup.as_str(), &file.dir, file.name.as_os_str())
-                    .ok();
+                rename_back(&file.dir, &backup, &file.name);
 
                 // Renaming one hard link onto the other leaves both in place.
                 rustix::fs::unlinkat(&file.dir, backup.as_str(), AtFlags::empty()).ok();
@@ -310,14 +315,21 @@ fn swap(file: &Staged) -> io::Result<Option<String>> {
 fn restore(staged: &[Staged], done: &[Option<String>]) {
     for (file, backup) in staged.iter().zip(done).rev() {
         match backup {
-            Some(kept) => {
-                rustix::fs::renameat(&file.dir, kept.as_str(), &file.dir, file.name.as_os_str())
-                    .ok();
-            }
+            Some(kept) => rename_back(&file.dir, kept, &file.name),
             None => {
                 rustix::fs::unlinkat(&file.dir, file.name.as_os_str(), AtFlags::empty()).ok();
             }
         }
+    }
+}
+
+/// Best effort, but a file left under its temporary name has to be reported.
+fn rename_back(dir: &OwnedFd, temp: &str, name: &OsStr) {
+    if let Err(err) = rustix::fs::renameat(dir, temp, dir, name) {
+        crate::note(&format!(
+            "cannot restore {} from {temp}: {err}",
+            name.to_string_lossy()
+        ));
     }
 }
 
@@ -327,8 +339,8 @@ fn discard(staged: &[Staged]) {
     }
 }
 
-pub fn read_user_file(path: &Path, limit: u64, owner: Option<u32>) -> io::Result<Vec<u8>> {
-    let (dir_path, name) = split(path)?;
+pub fn read_user_file(path: &Path, limit: u64, owner: Option<Uid>) -> io::Result<Vec<u8>> {
+    let (dir_path, name) = split_file_path(path)?;
 
     // Only read, and the file itself must belong to the user, whoever owns its folder.
     let dir = open_dir(dir_path, Missing::Refuse, Trusted::Anyone)?.fd;
@@ -345,8 +357,8 @@ pub fn read_user_file(path: &Path, limit: u64, owner: Option<u32>) -> io::Result
 
     // The helper must not copy out a secret that only root or another user can read.
     if rustix::fs::FileType::from_raw_mode(stat.st_mode) != rustix::fs::FileType::RegularFile
-        || stat.st_uid == 0
-        || owner.is_some_and(|uid| uid != stat.st_uid)
+        || Uid::from_raw(stat.st_uid).is_root()
+        || owner.is_some_and(|uid| uid != Uid::from_raw(stat.st_uid))
         || u64::try_from(stat.st_size).map_or(true, |size| size > limit)
     {
         return Err(invalid(
@@ -356,6 +368,6 @@ pub fn read_user_file(path: &Path, limit: u64, owner: Option<u32>) -> io::Result
     }
 
     let mut content = Vec::new();
-    io::Read::read_to_end(&mut io::Read::take(File::from(fd), limit), &mut content)?;
+    File::from(fd).take(limit).read_to_end(&mut content)?;
     Ok(content)
 }

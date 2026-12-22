@@ -4,7 +4,10 @@ use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
 use serde_json::{Value, json};
 
-use super::{ChangeKey, OptionChange, OptionState, PackageChange, PackageState, StagedChanges};
+use super::{
+    ChangeKey, OptionChange, OptionState, PackageChange, PackageState, StagedChanges,
+    UnknownChangeKey,
+};
 
 fn managed() -> ManagedState {
     let mut state = ManagedState::default();
@@ -184,11 +187,20 @@ fn packages_are_staged_and_unstaged() {
         PackageState::Remove
     );
 
-    changes.unstage(&ChangeKey::parse("package:vim").unwrap());
-    assert_eq!(ChangeKey::parse("bogus"), None);
+    changes.unstage(&"package:vim".parse::<ChangeKey>().unwrap());
     assert_eq!(
-        ChangeKey::parse("option:a.\"b.c\"").map(|key| key.to_string()),
-        Some("option:a.\"b.c\"".to_owned())
+        "bogus".parse::<ChangeKey>(),
+        Err(UnknownChangeKey("bogus".to_owned()))
+    );
+    assert_eq!(
+        UnknownChangeKey("bogus".to_owned()).to_string(),
+        "unknown change key \"bogus\""
+    );
+    assert_eq!(
+        "option:a.\"b.c\""
+            .parse::<ChangeKey>()
+            .map(|key| key.to_string()),
+        Ok("option:a.\"b.c\"".to_owned())
     );
     assert_eq!(
         changes.package_state(&"vim".into(), &managed),
@@ -211,7 +223,7 @@ fn restored_edits_never_replace_current_ones() {
         .stage_package("vim", PackageChange::Add, &managed)
         .unwrap();
 
-    let restored = StagedChanges::from_value(&serde_json::from_str(&saved.to_json()).unwrap());
+    let restored = StagedChanges::from(&serde_json::from_str(&saved.to_json()).unwrap());
     assert_eq!(restored, saved);
 
     let checks = changes.merge(restored, &managed);
@@ -251,7 +263,7 @@ fn broken_saved_edits_are_ignored() {
     ];
 
     for saved in cases {
-        assert!(StagedChanges::from_value(&saved).is_empty(), "{saved}");
+        assert!(StagedChanges::from(&saved).is_empty(), "{saved}");
     }
 }
 
@@ -263,7 +275,7 @@ fn one_broken_entry_keeps_the_good_ones() {
     let mut value: Value = serde_json::from_str(&saved.to_json()).unwrap();
     value["options"]["broken"] = json!("Explode");
 
-    let restored = StagedChanges::from_value(&value);
+    let restored = StagedChanges::from(&value);
     assert!(
         restored
             .staged_option(&OptionName::from("b.port"))
@@ -311,7 +323,7 @@ fn saved_changes_keep_their_variant_names() {
         "packages": { "vim": "Remove", "odd": "Reset" },
     });
 
-    let restored = StagedChanges::from_value(&old);
+    let restored = StagedChanges::from(&old);
 
     assert!(matches!(
         restored.options.get("b"),
@@ -343,7 +355,7 @@ fn a_restored_value_that_cannot_be_rendered_has_nothing_to_check() {
         .to_json()
         .replace(r#""input":"2""#, r#""input":"two""#);
 
-    let restored = StagedChanges::from_value(&serde_json::from_str(&json).unwrap());
+    let restored = StagedChanges::from(&serde_json::from_str(&json).unwrap());
     let checks = StagedChanges::default().merge(restored, &managed);
 
     assert_eq!(checks.len(), 1);

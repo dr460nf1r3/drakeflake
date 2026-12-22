@@ -2,8 +2,8 @@ use std::os::unix::fs::PermissionsExt as _;
 
 use super::*;
 
-fn me() -> u32 {
-    rustix::process::getuid().as_raw()
+fn me() -> Uid {
+    rustix::process::getuid()
 }
 
 #[test]
@@ -39,7 +39,7 @@ fn a_plain_file_is_refused() {
 #[test]
 fn a_folder_of_another_user_is_refused() {
     let temp = tempfile::tempdir().unwrap();
-    let other = me().wrapping_add(1);
+    let other = Uid::from_raw(me().as_raw().wrapping_add(1));
     fs::create_dir_all(temp.path().join(format!("drakeflake-{other}"))).unwrap();
 
     let err = private_dir(temp.path(), other).unwrap_err();
@@ -62,7 +62,7 @@ fn an_unwritable_temp_dir_is_an_error() {
     let err = private_dir(Path::new("/nonexistent-drakeflake-temp"), me()).unwrap_err();
 
     assert!(matches!(err.reason, Unsafe::Create(_)), "{err}");
-    assert!(std::error::Error::source(&err).is_some());
+    assert!(core::error::Error::source(&err).is_some());
     assert!(err.to_string().starts_with(
         "no safe place for the app's files: /nonexistent-drakeflake-temp/drakeflake-"
     ));

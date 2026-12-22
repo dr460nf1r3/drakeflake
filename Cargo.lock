@@ -35,7 +35,6 @@ dependencies = [
  "regex-automata",
  "rustix",
  "rustix-openpty",
- "serde",
  "signal-hook",
  "unicode-width 0.2.3",
  "vte",
@@ -126,9 +125,6 @@ name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
-dependencies = [
- "serde_core",
-]
 
 [[package]]
 name = "block2"
@@ -601,6 +597,7 @@ dependencies = [
 name = "drakeflake-lint"
 version = "1.0.0"
 dependencies = [
+ "anyhow",
  "regex",
  "tree-sitter",
  "tree-sitter-javascript",
@@ -651,6 +648,7 @@ version = "1.0.0"
 dependencies = [
  "drakeflake-render",
  "log",
+ "serde",
  "serde_json",
 ]
 
@@ -675,6 +673,7 @@ dependencies = [
  "drakeflake-exec",
  "drakeflake-file",
  "drakeflake-flake",
+ "drakeflake-fs",
  "drakeflake-log",
  "rustix",
  "tempfile",
@@ -2064,7 +2063,6 @@ dependencies = [
  "cursor-icon",
  "log",
  "memchr",
- "serde",
 ]
 
 [[package]]

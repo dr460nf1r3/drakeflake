@@ -4,13 +4,17 @@ use serde_json::{Map, Value};
 use crate::error::FlakeError;
 use crate::expr::fill;
 
+/// Set by `options-doc.nix` and `snapshot.nix`.
+const OPTION_KEY: &str = "_drakeflakeOption";
+const SUB_KEY: &str = "_drakeflakeSub";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum OptionTree {
+pub enum OptionSource {
     System,
     HomeManager(UserName),
 }
 
-impl OptionTree {
+impl OptionSource {
     pub(crate) fn options_expr(&self) -> String {
         match self {
             Self::System => "sys.options".to_owned(),
@@ -97,7 +101,7 @@ fn quote_name(name: &str) -> String {
     if plain {
         name.to_owned()
     } else {
-        format!("\"{}\"", name.replace('"', "\\\""))
+        render_string(name)
     }
 }
 
@@ -128,9 +132,9 @@ pub fn flatten_options(value: Value) -> Map<String, Value> {
             return;
         };
 
-        let sub = map.remove("_drakeflakeSub");
+        let sub = map.remove(SUB_KEY);
 
-        if let Some(Value::String(name)) = map.remove("_drakeflakeOption") {
+        if let Some(Value::String(name)) = map.remove(OPTION_KEY) {
             out.insert(name, Value::Object(map));
         } else {
             for child in map.into_values() {

@@ -2,7 +2,10 @@ use super::*;
 
 #[test]
 fn expressions_have_no_placeholders_left() {
-    let trees = [OptionTree::System, OptionTree::HomeManager("alice".into())];
+    let trees = [
+        OptionSource::System,
+        OptionSource::HomeManager("alice".into()),
+    ];
 
     for tree in &trees {
         for template in [SNAPSHOT, SELECTED, OPTIONS_DOC] {
@@ -11,7 +14,7 @@ fn expressions_have_no_placeholders_left() {
         }
     }
 
-    let home = OptionTree::HomeManager("alice".into())
+    let home = OptionSource::HomeManager("alice".into())
         .specialise(SNAPSHOT, &[])
         .unwrap();
 
@@ -29,7 +32,7 @@ fn placeholder_text_inside_a_value_stays_text() {
 
     assert_eq!(filled, "f \"__B__ __SHARD__\" __A__ x__a__ __");
 
-    let user = OptionTree::HomeManager("__CONFIG__".into())
+    let user = OptionSource::HomeManager("__CONFIG__".into())
         .specialise(SNAPSHOT, &[])
         .unwrap();
 

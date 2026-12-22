@@ -1,7 +1,7 @@
 mod located;
 
+use core::time::Duration;
 use std::sync::{Mutex, mpsc};
-use std::time::Duration;
 
 use drakeflake_exec::CancelToken;
 use drakeflake_render::{OptionName, PackageAttr};
@@ -135,7 +135,7 @@ impl Evaluation {
     pub fn begin_reload(&self, token: CancelToken) -> ReloadNumber {
         let mut reloads = lock(&self.reloads);
         reloads.number = reloads.number.next();
-        std::mem::replace(&mut reloads.token, token).cancel();
+        core::mem::replace(&mut reloads.token, token).cancel();
         reloads.number
     }
 

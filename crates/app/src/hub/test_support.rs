@@ -1,8 +1,9 @@
+use core::time::Duration;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use drakeflake_flake::{SystemKind, Target};
 use drakeflake_plan::{ManagedOption, ManagedState};

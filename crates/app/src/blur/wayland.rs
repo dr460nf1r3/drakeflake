@@ -1,7 +1,7 @@
-use std::cell::RefCell;
+use core::cell::RefCell;
+use core::ffi::c_void;
+use core::mem::ManuallyDrop;
 use std::collections::HashMap;
-use std::ffi::c_void;
-use std::mem::ManuallyDrop;
 
 use wayland_backend::client::{Backend, ObjectId};
 use wayland_client::globals::{GlobalListContents, registry_queue_init};

@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use drakeflake_plan::{HEADER, STATE_PREFIX, ValidatedPlan, WritePlan};
 
-use super::ANYONE;
 use super::refusals::plan_json;
-use crate::apply::apply_json;
+use super::{ANYONE, apply_json};
 use crate::error::HelperError;
 use crate::{MAX_INPUT_BYTES, secure};
 
@@ -51,7 +51,15 @@ fn a_failed_swap_restores_the_files_already_replaced() {
         (root.join("b.nix").as_path(), "new"),
         (root.join("c.nix").as_path(), "new"),
     ]
-    .map(|(path, text)| secure::stage_path(path, text.as_bytes(), ANYONE).unwrap());
+    .map(|(path, text)| {
+        secure::stage_path(
+            &mut secure::Folders::default(),
+            path,
+            text.as_bytes(),
+            ANYONE,
+        )
+        .unwrap()
+    });
 
     let last = staged.last().unwrap();
     rustix::fs::unlinkat(&last.dir, last.temp.as_str(), rustix::fs::AtFlags::empty()).unwrap();
@@ -171,7 +179,7 @@ fn a_pipe_as_the_lock_file_is_refused_instead_of_blocking() {
         return;
     }
 
-    let owner = rustix::process::getuid().as_raw();
+    let owner = rustix::process::getuid();
 
     secure::read_user_file(&pipe, 1024, Some(owner)).unwrap_err();
 }
@@ -182,13 +190,20 @@ fn a_failed_swap_puts_the_removed_files_back() {
     let removed = root.join("old.nix");
     std::fs::write(&removed, HEADER).unwrap();
 
-    let staged = [root.join("a.nix"), root.join("b.nix")]
-        .map(|path| secure::stage_path(&path, b"new", ANYONE).unwrap());
+    let staged = [root.join("a.nix"), root.join("b.nix")].map(|path| {
+        secure::stage_path(&mut secure::Folders::default(), &path, b"new", ANYONE).unwrap()
+    });
 
     let last = staged.last().unwrap();
     rustix::fs::unlinkat(&last.dir, last.temp.as_str(), rustix::fs::AtFlags::empty()).unwrap();
 
-    secure::commit(&staged, std::slice::from_ref(&removed), ANYONE).unwrap_err();
+    secure::commit(
+        &mut secure::Folders::default(),
+        &staged,
+        core::slice::from_ref(&removed),
+        ANYONE,
+    )
+    .unwrap_err();
 
     assert_eq!(std::fs::read_to_string(&removed).unwrap(), HEADER);
     assert_eq!(names(&root), ["old.nix"]);
@@ -203,10 +218,12 @@ fn a_failed_removal_changes_nothing() {
     std::fs::write(&removed, HEADER).unwrap();
     std::fs::write(root.join("blocker"), "").unwrap();
 
-    let staged = [secure::stage_path(&target, b"new", ANYONE).unwrap()];
+    let staged =
+        [secure::stage_path(&mut secure::Folders::default(), &target, b"new", ANYONE).unwrap()];
+
     let removals = [removed.clone(), root.join("blocker/x.nix")];
 
-    secure::commit(&staged, &removals, ANYONE).unwrap_err();
+    secure::commit(&mut secure::Folders::default(), &staged, &removals, ANYONE).unwrap_err();
 
     assert_eq!(std::fs::read_to_string(&target).unwrap(), HEADER);
     assert_eq!(std::fs::read_to_string(&removed).unwrap(), HEADER);
@@ -249,4 +266,38 @@ fn only_a_removal_that_happened_takes_its_folder() {
     secure::apply_plan(&plan, ANYONE).unwrap();
 
     assert_eq!(names(&root), ["entry.nix", "kept"]);
+}
+
+#[test]
+fn a_removal_whose_folder_is_gone_is_skipped() {
+    let (_dir, root) = folder();
+    std::fs::write(root.join("flake.nix"), "{ outputs = _: { }; }").unwrap();
+    let entry = root.join("entry.nix");
+    let entry_text = format!("{HEADER}{STATE_PREFIX}{{}}\n{{ }}\n");
+
+    apply_json(
+        &plan_json(&[(&entry, &entry_text)], &[&root.join("gone/x.nix")]),
+        ANYONE,
+    )
+    .unwrap();
+
+    assert_eq!(names(&root), ["entry.nix", "flake.nix"]);
+}
+
+#[test]
+fn files_in_one_folder_share_its_descriptor() {
+    let (_dir, root) = folder();
+    let mut folders = secure::Folders::default();
+
+    let staged: Vec<_> = (0_u16..300)
+        .map(|n| {
+            let path = root.join(format!("f{n}.nix"));
+            secure::stage_path(&mut folders, &path, b"new", ANYONE).unwrap()
+        })
+        .collect();
+
+    let first = staged.first().unwrap();
+    assert!(staged.iter().all(|file| Rc::ptr_eq(&file.dir, &first.dir)));
+    secure::commit(&mut folders, &staged, &[], ANYONE).unwrap();
+    assert_eq!(names(&root).len(), 300);
 }

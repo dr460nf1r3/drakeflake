@@ -4,7 +4,7 @@ use drakeflake_file::{StagedChanges, StagedSource, StoredStaged};
 use drakeflake_plan::ManagedState;
 
 use super::{ChangeModel, ManagedRead};
-use crate::hub::ChangesMsg;
+use crate::hub::{ChangesMsg, Staged};
 
 impl ChangeModel {
     fn staged_file(&self) -> Option<PathBuf> {
@@ -32,7 +32,7 @@ impl ChangeModel {
                 );
                 self.saved = self.changes.clone();
             }
-            Err(error) => log::error!(
+            Err(error) => log::warn!(
                 "cannot save the staged edits to {}: {error}",
                 file.display()
             ),
@@ -87,11 +87,11 @@ impl ChangeModel {
 
     pub(super) fn handle(&mut self, message: ChangesMsg) {
         match message {
-            ChangesMsg::Reset { keep_staged } => {
+            ChangesMsg::Reset(staged) => {
                 self.managed = ManagedState::default();
                 self.managed_read = ManagedRead::Pending;
 
-                if !keep_staged {
+                if staged == Staged::Drop {
                     log::debug!(
                         "system changed: dropping {} staged options, {} packages",
                         self.changes.options().len(),

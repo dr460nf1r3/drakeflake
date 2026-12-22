@@ -15,13 +15,7 @@ fn main() {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 
-    let nix = match drakeflake_tray_core::start("drakeflake-tray") {
-        drakeflake_tray_core::Start::Tray(nix) => nix,
-        drakeflake_tray_core::Start::CheckOnce(code) => std::process::exit(code),
-    };
-
-    // Held (locked) until the process exits: one tray per user session.
-    let _instance = drakeflake_tray_core::single_instance_or_exit();
+    let (nix, _instance) = drakeflake_tray_core::tray_or_exit(env!("CARGO_BIN_NAME"));
 
     let Some(main_thread) = MainThreadMarker::new() else {
         // The exit code still tells the failure when stderr is closed.

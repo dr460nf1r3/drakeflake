@@ -1,6 +1,6 @@
+use core::time::Duration;
 use std::ffi::OsStr;
 use std::path::Path;
-use std::time::Duration;
 
 use drakeflake_exec::{Captured, ExecError, Invocation};
 use drakeflake_render::render_string;
@@ -85,9 +85,9 @@ pub fn run_nix(
     let captured = run_nix_raw(nix, cwd, args, timeout, log::Level::Warn)?;
 
     if captured.success() {
-        Ok(captured.stdout)
+        Ok(captured.into_stdout())
     } else {
-        Err(failure(&captured.stderr))
+        Err(failure(captured.stderr()))
     }
 }
 
@@ -142,16 +142,13 @@ fn missing_attribute(summary: &str) -> Option<String> {
 }
 
 pub fn json_arg(value: &impl serde::Serialize) -> Result<String, FlakeError> {
-    let json = serde_json::to_string(value).map_err(|err| FlakeError::UnexpectedOutput {
-        what: "argument".to_owned(),
-        source: err,
-    })?;
+    let json = serde_json::to_string(value).map_err(FlakeError::EncodeArgument)?;
 
     Ok(format!("(builtins.fromJSON {})", render_string(&json)))
 }
 
 #[must_use = "the summary is only built, nothing is logged"]
-pub fn summarize_error(stderr: &str) -> String {
+fn summarize_error(stderr: &str) -> String {
     let lines: Vec<&str> = stderr
         .lines()
         .map(str::trim_end)

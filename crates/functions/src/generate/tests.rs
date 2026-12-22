@@ -309,6 +309,24 @@ fn builtins_skip_constants_and_link_the_manual() {
 }
 
 #[test]
+fn builtins_are_read_nested_or_flat() {
+    let paths = |dump: &str| -> Vec<String> {
+        builtins::parse(dump)
+            .unwrap()
+            .into_iter()
+            .map(|function| function.path)
+            .collect()
+    };
+
+    let nested = r#"{"builtins": {"add": {"args": ["a", "b"]}}, "constants": {"true": {}}}"#;
+    let flat = r#"{"builtins": {"doc": "The set of builtins."}, "add": {"args": ["a", "b"], "impure-only": false}}"#;
+
+    assert_eq!(paths(nested), ["builtins.add"]);
+    assert_eq!(paths(flat), ["builtins.add"]);
+    builtins::parse("[]").unwrap_err();
+}
+
+#[test]
 fn arguments_need_values_and_the_required_paths() {
     let parse = |args: &[&str]| crate::parse_args(args.iter().map(|arg| (*arg).to_owned()));
 

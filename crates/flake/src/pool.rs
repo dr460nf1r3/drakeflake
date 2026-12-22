@@ -1,7 +1,7 @@
 //! Urgent work gets free slots before other work, so quick results the UI needs are not stuck behind long bulk evaluations.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use core::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use drakeflake_exec::{ExecError, POLL_INTERVAL};
 
@@ -17,6 +17,17 @@ static EVAL_SLOTS: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
 static URGENT_WAITING: AtomicUsize = AtomicUsize::new(0);
 /// Relaxed: it only keeps the same limit from being logged twice.
 static LOGGED_LIMIT: AtomicUsize = AtomicUsize::new(0);
+/// Read once, so a bad value is reported once and not on every evaluation.
+static CONFIGURED_JOBS: LazyLock<Option<usize>> = LazyLock::new(|| {
+    let value = std::env::var("DRAKEFLAKE_EVAL_JOBS").ok()?;
+    let jobs = configured_jobs(&value);
+
+    if jobs.is_none() {
+        log::warn!("ignoring DRAKEFLAKE_EVAL_JOBS={value:?}: not a positive number");
+    }
+
+    jobs
+});
 
 /// Created on the thread that starts the work: an urgent priority counts as waiting right away, so work started later cannot take the slots first.
 #[derive(Debug)]
@@ -105,7 +116,7 @@ pub fn with_eval_slot<R>(nix: &Nix, job: impl FnOnce() -> R) -> Result<R, ExecEr
 }
 
 #[must_use = "the job count is only computed"]
-pub fn jobs_for(threads: usize, available_kib: Option<u64>) -> usize {
+fn jobs_for(threads: usize, available_kib: Option<u64>) -> usize {
     let by_memory = available_kib.map_or(threads, |kib| {
         usize::try_from(kib / 2 / EVAL_MEMORY_KIB).unwrap_or(usize::MAX)
     });
@@ -124,34 +135,22 @@ fn mem_available_kib() -> Option<u64> {
         .ok()
 }
 
+fn configured_jobs(value: &str) -> Option<usize> {
+    value.trim().parse::<usize>().ok().filter(|jobs| *jobs > 0)
+}
+
+#[must_use = "the job count is only computed"]
+fn limit_for(configured: Option<usize>, budgeted: usize) -> usize {
+    configured.map_or(budgeted, |jobs| {
+        jobs.min(MAX_CONFIGURED_EVAL_JOBS).min(budgeted.max(1))
+    })
+}
+
 #[must_use = "the job count is only computed"]
 pub fn eval_jobs() -> usize {
-    let configured = std::env::var("DRAKEFLAKE_EVAL_JOBS")
-        .ok()
-        .and_then(|value| {
-            let jobs = value.trim().parse::<usize>().ok().filter(|jobs| *jobs > 0);
+    let threads = std::thread::available_parallelism().map_or(1, core::num::NonZeroUsize::get);
 
-            if jobs.is_none() {
-                log::warn!("ignoring DRAKEFLAKE_EVAL_JOBS={value:?}: not a positive number");
-            }
-
-            jobs
-        });
-
-    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
-    let budgeted = jobs_for(threads, mem_available_kib());
-
-    if let Some(jobs) = configured {
-        let capped = jobs.min(MAX_CONFIGURED_EVAL_JOBS).min(budgeted.max(1));
-
-        if capped < jobs {
-            log::warn!("clamping DRAKEFLAKE_EVAL_JOBS={jobs} to {capped} for available memory");
-        }
-
-        return capped;
-    }
-
-    budgeted
+    limit_for(*CONFIGURED_JOBS, jobs_for(threads, mem_available_kib()))
 }
 
 fn eval_limit() -> usize {
@@ -159,6 +158,10 @@ fn eval_limit() -> usize {
 
     if LOGGED_LIMIT.swap(limit, Ordering::Relaxed) != limit {
         log::debug!("{limit} concurrent evaluations");
+
+        if let Some(jobs) = CONFIGURED_JOBS.filter(|jobs| limit < *jobs) {
+            log::warn!("clamping DRAKEFLAKE_EVAL_JOBS={jobs} to {limit} for available memory");
+        }
     }
 
     limit

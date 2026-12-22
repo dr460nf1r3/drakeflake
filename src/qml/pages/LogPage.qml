@@ -257,7 +257,7 @@ Kirigami.ScrollablePage {
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
                 text: entry.html.length > 0 ? entry.html : entry.text
-                textFormat: entry.html.length > 0 ? Text.StyledText : Text.PlainText
+                textFormat: entry.html.length > 0 ? Text.RichText : Text.PlainText
                 font.family: "monospace"
                 font.bold: entry.kind === "command"
                 wrapMode: Text.WrapAnywhere

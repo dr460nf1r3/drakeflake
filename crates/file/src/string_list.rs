@@ -1,6 +1,6 @@
 use drakeflake_plan::{InputMode, ManagedState};
 use drakeflake_render::NixValue;
-use drakeflake_validate::{parse_input, parse_type};
+use drakeflake_validate::{OptionType, parse_input};
 
 pub const LIST_TYPE: &str = "list of string";
 
@@ -14,7 +14,8 @@ pub fn listed(state: &ManagedState, option: &str) -> Option<Vec<String>> {
         return None;
     }
 
-    let NixValue::List(items) = parse_input(&parse_type(LIST_TYPE), &managed.input).ok()? else {
+    let NixValue::List(items) = parse_input(&OptionType::from(LIST_TYPE), &managed.input).ok()?
+    else {
         return None;
     };
 

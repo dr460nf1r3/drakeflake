@@ -1,17 +1,33 @@
-use std::fmt;
+use core::fmt;
+use core::time::Duration;
 use std::io::ErrorKind;
 use std::path::PathBuf;
-use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExecError {
     Cancelled(Option<String>),
-    TimedOut { program: String, after: Duration },
-    Spawn { program: String, cause: OsCause },
-    Wait { program: String, cause: OsCause },
-    NotADirectory { program: String, dir: PathBuf },
+    TimedOut {
+        program: String,
+        after: Duration,
+    },
+    Spawn {
+        program: String,
+        cause: OsCause,
+    },
+    Wait {
+        program: String,
+        cause: OsCause,
+    },
+    NotADirectory {
+        program: String,
+        dir: PathBuf,
+    },
+    /// Built by the `testing` runner and by tests, never by `SystemRunner`.
     Failed(String),
-    OutputTooLarge { program: String, limit: usize },
+    OutputTooLarge {
+        program: String,
+        limit: usize,
+    },
 }
 
 /// The kind and the OS error number of an `io::Error`, which itself is neither `Clone` nor `Eq`.
@@ -117,7 +133,7 @@ impl fmt::Display for ExecError {
     }
 }
 
-impl std::error::Error for ExecError {}
+impl core::error::Error for ExecError {}
 
 #[cfg(test)]
 mod tests;

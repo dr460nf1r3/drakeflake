@@ -29,7 +29,7 @@ impl Output {
             return Err(Overflowed);
         }
 
-        Ok(std::mem::take(&mut self.bytes))
+        Ok(core::mem::take(&mut self.bytes))
     }
 }
 
@@ -50,19 +50,26 @@ impl Collector {
         self.done
     }
 
-    pub fn take(self, program: &str, pipe: &str) -> Result<String, Overflowed> {
+    pub fn take(self, program: &str, pipe: &str) -> Result<Vec<u8>, Overflowed> {
         if !self.done {
             log::warn!("{program} exited but its {pipe} was not closed, output truncated");
         }
 
-        let bytes = self
-            .output
+        self.output
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .take()?;
+            .take()
+    }
+}
 
-        Ok(String::from_utf8(bytes)
-            .unwrap_or_else(|err| String::from_utf8_lossy(err.as_bytes()).into_owned()))
+/// The text with invalid bytes replaced, and the original bytes only when a replacement was needed.
+pub fn decode(bytes: Vec<u8>) -> (String, Option<Vec<u8>>) {
+    match String::from_utf8(bytes) {
+        Ok(text) => (text, None),
+        Err(err) => (
+            String::from_utf8_lossy(err.as_bytes()).into_owned(),
+            Some(err.into_bytes()),
+        ),
     }
 }
 

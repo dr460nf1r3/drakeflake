@@ -19,7 +19,7 @@ fn first_posts<T>(take: impl Fn() -> Vec<T>) -> Vec<T> {
             return posted;
         }
 
-        std::thread::sleep(std::time::Duration::from_millis(25));
+        std::thread::sleep(core::time::Duration::from_millis(25));
     }
 
     Vec::new()
@@ -35,7 +35,7 @@ fn only_the_newest_check_per_option_runs() {
     ];
 
     let kept: Vec<(LoadGeneration, OptionName, String)> =
-        newest_by_key(pending, |(_, request)| request.name.clone())
+        newest_by_key(pending, |(_, request)| &request.name)
             .into_iter()
             .map(|(generation, request)| (generation, request.name, request.input))
             .collect();
@@ -48,7 +48,7 @@ fn only_the_newest_check_per_option_runs() {
             (LoadGeneration::from(2), "c".into(), "c".to_owned()),
         ]
     );
-    assert_eq!(newest_by_key(Vec::<u32>::new(), |item| *item).len(), 0);
+    assert_eq!(newest_by_key(Vec::<u32>::new(), |item| item).len(), 0);
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn the_newest_home_manager_epoch_of_a_value_wins() {
 
     let kept = newest_by_key(
         vec![value(1, "a"), value(1, "b"), value(2, "a")],
-        |request| request.name.clone(),
+        |request| &request.name,
     );
 
     assert_eq!(kept, vec![value(1, "b"), value(2, "a")]);

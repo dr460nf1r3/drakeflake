@@ -4,7 +4,9 @@ use std::path::{Path, PathBuf};
 use drakeflake_config::{LayoutConfig, LayoutMode};
 use drakeflake_exec::Context;
 use drakeflake_fs::atomic_write;
-use drakeflake_plan::{FILE_NAME, HEADER, ManagedState, check_write_content, check_write_target};
+use drakeflake_plan::{
+    FILE_NAME, HEADER, ManagedState, Parser, check_write_content, check_write_target,
+};
 
 use super::{find_in_path, require_nix_instantiate, sample};
 use crate::imports::imports_file;
@@ -50,7 +52,7 @@ fn load_missing_and_foreign_files() {
     .unwrap();
     assert!(is_imported(&dir, &dir.join("modules").join(FILE_NAME)));
 
-    // The Nix build sandbox has no git: then the state is honestly unknown.
+    // The Nix build sandbox has no git, so the state is unknown there.
     let expected = if find_in_path("git").is_some() {
         GitState::NotARepository
     } else {
@@ -85,34 +87,55 @@ fn imports_are_read_from_the_syntax_tree() {
     assert!(imports_file(
         "{ imports = [ ./drakeflake.nix ]; }",
         dir,
-        entry
+        entry,
+        None
     ));
     assert!(imports_file(
         "{ lib, ... }: { imports = lib.optional true ./drakeflake.nix; }",
         dir,
-        entry
+        entry,
+        None
     ));
 
     assert!(!imports_file(
         "{ # imports = [ ./drakeflake.nix ];\n}",
         dir,
-        entry
+        entry,
+        None
     ));
     assert!(!imports_file(
         "{ description = \"see ./drakeflake.nix\"; }",
         dir,
-        entry
+        entry,
+        None
     ));
     assert!(!imports_file(
         "{ imports = [ ./modules/drakeflake.nix ]; }",
         dir,
-        entry
+        entry,
+        None
     ));
     assert!(imports_file(
         "{ imports = [ ./modules/drakeflake.nix ]; }",
         dir,
-        Path::new("/f/modules/drakeflake.nix")
+        Path::new("/f/modules/drakeflake.nix"),
+        None
     ));
+}
+
+#[test]
+fn a_home_import_needs_a_usable_home() {
+    let text = "{ imports = [ ~/cfg/drakeflake.nix ]; }";
+    let managed = Path::new("/home/me/cfg/drakeflake.nix");
+    let dir = Path::new("/f");
+
+    assert!(imports_file(
+        text,
+        dir,
+        managed,
+        Some(Path::new("/home/me"))
+    ));
+    assert!(!imports_file(text, dir, managed, None));
 }
 
 #[test]
@@ -185,7 +208,7 @@ fn write_plan_applies_directly() {
     let plan = write_plan(&entry, split.clone(), None, Some(Path::new("drakeflake"))).unwrap();
 
     require_nix_instantiate();
-    plan.clone().validate().unwrap();
+    plan.clone().validate(&Parser::OnPath).unwrap();
 
     assert_eq!(
         write_files(&Context::system(), &plan, None).unwrap(),
@@ -250,11 +273,11 @@ fn helper_write_targets_are_restricted() {
 
 #[test]
 fn helper_write_content_is_restricted() {
-    assert!(check_write_content("{ }").is_err());
-    assert!(check_write_content(&format!("{HEADER}{{ {{")).is_err());
+    assert!(check_write_content("{ }", &Parser::OnPath).is_err());
+    assert!(check_write_content(&format!("{HEADER}{{ {{"), &Parser::OnPath).is_err());
 
     require_nix_instantiate();
-    check_write_content(&sample().render().unwrap()).unwrap();
+    check_write_content(&sample().render().unwrap(), &Parser::OnPath).unwrap();
 }
 
 #[test]

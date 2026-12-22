@@ -1,9 +1,12 @@
+use core::str::FromStr;
 use std::time::Instant;
 
 use drakeflake_render::PackageAttr;
-use serde_json::Value;
+use serde::Deserialize;
+use serde::de::IgnoredAny;
 
 use crate::error::ParseError;
+use crate::raw::{Lenient, parse_object};
 use crate::search::{Haystacks, rank};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -19,21 +22,24 @@ pub struct PackageIndex {
     haystacks: Haystacks,
 }
 
-impl PackageIndex {
-    pub fn from_json_str(text: &str) -> Result<Self, ParseError> {
+impl FromStr for PackageIndex {
+    type Err = ParseError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         let started = Instant::now();
-        let data: Value = serde_json::from_str(text).map_err(ParseError::json("package index"))?;
-        let map = data
-            .as_object()
-            .ok_or(ParseError::NotAnObject("package index"))?;
+        let map = parse_object::<RawPackage>(text, "package index")?;
+        let total = map.len();
 
         let entries: Vec<Package> = map
-            .iter()
-            .filter(|(_, entry)| entry.is_object())
-            .map(|(attr, entry)| Package {
-                attr: PackageAttr::new(attr),
-                version: str_field(entry, "v"),
-                description: str_field(entry, "d"),
+            .into_iter()
+            .filter_map(|(attr, entry)| {
+                let raw = entry.valid()?;
+
+                Some(Package {
+                    attr: PackageAttr::new(attr),
+                    version: raw.version.valid().unwrap_or_default(),
+                    description: raw.description.valid().unwrap_or_default(),
+                })
             })
             .collect();
 
@@ -42,13 +48,15 @@ impl PackageIndex {
         log::debug!(
             "package index: {} of {} entries from {} bytes in {:?}",
             index.len(),
-            map.len(),
+            total,
             text.len(),
             started.elapsed()
         );
         Ok(index)
     }
+}
 
+impl PackageIndex {
     #[must_use = "building the index is costly and has no other effect"]
     pub fn from_entries(mut entries: Vec<Package>) -> Self {
         entries.sort_by(|left, right| left.attr.cmp(&right.attr));
@@ -100,10 +108,12 @@ impl PackageIndex {
     }
 }
 
-fn str_field(entry: &Value, key: &str) -> String {
-    entry
-        .get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
+#[derive(Deserialize)]
+struct RawPackage {
+    #[serde(default, rename = "v")]
+    version: Lenient<String>,
+    #[serde(default, rename = "d")]
+    description: Lenient<String>,
+    #[serde(flatten)]
+    _rest: IgnoredAny,
 }

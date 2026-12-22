@@ -1,5 +1,5 @@
-use std::fmt;
-use std::str::FromStr;
+use core::fmt;
+use core::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
@@ -57,7 +57,7 @@ impl fmt::Display for UnknownPriority {
     }
 }
 
-impl std::error::Error for UnknownPriority {}
+impl core::error::Error for UnknownPriority {}
 
 impl FromStr for Priority {
     type Err = UnknownPriority;
@@ -103,7 +103,7 @@ impl fmt::Display for UnknownMode {
     }
 }
 
-impl std::error::Error for UnknownMode {}
+impl core::error::Error for UnknownMode {}
 
 impl FromStr for InputMode {
     type Err = UnknownMode;

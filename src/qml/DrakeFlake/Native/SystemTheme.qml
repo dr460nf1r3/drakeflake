@@ -1,8 +1,6 @@
-pragma Singleton
-
 import QtQuick
 
-// Stub: the real module is registered at runtime, not loaded by qmllint.
+// Stub for qmllint. Only the qmldir marks it singleton, since qmllint 6.12 rejects the pragma for relative paths.
 QtObject {
     readonly property color label: "transparent"
     readonly property color secondaryLabel: "transparent"

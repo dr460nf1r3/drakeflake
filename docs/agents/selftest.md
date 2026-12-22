@@ -18,17 +18,18 @@ debug output is filtered.
 
 ## Environment
 
-| Variable                    | Effect                                                |
-| --------------------------- | ----------------------------------------------------- |
-| `SELFTEST_APPLY`            | `save` (default), `build` or empty                    |
-| `SELFTEST_PROFILE`          | `debug` (default) or `release`                        |
-| `SELFTEST_BINARY`           | run this `bin/drakeflake` as is (CI)                  |
-| `SELFTEST_WRAPPER`          | a command in front of the binary, for example `gdb`   |
-| `SELFTEST_DESKTOP_THEME=1`  | desktop colours, fonts and icons                      |
-| `SELFTEST_INPUTS_FROM`      | flake whose nixpkgs provides Plasma's platform theme  |
-| `SELFTEST_MAC_ICONS=1`      | only the macOS icon resources                         |
-| `SELFTEST_OFFLINE=1`        | upstream `git` and `curl` fail; the app must not hang |
-| `DRAKEFLAKE_FUNCTION_INDEX` | an existing function index                            |
+| Variable                    | Effect                                                                     |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `SELFTEST_APPLY`            | `save` (default), `build` or empty                                         |
+| `SELFTEST_PROFILE`          | `debug` (default) or `release`                                             |
+| `SELFTEST_BINARY`           | run this `bin/drakeflake` as is (CI)                                       |
+| `SELFTEST_WRAPPER`          | a command in front of the binary, for example `gdb`                        |
+| `SELFTEST_ROOT`             | where runs keep their files, default `${TMPDIR:-/tmp}/drakeflake-selftest` |
+| `SELFTEST_DESKTOP_THEME=1`  | desktop colours, fonts and icons                                           |
+| `SELFTEST_INPUTS_FROM`      | flake whose nixpkgs provides Plasma's platform theme                       |
+| `SELFTEST_MAC_ICONS=1`      | only the macOS icon resources                                              |
+| `SELFTEST_OFFLINE=1`        | upstream `git` and `curl` fail. The app must not hang                      |
+| `DRAKEFLAKE_FUNCTION_INDEX` | an existing function index                                                 |
 
 ## Offscreen limits
 

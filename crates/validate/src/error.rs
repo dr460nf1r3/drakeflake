@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 
 use crate::source::Site;
 
@@ -9,7 +9,7 @@ pub enum InputError {
     BelowMinimum { value: i64, minimum: i64 },
     AboveMaximum { value: i64, maximum: i64 },
     NotNumber(String),
-    RelativePath,
+    RelativePath(String),
     NotOneOf(Vec<String>),
     NotPackage(String),
     Item { number: usize, cause: Box<Self> },
@@ -44,7 +44,7 @@ impl fmt::Display for InputError {
                 write!(f, "{value} is above the maximum of {maximum}")
             }
             Self::NotNumber(text) => write!(f, "Expected a number, got \"{text}\""),
-            Self::RelativePath => f.write_str("Paths must be absolute (start with /)"),
+            Self::RelativePath(text) => write!(f, "\"{text}\" is not absolute (start with /)"),
             Self::NotOneOf(allowed) => write!(f, "Must be one of: {}", allowed.join(", ")),
             Self::NotPackage(text) => {
                 write!(f, "\"{text}\" is not a package attribute name")
@@ -70,11 +70,11 @@ impl fmt::Display for ExpressionError {
     }
 }
 
-impl std::error::Error for InputError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for InputError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Item { number: _, cause } => Some(cause.as_ref()),
-            Self::Expression(error) => Some(error),
+            Self::Item { number: _, cause } => cause.source(),
+            Self::Expression(error) => error.source(),
             Self::NotBool(_)
             | Self::NotWholeNumber(_)
             | Self::BelowMinimum {
@@ -86,14 +86,14 @@ impl std::error::Error for InputError {
                 maximum: _,
             }
             | Self::NotNumber(_)
-            | Self::RelativePath
+            | Self::RelativePath(_)
             | Self::NotOneOf(_)
             | Self::NotPackage(_) => None,
         }
     }
 }
 
-impl std::error::Error for ExpressionError {}
+impl core::error::Error for ExpressionError {}
 
 impl fmt::Display for Position {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

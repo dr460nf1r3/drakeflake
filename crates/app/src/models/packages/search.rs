@@ -1,4 +1,4 @@
-use std::fmt;
+use core::fmt;
 use std::sync::Arc;
 
 use drakeflake_evaluate::EvaluateError;
@@ -12,12 +12,6 @@ use crate::models::vec_model::match_rows;
 use crate::models::{PAGE_SIZE, TopResult, one_line, replace_rows};
 
 const DESCRIPTION_WIDTH: usize = 200;
-
-const COMMAND_IDLE: &str = "";
-const COMMAND_SEARCHING: &str = "searching";
-const COMMAND_DOWNLOADING: &str = "downloading";
-const COMMAND_MISSING_INDEX: &str = "missing-index";
-const COMMAND_ERROR: &str = "error";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem, serde::Serialize)]
 pub struct PackageRow {
@@ -55,11 +49,11 @@ pub enum CommandSearch {
 impl fmt::Display for CommandSearch {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Off | Self::Idle | Self::Found(_) => COMMAND_IDLE,
-            Self::Searching => COMMAND_SEARCHING,
-            Self::Downloading => COMMAND_DOWNLOADING,
-            Self::MissingIndex => COMMAND_MISSING_INDEX,
-            Self::Error(_) => COMMAND_ERROR,
+            Self::Off | Self::Idle | Self::Found(_) => "",
+            Self::Searching => "searching",
+            Self::Downloading => "downloading",
+            Self::MissingIndex => "missing-index",
+            Self::Error(_) => "error",
         })
     }
 }
@@ -172,7 +166,7 @@ impl PackageModel {
                 continue;
             };
 
-            let installed = self.installed.contains(&PackageAttr::from(&row.attr));
+            let installed = self.installed.contains(row.attr.as_str());
             if row.installed == installed {
                 continue;
             }
@@ -190,8 +184,7 @@ impl PackageModel {
         match message {
             PackagesMsg::Details { attr, result } => {
                 self.pending.remove(&attr);
-                self.details
-                    .insert(attr, result.map_err(|error| error.to_string()));
+                self.details.insert(attr, result);
                 Refresh::Nothing
             }
             PackagesMsg::Reset => {
@@ -285,8 +278,8 @@ impl PackageModel {
                 self.command = match error {
                     CommandLookupError::MissingIndex => CommandSearch::MissingIndex,
                     CommandLookupError::Failed(message) => CommandSearch::Error(message),
-                    CommandLookupError::NotAProgramName => {
-                        CommandSearch::Error(CommandLookupError::NotAProgramName.to_string())
+                    other @ (CommandLookupError::NotAProgramName | CommandLookupError::Run(_)) => {
+                        CommandSearch::Error(other.to_string())
                     }
                 };
             }
