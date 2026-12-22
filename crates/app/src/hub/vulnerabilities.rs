@@ -9,9 +9,9 @@ use drakeflake_exec::{CancelToken, ExecError};
 use drakeflake_flake::Nix;
 use drakeflake_vulnix::{Hidden, Report, Store, VulnixError, running_system};
 
+use super::Hub;
 use super::fleet::now;
-use super::try_package::{BuildError, build_tool};
-use super::{Hub, find_program};
+use super::try_package::{ToolError, find_or_build};
 
 #[derive(Debug)]
 pub enum VulnerabilitiesMsg {
@@ -26,9 +26,7 @@ pub enum VulnerabilitiesMsg {
 
 #[derive(Debug)]
 pub enum ScanError {
-    NoTarget,
-    NoVulnix,
-    Build(BuildError),
+    Tool(ToolError),
     Vulnix(VulnixError),
 }
 
@@ -44,11 +42,7 @@ impl ScanError {
 impl fmt::Display for ScanError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoTarget => {
-                f.write_str("vulnix is not installed, and no flake is loaded to get it from.")
-            }
-            Self::NoVulnix => f.write_str("The package vulnix has no program of that name."),
-            Self::Build(error) => write!(f, "Cannot get vulnix: {error}"),
+            Self::Tool(error) => error.fmt(f),
             Self::Vulnix(error) => error.fmt(f),
         }
     }
@@ -57,8 +51,7 @@ impl fmt::Display for ScanError {
 impl core::error::Error for ScanError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::NoTarget | Self::NoVulnix => None,
-            Self::Build(error) => Some(error),
+            Self::Tool(error) => Some(error),
             Self::Vulnix(error) => Some(error),
         }
     }
@@ -94,7 +87,7 @@ fn report(hub: &Hub, nix: &Nix) -> Result<Report, ScanError> {
     let system = running_system().ok_or(ScanError::Vulnix(VulnixError::NoSystem))?;
     let store = Store::user().map_err(ScanError::Vulnix)?;
     let activity = hub.console().activity("vulnix", "Getting vulnix…");
-    let vulnix = program(hub, nix)?;
+    let vulnix = find_or_build(nix, hub.target().as_ref(), "vulnix").map_err(ScanError::Tool)?;
 
     activity.update("Looking for known vulnerabilities…");
 
@@ -106,21 +99,6 @@ fn report(hub: &Hub, nix: &Nix) -> Result<Report, ScanError> {
     }
 
     Ok(report)
-}
-
-fn program(hub: &Hub, nix: &Nix) -> Result<PathBuf, ScanError> {
-    if let Some(found) = find_program("vulnix") {
-        return Ok(found);
-    }
-
-    let target = hub.target().ok_or(ScanError::NoTarget)?;
-
-    build_tool(nix, &target, "vulnix")
-        .map_err(ScanError::Build)?
-        .into_iter()
-        .map(|path| path.join("bin/vulnix"))
-        .find(|path| path.is_file())
-        .ok_or(ScanError::NoVulnix)
 }
 
 pub fn set_hidden(hub: &Arc<Hub>, entry: Hidden, hide: bool) {

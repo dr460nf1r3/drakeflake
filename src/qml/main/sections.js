@@ -147,6 +147,14 @@ function all() {
             needsHive: true
         },
         {
+            name: "secrets",
+            group: 1,
+            title: qsTr("Secrets"),
+            icon: "lock",
+            tooltip: qsTr("Files encrypted with sops and what uses them"),
+            help: "secrets.md"
+        },
+        {
             name: "impermanence",
             group: 1,
             title: qsTr("Impermanence"),

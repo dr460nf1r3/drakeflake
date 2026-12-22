@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stand-in for sops in the self-test. An edit adds a key, and a new file is a recorded one.
+for file; do :; done
+[ "$1" = updatekeys ] && exit 0
+if [ -e "$file" ]; then
+	printf 'extra: ENC[AES256_GCM,data:x,type:str]\n' | cat - "$file" >"$file.new" && mv "$file.new" "$file"
+else
+	cp "$(dirname "$0")/sops-new.yaml" "$file"
+fi

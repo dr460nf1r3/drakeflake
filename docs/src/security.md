@@ -182,6 +182,13 @@ network for:
 - reading the status of the nodes of a colmena hive over SSH, on the
   [Fleet](fleet.md) page (see below) and, when you turn it on, by the tray
 
+## Secrets
+
+The [Secrets](secrets.md) page reads the names of keys and recipients, which are
+not encrypted in a sops file. It never asks for your private key and never
+decrypts. sops runs in a terminal window of its own, so its output does not
+reach the Console or the log.
+
 ## Fleet status checks
 
 On the [Fleet](fleet.md) page, the app runs `colmena exec` with a fixed,

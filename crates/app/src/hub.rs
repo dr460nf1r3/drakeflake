@@ -44,6 +44,7 @@ mod refresh;
 mod reload;
 mod review;
 mod scans;
+mod secrets;
 mod services;
 mod session;
 pub mod setup;
@@ -95,6 +96,7 @@ pub use programs::NIX_STORE;
 use programs::{find_program, find_root_program, helper_path, in_store};
 pub use pty::Answer;
 pub use pulls::{LoginUse, PullsError, PullsMsg};
+pub use secrets::{PlacedSecret, SecretFile, SecretsMsg, SopsAction};
 use services::Services;
 use session::Session;
 pub use upgrade::{Basis, UpgradeMsg, UpgradeReport};
@@ -124,6 +126,7 @@ pub struct Mailboxes {
     pub installed: Mailbox<InstalledMsg>,
     pub vulnerabilities: Mailbox<VulnerabilitiesMsg>,
     pub upgrade: Mailbox<UpgradeMsg>,
+    pub secrets: Mailbox<SecretsMsg>,
 }
 
 impl Mailboxes {
@@ -163,6 +166,7 @@ impl Mailboxes {
             installed,
             vulnerabilities,
             upgrade,
+            secrets,
         } = self;
 
         options.detach();
@@ -187,6 +191,7 @@ impl Mailboxes {
         installed.detach();
         vulnerabilities.detach();
         upgrade.detach();
+        secrets.detach();
     }
 }
 

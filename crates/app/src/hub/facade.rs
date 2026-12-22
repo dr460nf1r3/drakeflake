@@ -1,3 +1,5 @@
+mod pages;
+
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -14,9 +16,9 @@ use super::evaluation::Locations;
 use super::load::LoadRequest;
 use super::{
     Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, apply, cleanup, commands,
-    editor, flake_search, fleet, functions, generations, home, images, installed, load, lock,
-    package_sets, persistence, portal, preview, pulls, rebuild, review, scans, setup, target,
-    terminal, try_package, upgrade, values, vm, vulnerabilities,
+    editor, flake_search, fleet, functions, generations, home, images, load, lock, package_sets,
+    persistence, portal, preview, rebuild, review, scans, setup, target, terminal, try_package,
+    values, vm,
 };
 
 impl Hub {
@@ -321,55 +323,6 @@ impl Hub {
 
     pub fn preview_update(self: &Arc<Self>) {
         preview::start(self);
-    }
-
-    pub fn load_installed(self: &Arc<Self>, known: Vec<PathBuf>) {
-        installed::load(self, known);
-    }
-
-    pub fn load_vulnerabilities(self: &Arc<Self>) {
-        vulnerabilities::load(self);
-    }
-
-    pub fn scan_vulnerabilities(self: &Arc<Self>) -> CancelToken {
-        vulnerabilities::scan(self)
-    }
-
-    pub fn hide_vulnerability(self: &Arc<Self>, entry: drakeflake_vulnix::Hidden, hide: bool) {
-        vulnerabilities::set_hidden(self, entry, hide);
-    }
-
-    pub fn load_upgrade(self: &Arc<Self>) {
-        upgrade::load(self);
-    }
-
-    pub fn check_upgrade(self: &Arc<Self>, basis: upgrade::Basis) -> CancelToken {
-        upgrade::check(self, basis)
-    }
-
-    pub fn load_pulls(self: &Arc<Self>) {
-        pulls::load(self);
-    }
-
-    pub fn check_pulls(self: &Arc<Self>, closed: drakeflake_pulls::Closed, login: pulls::LoginUse) {
-        pulls::check(self, closed, login);
-    }
-
-    pub fn add_pull(
-        self: &Arc<Self>,
-        reference: drakeflake_pulls::PullReference,
-        input: String,
-        login: pulls::LoginUse,
-    ) {
-        pulls::add(self, reference, input, login);
-    }
-
-    pub fn remove_pull(self: &Arc<Self>, repo: drakeflake_pulls::Repo, number: u32) {
-        pulls::remove(self, repo, number);
-    }
-
-    pub fn clear_done_pulls(self: &Arc<Self>) {
-        pulls::clear_done(self);
     }
 
     pub fn load_generations(self: &Arc<Self>) {

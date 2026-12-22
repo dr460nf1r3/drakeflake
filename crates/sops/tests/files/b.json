@@ -1,0 +1,18 @@
+{
+	"token": "ENC[AES256_GCM,data:gQ==,iv:R6W86p733yQBRllceitmuoJ9PrXOJlvr0BEw+9NXZ5M=,tag:JKOhjIpHWtbxC1M75T2Zmw==,type:str]",
+	"db": {
+		"pass": "ENC[AES256_GCM,data:Yw==,iv:+W6JFOAP26pdPAf12/P3szx5yBziSLs4Sa8WkWkMleQ=,tag:X4DSbg6SjFqyushvScixcg==,type:str]"
+	},
+	"sops": {
+		"age": [
+			{
+				"enc": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA0TDFjQ0lvcWM5RVMrK2Nl\nblIxS1k1b3VKMmNtSmVJZ2RpTmtEV3NUQ21VCmpUekdxREh5cDE4UWZYOTdTT1VP\nWXJ5eHNsQkFRQmFKZVVoZ1BkeE5UU1EKLS0tIGNDdXFBZXp6RzgxalE0ZW9NZFh1\ncHRCcHJhRE5xaG5kQjYzNURLMWlTOUEKRt1MERxmCdhUYLBHvskO2374Lrrw5oeW\njziz3dBfrD1Lq429L3zUCUvlKXgAXSnmjJiRxDc4AXYZq+YiLI+GkQ==\n-----END AGE ENCRYPTED FILE-----\n",
+				"recipient": "age19g26qk8e77nnvz7e98vh6tp7tqk0a3kqkq9axpreh8fxaf7tqvss46gd47"
+			}
+		],
+		"lastmodified": "2026-12-22T19:07:12Z",
+		"mac": "ENC[AES256_GCM,data:vQZLzgbFDwZuGQpiD8jdoJqW1I1mun0xca9mLrOx7DcHVU3ru8kDD9djyXru9nRiJNMeaeMwL9tbJpYKRxUv4JDHHgdndgD5+ziM6MPIrVDKoOMcqfkIdYF1NRSo+gb4ROQ40XW8lZ6VR8/AgrkEbG/mmQyfs27gouxexJMgBq0=,iv:ZynB7jSJ7dDMnpIi2uh2+B0B+BIcMgcCKtR5IFBzJKk=,tag:2YJtc/n3Z+/BvuCqLaMeQQ==,type:str]",
+		"unencrypted_suffix": "_unencrypted",
+		"version": "3.13.3"
+	}
+}

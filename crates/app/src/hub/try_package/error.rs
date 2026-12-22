@@ -40,6 +40,41 @@ impl core::error::Error for BuildError {
     }
 }
 
+/// Why a program the app needs is neither installed nor built.
+#[derive(Debug)]
+pub enum ToolError {
+    NoTarget(&'static str),
+    NoProgram(&'static str),
+    Build {
+        name: &'static str,
+        source: BuildError,
+    },
+}
+
+impl fmt::Display for ToolError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoTarget(name) => write!(
+                f,
+                "{name} is not installed, and no flake is loaded to get it from."
+            ),
+            Self::NoProgram(name) => {
+                write!(f, "The package {name} has no program of that name.")
+            }
+            Self::Build { name, source } => write!(f, "Cannot get {name}: {source}"),
+        }
+    }
+}
+
+impl core::error::Error for ToolError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::NoTarget(_) | Self::NoProgram(_) => None,
+            Self::Build { source, name: _ } => Some(source),
+        }
+    }
+}
+
 #[derive(Debug)]
 pub(super) enum TryError {
     Build { attr: String, source: BuildError },

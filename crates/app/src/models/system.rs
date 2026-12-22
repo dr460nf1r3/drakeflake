@@ -21,7 +21,7 @@ use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 54;
+const API_VERSION: i32 = 55;
 
 #[derive(Default)]
 pub struct SystemModel {

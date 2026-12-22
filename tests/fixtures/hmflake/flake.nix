@@ -29,8 +29,10 @@
             users.users.alice.isNormalUser = true;
             home-manager.users.alice = {
               imports = [
+                ./sops.nix
                 (nixpkgs.lib.mkRenamedOptionModule [ "programs" "oldGit" ] [ "programs" "git" "package" ])
               ];
+              sops.secrets.mail.sopsFile = ./secrets/alice.yaml;
               programs.oldGit = nixpkgs.legacyPackages.x86_64-linux.git;
               home.stateVersion = "26.11";
               programs.git.enable = true;

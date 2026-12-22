@@ -21,6 +21,7 @@
 - [Upgrade assistant](upgrade.md)
 - [Pull requests](pull-requests.md)
 - [Fleet](fleet.md)
+- [Secrets](secrets.md)
 - [Impermanence](impermanence.md)
 - [Generations, cleanup and actions](maintenance.md)
 - [nix-darwin systems](darwin.md)

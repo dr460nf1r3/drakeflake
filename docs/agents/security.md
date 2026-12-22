@@ -68,3 +68,11 @@ User-facing text is in `docs/src/security.md`.
 `drakeflake_plan::exit`: 0 done, 2 usage, 3 refused, 4 I/O, 5 a program failed.
 The helper never uses pkexec's 126 (dialog dismissed, a cancel) or 127 (not
 authorized). `drakeflake-elevate` ends a cancelled dialog with 126.
+
+## Secrets page
+
+- Nothing in the app decrypts. `crates/sops` reads names and recipients only.
+- sops runs through `terminal::open`, never in the pty of the Console, whose
+  output is logged.
+- File names of the flake are untrusted. The script gets them through `quote`,
+  and only files inside the flake folder are accepted.

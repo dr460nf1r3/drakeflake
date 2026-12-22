@@ -40,7 +40,7 @@ pub use paths::{
 };
 pub use render::ManagedStateExt;
 pub use rendered::{Rendered, RenderedFile, write_plan};
-pub use source_files::nix_files;
+pub use source_files::{all_files, nix_files};
 pub use staged::{
     ChangeKey, CheckNeeded, OptionChange, OptionState, PackageChange, PackageState,
     PriorityChoices, StageError, StagedChanges, StagedSource, StoredStaged, UnknownChangeKey,

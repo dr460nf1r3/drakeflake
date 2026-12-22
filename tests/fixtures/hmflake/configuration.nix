@@ -1,6 +1,6 @@
 { lib, pkgs, ... }:
 {
-  imports = lib.optional (builtins.pathExists ./drakeflake.nix) ./drakeflake.nix;
+  imports = [ ./sops.nix ] ++ lib.optional (builtins.pathExists ./drakeflake.nix) ./drakeflake.nix;
 
   boot.loader.grub.device = "nodev";
   fileSystems."/" = {
@@ -9,6 +9,11 @@
   };
   networking.hostName = "hmhost";
   services.openssh.enable = true;
+  sops.secrets = {
+    "wifi/home" = { };
+    borg = { };
+    vpn = { };
+  };
   services.xserver.layout = "us";
   environment.systemPackages = [ pkgs.git ];
   system.stateVersion = "26.11";

@@ -13,9 +13,18 @@ const MAX_FILES: usize = 5000;
 /// Git's list where there is a repository, since Nix sees the flake through it.
 #[must_use = "only lists files"]
 pub fn nix_files(exec: &Context, dir: &Path) -> Vec<PathBuf> {
-    let mut files = git_nix_files(exec, dir).unwrap_or_else(|| {
+    files(exec, dir, Some("nix"))
+}
+
+#[must_use = "only lists files"]
+pub fn all_files(exec: &Context, dir: &Path) -> Vec<PathBuf> {
+    files(exec, dir, None)
+}
+
+fn files(exec: &Context, dir: &Path, extension: Option<&str>) -> Vec<PathBuf> {
+    let mut files = git_files(exec, dir, extension).unwrap_or_else(|| {
         let mut found = Vec::new();
-        walk(dir, &mut found);
+        walk(dir, extension, &mut found);
         found
     });
 
@@ -24,7 +33,9 @@ pub fn nix_files(exec: &Context, dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-fn git_nix_files(exec: &Context, dir: &Path) -> Option<Vec<PathBuf>> {
+fn git_files(exec: &Context, dir: &Path, extension: Option<&str>) -> Option<Vec<PathBuf>> {
+    let pattern = extension.map_or_else(|| "*".to_owned(), |extension| format!("*.{extension}"));
+
     let captured = exec
         .probe(
             "git",
@@ -38,7 +49,7 @@ fn git_nix_files(exec: &Context, dir: &Path) -> Option<Vec<PathBuf>> {
                 OsStr::new("--exclude-standard"),
                 OsStr::new("--deduplicate"),
                 OsStr::new("--"),
-                OsStr::new("*.nix"),
+                OsStr::new(&pattern),
             ],
             GIT_TIMEOUT,
         )
@@ -56,7 +67,7 @@ fn git_nix_files(exec: &Context, dir: &Path) -> Option<Vec<PathBuf>> {
     )
 }
 
-fn walk(dir: &Path, found: &mut Vec<PathBuf>) {
+fn walk(dir: &Path, extension: Option<&str>, found: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         log::debug!("cannot list {} for the source search", dir.display());
         return;
@@ -78,11 +89,11 @@ fn walk(dir: &Path, found: &mut Vec<PathBuf>) {
         }
 
         if kind.is_dir() {
-            walk(&path, found);
+            walk(&path, extension, found);
             continue;
         }
 
-        if path.extension().is_some_and(|extension| extension == "nix") {
+        if extension.is_none_or(|wanted| path.extension().is_some_and(|own| own == wanted)) {
             found.push(path);
         }
     }

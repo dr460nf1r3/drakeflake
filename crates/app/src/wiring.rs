@@ -21,6 +21,7 @@ use crate::models::persistence::PersistenceModel;
 use crate::models::pulls::PullsModel;
 use crate::models::relay::Relay;
 use crate::models::search::SearchModel;
+use crate::models::secrets::SecretsModel;
 use crate::models::settings::SettingsModel;
 use crate::models::setup::SetupModel;
 use crate::models::system::SystemModel;
@@ -52,6 +53,7 @@ pub struct Models {
     installed: Rc<RefCell<InstalledModel>>,
     vulnerabilities: Rc<RefCell<VulnerabilityModel>>,
     upgrade: Rc<RefCell<UpgradeModel>>,
+    secrets: Rc<RefCell<SecretsModel>>,
 }
 
 impl Models {
@@ -101,6 +103,7 @@ impl Models {
             installed: shared(InstalledModel::new(Arc::clone(hub))),
             vulnerabilities: shared(VulnerabilityModel::new(Arc::clone(hub))),
             upgrade: shared(UpgradeModel::new(Arc::clone(hub))),
+            secrets: shared(SecretsModel::new(Arc::clone(hub))),
             pulls: shared(PullsModel::new(Arc::clone(hub), config)),
         }
     }
@@ -128,7 +131,8 @@ impl Models {
             .set_initial_object("pullsModel", Rc::clone(&self.pulls))
             .set_initial_object("installedModel", Rc::clone(&self.installed))
             .set_initial_object("vulnerabilityModel", Rc::clone(&self.vulnerabilities))
-            .set_initial_object("upgradeModel", Rc::clone(&self.upgrade));
+            .set_initial_object("upgradeModel", Rc::clone(&self.upgrade))
+            .set_initial_object("secretsModel", Rc::clone(&self.secrets));
     }
 
     pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
@@ -166,6 +170,7 @@ impl Models {
             mail.vulnerabilities.attach(it);
         });
         connect(invoker(&self.upgrade), &|it| mail.upgrade.attach(it));
+        connect(invoker(&self.secrets), &|it| mail.secrets.attach(it));
         connect(invoker(&self.pulls), &|it| mail.pulls.attach(it));
 
         match launch {

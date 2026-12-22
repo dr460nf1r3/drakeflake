@@ -40,6 +40,10 @@ treefmt-nix.lib.evalModule pkgs {
       prettier.excludes = [
         "src/qml/**/*.js"
         "i18n/*.ts"
+        # Written by sops, and tests read them as it leaves them.
+        "crates/sops/tests/files/*"
+        "tests/fixtures/hmflake/secrets/*"
+        "tests/fixtures/sops/*"
       ];
     };
   };

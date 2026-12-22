@@ -21,6 +21,7 @@ with a flake. With it you can:
 - see what the running system consists of and what brings each package in,
 - list the packages with known vulnerabilities,
 - find renamed and removed options before an update breaks the build,
+- edit files encrypted with sops and see which secret comes from which file,
 - follow a pull request until the change runs on your system,
 - rebuild the system, go back to an earlier generation and free disk space.
 
@@ -122,6 +123,7 @@ reviewing and the application itself), with dividers between them:
 | **Inputs**            | Check and update `flake.lock`                                         |
 | **Upgrade assistant** | Find renamed and removed options                                      |
 | **Pull requests**     | See when a change reaches your system                                 |
+| **Secrets**           | Edit files encrypted with sops                                        |
 | **Impermanence**      | What survives a reboot and what is removed                            |
 | **History**           | Earlier applies and their files                                       |
 | **Changes**           | Review and apply staged changes                                       |

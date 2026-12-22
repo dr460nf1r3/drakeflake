@@ -25,6 +25,7 @@ pub mod persistence;
 pub mod pulls;
 pub mod relay;
 pub mod search;
+pub mod secrets;
 pub mod settings;
 pub mod setup;
 pub mod system;

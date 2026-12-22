@@ -43,6 +43,12 @@ if [ "$kind" = hive ]; then
 	# Open terminal records its command here and starts neither a terminal nor ssh.
 	export DRAKEFLAKE_TERMINAL="$dir/flake/stub/terminal"
 fi
+if [ "$kind" = hm ]; then
+	# Runs its command without a window, so the sops stub does its work.
+	cp "$repo/tests/fixtures/sops/terminal" "$dir/terminal"
+	chmod +x "$dir/terminal"
+	export DRAKEFLAKE_TERMINAL="$dir/terminal"
+fi
 if [ "$kind" = missing ]; then
 	export DRAKEFLAKE_FLAKE="$dir/no-such-flake"
 fi
@@ -79,7 +85,9 @@ mkdir -p "$dir/bin"
 } >"$dir/bin/curl"
 cp "$repo/tests/fixtures/github/gh" "$dir/bin/gh"
 cp "$repo/tests/fixtures/vulnix/vulnix" "$dir/bin/vulnix"
-chmod +x "$dir/bin/curl" "$dir/bin/gh" "$dir/bin/vulnix"
+cp "$repo/tests/fixtures/sops/sops" "$dir/bin/sops"
+cp "$repo/tests/fixtures/sops/new.yaml" "$dir/bin/sops-new.yaml"
+chmod +x "$dir/bin/curl" "$dir/bin/gh" "$dir/bin/vulnix" "$dir/bin/sops"
 export PATH="$dir/bin:$PATH"
 if [ -n "${SELFTEST_OFFLINE:-}" ]; then
 	offline_shim() {

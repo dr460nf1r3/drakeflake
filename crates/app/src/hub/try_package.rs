@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_flake::{Nix, Target};
-pub use error::BuildError;
 use error::TryError;
+pub use error::{BuildError, ToolError};
 
 use super::argv::arg;
 use super::listing::{list, readable};
-use super::{Hub, HubError, terminal};
+use super::{Hub, HubError, find_program, terminal};
 
 const EXEC_SHELL: &str = "exec \"${SHELL:-sh}\"";
 
@@ -68,6 +68,24 @@ fn build_for_trying(nix: &Nix, target: &Target, attr: &str) -> Result<Vec<PathBu
     let root = drakeflake_fs::cache_dir().map_err(BuildError::NoCache)?;
 
     build_linked(nix, target, attr, &root.join("try"))
+}
+
+/// The program `name` from `PATH`, or built from the package of that name.
+pub fn find_or_build(
+    nix: &Nix,
+    target: Option<&Target>,
+    name: &'static str,
+) -> Result<PathBuf, ToolError> {
+    if let Some(found) = find_program(name) {
+        return Ok(found);
+    }
+
+    build_tool(nix, target.ok_or(ToolError::NoTarget(name))?, name)
+        .map_err(|source| ToolError::Build { name, source })?
+        .into_iter()
+        .map(|path| path.join("bin").join(name))
+        .find(|path| path.is_file())
+        .ok_or(ToolError::NoProgram(name))
 }
 
 pub fn build_tool(nix: &Nix, target: &Target, attr: &str) -> Result<Vec<PathBuf>, BuildError> {

@@ -16,6 +16,7 @@ mod packages;
 mod parallel;
 mod persistence;
 mod pool;
+mod secrets;
 mod shard;
 mod tree;
 mod upgrade;
@@ -45,6 +46,7 @@ pub use persistence::{
     PersistedRow, Persistence, PlaceError, PlaceIn, RowState, persisted_rows, persistence,
 };
 pub use pool::{Priority, eval_jobs};
+pub use secrets::{DeclaredSecret, declared_secrets};
 pub use shard::{OnSkip, REDUCED_MARKER, Skips};
 pub use tree::OptionSource;
 pub use upgrade::{Fix, Notice, Problem, upgrade_notices};

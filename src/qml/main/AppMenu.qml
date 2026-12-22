@@ -268,6 +268,12 @@ Controls.MenuBar {
             visible: impermanenceItem.shown
 
             Controls.Action {
+                text: Sections.title("secrets")
+
+                onTriggered: appMenu.app.showSection("secrets")
+            }
+
+            Controls.Action {
                 id: viewImpermanence
 
                 text: Sections.title("impermanence")

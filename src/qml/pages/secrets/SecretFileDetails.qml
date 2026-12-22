@@ -1,0 +1,106 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../../components"
+
+ColumnLayout {
+    id: details
+
+    required property var file
+
+    signal updateKeysRequested
+    signal trackRequested
+
+    spacing: Kirigami.Units.smallSpacing
+
+    Repeater {
+        model: details.file.secrets
+
+        delegate: RowLayout {
+            id: secret
+
+            required property var modelData
+
+            objectName: "secretUse"
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            Controls.Label {
+                Layout.maximumWidth: details.width / 2
+                textFormat: Text.PlainText
+                text: secret.modelData.key.length > 0 ? secret.modelData.key : qsTr("whole file")
+                elide: Text.ElideMiddle
+                font.family: Kirigami.Theme.fixedWidthFont.family
+            }
+
+            Tag {
+                objectName: "missingKey"
+                visible: secret.modelData.missing
+                text: qsTr("not in the file")
+                tone: "negative"
+            }
+
+            Controls.Label {
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                text: "→ " + secret.modelData.path
+                elide: Text.ElideMiddle
+                opacity: 0.7
+            }
+
+            Tag {
+                visible: secret.modelData.user !== null
+                text: secret.modelData.user || ""
+            }
+        }
+    }
+
+    Controls.Label {
+        objectName: "unusedKeys"
+        Layout.fillWidth: true
+        visible: details.file.unused.length > 0
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        text: qsTr("Not used by this system: %1").arg(details.file.unused.join(", "))
+        opacity: 0.7
+    }
+
+    Controls.Label {
+        objectName: "recipients"
+        Layout.fillWidth: true
+        textFormat: Text.PlainText
+        wrapMode: Text.WrapAnywhere
+        text: qsTr("Can be decrypted by:") + "\n" + details.file.recipients.join("\n")
+        font: Kirigami.Theme.smallFont
+        opacity: 0.7
+    }
+
+    Flow {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
+
+        LabelButton {
+            objectName: "updateKeys"
+            text: qsTr("Update recipients")
+            icon.name: "view-refresh"
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+            Controls.ToolTip.text: qsTr("Encrypt the file for the keys that .sops.yaml lists now")
+
+            onClicked: details.updateKeysRequested()
+        }
+
+        LabelButton {
+            objectName: "trackFile"
+            visible: details.file.untracked
+            text: qsTr("Add to git")
+            icon.name: "list-add"
+
+            onClicked: details.trackRequested()
+        }
+    }
+}

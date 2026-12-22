@@ -111,7 +111,7 @@ pub fn locate_all(
         .collect()
 }
 
-fn local_copy(file: &str, flake_dir: &Path) -> Option<PathBuf> {
+pub(super) fn local_copy(file: &str, flake_dir: &Path) -> Option<PathBuf> {
     let rest = file.strip_prefix(NIX_STORE)?.strip_prefix('/')?;
     let (_, relative) = rest.split_once('/')?;
     let candidate = flake_dir.join(relative);
