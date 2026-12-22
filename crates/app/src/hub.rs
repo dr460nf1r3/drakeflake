@@ -58,6 +58,7 @@ mod tests;
 mod try_package;
 mod values;
 mod vm;
+mod vulnerabilities;
 
 use core::panic::AssertUnwindSafe;
 use core::time::Duration;
@@ -95,6 +96,7 @@ pub use pty::Answer;
 pub use pulls::{LoginUse, PullsError, PullsMsg};
 use services::Services;
 use session::Session;
+pub use vulnerabilities::VulnerabilitiesMsg;
 
 #[derive(Default)]
 pub struct Mailboxes {
@@ -118,6 +120,7 @@ pub struct Mailboxes {
     pub fleet: Mailbox<fleet::FleetMsg>,
     pub pulls: Mailbox<PullsMsg>,
     pub installed: Mailbox<InstalledMsg>,
+    pub vulnerabilities: Mailbox<VulnerabilitiesMsg>,
 }
 
 impl Mailboxes {
@@ -155,6 +158,7 @@ impl Mailboxes {
             fleet,
             pulls,
             installed,
+            vulnerabilities,
         } = self;
 
         options.detach();
@@ -177,6 +181,7 @@ impl Mailboxes {
         fleet.detach();
         pulls.detach();
         installed.detach();
+        vulnerabilities.detach();
     }
 }
 

@@ -235,6 +235,12 @@ Controls.MenuBar {
         }
 
         Controls.Action {
+            text: Sections.title("vulnerabilities")
+
+            onTriggered: appMenu.app.showSection("vulnerabilities")
+        }
+
+        Controls.Action {
             text: Sections.title("inputs")
             shortcut: Sections.shortcut("inputs")
 

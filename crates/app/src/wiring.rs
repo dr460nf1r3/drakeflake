@@ -24,6 +24,7 @@ use crate::models::search::SearchModel;
 use crate::models::settings::SettingsModel;
 use crate::models::setup::SetupModel;
 use crate::models::system::SystemModel;
+use crate::models::vulnerabilities::VulnerabilityModel;
 use crate::startup::{Launch, Startup};
 
 pub struct Models {
@@ -48,6 +49,7 @@ pub struct Models {
     fleet: Rc<RefCell<FleetModel>>,
     pulls: Rc<RefCell<PullsModel>>,
     installed: Rc<RefCell<InstalledModel>>,
+    vulnerabilities: Rc<RefCell<VulnerabilityModel>>,
 }
 
 impl Models {
@@ -95,6 +97,7 @@ impl Models {
                 Rc::clone(&config),
             )),
             installed: shared(InstalledModel::new(Arc::clone(hub))),
+            vulnerabilities: shared(VulnerabilityModel::new(Arc::clone(hub))),
             pulls: shared(PullsModel::new(Arc::clone(hub), config)),
         }
     }
@@ -120,7 +123,8 @@ impl Models {
             .set_initial_object("persistenceModel", Rc::clone(&self.persistence))
             .set_initial_object("fleetModel", Rc::clone(&self.fleet))
             .set_initial_object("pullsModel", Rc::clone(&self.pulls))
-            .set_initial_object("installedModel", Rc::clone(&self.installed));
+            .set_initial_object("installedModel", Rc::clone(&self.installed))
+            .set_initial_object("vulnerabilityModel", Rc::clone(&self.vulnerabilities));
     }
 
     pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
@@ -154,6 +158,9 @@ impl Models {
         connect(invoker(&self.settings), &|it| mail.settings.attach(it));
         connect(invoker(&self.fleet), &|it| mail.fleet.attach(it));
         connect(invoker(&self.installed), &|it| mail.installed.attach(it));
+        connect(invoker(&self.vulnerabilities), &|it| {
+            mail.vulnerabilities.attach(it);
+        });
         connect(invoker(&self.pulls), &|it| mail.pulls.attach(it));
 
         match launch {

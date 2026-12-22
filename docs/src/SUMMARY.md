@@ -17,6 +17,7 @@
 - [Reviewing and applying](applying.md)
 - [Flake inputs](inputs.md)
 - [Installed](installed.md)
+- [Vulnerabilities](vulnerabilities.md)
 - [Pull requests](pull-requests.md)
 - [Fleet](fleet.md)
 - [Impermanence](impermanence.md)

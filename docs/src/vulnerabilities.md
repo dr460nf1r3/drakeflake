@@ -1,0 +1,51 @@
+# Vulnerabilities
+
+The **Vulnerabilities** page lists the packages of the running system that have
+an entry in the public list of known vulnerabilities (CVEs). It always describes
+this machine, also when another host is selected.
+
+![The Vulnerabilities page with an expanded package](images/vulnerabilities.png)
+
+## Scan the system
+
+Select **Scan now**. DrakeFlake runs
+[vulnix](https://github.com/nix-community/vulnix). If it is not installed, it is
+built from the nixpkgs of your flake first.
+
+vulnix downloads the CVEs of the current and the five previous years from
+`nvd.nist.gov`. Later scans only fetch what changed. Nothing about your system
+is sent. The download never starts by itself.
+
+The result stays until the next scan. **The system changed since this scan**
+appears after a rebuild.
+
+## Read the result
+
+The package with the highest score comes first. Click it to see each CVE with
+its description and a link to the entry.
+
+| Score        | Meaning                                           |
+| ------------ | ------------------------------------------------- |
+| **critical** | CVSS 9.0 and higher                               |
+| **high**     | CVSS 7.0 to 8.9                                   |
+| number only  | CVSS below 7.0                                    |
+| **no score** | Not rated yet, or rated with another CVSS version |
+
+An entry does not mean that your system can be attacked. vulnix compares names
+and version numbers, so:
+
+- a CVE of another program with the same name is listed too,
+- a fix that nixpkgs applied as a patch only counts when the name of the patch
+  contains the CVE number,
+- a package whose build description (`.drv`) is no longer in the store is
+  skipped without a message.
+
+An empty list is therefore no proof that nothing is vulnerable.
+
+To get a fix, [update nixpkgs](inputs.md) and rebuild. **Why is it here?** opens
+the [Installed](installed.md) page, which shows what brings the package in.
+
+## Hide an entry
+
+The eye button hides a CVE for this package, in every version of it. **Show
+hidden** lists the hidden entries again, and the same button brings one back.

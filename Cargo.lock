@@ -484,6 +484,7 @@ dependencies = [
  "drakeflake-scan",
  "drakeflake-store",
  "drakeflake-validate",
+ "drakeflake-vulnix",
  "log",
  "qtbridge",
  "rustix",
@@ -744,6 +745,18 @@ dependencies = [
  "rnix",
  "rowan",
  "serde_json",
+]
+
+[[package]]
+name = "drakeflake-vulnix"
+version = "1.0.0"
+dependencies = [
+ "drakeflake-exec",
+ "drakeflake-fs",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

@@ -80,6 +80,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("system-run", "play.circle"),
     ("system-switch-user", "person.2"),
     ("text-x-log", "doc.text.magnifyingglass"),
+    ("tools-report-bug", "ladybug"),
     ("tools-wizard", "wand.and.stars"),
     ("update-none", "checkmark.circle"),
     ("user", "person"),
@@ -87,12 +88,14 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("vcs-diff", "plus.forwardslash.minus"),
     ("vcs-merge-request", "arrow.triangle.merge"),
     ("vcs-normal", "checkmark.seal"),
+    ("view-hidden", "eye.slash"),
     ("view-history", "clock.arrow.circlepath"),
     ("view-list-details", "list.bullet"),
     ("view-list-tree", "list.bullet.indent"),
     ("view-refresh", "arrow.clockwise"),
     ("view-sort-ascending", "arrow.up"),
     ("view-sort-descending", "arrow.down"),
+    ("view-visible", "eye"),
 ];
 
 pub const THEME_NAME: &str = "drakeflake-sf";

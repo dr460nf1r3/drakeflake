@@ -172,6 +172,9 @@ network for:
   stored.
 - downloading the nix-index command database from GitHub, only when you click
   **Download** on the Packages page
+- downloading the list of known vulnerabilities from `nvd.nist.gov`, only when
+  you select **Scan now** on the [Vulnerabilities](vulnerabilities.md) page. The
+  packages of your system are compared on your machine
 - opening links in your browser when you click them
 - reading the status of the nodes of a colmena hive over SSH, on the
   [Fleet](fleet.md) page (see below) and, when you turn it on, by the tray

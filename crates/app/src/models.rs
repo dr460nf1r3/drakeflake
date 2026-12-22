@@ -30,6 +30,7 @@ pub mod setup;
 pub mod system;
 mod value_state;
 mod vec_model;
+pub mod vulnerabilities;
 
 #[cfg(test)]
 mod test_rng;

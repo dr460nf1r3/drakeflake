@@ -78,7 +78,8 @@ mkdir -p "$dir/bin"
 	cat "$repo/tests/fixtures/github/curl"
 } >"$dir/bin/curl"
 cp "$repo/tests/fixtures/github/gh" "$dir/bin/gh"
-chmod +x "$dir/bin/curl" "$dir/bin/gh"
+cp "$repo/tests/fixtures/vulnix/vulnix" "$dir/bin/vulnix"
+chmod +x "$dir/bin/curl" "$dir/bin/gh" "$dir/bin/vulnix"
 export PATH="$dir/bin:$PATH"
 if [ -n "${SELFTEST_OFFLINE:-}" ]; then
 	offline_shim() {

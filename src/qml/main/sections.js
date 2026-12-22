@@ -105,6 +105,14 @@ function all() {
             help: "installed.md"
         },
         {
+            name: "vulnerabilities",
+            group: 1,
+            title: qsTr("Vulnerabilities"),
+            icon: "tools-report-bug",
+            tooltip: qsTr("Packages of the running system with known vulnerabilities (CVEs)"),
+            help: "vulnerabilities.md"
+        },
+        {
             name: "inputs",
             group: 1,
             title: qsTr("Inputs"),

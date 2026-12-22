@@ -28,6 +28,7 @@ drakeflake-closure.workspace = true
 drakeflake-config.workspace = true
 drakeflake-evaluate.workspace = true
 drakeflake-log.workspace = true
+drakeflake-vulnix.workspace = true
 log.workspace = true
 qtbridge.workspace = true
 serde.workspace = true

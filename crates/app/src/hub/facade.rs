@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_config::LayoutConfig;
+use drakeflake_exec::CancelToken;
 use drakeflake_flake::Target;
 use drakeflake_plan::ManagedState;
 use drakeflake_store::ValueSnapshot;
@@ -15,7 +16,7 @@ use super::{
     Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, apply, cleanup, commands,
     editor, flake_search, fleet, functions, generations, home, images, installed, load, lock,
     package_sets, persistence, portal, preview, pulls, rebuild, review, scans, setup, target,
-    terminal, try_package, values, vm,
+    terminal, try_package, values, vm, vulnerabilities,
 };
 
 impl Hub {
@@ -153,10 +154,7 @@ impl Hub {
         fleet::read_journal(self, node, unit)
     }
 
-    pub fn compare_fleet(
-        self: &Arc<Self>,
-        names: Vec<String>,
-    ) -> Result<drakeflake_exec::CancelToken, HubError> {
+    pub fn compare_fleet(self: &Arc<Self>, names: Vec<String>) -> Result<CancelToken, HubError> {
         fleet::compare_systems(self, names)
     }
 
@@ -327,6 +325,18 @@ impl Hub {
 
     pub fn load_installed(self: &Arc<Self>, known: Vec<PathBuf>) {
         installed::load(self, known);
+    }
+
+    pub fn load_vulnerabilities(self: &Arc<Self>) {
+        vulnerabilities::load(self);
+    }
+
+    pub fn scan_vulnerabilities(self: &Arc<Self>) -> CancelToken {
+        vulnerabilities::scan(self)
+    }
+
+    pub fn hide_vulnerability(self: &Arc<Self>, entry: drakeflake_vulnix::Hidden, hide: bool) {
+        vulnerabilities::set_hidden(self, entry, hide);
     }
 
     pub fn load_pulls(self: &Arc<Self>) {
