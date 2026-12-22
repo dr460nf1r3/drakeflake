@@ -1,6 +1,7 @@
 //! The root helper links only this crate, so rendering and evaluation stay out of it.
 
 pub mod exit;
+pub mod guard;
 
 mod header;
 mod option;

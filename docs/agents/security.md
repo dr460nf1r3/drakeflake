@@ -52,6 +52,12 @@ User-facing text is in `docs/src/security.md`.
   the `nix-instantiate` it found in its fixed system folders
   (`exec::system_parser`), so root never searches a `PATH` for it. Without one
   it refuses the plan and names the folders.
+- `activate guard` starts `drakeflake-helper guard` in the unit
+  `drakeflake-guard`. It activates with `test`, waits for `y` on its input, and
+  sets the profile and boot entry only then. Anything else, the end of the input
+  included, activates the previous system. That run writes to the journal,
+  because the terminal may be gone. The app finds the question by
+  `drakeflake_plan::guard::WAITING`.
 - `install-lock` refuses without `PKEXEC_UID` or `SUDO_UID`.
 - The helper never evaluates, builds or updates a flake. Lock updates run as the
   user.

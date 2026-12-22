@@ -42,6 +42,7 @@ pub struct RunState {
     last_result: LastResult,
     last_backup: Option<PathBuf>,
     last_commit: Option<String>,
+    guard_until: Option<i64>,
 }
 
 impl RunState {
@@ -62,12 +63,26 @@ impl RunState {
         self.last_backup.as_deref()
     }
 
+    /// Until when the safety timer waits for an answer.
+    pub const fn guard_until(&self) -> Option<i64> {
+        self.guard_until
+    }
+
+    pub const fn wait_for_answer(&mut self, until: i64) {
+        self.guard_until = Some(until);
+    }
+
+    pub const fn answered(&mut self) {
+        self.guard_until = None;
+    }
+
     pub const fn mark_running(&mut self) {
         self.running = true;
     }
 
     pub const fn mark_idle(&mut self) {
         self.running = false;
+        self.guard_until = None;
     }
 
     pub fn lock_updated(&self) -> bool {
@@ -97,6 +112,7 @@ impl RunState {
         commit: Option<String>,
     ) {
         self.running = false;
+        self.guard_until = None;
         self.last_commit = commit;
         self.last_result = if outcome.is_success() {
             LastResult::Ok

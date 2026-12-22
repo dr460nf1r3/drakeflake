@@ -4,6 +4,7 @@ mod activate;
 mod apply;
 mod error;
 mod exec;
+mod guard;
 mod lock;
 #[cfg(target_os = "linux")]
 mod scan;
@@ -22,7 +23,7 @@ use error::HelperError;
 const MAX_INPUT_BYTES: u64 = 4 * 1024 * 1024;
 const SYSTEM_PROFILE: &str = "/nix/var/nix/profiles/system";
 
-const USAGE: &str = "usage: drakeflake-helper apply | activate <switch|boot|test> <store-path> | install-lock <flake-dir> <lock-file> | scan-ephemeral [<btrfs-subvolume>]";
+const USAGE: &str = "usage: drakeflake-helper apply | activate <switch|boot|test|guard> <store-path> | install-lock <flake-dir> <lock-file> | scan-ephemeral [<btrfs-subvolume>]";
 
 fn main() -> ExitCode {
     // pkexec keeps the caller's umask, and root's files must never be writable by others.
@@ -51,6 +52,9 @@ fn utf8_args(args: impl Iterator<Item = OsString>) -> Option<Vec<String>> {
 fn dispatch(args: &[&str]) -> Result<(), HelperError> {
     match args {
         ["apply"] => apply::apply(),
+        ["activate", "guard", system] => guard::start(Path::new(system)),
+        // Started by the line above, in a unit of its own.
+        ["guard", system, previous] => guard::guard(Path::new(system), Path::new(previous)),
         ["activate", mode, system] => activate::activate(mode, Path::new(system)),
         ["install-lock", dir, lock_file] => {
             lock::install_lock(Path::new(dir), Path::new(lock_file), lock::caller_uid())

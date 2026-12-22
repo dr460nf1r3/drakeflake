@@ -37,7 +37,7 @@ Kirigami.ApplicationWindow {
     property var installedModel: null
     property var vulnerabilityModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 52
+    readonly property int expectedApi: 53
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -339,13 +339,11 @@ Kirigami.ApplicationWindow {
         app: root
     }
 
-    FleetRefresh {
-        fleet: root.programOutdated ? null : root.fleetModel
-        pageOpen: root.section === "fleet"
+    BackgroundRefresh {
+        app: root
     }
 
-    PullsRefresh {
-        pulls: root.programOutdated ? null : root.pullsModel
+    SafetyTimer {
         system: root.systemModel
     }
 

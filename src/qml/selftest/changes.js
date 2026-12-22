@@ -57,6 +57,30 @@ function review(test) {
             delay: 800
         },
         {
+            name: "safety timer question",
+            run: () => {
+                const timer = test.findChild(test.app.contentItem, "safetyTimer");
+                const action = test.app.sectionPages.changes.actions.find(entry => entry.objectName === "guardAction");
+                test.check(action.visible === test.app.systemModel.capabilities.apply.includes("guard"), "the timer action does not fit the modes");
+                timer.until = Date.now() / 1000 + 118;
+                test.check(timer.dialog.visible, "no question");
+            },
+            delay: 600
+        },
+        {
+            name: "screenshot safety timer",
+            run: () => test.shot("09o-safety-timer"),
+            delay: 400
+        },
+        {
+            name: "safety timer closes without a run",
+            run: () => {
+                const timer = test.findChild(test.app.contentItem, "safetyTimer");
+                timer.until = Qt.binding(() => timer.system.guard_until);
+            },
+            until: () => !test.findChild(test.app.contentItem, "safetyTimer").dialog.visible
+        },
+        {
             name: "configured view",
             run: () => {
                 const before = test.app.optionModel.total;

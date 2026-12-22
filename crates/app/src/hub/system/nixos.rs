@@ -1,15 +1,19 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
+use drakeflake_exec::LineSink;
 use drakeflake_file::Elevation;
 use drakeflake_flake::Target;
+use drakeflake_plan::guard::{WAIT, WAITING};
 
 use super::{NhElevation, REVIEW_NEEDS_NH, System, probe_nh};
 use crate::hub::argv::{arg, echo};
+use crate::hub::fleet::now;
 use crate::hub::generations::Generation;
 use crate::hub::operations::{Exclusive, Outcome};
 use crate::hub::rebuild::{ACTIVATING, Rebuild, console_elevation};
-use crate::hub::{Mode, find_program, find_root_program, helper_path};
+use crate::hub::{Mode, SystemMsg, find_program, find_root_program, helper_path};
 
 pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -> Outcome {
     let Some(nh) = find_program("nh") else {
@@ -37,6 +41,12 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
     log::debug!("privileged helper {helper:?}");
 
     let Some(helper) = helper else {
+        if request.mode == Mode::Guard {
+            run.console()
+                .error("The safety timer needs the privileged helper. Install the packaged app.");
+            return Outcome::Failed;
+        }
+
         run.console().warn(
             "The privileged helper was not found. The rebuild tool asks for your password."
                 .to_owned(),
@@ -55,7 +65,30 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
 
     let command = activation_command(&elevation, &helper, request.mode, &system);
 
-    run.in_work_dir(|dir| run.stream_quiet(ACTIVATING, &command, dir))
+    run.in_work_dir(|dir| {
+        if request.mode == Mode::Guard {
+            activate_guarded(run, &command, dir)
+        } else {
+            run.stream_quiet(ACTIVATING, &command, dir)
+        }
+    })
+}
+
+pub(super) fn activate_guarded(run: &Exclusive, command: &[OsString], dir: &Path) -> Outcome {
+    let Some((program, args)) = command.split_first() else {
+        return Outcome::Failed;
+    };
+
+    let hub = Arc::clone(run.hub());
+    let tap = LineSink::new(move |line| {
+        if line.contains(WAITING) {
+            let wait = i64::try_from(WAIT.as_secs()).unwrap_or_default();
+            hub.mail().system.post(SystemMsg::GuardWaits(now() + wait));
+        }
+    });
+
+    run.console().log(ACTIVATING);
+    run.stream_pty_lines(program, args, dir, tap)
 }
 
 pub(super) fn activation_command(

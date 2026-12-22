@@ -121,6 +121,17 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.startApply("test")
         },
         Kirigami.Action {
+            objectName: "guardAction"
+            text: qsTr("Apply with a safety timer")
+            icon.name: "chronometer"
+            enabled: page.canApply
+            visible: page.can.apply.includes("guard")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            tooltip: qsTr("Switch to the new configuration, and go back unless you confirm within two minutes")
+
+            onTriggered: page.app.startApply("guard")
+        },
+        Kirigami.Action {
             text: qsTr("Apply on next boot")
             icon.name: "system-reboot"
             enabled: page.canApply

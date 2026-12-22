@@ -91,6 +91,7 @@ of the toolbar holds the others.
 | **Save and test build**            | Write the files and build the system without activating it.                                               |
 | **Save and try in a VM**           | Write the files, build the system and start it in a virtual machine.                                      |
 | **Apply until reboot (test)**      | Build and activate the new system now, without making it the default at boot.                             |
+| **Apply with a safety timer**      | Like **Apply**, but the previous system comes back unless you confirm within two minutes.                 |
 | **Apply on next boot**             | Build the system and make it the default from the next boot on.                                           |
 | **Discard all**                    | Drop every staged change.                                                                                 |
 
@@ -99,7 +100,7 @@ of the toolbar holds the others.
 
 Which actions exist depends on the host (see [nix-darwin systems](darwin.md)):
 
-- A nix-darwin host has no test, boot or VM actions.
+- A nix-darwin host has no test, safety timer, boot or VM actions.
 - A host of the other platform than this machine (a nix-darwin host on Linux, a
   NixOS host on a Mac) can only be saved. The page then says so, for example
   "This is a nix-darwin host. On this Linux machine it can only be saved.", and
@@ -115,6 +116,29 @@ want them.
 The VM has an empty disk and none of your passwords. See
 [Try in a VM](maintenance.md#try-in-a-vm) for how to log in, and for other
 hosts of the flake.
+
+### Apply with a safety timer
+
+Use **Apply with a safety timer** for a change that could lock you out, such as
+the network, the firewall, SSH or the graphics driver.
+
+![The question of the safety timer](images/safety-timer.png)
+
+1. The app saves, builds and activates the new system.
+2. It asks **Keep the new system?** and counts down from 120 seconds.
+3. Check that everything still works, then click **Keep**. Only now the new
+   system becomes the default at boot.
+
+The previous system comes back when you click **Go back now**, when the time is
+up, when you cancel, and when the app or your session ends. A reboot during the
+countdown starts the previous system too.
+
+The changed files stay. Take the change back on this page before the next
+rebuild. What a service of the new system wrote, such as a migrated database, is
+not undone.
+
+The timer needs the installed app, because only its root helper can go back
+without you. Its messages are in `journalctl -u drakeflake-go-back`.
 
 ### What happens when you apply
 

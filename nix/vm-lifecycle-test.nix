@@ -120,6 +120,7 @@ pkgs.testers.runNixOSTest {
         "#!/bin/sh\n"
         + "export ${testEnv}\n"
         + "if [ \"$1\" = gcroot ]; then n=0; for path in ${gcrootsArg}; do n=$((n + 1)); sudo -n ln -sf \"$path\" \"/nix/var/nix/gcroots/auto/drakeflake-suite-$n\" || exit 1; done; exit 0; fi\n"
+        + "if [ \"$1\" = detached ]; then rm -f /tmp/vm-itest/detached.log; setsid nohup \"$0\" \"$2\" > /tmp/vm-itest/detached.log 2>&1 < /dev/null & exit 0; fi\n"
         + "filter=$1\n"
         + "failed=0\n"
         + "for test in ${integrationTests}/bin/*; do \"$test\" --ignored --test-threads=1 \"$filter\" || failed=1; done\n"
@@ -179,6 +180,18 @@ pkgs.testers.runNixOSTest {
 
     print("step 6: verify and compare")
     assert run_step("vm_lifecycle_step6_verify", datetime.timedelta(seconds=900)) == 0
+
+    # Detached, because a switch may take the SSH channel down, and the timer then goes back.
+    print("step 7: safety timer")
+    on_target("/tmp/vm-itest/run-step.sh detached vm_lifecycle_step7_safety_timer", datetime.timedelta(seconds=60))
+    for _wait in range(0, 200):
+        runner.succeed("sleep 15", timeout=datetime.timedelta(seconds=60))
+        _, log = on_target("cat /tmp/vm-itest/detached.log", datetime.timedelta(seconds=60))
+        if "STEP:" in log:
+            break
+    print(log)
+    assert "STEP:0" in log, "the safety timer step failed"
+    wait_for_target_ssh()
 
     # Last: it must see the generations the lifecycle left.
     print("gcroot the suite tools")

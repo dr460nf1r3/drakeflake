@@ -8,10 +8,11 @@ use drakeflake_render::OptionName;
 
 use super::super::cleanup::{Optimise, Retention};
 use super::super::generations::GenerationAction;
-use super::super::{Hub, Mode, test_support, try_package};
+use super::super::{Answer, Hub, Mode, SystemMsg, test_support, try_package};
 use super::{
-    copied_hub_target, current_generation, hub_target, lifecycle_target, record_generation,
-    recorded_generation, running_generation, vm_guest, wait_for_finish, wait_for_formats,
+    Finished, copied_hub_target, current_generation, hub_target, lifecycle_target, poll,
+    record_generation, recorded_generation, running_generation, vm_guest, wait_for_finish,
+    wait_for_formats,
 };
 
 fn assert_compares(hub: &Arc<Hub>, generation: u32) {
@@ -268,6 +269,44 @@ fn vm_lifecycle_step6_verify() {
     );
 
     assert_compares(&hub, first);
+}
+
+fn switch_guarded(answer: Answer) -> Finished {
+    let hub = test_support::hub_with(Some(lifecycle_target()));
+    hub.rebuild_only(Mode::Guard).unwrap();
+
+    poll(Duration::from_mins(45), || {
+        hub.mail
+            .system
+            .take()
+            .into_iter()
+            .find(|message| matches!(message, SystemMsg::GuardWaits(_)))
+    })
+    .expect("the safety timer never asked");
+
+    hub.answer(answer);
+    wait_for_finish(&hub, Duration::from_mins(10)).expect("the switch never finished")
+}
+
+#[test]
+#[ignore = "switches the test VM with a safety timer (needs DRAKEFLAKE_VM_GUEST=1)"]
+fn vm_lifecycle_step7_safety_timer() {
+    if !vm_guest() {
+        return;
+    }
+
+    let before = current_generation().expect("no current generation after the rollback");
+
+    let refused = switch_guarded(Answer::No);
+    assert!(!refused.ok, "going back counts as a success");
+    assert_eq!(running_generation(), Some(before), "it did not go back");
+    assert_eq!(current_generation(), Some(before), "the boot entry changed");
+
+    let kept = switch_guarded(Answer::Yes);
+    assert!(kept.ok, "keeping failed: {}", kept.console.join("\n"));
+    let after = current_generation().expect("no current generation after keeping");
+    assert_ne!(after, before, "the kept system is not the default at boot");
+    assert_eq!(running_generation(), Some(after), "another system runs");
 }
 
 #[test]

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 const SYMBOLS: &[(&str, &str)] = &[
     ("arrow-down", "arrow.down"),
     ("checkmark", "checkmark"),
+    ("chronometer", "timer"),
     ("code-context", "chevron.left.forwardslash.chevron.right"),
     ("code-function", "function"),
     ("collapse-all", "rectangle.compress.vertical"),

@@ -46,6 +46,8 @@ pub enum HelperError {
     NotAbsolute(PathBuf),
     NotAFlake(PathBuf),
     NoParser,
+    OwnPath(std::io::Error),
+    WentBack,
     Spawn {
         program: String,
         source: std::io::Error,
@@ -100,6 +102,8 @@ impl fmt::Display for HelperError {
                 "refusing the plan: cannot check its syntax, {PARSER} is in none of {}",
                 SYSTEM_PATH.replace(':', ", ")
             ),
+            Self::OwnPath(err) => write!(f, "cannot find this program: {err}"),
+            Self::WentBack => f.write_str("the previous system runs again"),
             Self::Spawn { program, source } => write!(f, "cannot run {program}: {source}"),
             Self::Failed { program, status } => write!(f, "{program} failed ({status})"),
         }
@@ -109,7 +113,7 @@ impl fmt::Display for HelperError {
 impl core::error::Error for HelperError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::ReadPlan(err) | Self::ApplyPlan(err) => Some(err),
+            Self::ReadPlan(err) | Self::ApplyPlan(err) | Self::OwnPath(err) => Some(err),
             Self::InvalidPlan(err) | Self::InvalidLock(err) => Some(err),
             Self::ScanFailed(failure) => Some(failure),
             Self::Refused(refusal) => Some(refusal),
@@ -131,6 +135,7 @@ impl core::error::Error for HelperError {
             | Self::NotAbsolute(_)
             | Self::NotAFlake(_)
             | Self::NoParser
+            | Self::WentBack
             | Self::Failed {
                 program: _,
                 status: _,
@@ -161,6 +166,7 @@ impl HelperError {
             Self::ReadPlan(_)
             | Self::ScanFailed(_)
             | Self::ApplyPlan(_)
+            | Self::OwnPath(_)
             | Self::ReadLock { path: _, source: _ }
             | Self::WriteLock { path: _, source: _ }
             | Self::Resolve { path: _, source: _ } => exit::IO,
@@ -169,7 +175,8 @@ impl HelperError {
                 context: _,
                 source: _,
             } => exit::IO,
-            Self::Spawn {
+            Self::WentBack
+            | Self::Spawn {
                 program: _,
                 source: _,
             }

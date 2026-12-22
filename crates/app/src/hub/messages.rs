@@ -167,6 +167,8 @@ pub enum SystemMsg {
         error: Option<String>,
     },
     Warnings(Vec<Warning>),
+    /// The new system runs until then, in seconds since the epoch, unless the user keeps it.
+    GuardWaits(i64),
     CheckUi,
 }
 
@@ -241,6 +243,8 @@ pub enum Mode {
     Build,
     Vm,
     Test,
+    /// Goes back to the previous system unless the user confirms.
+    Guard,
     Switch,
     Boot,
 }
@@ -254,6 +258,7 @@ impl FromStr for Mode {
             "build" => Ok(Self::Build),
             "vm" => Ok(Self::Vm),
             "test" => Ok(Self::Test),
+            "guard" => Ok(Self::Guard),
             "switch" => Ok(Self::Switch),
             "boot" => Ok(Self::Boot),
             _ => Err(UnknownMode),
@@ -268,13 +273,14 @@ impl Mode {
             Self::Build => "build",
             Self::Vm => "vm",
             Self::Test => "test",
+            Self::Guard => "guard",
             Self::Switch => "switch",
             Self::Boot => "boot",
         }
     }
 
     pub(super) const fn needs_root(self) -> bool {
-        matches!(self, Self::Test | Self::Switch | Self::Boot)
+        matches!(self, Self::Test | Self::Guard | Self::Switch | Self::Boot)
     }
 }
 

@@ -15,6 +15,9 @@ function actions() {
         }), entry(qsTr("Rebuild until the next reboot"), qsTr("Switch to it now without making it the default"), qsTr("nixos-rebuild test try"), {
             kind: "rebuild",
             mode: "test"
+        }), entry(qsTr("Rebuild with a safety timer"), qsTr("Switch to it now and go back unless you confirm within two minutes"), qsTr("nixos-rebuild rollback confirm network lock out"), {
+            kind: "rebuild",
+            mode: "guard"
         }), entry(qsTr("Build only"), qsTr("Build the system without switching to it"), qsTr("nixos-rebuild build check"), {
             kind: "rebuild",
             mode: "build"

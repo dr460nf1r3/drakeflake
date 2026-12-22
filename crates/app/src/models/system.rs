@@ -16,12 +16,12 @@ use serde_json::{Value, json};
 use target::TargetState;
 
 use crate::hub::cleanup::{Optimise, Retention};
-use crate::hub::{CacheUse, Hub, Warning};
+use crate::hub::{Answer, CacheUse, Hub, Warning};
 use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 52;
+const API_VERSION: i32 = 53;
 
 #[derive(Default)]
 pub struct SystemModel {
@@ -68,6 +68,7 @@ impl SystemModel {
     qproperty!("target_error", Read = target_error, Notify = state_changed);
     qproperty!("target_ready", Read = target_ready, Notify = state_changed);
     qproperty!("running", Read = running, Notify = state_changed);
+    qproperty!("guard_until", Read = guard_until, Notify = state_changed);
     qproperty!("last_result", Read = last_result, Notify = state_changed);
     qproperty!("last_commit", Read = last_commit, Notify = state_changed);
     qproperty!("can_restore", Read = can_restore, Notify = state_changed);
@@ -127,6 +128,10 @@ impl SystemModel {
 
     pub const fn running(&self) -> bool {
         self.run.running()
+    }
+
+    pub fn guard_until(&self) -> i64 {
+        self.run.guard_until().unwrap_or_default()
     }
 
     pub fn last_result(&self) -> String {
@@ -211,6 +216,13 @@ impl SystemModel {
     #[qslot]
     pub fn start(&self) {
         self.load_configured();
+    }
+
+    #[qslot]
+    pub fn answer_guard(&mut self, keep: bool) {
+        self.hub.answer(if keep { Answer::Yes } else { Answer::No });
+        self.run.answered();
+        self.state_changed();
     }
 
     #[qslot]

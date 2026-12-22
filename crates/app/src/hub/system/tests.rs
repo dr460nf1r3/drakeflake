@@ -1,18 +1,24 @@
+use core::time::Duration;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Instant;
 
 use drakeflake_file::Elevation;
 use drakeflake_flake::{SystemKind, Target};
+use drakeflake_plan::guard::WAITING;
 
 use super::darwin::{
     DARWIN_SWITCH_SCRIPT, DARWIN_SYSTEM_PROFILE, activation_command as darwin_activation,
     switch_generation_command,
 };
-use super::nixos::{activation_command as nixos_activation, rebuild_tool_command, rollback_args};
+use super::nixos::{
+    activate_guarded, activation_command as nixos_activation, rebuild_tool_command, rollback_args,
+};
 use super::*;
-use crate::hub::Hub;
 use crate::hub::argv::arg;
+use crate::hub::fleet::now;
 use crate::hub::test_support::{console_lines, texts};
+use crate::hub::{Answer, Hub, SystemMsg};
 
 fn modern(program: Option<&str>) -> NhElevation<'_> {
     NhElevation {
@@ -247,6 +253,40 @@ fn darwin_rebuild_review_and_generations_only_switch() {
         console_lines(&hub),
         vec!["nix-darwin hosts can only be switched."; 3],
     );
+}
+
+/// Stands in for the helper: asks, and fails when the answer is not a yes.
+fn guarded(answer: Answer) -> Outcome {
+    let hub = Arc::new(Hub::default());
+    let script =
+        format!("echo '{WAITING}'; printf 'Keep it? [y/N] '; read reply; [ \"$reply\" = y ]");
+
+    let command = ["sh", "-c", &script].map(arg);
+
+    std::thread::scope(|scope| {
+        let run =
+            scope.spawn(|| activate_guarded(&Exclusive::detached(&hub), &command, Path::new("/")));
+
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while Instant::now() < deadline && !run.is_finished() {
+            let waits = |message: &SystemMsg| matches!(message, SystemMsg::GuardWaits(until) if *until > now());
+
+            if hub.mail().system.take().iter().any(waits) {
+                hub.answer(answer);
+                break;
+            }
+
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
+        run.join().unwrap()
+    })
+}
+
+#[test]
+fn the_safety_timer_passes_the_answer_on() {
+    assert_eq!(guarded(Answer::Yes), Outcome::Succeeded);
+    assert_eq!(guarded(Answer::No), Outcome::Failed);
 }
 
 #[test]

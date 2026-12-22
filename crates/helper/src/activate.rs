@@ -53,20 +53,24 @@ pub fn checked_system(system: &Path) -> Result<PathBuf, HelperError> {
     Ok(resolved)
 }
 
+pub fn set_profile(system: &Path) -> Result<(), HelperError> {
+    run(
+        "nix-env",
+        [
+            OsStr::new("-p"),
+            OsStr::new(SYSTEM_PROFILE),
+            OsStr::new("--set"),
+            system.as_os_str(),
+        ],
+    )
+}
+
 pub fn activate(mode: &str, system: &Path) -> Result<(), HelperError> {
     let mode: Mode = mode.parse()?;
     let system = checked_system(system)?;
 
     if mode != Mode::Test {
-        run(
-            "nix-env",
-            [
-                OsStr::new("-p"),
-                OsStr::new(SYSTEM_PROFILE),
-                OsStr::new("--set"),
-                system.as_os_str(),
-            ],
-        )?;
+        set_profile(&system)?;
     }
 
     let switch = system.join("bin/switch-to-configuration");

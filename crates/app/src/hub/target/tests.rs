@@ -165,6 +165,7 @@ fn warning_ids(hub: &Hub, target: &Target) -> Vec<WarningId> {
                 selected: _,
                 error: _,
             }
+            | SystemMsg::GuardWaits(_)
             | SystemMsg::CheckUi => Vec::new(),
         })
         .map(|warning| warning.id)

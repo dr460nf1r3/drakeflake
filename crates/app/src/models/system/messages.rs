@@ -38,6 +38,7 @@ impl SystemModel {
                 self.home_user = selected.map(String::from);
                 self.home_check = HomeCheck::from(error);
             }
+            SystemMsg::GuardWaits(until) => self.run.wait_for_answer(until),
             SystemMsg::CheckUi => self.check_ui(),
         }
     }

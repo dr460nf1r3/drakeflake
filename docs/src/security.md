@@ -76,7 +76,10 @@ Before it acts, the helper checks each request:
   file contents. A snapshot name may only hold plain folder names (no `..`, no
   symlinks out of the file system), and the top level is mounted read-only.
 - Activating: the helper only activates systems in the Nix store that are
-  complete NixOS systems.
+  complete NixOS systems. With the
+  [safety timer](applying.md#apply-with-a-safety-timer) it stays running until
+  you answer, and then makes the new system the default at boot or activates the
+  previous one. This needs no second password.
 - Installing a lock file: the helper only installs a lock file that has the
   shape of a flake lock file, into a local folder that contains a `flake.nix`.
   It reads the new lock file only when it belongs to the user who asked, and
