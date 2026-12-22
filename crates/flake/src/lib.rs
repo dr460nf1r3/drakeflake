@@ -29,7 +29,7 @@ pub use flake_target::{
 };
 pub use hive::{Hive, colmena_from_input, find_hive, nixos_anywhere_from_input};
 pub use hosts::{
-    Host, choose_host, fingerprint, fingerprint_from, list_hosts, local_hostname, locked_nar_hash,
+    Host, choose_host, content_hash, fingerprint, fingerprint_from, list_hosts, local_hostname,
 };
 pub use import_check::{lists_file, module_arg_files};
 pub use index_key::{hosts_key, option_index_key};

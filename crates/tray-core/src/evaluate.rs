@@ -75,8 +75,8 @@ const fn lower_priority() {}
 
 fn run(nix: &Nix, config: &Config) -> Result<(), EvaluationError> {
     let target = resolve_target(nix, config)?;
-    let nar_hash = drakeflake_flake::locked_nar_hash(nix, &target)?;
-    let fingerprint = drakeflake_flake::fingerprint_from(nix, &target, &nar_hash)?;
+    let content_hash = drakeflake_flake::content_hash(nix, &target)?;
+    let fingerprint = drakeflake_flake::fingerprint_from(nix, &target, &content_hash)?;
 
     if Cache::for_target(&target).is_current(Some(fingerprint.as_str())) {
         drakeflake_log::info!("the flake is unchanged since the last evaluation");
@@ -95,7 +95,9 @@ fn run(nix: &Nix, config: &Config) -> Result<(), EvaluationError> {
         config.layout.mode,
     );
 
-    let index_key = drakeflake_flake::option_index_key(nix, &target, &generated, Some(&nar_hash));
+    let index_key =
+        drakeflake_flake::option_index_key(nix, &target, &generated, Some(&content_hash));
+
     let progress = |line: &str| drakeflake_log::debug!("{line}");
 
     match drakeflake_evaluate::refresh(nix, &target, &fingerprint, index_key.as_deref(), &progress)

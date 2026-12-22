@@ -220,12 +220,12 @@ impl<'a> Loader<'a> {
             .console
             .activity("target", "Checking for configuration changes…");
 
-        let nar_hash = drakeflake_flake::locked_nar_hash(self.nix, self.target)
+        let content_hash = drakeflake_flake::content_hash(self.nix, self.target)
             .inspect_err(|error| log::warn!("cannot fingerprint the configuration: {error}"))
             .ok();
 
-        let fingerprint = nar_hash.as_deref().and_then(|nar_hash| {
-            drakeflake_flake::fingerprint_from(self.nix, self.target, nar_hash)
+        let fingerprint = content_hash.as_deref().and_then(|content_hash| {
+            drakeflake_flake::fingerprint_from(self.nix, self.target, content_hash)
                 .inspect_err(|error| log::warn!("cannot fingerprint the configuration: {error}"))
                 .ok()
         });
@@ -234,7 +234,7 @@ impl<'a> Loader<'a> {
             self.nix,
             self.target,
             &self.session.generated_paths_of(&self.target.flake),
-            nar_hash.as_deref(),
+            content_hash.as_deref(),
         );
 
         drop(activity);

@@ -12,13 +12,13 @@ use crate::nix::Nix;
 
 const FILE_LIMIT: usize = 20_000;
 
-/// A remote flake has no files to hash, so its locked `narHash` keys the index.
+/// A remote flake has no files to hash, so its content hash keys the index.
 #[must_use = "hashing the sources is wasted if the key is dropped"]
 pub fn option_index_key(
     nix: &Nix,
     target: &Target,
     generated: &[PathBuf],
-    nar_hash: Option<&str>,
+    content_hash: Option<&str>,
 ) -> Option<String> {
     if let Some(dir) = target.local_dir().and_then(|dir| dir.canonicalize().ok()) {
         let (files, hash) = source_hash(nix.context(), &dir, generated);
@@ -37,7 +37,7 @@ pub fn option_index_key(
         "index v{EVAL_VERSION} {}:{} nar {}",
         target.kind.as_str(),
         target.host,
-        nar_hash?
+        content_hash?
     );
 
     log::debug!("option index key of {}: {key}", target.flake.trim());

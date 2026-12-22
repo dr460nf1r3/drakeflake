@@ -1,4 +1,4 @@
-use drakeflake_exec::testing::{ScriptedRunner, failure, success};
+use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 
 use super::*;
 use crate::values::eval_value;
@@ -111,21 +111,34 @@ fn fingerprints_tell_hosts_and_kinds_of_one_flake_apart() {
 }
 
 #[test]
-fn the_nar_hash_is_read_from_the_locked_metadata() {
+fn every_nix_gives_a_content_hash() {
+    let hash = |metadata: &'static str| {
+        let (_, exec) = ScriptedRunner::start(move |call: &Call| {
+            Ok(success(if call.has_arg("prefetch") {
+                r#"{"hash":"sha256-prefetched"}"#
+            } else {
+                metadata
+            }))
+        });
+
+        let target = Target {
+            flake: "github:a/b".to_owned(),
+            host: "box".into(),
+            kind: SystemKind::NixOs,
+        };
+
+        content_hash(&Nix::new(exec), &target).unwrap()
+    };
+
     assert_eq!(
-        nar_hash_of(r#"{ "locked": { "narHash": "sha256-abc" }, "url": "x" }"#).unwrap(),
+        hash(r#"{"locked":{"narHash":"sha256-abc"},"fingerprint":"5bdc"}"#),
         "sha256-abc"
     );
-
-    for unhashed in [r#"{ "locked": {} }"#, r#"{ "narHash": "sha256-abc" }"#] {
-        assert!(
-            matches!(
-                nar_hash_of(unhashed),
-                Err(FlakeError::NoContentHash | FlakeError::UnexpectedOutput { what: _, source: _ })
-            ),
-            "{unhashed}"
-        );
-    }
+    assert_eq!(hash(r#"{"locked":{},"fingerprint":"5bdc"}"#), "5bdc");
+    assert_eq!(
+        hash(r#"{"locked":{},"fingerprint":null}"#),
+        "sha256-prefetched"
+    );
 }
 
 #[test]

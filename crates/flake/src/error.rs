@@ -59,7 +59,6 @@ pub enum FlakeError {
     },
     EncodeArgument(serde_json::Error),
     Lock(LockError),
-    NoContentHash,
     NoOutputPath,
     NoOptionsJson(String),
     NotPackageSet(String),
@@ -110,7 +109,6 @@ impl FlakeError {
             | Self::UnexpectedOutput { what: _, source: _ }
             | Self::EncodeArgument(_)
             | Self::Lock(_)
-            | Self::NoContentHash
             | Self::NoOutputPath
             | Self::NoOptionsJson(_)
             | Self::NotPackageSet(_)
@@ -197,7 +195,6 @@ impl fmt::Display for FlakeError {
                 write!(f, "cannot encode the evaluation argument: {source}")
             }
             Self::Lock(err) => err.fmt(f),
-            Self::NoContentHash => f.write_str("the flake metadata has no content hash"),
             Self::NoOutputPath => f.write_str("nix build printed no output path"),
             Self::NoOptionsJson(out) => write!(f, "{out} has no options.json"),
             Self::NotPackageSet(set) => write!(f, "\"{set}\" is not a package set name"),
@@ -260,7 +257,6 @@ impl core::error::Error for FlakeError {
                 attr: _,
                 summary: _,
             }
-            | Self::NoContentHash
             | Self::NoOutputPath
             | Self::NoOptionsJson(_)
             | Self::NotPackageSet(_)

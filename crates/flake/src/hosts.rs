@@ -46,6 +46,7 @@ impl HostNames {
 #[derive(Deserialize)]
 struct Metadata {
     locked: Locked,
+    fingerprint: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -54,38 +55,49 @@ struct Locked {
     nar_hash: Option<String>,
 }
 
-pub fn locked_nar_hash(nix: &Nix, target: &Target) -> Result<String, FlakeError> {
-    validate_flake(&target.flake)?;
-
-    let stdout = run_nix(
-        nix,
-        target.local_dir().as_deref(),
-        ["flake", "metadata", "--json", target.flake.trim()],
-        SHORT_TIMEOUT,
-    )?;
-
-    nar_hash_of(&stdout)
+#[derive(Deserialize)]
+struct Prefetched {
+    hash: String,
 }
 
-fn nar_hash_of(stdout: &str) -> Result<String, FlakeError> {
-    let metadata: Metadata = parse_json(stdout, "flake metadata")?;
+/// Changes with the content of the flake.
+pub fn content_hash(nix: &Nix, target: &Target) -> Result<String, FlakeError> {
+    validate_flake(&target.flake)?;
 
-    metadata.locked.nar_hash.ok_or(FlakeError::NoContentHash)
+    let cwd = target.local_dir();
+    let ask = |command| {
+        run_nix(
+            nix,
+            cwd.as_deref(),
+            ["flake", command, "--json", target.flake.trim()],
+            SHORT_TIMEOUT,
+        )
+    };
+
+    let metadata: Metadata = parse_json(&ask("metadata")?, "flake metadata")?;
+
+    // Determinate Nix with `lazy-trees` prints no `narHash`, and no fingerprint for a folder without git.
+    if let Some(hash) = metadata.locked.nar_hash.or(metadata.fingerprint) {
+        return Ok(hash);
+    }
+
+    let prefetched: Prefetched = parse_json(&ask("prefetch")?, "flake prefetch")?;
+    Ok(prefetched.hash)
 }
 
 pub fn fingerprint(nix: &Nix, target: &Target) -> Result<String, FlakeError> {
     validate_host(target.host.as_str())?;
-    let nar_hash = locked_nar_hash(nix, target)?;
+    let hash = content_hash(nix, target)?;
 
-    fingerprint_from(nix, target, &nar_hash)
+    fingerprint_from(nix, target, &hash)
 }
 
-pub fn fingerprint_from(nix: &Nix, target: &Target, nar_hash: &str) -> Result<String, FlakeError> {
+pub fn fingerprint_from(nix: &Nix, target: &Target, hash: &str) -> Result<String, FlakeError> {
     validate_host(target.host.as_str())?;
 
     let worktree = worktree_state(nix, target);
     let fingerprint = format!(
-        "{nar_hash} {worktree} {}:{} v{EVAL_VERSION}",
+        "{hash} {worktree} {}:{} v{EVAL_VERSION}",
         target.kind.as_str(),
         target.host
     );
@@ -94,7 +106,7 @@ pub fn fingerprint_from(nix: &Nix, target: &Target, nar_hash: &str) -> Result<St
     Ok(fingerprint)
 }
 
-/// `narHash` ignores uncommitted edits, so the content of tracked edits is hashed too.
+/// `hash` ignores uncommitted edits, so the content of tracked edits is hashed too.
 fn worktree_state(nix: &Nix, target: &Target) -> String {
     let Some(dir) = target.local_dir() else {
         return String::new();
