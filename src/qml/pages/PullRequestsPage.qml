@@ -19,7 +19,6 @@ Kirigami.ScrollablePage {
     readonly property alias addSheet: addSheet
     readonly property bool usable: page.pullsModel.inputs.length > 0
     readonly property bool limited: page.pullsModel.limited_until * 1000 > Date.now()
-
     readonly property var system: page.app.systemModel
     property string message: ""
 
@@ -80,7 +79,6 @@ Kirigami.ScrollablePage {
             objectName: "pullRow"
             Layout.fillWidth: true
             pull: row.modelData
-
             busy: page.system.running
             canRebuild: page.system.capabilities.rebuild.length > 0
 

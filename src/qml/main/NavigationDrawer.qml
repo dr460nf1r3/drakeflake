@@ -45,7 +45,8 @@ Kirigami.GlobalDrawer {
     header: Kirigami.AbstractApplicationHeader {
         id: drawerHeader
 
-        readonly property Controls.ItemDelegate entry: Controls.ItemDelegate {}
+        readonly property Controls.ItemDelegate entry: Controls.ItemDelegate {
+        }
         readonly property real iconOffset: (Kirigami.Units.iconSizes.medium - Kirigami.Units.iconSizes.smallMedium) / 2
         readonly property real largestIcon: drawer.collapsed ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.large
         // The logo shrinks to fit, so the header ends where the page toolbar ends.
