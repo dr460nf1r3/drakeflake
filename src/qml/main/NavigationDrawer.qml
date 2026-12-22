@@ -16,6 +16,7 @@ Kirigami.GlobalDrawer {
     required property bool generations
     required property bool hive
     required property int fleetCount
+    required property int pullsCount
     required property int changeCount
     required property bool running
     required property bool macos
@@ -44,8 +45,7 @@ Kirigami.GlobalDrawer {
     header: Kirigami.AbstractApplicationHeader {
         id: drawerHeader
 
-        readonly property Controls.ItemDelegate entry: Controls.ItemDelegate {
-        }
+        readonly property Controls.ItemDelegate entry: Controls.ItemDelegate {}
         readonly property real iconOffset: (Kirigami.Units.iconSizes.medium - Kirigami.Units.iconSizes.smallMedium) / 2
         readonly property real largestIcon: drawer.collapsed ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.large
         // The logo shrinks to fit, so the header ends where the page toolbar ends.
@@ -107,11 +107,14 @@ Kirigami.GlobalDrawer {
             required property var entry
             readonly property string section: leafAction.entry.name
             readonly property bool counted: leafAction.section === "changes" && drawer.changeCount > 0
+            readonly property bool pullsCounted: leafAction.section === "pulls" && drawer.pullsCount > 0
             readonly property bool fleetCounted: leafAction.section === "fleet" && drawer.fleetCount > 0
 
             text: {
                 if (leafAction.counted)
                     return qsTr("Changes (%1)").arg(drawer.changeCount);
+                if (leafAction.pullsCounted)
+                    return qsTr("Pull requests (%1)").arg(drawer.pullsCount);
                 if (leafAction.fleetCounted)
                     return qsTr("Fleet (%1)").arg(drawer.fleetCount);
                 return leafAction.section === "log" && drawer.running ? qsTr("Console (running)") : leafAction.entry.title;

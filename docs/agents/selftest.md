@@ -10,6 +10,9 @@ debug output is filtered.
 
 ## Suites
 
+- Every suite runs with a `curl` that answers for `api.github.com/repos` from
+  `tests/fixtures/github/curl` and hands all other addresses to the real one.
+  Its `gh` prints a made-up token.
 - `plain`, `hm` and `darwin` use the fixtures `testflake`, `hmflake` and
   `darwinflake`, in the step order of `SelfTest.qml`.
 - `missing` runs only `selftest/missing.js`, with no flake folder.

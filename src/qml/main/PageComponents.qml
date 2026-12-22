@@ -89,6 +89,11 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component pulls: Component {
+        PullRequestsPage {
+            app: pages.app
+        }
+    }
     readonly property Component fleet: Component {
         FleetPage {
             app: pages.app

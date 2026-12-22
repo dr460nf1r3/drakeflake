@@ -35,6 +35,7 @@ pub mod persistence;
 pub mod portal;
 mod programs;
 mod pty;
+pub mod pulls;
 pub mod qml_path;
 mod rebuild;
 mod refresh;
@@ -86,6 +87,7 @@ use operations::{Exclusive, Operations, Reporting};
 pub use programs::NIX_STORE;
 use programs::{find_program, find_root_program, helper_path, in_store};
 pub use pty::Answer;
+pub use pulls::{LoginUse, PullsError, PullsMsg};
 use services::Services;
 use session::Session;
 
@@ -109,6 +111,7 @@ pub struct Mailboxes {
     pub persistence: Mailbox<persistence::PersistenceMsg>,
     pub settings: Mailbox<SettingsMsg>,
     pub fleet: Mailbox<fleet::FleetMsg>,
+    pub pulls: Mailbox<PullsMsg>,
 }
 
 impl Mailboxes {
@@ -144,6 +147,7 @@ impl Mailboxes {
             persistence,
             settings,
             fleet,
+            pulls,
         } = self;
 
         options.detach();
@@ -164,6 +168,7 @@ impl Mailboxes {
         persistence.detach();
         settings.detach();
         fleet.detach();
+        pulls.detach();
     }
 }
 

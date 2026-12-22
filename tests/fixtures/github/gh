@@ -1,0 +1,3 @@
+#!/bin/sh
+# A made-up token, so a self-test never reads the real one.
+echo gho_selftest

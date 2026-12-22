@@ -106,6 +106,14 @@ function all() {
             key: 9
         },
         {
+            name: "pulls",
+            group: 1,
+            title: qsTr("Pull requests"),
+            icon: "vcs-merge-request",
+            tooltip: qsTr("Follow a change from the pull request to your system"),
+            help: "pull-requests.md"
+        },
+        {
             name: "fleet",
             group: 1,
             title: qsTr("Fleet"),

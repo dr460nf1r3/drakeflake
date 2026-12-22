@@ -1,0 +1,162 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../../components"
+import "../../main/helpers.js" as Helpers
+import "status.js" as Status
+
+// The title comes from a stranger, so every label is plain text.
+Controls.Control {
+    id: row
+
+    required property var pull
+    required property bool busy
+    required property bool canRebuild
+    readonly property bool waitsForRebuild: Status.waitsForRebuild(row.pull)
+
+    signal updateRequested
+    signal rebuildRequested
+    signal openRequested
+    signal copyRequested
+    signal removeRequested
+
+    padding: Kirigami.Units.largeSpacing
+
+    background: Item {
+        Kirigami.Separator {
+            anchors {
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+            }
+        }
+    }
+    contentItem: RowLayout {
+        spacing: Kirigami.Units.largeSpacing
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Label {
+                    objectName: "pullNumber"
+                    textFormat: Text.PlainText
+                    text: row.pull.name + " #" + row.pull.number
+                    font.family: Kirigami.Theme.fixedWidthFont.family
+                    font.bold: true
+                }
+
+                Tag {
+                    visible: row.pull.input !== row.pull.name
+                    text: qsTr("input %1").arg(row.pull.input)
+                }
+
+                Tag {
+                    objectName: "pullState"
+                    text: row.pull.state === "merged" ? qsTr("merged") : row.pull.state === "closed" ? qsTr("closed") : qsTr("open")
+                    tone: row.pull.state === "merged" ? "positive" : row.pull.state === "closed" ? "negative" : "info"
+                }
+            }
+
+            Controls.Label {
+                objectName: "pullTitle"
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                text: row.pull.title
+            }
+
+            StepTrail {
+                Layout.fillWidth: true
+                visible: row.pull.steps.length > 0
+                steps: row.pull.steps
+            }
+
+            Controls.Label {
+                objectName: "pullStatus"
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                opacity: row.pull.waits_for_update ? 1 : 0.75
+                color: row.pull.waits_for_update ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
+                text: Status.text(row.pull)
+            }
+
+            Controls.Label {
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                opacity: 0.6
+                font: Kirigami.Theme.smallFont
+                text: qsTr("Checked on %1").arg(Helpers.formatDate(row.pull.checked_at))
+            }
+        }
+
+        LabelButton {
+            objectName: "pullUpdate"
+            visible: row.pull.waits_for_update
+            text: qsTr("Update %1").arg(row.pull.input)
+            icon.name: "update-none"
+            enabled: !row.busy
+
+            onClicked: row.updateRequested()
+        }
+
+        LabelButton {
+            objectName: "pullRebuild"
+            visible: row.waitsForRebuild && row.canRebuild
+            text: qsTr("Rebuild…")
+            icon.name: "run-build"
+            enabled: !row.busy
+
+            onClicked: row.rebuildRequested()
+        }
+
+        IconButton {
+            id: menuButton
+
+            objectName: "pullMenu"
+            Layout.alignment: Qt.AlignVCenter
+            text: qsTr("Actions for %1 #%2").arg(row.pull.name).arg(row.pull.number)
+            icon.name: "overflow-menu"
+
+            onClicked: menu.popup(menuButton, 0, menuButton.height)
+
+            Controls.Menu {
+                id: menu
+
+                Controls.MenuItem {
+                    objectName: "pullOpen"
+                    text: qsTr("Open on GitHub")
+                    icon.name: "internet-services"
+
+                    onTriggered: row.openRequested()
+                }
+
+                Controls.MenuItem {
+                    objectName: "pullCopy"
+                    text: qsTr("Copy link")
+                    icon.name: "edit-copy"
+
+                    onTriggered: row.copyRequested()
+                }
+
+                Controls.MenuItem {
+                    objectName: "pullRemove"
+                    text: qsTr("Stop tracking")
+                    icon.name: "list-remove"
+
+                    onTriggered: row.removeRequested()
+                }
+            }
+        }
+    }
+}

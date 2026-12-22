@@ -245,6 +245,21 @@ These settings apply to the [Fleet](fleet.md) page of every hive.
   Each node of a flake remembers its own changes, which win over these. See
   [Install NixOS on a node](fleet.md#install-nixos-on-a-node).
 
+## Pull requests
+
+- **Check GitHub:** who checks the list on the
+  [Pull requests](pull-requests.md) page without being asked:
+  - **Only when asked**: nobody. Use **Check now**.
+  - **While DrakeFlake runs**
+  - **While DrakeFlake or the tray runs** (default)
+
+  The field next to it sets the interval in minutes (15 to 1440, default 60).
+  Nothing is sent to GitHub while no pull request is tracked.
+
+- **Use the login of the GitHub CLI:** requests carry the token of `gh`, which
+  raises the limit from 60 to 5000 requests an hour. Off by default. See
+  [Use your GitHub login](pull-requests.md#use-your-github-login).
+
 ## Code highlighting
 
 **Theme:** the syntax highlighting theme for Nix code in previews, values and
@@ -388,22 +403,23 @@ build_on_target = "always" # hive, always or never
 upload_keys = false
 ```
 
-| Key                       | Meaning                                                                                                                                                                       |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `general.highlight_theme` | Name of the highlighting theme. Empty means automatic.                                                                                                                        |
-| `general.log_level`       | Detail of the log file: `error`, `warn`, `info` (default), `debug` or `trace`. Also used by the tray.                                                                         |
-| `general.blur`            | Blurred window background on Linux: `auto` (default, blur on Wayland), `on` or `off`. Ignored on a Mac.                                                                       |
-| `general.auto_commit`     | Commit the flake after every successful apply (default `true`).                                                                                                               |
-| `nix.flake_path`          | The system flake. Default `/etc/nixos`, on a Mac `/etc/nix-darwin`.                                                                                                           |
-| `nix.host`                | The host to manage.                                                                                                                                                           |
-| `nix.managed_path`        | The output `.nix` file, or a folder (an existing one, or a path ending in `/`). Unset: `drakeflake.nix` next to `flake.nix`.                                                  |
-| `layout.mode`             | `single`, `area` or `area-module` (default).                                                                                                                                  |
-| `layout.rules`            | Custom rules, each with `prefix` and `file`.                                                                                                                                  |
-| `tray.*`                  | What the tray checks and how often, see above and [the tray](inputs.md#update-notifications-in-the-tray).                                                                     |
-| `fleet.*`                 | Status checks and deploy defaults of the [Fleet](fleet.md) page, see [Fleet](#fleet). An unknown word stops the load. A number outside its range counts as the nearest limit. |
-| `fleet.deploy.flakes`     | The options the deploy sheet last used, for each flake folder. Each key of `fleet.deploy` can appear here.                                                                    |
-| `fleet.deploy.nodes`      | The options of single nodes, for each flake folder and node: `goal`, `build_on_target`, `upload_keys`, `substitute`, `gzip`, `force_replace_unknown_profiles` and `reboot`.   |
-| `fleet.bootstrap.nodes`   | The install options of single nodes, for each flake folder and node. Each key of `fleet.bootstrap` can appear here, plus `hardware_path`.                                     |
+| Key                       | Meaning                                                                                                                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `general.highlight_theme` | Name of the highlighting theme. Empty means automatic.                                                                                                                                       |
+| `general.log_level`       | Detail of the log file: `error`, `warn`, `info` (default), `debug` or `trace`. Also used by the tray.                                                                                        |
+| `general.blur`            | Blurred window background on Linux: `auto` (default, blur on Wayland), `on` or `off`. Ignored on a Mac.                                                                                      |
+| `general.auto_commit`     | Commit the flake after every successful apply (default `true`).                                                                                                                              |
+| `nix.flake_path`          | The system flake. Default `/etc/nixos`, on a Mac `/etc/nix-darwin`.                                                                                                                          |
+| `nix.host`                | The host to manage.                                                                                                                                                                          |
+| `nix.managed_path`        | The output `.nix` file, or a folder (an existing one, or a path ending in `/`). Unset: `drakeflake.nix` next to `flake.nix`.                                                                 |
+| `layout.mode`             | `single`, `area` or `area-module` (default).                                                                                                                                                 |
+| `layout.rules`            | Custom rules, each with `prefix` and `file`.                                                                                                                                                 |
+| `tray.*`                  | What the tray checks and how often, see above and [the tray](inputs.md#update-notifications-in-the-tray).                                                                                    |
+| `fleet.*`                 | Status checks and deploy defaults of the [Fleet](fleet.md) page, see [Fleet](#fleet). An unknown word stops the load. A number outside its range counts as the nearest limit.                |
+| `fleet.deploy.flakes`     | The options the deploy sheet last used, for each flake folder. Each key of `fleet.deploy` can appear here.                                                                                   |
+| `fleet.deploy.nodes`      | The options of single nodes, for each flake folder and node: `goal`, `build_on_target`, `upload_keys`, `substitute`, `gzip`, `force_replace_unknown_profiles` and `reboot`.                  |
+| `fleet.bootstrap.nodes`   | The install options of single nodes, for each flake folder and node. Each key of `fleet.bootstrap` can appear here, plus `hardware_path`.                                                    |
+| `pull_requests.*`         | Who checks the tracked pull requests (`off`, `app` or `app_tray`) and how often, and whether requests use the login of the GitHub CLI (`github_login`), see [Pull requests](#pull-requests). |
 
 ### Environment variables
 

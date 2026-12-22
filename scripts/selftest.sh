@@ -70,8 +70,17 @@ if [ -n "${SELFTEST_MAC_ICONS:-}" ]; then
 	export DRAKEFLAKE_ICON_RCC_DIR XDG_DATA_DIRS=/nonexistent XDG_CONFIG_DIRS=/nonexistent
 	unset XDG_CURRENT_DESKTOP
 fi
+# The pull request steps get recorded answers, so they neither need GitHub nor use up its request limit.
+mkdir -p "$dir/bin"
+{
+	echo '#!/bin/sh'
+	echo "real='$(command -v curl || true)'"
+	cat "$repo/tests/fixtures/github/curl"
+} >"$dir/bin/curl"
+cp "$repo/tests/fixtures/github/gh" "$dir/bin/gh"
+chmod +x "$dir/bin/curl" "$dir/bin/gh"
+export PATH="$dir/bin:$PATH"
 if [ -n "${SELFTEST_OFFLINE:-}" ]; then
-	mkdir -p "$dir/bin"
 	offline_shim() {
 		{
 			echo '#!/bin/sh'
@@ -82,7 +91,7 @@ if [ -n "${SELFTEST_OFFLINE:-}" ]; then
 	}
 	offline_shim git
 	offline_shim curl
-	export PATH="$dir/bin:$PATH" DRAKEFLAKE_SELFTEST_OFFLINE=1
+	export DRAKEFLAKE_SELFTEST_OFFLINE=1
 fi
 if [ -z "${DRAKEFLAKE_FUNCTION_INDEX:-}" ]; then
 	"$repo/scripts/function-index.sh" "$dir/functions.json"

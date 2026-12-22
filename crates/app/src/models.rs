@@ -21,6 +21,7 @@ pub mod inputs;
 pub mod options;
 pub mod packages;
 pub mod persistence;
+pub mod pulls;
 pub mod relay;
 pub mod search;
 pub mod settings;

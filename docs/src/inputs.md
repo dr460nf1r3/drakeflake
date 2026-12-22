@@ -185,6 +185,9 @@ The tray can also check the nodes of your colmena hives. It is off by default,
 see [Checks from the tray](fleet.md#checks-from-the-tray). Its findings follow
 the reports in the menu and change the icon.
 
+The tray also tells you when your next update brings a pull request you track,
+see [Checks from the tray](pull-requests.md#checks-from-the-tray).
+
 ### Choosing what the tray reports
 
 Open **Settings** → **Update notifications** to decide what the tray does:
@@ -280,6 +283,7 @@ starts with `fleet infra: error:` and the exit code is 1.
 
 ## Related
 
+- [Pull requests](pull-requests.md)
 - [Reviewing and applying](applying.md)
 - [Generations, cleanup and actions](maintenance.md)
 - [Settings](settings.md)

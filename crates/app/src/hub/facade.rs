@@ -14,7 +14,8 @@ use super::load::LoadRequest;
 use super::{
     Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, apply, cleanup, commands,
     editor, flake_search, fleet, functions, generations, home, images, load, lock, package_sets,
-    persistence, portal, rebuild, review, scans, setup, target, terminal, try_package, values,
+    persistence, portal, pulls, rebuild, review, scans, setup, target, terminal, try_package,
+    values,
 };
 
 impl Hub {
@@ -314,6 +315,31 @@ impl Hub {
 
     pub fn request_value(self: &Arc<Self>, name: drakeflake_render::OptionName) {
         values::request_value(self, name);
+    }
+
+    pub fn load_pulls(self: &Arc<Self>) {
+        pulls::load(self);
+    }
+
+    pub fn check_pulls(self: &Arc<Self>, closed: drakeflake_pulls::Closed, login: pulls::LoginUse) {
+        pulls::check(self, closed, login);
+    }
+
+    pub fn add_pull(
+        self: &Arc<Self>,
+        reference: drakeflake_pulls::PullReference,
+        input: String,
+        login: pulls::LoginUse,
+    ) {
+        pulls::add(self, reference, input, login);
+    }
+
+    pub fn remove_pull(self: &Arc<Self>, repo: drakeflake_pulls::Repo, number: u32) {
+        pulls::remove(self, repo, number);
+    }
+
+    pub fn clear_done_pulls(self: &Arc<Self>) {
+        pulls::clear_done(self);
     }
 
     pub fn load_generations(self: &Arc<Self>) {

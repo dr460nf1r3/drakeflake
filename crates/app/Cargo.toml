@@ -21,6 +21,7 @@ drakeflake-functions.workspace = true
 drakeflake-store.workspace = true
 drakeflake-file.workspace = true
 drakeflake-plan.workspace = true
+drakeflake-pulls.workspace = true
 drakeflake-scan.workspace = true
 drakeflake-render.workspace = true
 drakeflake-config.workspace = true

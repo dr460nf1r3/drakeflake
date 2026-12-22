@@ -5,6 +5,7 @@ mod fleet;
 mod health;
 mod icons;
 mod links;
+mod pulls;
 mod run;
 mod single_instance;
 mod state;
@@ -22,10 +23,12 @@ pub use check::InputUpdate;
 use check::{CheckResult, check, names};
 pub use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
+use drakeflake_pulls::PullsError;
 pub use fleet::{FlakeFleet, FleetState};
 pub use health::Health;
 pub use icons::icon_dir;
 pub use links::{InputLine, MenuLines, menu_lines, open_link, open_manager};
+pub use pulls::PullsState;
 pub use run::run;
 use single_instance::single_instance;
 pub use state::{CheckStatus, Request, State};
@@ -78,6 +81,7 @@ pub fn tray_or_exit(bin: &str) -> (Nix, File) {
         once.lines
             .extend(Health::read(config.tray, nix.context()).notes());
         fleet_once(&mut once, &nix, &config.fleet);
+        pulls_once(&mut once, &nix, &config);
 
         print_and_exit(&once);
     }
@@ -142,6 +146,29 @@ fn fleet_once_lines(once: &mut OneOff, state: &FleetState) {
 
     if failed {
         once.code = 1_i32;
+    }
+}
+
+/// Asks GitHub when a check is due, and leaves the notification to the tray.
+fn pulls_once(once: &mut OneOff, nix: &Nix, config: &drakeflake_config::Config) {
+    if config.pull_requests.check != drakeflake_config::PullCheck::AppTray {
+        return;
+    }
+
+    match pulls::check_round(nix.context(), config, pulls::Ask::WhenDue) {
+        Ok(round) => {
+            once.lines.extend(round.state.notes());
+
+            if let Some(failure) = round.failure {
+                once.lines.push(format!("pull requests: error: {failure}"));
+                once.code = 1_i32;
+            }
+        }
+        Err(PullsError::NotLocal) => {}
+        Err(error) => {
+            once.lines.push(format!("pull requests: error: {error}"));
+            once.code = 1_i32;
+        }
     }
 }
 

@@ -17,6 +17,7 @@ use crate::models::inputs::InputsModel;
 use crate::models::options::{OptionModel, View};
 use crate::models::packages::PackageModel;
 use crate::models::persistence::PersistenceModel;
+use crate::models::pulls::PullsModel;
 use crate::models::relay::Relay;
 use crate::models::search::SearchModel;
 use crate::models::settings::SettingsModel;
@@ -44,6 +45,7 @@ pub struct Models {
     docs: Rc<RefCell<DocsModel>>,
     persistence: Rc<RefCell<PersistenceModel>>,
     fleet: Rc<RefCell<FleetModel>>,
+    pulls: Rc<RefCell<PullsModel>>,
 }
 
 impl Models {
@@ -85,7 +87,12 @@ impl Models {
             search: shared(SearchModel::new(Arc::clone(hub))),
             docs: shared(DocsModel::new()),
             persistence: shared(PersistenceModel::new(Arc::clone(hub))),
-            fleet: shared(FleetModel::new(Arc::clone(hub), Arc::clone(relay), config)),
+            fleet: shared(FleetModel::new(
+                Arc::clone(hub),
+                Arc::clone(relay),
+                Rc::clone(&config),
+            )),
+            pulls: shared(PullsModel::new(Arc::clone(hub), config)),
         }
     }
 
@@ -108,7 +115,8 @@ impl Models {
             .set_initial_object("searchModel", Rc::clone(&self.search))
             .set_initial_object("docsModel", Rc::clone(&self.docs))
             .set_initial_object("persistenceModel", Rc::clone(&self.persistence))
-            .set_initial_object("fleetModel", Rc::clone(&self.fleet));
+            .set_initial_object("fleetModel", Rc::clone(&self.fleet))
+            .set_initial_object("pullsModel", Rc::clone(&self.pulls));
     }
 
     pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
@@ -141,6 +149,7 @@ impl Models {
         });
         connect(invoker(&self.settings), &|it| mail.settings.attach(it));
         connect(invoker(&self.fleet), &|it| mail.fleet.attach(it));
+        connect(invoker(&self.pulls), &|it| mail.pulls.attach(it));
 
         match launch {
             // Queued: runs once the event loop is up, independent of QML.

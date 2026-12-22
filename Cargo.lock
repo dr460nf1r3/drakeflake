@@ -478,6 +478,7 @@ dependencies = [
  "drakeflake-functions",
  "drakeflake-log",
  "drakeflake-plan",
+ "drakeflake-pulls",
  "drakeflake-render",
  "drakeflake-scan",
  "drakeflake-store",
@@ -641,6 +642,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "drakeflake-pulls"
+version = "1.0.0"
+dependencies = [
+ "drakeflake-exec",
+ "drakeflake-flake",
+ "drakeflake-fs",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "drakeflake-render"
 version = "1.0.0"
 dependencies = [
@@ -690,6 +704,7 @@ dependencies = [
  "drakeflake-fleet",
  "drakeflake-fs",
  "drakeflake-log",
+ "drakeflake-pulls",
  "rustix",
  "tempfile",
 ]

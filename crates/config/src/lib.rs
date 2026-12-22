@@ -5,6 +5,7 @@ mod layout;
 mod level;
 mod load;
 mod paths;
+mod pulls;
 mod save;
 mod switches;
 mod theme;
@@ -25,6 +26,7 @@ pub use level::{log_level_name, parse_log_level};
 pub use load::{Loaded, load, load_from};
 use log::LevelFilter;
 pub use paths::{DEFAULT_DARWIN_FLAKE_PATH, DEFAULT_FLAKE_PATH, config_path, default_flake_path};
+pub use pulls::{BadPullSetting, PullCheck, PullRequests};
 pub use save::save_to;
 use serde::{Deserialize, Serialize};
 pub use switches::{Enabled, Interval, OutOfRange, UnknownInterval};
@@ -45,6 +47,8 @@ pub struct Config {
     pub tray: Tray,
     #[serde(default)]
     pub fleet: Fleet,
+    #[serde(default)]
+    pub pull_requests: PullRequests,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

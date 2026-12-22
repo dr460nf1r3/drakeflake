@@ -126,6 +126,11 @@ fn roundtrip() {
             status_minutes: 15,
             ..Fleet::default()
         },
+        pull_requests: PullRequests {
+            check: PullCheck::App,
+            check_minutes: 90,
+            github_login: true,
+        },
     };
 
     save_to(&config, &path).unwrap();
@@ -147,6 +152,7 @@ fn roundtrip() {
     assert_eq!(back.layout, config.layout);
     assert_eq!(back.tray, config.tray);
     assert_eq!(back.fleet, config.fleet);
+    assert_eq!(back.pull_requests, config.pull_requests);
 }
 
 #[test]

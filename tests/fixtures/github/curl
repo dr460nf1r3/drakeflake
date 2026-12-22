@@ -1,0 +1,32 @@
+# Answers like api.github.com. The last argument is the address.
+for url in "$@"; do :; done
+
+pull() {
+	printf '{"title":"%s","state":"%s","merged":%s,"merge_commit_sha":"eb563106a6308e107a5880bbaea2d52af6327e20","base":{"ref":"master","repo":{"default_branch":"master"}}}\n200 50 4102444800' "$1" "$2" "$3"
+}
+
+signed_in() {
+	case " $* " in
+	*gho_*) return 1 ;;
+	*" --config - "*) grep -q '^header = "Authorization: Bearer gho_selftest"$' ;;
+	*) return 1 ;;
+	esac
+}
+
+case $url in
+https://api.github.com/repos/*/pulls/605300)
+	if signed_in "$@"; then
+		pull 'ripgrep: 15.1 -> 15.2' open false
+	else
+		printf '{}\n401 0 4102444800'
+	fi
+	;;
+https://api.github.com/repos/*/pulls/605218) pull 'nixos/firefox: document profiles.<name>' open false ;;
+https://api.github.com/repos/*/pulls/604102) pull 'kdePackages: fix tray icons' closed true ;;
+https://api.github.com/repos/*/pulls/8123) pull 'sops: support several files' closed true ;;
+https://api.github.com/repos/*/pulls/600001) pull 'hello: an idea that was dropped' closed false ;;
+https://api.github.com/repos/*/pulls/429) printf '{}\n403 0 4102444800' ;;
+https://api.github.com/repos/*/pulls/*) printf '{}\n404 50 4102444800' ;;
+https://api.github.com/repos/*/compare/*) printf '{"status":"ahead"}\n200 50 4102444800' ;;
+*) exec "$real" "$@" ;;
+esac

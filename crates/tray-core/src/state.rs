@@ -1,6 +1,7 @@
 use crate::check::{CheckResult, InputUpdate, names};
 use crate::fleet::FleetState;
 use crate::health::Health;
+use crate::pulls::PullsState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Request {
@@ -23,6 +24,7 @@ pub struct State {
     pub check: CheckStatus,
     pub health: Health,
     pub fleet: FleetState,
+    pub pulls: PullsState,
 }
 
 impl State {
@@ -49,14 +51,18 @@ impl State {
 
     #[must_use = "this only tells whether the tray should ask for attention"]
     pub fn needs_attention(&self) -> bool {
-        !self.updates.is_empty() || self.health.needs_attention() || self.fleet.needs_attention()
+        !self.updates.is_empty()
+            || self.health.needs_attention()
+            || self.fleet.needs_attention()
+            || self.pulls.needs_attention()
     }
 
-    /// Health findings first, then the fleet of each checked flake.
+    /// Health findings first, then the fleet of each checked flake and the pull requests.
     #[must_use = "this only builds the notes"]
     pub fn notes(&self) -> Vec<String> {
         let mut notes = self.health.notes();
         notes.extend(self.fleet.notes());
+        notes.extend(self.pulls.notes());
         notes
     }
 

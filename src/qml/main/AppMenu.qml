@@ -235,6 +235,12 @@ Controls.MenuBar {
             onTriggered: appMenu.app.showSection("inputs")
         }
 
+        Controls.Action {
+            text: Sections.title("pulls")
+
+            onTriggered: appMenu.app.showSection("pulls")
+        }
+
         Controls.MenuItem {
             id: impermanenceItem
 

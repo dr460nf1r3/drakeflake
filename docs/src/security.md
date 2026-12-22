@@ -160,6 +160,16 @@ network for:
   building, updating, **Try it**, images)
 - checking flake inputs for updates (`git ls-remote` and HTTP header requests to
   the sources named in your `flake.lock`), by the app and by the tray
+- reading the pull requests you added on the
+  [Pull requests](pull-requests.md) page from `api.github.com`, and the newest
+  revisions of their branches with `git ls-remote`. GitHub sees which pull
+  requests you follow, your internet address, and the nixpkgs or input revisions
+  your `flake.lock` and your running system use. Without an added pull request
+  nothing is sent. The tray does the same while the app is closed, unless you
+  change **Check GitHub:**. With **Use the login of the GitHub CLI** on, the
+  requests to `api.github.com` carry your token, so GitHub also sees your
+  account. The token comes from `gh auth token` for each check and is not
+  stored.
 - downloading the nix-index command database from GitHub, only when you click
   **Download** on the Packages page
 - opening links in your browser when you click them

@@ -1,11 +1,13 @@
 mod fleet;
+mod pulls;
+mod rounds;
 
 use core::time::Duration;
 use std::sync::mpsc;
 use std::time::{Instant, SystemTime};
 
 use drakeflake_flake::Nix;
-use fleet::FleetRounds;
+use rounds::Rounds;
 
 use crate::check::{CheckResult, Notified, check};
 use crate::error::CheckError;
@@ -37,8 +39,7 @@ struct Due {
 /// A running check wakes the loop every [`RESULT_POLL`], too often to read the config file each time.
 #[derive(Debug, Default)]
 struct Settings {
-    tray: drakeflake_config::Tray,
-    fleet: drakeflake_config::Fleet,
+    config: drakeflake_config::Config,
     loaded: Option<Instant>,
 }
 
@@ -76,15 +77,13 @@ impl Schedule {
 }
 
 impl Settings {
-    fn get(&mut self, busy: bool) -> (drakeflake_config::Tray, drakeflake_config::Fleet) {
+    fn get(&mut self, busy: bool) -> drakeflake_config::Config {
         if !busy || self.stale(Instant::now()) {
-            let config = drakeflake_config::load().config;
-            self.tray = config.tray;
-            self.fleet = config.fleet;
+            self.config = drakeflake_config::load().config;
             self.loaded = Some(Instant::now());
         }
 
-        (self.tray, self.fleet.clone())
+        self.config.clone()
     }
 
     fn stale(&self, now: Instant) -> bool {
@@ -103,25 +102,25 @@ pub fn run(
 
     let mut notified = Notified::default();
     let mut running: Option<Worker> = None;
-    let mut rounds = FleetRounds::new(nix);
-    let mut config = Settings::default();
+    let mut rounds = Rounds::new(nix);
+    let mut saved = Settings::default();
 
     // The last result stays on show while the next check runs.
     let mut current = State::default();
 
     loop {
         let busy = running.is_some() || rounds.is_running();
-        let (settings, fleet) = config.get(busy);
+        let config = saved.get(busy);
+        let settings = config.tray;
         let Due {
             next_check,
             next_health,
             wake,
         } = schedule.due(settings, SystemTime::now());
 
-        let next_fleet = rounds.next(schedule.started, &fleet, SystemTime::now());
-        let wake = next_fleet.map_or(wake, |at| wake.min(at));
+        let next_rounds = rounds.next(schedule.started, &config, SystemTime::now());
 
-        let checking_now = match requests.recv_timeout(until(wake, busy)) {
+        let checking_now = match requests.recv_timeout(until(next_rounds.wake(wake), busy)) {
             Ok(Request::Quit) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Ok(Request::Check) => true,
             Err(mpsc::RecvTimeoutError::Timeout) => {
@@ -143,7 +142,7 @@ pub fn run(
             }
         }
 
-        if rounds.step(fleet, next_fleet, &mut current.fleet, &notify) {
+        if rounds.step(config, next_rounds, &mut current, &notify) {
             show(&current);
         }
 
@@ -162,9 +161,9 @@ pub fn run(
         notified.report(&result, &notify);
         let checked = State::from_result(result, &current.updates);
         current = State {
-            health: current.health,
-            fleet: current.fleet,
-            ..checked
+            updates: checked.updates,
+            check: checked.check,
+            ..current
         };
         show(&current);
     }

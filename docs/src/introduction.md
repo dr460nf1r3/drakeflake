@@ -18,6 +18,7 @@ with a flake. With it you can:
 - look up Nix functions of `lib`, `builtins` and `pkgs` with their
   documentation,
 - see the inputs in your `flake.lock`, check them for updates and update them,
+- follow a pull request until the change runs on your system,
 - rebuild the system, go back to an earlier generation and free disk space.
 
 ![The Overview, where the app starts](images/overview.png)

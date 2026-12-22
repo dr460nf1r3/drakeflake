@@ -20,6 +20,7 @@ members = [
     "crates/functions",
     "crates/evaluate",
     "crates/fleet",
+    "crates/pulls",
 ]
 resolver = "3"
 
@@ -42,6 +43,7 @@ drakeflake-fs = { path = "crates/fs" }
 drakeflake-functions = { path = "crates/functions" }
 drakeflake-log = { path = "crates/log" }
 drakeflake-plan = { path = "crates/plan" }
+drakeflake-pulls = { path = "crates/pulls" }
 drakeflake-render = { path = "crates/render" }
 drakeflake-scan = { path = "crates/scan" }
 drakeflake-store = { path = "crates/store" }
