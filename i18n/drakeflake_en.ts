@@ -1831,7 +1831,7 @@
 <context>
     <name>FindingList</name>
     <message>
-        <location filename="../src/qml/pages/vulnerabilities/FindingList.qml" line="+56"/>
+        <location filename="../src/qml/pages/vulnerabilities/FindingList.qml" line="+52"/>
         <source>Open %1 on nvd.nist.gov</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1846,7 +1846,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+24"/>
         <source>Why is it here?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1899,12 +1899,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+21"/>
         <source>Reading the hive again. The rows below are from the last read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+13"/>
         <source>1 node</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1927,7 +1927,7 @@
 <context>
     <name>FleetPage</name>
     <message>
-        <location filename="../src/qml/pages/FleetPage.qml" line="+90"/>
+        <location filename="../src/qml/pages/FleetPage.qml" line="+91"/>
         <source>Fleet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2779,7 +2779,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Evaluate the persisted folders and files of your flake again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2976,12 +2976,12 @@
 <context>
     <name>InputsHeader</name>
     <message>
-        <location filename="../src/qml/pages/inputs/InputsHeader.qml" line="+43"/>
+        <location filename="../src/qml/pages/inputs/InputsHeader.qml" line="+47"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>flake.lock was updated. Rebuild to start using the new versions.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3001,7 +3001,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>1 input</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3147,7 +3147,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+43"/>
         <source>Cannot read the running system</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3165,22 +3165,22 @@
 <context>
     <name>InstalledReasons</name>
     <message>
-        <location filename="../src/qml/pages/installed/InstalledReasons.qml" line="+41"/>
+        <location filename="../src/qml/pages/installed/InstalledReasons.qml" line="+42"/>
         <source>Copy path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+17"/>
         <source>Nothing else needs it. It is the running system or a profile of your user.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Show %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+33"/>
         <source>And %1 more.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3203,12 +3203,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+16"/>
         <source>frees %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-8"/>
         <source>%1 itself</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3677,7 +3677,7 @@
 <context>
     <name>NodeDetails</name>
     <message>
-        <location filename="../src/qml/pages/fleet/NodeDetails.qml" line="+25"/>
+        <location filename="../src/qml/pages/fleet/NodeDetails.qml" line="+26"/>
         <source>builds on the node</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3855,7 +3855,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+42"/>
         <source>this machine</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4605,13 +4605,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+141"/>
+        <location line="+5"/>
+        <location line="+146"/>
         <source>Add…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-138"/>
+        <location line="-143"/>
         <source>Track a pull request of nixpkgs or another GitHub input</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4636,18 +4636,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+55"/>
         <source>GitHub&apos;s request limit is reached. It answers again on %1. The list shows what was known before.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
-        <location line="+19"/>
+        <location line="+15"/>
+        <location line="+20"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>Done</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5010,7 +5010,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+27"/>
         <source>missing keys: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5078,7 +5078,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Search files, keys and secrets…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5103,7 +5103,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+57"/>
+        <source>Looking for encrypted files…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>No matches</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6070,12 +6075,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
-        <source>Evaluating your system with the newest inputs. This takes about as long as the start of a rebuild. Your flake is not changed.</source>
+        <location line="+16"/>
+        <source>Evaluating your system with the newest inputs…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+1"/>
+        <source>This takes about as long as the start of a rebuild. Your flake is not changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Upgrade assistant</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6115,7 +6125,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+24"/>
         <source>The versions are only compared for the system this machine runs.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6179,7 +6189,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+48"/>
         <source>Evaluating your system…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6207,7 +6217,7 @@
 <context>
     <name>UpgradeRow</name>
     <message>
-        <location filename="../src/qml/pages/upgrade/UpgradeRow.qml" line="+38"/>
+        <location filename="../src/qml/pages/upgrade/UpgradeRow.qml" line="+47"/>
         <source>renamed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6402,7 +6412,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+47"/>
         <source>Scanning the running system…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6445,7 +6455,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+46"/>
         <source>%1 CVEs</source>
         <translation type="unfinished"></translation>
     </message>
