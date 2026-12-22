@@ -18,9 +18,12 @@ function actions() {
         }), entry(qsTr("Build only"), qsTr("Build the system without switching to it"), qsTr("nixos-rebuild build check"), {
             kind: "rebuild",
             mode: "build"
+        }), entry(qsTr("Try in a VM"), qsTr("Build the system and start it in QEMU with an empty disk"), qsTr("nixos-rebuild build-vm qemu virtual machine test"), {
+            kind: "rebuild",
+            mode: "vm"
         }), entry(qsTr("Update all inputs"), qsTr("Lock every flake input to its newest version"), qsTr("flake update upgrade lock"), {
             kind: "update-inputs"
-        }), entry(qsTr("Check inputs for updates"), qsTr("Ask upstream for newer versions"), qsTr("flake lock outdated"), section("inputs")), entry(qsTr("Clean up old generations"), qsTr("Delete old systems and free disk space"), qsTr("garbage collect gc"), section("cleanup")), entry(qsTr("Create an image"), qsTr("ISO, VM or cloud image of a host"), qsTr("iso qcow vm image"), imageSection()), entry(qsTr("Start in a VM"), qsTr("Try a host in QEMU"), qsTr("qemu virtual machine test"), imageSection()), entry(qsTr("Review and apply changes"), qsTr("Staged changes, preview and apply"), qsTr("staged save apply"), section("changes")), entry(qsTr("Setup assistant"), qsTr("Choose the flake, host and output file again"), qsTr("wizard first start import"), {
+        }), entry(qsTr("Check inputs for updates"), qsTr("Ask upstream for newer versions"), qsTr("flake lock outdated"), section("inputs")), entry(qsTr("Clean up old generations"), qsTr("Delete old systems and free disk space"), qsTr("garbage collect gc"), section("cleanup")), entry(qsTr("Create an image"), qsTr("ISO, VM or cloud image of a host"), qsTr("iso qcow vm image"), imageSection()), entry(qsTr("Start another host in a VM"), qsTr("Try a host in QEMU"), qsTr("qemu virtual machine test"), imageSection()), entry(qsTr("Review and apply changes"), qsTr("Staged changes, preview and apply"), qsTr("staged save apply"), section("changes")), entry(qsTr("Setup assistant"), qsTr("Choose the flake, host and output file again"), qsTr("wizard first start import"), {
             kind: "setup"
         })];
 }

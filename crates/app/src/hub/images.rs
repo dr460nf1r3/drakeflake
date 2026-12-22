@@ -6,6 +6,7 @@ use core::fmt;
 use std::sync::Arc;
 
 pub use boot::start_image;
+pub(super) use build::build_args;
 pub use build::build_image;
 use drakeflake_flake::{FlakeError, Nix, Query, SystemKind, Target};
 pub use save::save_image;

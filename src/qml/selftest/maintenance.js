@@ -66,6 +66,14 @@ function steps(test) {
             delay: 800
         },
         {
+            name: "a VM is offered where the system can be built",
+            run: () => {
+                const start = test.findChild(test.app.pageStack.items[0], "vmStart");
+                const modes = test.app.systemModel.capabilities.rebuild;
+                test.check(start.visible === modes.includes("vm"), "the VM button does not fit the modes " + modes.join());
+            }
+        },
+        {
             name: "screenshot actions",
             run: () => test.shot("09j-actions")
         },

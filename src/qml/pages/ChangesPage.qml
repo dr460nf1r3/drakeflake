@@ -101,6 +101,17 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.startApply("build")
         },
         Kirigami.Action {
+            objectName: "tryVmAction"
+            text: qsTr("Save and try in a VM")
+            icon.name: "computer"
+            enabled: page.canApply
+            visible: page.can.apply.includes("vm")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            tooltip: qsTr("Write the file and start the system in a virtual machine with an empty disk")
+
+            onTriggered: page.app.startApply("vm")
+        },
+        Kirigami.Action {
             text: qsTr("Apply until reboot (test)")
             icon.name: "media-playback-start"
             enabled: page.canApply

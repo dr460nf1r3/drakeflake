@@ -169,6 +169,39 @@ machine.
    - **Start in VM**: boot it in QEMU (for ISO, QEMU and raw disk images). The
      image itself is not changed.
 
+### Try in a VM
+
+**Build and start** builds a system of your flake and starts it in QEMU, as it
+is saved now. Choose another NixOS host first if the flake has more than one.
+To try staged changes, use **Save and try in a VM** on the
+[Changes](applying.md#try-changes-in-a-vm) page.
+
+The VM reads the Nix store of this machine, so it builds much faster than an
+image and needs little space.
+
+- Its disk is empty at every start. Files from the last try are gone.
+- It has none of your files, passwords or secrets. A user without a password in
+  the configuration cannot log in, and a service that needs a secret fails.
+- It gets 4 GiB of memory and 2 cores, unless your configuration sets other
+  values.
+
+Settings for the VM alone go into `virtualisation.vmVariant`. This one lets a
+user log in and gives the VM 8 GiB:
+
+```nix
+virtualisation.vmVariant = {
+  users.users.alice.initialPassword = "test";
+  virtualisation.memorySize = 8192;
+};
+```
+
+A user with `hashedPasswordFile` also needs
+`users.users.alice.hashedPasswordFile = lib.mkForce null;` in there.
+
+If the configuration turns off `virtualisation.graphics`, the VM opens in a
+terminal instead of a window. Without `/dev/kvm` it still starts, but it is
+very slow.
+
 ### Recommendations
 
 After the current values of your configuration are evaluated, the app suggests

@@ -21,7 +21,7 @@ use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 49;
+const API_VERSION: i32 = 50;
 
 #[derive(Default)]
 pub struct SystemModel {
@@ -355,6 +355,16 @@ impl SystemModel {
             .hub
             .build_image(Some(host.as_str()).filter(|host| !host.is_empty()), format)
             .inspect(|()| log::info!("image build of {host:?} started"));
+
+        self.run_started(result);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn start_vm(&mut self, host: String) {
+        let result = self
+            .hub
+            .start_vm(Some(host.as_str()).filter(|host| !host.is_empty()));
 
         self.run_started(result);
         self.state_changed();

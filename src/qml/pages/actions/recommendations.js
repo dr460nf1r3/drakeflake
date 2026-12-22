@@ -56,7 +56,7 @@ function list(options, changes, darwin, generations, inputs) {
         found.push({
             key: "optimise",
             title: qsTranslate("ActionsPage", "Deduplicate the Nix store automatically"),
-            text: qsTranslate("ActionsPage", "Identical files in the store are stored once (hard links). Saves a lot of disk space; costs a little time when building."),
+            text: qsTranslate("ActionsPage", "Identical files in the store are stored once (hard links). Saves a lot of disk space. Costs a little time when building."),
             option: "nix.settings.auto-optimise-store",
             input: "true"
         });

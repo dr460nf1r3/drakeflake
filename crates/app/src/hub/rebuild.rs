@@ -48,6 +48,10 @@ impl Exclusive {
     }
 
     pub fn rebuild(&self, target: &Target, mode: Mode) -> Outcome {
+        if mode == Mode::Vm {
+            return self.try_in_vm(target);
+        }
+
         let installable = format!("{}#{}", target.flake.trim(), target.host);
 
         let Some(flake_dir) = target.local_dir().or_else(|| self.work_dir()) else {

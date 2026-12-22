@@ -115,7 +115,7 @@ fn canonical_or_log(path: &Path) -> Option<PathBuf> {
         .ok()
 }
 
-fn build_args(installable: &str, link: &Path) -> Vec<OsString> {
+pub fn build_args(installable: &str, link: &Path) -> Vec<OsString> {
     drakeflake_flake::NIX_FEATURES
         .iter()
         .map(arg)

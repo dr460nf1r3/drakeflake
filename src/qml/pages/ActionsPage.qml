@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "actions"
 import "actions/formats.js" as Formats
 import "actions/recommendations.js" as Recommendations
 import "../main/kinds.js" as Kinds
@@ -214,6 +215,19 @@ Kirigami.ScrollablePage {
                     onTriggered: page.imagesModel.start()
                 }
             ]
+        }
+
+        VmSection {
+            Layout.fillWidth: true
+            visible: page.canImage
+            hosts: page.hostList.map(host => host.name)
+            ownHost: page.system.host
+            busy: page.system.running
+
+            onStartRequested: host => {
+                page.system.start_vm(host);
+                page.app.showSection("log");
+            }
         }
 
         SectionHeading {

@@ -8,6 +8,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("code-context", "chevron.left.forwardslash.chevron.right"),
     ("code-function", "function"),
     ("collapse-all", "rectangle.compress.vertical"),
+    ("computer", "desktopcomputer"),
     ("configure", "gearshape"),
     ("data-error", "exclamationmark.triangle"),
     ("dialog-cancel", "xmark.circle"),

@@ -89,6 +89,7 @@ of the toolbar holds the others.
 | **Review and apply on next boot…** | Like the above, but the new system becomes the default from the next boot on.                             |
 | **Save only**                      | Write the files without rebuilding.                                                                       |
 | **Save and test build**            | Write the files and build the system without activating it.                                               |
+| **Save and try in a VM**           | Write the files, build the system and start it in a virtual machine.                                      |
 | **Apply until reboot (test)**      | Build and activate the new system now, without making it the default at boot.                             |
 | **Apply on next boot**             | Build the system and make it the default from the next boot on.                                           |
 | **Discard all**                    | Drop every staged change.                                                                                 |
@@ -98,11 +99,22 @@ of the toolbar holds the others.
 
 Which actions exist depends on the host (see [nix-darwin systems](darwin.md)):
 
-- A nix-darwin host has no test or boot actions.
+- A nix-darwin host has no test, boot or VM actions.
 - A host of the other platform than this machine (a nix-darwin host on Linux, a
   NixOS host on a Mac) can only be saved. The page then says so, for example
   "This is a nix-darwin host. On this Linux machine it can only be saved.", and
   shows **Save only** in the toolbar.
+
+### Try changes in a VM
+
+**Save and try in a VM** starts the changed system in QEMU, next to the running
+one. Nothing is activated on this machine. The files are written though, so the
+next rebuild includes the changes. Take them back on this page if you do not
+want them.
+
+The VM has an empty disk and none of your passwords. See
+[Try in a VM](maintenance.md#try-in-a-vm) for how to log in, and for other
+hosts of the flake.
 
 ### What happens when you apply
 

@@ -15,7 +15,7 @@ use super::{
     Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, apply, cleanup, commands,
     editor, flake_search, fleet, functions, generations, home, images, installed, load, lock,
     package_sets, persistence, portal, pulls, rebuild, review, scans, setup, target, terminal,
-    try_package, values,
+    try_package, values, vm,
 };
 
 impl Hub {
@@ -224,6 +224,10 @@ impl Hub {
         format: String,
     ) -> Result<(), HubError> {
         images::build_image(self, host, format)
+    }
+
+    pub fn start_vm(self: &Arc<Self>, host: Option<&str>) -> Result<(), HubError> {
+        vm::start(self, host)
     }
 
     pub fn track_in_git(self: &Arc<Self>) {

@@ -238,6 +238,7 @@ pub enum SetupMsg {
 pub enum Mode {
     Save,
     Build,
+    Vm,
     Test,
     Switch,
     Boot,
@@ -250,6 +251,7 @@ impl FromStr for Mode {
         match text {
             "save" => Ok(Self::Save),
             "build" => Ok(Self::Build),
+            "vm" => Ok(Self::Vm),
             "test" => Ok(Self::Test),
             "switch" => Ok(Self::Switch),
             "boot" => Ok(Self::Boot),
@@ -263,6 +265,7 @@ impl Mode {
         match self {
             Self::Save => "save",
             Self::Build => "build",
+            Self::Vm => "vm",
             Self::Test => "test",
             Self::Switch => "switch",
             Self::Boot => "boot",

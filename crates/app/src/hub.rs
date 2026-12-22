@@ -56,6 +56,7 @@ pub mod test_support;
 mod tests;
 mod try_package;
 mod values;
+mod vm;
 
 use core::panic::AssertUnwindSafe;
 use core::time::Duration;
