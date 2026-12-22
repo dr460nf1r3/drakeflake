@@ -34,7 +34,7 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             objectName: "scanAction"
             text: page.vulnerabilities.scanning ? qsTr("Cancel") : qsTr("Scan now")
-            icon.name: page.vulnerabilities.scanning ? "dialog-cancel" : "view-refresh"
+            icon.name: page.vulnerabilities.scanning ? "process-stop" : "view-refresh"
 
             onTriggered: {
                 if (page.vulnerabilities.scanning)
@@ -145,12 +145,13 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.PlaceholderMessage {
+        LoadingMessage {
             objectName: "vulnerabilityPlaceholder"
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
-            icon.name: !page.scanned && page.vulnerabilities.error.length > 0 ? "data-error" : "tools-report-bug"
+            busy: page.vulnerabilities.scanning
+            icon.name: page.vulnerabilities.scanning ? "" : !page.scanned && page.vulnerabilities.error.length > 0 ? "data-error" : "tools-report-bug"
             text: {
                 if (page.vulnerabilities.scanning)
                     return qsTr("Scanning the running system…");

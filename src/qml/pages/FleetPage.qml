@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../components"
 import "fleet"
 import "fleet/columns.js" as Columns
 import "fleet/filter.js" as Filter
@@ -238,7 +239,7 @@ Kirigami.Page {
             Layout.fillHeight: true
             visible: list.count === 0
 
-            Kirigami.LoadingPlaceholder {
+            LoadingMessage {
                 objectName: "fleetLoading"
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 4

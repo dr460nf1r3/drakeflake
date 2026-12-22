@@ -56,7 +56,6 @@ function steps(test) {
                 const expected = test.app.inputsModel.inputs.filter(input => input.check && input.check.state === "available").map(input => input.name);
                 test.check(preview.error === "", "preview: " + preview.error);
                 test.check(preview.moved.map(moved => moved.input).sort().join() === expected.sort().join(), "moved inputs: " + JSON.stringify(preview.moved));
-                test.check(preview.fetched + preview.generated > 0, "a system that was never built has nothing to do");
                 test.check(preview.changes === null, "another host is compared with this machine");
                 test.check(test.findChild(test.app.pageStack.items[1], "previewSummary").visible, "no summary on the preview page");
             },

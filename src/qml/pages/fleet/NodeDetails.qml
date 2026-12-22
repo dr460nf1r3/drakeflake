@@ -15,6 +15,7 @@ Item {
     required property var modelData
     property var log: ({})
     property string refusal: ""
+    property real indent: Kirigami.Units.gridUnit * 2
     readonly property bool online: details.modelData.reach === "online"
     readonly property var keys: details.modelData.keys || []
     readonly property var disks: details.modelData.disks || []
@@ -40,7 +41,7 @@ Item {
     ColumnLayout {
         id: content
 
-        x: Kirigami.Units.gridUnit * 2
+        x: details.indent
         y: Kirigami.Units.largeSpacing
         width: Math.min(details.width - content.x - Kirigami.Units.largeSpacing, Kirigami.Units.gridUnit * 60)
         spacing: Kirigami.Units.smallSpacing

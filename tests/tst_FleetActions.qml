@@ -63,7 +63,7 @@ Item {
             verify(terminal.visible);
             const gap = table.width - xOf(page, terminal) - terminal.width;
             verify(gap >= 0, "the last button lies beyond the edge by " + -gap);
-            verify(gap <= Kirigami.Units.smallSpacing + 0.5, "the gap after the last button is " + gap);
+            verify(gap <= Kirigami.Units.largeSpacing + 0.5, "the gap after the last button is " + gap);
             const select = button(page, "alpha", "nodeSelect");
             verify(Math.abs(xOf(page, select) - gap) <= 0.5, "the margins differ: " + xOf(page, select) + " and " + gap);
         }

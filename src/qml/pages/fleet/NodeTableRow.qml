@@ -94,7 +94,7 @@ Item {
 
         width: row.tableWidth
         height: line.implicitHeight
-        leftPadding: Kirigami.Units.smallSpacing
+        leftPadding: Kirigami.Units.largeSpacing
         topPadding: Kirigami.Units.smallSpacing
         bottomPadding: Kirigami.Units.smallSpacing
         spacing: row.cellSpacing
@@ -122,6 +122,8 @@ Item {
         }
 
         RowLayout {
+            id: nodeCell
+
             anchors.verticalCenter: parent.verticalCenter
             width: row.widths.node || implicitWidth
             spacing: Kirigami.Units.smallSpacing
@@ -135,6 +137,8 @@ Item {
             }
 
             Controls.Label {
+                id: nameLabel
+
                 objectName: "nodeName"
                 Layout.fillWidth: true
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 2
@@ -243,6 +247,7 @@ Item {
         objectName: "nodeDetails"
         y: line.height
         width: row.tableWidth
+        indent: nodeCell.x + nameLabel.x
         visible: row.expanded
         modelData: row.modelData
         log: row.log

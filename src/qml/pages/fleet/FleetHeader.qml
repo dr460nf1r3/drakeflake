@@ -166,7 +166,6 @@ ColumnLayout {
     // With rows already shown, a read of the node list shows here. An empty page has its own placeholder.
     RowLayout {
         objectName: "fleetReading"
-        Layout.leftMargin: Kirigami.Units.largeSpacing
         visible: header.loading && header.nodeCount > 0
         spacing: Kirigami.Units.smallSpacing
 
@@ -186,8 +185,6 @@ ColumnLayout {
     Controls.Label {
         objectName: "fleetSummary"
         Layout.fillWidth: true
-        // The rows pad their text by largeSpacing, so the summary starts where their text does.
-        Layout.leftMargin: Kirigami.Units.largeSpacing
         visible: header.nodeCount > 0
         opacity: 0.75
         textFormat: Text.PlainText

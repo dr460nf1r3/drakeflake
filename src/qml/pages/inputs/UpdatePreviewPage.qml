@@ -49,23 +49,13 @@ Kirigami.ScrollablePage {
     ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
 
-        RowLayout {
+        LoadingMessage {
             objectName: "previewLoading"
             Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.gridUnit * 2
             visible: page.inputsModel.previewing
-            spacing: Kirigami.Units.largeSpacing
-
-            Controls.BusyIndicator {
-                running: parent.visible
-                Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-            }
-
-            Controls.Label {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                text: qsTr("Evaluating your system with the newest inputs. This takes about as long as the start of a rebuild. Your flake is not changed.")
-            }
+            text: qsTr("Evaluating your system with the newest inputs…")
+            explanation: qsTr("This takes about as long as the start of a rebuild. Your flake is not changed.")
         }
 
         Kirigami.InlineMessage {
@@ -159,6 +149,7 @@ Kirigami.ScrollablePage {
         Controls.Label {
             objectName: "previewOtherHost"
             Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.largeSpacing
             visible: page.ready && !page.nothing && page.preview.changes === null
             wrapMode: Text.Wrap
             opacity: 0.75

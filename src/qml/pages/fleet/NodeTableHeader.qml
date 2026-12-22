@@ -25,7 +25,7 @@ Rectangle {
     Row {
         id: line
 
-        leftPadding: Kirigami.Units.smallSpacing
+        leftPadding: Kirigami.Units.largeSpacing
         topPadding: Kirigami.Units.smallSpacing
         bottomPadding: Kirigami.Units.smallSpacing
         spacing: header.cellSpacing

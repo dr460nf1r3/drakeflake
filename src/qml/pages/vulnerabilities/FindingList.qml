@@ -33,7 +33,7 @@ ColumnLayout {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                spacing: Kirigami.Units.largeSpacing
 
                 Controls.Label {
                     objectName: "findingId"
@@ -45,10 +45,6 @@ ColumnLayout {
                 Tag {
                     text: Severity.text(finding.modelData.score)
                     tone: Severity.tone(finding.modelData.score)
-                }
-
-                Item {
-                    Layout.fillWidth: true
                 }
 
                 IconButton {
@@ -65,6 +61,10 @@ ColumnLayout {
                     icon.name: finding.modelData.hidden ? "view-visible" : "view-hidden"
 
                     onClicked: details.hideRequested(finding.modelData.cve, !finding.modelData.hidden)
+                }
+
+                Item {
+                    Layout.fillWidth: true
                 }
             }
 

@@ -22,6 +22,15 @@ Controls.Control {
     width: ListView.view ? ListView.view.width : implicitWidth
     padding: Kirigami.Units.largeSpacing
 
+    background: Item {
+        Kirigami.Separator {
+            anchors {
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+            }
+        }
+    }
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
 
@@ -134,11 +143,6 @@ Controls.Control {
                     onClicked: row.placeRequested(place.modelData.file, place.modelData.line)
                 }
             }
-        }
-
-        Kirigami.Separator {
-            Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.smallSpacing
         }
 
         Clipboard {

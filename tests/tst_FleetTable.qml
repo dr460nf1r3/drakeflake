@@ -237,8 +237,8 @@ Item {
                 verify(item.visible, name + " is hidden at " + width);
                 verify(item.mapToItem(table, 0, 0).x + item.width <= table.width, name + " lies beyond the edge at " + width);
             }
-            const check = findChild(alpha, "nodeCheck");
-            verify(check.mapToItem(table, 0, 0).x > table.width - table.measured.actions - Kirigami.Units.smallSpacing * 2, "the action cell left the right edge at " + width);
+            const terminal = findChild(alpha, "nodeRowTerminal");
+            compare(table.width - terminal.mapToItem(table, terminal.width, 0).x, Kirigami.Units.largeSpacing, "gap at the right edge at " + width);
             for (const column of Columns.columns())
                 verify(findChild(alpha, "nodeValue_" + column.id) !== null, column.id + " has no value in the details");
             compare(findChild(alpha, "nodeValue_kernel").text.indexOf("Kernel: "), 0);

@@ -21,10 +21,11 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: Kirigami.Units.smallSpacing
+        spacing: Kirigami.Units.largeSpacing
 
         Controls.Label {
             Layout.fillWidth: true
+            Layout.maximumWidth: Math.ceil(implicitWidth)
             textFormat: Text.PlainText
             text: details.path
             elide: Text.ElideMiddle
@@ -42,6 +43,10 @@ ColumnLayout {
             icon.name: "edit-copy"
 
             onClicked: details.copyRequested()
+        }
+
+        Item {
+            Layout.fillWidth: true
         }
     }
 
@@ -68,11 +73,12 @@ ColumnLayout {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                spacing: Kirigami.Units.largeSpacing
 
                 Controls.Label {
                     objectName: "originText"
                     Layout.fillWidth: true
+                    Layout.maximumWidth: Math.ceil(implicitWidth)
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     text: Origins.text(reason.modelData)
@@ -82,9 +88,13 @@ ColumnLayout {
                     objectName: "originOption"
                     visible: reason.modelData.option.length > 0
                     text: qsTr("Show %1").arg(reason.modelData.option)
-                    icon.name: "document-edit"
+                    icon.name: "view-list-details"
 
                     onClicked: details.optionRequested(reason.modelData.option)
+                }
+
+                Item {
+                    Layout.fillWidth: true
                 }
             }
 

@@ -60,6 +60,7 @@ Kirigami.Page {
             text: qsTr("Reload")
             icon.name: "view-refresh"
             enabled: !page.model.loading
+            displayHint: Kirigami.DisplayHint.IconOnly
             tooltip: qsTr("Evaluate the persisted folders and files of your flake again")
 
             onTriggered: page.model.load()
@@ -140,7 +141,7 @@ Kirigami.Page {
             page.model.load();
     }
 
-    Kirigami.LoadingPlaceholder {
+    LoadingMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
         visible: page.model.loading && !page.model.loaded

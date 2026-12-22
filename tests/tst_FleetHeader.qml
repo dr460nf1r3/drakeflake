@@ -38,10 +38,10 @@ Item {
             return header;
         }
 
-        function test_summaryStartsWhereTheRowTextStarts(): void {
+        function test_summaryStartsAtTheEdgeOfTheSearchField(): void {
             const summary = findChild(headerWith(), "fleetSummary");
             tryVerify(() => summary.width > 0);
-            compare(summary.x, Kirigami.Units.largeSpacing);
+            compare(summary.x, 0);
         }
 
         function test_summaryCountsNodesAndNamesColmena(): void {

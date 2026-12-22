@@ -57,7 +57,7 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             objectName: "upgradeCheck"
             text: page.upgrade.checking ? qsTr("Cancel") : qsTr("Check")
-            icon.name: page.upgrade.checking ? "dialog-cancel" : "view-refresh"
+            icon.name: page.upgrade.checking ? "process-stop" : "view-refresh"
 
             onTriggered: {
                 if (page.upgrade.checking)
@@ -149,12 +149,13 @@ Kirigami.ScrollablePage {
             onPlaceRequested: (file, line) => page.app.optionModel.open_in_editor(file, line)
         }
 
-        Kirigami.PlaceholderMessage {
+        LoadingMessage {
             objectName: "upgradePlaceholder"
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
-            icon.name: page.upgrade.error.length > 0 ? "data-error" : page.checked ? "dialog-ok-apply" : "arrow-up-double"
+            busy: page.upgrade.checking
+            icon.name: page.upgrade.checking ? "" : page.upgrade.error.length > 0 ? "data-error" : page.checked ? "dialog-ok-apply" : "arrow-up-double"
             text: {
                 if (page.upgrade.checking)
                     return qsTr("Evaluating your system…");

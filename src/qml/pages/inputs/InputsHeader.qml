@@ -26,6 +26,8 @@ ColumnLayout {
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: 0
         visible: header.error.length > 0
         type: Kirigami.MessageType.Error
         text: Helpers.richText(header.error)
@@ -33,6 +35,8 @@ ColumnLayout {
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: 0
         visible: header.message.length > 0
         type: Kirigami.MessageType.Warning
         text: Helpers.richText(header.message)
@@ -55,6 +59,8 @@ ColumnLayout {
         readonly property var rebuildModes: header.app.systemModel.capabilities.rebuild
 
         Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: 0
         visible: header.updated
         type: Kirigami.MessageType.Positive
         text: updatedMessage.rebuildModes.length > 0 ? qsTr("flake.lock was updated. Rebuild to start using the new versions.") : qsTr("flake.lock was updated. Rebuild on the machine this host runs on to use the new versions.")
@@ -82,6 +88,8 @@ ColumnLayout {
     Controls.Label {
         Layout.fillWidth: true
         Layout.margins: Kirigami.Units.smallSpacing
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
         visible: header.inputCount > 0
         opacity: 0.75
         wrapMode: Text.Wrap

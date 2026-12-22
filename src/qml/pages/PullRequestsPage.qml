@@ -23,6 +23,7 @@ Kirigami.ScrollablePage {
     property string message: ""
 
     title: qsTr("Pull requests")
+    padding: 0
 
     actions: [
         Kirigami.Action {
@@ -96,6 +97,7 @@ Kirigami.ScrollablePage {
         Kirigami.InlineMessage {
             objectName: "pullsLimit"
             Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.largeSpacing
             Layout.bottomMargin: Kirigami.Units.smallSpacing
             visible: page.limited
             type: Kirigami.MessageType.Warning
@@ -105,6 +107,7 @@ Kirigami.ScrollablePage {
         Kirigami.InlineMessage {
             objectName: "pullsProblem"
             Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.largeSpacing
             Layout.bottomMargin: Kirigami.Units.smallSpacing
             visible: page.pullsModel.problem.length > 0 && !page.limited
             type: Kirigami.MessageType.Warning
@@ -125,6 +128,7 @@ Kirigami.ScrollablePage {
         Kirigami.InlineMessage {
             objectName: "pullsMessage"
             Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.largeSpacing
             Layout.bottomMargin: Kirigami.Units.smallSpacing
             visible: page.message.length > 0
             type: Kirigami.MessageType.Warning
@@ -148,6 +152,8 @@ Kirigami.ScrollablePage {
 
         SectionHeading {
             objectName: "pullsDoneHeading"
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
             visible: page.done.length > 0
             text: qsTr("Done")
         }

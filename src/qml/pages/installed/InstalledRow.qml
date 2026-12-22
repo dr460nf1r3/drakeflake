@@ -77,30 +77,25 @@ Controls.ItemDelegate {
                 }
             }
 
-            ColumnLayout {
-                spacing: 0
+            Controls.Label {
+                visible: row.modelData.freed !== row.modelData.size
+                textFormat: Text.PlainText
+                text: qsTr("%1 itself").arg(Helpers.size(row.modelData.size))
+                font: Kirigami.Theme.smallFont
+                opacity: 0.7
+            }
 
-                Controls.Label {
-                    objectName: "installedFreed"
-                    Layout.alignment: Qt.AlignRight
-                    textFormat: Text.PlainText
-                    text: qsTr("frees %1").arg(Helpers.size(row.modelData.freed))
-                }
-
-                Controls.Label {
-                    Layout.alignment: Qt.AlignRight
-                    visible: row.modelData.freed !== row.modelData.size
-                    textFormat: Text.PlainText
-                    text: qsTr("%1 itself").arg(Helpers.size(row.modelData.size))
-                    font: Kirigami.Theme.smallFont
-                    opacity: 0.7
-                }
+            Controls.Label {
+                objectName: "installedFreed"
+                textFormat: Text.PlainText
+                text: qsTr("frees %1").arg(Helpers.size(row.modelData.freed))
             }
         }
 
         Loader {
             Layout.fillWidth: true
             Layout.leftMargin: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
             active: row.reasons !== null
             visible: active
 

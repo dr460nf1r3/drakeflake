@@ -134,12 +134,13 @@ Kirigami.ScrollablePage {
             onCopyRequested: clipboard.copyText(row.modelData.path)
         }
 
-        Kirigami.PlaceholderMessage {
+        LoadingMessage {
             objectName: "installedPlaceholder"
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
-            icon.name: page.installed.error.length > 0 ? "data-error" : "drive-harddisk"
+            busy: page.installed.count === 0 && page.installed.error.length === 0
+            icon.name: page.installed.error.length > 0 ? "data-error" : page.installed.count > 0 ? "drive-harddisk" : ""
             text: {
                 if (page.installed.error.length > 0)
                     return qsTr("Cannot read the running system");

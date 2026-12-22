@@ -115,7 +115,7 @@ Kirigami.Page {
     onTreeModelChanged: page.treeModel.open_tree()
     Component.onCompleted: page.treeModel.open_tree()
 
-    Kirigami.LoadingPlaceholder {
+    LoadingMessage {
         id: waiting
 
         readonly property bool indexMissing: page.options.size === 0

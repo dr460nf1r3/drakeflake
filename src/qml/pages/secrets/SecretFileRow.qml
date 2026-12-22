@@ -50,6 +50,8 @@ Controls.ItemDelegate {
             }
 
             Controls.Label {
+                id: nameLabel
+
                 objectName: "secretFileName"
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
@@ -91,7 +93,8 @@ Controls.ItemDelegate {
 
         Loader {
             Layout.fillWidth: true
-            Layout.leftMargin: Kirigami.Units.gridUnit * 2
+            Layout.leftMargin: nameLabel.x
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
             active: row.open
             visible: active
 

@@ -56,6 +56,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Reload")
             icon.name: "view-refresh"
             enabled: !page.secrets.reading
+            displayHint: Kirigami.DisplayHint.IconOnly
 
             onTriggered: page.secrets.load()
         }
@@ -160,6 +161,14 @@ Kirigami.ScrollablePage {
             onEditRequested: page.secrets.edit([row.modelData.file])
             onUpdateKeysRequested: page.secrets.update_keys([row.modelData.file])
             onTrackRequested: page.secrets.add_to_git(row.modelData.file)
+        }
+
+        LoadingMessage {
+            objectName: "secretsLoading"
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: page.secrets.reading && !page.secrets.ready
+            text: qsTr("Looking for encrypted files…")
         }
 
         Kirigami.PlaceholderMessage {
