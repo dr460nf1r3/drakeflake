@@ -79,6 +79,7 @@ Kirigami.ScrollablePage {
 
         ClearSelection {
             view: list
+            role: "path"
         }
 
         FunctionPlaceholder {

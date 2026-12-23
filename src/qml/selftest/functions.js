@@ -77,6 +77,7 @@ function steps(test) {
             then: () => {
                 const model = functions(test);
                 const list = test.findChild(test.app.pageStack.items[0], "functionList");
+                list.forceLayout();
                 test.check(list.currentIndex === -1, "row " + list.currentIndex + " of the old query stays highlighted");
                 test.check(model.total > 0, "no function takes a function and returns an attribute set");
                 test.check(model.details("lib.attrsets.mapAttrs").takes === "function", "mapAttrs does not take a function");

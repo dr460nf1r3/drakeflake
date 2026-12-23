@@ -2,14 +2,24 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A reset or a new model shows other rows, so the row picked before must not stay highlighted.
+// Other rows in the list must not inherit the highlight of the row picked before.
 QtObject {
     id: selection
 
     required property ListView view
+    // Names an entry. A search replaces rows in place, which only shows in this role.
+    property string role: ""
+    readonly property var entry: selection.role.length > 0 && selection.view.currentItem ? selection.view.currentItem[selection.role] : undefined
+    property Item picked: null
     readonly property Connections resets: Connections {
         function onModelReset(): void {
             selection.clear();
+        }
+
+        // Qt marks the next row that arrives, unless the index was cleared before its row went away.
+        function onRowsAboutToBeRemoved(parent: var, first: int, last: int): void {
+            if (first <= selection.view.currentIndex && selection.view.currentIndex <= last)
+                selection.clear();
         }
 
         // An array model has no signals, and a new array is a new model.
@@ -29,5 +39,11 @@ QtObject {
         if (selection.view.currentItem !== null)
             selection.view.currentItem.focus = false;
         selection.view.currentIndex = -1;
+    }
+
+    onEntryChanged: {
+        if (selection.picked !== null && selection.picked === selection.view.currentItem)
+            Qt.callLater(selection.clear);
+        selection.picked = selection.view.currentItem;
     }
 }

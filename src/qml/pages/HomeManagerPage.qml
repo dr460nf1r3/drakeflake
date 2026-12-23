@@ -124,6 +124,7 @@ Kirigami.ScrollablePage {
 
         ClearSelection {
             view: list
+            role: "name"
         }
 
         NoSystemMessage {

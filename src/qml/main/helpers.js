@@ -13,7 +13,7 @@ function guideText(markdown) {
         return "";
 
     // Qt would fetch a remote image of any flake input's documentation as soon as it is shown.
-    return markdown.replace(/!\[([^\]]*)\](\([^)]*\)|\[[^\]]*\])?/g, "$1").replace(/\{(option|var|env|command|file|manpage|code)\}`([^`]*)`/g, "`$2`").replace(/:::\s*\{\.(\w+)\}/g, "**$1:**").replace(/^:::\s*$/gm, "");
+    return markdown.replace(/!\[([^\]]*)\](\([^)]*\)|\[[^\]]*\])?/g, "$1").replace(/\{(option|var|env|command|file|manpage|code)\}`([^`]*)`/g, "`$2`").replace(/\[\]\(#(?:opt-)?([^)\s]+)\)/g, "`$1`").replace(/:::\s*\{\.(\w+)\}/g, "**$1:**").replace(/^:::\s*$/gm, "");
 }
 
 // Qt's Markdown renders inline HTML: <img> loads its source and <a> links any

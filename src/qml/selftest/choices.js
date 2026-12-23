@@ -69,8 +69,12 @@ function steps(test) {
                 const box = test.findChild(test.app.pageStack.currentItem, "priorityBox");
                 test.check(box !== null && box.displayText === qsTr("Add first"), "priority box shows " + (box ? box.displayText : "nothing"));
                 test.shot("09e-details-priority");
-                box.open();
             },
+            delay: 300
+        },
+        {
+            name: "open priority choices",
+            run: () => test.findChild(test.app.pageStack.currentItem, "priorityBox").open(),
             delay: 800
         },
         {

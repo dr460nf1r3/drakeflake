@@ -26,6 +26,10 @@ Item {
             compare(Helpers.docText("Enable {option}`services.foo` now"), "Enable `services.foo` now");
         }
 
+        function test_docTextNamesTheTargetOfAnEmptyLink(): void {
+            compare(Helpers.docText("use [](#opt-services.foo) or [](#sec-foo) or [text](#opt-bar)"), "use `services.foo` or `sec-foo` or [text](#opt-bar)");
+        }
+
         function test_docTextRewritesAdmonitionHeader(): void {
             compare(Helpers.docText("::: {.warning}"), "**warning:**");
         }

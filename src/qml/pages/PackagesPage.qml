@@ -78,6 +78,7 @@ Kirigami.ScrollablePage {
 
         ClearSelection {
             view: list
+            role: "attr"
         }
 
         NoSystemMessage {

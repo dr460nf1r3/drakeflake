@@ -97,6 +97,7 @@ function sets(test) {
             until: () => test.app.packageModel.package_set === "vimPlugins" && !test.app.packageModel.set_loading && test.app.packageModel.size > 0,
             then: () => {
                 test.check(test.app.packageModel.set_error === "", "set error: " + test.app.packageModel.set_error);
+                test.app.packageQuery = "telescope";
                 test.app.packageModel.search("telescope");
                 test.check(test.app.packageModel.total > 0, "no telescope plugins found");
                 test.log("vimPlugins: " + test.app.packageModel.size + " packages, " + test.app.packageModel.total + " match telescope");
