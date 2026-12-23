@@ -282,6 +282,9 @@ in
           export NIX_STATE_DIR="$TMPDIR/nix-state"
           mkdir -p "$NIX_STATE_DIR"
 
+          # On macOS the real store is writable here, and a source left there by another build user makes nix fail.
+          export NIX_REMOTE="local?root=$TMPDIR/nix-root"
+
           # nix caches under $HOME, which is not writable in the sandbox.
           export HOME="$TMPDIR/home"
           mkdir -p "$HOME"
