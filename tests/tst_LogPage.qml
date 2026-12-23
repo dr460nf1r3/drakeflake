@@ -52,6 +52,7 @@ Item {
         function init(): void {
             lines.clear();
             fakeSystem.running = false;
+            tryCompare(page.flickable, "height", page.height);
             print_lines("first", 300);
             page.flickable.positionViewAtBeginning();
             tryVerify(() => !page.flickable.settling && newestIsAtTheBottom());
