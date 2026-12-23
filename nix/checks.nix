@@ -85,6 +85,12 @@
     export QML2_IMPORT_PATH=${pkgs.qt6.qtdeclarative}/lib/qt-6/qml:${
       pkgs.lib.concatMapStringsSep ":" (pkg: "${pkg}/lib/qt-6/qml") qmlModules
     }
+    ${
+      # The ScrollView of Qt's macOS style can toggle its scroll bar forever.
+      pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+        export QML2_IMPORT_PATH=${src}/src/qml/style:$QML2_IMPORT_PATH QT_QUICK_CONTROLS_STYLE=DrakeFlakeMac
+      ''
+    }
     mkdir -p $out
     qmltestrunner -input ${src}/tests -o $out/junit.xml,junitxml -o -,txt
   '';
