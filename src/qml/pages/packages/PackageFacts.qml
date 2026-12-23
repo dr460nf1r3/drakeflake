@@ -55,14 +55,13 @@ GridLayout {
         text: qsTr("Homepage:")
     }
 
-    Controls.Label {
+    LinkLabel {
         id: homepage
 
         Layout.fillWidth: true
         visible: !!facts.meta.homepage
-        text: Helpers.link(facts.meta.homepage || "", facts.meta.homepage || "")
-        textFormat: Text.StyledText
-        wrapMode: Text.WrapAnywhere
+        url: facts.meta.homepage || ""
+        text: Helpers.link(homepage.url, homepage.url)
 
         onLinkActivated: link => facts.app.openExternal(link)
     }
@@ -103,16 +102,15 @@ GridLayout {
         text: qsTr("Defined in:")
     }
 
-    Controls.Label {
+    LinkLabel {
         id: definedIn
 
         readonly property string position: (facts.meta.position || "").replace(/:(\d+)$/, "#L$1")
 
         Layout.fillWidth: true
         visible: definedIn.position.length > 0
-        text: Helpers.link("https://github.com/NixOS/nixpkgs/blob/master/" + definedIn.position, facts.meta.position || "")
-        textFormat: Text.StyledText
-        wrapMode: Text.WrapAnywhere
+        url: "https://github.com/NixOS/nixpkgs/blob/master/" + definedIn.position
+        text: Helpers.link(definedIn.url, facts.meta.position || "")
         font.family: Kirigami.Theme.fixedWidthFont.family
 
         onLinkActivated: link => facts.app.openExternal(link)

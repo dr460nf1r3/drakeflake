@@ -63,6 +63,6 @@ Item {
         text: qsTr("Picture missing: %1").arg(frame.alt)
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
-        color: Kirigami.Theme.disabledTextColor
+        opacity: 0.75
     }
 }

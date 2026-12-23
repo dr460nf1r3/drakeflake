@@ -33,7 +33,7 @@ The second line of a row says where the entry is set:
 | "in /persist, set in your configuration" | Your configuration sets it, but the app cannot name the file (for example inside `lib.mkIf`). |
 
 To read the configuration again, for example after you edited your own files,
-click **Reload**.
+click **Refresh**.
 
 The app keeps the entries until the configuration changes, so the page opens at
 once after the first read. A changed configuration is read again.
@@ -42,7 +42,7 @@ once after the first read. A changed configuration is read again.
 
 1. Click **Scan**. The polkit dialog says "Authentication is required to list
    the files a reboot removes from the root file system".
-2. The right list, **Removed on reboot**, shows the folders and files on the
+2. The right list, **Removed on Reboot**, shows the folders and files on the
    root file system with their size. Click a folder to open it.
 
 The scan reads names and sizes only, never the contents of a file. It needs
@@ -58,7 +58,7 @@ Large trees are shortened: deep levels and the smallest entries of a big
 folder are not listed one by one. They still count in the size of their
 folder, and you can move the folder as a whole.
 
-To list the root file system again, click **Scan again**. If the scan fails,
+To list the root file system again, click **Scan Again**. If the scan fails,
 see [The scan of the root file system fails](troubleshooting.md#the-scan-of-the-root-file-system-fails).
 
 ### tmpfs and btrfs
@@ -66,11 +66,11 @@ see [The scan of the root file system fails](troubleshooting.md#the-scan-of-the-
 The header of the list names the file system of `/`:
 
 - `tmpfs`: everything on it is gone after a reboot. The list is complete.
-  The **Blank snapshot (btrfs)** field is hidden.
+  The **Blank snapshot (btrfs):** field is hidden.
 - `btrfs` with a rollback: the boot restores a blank snapshot. Files in that
-  snapshot come back. The **Blank snapshot (btrfs)** field appears only on a
+  snapshot come back. The **Blank snapshot (btrfs):** field appears only on a
   btrfs root. Type the name of the snapshot subvolume into
-  **Blank snapshot (btrfs)**, for example `root-blank`, and click **Scan**.
+  **Blank snapshot (btrfs):**, for example `root-blank`, and click **Scan**.
   The list then leaves out what the snapshot holds and says "compared with the
   blank snapshot".
 
@@ -83,7 +83,7 @@ and it is gone when the scan ends.
 1. Click **Scan** if the right list is empty.
 2. To choose where the entry is stored, pick a location in **Store in:**, for
    example `/persist`.
-3. In **Removed on reboot**, find the folder or file, for example
+3. In **Removed on Reboot**, find the folder or file, for example
    `/var/lib/bluetooth`.
 4. Click **Keep** at the end of its row. The tooltip says whether it keeps a
    folder or a file.
@@ -103,11 +103,11 @@ merges both, so your own entries stay as they are.
 ## Stop keeping a folder or file
 
 1. In the left list, find an entry that says "set by DrakeFlake".
-2. Click **Do not keep** at the end of its row. The tooltip says that it is
+2. Click **Do Not Keep** at the end of its row. The tooltip says that it is
    removed on the next reboot.
 
 The entry gets the tag **staged removal**. To undo that before you apply,
-click **Keep it**. Entries set in your own files have no active button. Remove
+click **Keep It**. Entries set in your own files have no active button. Remove
 them in the file the row names.
 
 > **Warning:** After you apply this and reboot, the folder or file is removed

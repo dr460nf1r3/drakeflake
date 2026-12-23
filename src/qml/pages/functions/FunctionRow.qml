@@ -32,13 +32,6 @@ Controls.ItemDelegate {
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        Kirigami.Icon {
-            source: "code-function"
-            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-            Layout.alignment: Qt.AlignTop
-        }
-
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0

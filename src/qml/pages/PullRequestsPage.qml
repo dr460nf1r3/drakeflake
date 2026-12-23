@@ -22,7 +22,7 @@ Kirigami.ScrollablePage {
     readonly property var system: page.app.systemModel
     property string message: ""
 
-    title: qsTr("Pull requests")
+    title: qsTr("Pull Requests")
     padding: 0
 
     actions: [
@@ -35,7 +35,7 @@ Kirigami.ScrollablePage {
             onTriggered: addSheet.show()
         },
         Kirigami.Action {
-            text: qsTr("Check now")
+            text: qsTr("Check Pull Requests")
             icon.name: "view-refresh"
             enabled: page.pulls.length > 0 && !page.pullsModel.checking
             tooltip: qsTr("Ask GitHub how far each pull request got")
@@ -43,7 +43,7 @@ Kirigami.ScrollablePage {
             onTriggered: page.pullsModel.check()
         },
         Kirigami.Action {
-            text: qsTr("Clear done")
+            text: qsTr("Clear Done")
             icon.name: "edit-clear-all"
             visible: page.done.length > 0
             tooltip: qsTr("Stop tracking the pull requests that arrived")

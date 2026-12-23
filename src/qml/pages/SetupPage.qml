@@ -83,7 +83,7 @@ Kirigami.ScrollablePage {
         return setupFooter.activate();
     }
 
-    title: qsTr("Set up DrakeFlake")
+    title: qsTr("Set Up DrakeFlake")
     focus: true
 
     footer: SetupFooter {
@@ -209,7 +209,7 @@ Kirigami.ScrollablePage {
 
         setupModel: page.setupModel
         purpose: "setup-flake"
-        title: qsTr("Choose your system flake")
+        title: qsTr("Choose Your System Flake")
         startFolder: page.flakePath || page.defaultFlake
 
         onPicked: path => page.flakePath = path
@@ -220,7 +220,7 @@ Kirigami.ScrollablePage {
 
         setupModel: page.setupModel
         purpose: "setup-folder"
-        title: qsTr("Choose the folder for the generated files")
+        title: qsTr("Choose the Folder for the Generated Files")
         startFolder: page.effectiveFolder || page.flakeRoot
 
         onPicked: path => {

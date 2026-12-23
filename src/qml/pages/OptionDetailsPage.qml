@@ -78,7 +78,47 @@ Kirigami.ScrollablePage {
     }
     readonly property string currentHost: page.hostInfo.valueState === Kinds.valueReady && typeof page.hostInfo.valueInput === "string" ? page.hostInfo.valueInput : ""
 
+    function storeDraft(draft: var): void {
+        const drafts = Object.assign({}, page.app.unstagedDrafts);
+
+        if (draft)
+            drafts[page.optionName] = draft;
+        else
+            delete drafts[page.optionName];
+        page.app.unstagedDrafts = drafts;
+    }
+
+    function keepDraft(): void {
+        page.dirty = true;
+        page.stageError = "";
+        page.storeDraft({
+            text: page.editText,
+            mode: page.inputMode,
+            priority: page.priority,
+            host: page.scopeHost
+        });
+    }
+
+    function openEditor(): void {
+        const draft = page.app.unstagedDrafts[page.optionName];
+
+        if (!draft) {
+            page.resetEditor();
+            return;
+        }
+
+        page.editText = draft.text;
+        page.inputMode = draft.mode;
+        page.priority = draft.priority;
+        page.scopeHost = draft.host;
+        page.dirty = true;
+        page.stageError = "";
+    }
+
     function resetEditor(): void {
+        if (page.app.unstagedDrafts[page.optionName])
+            page.storeDraft(null);
+
         page.editText = page.savedInput;
         const settings = page.stagedState === "set" || page.stagedState === "managed" ? page.changes.staged_settings(page.optionName) : {};
         page.inputMode = settings.mode || "typed";
@@ -92,8 +132,7 @@ Kirigami.ScrollablePage {
         page.inputMode = mode;
         page.priority = priority;
         page.scopeHost = host;
-        page.dirty = true;
-        page.stageError = "";
+        page.keepDraft();
     }
 
     function requestHost(): void {
@@ -103,8 +142,7 @@ Kirigami.ScrollablePage {
 
     function edit(text: string): void {
         page.editText = text;
-        page.dirty = true;
-        page.stageError = "";
+        page.keepDraft();
     }
 
     function stage(): void {
@@ -114,8 +152,10 @@ Kirigami.ScrollablePage {
             host: page.scopeHost
         };
         page.stageError = page.changes.stage_setting(page.info.name, page.info.type, page.editText, settings);
-        if (page.stageError === "")
+        if (page.stageError === "") {
             page.dirty = false;
+            page.storeDraft(null);
+        }
     }
 
     // Deferred: right after a name change, `info` still describes the previous option.
@@ -124,11 +164,11 @@ Kirigami.ScrollablePage {
             page.options.request_value(page.optionName);
     }
 
-    title: page.known ? page.info.name.split(".").slice(-1)[0] : qsTr("Option")
+    title: page.known ? page.info.name : qsTr("Option")
 
     actions: [
         Kirigami.Action {
-            text: qsTr("Copy name")
+            text: qsTr("Copy Name")
             icon.name: "edit-copy"
             displayHint: Kirigami.DisplayHint.IconOnly
             tooltip: qsTr("Copy the option name")
@@ -136,7 +176,7 @@ Kirigami.ScrollablePage {
             onTriggered: header.copyName()
         },
         Kirigami.Action {
-            text: qsTr("Re-evaluate")
+            text: qsTr("Refresh")
             icon.name: "view-refresh"
             displayHint: Kirigami.DisplayHint.IconOnly
             tooltip: qsTr("Evaluate the current value again")
@@ -154,7 +194,7 @@ Kirigami.ScrollablePage {
     ]
 
     onOptionNameChanged: {
-        page.resetEditor();
+        page.openEditor();
         Qt.callLater(page.requestHost);
 
         Qt.callLater(page.requestValueIfUnknown);
@@ -166,7 +206,7 @@ Kirigami.ScrollablePage {
 
     // Imperative: a binding to savedInput would break or overwrite the typing on the first edit.
     Component.onCompleted: {
-        page.resetEditor();
+        page.openEditor();
         Qt.callLater(page.requestHost);
 
         Qt.callLater(page.requestValueIfUnknown);

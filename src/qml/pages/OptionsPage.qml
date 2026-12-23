@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "options"
 
 Kirigami.ScrollablePage {
     id: page
@@ -31,12 +32,18 @@ Kirigami.ScrollablePage {
     header: SearchHeader {
         clear: page.app.vibrancy
 
+        OptionViews {
+            Layout.fillWidth: true
+            app: page.app
+            current: "options"
+        }
+
         DebouncedSearchField {
             id: search
 
             Layout.fillWidth: true
             menuObjectName: "optionsFieldMenu"
-            placeholderText: page.options.size > 0 ? qsTr("Search %1 options…").arg(Helpers.count(page.options.size)) : qsTr("Search options…")
+            placeholderText: page.options.size > 0 ? qsTr("Search %1 options").arg(Helpers.count(page.options.size)) : qsTr("Search options")
             text: page.app.optionQuery
 
             onQueryEdited: query => page.app.optionQuery = query
@@ -67,7 +74,7 @@ Kirigami.ScrollablePage {
         Controls.Label {
             Layout.fillWidth: true
             visible: page.options.size > 0
-            opacity: 0.7
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
             text: page.options.values_ready ? qsTr("%1 matching options").arg(Helpers.count(page.options.total)) : qsTr("%1 matching options · current values are still being evaluated").arg(Helpers.count(page.options.total))
@@ -154,7 +161,7 @@ Kirigami.ScrollablePage {
 
                         Tag {
                             visible: row.user_set
-                            text: qsTr("set in config")
+                            text: qsTr("set in your configuration")
                             tone: "positive"
                         }
 
@@ -167,6 +174,13 @@ Kirigami.ScrollablePage {
                         Tag {
                             visible: row.stagedState === "set" || row.stagedState === "reset"
                             text: row.stagedState === "set" ? qsTr("staged") : qsTr("staged reset")
+                            tone: "warning"
+                        }
+
+                        Tag {
+                            objectName: "draftTag"
+                            visible: page.app.unstagedDrafts[row.name] !== undefined
+                            text: qsTr("not staged")
                             tone: "warning"
                         }
 
@@ -202,40 +216,27 @@ Kirigami.ScrollablePage {
             view: list
         }
 
+        NoSystemMessage {
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            app: page.app
+        }
+
+        OptionIndexMessage {
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            app: page.app
+            options: page.options
+        }
+
         Kirigami.PlaceholderMessage {
             objectName: "optionsPlaceholder"
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
-            icon.name: page.options.error.length > 0 || page.system.target_error.length > 0 ? "data-error" : page.options.size === 0 ? "search" : "edit-none"
-            text: {
-                if (page.system.target_error.length > 0)
-                    return qsTr("No system selected");
-                if (page.options.error.length > 0 && page.options.size === 0)
-                    return qsTr("Could not load NixOS options");
-                if (page.options.size === 0)
-                    return qsTr("Loading NixOS options…");
-                return qsTr("No matching options");
-            }
-            explanation: {
-                if (page.system.target_error.length > 0)
-                    return Helpers.richText(page.system.target_error);
-                if (page.options.error.length > 0 && page.options.size === 0)
-                    return Helpers.richText(page.options.error);
-                if (page.options.size === 0)
-                    return qsTr("The option index is built from your system flake. The first run can take a minute.");
-                if (page.app.optionOnlyUser && !page.options.values_ready)
-                    return qsTr("Waiting for current values to be evaluated.");
-                return qsTr("Try fewer or different words, or another area.");
-            }
-
-            helpfulAction: Kirigami.Action {
-                enabled: page.system.target_error.length > 0
-                text: qsTr("Open Settings")
-                icon.name: "settings-configure"
-
-                onTriggered: page.app.showSection("settings")
-            }
+            visible: list.count === 0 && page.options.size > 0 && page.system.target_error.length === 0
+            icon.name: "edit-none"
+            text: qsTr("No matching options")
+            explanation: page.app.optionOnlyUser && !page.options.values_ready ? qsTr("Waiting for current values to be evaluated.") : qsTr("Try fewer or different words, or another area.")
         }
     }
 }

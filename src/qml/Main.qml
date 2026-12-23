@@ -39,7 +39,7 @@ Kirigami.ApplicationWindow {
     property var upgradeModel: null
     property var secretsModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 55
+    readonly property int expectedApi: 56
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -60,6 +60,7 @@ Kirigami.ApplicationWindow {
     }
     property string section: "overview"
     property string optionQuery: ""
+    property var unstagedDrafts: ({})
     property string configuredQuery: ""
     property string homeQuery: ""
     property string optionNamespace: ""
@@ -267,16 +268,15 @@ Kirigami.ApplicationWindow {
 
         onSectionChosen: name => root.showSection(name)
     }
-    header: OutdatedBanner {
+    header: WindowHeader {
         outdated: root.programOutdated
+        consoleModel: root.consoleModel
         contentX: root.contentItem.x
         windowWidth: root.width
         topClearance: root.titlebarHeight
     }
     footer: StatusBar {
-        busy: root.systemModel.busy
-        running: root.systemModel.running
-        activity: root.systemModel.activity
+        system: root.systemModel
         consoleShown: root.section === "log"
         clear: root.vibrancy
         reduceMotion: root.reduceMotion

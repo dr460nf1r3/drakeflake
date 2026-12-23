@@ -202,7 +202,7 @@ fn a_failed_check_keeps_the_last_status_and_names_the_problem() {
     );
 }
 
-/// A save, an install or Read again of the same flake keeps the page and the sidebar entry.
+/// A save, an install or a refresh of the same flake keeps the page and the sidebar entry.
 #[test]
 fn a_reload_of_the_same_flake_keeps_the_rows_until_the_hive_is_read() {
     let mut model = FleetModel::default();

@@ -61,7 +61,7 @@ Flow {
                 objectName: "pullStepLabel"
                 text: stop.label
                 textFormat: Text.PlainText
-                opacity: stop.reached || stop.index === trail.next ? 1 : 0.6
+                opacity: stop.reached || stop.index === trail.next ? 1 : 0.75
             }
         }
     }

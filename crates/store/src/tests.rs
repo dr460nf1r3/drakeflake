@@ -1,3 +1,4 @@
+mod plain;
 mod shapes;
 
 use core::str::FromStr as _;
@@ -5,7 +6,6 @@ use std::time::Instant;
 
 use serde_json::Value;
 
-use crate::options::strip_roles;
 use crate::{NamespaceCount, OptionIndex, OptionName, PackageAttr, PackageIndex, ValueSnapshot};
 
 fn fixture() -> OptionIndex {
@@ -86,17 +86,6 @@ fn dotted_prefix_query() {
 
     assert_eq!(hits.len(), 2);
     assert!(hits.iter().all(|name| name.starts_with("services.openssh")));
-}
-
-#[test]
-fn roles_are_stripped() {
-    assert_eq!(
-        strip_roles("use {command}`sftp` and {option}`a.b`."),
-        "use sftp and a.b."
-    );
-    assert_eq!(strip_roles("{ a = 1; } {x}"), "{ a = 1; } {x}");
-    assert_eq!(strip_roles("{file}`unterminated"), "unterminated");
-    assert_eq!(strip_roles("ünï {var}`ç`"), "ünï ç");
 }
 
 #[test]

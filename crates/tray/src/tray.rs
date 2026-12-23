@@ -108,7 +108,7 @@ impl ksni::Tray for Tray {
             }
             .into(),
             StandardItem {
-                label: "Check for updates now".to_owned(),
+                label: "Check for Updates Now".to_owned(),
                 icon_name: "view-refresh".to_owned(),
                 enabled: !self.state.is_checking(),
                 activate: Box::new(|tray: &mut Self| tray.request(Request::Check)),

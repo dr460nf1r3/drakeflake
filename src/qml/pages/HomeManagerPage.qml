@@ -39,7 +39,7 @@ Kirigami.ScrollablePage {
             id: configuredSearch
 
             Layout.fillWidth: true
-            placeholderText: page.configured.size > 0 ? qsTr("Search %1 Home Manager options of %2…").arg(Helpers.count(page.configured.size)).arg(page.system.home_user) : qsTr("Search Home Manager options…")
+            placeholderText: page.configured.size > 0 ? qsTr("Search %1 Home Manager options of %2").arg(Helpers.count(page.configured.size)).arg(page.system.home_user) : qsTr("Search Home Manager options")
             text: page.app.homeQuery
 
             onQueryEdited: query => page.app.homeQuery = query
@@ -58,7 +58,8 @@ Kirigami.ScrollablePage {
                             label: name
                         }))
                 currentValue: page.system.home_user
-                filterPlaceholder: qsTr("Filter users…")
+                purpose: qsTr("User")
+                filterPlaceholder: qsTr("Filter users")
 
                 onPicked: value => page.system.select_home_user(value)
             }
@@ -88,7 +89,7 @@ Kirigami.ScrollablePage {
         Controls.Label {
             Layout.fillWidth: true
             visible: page.configured.values_ready
-            opacity: 0.7
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
             text: qsTr("%1 matching options").arg(Helpers.count(page.configured.total))
@@ -125,14 +126,23 @@ Kirigami.ScrollablePage {
             view: list
         }
 
-        Kirigami.PlaceholderMessage {
+        NoSystemMessage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
-            icon.name: page.configured.values_error.length > 0 || page.homeState === "error" ? "data-error" : page.homeState === "none" ? "user" : "view-list-details"
+            app: page.app
+        }
+
+        LoadingMessage {
+            id: placeholder
+
+            readonly property bool failed: page.homeState === "error" || page.configured.values_error.length > 0
+
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: list.count === 0 && page.system.target_error.length === 0
+            busy: page.homeState === "unknown" || page.homeState !== "none" && !placeholder.failed && !page.configured.values_ready
+            icon.name: placeholder.busy ? "" : page.homeState === "none" ? "user" : placeholder.failed ? "data-error" : "view-list-details"
             text: {
-                if (page.system.target_error.length > 0)
-                    return qsTr("No system selected");
                 if (page.homeState === "unknown")
                     return qsTr("Checking for Home Manager…");
                 if (page.homeState === "none")
@@ -146,8 +156,6 @@ Kirigami.ScrollablePage {
                 return qsTr("No matching options");
             }
             explanation: {
-                if (page.system.target_error.length > 0)
-                    return Helpers.richText(page.system.target_error);
                 if (page.homeState === "unknown")
                     return qsTr("The host's configuration is being read.");
                 if (page.homeState === "none")

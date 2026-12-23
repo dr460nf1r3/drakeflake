@@ -80,7 +80,7 @@ SettingsSection {
             icon.name: "document-open-folder"
             text: qsTr("Browse…")
             display: Controls.AbstractButton.IconOnly
-            Controls.ToolTip.visible: browseButton.hovered
+            Controls.ToolTip.visible: browseButton.hovered || browseButton.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Choose the folder containing flake.nix")
 
@@ -155,9 +155,9 @@ SettingsSection {
             id: chooseFileButton
 
             icon.name: "document-save-as"
-            text: qsTr("Choose file…")
+            text: qsTr("Choose File…")
             display: Controls.AbstractButton.IconOnly
-            Controls.ToolTip.visible: chooseFileButton.hovered
+            Controls.ToolTip.visible: chooseFileButton.hovered || chooseFileButton.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Choose the .nix file the app writes")
 
@@ -168,9 +168,9 @@ SettingsSection {
             id: chooseFolderButton
 
             icon.name: "document-open-folder"
-            text: qsTr("Choose folder…")
+            text: qsTr("Choose Folder…")
             display: Controls.AbstractButton.IconOnly
-            Controls.ToolTip.visible: chooseFolderButton.hovered
+            Controls.ToolTip.visible: chooseFolderButton.hovered || chooseFolderButton.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Choose a folder. The app writes default.nix inside it (drakeflake.nix with a single-file layout)")
 
@@ -181,10 +181,10 @@ SettingsSection {
             id: defaultOutputButton
 
             icon.name: "edit-clear"
-            text: qsTr("Use default")
+            text: qsTr("Use Default")
             display: Controls.AbstractButton.IconOnly
             enabled: outputField.text.length > 0
-            Controls.ToolTip.visible: defaultOutputButton.hovered
+            Controls.ToolTip.visible: defaultOutputButton.hovered || defaultOutputButton.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Write drakeflake.nix next to flake.nix")
 
@@ -220,7 +220,7 @@ SettingsSection {
         spacing: Kirigami.Units.smallSpacing
 
         LabelButton {
-            text: qsTr("Use this system")
+            text: qsTr("Use This System")
             icon.name: "dialog-ok-apply"
             highlighted: true
             enabled: section.canUse
@@ -229,7 +229,7 @@ SettingsSection {
         }
 
         LabelButton {
-            text: qsTr("Reload data")
+            text: qsTr("Refresh")
             icon.name: "view-refresh"
 
             onClicked: section.system.reload()
@@ -238,9 +238,9 @@ SettingsSection {
         LabelButton {
             id: rebuildButton
 
-            text: qsTr("Rebuild caches")
+            text: qsTr("Rebuild Caches")
             icon.name: "edit-clear-history"
-            Controls.ToolTip.visible: rebuildButton.hovered
+            Controls.ToolTip.visible: rebuildButton.hovered || rebuildButton.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Forget cached option, value and package indexes and evaluate everything again")
 
@@ -248,7 +248,7 @@ SettingsSection {
         }
 
         LabelButton {
-            text: qsTr("Setup assistant…")
+            text: qsTr("Setup Assistant…")
             icon.name: "tools-wizard"
 
             onClicked: section.setupRequested()

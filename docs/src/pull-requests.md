@@ -1,6 +1,6 @@
-# Pull requests
+# Pull Requests
 
-The **Pull requests** page follows changes on GitHub until they run on your
+The **Pull Requests** page follows changes on GitHub until they run on your
 system. For each pull request it shows whether the change is merged, in your
 channel, in your `flake.lock` and in the running system.
 
@@ -23,7 +23,7 @@ the sheet asks for the **Input:**. An input called `nixpkgs` is chosen first.
 
 ## Read the steps
 
-![The Pull requests page with four pull requests](images/pull-requests.png)
+![The Pull Requests page with four pull requests](images/pull-requests.png)
 
 A merged pull request shows the steps it has to pass. Reached steps are filled.
 Hold the pointer over a step to see when the app last looked.
@@ -66,14 +66,14 @@ Some pull requests never arrive by an update, and the row says why:
 
 While the app runs, it checks the list every 60 minutes, and right away when
 `flake.lock` or the running system changed. To ask GitHub at any other time,
-click **Check now**. **Settings** → **Pull requests** changes this:
+click **Check Pull Requests**. **Settings** → **Pull Requests** changes this:
 
 | Setting                             | What it controls                                                                               |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
 | **Check GitHub:**                   | Who checks without being asked, and how often in minutes (15 to 1440).                         |
 | **Use the login of the GitHub CLI** | Whether requests carry your GitHub login, see [Use your GitHub login](#use-your-github-login). |
 
-With **Only when asked**, nothing is sent before you click **Check now** or
+With **Only when asked**, nothing is sent before you click **Check Pull Requests** or
 **Add**. The settings are stored in `config.toml`:
 
 ```toml
@@ -88,7 +88,7 @@ same interval.
 
 The app asks as little as it can. A step that was reached in a branch is not
 asked again, and nothing is asked twice about the same revision. A pull request
-that was closed without a merge can be reopened, so **Check now** asks about it
+that was closed without a merge can be reopened, so **Check Pull Requests** asks about it
 again. The automatic check does not.
 
 GitHub answers 60 requests an hour without a login. Everything behind the same
@@ -130,9 +130,8 @@ setting off.
 
 ## Remove pull requests
 
-Open the menu of a row to choose **Open on GitHub**, **Copy link** or **Stop
-tracking**. Pull requests that reached the last step move below **Done**.
-**Clear done** removes all of them from the list.
+Open the menu of a row to choose **Open on GitHub**, **Copy Link** or **Stop Tracking**. Pull requests that reached the last step move below **Done**.
+**Clear Done** removes all of them from the list.
 
 Each flake has its own list. The lists are stored in
 `~/.local/state/drakeflake/pulls/pull-requests.json`. If the file cannot be

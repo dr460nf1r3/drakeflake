@@ -25,7 +25,7 @@ Item {
 
     // The check changes what `ready` reads, so it waits until the binding is done.
     onActiveChanged: Qt.callLater(refresh.checkIfDue)
-    // Check now and Check all restart the interval too.
+    // A check started by hand restarts the interval too.
     onCheckingChanged: {
         if (refresh.checking && timer.running)
             timer.restart();

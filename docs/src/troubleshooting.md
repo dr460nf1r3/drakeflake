@@ -10,14 +10,14 @@ Try the quick fixes first. Most problems show up there.
 - Read the messages above the list on the **Changes** page. They warn you when
   something would keep your changes from working.
 - Check **Settings → System**. **System flake:** and **Host:** must point at
-  your system. Click **Use this system** after changing them.
-- Click **Reload data** in **Settings → System** to read options, values and
+  your system. Click **Use This System** after changing them.
+- Click **Refresh** in **Settings → System** to read options, values and
   packages again.
-- Click **Rebuild caches** in **Settings → System** when search results or
+- Click **Rebuild Caches** in **Settings → System** when search results or
   values look wrong. It forgets the cached indexes and the list of hosts and
   evaluates everything again. This takes as long as
   [the first start](#the-first-start-is-slow).
-- Look at [the log file](#the-log-file). Set **Log detail** to
+- Look at [the log file](#the-log-file). Set **Log Detail** to
   **Debug: every command run** to see every command the app runs.
 
 ## "No system selected"
@@ -35,7 +35,7 @@ not exist or the flake does not evaluate.
 
 1. Click **Open Settings**.
 2. Check **System flake:** and **Host:**.
-3. Click **Use this system**.
+3. Click **Use This System**.
 
 ![The Options page when the configured flake does not exist](images/no-system.png)
 
@@ -45,7 +45,7 @@ not exist or the flake does not evaluate.
 
 - The **Changes** page warns "Your configuration does not import … yet".
 - Applying stops with "Not rebuilding: the flake does not import …. Add it to
-  the imports of host "…" first (Save only still works)."
+  the imports of host "…" first (Save Only still works)."
 
 **Cause**
 
@@ -61,8 +61,8 @@ it. Until then, applied changes have no effect.
    the folder.
 3. Save the file. If your flake is a git repository and the generated file is
    new, make sure git tracks it. The app does this when it writes the file.
-   Otherwise click **Track in git** on the **Changes** page.
-4. Open **Settings → Setup assistant…** and use **Check import** on the last
+   Otherwise click **Track in Git** on the **Changes** page.
+4. Open **Settings → Setup Assistant…** and use **Check Import** on the last
    step to confirm. See [the setup assistant](setup.md#3-import).
 
 **Prevention**
@@ -75,7 +75,7 @@ tells you which import to use.
 
 **Symptoms**
 
-- The **Changes** page shows this warning with a **Track in git** button.
+- The **Changes** page shows this warning with a **Track in Git** button.
 
 **Cause**
 
@@ -87,7 +87,7 @@ Nix copies the whole folder to its store, which every user can read.
 
 **Solution**
 
-1. Click **Track in git** on the **Changes** page.
+1. Click **Track in Git** on the **Changes** page.
 2. Alternatively, run `git add --intent-to-add` on the file yourself.
 
 ## "This flake is not a local directory, so it cannot import the generated file"
@@ -106,7 +106,7 @@ its generated files into the flake folder, so it needs a local checkout.
 
 1. Check out your flake into a local folder.
 2. Open **Settings → System** and set **System flake:** to that folder.
-3. Click **Use this system**.
+3. Click **Use This System**.
 
 ## "… is outside the flake"
 
@@ -126,7 +126,7 @@ import it unless you evaluate impurely.
 1. Open **Settings → System**.
 2. Set **Output file:** to a path inside your flake folder, or leave it empty
    for the default, `drakeflake.nix` next to `flake.nix`.
-3. Click **Use this system**.
+3. Click **Use This System**.
 
 ## "Staged values do not match their option type"
 
@@ -149,14 +149,14 @@ least one of them failed that check.
    [Searching and changing options](options.md).
 3. Or click the undo button at the end of its row to unstage it.
 
-## Only "Save only" is offered
+## Only "Save Only" is offered
 
 **Symptoms**
 
 - The **Changes** page says "This is a nix-darwin host. On this Linux machine
   it can only be saved." or "This is a NixOS host. On this Mac it can only be
   saved."
-- Only **Save only** is in the toolbar, and the rebuild buttons are hidden.
+- Only **Save Only** is in the toolbar, and the rebuild buttons are hidden.
 
 **Cause**
 
@@ -164,7 +164,7 @@ A host can only be built and activated on the kind of system it describes.
 
 **Solution**
 
-1. Click **Save only** to write the generated files.
+1. Click **Save Only** to write the generated files.
 2. Copy or push the flake to the machine the host describes and apply it
    there.
 
@@ -184,7 +184,7 @@ lines usually name the problem.
 **Solution**
 
 1. Read the last lines in the **Console**.
-2. Click **Restore previous file** on the **Console** page to put the
+2. Click **Restore Previous File** on the **Console** page to put the
    generated file back as it was before the apply.
 3. To go back further, use the **History** page, see
    [History and restoring](applying.md#history-and-restoring).
@@ -193,7 +193,7 @@ If the build itself fails, your running system is not changed. Nothing is
 committed to git when the rebuild fails, see
 [Automatic commits](applying.md#automatic-commits).
 
-> **Note:** **Restore previous file** only writes the generated file back. It
+> **Note:** **Restore Previous File** only writes the generated file back. It
 > does not rebuild. Apply again to use the restored settings.
 
 ## "Could not write domain" when applying on a Mac
@@ -263,8 +263,8 @@ blank snapshot name does not exist on the btrfs file system.
 
 **Solution**
 
-1. Click **Scan again** and enter your password in the polkit dialog.
-2. Check the name in **Blank snapshot (btrfs)**. It is the subvolume path
+1. Click **Scan Again** and enter your password in the polkit dialog.
+2. Check the name in **Blank snapshot (btrfs):**. It is the subvolume path
    below the top level of the file system, for example `root-blank`. Leave it
    empty on `tmpfs`.
 3. Install the app system-wide so polkit knows its actions (see
@@ -311,7 +311,7 @@ evaluate. If many option descriptions fail (often because of the removed
 **Solution**
 
 1. Wait for the first start to finish. Later starts use the cache.
-2. If the cache looks wrong, use **Settings → Rebuild caches**.
+2. If the cache looks wrong, use **Settings → Rebuild Caches**.
 3. If the **Actions** page recommends fixing option descriptions, fix them to
    speed up the index.
 
@@ -402,14 +402,14 @@ way it fails in `colmena eval`.
 - If the flake is remote, clone it and load it from the folder in
   **Settings → System**.
 
-Then click **Read again** on the **Fleet** page.
+Then click **Refresh** on the **Fleet** page.
 
 ## A fleet node shows offline or check failed
 
 **Symptoms**
 
 On the **Fleet** page, a node shows **offline** or **check failed** after
-**Check all**, often with one of these lines under it:
+**Check All Nodes**, often with one of these lines under it:
 
 - `ssh: connect to host … port 22: Connection timed out`
 - `Permission denied (publickey).`
@@ -455,7 +455,7 @@ shows the same message.
 
 **Symptoms**
 
-After **Roll back** on the **Fleet** page, the banner says that the recorded
+After **Roll Back** on the **Fleet** page, the banner says that the recorded
 system is no longer on the node, and the Console shows
 `Failed: Child process exited with error code: 3`.
 
@@ -522,7 +522,7 @@ these:
 - **Trace: also full command output** also logs the full output of each
   command.
 
-**Open log** and **Show folder** take you to the file. Passwords you type into
+**Open Log** and **Show Folder** take you to the file. Passwords you type into
 the Console are never logged.
 
 ## Still stuck?
@@ -535,7 +535,7 @@ and include:
 - whether you run NixOS or macOS,
 - the steps that lead to the problem,
 - the **Console** output of the failed command (**Copy** copies all of it),
-- the log file, recorded with **Log detail** set to
+- the log file, recorded with **Log Detail** set to
   **Debug: every command run** while you repeat the steps.
 
 ## Related

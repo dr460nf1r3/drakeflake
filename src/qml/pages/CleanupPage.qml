@@ -91,7 +91,7 @@ Kirigami.ScrollablePage {
 
         SectionHeading {
             Layout.columnSpan: 2
-            text: qsTr("Clean up")
+            text: qsTr("Clean Up")
         }
 
         FieldLabel {
@@ -152,7 +152,7 @@ Kirigami.ScrollablePage {
             spacing: Kirigami.Units.smallSpacing
 
             LabelButton {
-                text: qsTr("Clean up…")
+                text: qsTr("Clean Up…")
                 icon.name: "edit-clear-all"
                 highlighted: true
                 enabled: !page.system.running
@@ -164,13 +164,14 @@ Kirigami.ScrollablePage {
             }
 
             LabelButton {
-                text: qsTr("Remove tried packages (%1)").arg(page.info.tried || 0)
+                text: qsTr("Remove Tried Packages (%1)").arg(page.info.tried || 0)
                 icon.name: "edit-delete"
                 enabled: (page.info.tried || 0) > 0
 
                 onClicked: {
                     page.generationsModel.remove_tried();
                     page.reload();
+                    page.app.showSection("log");
                 }
             }
         }

@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 
+import "operations.js" as Operations
+
 Item {
     id: guard
 
@@ -10,6 +12,7 @@ Item {
     property bool quitting: false
     property bool confirmed: false
     property bool busy: guard.app.systemModel.running
+    readonly property var operation: Operations.describe(guard.app.systemModel.operation)
     readonly property alias dialog: quitDialog
 
     function intercept(close: var): void {
@@ -59,20 +62,20 @@ Item {
     Kirigami.PromptDialog {
         id: quitDialog
 
-        title: qsTr("Operation still running")
-        subtitle: qsTr("An operation is still running. Quit anyway?")
+        title: guard.operation.quit
+        subtitle: guard.operation.effect
         standardButtons: Kirigami.Dialog.NoButton
 
         customFooterActions: [
             Kirigami.Action {
-                text: qsTr("Quit")
+                text: qsTr("Stop and Quit")
                 icon.name: "process-stop"
 
                 onTriggered: guard.quit()
             },
             Kirigami.Action {
-                text: qsTr("Keep running")
-                icon.name: "dialog-cancel"
+                text: qsTr("Keep Running")
+                icon.name: "go-previous"
 
                 onTriggered: guard.keepRunning()
             }

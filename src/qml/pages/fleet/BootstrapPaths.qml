@@ -17,7 +17,8 @@ GridLayout {
     property string flake: ""
     property string node: ""
     property real labelWidth: 0
-    readonly property real labelColumnWidth: Math.max(form.labelWidth, hardwareLabel.implicitWidth, extraLabel.implicitWidth, kexecLabel.implicitWidth, keysLabel.implicitWidth, sshLabel.implicitWidth, nixLabel.implicitWidth)
+    readonly property real labelColumnWidth: Math.max(form.labelWidth, form.ownLabelWidth)
+    readonly property real ownLabelWidth: Math.max(hardwareLabel.implicitWidth, extraLabel.implicitWidth, kexecLabel.implicitWidth, keysLabel.implicitWidth, sshLabel.implicitWidth, nixLabel.implicitWidth)
     readonly property var diskKeys: form.value.disk_keys || []
     readonly property var sshOptions: form.value.ssh_options || []
     readonly property var nixOptions: form.value.nix_options || []
@@ -177,7 +178,7 @@ GridLayout {
 
         LabelButton {
             objectName: "bootstrapKeyAdd"
-            text: qsTr("Add key")
+            text: qsTr("Add Key")
             icon.name: "list-add"
 
             onClicked: form.addRow("disk_keys", {
@@ -232,7 +233,7 @@ GridLayout {
 
         LabelButton {
             objectName: "bootstrapSshAdd"
-            text: qsTr("Add SSH option")
+            text: qsTr("Add SSH Option")
             icon.name: "list-add"
 
             onClicked: form.addRow("ssh_options", "")
@@ -261,7 +262,7 @@ GridLayout {
         setupModel: form.setupModel
         purpose: "bootstrap-hardware"
         folder: false
-        title: qsTr("Choose where nixos-anywhere writes the hardware config of %1").arg(form.node)
+        title: qsTr("Choose Where nixos-anywhere Writes the Hardware Config of %1").arg(form.node)
         suggestedName: "facter.json"
         nameFilters: [qsTr("All files (*)")]
         defaultSuffix: ""
@@ -288,7 +289,7 @@ GridLayout {
         purpose: "bootstrap-kexec"
         folder: false
         existing: true
-        title: qsTr("Choose the kexec installer image")
+        title: qsTr("Choose the kexec Installer Image")
         nameFilters: [qsTr("All files (*)")]
 
         onPicked: path => form.set("kexec", path)
@@ -301,7 +302,7 @@ GridLayout {
         purpose: "bootstrap-disk-key"
         folder: false
         existing: true
-        title: qsTr("Choose a disk encryption key file")
+        title: qsTr("Choose a Disk Encryption Key File")
         nameFilters: [qsTr("All files (*)")]
 
         onPicked: path => {

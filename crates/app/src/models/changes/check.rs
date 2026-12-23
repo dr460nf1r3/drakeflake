@@ -40,7 +40,7 @@ impl CheckState {
         match self {
             Self::Pending => "Checking the value against the option type…".to_owned(),
             Self::Done(TypeCheck::Valid) => "Matches the option type".to_owned(),
-            Self::Done(TypeCheck::Invalid(type_name)) => format!("Not a valid {type_name}"),
+            Self::Done(TypeCheck::Invalid(type_name)) => invalid_message(type_name),
             Self::Done(TypeCheck::Failed(message)) | Self::Error(message) => message.clone(),
             Self::Done(TypeCheck::Unknown) => {
                 "The option type could not be checked. The build will validate it".to_owned()
@@ -123,4 +123,14 @@ impl ChangeModel {
         log::debug!("type check of {name}: {state}");
         self.checks.insert(name, Check { input, state });
     }
+}
+
+/// The second line is only for those who read regular expressions.
+fn invalid_message(type_name: &str) -> String {
+    type_name.split_once(" matching the pattern ").map_or_else(
+        || format!("Not a valid {type_name}"),
+        |(_, pattern)| {
+            format!("This value does not have the expected form\nExpected pattern: {pattern}")
+        },
+    )
 }

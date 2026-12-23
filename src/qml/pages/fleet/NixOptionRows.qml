@@ -72,7 +72,7 @@ ColumnLayout {
 
     LabelButton {
         objectName: editor.prefix + "Add"
-        text: qsTr("Add Nix option")
+        text: qsTr("Add Nix Option")
         icon.name: "list-add"
 
         onClicked: editor.edited(editor.rows.concat([

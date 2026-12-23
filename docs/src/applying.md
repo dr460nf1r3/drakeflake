@@ -23,7 +23,7 @@ host) and the generated entry file (**File:**).
 
 ### Pending changes
 
-**Pending changes** lists each staged change:
+**Pending Changes** lists each staged change:
 
 - an option with its new value, for example "Set to true",
 - a package to add or remove (**Add package**, **Remove package**),
@@ -55,7 +55,7 @@ working:
 - "Your configuration does not import … yet": add the import line (see
   [the setup assistant](setup.md#3-import)).
 - "… is not tracked by git, so the flake cannot see it": click
-  **Track in git**.
+  **Track in Git**.
 - The generated file is outside the flake, or the flake is not a local folder.
   When the selected system has a problem, the message has a **Settings**
   button that opens the settings.
@@ -66,7 +66,7 @@ Each of these has an entry in [Troubleshooting](troubleshooting.md).
 
 ## Preview the generated files
 
-To see the files exactly as they would be written, click **Preview file**. The
+To see the files exactly as they would be written, click **Preview File**. The
 preview has syntax highlighting. With a split layout, each file starts with a
 `### path` line. **Copy** copies the whole preview.
 
@@ -75,7 +75,7 @@ preview has syntax highlighting. With a split layout, each file starts with a
 ## Applying
 
 To apply your changes, click **Apply** in the toolbar. The toolbar holds
-**Preview file**, **Apply** and **Review and apply…**. The menu (⋮) at the end
+**Preview File**, **Apply** and **Review and Apply…**. The menu (⋮) at the end
 of the toolbar holds the others.
 
 > **Warning:** **Apply** changes the running system and asks for your password.
@@ -85,18 +85,22 @@ of the toolbar holds the others.
 | Action                             | What it does                                                                                              |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | **Apply**                          | Save the files, build the system and switch to it now. It also becomes the default at boot.               |
-| **Review and apply…**              | Save the files, then let nh build, show what changes (packages, versions, size) and ask before switching. |
-| **Review and apply on next boot…** | Like the above, but the new system becomes the default from the next boot on.                             |
-| **Save only**                      | Write the files without rebuilding.                                                                       |
-| **Save and test build**            | Write the files and build the system without activating it.                                               |
-| **Save and try in a VM**           | Write the files, build the system and start it in a virtual machine.                                      |
-| **Apply until reboot (test)**      | Build and activate the new system now, without making it the default at boot.                             |
-| **Apply with a safety timer**      | Like **Apply**, but the previous system comes back unless you confirm within two minutes.                 |
-| **Apply on next boot**             | Build the system and make it the default from the next boot on.                                           |
-| **Discard all**                    | Drop every staged change.                                                                                 |
+| **Review and Apply…**              | Save the files, then let nh build, show what changes (packages, versions, size) and ask before switching. |
+| **Review and Apply on Next Boot…** | Like the above, but the new system becomes the default from the next boot on.                             |
+| **Save Only**                      | Write the files without rebuilding.                                                                       |
+| **Save and Test Build**            | Write the files and build the system without activating it.                                               |
+| **Save and Try in a VM**           | Write the files, build the system and start it in a virtual machine.                                      |
+| **Apply Until Reboot (Test)**      | Build and activate the new system now, without making it the default at boot.                             |
+| **Apply with a Safety Timer**      | Like **Apply**, but the previous system comes back unless you confirm within two minutes.                 |
+| **Apply on Next Boot**             | Build the system and make it the default from the next boot on.                                           |
+| **Discard All**                    | Drop every staged change.                                                                                 |
 
-> **Note:** **Discard all** does not ask first. The changes were never saved,
-> so the **History** page cannot bring them back. Stage them again instead.
+**Discard All** does not ask first. A note with **Undo** shows for some seconds
+and brings the changes back. After that they are gone, because the **History**
+page only holds saved settings.
+
+A value that you typed for an option but did not stage is not part of an apply.
+The page names such options.
 
 Which actions exist depends on the host (see [nix-darwin systems](darwin.md)):
 
@@ -104,11 +108,11 @@ Which actions exist depends on the host (see [nix-darwin systems](darwin.md)):
 - A host of the other platform than this machine (a nix-darwin host on Linux, a
   NixOS host on a Mac) can only be saved. The page then says so, for example
   "This is a nix-darwin host. On this Linux machine it can only be saved.", and
-  shows **Save only** in the toolbar.
+  shows **Save Only** in the toolbar.
 
 ### Try changes in a VM
 
-**Save and try in a VM** starts the changed system in QEMU, next to the running
+**Save and Try in a VM** starts the changed system in QEMU, next to the running
 one. Nothing is activated on this machine. The files are written though, so the
 next rebuild includes the changes. Take them back on this page if you do not
 want them.
@@ -119,7 +123,7 @@ hosts of the flake.
 
 ### Apply with a safety timer
 
-Use **Apply with a safety timer** for a change that could lock you out, such as
+Use **Apply with a Safety Timer** for a change that could lock you out, such as
 the network, the firewall, SSH or the graphics driver.
 
 ![The question of the safety timer](images/safety-timer.png)
@@ -129,7 +133,7 @@ the network, the firewall, SSH or the graphics driver.
 3. Check that everything still works, then click **Keep**. Only now the new
    system becomes the default at boot.
 
-The previous system comes back when you click **Go back now**, when the time is
+The previous system comes back when you click **Go Back Now**, when the time is
 up, when you cancel, and when the app or your session ends. A reboot during the
 countdown starts the previous system too.
 
@@ -144,7 +148,7 @@ without you. Its messages are in `journalctl -u drakeflake-go-back`.
 
 1. The app renders the generated files and checks their Nix syntax.
 2. It refuses to rebuild if your configuration does not import the generated
-   file. **Save only** still works.
+   file. **Save Only** still works.
 3. It backs up the current entry file (see [History](#history-and-restoring)).
 4. It writes the files. If it may not write to the flake folder (for example a
    root-owned `/etc/nixos`), it asks for your password and writes them with the
@@ -172,7 +176,7 @@ installed. In the other cases the build and activation run in one go:
 
 The window switches to the **Console**, where you follow the output. While it
 runs, the banner says **Working… output appears below.** and the status bar
-shows "Applying changes…". Each step reports how it ended, so a successful
+says **Applying changes…**. Each step reports how it ended, so a successful
 apply shows "Finished successfully." more than once. Activating the built
 system prints little. The Console says "Activating the system (asks for
 administrator rights)…" before the dialog opens and then only reports how it
@@ -182,21 +186,21 @@ ended. A failed activation shows what it wrote.
   says **Done.**
 - When it failed, the banner says **Failed. Check the output below.** If the
   generated file can be put back, it adds "You can restore the previous file."
-  and the console shows **Restore previous file**.
+  and the console shows **Restore Previous File**.
 
 If applying fails, see [Troubleshooting](troubleshooting.md).
 
 ### Review and apply with nh
 
-**Review and apply…** shows what a rebuild changes before you switch to it. It
+**Review and Apply…** shows what a rebuild changes before you switch to it. It
 needs nh.
 
-1. Click **Review and apply…** in the toolbar.
+1. Click **Review and Apply…** in the toolbar.
 2. The app opens the **Preview** with the generated file. Read it, then click
    **Apply…** to save and rebuild.
 3. The app saves the files, builds the system and prints the package
    differences in the **Console**.
-4. A bar with the question appears above the output. Click **Yes** to switch
+4. A bar with the question appears at the top of the window. Click **Yes** to switch
    or **No** to stop.
 
 For a nix-darwin host the app runs `nh darwin build`, prints the package
@@ -215,34 +219,38 @@ Before anything runs, it says **No output yet**.
 - **Cancel** stops the running command.
 - **Copy** copies the whole output.
 - **Clear** empties the console.
-- **Restore previous file** appears after a failed apply. It puts the generated
+- **Restore Previous File** appears after a failed apply. It puts the generated
   file back as it was before.
 
 ### Closing the window during a run
 
-If you close the window while a command is running, the app asks **An
-operation is still running. Quit anyway?** Closing would stop the command in the
-middle of its work, for example during a system activation.
+If you close the window while a command is running, the app asks first. The
+question names what is running and what stopping it leaves behind, for example
+**Quit while the system is being rebuilt?**
 
-- **Keep running** closes the question and leaves the window and the command
+- **Keep Running** closes the question and leaves the window and the command
   alone.
-- **Quit** cancels the command and closes the window once it has stopped, or
+- **Stop and Quit** cancels the command and closes the window once it has stopped, or
   after a few seconds at the latest.
 
 Cancelling first sends Ctrl+C to the command, then asks it to terminate, and
 only then kills it. Without a running command the window closes at once.
 
-### Password prompts
+### Questions and password prompts
 
 Most password prompts are your desktop's polkit dialog (on a Mac the macOS
 administrator dialog). When there is no setuid `pkexec`, the app uses `run0` or
 `sudo` instead and says so in the console.
 
-If such a program asks for your password in the console, a password bar appears
-above the output:
+When a program asks something itself, a bar with the question appears at the top
+of the window, on every page. For a yes or no question, click **Yes** or **No**.
+For a password:
 
 1. Type your password.
-2. Click **Send** or press Enter.
+2. Click **Send** or press <kbd>Enter</kbd>.
+
+The bar stays until you answer or cancel the command. If you are typing in
+another field when it appears, the keyboard stays there.
 
 The password is passed to the program only. It is never shown or written to the
 log, and the prompt line is hidden from the output.
@@ -254,7 +262,7 @@ See [Privacy and security](security.md) for what runs as root.
 Flakes only see files that git tracks. When the app creates a new generated
 file inside a git repository, it marks the file with
 `git add --intent-to-add`. The flake then sees it without a commit. If that
-fails, the Changes page shows a warning with a **Track in git** button.
+fails, the Changes page shows a warning with a **Track in Git** button.
 
 ### Automatic commits
 
@@ -299,7 +307,7 @@ To go back to an earlier state:
 3. Rebuild to use them, for example with **Apply** on the Changes page.
 
 > **Note:** **Restore** does not ask first. It saves the generated file like
-> **Save only** does, with the same checks and the same automatic commit, so your
+> **Save Only** does, with the same checks and the same automatic commit, so your
 > running system changes only when you rebuild. To undo a restore, restore the
 > state it replaced.
 

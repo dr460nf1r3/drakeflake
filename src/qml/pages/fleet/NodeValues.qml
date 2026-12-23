@@ -40,7 +40,7 @@ GridLayout {
             Controls.Label {
                 Layout.alignment: Qt.AlignTop
                 text: qsTr("%1:").arg(entry.modelData.title)
-                color: Kirigami.Theme.disabledTextColor
+                opacity: 0.75
             }
 
             Controls.Label {
@@ -62,7 +62,7 @@ GridLayout {
 
         Controls.Label {
             text: qsTr("Tags:")
-            color: Kirigami.Theme.disabledTextColor
+            opacity: 0.75
         }
 
         Controls.Label {

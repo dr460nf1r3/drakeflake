@@ -208,14 +208,10 @@ SettingsSection {
             text: qsTr("The flake input matches the colmena version of the hive. DrakeFlake builds it on first use.")
         }
 
-        Controls.Label {
+        ErrorMessage {
             objectName: "fleetSettingError"
             Layout.fillWidth: true
-            visible: section.error.length > 0
-            text: section.error
-            textFormat: Text.PlainText
-            color: Kirigami.Theme.negativeTextColor
-            wrapMode: Text.Wrap
+            problem: section.error
         }
     }
 
@@ -251,15 +247,11 @@ SettingsSection {
         onEdited: section.deployError = section.fleetModel.set_deploy_defaults(deployOptions.sent())
     }
 
-    Controls.Label {
+    ErrorMessage {
         objectName: "fleetDeployError"
         Layout.columnSpan: 2
         Layout.fillWidth: true
-        visible: section.deployError.length > 0
-        text: section.deployError
-        textFormat: Text.PlainText
-        color: Kirigami.Theme.negativeTextColor
-        wrapMode: Text.Wrap
+        problem: section.deployError
     }
 
     FieldLabel {
@@ -309,14 +301,10 @@ SettingsSection {
         onEdited: section.bootstrapError = section.fleetModel.set_bootstrap_defaults(bootstrapOptions.value)
     }
 
-    Controls.Label {
+    ErrorMessage {
         objectName: "fleetBootstrapError"
         Layout.columnSpan: 2
         Layout.fillWidth: true
-        visible: section.bootstrapError.length > 0
-        text: section.bootstrapError
-        textFormat: Text.PlainText
-        color: Kirigami.Theme.negativeTextColor
-        wrapMode: Text.Wrap
+        problem: section.bootstrapError
     }
 }

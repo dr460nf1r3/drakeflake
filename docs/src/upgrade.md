@@ -1,7 +1,7 @@
-# Upgrade assistant
+# Upgrade Assistant
 
 Options of NixOS and Home Manager are renamed or removed over time. The
-**Upgrade assistant** page lists the ones your configuration still uses, with the
+**Upgrade Assistant** page lists the ones your configuration still uses, with the
 new name and the file to change.
 
 ![Renamed options with their new names and files](images/upgrade.png)
@@ -11,8 +11,8 @@ new name and the file to change.
 
 | Check with         | Evaluates your configuration with                                    |
 | ------------------ | -------------------------------------------------------------------- |
-| **Current inputs** | the revisions in `flake.lock`                                        |
-| **Newest inputs**  | the newest revision of every input, as after **Update all**          |
+| **Current Inputs** | the revisions in `flake.lock`                                        |
+| **Newest Inputs**  | the newest revision of every input, as after **Update All**          |
 | **Release …**      | the next release, for example `nixos-26.05` instead of `nixos-25.11` |
 
 The last entry is only there when an input follows a release branch or channel.
@@ -36,7 +36,7 @@ can be more.
 
 ## Changing the options
 
-- For an option in the file DrakeFlake generates, select **Stage the new name**.
+- For an option in the file DrakeFlake generates, select **Stage the New Name**.
   Value, priority and host are kept. Then apply it on the
   [Changes](applying.md) page. The button is only there after a check with the
   current inputs, because the new name may not exist before the update.

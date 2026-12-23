@@ -49,6 +49,10 @@ ColumnLayout {
             hoverEnabled: true
             Accessible.name: row.modelData.path
 
+            background: SelectionBackground {
+                hovered: row.hovered
+                focused: row.activeFocus
+            }
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
 
@@ -71,7 +75,7 @@ ColumnLayout {
                     Controls.Label {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
-                        opacity: 0.7
+                        opacity: 0.75
                         font: Kirigami.Theme.smallFont
                         textFormat: Text.PlainText
                         text: {
@@ -84,7 +88,7 @@ ColumnLayout {
 
                 Tag {
                     visible: row.modelData.state !== ""
-                    tone: row.modelData.state === "add" ? "positive" : "negative"
+                    tone: "warning"
                     text: row.modelData.state === "add" ? qsTr("staged") : qsTr("staged removal")
                 }
 
@@ -93,7 +97,7 @@ ColumnLayout {
                     visible: row.modelData.state !== "remove"
                     enabled: !row.modelData.locked
                     icon.name: "list-remove"
-                    text: qsTr("Do not keep")
+                    text: qsTr("Do Not Keep")
                     hint: row.modelData.locked ? qsTr("Set outside the generated file. Remove it in the file that sets it.") : qsTr("Removed from the root file system on the next reboot")
 
                     onClicked: list.unpersist(row.modelData.option, row.modelData.entry)
@@ -103,7 +107,7 @@ ColumnLayout {
                     objectName: "keep"
                     visible: row.modelData.state === "remove"
                     icon.name: "edit-undo"
-                    text: qsTr("Keep it")
+                    text: qsTr("Keep It")
 
                     onClicked: list.keep(row.modelData.option, row.modelData.entry)
                 }

@@ -24,13 +24,13 @@ Kirigami.ScrollablePage {
 
     signal updateRequested
 
-    title: qsTr("Update preview")
+    title: qsTr("Update Preview")
 
     actions: [
         Kirigami.Action {
             objectName: "previewUpdate"
-            text: qsTr("Update all")
-            icon.name: "update-none"
+            text: qsTr("Update All")
+            icon.name: "system-upgrade"
             visible: page.moved.length > 0
             enabled: !page.busy
             tooltip: qsTr("Update every input to its newest revision (nix flake update)")
@@ -68,7 +68,7 @@ Kirigami.ScrollablePage {
             actions: [
                 Kirigami.Action {
                     objectName: "previewAssistant"
-                    text: qsTr("Upgrade assistant")
+                    text: qsTr("Upgrade Assistant")
                     icon.name: "arrow-up-double"
                     tooltip: qsTr("Find the options you have to change first")
 
@@ -129,7 +129,7 @@ Kirigami.ScrollablePage {
 
         SectionHeading {
             visible: page.changes.length > 0
-            text: qsTr("Other versions (%1)").arg(page.changes.length)
+            text: qsTr("Other Versions (%1)").arg(page.changes.length)
         }
 
         Repeater {
@@ -158,7 +158,7 @@ Kirigami.ScrollablePage {
 
         SectionHeading {
             visible: page.built.length > 0
-            text: qsTr("Built on this machine (%1)").arg(page.built.length)
+            text: qsTr("Built on This Machine (%1)").arg(page.built.length)
         }
 
         Controls.Label {

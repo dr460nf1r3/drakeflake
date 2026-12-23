@@ -24,6 +24,7 @@ Item {
 
     TestCase {
         function test_aMissingPictureShowsItsAltText(): void {
+            ignoreWarning(/Cannot open: .*no-such-picture\.png/);
             const image = createTemporaryObject(missingComponent, root);
             verify(!!image);
             const picture = findChild(image, "guidePicture");

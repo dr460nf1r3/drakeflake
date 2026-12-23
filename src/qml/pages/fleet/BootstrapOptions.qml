@@ -13,7 +13,8 @@ GridLayout {
 
     property var value: ({})
     property real labelWidth: 0
-    readonly property real labelColumnWidth: Math.max(form.labelWidth, phasesLabel.implicitWidth, buildLabel.implicitWidth, hardwareLabel.implicitWidth, flagsLabel.implicitWidth)
+    readonly property real labelColumnWidth: Math.max(form.labelWidth, form.ownLabelWidth)
+    readonly property real ownLabelWidth: Math.max(phasesLabel.implicitWidth, buildLabel.implicitWidth, hardwareLabel.implicitWidth, flagsLabel.implicitWidth)
     readonly property var allPhases: ["kexec", "disko", "install", "reboot"]
     readonly property var phases: form.value.phases || form.allPhases
 

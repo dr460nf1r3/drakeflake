@@ -25,25 +25,26 @@ Tags mark three generations:
 Each generation that is not running has these buttons (**Boot** is offered for
 every generation that is not the default at boot):
 
-| Button        | What it does                                                                                                                                                                                                |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Compare**   | List what differs from the running system (packages added, removed and changed, and the size). This uses `nvd` when it is installed, otherwise `nix store diff-closures`. The result is in the **Console**. |
-| **Test**      | Run that generation until the next reboot.                                                                                                                                                                  |
-| **Boot**      | Make it the default from the next boot on.                                                                                                                                                                  |
-| **Switch to** | Both: run it now and make it the default. With nh this runs `nh os rollback --to` that generation.                                                                                                          |
+| Button         | What it does                                                                                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Compare**    | List what differs from the running system (packages added, removed and changed, and the size). This uses `nvd` when it is installed, otherwise `nix store diff-closures`. The result is in the **Console**. |
+| **Test**       | Run that generation until the next reboot.                                                                                                                                                                  |
+| **Boot**       | Make it the default from the next boot on.                                                                                                                                                                  |
+| **Switch To…** | Both: run it now and make it the default. A dialog shows the date, version and kernel first. With nh this runs `nh os rollback --to` that generation.                                                       |
 
 To go back to an earlier system:
 
 1. Click **Compare** on the generation to see what would change.
-2. Click **Test** to try it until the next reboot, or **Switch to** to keep it.
+2. Click **Test** to try it until the next reboot, or **Switch To…**
+   and **Switch** to keep it.
 3. Enter your password when asked. The command shows no output and only
    reports how it ended. If it fails, the app shows what the command wrote.
 
-> **Warning:** **Test**, **Boot** and **Switch to** change the running system or
+> **Warning:** **Test**, **Boot** and **Switch** change the running system or
 > the boot default and ask for your password. To undo, pick the generation you
 > came from the same way.
 
-**Test** and **Boot** (and **Switch to** when nh is not installed) go through
+**Test** and **Boot** (and **Switch To…** when nh is not installed) go through
 the app's privileged helper, so they need the packaged app.
 
 After you activate a system with **Test**, the page notes that the running
@@ -54,9 +55,9 @@ that system at the next boot.
 
 On a Mac with a nix-darwin host the page works the same way, with the
 nix-darwin version instead of the NixOS version. Only **Compare** and
-**Switch to** are offered:
+**Switch To…** are offered:
 
-- **Switch to** runs `darwin-rebuild --switch-generation` after the macOS
+- **Switch To…** runs `darwin-rebuild --switch-generation` after the macOS
   administrator dialog.
 - nix-darwin has no Test and no boot entries.
 
@@ -79,7 +80,7 @@ system generations you have (**Generations:**).
    many last days stays as well (0 to 365, 7 when the page opens).
 3. To also deduplicate the store, turn on **Also deduplicate the store (slow,
    saves space)**.
-4. Click **Clean up…**. The window switches to the **Console**.
+4. Click **Clean Up…**. The window switches to the **Console**.
 5. nh lists what it will delete and asks first. Click **Yes** to delete or
    **No** to stop.
 
@@ -104,9 +105,9 @@ Differences by setup:
 
 ### Remove tried packages
 
-**Remove tried packages (…)** forgets the packages you started with **Try it**
+**Remove Tried Packages (…)** forgets the packages you started with **Try It**
 on the [Packages](packages.md) page. The number shows how many there are. The
-console then says how many were removed. The next cleanup frees their space.
+page then switches to the **Console**, which says how many were removed. The next cleanup frees their space.
 
 ## Actions
 
@@ -159,21 +160,21 @@ machine.
 
 1. Choose the system and the format. The system list holds this host ("… (this
    system)") and the other NixOS hosts of your flake. It only shows when your
-   flake has more than one. Type in **Filter systems…** or **Filter formats…**
+   flake has more than one. Type in **Filter system** or **Filter format**
    to narrow a long list.
-2. Click **Build image**. Building can take a long time. The progress is in the
+2. Click **Build Image**. Building can take a long time. The progress is in the
    **Console**.
 3. When it is done, the page shows "… image ready: …" with:
-   - **Save as…**: copy the image somewhere,
-   - **Show in folder**: open the folder that holds it,
+   - **Save As…**: copy the image somewhere,
+   - **Show in Folder**: open the folder that holds it,
    - **Start in VM**: boot it in QEMU (for ISO, QEMU and raw disk images). The
      image itself is not changed.
 
 ### Try in a VM
 
-**Build and start** builds a system of your flake and starts it in QEMU, as it
+**Build and Start** builds a system of your flake and starts it in QEMU, as it
 is saved now. Choose another NixOS host first if the flake has more than one.
-To try staged changes, use **Save and try in a VM** on the
+To try staged changes, use **Save and Try in a VM** on the
 [Changes](applying.md#try-changes-in-a-vm) page.
 
 The VM reads the Nix store of this machine, so it builds much faster than an

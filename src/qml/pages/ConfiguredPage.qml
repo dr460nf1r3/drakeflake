@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "configured"
+import "options"
 import "../main/helpers.js" as Helpers
 
 Kirigami.ScrollablePage {
@@ -21,7 +22,7 @@ Kirigami.ScrollablePage {
         configuredSearch.forceActiveFocus();
     }
 
-    title: qsTr("Configured")
+    title: qsTr("Options")
 
     actions: [
         ReloadAction {
@@ -31,11 +32,17 @@ Kirigami.ScrollablePage {
     header: SearchHeader {
         clear: page.app.vibrancy
 
+        OptionViews {
+            Layout.fillWidth: true
+            app: page.app
+            current: "configured"
+        }
+
         DebouncedSearchField {
             id: configuredSearch
 
             Layout.fillWidth: true
-            placeholderText: qsTr("Filter configured options…")
+            placeholderText: qsTr("Filter configured options")
             text: page.app.configuredQuery
 
             onQueryEdited: query => page.app.configuredQuery = query
@@ -45,7 +52,7 @@ Kirigami.ScrollablePage {
         Controls.Label {
             Layout.fillWidth: true
             visible: page.configured.values_ready
-            opacity: 0.7
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
             text: qsTr("%1 options set by your configuration on %2").arg(Helpers.count(page.configured.total)).arg(page.system.host)
@@ -81,28 +88,28 @@ Kirigami.ScrollablePage {
             view: list
         }
 
-        Kirigami.PlaceholderMessage {
+        NoSystemMessage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
-            icon.name: page.configured.values_error.length > 0 ? "data-error" : "view-list-details"
+            app: page.app
+        }
+
+        LoadingMessage {
+            objectName: "configuredPlaceholder"
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: list.count === 0 && page.system.target_error.length === 0
+            busy: !page.configured.values_ready && page.configured.values_error.length === 0
+            icon.name: busy ? "" : page.configured.values_error.length > 0 ? "data-error" : "view-list-details"
             text: {
-                if (page.system.target_error.length > 0)
-                    return qsTr("No system selected");
                 if (page.configured.values_error.length > 0)
                     return qsTr("Could not evaluate your configuration");
-                if (!page.configured.values_ready)
-                    return qsTr("Evaluating your configuration…");
-                return qsTr("No matching options");
+                return busy ? qsTr("Evaluating your configuration…") : qsTr("No matching options");
             }
             explanation: {
-                if (page.system.target_error.length > 0)
-                    return Helpers.richText(page.system.target_error);
                 if (page.configured.values_error.length > 0)
                     return Helpers.richText(page.configured.values_error);
-                if (!page.configured.values_ready)
-                    return qsTr("Reading every option your host sets. The first run can take several minutes. Afterwards it is cached.");
-                return qsTr("Try another search.");
+                return busy ? qsTr("Reading every option your host sets. The first run can take several minutes. Afterwards it is cached.") : qsTr("Try another search.");
             }
         }
     }

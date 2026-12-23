@@ -168,7 +168,7 @@ ColumnLayout {
 
         focusSequences: []
         Layout.fillWidth: true
-        placeholderText: qsTr("Search options, packages, functions, Home Manager, inputs…")
+        placeholderText: qsTr("Search options, packages, functions, Home Manager, inputs")
         autoAccept: false
         Accessible.name: qsTr("Search everything")
 

@@ -318,6 +318,12 @@ impl FleetModel {
         })
     }
 
+    #[qslot]
+    pub fn dismiss_results(&mut self) {
+        self.forget_results();
+        self.state_changed();
+    }
+
     /// Builds the nodes of the sheet and compares each built system with the running one.
     #[qslot]
     pub fn review_deploy(&mut self, names: Value, options: Value, nodes: Value) -> String {

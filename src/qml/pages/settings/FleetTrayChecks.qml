@@ -76,13 +76,9 @@ ColumnLayout {
         }
     }
 
-    Controls.Label {
+    ErrorMessage {
         objectName: "fleetTrayChecksError"
         Layout.fillWidth: true
-        visible: checks.error.length > 0
-        text: checks.error
-        textFormat: Text.PlainText
-        color: Kirigami.Theme.negativeTextColor
-        wrapMode: Text.Wrap
+        problem: checks.error
     }
 }

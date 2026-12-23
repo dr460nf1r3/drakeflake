@@ -29,6 +29,10 @@ Rectangle {
 
             clip: true
             reuseItems: true
+            currentIndex: -1
+
+            Keys.onReturnPressed: (view.currentItem as Controls.ItemDelegate)?.clicked()
+            Keys.onEnterPressed: (view.currentItem as Controls.ItemDelegate)?.clicked()
 
             Kirigami.PlaceholderMessage {
                 id: placeholder

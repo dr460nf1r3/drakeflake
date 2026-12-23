@@ -29,7 +29,7 @@ ColumnLayout {
             textFormat: Text.PlainText
             text: details.path
             elide: Text.ElideMiddle
-            opacity: 0.7
+            opacity: 0.75
 
             font {
                 family: Kirigami.Theme.fixedWidthFont.family
@@ -119,7 +119,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: details.reasons.more > 0
         textFormat: Text.PlainText
-        opacity: 0.7
+        opacity: 0.75
         text: qsTr("And %1 more.").arg(details.reasons.more)
     }
 }

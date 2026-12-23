@@ -75,8 +75,7 @@ Item {
             hours.valueModified();
             compare(fakeSettings.lastInterval, "check_hours");
             verify(error.visible);
-            compare(error.text, "13 is <b>refused</b>");
-            compare(error.textFormat, Text.PlainText);
+            compare(error.text, "<span>13 is &lt;b&gt;refused&lt;/b&gt;</span>");
             hours.value = 12;
             hours.valueModified();
             verify(!error.visible);

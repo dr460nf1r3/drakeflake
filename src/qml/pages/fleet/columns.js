@@ -27,7 +27,7 @@ function columns() {
             id: "online",
             title: qsTr("Online"),
             min: 4,
-            max: 11
+            max: 14
         },
         {
             id: "state",
@@ -37,19 +37,19 @@ function columns() {
         },
         {
             id: "failed",
-            title: qsTr("Failed units"),
+            title: qsTr("Failed Units"),
             min: 3,
             max: 6
         },
         {
             id: "sync",
-            title: qsTr("In sync"),
+            title: qsTr("In Sync"),
             min: 3,
             max: 9
         },
         {
             id: "test_live",
-            title: qsTr("Test live"),
+            title: qsTr("Test Live"),
             min: 3,
             max: 6
         },
@@ -73,7 +73,7 @@ function columns() {
         },
         {
             id: "deployed",
-            title: qsTr("Last deploy"),
+            title: qsTr("Last Deploy"),
             min: 4,
             max: 10
         },
@@ -97,14 +97,14 @@ function columns() {
         },
         {
             id: "checked",
-            title: qsTr("Last checked"),
+            title: qsTr("Last Checked"),
             min: 4,
             max: 10
         }
     ];
 }
 
-// Highest first. The action cell sits between In sync and Failed units in the owner's order, and
+// Highest first. The action cell sits between In Sync and Failed Units in the owner's order, and
 // like the first three it always shows, so its width is reserved before any column is fitted.
 function priority() {
     return ["node", "online", "state", "sync", "failed", "reboot", "test_live", "target", "deployed", "tags", "commit", "kernel", "uptime", "nixpkgs", "disk", "checked"];

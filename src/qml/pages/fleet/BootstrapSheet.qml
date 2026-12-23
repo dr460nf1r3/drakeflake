@@ -211,6 +211,7 @@ Kirigami.Dialog {
             id: options
 
             Layout.fillWidth: true
+            labelWidth: paths.ownLabelWidth
 
             onEdited: {
                 sheet.refusal = "";
@@ -224,7 +225,7 @@ Kirigami.Dialog {
             id: paths
 
             Layout.fillWidth: true
-            labelWidth: options.labelColumnWidth
+            labelWidth: options.ownLabelWidth
             setupModel: sheet.setupModel
             hardware: (sheet.draft.hardware_config || "none") !== "none"
             flake: sheet.start.flake || ""
@@ -254,14 +255,10 @@ Kirigami.Dialog {
             Accessible.name: qsTr("Command that runs")
         }
 
-        Controls.Label {
+        ErrorMessage {
             objectName: "bootstrapProblem"
             Layout.fillWidth: true
-            visible: sheet.problem.length > 0
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            text: sheet.problem
-            color: Kirigami.Theme.negativeTextColor
+            problem: sheet.problem
         }
 
         RowLayout {

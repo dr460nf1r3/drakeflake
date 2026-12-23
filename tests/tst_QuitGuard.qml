@@ -13,6 +13,7 @@ Item {
         id: fakeSystem
 
         property bool running: false
+        property string operation: ""
         property int cancels: 0
 
         signal state_changed
@@ -57,6 +58,15 @@ Item {
             guard.intercept(close);
             verify(close.accepted);
             verify(!guard.dialog.visible);
+        }
+
+        function test_theQuestionNamesWhatRuns(): void {
+            fakeSystem.running = true;
+            fakeSystem.operation = "vm";
+            const guard = createTemporaryObject(guardComponent, root);
+            compare(guard.dialog.title, "Quit while the VM runs?");
+            compare(guard.dialog.subtitle, "The VM is turned off.");
+            fakeSystem.operation = "";
         }
 
         function test_busyCloseIsRefusedAndAsks(): void {

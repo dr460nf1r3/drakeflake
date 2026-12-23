@@ -8,7 +8,7 @@ const WAIT: Duration = Duration::from_secs(10);
 
 fn run(
     hub: &Arc<Hub>,
-    name: &str,
+    name: &'static str,
     job: impl FnOnce(&Exclusive) -> Outcome + Send + 'static,
 ) -> Result<(), HubError> {
     hub.spawn_exclusive(name, Reporting::Shown, job)
@@ -24,7 +24,7 @@ fn a_panicking_job_still_ends_the_operation() {
     assert!(matches!(
         messages.as_slice(),
         [
-            SystemMsg::Running(true),
+            SystemMsg::Running("boom"),
             SystemMsg::Finished {
                 outcome: Outcome::Failed,
                 backup: None,
@@ -194,7 +194,7 @@ fn a_new_operation_is_announced_after_the_end_of_the_old_one() {
     for (index, message) in seen.iter().enumerate() {
         let expected_start = index % 2 == 0;
         assert_eq!(
-            matches!(message, SystemMsg::Running(true)),
+            matches!(message, SystemMsg::Running(_)),
             expected_start,
             "message {index} overtook another"
         );

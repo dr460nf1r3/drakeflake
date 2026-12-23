@@ -148,8 +148,7 @@ Item {
             verify(!error.visible);
             section.setNumber("status_timeout", 130);
             verify(error.visible);
-            compare(error.textFormat, Text.PlainText);
-            compare(error.text, "status_timeout must be <b>between</b> 2 and 120, not 130");
+            compare(error.problem, "status_timeout must be <b>between</b> 2 and 120, not 130");
         }
 
         function test_minutesNeedARefresh(): void {
@@ -183,7 +182,6 @@ Item {
 
             findChild(section, "deployGoal").chosen("boot");
             verify(error.visible);
-            compare(error.textFormat, Text.PlainText);
         }
 
         function test_installDefaultsAndTheSourceReachTheModel(): void {
@@ -204,7 +202,6 @@ Item {
 
             findChild(section, "bootstrapBuildOn").chosen("remote");
             verify(error.visible);
-            compare(error.textFormat, Text.PlainText);
         }
 
         function test_trayChecksNeedALoadedHive(): void {
@@ -252,7 +249,6 @@ Item {
             checks.store("/flakes/gamma", true);
             const error = findChild(section, "fleetTrayChecksError");
             verify(error.visible);
-            compare(error.textFormat, Text.PlainText);
         }
 
         name: "FleetSection"

@@ -10,7 +10,7 @@ up update notifications.
 ## Check for updates
 
 Opening the page asks each source for its newest revision. To ask again, click
-**Check for updates**. The check takes a few seconds and needs the network. It
+**Check for Updates**. The check takes a few seconds and needs the network. It
 uses `git ls-remote` for git and GitHub sources and the HTTP headers of tarball
 sources.
 
@@ -54,7 +54,7 @@ copy, for example `inputs.home-manager.inputs.nixpkgs.follows = "nixpkgs";`.
 
 ## Preview an update
 
-**Preview** at the top shows what **Update all** and a rebuild would do. It
+**Preview** at the top shows what **Update All** and a rebuild would do. It
 opens a page next to the list and changes nothing in your flake.
 
 ![The preview of an update](images/inputs-preview.png)
@@ -72,7 +72,7 @@ The page shows:
 The app locks the newest revisions in a temporary file and evaluates the system
 with it. That takes about as long as the start of a rebuild. If your
 configuration does not evaluate with the new versions, the page shows the error,
-so you can wait with the update. The [Upgrade assistant](upgrade.md) lists the
+so you can wait with the update. The [Upgrade Assistant](upgrade.md) lists the
 options you have to change first.
 
 If no input has an update, the page shows what the next rebuild does.
@@ -87,8 +87,8 @@ If no input has an update, the page shows what the next rebuild does.
 
 - To update one input, click **Update** in its row. Pinned inputs and inputs
   that follow another one have no **Update** button.
-- To update everything, click **Update all** at the top. It shows how many
-  inputs can be updated, for example "Update all (2)".
+- To update everything, click **Update All** at the top. It shows how many
+  inputs can be updated, for example "Update All (2)".
 
 > **Note:** An update only changes `flake.lock`. Your system keeps running the
 > old versions until you rebuild.
@@ -112,8 +112,8 @@ is the administrator dialog. The update itself never runs as root.
 When the update succeeds, the page says "flake.lock was updated. Rebuild to
 start using the new versions." It offers two buttons:
 
-- **Rebuild and switch** builds the system and switches to it.
-- **Build only** builds the system without switching to it.
+- **Rebuild and Switch** builds the system and switches to it.
+- **Build Only** builds the system without switching to it.
 
 A rebuild from here uses your configuration as it is. It does not write the
 generated files. For a host of the other platform than this machine, the page
@@ -191,7 +191,7 @@ machine. On a Mac the tooltip shows "DrakeFlake: " and the summary.
 The menu lists each input that can be updated with the age of its locked
 version, for example "nixpkgs — locked 9 days ago". Choosing one opens the
 changes since then in your browser (or the input's repository). Below follow
-"Open DrakeFlake", "Check for updates now" and "Quit".
+"Open DrakeFlake", "Check for Updates Now" and "Quit".
 
 ### Reports about this machine
 
@@ -221,7 +221,7 @@ see [Checks from the tray](pull-requests.md#checks-from-the-tray).
 
 ### Choosing what the tray reports
 
-Open **Settings** → **Update notifications** to decide what the tray does:
+Open **Settings** → **Update Notifications** to decide what the tray does:
 
 | Setting                                                   | What it controls                                                                   |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -269,11 +269,11 @@ the result the next time it loads the flake (**Refresh** or a restart).
 
 ### Starting the tray
 
-1. Open **Settings** → **Update notifications** (**Tray icon:**, on a Mac
+1. Open **Settings** → **Update Notifications** (**Tray icon:**, on a Mac
    **Menu bar icon:**).
 2. Turn on **Start at login**. This writes an autostart entry
    (`~/.config/autostart/drakeflake-tray.desktop`). Turning it off removes it.
-3. To start the tray right away, click **Start it now**.
+3. To start the tray right away, click **Start It Now**.
 
 The tray checks the same flake as the app (from the app's settings). It only
 works for a flake in a local folder.
@@ -314,7 +314,7 @@ starts with `fleet infra: error:` and the exit code is 1.
 
 ## Related
 
-- [Pull requests](pull-requests.md)
+- [Pull Requests](pull-requests.md)
 - [Reviewing and applying](applying.md)
 - [Generations, cleanup and actions](maintenance.md)
 - [Settings](settings.md)

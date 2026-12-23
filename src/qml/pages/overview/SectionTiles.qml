@@ -193,7 +193,8 @@ TileGrid {
                         text: tiles.noteFor(tile.modelData.section)
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        color: tiles.accentFor(tile.modelData.section) ? Kirigami.Theme.linkColor : Kirigami.Theme.disabledTextColor
+                        color: tiles.accentFor(tile.modelData.section) ? Kirigami.Theme.linkColor : Kirigami.Theme.textColor
+                        opacity: tiles.accentFor(tile.modelData.section) ? 1 : 0.75
                         font.weight: tiles.accentFor(tile.modelData.section) ? Font.DemiBold : Font.Normal
                     }
                 }

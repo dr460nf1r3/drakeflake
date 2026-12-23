@@ -77,7 +77,7 @@ fn restore_is_offered_only_after_a_failed_run_with_a_backup() {
     assert_eq!(run.last_backup(), Some(backup.as_path()));
     assert!(run.can_restore());
 
-    run.mark_running();
+    run.mark_running("apply");
     assert!(!run.can_restore(), "not while another run is going");
 
     run.finished(Outcome::Succeeded, None, None);
@@ -117,8 +117,9 @@ fn home_state_follows_the_check() {
 #[test]
 fn finished_runs_report_their_outcome() {
     let mut model = SystemModel::default();
-    model.handle(SystemMsg::Running(true));
+    model.handle(SystemMsg::Running("cleanup"));
     assert!(model.running());
+    assert_eq!(model.operation(), "cleanup");
     assert_eq!(model.last_result(), "");
 
     model.handle(SystemMsg::Finished {
@@ -127,6 +128,7 @@ fn finished_runs_report_their_outcome() {
         commit: None,
     });
     assert!(!model.running());
+    assert_eq!(model.operation(), "");
     assert_eq!(model.last_result(), "failed");
     assert!(model.can_restore());
 }
@@ -134,7 +136,7 @@ fn finished_runs_report_their_outcome() {
 #[test]
 fn the_commit_is_visible_with_the_outcome() {
     let mut model = SystemModel::default();
-    model.handle(SystemMsg::Running(true));
+    model.handle(SystemMsg::Running("cleanup"));
     assert_eq!(model.last_commit(), "");
 
     model.handle(SystemMsg::Finished {

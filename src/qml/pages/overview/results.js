@@ -131,7 +131,7 @@ function sourceGroup(app, query) {
         };
     });
 
-    return group("source", qsTr("In your flake's files"), items, found.total, "", null);
+    return group("source", qsTr("In Your Flake's Files"), items, found.total, "", null);
 }
 
 function commandGroup(app, query) {
@@ -187,7 +187,7 @@ function generationGroup(app, query) {
 }
 
 function historyGroup(app, query) {
-    const when = entry => entry.saved ? qsTr("Replaced %1").arg(Helpers.formatDate(entry.saved)) : qsTr("Earlier settings");
+    const when = entry => entry.saved ? qsTr("Replaced %1").arg(Helpers.formatDate(entry.saved)) : qsTr("Earlier Settings");
 
     return listGroup("history", qsTr("History"), app.generationsModel.history, query, entry => [when(entry)].concat(entry.changes).join(" "), entry => ({
                 title: when(entry),
@@ -202,9 +202,9 @@ function groups(app, query) {
     const offered = entry => Sections.offered(entry.open.section, app.macos) && (can.generations || entry.open.section !== "generations") && (can.images || !entry.open.images) && (entry.open.kind !== "rebuild" || can.rebuild.includes(entry.open.mode));
     const pages = Entries.pages().filter(offered);
     const actions = Entries.actions().filter(offered);
-    const optionsTitle = app.systemModel.kind === "darwin" ? qsTr("nix-darwin options") : qsTr("NixOS options");
+    const optionsTitle = app.systemModel.kind === "darwin" ? qsTr("nix-darwin Options") : qsTr("NixOS Options");
     const homePrefix = name => name.split(".").slice(3).join(".");
-    const all = [entryGroup("pages", qsTr("Pages"), pages, query), entryGroup("actions", qsTr("Actions"), actions, query), entryGroup("settings", qsTr("Settings"), Entries.settings(), query), optionGroup("options", optionsTitle, qsTr("All %1 in Options"), app.optionModel, query, "option", name => name), optionGroup("configured", qsTr("Set in your flake"), qsTr("All %1 in Configured"), app.configuredModel, query, "configured", name => name)];
+    const all = [entryGroup("pages", qsTr("Pages"), pages, query), entryGroup("actions", qsTr("Actions"), actions, query), entryGroup("settings", qsTr("Settings"), Entries.settings(), query), optionGroup("options", optionsTitle, qsTr("All %1 in Options"), app.optionModel, query, "option", name => name), optionGroup("configured", qsTr("Set in Your Flake"), qsTr("All %1 in Configured"), app.configuredModel, query, "configured", name => name)];
     const source = sourceGroup(app, query);
 
     if (source)

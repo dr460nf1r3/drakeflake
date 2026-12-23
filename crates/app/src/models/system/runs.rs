@@ -38,6 +38,7 @@ pub enum RunKind {
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RunState {
     running: bool,
+    operation: &'static str,
     last_run: RunKind,
     last_result: LastResult,
     last_backup: Option<PathBuf>,
@@ -76,13 +77,13 @@ impl RunState {
         self.guard_until = None;
     }
 
-    pub const fn mark_running(&mut self) {
+    pub const fn mark_running(&mut self, operation: &'static str) {
         self.running = true;
+        self.operation = operation;
     }
 
-    pub const fn mark_idle(&mut self) {
-        self.running = false;
-        self.guard_until = None;
+    pub const fn operation(&self) -> &'static str {
+        self.operation
     }
 
     pub fn lock_updated(&self) -> bool {
@@ -112,6 +113,7 @@ impl RunState {
         commit: Option<String>,
     ) {
         self.running = false;
+        self.operation = "";
         self.guard_until = None;
         self.last_commit = commit;
         self.last_result = if outcome.is_success() {

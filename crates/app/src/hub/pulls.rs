@@ -1,4 +1,4 @@
-//! The pull requests the user follows, for the Pull requests page.
+//! The pull requests the user follows, for the Pull Requests page.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -25,7 +25,7 @@ pub enum PullsMsg {
     },
     Checked(Result<Checked, PullsError>),
     Added(Result<Checked, PullsError>),
-    /// Stop tracking or Clear done could not be stored.
+    /// Stop Tracking or Clear Done could not be stored.
     EditFailed(PullsError),
 }
 

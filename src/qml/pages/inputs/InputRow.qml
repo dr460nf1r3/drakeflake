@@ -100,13 +100,12 @@ Controls.Control {
                 }
             }
 
-            Controls.Label {
+            LinkLabel {
                 Layout.fillWidth: true
                 visible: !row.modelData.follows
+                url: row.modelData.web_url || ""
                 text: row.modelData.web_url ? Helpers.link(row.modelData.web_url, row.modelData.source) : Helpers.escapeHtml(row.modelData.source)
-                textFormat: Text.StyledText
                 font.family: Kirigami.Theme.fixedWidthFont.family
-                wrapMode: Text.WrapAnywhere
 
                 onLinkActivated: link => row.app.openExternal(link)
             }
@@ -120,12 +119,12 @@ Controls.Control {
                 wrapMode: Text.Wrap
             }
 
-            Controls.Label {
+            LinkLabel {
                 Layout.fillWidth: true
                 visible: !!row.modelData.rev
                 opacity: 0.75
                 wrapMode: Text.Wrap
-                textFormat: Text.StyledText
+                url: row.modelData.commit_url || ""
                 text: {
                     const rev = Helpers.shortRev(row.modelData.rev || "");
                     const linked = row.modelData.commit_url ? Helpers.link(row.modelData.commit_url, rev) : Helpers.escapeHtml(rev);
@@ -136,17 +135,16 @@ Controls.Control {
                 onLinkActivated: link => row.app.openExternal(link)
             }
 
-            Controls.Label {
+            LinkLabel {
                 objectName: "newestUpstream"
                 Layout.fillWidth: true
                 visible: row.inputState === Kinds.inputAvailable
                 wrapMode: Text.Wrap
                 color: Kirigami.Theme.neutralTextColor
-                textFormat: Text.StyledText
+                url: row.check ? row.check.compare_url || "" : ""
                 text: {
                     const rev = Helpers.escapeHtml(Helpers.shortRev(row.check ? row.check.rev || "" : ""));
-                    const compare = row.check ? row.check.compare_url : "";
-                    return compare ? qsTr("Newest upstream: %1 · %2").arg(rev).arg(Helpers.link(compare, qsTr("see all changes"))) : qsTr("Newest upstream: %1").arg(rev);
+                    return url.length > 0 ? qsTr("Newest upstream: %1 · %2").arg(rev).arg(Helpers.link(url, qsTr("see all changes"))) : qsTr("Newest upstream: %1").arg(rev);
                 }
 
                 onLinkActivated: link => row.app.openExternal(link)
@@ -202,7 +200,7 @@ Controls.Control {
             objectName: "updateButton"
             visible: !row.modelData.follows && !row.modelData.pinned
             text: qsTr("Update")
-            icon.name: "update-none"
+            icon.name: "system-upgrade"
             highlighted: row.inputState === Kinds.inputAvailable
             enabled: !row.busy
 

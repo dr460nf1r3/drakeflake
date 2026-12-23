@@ -20,6 +20,15 @@ Item {
         }
     }
 
+    Component {
+        id: plainComponent
+
+        IconButton {
+            icon.width: 12
+            icon.height: 12
+        }
+    }
+
     TestCase {
         function test_textFeedsAssistiveTools(): void {
             let button = createTemporaryObject(iconButtonComponent, root);
@@ -78,6 +87,24 @@ Item {
             button.hoverEnabled = true;
             mouseMove(button, button.width / 2, button.height / 2);
             tryCompare(button.contentItem, "opacity", 1.0);
+        }
+
+        function test_aSmallIconStillHasATargetOf24Pixels(): void {
+            const button = createTemporaryObject(plainComponent, root);
+            compare(button.icon.width, 12);
+            verify(button.width >= 24 && button.height >= 24, button.width + "x" + button.height);
+            compare(button.contentItem.width, 12);
+        }
+
+        function test_theTooltipShowsOnKeyboardFocus(): void {
+            const button = createTemporaryObject(plainComponent, root, {
+                x: 200,
+                text: "Refresh"
+            });
+            button.forceActiveFocus(Qt.TabFocusReason);
+            tryVerify(() => button.ToolTip.visible);
+            button.focus = false;
+            tryVerify(() => !button.ToolTip.visible);
         }
 
         name: "IconButtonTests"

@@ -9,6 +9,7 @@ import "../components"
 import "../main/helpers.js" as Helpers
 import "actions"
 import "actions/formats.js" as Formats
+import "../main/sections.js" as Sections
 import "actions/recommendations.js" as Recommendations
 import "../main/kinds.js" as Kinds
 
@@ -116,7 +117,7 @@ Kirigami.ScrollablePage {
         SectionHeading {
             Layout.topMargin: 0
             visible: page.canImage
-            text: qsTr("Create images")
+            text: qsTr("Create Images")
         }
 
         Controls.Label {
@@ -145,7 +146,8 @@ Kirigami.ScrollablePage {
                             label: host.name === page.system.host ? qsTr("%1 (this system)").arg(host.name) : host.name
                         }))
                 currentValue: page.shownHost
-                filterPlaceholder: qsTr("Filter systems…")
+                purpose: qsTr("System")
+                filterPlaceholder: qsTr("Filter systems")
                 visible: page.hostList.length > 1
 
                 onPicked: value => {
@@ -160,14 +162,15 @@ Kirigami.ScrollablePage {
                             label: page.labels[name] ? qsTr("%1 (%2)").arg(page.labels[name]).arg(name) : name
                         }))
                 currentValue: page.format
-                filterPlaceholder: qsTr("Filter formats…")
+                purpose: qsTr("Image format")
+                filterPlaceholder: qsTr("Filter formats")
                 enabled: page.formats.length > 0
 
                 onPicked: value => page.format = value
             }
 
             LabelButton {
-                text: qsTr("Build image")
+                text: qsTr("Build Image")
                 icon.name: "run-build"
                 highlighted: true
                 enabled: page.formats.indexOf(page.format) >= 0 && !page.system.running
@@ -194,14 +197,14 @@ Kirigami.ScrollablePage {
 
             actions: [
                 Kirigami.Action {
-                    text: qsTr("Save as…")
+                    text: qsTr("Save As…")
                     icon.name: "document-save-as"
                     enabled: !page.imagesModel.saving
 
                     onTriggered: saveDialog.open()
                 },
                 Kirigami.Action {
-                    text: qsTr("Show in folder")
+                    text: qsTr("Show in Folder")
                     icon.name: "document-open-folder"
 
                     onTriggered: page.imagesModel.show()
@@ -306,9 +309,10 @@ Kirigami.ScrollablePage {
                         }
                     }
 
-                    IconButton {
+                    LabelButton {
+                        objectName: "followRecommendation"
                         Layout.alignment: Qt.AlignVCenter
-                        text: suggestion.modelData.option ? qsTr("Stage this change") : suggestion.modelData.search ? qsTr("Show them") : qsTr("Open")
+                        text: suggestion.modelData.option ? qsTr("Stage") : suggestion.modelData.search ? qsTr("Show Them") : qsTr("Open %1").arg(Sections.title(suggestion.modelData.section))
                         icon.name: suggestion.modelData.option ? "list-add" : "go-next"
 
                         onClicked: page.follow(suggestion.modelData)
@@ -324,7 +328,7 @@ Kirigami.ScrollablePage {
         setupModel: page.app.setupModel
         purpose: "actions-image"
         folder: false
-        title: qsTr("Save the image")
+        title: qsTr("Save the Image")
         suggestedName: page.imagesModel.file.split("/").pop() || "image"
         nameFilters: [qsTr("All files (*)")]
         defaultSuffix: ""

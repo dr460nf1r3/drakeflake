@@ -15,7 +15,7 @@ Select **Edit** next to a file. A terminal opens and runs `sops` on it. sops
 decrypts the file, opens it in your editor and encrypts it again when you close
 the editor.
 
-To edit several files, tick them and select **Edit selected**. They open one
+To edit several files, tick them and select **Edit Selected**. They open one
 after the other in the same terminal.
 
 - sops needs your private key. It reads age keys from
@@ -31,7 +31,7 @@ The new values reach the system with the next rebuild.
 
 ## Create a file
 
-Select **New file** and enter a path inside the flake, for example
+Select **New File** and enter a path inside the flake, for example
 `secrets/wifi.yaml`. The extension decides the format: `.yaml`, `.json`, `.env`
 and `.ini`. Any other file is encrypted as a whole.
 
@@ -44,7 +44,7 @@ creation_rules:
 ```
 
 In a git repository, Nix only sees files that git knows. A new file is marked
-**not in git** until you select **Add to git** in its details.
+**not in git** until you select **Add to Git** in its details.
 
 ## Read the details
 
@@ -57,7 +57,7 @@ the system.
 | **Not used by this system** | No secret of this host uses the key. Another host still can               |
 | **Can be decrypted by**     | The public keys the file is encrypted for                                 |
 
-**Update recipients** encrypts the file again for the keys that `.sops.yaml`
+**Update Recipients** encrypts the file again for the keys that `.sops.yaml`
 lists now, for example after you added a host. sops shows the difference and
 asks before it writes.
 

@@ -1,4 +1,4 @@
-//! Which settings have to change, now or with other inputs, for the Upgrade assistant page.
+//! Which settings have to change, now or with other inputs, for the Upgrade Assistant page.
 
 use std::path::Path;
 use std::sync::Arc;

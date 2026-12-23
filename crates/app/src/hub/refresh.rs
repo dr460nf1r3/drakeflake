@@ -26,13 +26,12 @@ impl Loader<'_> {
                 .activity("options", "Building the option index…");
 
             let fallback = format!(
-                "Evaluating option documentation, {} in parallel (the {} manual could not be built)…",
-                drakeflake_flake::eval_jobs(),
+                "Reading the option documentation (the {} manual could not be built)…",
                 target.kind.as_str(),
             );
 
             let on_skip = |_: &str, count: usize| {
-                activity.update(format!("{fallback} (skipping {count} broken)"));
+                activity.update(format!("{fallback} ({count} unreadable)"));
             };
 
             drakeflake_evaluate::option_index(
@@ -110,15 +109,9 @@ impl Loader<'_> {
     pub(super) fn refresh_snapshot(&self, cache: &Cache) -> bool {
         let (nix, target) = (self.nix, self.target);
 
-        let label = format!(
-            "Evaluating current option values, {} in parallel…",
-            drakeflake_flake::eval_jobs()
-        );
-
         let progress = Progress {
             key: "values",
-            label: &label,
-            skipped: "options that fail to evaluate",
+            label: "Reading the current values of your options…",
         };
 
         let started = Instant::now();
@@ -154,15 +147,9 @@ impl Loader<'_> {
     pub(super) fn refresh_packages(&self, cache: &Cache) -> bool {
         let (nix, target) = (self.nix, self.target);
 
-        let label = format!(
-            "Indexing packages, {} in parallel…",
-            drakeflake_flake::eval_jobs()
-        );
-
         let progress = Progress {
             key: "packages",
-            label: &label,
-            skipped: "broken",
+            label: "Indexing the packages…",
         };
 
         let started = Instant::now();

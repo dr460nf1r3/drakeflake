@@ -37,7 +37,7 @@ On a Mac, applying builds the system and then activates it.
   activates it.
 - Without nh, `darwin-rebuild switch` runs the whole switch as root after
   the same dialog.
-- **Review and apply…** first shows the package differences and asks for
+- **Review and Apply…** first shows the package differences and asks for
   confirmation in the Console. Then the same single dialog activates.
 - Applying also writes generated files you cannot write yourself, for example
   in a root-owned `/etc/nix-darwin`. This asks in a separate dialog.
@@ -94,7 +94,7 @@ other kind can still be edited and saved:
 To apply a save-only host:
 
 1. Open the Changes page. It says the host is save-only.
-2. Click **Save only** in the toolbar. The rebuild buttons and the Overview's
+2. Click **Save Only** in the toolbar. The rebuild buttons and the Overview's
    rebuild actions are hidden for this host.
 3. Copy or push the flake to the other machine and apply it there.
 

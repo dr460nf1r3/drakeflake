@@ -33,7 +33,7 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             objectName: "scanAction"
-            text: page.vulnerabilities.scanning ? qsTr("Cancel") : qsTr("Scan now")
+            text: page.vulnerabilities.scanning ? qsTr("Cancel") : qsTr("Scan Now")
             icon.name: page.vulnerabilities.scanning ? "process-stop" : "view-refresh"
 
             onTriggered: {
@@ -53,7 +53,7 @@ Kirigami.ScrollablePage {
 
             objectName: "vulnerabilitySearch"
             Layout.fillWidth: true
-            placeholderText: qsTr("Search packages and CVE numbers…")
+            placeholderText: qsTr("Search packages and CVE numbers")
 
             onQueryCommitted: query => page.query = query
         }
@@ -82,7 +82,7 @@ Kirigami.ScrollablePage {
         Controls.Label {
             objectName: "vulnerabilitySummary"
             Layout.fillWidth: true
-            opacity: 0.7
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
@@ -144,6 +144,9 @@ Kirigami.ScrollablePage {
                 page.app.sectionPages.installed.searchFor(row.modelData.name);
             }
         }
+
+        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 
         LoadingMessage {
             objectName: "vulnerabilityPlaceholder"

@@ -55,7 +55,7 @@ RowLayout {
                     textFormat: Text.PlainText
                     text: settingText.priorityHint(choice.modelData)
                     font: Kirigami.Theme.smallFont
-                    opacity: 0.7
+                    opacity: 0.75
                     wrapMode: Text.Wrap
                 }
             }

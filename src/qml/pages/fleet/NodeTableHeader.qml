@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "columns.js" as Columns
 
 Rectangle {
@@ -51,6 +52,9 @@ Rectangle {
                 text: button.modelData.title
                 Accessible.name: button.active ? (header.sortDescending ? qsTr("%1, sorted descending").arg(button.text) : qsTr("%1, sorted ascending").arg(button.text)) : qsTr("Sort by %1").arg(button.text)
 
+                background: FocusFrame {
+                    visible: button.visualFocus
+                }
                 contentItem: RowLayout {
                     spacing: Kirigami.Units.smallSpacing
 

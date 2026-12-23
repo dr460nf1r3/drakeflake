@@ -7,6 +7,8 @@ use drakeflake_fleet::{
 use serde::Deserialize as _;
 use serde_json::{Map, Value, json};
 
+use super::bootstrap::LastBootstrap;
+use super::rollback::LastRollback;
 use super::settings::{deploy_option_refusal, whole_numbers};
 use super::{FleetModel, Phase};
 use crate::hub::Outcome;
@@ -200,8 +202,8 @@ impl FleetModel {
         match self.hub.deploy_fleet(&request) {
             Ok(()) => {
                 self.remember(&request.options, &request.nodes);
+                self.forget_results();
                 self.deploying = true;
-                self.deploy_result = "";
                 self.progress = waiting;
                 self.health.clear();
                 self.unrecorded.clear();
@@ -209,6 +211,18 @@ impl FleetModel {
                 String::new()
             }
             Err(error) => error.to_string(),
+        }
+    }
+
+    pub(super) fn forget_results(&mut self) {
+        self.deploy_result = "";
+
+        if !self.rollback_running() {
+            self.rollback = LastRollback::default();
+        }
+
+        if !self.bootstrap_running() {
+            self.bootstrap = LastBootstrap::default();
         }
     }
 

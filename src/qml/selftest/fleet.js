@@ -158,7 +158,7 @@ function steps(test) {
         },
         {
             name: "fleet check all",
-            run: () => startsCheck(test, () => trigger(test, "fleetCheckAll"), "Check all"),
+            run: () => startsCheck(test, () => trigger(test, "fleetCheckAll"), "Check All Nodes"),
             timeout: 60000,
             until: () => !fleet().checking,
             then: () => {

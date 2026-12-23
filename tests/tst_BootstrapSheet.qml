@@ -197,7 +197,7 @@ Item {
             install(sheet).trigger();
 
             verify(sheet.opened);
-            compare(child(sheet, "bootstrapProblem").text, "Another fleet operation is still running.");
+            compare(child(sheet, "bootstrapProblem").problem, "Another fleet operation is still running.");
         }
 
         function test_thisMachineHasNoCommandAndNoInstall(): void {
@@ -205,7 +205,7 @@ Item {
 
             type(sheet, "delta");
             compare(child(sheet, "bootstrapCommand").text, "");
-            verify(child(sheet, "bootstrapProblem").text.includes("is this machine"));
+            verify(child(sheet, "bootstrapProblem").problem.includes("is this machine"));
             verify(!install(sheet).enabled);
         }
 
@@ -218,7 +218,7 @@ Item {
             type(sheet, "alpha");
 
             compare(child(sheet, "bootstrapCommand").text, "");
-            compare(child(sheet, "bootstrapProblem").text, "The hardware config must be written inside the flake folder.");
+            compare(child(sheet, "bootstrapProblem").problem, "The hardware config must be written inside the flake folder.");
             verify(!install(sheet).enabled);
 
             child(sheet, "bootstrapHardwarePath").textEdited("/flake/hosts/alpha/facter.json");

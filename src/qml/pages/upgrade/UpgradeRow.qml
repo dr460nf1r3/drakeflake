@@ -102,7 +102,7 @@ Controls.Control {
             LabelButton {
                 objectName: "upgradeStage"
                 visible: row.movable && row.generated
-                text: qsTr("Stage the new name")
+                text: qsTr("Stage the New Name")
                 icon.name: "edit-rename"
 
                 onClicked: row.stageRequested()
@@ -111,7 +111,7 @@ Controls.Control {
             LabelButton {
                 objectName: "upgradeShow"
                 visible: row.known && row.modelData.to.length > 0
-                text: qsTr("Show the new option")
+                text: qsTr("Show the New Option")
                 icon.name: "view-list-details"
 
                 onClicked: row.optionRequested()
@@ -120,7 +120,7 @@ Controls.Control {
             LabelButton {
                 objectName: "upgradeCopy"
                 visible: row.modelData.to.length > 0
-                text: qsTr("Copy the new name")
+                text: qsTr("Copy the New Name")
                 icon.name: "edit-copy"
 
                 onClicked: clipboard.copyText(row.modelData.to)

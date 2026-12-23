@@ -291,6 +291,46 @@ Item {
             tryCompare(picker, "popupOpen", false);
         }
 
+        function test_theArrowKeysReachEveryChoice(): void {
+            const picker = createTemporaryObject(filterPickerComponent, root, {
+                options: ["a", "b", "c"].map(name => ({
+                            value: name,
+                            label: name.toUpperCase()
+                        })),
+                currentValue: "b"
+            });
+            pickedSpy.target = picker;
+            pickedSpy.clear();
+            picker.open();
+            tryCompare(picker, "popupOpen", true);
+            const list = findChild(picker, "list");
+            compare(list.currentIndex, 1);
+
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down);
+            compare(list.currentIndex, 2);
+            keyClick(Qt.Key_Up);
+            keyClick(Qt.Key_Up);
+            keyClick(Qt.Key_Up);
+            compare(list.currentIndex, 0);
+            keyClick(Qt.Key_Return);
+            tryCompare(pickedSpy, "count", 1);
+            compare(pickedSpy.signalArguments[0][0], "a");
+        }
+
+        function test_theNameSaysWhatTheChoiceIsFor(): void {
+            const picker = createTemporaryObject(filterPickerComponent, root, {
+                options: [
+                    {
+                        value: "",
+                        label: "All areas"
+                    }
+                ],
+                purpose: "Area"
+            });
+            compare(picker.Accessible.name, "Area: All areas");
+        }
+
         name: "FilterPickerTests"
         when: windowShown
     }

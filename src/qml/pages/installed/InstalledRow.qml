@@ -25,6 +25,7 @@ Controls.ItemDelegate {
     background: SelectionBackground {
         selected: row.open
         hovered: row.hovered
+        focused: row.activeFocus
     }
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
@@ -61,7 +62,7 @@ Controls.ItemDelegate {
                     textFormat: Text.PlainText
                     text: row.modelData.version
                     elide: Text.ElideRight
-                    opacity: 0.7
+                    opacity: 0.75
                 }
 
                 Tag {
@@ -82,7 +83,7 @@ Controls.ItemDelegate {
                 textFormat: Text.PlainText
                 text: qsTr("%1 itself").arg(Helpers.size(row.modelData.size))
                 font: Kirigami.Theme.smallFont
-                opacity: 0.7
+                opacity: 0.75
             }
 
             Controls.Label {

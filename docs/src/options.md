@@ -1,9 +1,16 @@
 # Searching and changing options
 
 Use the **Options** page to find any option of your host (NixOS or nix-darwin),
-see its current value and stage a new one. This page also covers the
-**Tree View** and **Configured** pages, which show the same options in other
-ways.
+see its current value and stage a new one. The buttons at the top
+of the page switch between three views:
+
+| View           | Shows                                                      |
+| -------------- | ---------------------------------------------------------- |
+| **List**       | Search results with filters                                |
+| **Tree**       | Every option, including defaults, by its place in the tree |
+| **Configured** | Only the options that your configuration sets              |
+
+The **View** menu opens the last two directly.
 
 ## Before you start
 
@@ -26,7 +33,7 @@ If the page shows **Could not load NixOS options**, see
    appear in the option's name or description.
 3. Read the results. The best matches come first. The line under the filters
    shows how many options match, for example "12 matching options".
-4. If the list ends with **Show more (… left)**, click it for more results.
+4. If the list ends with **Show More (… Left)**, click it for more results.
 
 While the app still evaluates the current values, the count line adds
 "current values are still being evaluated". Values and the
@@ -40,7 +47,7 @@ Each row shows the option name, the start of its description and these tags:
 | ------------------------------ | ------------------------------------------------ |
 | type, for example `boolean`    | The option's type                                |
 | `= …`                          | Its current value, once values are evaluated     |
-| **set in config**              | Your own configuration sets it                   |
+| **set in your configuration**  | Your own configuration sets it                   |
 | **managed**                    | The generated file sets it                       |
 | **staged** or **staged reset** | You have a change for it that is not applied yet |
 | **read-only**                  | It cannot be set                                 |
@@ -50,7 +57,7 @@ To re-evaluate options and values, click **Refresh** at the top.
 ### Filters
 
 - **All areas**: limit the list to one area, such as `services` or `boot`.
-  Type into **Filter areas…** to find an area. The number after each area
+  Type into **Filter area** to find an area. The number after each area
   counts its options.
 - **Set in my configuration**: show only options your own files define. It
   becomes available once the current values are evaluated.
@@ -67,18 +74,18 @@ different words, or another area.
 
 ## Browse all options as a tree
 
-The **Tree View** page shows every option, including defaults, as an expandable
+The **Tree** view shows every option, including defaults, as an expandable
 tree.
 
-- The tree is built the first time you open the page, in the background.
+- The tree is built the first time you open the view, in the background.
   Until it is ready the page says **Building the tree…**. After that it
   updates by itself when the options or their values change.
 - All folders start open. Click a folder to collapse it in place.
-- **Collapse all** and **Expand all** close or open every folder at once.
+- **Collapse All** and **Expand All** close or open every folder at once.
 - Click an option to open its details.
 - Each row shows the current value once it is evaluated, else the declared
   default. Until the values are ready, a banner says so. Options your own files
-  define get a **set in config** tag.
+  define get a **set in your configuration** tag.
 - The search field lists the best matches across the whole tree.
 - When your flake has Home Manager users, a dropdown switches between
   **System options** and **Home Manager options**.
@@ -96,26 +103,26 @@ The page shows:
 - the full name and type
 - tags:
   - **set in your configuration**: your own files set it
-  - **managed by DrakeFlake**: the generated file sets it
-  - **change staged** or **removal staged**: a change waits on the **Changes**
+  - **managed**: the generated file sets it
+  - **staged** or **staged reset**: a change waits on the **Changes**
     page. A second tag sums up its settings when they are not the defaults,
     for example "Force · only on laptop".
   - **read-only** or **template**: you cannot set it here
 - the description
-- **Current value**: the value your configuration evaluates to. It is evaluated
+- **Current Value**: the value your configuration evaluates to. It is evaluated
   when you open the option, and shows **Evaluating your configuration…** until
-  then. If that fails, you see the error and a **Try again** button. If
-  the value was not evaluated, click **Evaluate current value**.
+  then. If that fails, you see the error and a **Try Again** button. If
+  the value was not evaluated, click **Evaluate Current Value**.
 - **Set in:**: the files of your configuration that set the option, with the
   line. Click one to open it in your editor (see
   [Where is this set?](#where-is-this-set)).
-- **Default**, **Example** and **Declared in**: the option's documentation. For
-  options from nixpkgs, **Declared in** links to the module on GitHub.
+- **Default**, **Example** and **Declared In**: the option's documentation. For
+  options from nixpkgs, **Declared In** links to the module on GitHub.
 
 The buttons at the top:
 
-- **Copy name** copies the option name.
-- **Re-evaluate** evaluates the current value again.
+- **Copy Name** copies the option name.
+- **Refresh** evaluates the current value again.
 - **Close** closes the page.
 
 ## Change an option
@@ -124,14 +131,14 @@ To change an option, fill in the **Change** section of its details page:
 
 1. Choose how to enter the value under **Enter as:** (see
    [Enter as](#enter-as)).
-2. Enter the value, for example switch `services.openssh.enable` to
-   **Enabled**.
+2. Enter the value, for example tick **Enabled** for
+   `services.openssh.enable`.
 3. Optional: choose a **Priority:** (see [Priority](#priority)).
 4. Optional: under **Applies to:**, limit the setting to this host (see
    [Applies to](#applies-to)).
-5. Click **Stage change**.
+5. Click **Stage Change**.
 
-When staging worked, the details page shows the **change staged** tag, the
+When staging worked, the details page shows the **staged** tag, the
 option's row shows **staged** and the **Changes** entry in the sidebar counts
 one more change.
 
@@ -147,7 +154,7 @@ name to search for instead.
 ### Enter as
 
 - **Value**: enter a plain value with an editor that fits the type:
-  - a switch for booleans (**Enabled**/**Disabled**)
+  - a checkbox for booleans (**Enabled**)
   - a number field for numbers
   - a list to choose from for enumerations
   - a text field for strings and paths
@@ -215,22 +222,22 @@ becomes available a moment after the page opens. It is not offered for
 
 ### Stage, revert or remove
 
-| Button                                         | What it does                                                                                                    |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Stage change** (or **Update staged change**) | Puts the change into the list on the **Changes** page. Nothing is written yet.                                  |
-| **Revert**                                     | Undoes your edits in the editor                                                                                 |
-| **Unstage**                                    | Drops the staged change                                                                                         |
-| **Remove from DrakeFlake file**                | For an option the generated file already sets: stages its removal. The rest of your configuration then decides. |
+| Button                                         | What it does                                                                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Stage Change** (or **Update Staged Change**) | Puts the change into the list on the **Changes** page. Nothing is written yet.                                           |
+| **Revert**                                     | Undoes your edits in the editor. Edits you neither stage nor revert are kept until the app closes, marked **not staged** |
+| **Unstage**                                    | Drops the staged change                                                                                                  |
+| **Remove from DrakeFlake File**                | For an option the generated file already sets: stages its removal. The rest of your configuration then decides.          |
 
-> **Note:** **Remove from DrakeFlake file** only stages the removal. The tag
-> **removal staged** appears. Click **Unstage** to keep the setting.
+> **Note:** **Remove from DrakeFlake File** only stages the removal. The tag
+> **staged reset** appears. Click **Unstage** to keep the setting.
 
 ### Type checks
 
 Values are checked twice:
 
 1. While you type, the value is checked against the option type. An invalid
-   value shows the reason, and **Stage change** stays disabled.
+   value shows the reason, and **Stage Change** stays disabled.
 2. After staging, the app checks the value against your configuration's option
    types in the background. The result appears under the buttons ("Matches the
    option type") and on the **Changes** page. You cannot apply changes while a
@@ -243,7 +250,7 @@ If a staged value does not match, see
 
 ## Where is this set?
 
-Under **Current value**, **Set in:** lists the files that define the option,
+Under **Current Value**, **Set in:** lists the files that define the option,
 with a line number. The app finds the line from the file's syntax tree. Nested
 attribute sets, `config = …` and `lib.mkIf`/`lib.mkMerge` wrappers are
 included. Files that come from a flake input instead of your own flake are
@@ -258,11 +265,11 @@ To open a file, click its location. It opens in your default text editor.
 
 ## See everything your host sets
 
-The **Configured** page lists every option your host's own configuration files
+The **Configured** view lists every option your host's own configuration files
 define, with its current value and the file it is set in. A count line says how
 many options your configuration sets on this host.
 
-- Type into **Filter configured options…** to narrow the list.
+- Type into **Filter configured option** to narrow the list.
 - Click an option to open its details.
 - Tags show **managed** for options the generated file sets, **staged** for
   options with a pending change and **read-only** for options you cannot set.
@@ -274,7 +281,7 @@ cached.
 If it shows **Could not evaluate your configuration**, see
 [Troubleshooting](troubleshooting.md).
 
-![The Configured page](images/configured.png)
+![The Configured view of the Options page](images/configured.png)
 
 ## Related
 

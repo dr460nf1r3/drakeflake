@@ -156,6 +156,8 @@ Item {
             const sheet = findChild(page, "newSecretSheet");
             tryCompare(sheet, "opened", true);
             const field = findChild(sheet.contentItem, "newSecretField");
+            sheet.submit();
+            compare(fakeSecrets.created, "", "a folder alone was sent");
             field.text = "../up.yaml";
             sheet.submit();
             verify(sheet.visible);

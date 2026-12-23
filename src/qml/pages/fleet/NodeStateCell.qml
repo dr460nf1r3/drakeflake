@@ -68,7 +68,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         visible: cell.modelData.broken !== true && cell.deployState.length === 0 && cell.health.length === 0 && cell.nodeState.length === 0
         text: "—"
-        opacity: 0.5
+        opacity: 0.75
         Accessible.name: qsTr("unknown")
     }
 }

@@ -24,7 +24,18 @@ Item {
         signalName: "tagCleared"
     }
 
+    SignalSpy {
+        id: dismissedSpy
+
+        signalName: "resultsDismissed"
+    }
+
     TestCase {
+        // The toolbars of the messages create their buttons a moment after the header.
+        function cleanup(): void {
+            wait(50);
+        }
+
         function headerWith(overrides: var): var {
             const header = createTemporaryObject(headerComponent, root, Object.assign({
                 problem: "",
@@ -87,6 +98,21 @@ Item {
             verify(banner.visible);
             verify(banner.text.indexOf("<b>") < 0);
             verify(banner.text.indexOf("&lt;b&gt;") >= 0);
+        }
+
+        function test_onlyAFinishedResultCanBeClosed(): void {
+            dismissedSpy.clear();
+            const header = headerWith({
+                deploying: true
+            });
+            dismissedSpy.target = header;
+            const banner = findChild(header, "fleetDeployResult");
+            verify(!banner.actions[0].visible);
+            header.deploying = false;
+            header.deployResult = "failed";
+            verify(banner.visible && banner.actions[0].visible);
+            banner.actions[0].trigger();
+            compare(dismissedSpy.count, 1);
         }
 
         function test_chosenTagShowsAndClears(): void {

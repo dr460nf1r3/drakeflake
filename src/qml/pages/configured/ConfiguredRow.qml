@@ -71,7 +71,7 @@ Controls.ItemDelegate {
 
                 Kirigami.Icon {
                     visible: row.defined_in.length > 0
-                    source: "document-edit"
+                    source: "document-open-folder"
                     Layout.preferredWidth: Kirigami.Units.iconSizes.small
                     Layout.preferredHeight: Kirigami.Units.iconSizes.small
                     opacity: 0.6
@@ -83,7 +83,7 @@ Controls.ItemDelegate {
                     textFormat: Text.PlainText
                     text: row.defined_in
                     font: Kirigami.Theme.smallFont
-                    opacity: 0.7
+                    opacity: 0.75
                     elide: Text.ElideMiddle
                 }
 
@@ -95,7 +95,7 @@ Controls.ItemDelegate {
 
                 Tag {
                     visible: row.stagedState === "set" || row.stagedState === "reset"
-                    text: qsTr("staged")
+                    text: row.stagedState === "set" ? qsTr("staged") : qsTr("staged reset")
                     tone: "warning"
                 }
 

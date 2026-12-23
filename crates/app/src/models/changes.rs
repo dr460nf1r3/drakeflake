@@ -37,6 +37,8 @@ pub struct ChangeModel {
     managed_read: ManagedRead,
     changes: StagedChanges,
     saved: StagedChanges,
+    /// What the last `clear` dropped, for its undo.
+    cleared: Option<StagedChanges>,
     checks: HashMap<OptionName, Check>,
     rows: Vec<ChangeRow>,
     /// Saving before the saved edits are restored would overwrite them.
@@ -253,9 +255,19 @@ impl ChangeModel {
             self.changes.options().len(),
             self.changes.packages().len()
         );
+        self.cleared = Some(self.changes.clone());
         self.changes.clear();
         self.normalize();
         self.refresh();
+    }
+
+    /// Edits staged since the clear win over the restored ones.
+    #[qslot]
+    pub fn restore_cleared(&mut self) {
+        if let Some(changes) = self.cleared.take() {
+            self.merge_staged(changes);
+            self.refresh();
+        }
     }
 
     #[qslot]

@@ -46,6 +46,17 @@ TestCase {
         verify(!Sections.showsOptions("missing"));
     }
 
+    function test_aViewMarksTheEntryItBelongsTo(): void {
+        compare(Sections.sidebarEntry("tree"), "options");
+        compare(Sections.sidebarEntry("configured"), "options");
+        compare(Sections.sidebarEntry("home"), "home");
+    }
+
+    function test_everyGroupAfterTheFirstHasATitle(): void {
+        for (const section of Sections.all().filter(each => each.group > 0))
+            verify(Sections.groups()[section.group].length > 0, section.name);
+    }
+
     function test_helpTopics(): void {
         compare(Sections.helpTopic("tree"), "options.md#browse-all-options-as-a-tree");
         compare(Sections.helpTopic("docs"), "");

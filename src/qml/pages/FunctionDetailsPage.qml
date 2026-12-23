@@ -37,7 +37,7 @@ Kirigami.ScrollablePage {
 
     actions: [
         Kirigami.Action {
-            text: qsTr("Copy name")
+            text: qsTr("Copy Name")
             icon.name: "edit-copy"
 
             onTriggered: clipboard.copyText(page.path)
@@ -160,7 +160,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.info.known === true && (page.info.blocks || []).length === 0
             text: qsTr("This function has no documentation comment.")
-            opacity: 0.7
+            opacity: 0.75
         }
 
         DocBlocks {

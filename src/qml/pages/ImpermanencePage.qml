@@ -57,7 +57,7 @@ Kirigami.Page {
 
     actions: [
         Kirigami.Action {
-            text: qsTr("Reload")
+            text: qsTr("Refresh")
             icon.name: "view-refresh"
             enabled: !page.model.loading
             displayHint: Kirigami.DisplayHint.IconOnly
@@ -102,13 +102,22 @@ Kirigami.Page {
                 onActivated: page.model.set_storage(storageBox.currentText)
             }
 
+            Controls.Label {
+                visible: snapshotField.visible
+                height: snapshotField.height
+                verticalAlignment: Text.AlignVCenter
+                opacity: 0.75
+                text: qsTr("Blank snapshot (btrfs):")
+            }
+
             Controls.TextField {
                 id: snapshotField
 
                 objectName: "impermanenceSnapshot"
                 visible: page.model.snapshot_offered
                 width: Kirigami.Units.gridUnit * 12
-                placeholderText: qsTr("Blank snapshot (btrfs)")
+                placeholderText: qsTr("root-blank")
+                Accessible.name: qsTr("Blank snapshot (btrfs)")
                 Controls.ToolTip.visible: snapshotField.hovered || snapshotField.activeFocus
                 Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: qsTr("Subvolume your btrfs rollback restores, e.g. root-blank. Files in it come back after a reboot.")
@@ -119,7 +128,7 @@ Kirigami.Page {
                 id: scanButton
 
                 objectName: "impermanenceScan"
-                text: page.model.scanned ? qsTr("Scan again") : qsTr("Scan")
+                text: page.model.scanned ? qsTr("Scan Again") : qsTr("Scan")
                 icon.name: "search"
                 enabled: !page.model.scanning
                 Controls.ToolTip.visible: scanButton.hovered || scanButton.visualFocus

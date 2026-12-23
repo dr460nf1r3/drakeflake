@@ -37,7 +37,7 @@ Item {
         function test_messageIsShownAsPlainText(): void {
             let status = createTemporaryObject(statusComponent, root, {
                 check: "failed",
-                message: "<b>not bold</b>"
+                message: "<b>not bold</b>\nExpected pattern: x"
             });
             compare(findChild(status, "checkMessage").text, "<b>not bold</b>");
         }

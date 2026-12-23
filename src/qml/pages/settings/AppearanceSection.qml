@@ -50,7 +50,7 @@ SettingsSection {
             ]
             value: section.settingsModel.blur
 
-            onChosen: value => blurError.text = section.settingsModel.set_blur(value)
+            onChosen: value => blurError.problem = section.settingsModel.set_blur(value)
         }
 
         Controls.Label {
@@ -62,13 +62,10 @@ SettingsSection {
             text: section.settingsModel.blur_env().length > 0 ? qsTr("DRAKEFLAKE_BLUR=%1 overrides this choice.").arg(section.settingsModel.blur_env()) : section.settingsModel.blur === "auto" ? qsTr("Automatic: the background blurs where the Wayland compositor offers it, and stays solid elsewhere (always on X11).") : section.settingsModel.blur_effective ? qsTr("The blur is on: the compositor blurs the desktop behind the window.") : qsTr("The window stays solid.")
         }
 
-        Controls.Label {
+        ErrorMessage {
             id: blurError
 
             Layout.fillWidth: true
-            textFormat: Text.PlainText
-            color: Kirigami.Theme.negativeTextColor
-            wrapMode: Text.Wrap
         }
     }
 }

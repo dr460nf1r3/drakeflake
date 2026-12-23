@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "options"
 import "tree"
 
 // A ScrollablePage shows only one Flickable child and hides the rest, so each list here scrolls itself.
@@ -48,12 +49,12 @@ Kirigami.Page {
         tree.contentY += page.keptOffset;
     }
 
-    title: qsTr("Tree View")
+    title: qsTr("Options")
     padding: 0
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.View
 
-    // Page actions cannot show Collapse all as a toggle, so it lives in the header.
+    // Page actions cannot show Collapse All as a toggle, so it lives in the header.
     actions: [
         ReloadAction {
             system: page.system
@@ -62,12 +63,18 @@ Kirigami.Page {
     header: SearchHeader {
         clear: page.app.vibrancy
 
+        OptionViews {
+            Layout.fillWidth: true
+            app: page.app
+            current: "tree"
+        }
+
         DebouncedSearchField {
             id: search
 
             Layout.fillWidth: true
             focusOnCreate: false
-            placeholderText: qsTr("Search options…")
+            placeholderText: qsTr("Search options")
 
             onQueryEdited: query => page.query = query
         }
@@ -90,7 +97,7 @@ Kirigami.Page {
             }
 
             IconButton {
-                text: page.allOpen ? qsTr("Collapse all") : qsTr("Expand all")
+                text: page.allOpen ? qsTr("Collapse All") : qsTr("Expand All")
                 icon.name: page.allOpen ? "go-up" : "go-down"
 
                 onClicked: {
@@ -105,7 +112,7 @@ Kirigami.Page {
         Controls.Label {
             Layout.fillWidth: true
             visible: page.options.size > 0 && !page.options.values_ready
-            opacity: 0.7
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
             text: qsTr("Current values are still being evaluated — defaults are shown meanwhile")
@@ -115,17 +122,19 @@ Kirigami.Page {
     onTreeModelChanged: page.treeModel.open_tree()
     Component.onCompleted: page.treeModel.open_tree()
 
+    OptionIndexMessage {
+        anchors.centerIn: parent
+        width: parent.width - Kirigami.Units.gridUnit * 4
+        app: page.app
+        options: page.options
+    }
+
     LoadingMessage {
-        id: waiting
-
-        readonly property bool indexMissing: page.options.size === 0
-
         objectName: "treeWaiting"
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: (waiting.indexMissing || page.treeModel.tree_building && tree.count === 0) && page.system.target_error.length === 0
-        text: waiting.indexMissing ? qsTr("Loading options…") : qsTr("Building the tree…")
-        explanation: waiting.indexMissing ? qsTr("The option index is built from your system flake. The first run can take a minute.") : ""
+        visible: page.options.size > 0 && page.treeModel.tree_building && tree.count === 0 && page.system.target_error.length === 0
+        text: qsTr("Building the tree…")
     }
 
     Connections {
@@ -241,7 +250,7 @@ Kirigami.Page {
                             Layout.fillWidth: true
                             visible: text.length > 0
                             textFormat: Text.PlainText
-                            text: node.is_option && node.summary.length > 0 ? node.summary : qsTr("%1 options").arg(Helpers.count(node.option_count))
+                            text: node.is_option && node.summary.length > 0 ? node.summary : node.option_count === 1 ? qsTr("1 option") : qsTr("%1 options").arg(Helpers.count(node.option_count))
                             opacity: 0.75
                             font: Kirigami.Theme.smallFont
                             elide: Text.ElideRight
@@ -263,7 +272,7 @@ Kirigami.Page {
 
                             Tag {
                                 visible: node.user_set
-                                text: qsTr("set in config")
+                                text: qsTr("set in your configuration")
                                 tone: "positive"
                             }
                         }
@@ -321,19 +330,9 @@ Kirigami.Page {
         }
     }
 
-    Kirigami.PlaceholderMessage {
+    NoSystemMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: page.system.target_error.length > 0
-        icon.name: "data-error"
-        text: qsTr("No system selected")
-        explanation: Helpers.richText(page.system.target_error)
-
-        helpfulAction: Kirigami.Action {
-            text: qsTr("Open Settings")
-            icon.name: "settings-configure"
-
-            onTriggered: page.app.showSection("settings")
-        }
+        app: page.app
     }
 }

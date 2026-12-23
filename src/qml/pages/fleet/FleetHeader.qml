@@ -33,6 +33,11 @@ ColumnLayout {
 
     signal queryEdited(string query)
     signal tagCleared
+    signal resultsDismissed
+
+    function focusSearch(): void {
+        search.forceActiveFocus();
+    }
 
     function clearSearch(): void {
         search.clear();
@@ -86,6 +91,15 @@ ColumnLayout {
                 return qsTr("The deploy failed. The rows show which nodes failed, and the Console shows the output of colmena.");
             return qsTr("The deploy was cancelled. A node that was activating can be left half switched.");
         }
+
+        actions: Kirigami.Action {
+            text: qsTr("Close")
+            icon.name: "dialog-close"
+            displayHint: Kirigami.DisplayHint.IconOnly
+            visible: !header.deploying
+
+            onTriggered: header.resultsDismissed()
+        }
     }
 
     Kirigami.InlineMessage {
@@ -109,6 +123,15 @@ ColumnLayout {
             const detail = header.rollback.detail || "";
             return Helpers.richText(detail.length > 0 ? qsTr("%1 %2").arg(said).arg(detail) : said);
         }
+
+        actions: Kirigami.Action {
+            text: qsTr("Close")
+            icon.name: "dialog-close"
+            displayHint: Kirigami.DisplayHint.IconOnly
+            visible: header.rollback.running !== true
+
+            onTriggered: header.resultsDismissed()
+        }
     }
 
     Kirigami.InlineMessage {
@@ -128,6 +151,15 @@ ColumnLayout {
             }
         }
         text: Helpers.richText(Status.bootstrapResult(header.bootstrap))
+
+        actions: Kirigami.Action {
+            text: qsTr("Close")
+            icon.name: "dialog-close"
+            displayHint: Kirigami.DisplayHint.IconOnly
+            visible: header.bootstrap.running !== true
+
+            onTriggered: header.resultsDismissed()
+        }
     }
 
     RowLayout {
@@ -141,7 +173,7 @@ ColumnLayout {
             objectName: "fleetSearch"
             Layout.fillWidth: true
             focusOnCreate: false
-            placeholderText: qsTr("Filter nodes by name or tag…")
+            placeholderText: qsTr("Filter nodes by name or tag")
 
             onQueryEdited: query => header.queryEdited(query)
         }

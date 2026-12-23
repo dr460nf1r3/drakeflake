@@ -140,19 +140,19 @@ Item {
             compare(field.text, "");
         }
 
-        function test_boolSwitchReports(): void {
+        function test_boolCheckReports(): void {
             let editor = createTemporaryObject(valueEditorComponent, root);
             verify(!!editor, "Component exists");
             editor.info = ({
                     kind: "bool"
                 });
             editor.text = "false";
-            let boolSwitch = findChild(editor, "boolSwitch");
-            verify(!!boolSwitch, "Object exists");
+            let boolCheck = findChild(editor, "boolCheck");
+            verify(!!boolCheck, "Object exists");
             editedSpy.target = editor;
             editedSpy.clear();
             verify(waitForRendering(editor));
-            mouseClick(boolSwitch);
+            mouseClick(boolCheck);
             tryCompare(editedSpy, "count", 1);
             compare(editedSpy.signalArguments[0][0], "true");
         }

@@ -46,7 +46,7 @@ Controls.ToolBar {
 
         Controls.Button {
             visible: footer.step === Steps.importing && !footer.imported
-            text: qsTr("Finish later")
+            text: qsTr("Finish Later")
             flat: true
 
             onClicked: footer.finish()
@@ -56,7 +56,7 @@ Controls.ToolBar {
             id: useFlakeButton
 
             visible: footer.step === Steps.system && footer.canUseFlake
-            text: qsTr("Use this flake")
+            text: qsTr("Use This Flake")
             icon.name: "dialog-ok-apply"
             highlighted: true
 

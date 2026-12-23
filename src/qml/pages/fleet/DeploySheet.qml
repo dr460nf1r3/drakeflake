@@ -5,6 +5,8 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
+
 import "../../main/helpers.js" as Helpers
 import "goals.js" as Goals
 
@@ -99,7 +101,7 @@ Kirigami.Dialog {
     customFooterActions: [
         Kirigami.Action {
             objectName: "deployConfirm"
-            text: sheet.nodes.length === 1 ? qsTr("Deploy 1 node") : qsTr("Deploy %1 nodes").arg(sheet.nodes.length)
+            text: sheet.nodes.length === 1 ? qsTr("Deploy 1 Node") : qsTr("Deploy %1 Nodes").arg(sheet.nodes.length)
             icon.name: "system-run"
             enabled: sheet.ready
 
@@ -107,7 +109,7 @@ Kirigami.Dialog {
         },
         Kirigami.Action {
             objectName: "deployReview"
-            text: sheet.reviewing ? qsTr("Stop the review") : qsTr("Review changes")
+            text: sheet.reviewing ? qsTr("Stop the Review") : qsTr("Review Changes")
             icon.name: sheet.reviewing ? "process-stop" : "document-preview"
             enabled: sheet.reviewing || sheet.ready
             tooltip: qsTr("Build the nodes without deploying and list what the deploy would change on each")
@@ -237,14 +239,10 @@ Kirigami.Dialog {
             command: sheet.plan.command || ""
         }
 
-        Controls.Label {
+        ErrorMessage {
             objectName: "deployProblem"
             Layout.fillWidth: true
-            visible: sheet.problem.length > 0
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            text: sheet.problem
-            color: Kirigami.Theme.negativeTextColor
+            problem: sheet.problem
         }
 
         Controls.Label {
@@ -253,7 +251,7 @@ Kirigami.Dialog {
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.75
-            text: qsTr("Cancel stops colmena. A node that was activating at that moment can be left half switched. Before a switch, boot or test, DrakeFlake records what each node runs, and Roll back on its row returns it to that system.")
+            text: qsTr("Cancel stops colmena. A node that was activating at that moment can be left half switched. Before a switch, boot or test, DrakeFlake records what each node runs, and Roll Back on its row returns it to that system.")
         }
     }
 }

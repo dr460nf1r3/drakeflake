@@ -60,7 +60,7 @@ Kirigami.ScrollablePage {
             onTriggered: page.system.cancel()
         },
         Kirigami.Action {
-            text: qsTr("Check for updates")
+            text: qsTr("Check for Updates")
             icon.name: "view-refresh"
             enabled: !page.inputsModel.checking && !page.system.running
             tooltip: qsTr("Ask each source for its newest revision")
@@ -77,8 +77,8 @@ Kirigami.ScrollablePage {
             onTriggered: page.showPreview()
         },
         Kirigami.Action {
-            text: page.updatable.length > 0 ? qsTr("Update all (%1)").arg(page.updatable.length) : qsTr("Update all")
-            icon.name: "update-none"
+            text: page.updatable.length > 0 ? qsTr("Update All (%1)").arg(page.updatable.length) : qsTr("Update All")
+            icon.name: "system-upgrade"
             enabled: !page.system.running && page.inputs.length > 0
             tooltip: qsTr("Update every input to its newest revision (nix flake update)")
 

@@ -135,14 +135,13 @@ fn skip_list_is_kept_and_progress_counted() {
         Some(Progress {
             key: "test",
             label: "Evaluating…",
-            skipped: "broken",
         }),
         |skips| {
             skips.list.push("new".to_owned());
             (skips.on_skip)("new", skips.list.len());
             assert_eq!(
                 posted(&mail).last(),
-                Some(&vec!["Evaluating… (skipping 2 broken)".to_owned()])
+                Some(&vec!["Evaluating… (2 unreadable)".to_owned()])
             );
             Ok("42".to_owned())
         },

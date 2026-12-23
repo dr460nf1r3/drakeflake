@@ -131,6 +131,30 @@ function steps(test) {
             run: () => test.shot("09h-cleanup")
         },
         {
+            name: "switching to a generation asks first",
+            run: () => {
+                test.app.showSection("generations");
+                const page = test.app.pageStack.currentItem;
+                page.switchSheet.show({
+                    id: 41,
+                    date: 1766480000,
+                    version: "26.05.20261220.abcdef1",
+                    kernel: "6.18.2"
+                });
+            },
+            until: () => test.app.pageStack.currentItem.switchSheet.opened,
+            then: () => test.shot("09g-switch-dialog"),
+            delay: 600
+        },
+        {
+            name: "cancelling the switch runs nothing",
+            run: () => {
+                test.app.pageStack.currentItem.switchSheet.close();
+                test.check(!test.app.systemModel.running, "the dialog alone started a switch");
+            },
+            delay: 400
+        },
+        {
             name: "compare a generation",
             run: () => {
                 const generations = test.app.generationsModel.generations;

@@ -1,6 +1,6 @@
 .pragma library
 
-// The sidebar follows this order and puts a separator where the group changes.
+// The sidebar follows this order. The first group starts right below the name of the app, without a title.
 function all() {
     return [
         {
@@ -20,6 +20,26 @@ function all() {
             tooltip: "",
             help: "options.md",
             key: 2,
+            showsOptions: true
+        },
+        {
+            name: "tree",
+            group: 0,
+            viewOf: "options",
+            title: qsTr("Tree View"),
+            icon: "view-list-tree",
+            tooltip: qsTr("Browse every option as a tree, including defaults"),
+            help: "options.md#browse-all-options-as-a-tree",
+            showsOptions: true
+        },
+        {
+            name: "configured",
+            group: 0,
+            viewOf: "options",
+            title: qsTr("Configured"),
+            icon: "dialog-ok",
+            tooltip: qsTr("Everything your host's configuration currently sets"),
+            help: "options.md#see-everything-your-host-sets",
             showsOptions: true
         },
         {
@@ -59,24 +79,6 @@ function all() {
             help: "maintenance.md#generations",
             key: 6,
             needsGenerations: true
-        },
-        {
-            name: "tree",
-            group: 0,
-            title: qsTr("Tree View"),
-            icon: "view-list-tree",
-            tooltip: qsTr("Browse every option as a tree, including defaults"),
-            help: "options.md#browse-all-options-as-a-tree",
-            showsOptions: true
-        },
-        {
-            name: "configured",
-            group: 0,
-            title: qsTr("Configured"),
-            icon: "dialog-ok",
-            tooltip: qsTr("Everything your host's configuration currently sets"),
-            help: "options.md#see-everything-your-host-sets",
-            showsOptions: true
         },
         {
             name: "actions",
@@ -124,7 +126,7 @@ function all() {
         {
             name: "upgrade",
             group: 1,
-            title: qsTr("Upgrade assistant"),
+            title: qsTr("Upgrade Assistant"),
             icon: "arrow-up-double",
             tooltip: qsTr("Options in your configuration that were renamed or removed"),
             help: "upgrade.md"
@@ -132,7 +134,7 @@ function all() {
         {
             name: "pulls",
             group: 1,
-            title: qsTr("Pull requests"),
+            title: qsTr("Pull Requests"),
             icon: "vcs-merge-request",
             tooltip: qsTr("Follow a change from the pull request to your system"),
             help: "pull-requests.md"
@@ -214,6 +216,10 @@ function all() {
     ];
 }
 
+function groups() {
+    return ["", qsTr("Maintain"), qsTr("Apply"), qsTr("App")];
+}
+
 function find(name) {
     return all().find(section => section.name === name) || null;
 }
@@ -231,6 +237,12 @@ function helpTopic(name) {
 function offered(name, macos) {
     const section = find(name);
     return section === null || section.linuxOnly !== true || !macos;
+}
+
+// The entry that is highlighted for a page without its own.
+function sidebarEntry(name) {
+    const section = find(name);
+    return section !== null && section.viewOf !== undefined ? section.viewOf : name;
 }
 
 function showsOptions(name) {

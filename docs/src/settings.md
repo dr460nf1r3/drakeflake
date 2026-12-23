@@ -33,32 +33,31 @@ checks the import.
 - **Output file:** where the app writes its generated entry file. Leave it empty
   for the default, `drakeflake.nix` next to `flake.nix`. The empty field shows
   that default, for example `/etc/nixos/drakeflake.nix (default)`.
-  - **Choose file…**: pick a `.nix` file.
-  - **Choose folder…**: pick a folder, for example `/etc/nixos/modules`. With a
+  - **Choose File…**: pick a `.nix` file.
+  - **Choose Folder…**: pick a folder, for example `/etc/nixos/modules`. With a
     split layout the app writes `default.nix` there, so you import the folder.
     With a single file it writes `drakeflake.nix` there.
-  - **Use default**: clear the field, so the app writes `drakeflake.nix` next
+  - **Use Default**: clear the field, so the app writes `drakeflake.nix` next
     to `flake.nix`.
 
   The file must be inside the flake, because a flake can only import files
   from its own folder. **Writes to:** shows the file that will be written.
-  These buttons only fill the field. Nothing changes until you click **Use this
-  system**.
+  These buttons only fill the field. Nothing changes until you click **Use This System**.
 
-- **Use this system**: switch to the flake, host and output file entered above.
+- **Use This System**: switch to the flake, host and output file entered above.
   Staged changes are kept per system, so switching does not lose them.
-- **Reload data**: read options, values and packages again. Cached data is
+- **Refresh**: read options, values and packages again. Cached data is
   reused when your flake has not changed.
-- **Rebuild caches**: forget the cached option, value and package indexes and
+- **Rebuild Caches**: forget the cached option, value and package indexes and
   the list of hosts, and evaluate everything again.
-- **Setup assistant…**: open the [setup assistant](setup.md).
+- **Setup Assistant…**: open the [setup assistant](setup.md).
 
 ### Switch to another flake or host
 
 1. Pick the folder with **Browse…** next to **System flake:**.
 2. Choose the host from the list next to **Host:**.
 3. Optionally set **Output file:**.
-4. Click **Use this system**, or press Enter in one of the two text fields (see
+4. Click **Use This System**, or press Enter in one of the two text fields (see
    [Keyboard](introduction.md#keyboard)). The button stays disabled while the
    flake field is empty.
 
@@ -76,14 +75,14 @@ appears at the top of the System section. See
 
 ### Reload or rebuild the data
 
-- Click **Reload data** after you changed your flake outside the app. The
+- Click **Refresh** after you changed your flake outside the app. The
   status bar shows the loading steps. The pages show the new values when it is
   done.
-- Click **Rebuild caches** when the app shows outdated options or packages even
-  after **Reload data**. The status bar shows steps such as "Building the
+- Click **Rebuild Caches** when the app shows outdated options or packages even
+  after **Refresh**. The status bar shows steps such as "Building the
   option index…".
 
-> **Note:** **Rebuild caches** empties the cache folder of this flake and host
+> **Note:** **Rebuild Caches** empties the cache folder of this flake and host
 > under `~/.cache/drakeflake/` (or `$XDG_CACHE_HOME/drakeflake/`). Your flake
 > is not touched. The next load evaluates everything
 > again, which takes longer than a load from the cache.
@@ -128,7 +127,7 @@ environment.systemPackages = apps.nix
 ### Change the layout
 
 1. Pick a **File layout:** and edit the **Custom rules:**.
-2. Click **Save layout**. The new layout takes effect with the next save.
+2. Click **Save Layout**. The new layout takes effect with the next save.
    **Writes to:** updates to the new entry file.
 
 If a rule is wrong, a red message below the rules names the line, for example
@@ -150,7 +149,7 @@ the app creates a new one. See
 
 - **Tray icon:** (on a Mac **Menu bar icon:**): turn on **Start at login** to
   start `drakeflake-tray` (on a Mac `drakeflake-tray-macos`) with your session.
-  **Start it now** starts it right away. With **Start at login** on, opening
+  **Start It Now** starts it right away. With **Start at login** on, opening
   DrakeFlake also starts the tray when it is not running.
 - **Updates:** **Check the flake inputs at this interval:** turns the update
   check on or off. The field next to it sets the interval in hours (1 to 168,
@@ -174,7 +173,7 @@ inputs and this machine, and notifies you when something needs doing. On a Mac
 the kernel and failed-service boxes are shown but report nothing, because macOS
 has no equivalent (see [nix-darwin systems](darwin.md)).
 
-When **Start it now** works, the icon appears in the panel or menu bar. If it
+When **Start It Now** works, the icon appears in the panel or menu bar. If it
 already runs, the Console says "The tray icon is already running." If it cannot
 start, the Console says "Could not start the tray: …".
 
@@ -194,7 +193,7 @@ These settings apply to the [Fleet](fleet.md) page of every hive.
 
 - **Status checks:** when the app reads the status of the nodes in the
   background:
-  - **Only when asked**: never. Use **Check all** or the button of a row.
+  - **Only when asked**: never. Use **Check All Nodes** or the button of a row.
   - **While the Fleet page is open**
   - **While DrakeFlake runs** (default)
   - **While DrakeFlake or the tray runs**: as the default, and the tray checks
@@ -214,7 +213,7 @@ These settings apply to the [Fleet](fleet.md) page of every hive.
 - **Wait after a deploy:** how long the health check after a deploy keeps
   checking a node that is offline, cannot be read or is still starting, in
   seconds (10 to 1800, default 120). See [Health check](fleet.md#health-check).
-- **Unit log:** how many journal lines **Show log of** reads from a node (10 to
+- **Unit log:** how many journal lines **Show Log of** reads from a node (10 to
   1000, default 50). See [Unit logs](fleet.md#unit-logs).
 - **colmena:** which colmena the page runs:
   - **The colmena in PATH** (default)
@@ -248,8 +247,8 @@ These settings apply to the [Fleet](fleet.md) page of every hive.
 ## Pull requests
 
 - **Check GitHub:** who checks the list on the
-  [Pull requests](pull-requests.md) page without being asked:
-  - **Only when asked**: nobody. Use **Check now**.
+  [Pull Requests](pull-requests.md) page without being asked:
+  - **Only when asked**: nobody. Use **Check Pull Requests**.
   - **While DrakeFlake runs**
   - **While DrakeFlake or the tray runs** (default)
 
@@ -305,8 +304,8 @@ line says the variable overrides your choice (see
   **Warnings**, **Normal (recommended)**, **Debug: every command run** or
   **Trace: also full command output**. A new level takes effect at once. Debug
   messages from the interface itself are added after a restart.
-- **Open log** opens the log file. The Console says "Opened … at line …".
-- **Show folder** opens the folder that holds it. The Console only shows a
+- **Open Log** opens the log file. The Console says "Opened … at line …".
+- **Show Folder** opens the folder that holds it. The Console only shows a
   message when the folder cannot be opened.
 
 The section names the log file. It is

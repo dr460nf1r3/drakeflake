@@ -36,7 +36,7 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             objectName: "editPicked"
-            text: qsTr("Edit selected (%1)").arg(page.chosen.length)
+            text: qsTr("Edit Selected (%1)").arg(page.chosen.length)
             icon.name: "document-edit"
             visible: page.chosen.length > 0
             tooltip: qsTr("Open the files in sops, one after the other")
@@ -45,7 +45,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             objectName: "newSecretFile"
-            text: qsTr("New file")
+            text: qsTr("New File")
             icon.name: "document-new"
             enabled: page.secrets.has_rules
             tooltip: page.secrets.has_rules ? qsTr("Create an encrypted file with sops") : qsTr("sops needs a .sops.yaml that says who can decrypt")
@@ -53,7 +53,7 @@ Kirigami.ScrollablePage {
             onTriggered: newSheet.show()
         },
         Kirigami.Action {
-            text: qsTr("Reload")
+            text: qsTr("Refresh")
             icon.name: "view-refresh"
             enabled: !page.secrets.reading
             displayHint: Kirigami.DisplayHint.IconOnly
@@ -69,7 +69,7 @@ Kirigami.ScrollablePage {
 
             objectName: "secretSearch"
             Layout.fillWidth: true
-            placeholderText: qsTr("Search files, keys and secrets…")
+            placeholderText: qsTr("Search files, keys and secrets")
 
             onQueryCommitted: query => page.query = query
         }
@@ -162,6 +162,9 @@ Kirigami.ScrollablePage {
             onUpdateKeysRequested: page.secrets.update_keys([row.modelData.file])
             onTrackRequested: page.secrets.add_to_git(row.modelData.file)
         }
+
+        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 
         LoadingMessage {
             objectName: "secretsLoading"

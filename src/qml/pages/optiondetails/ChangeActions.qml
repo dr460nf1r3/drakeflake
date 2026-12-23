@@ -60,8 +60,15 @@ ColumnLayout {
         visible: changeActions.editable
         spacing: Kirigami.Units.smallSpacing
 
+        Tag {
+            objectName: "notStaged"
+            visible: changeActions.dirty
+            text: qsTr("not staged")
+            tone: "warning"
+        }
+
         LabelButton {
-            text: changeActions.stagedState === Kinds.stagedSet ? qsTr("Update staged change") : qsTr("Stage change")
+            text: changeActions.stagedState === Kinds.stagedSet ? qsTr("Update Staged Change") : qsTr("Stage Change")
             icon.name: "dialog-ok-apply"
             highlighted: true
             enabled: changeActions.dirty && changeActions.validation.length === 0
@@ -71,7 +78,7 @@ ColumnLayout {
 
         LabelButton {
             text: qsTr("Revert")
-            icon.name: "edit-undo"
+            icon.name: "document-revert"
             enabled: changeActions.dirty
 
             onClicked: changeActions.revertRequested()
@@ -80,14 +87,14 @@ ColumnLayout {
         LabelButton {
             visible: changeActions.stagedState === Kinds.stagedSet || changeActions.stagedState === Kinds.stagedReset
             text: qsTr("Unstage")
-            icon.name: "edit-clear"
+            icon.name: "edit-undo"
 
             onClicked: changeActions.unstageRequested()
         }
 
         LabelButton {
             visible: changeActions.stagedState === Kinds.stagedManaged
-            text: qsTr("Remove from DrakeFlake file")
+            text: qsTr("Remove from DrakeFlake File")
             icon.name: "edit-delete"
 
             onClicked: changeActions.removeRequested()
@@ -98,6 +105,9 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: changeActions.checkStatus.length > 0
         type: changeActions.checkStatus === Kinds.checkOk ? Kirigami.MessageType.Positive : changeActions.checkStatus === Kinds.checkInvalid || changeActions.checkStatus === Kinds.checkFailed ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
-        text: Helpers.richText(changeActions.checkMessage)
+        text: {
+            const [message, detail] = changeActions.checkMessage.split("\n");
+            return detail === undefined ? Helpers.richText(message) : "%1<br><small><tt>%2</tt></small>".arg(Helpers.richText(message)).arg(Helpers.escapeHtml(detail));
+        }
     }
 }

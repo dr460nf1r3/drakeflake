@@ -43,14 +43,15 @@ ColumnLayout {
                         label: name === section.ownHost ? qsTr("%1 (this system)").arg(name) : name
                     }))
             currentValue: section.host
-            filterPlaceholder: qsTr("Filter systems…")
+            purpose: qsTr("System")
+            filterPlaceholder: qsTr("Filter systems")
 
             onPicked: value => section.host = value
         }
 
         LabelButton {
             objectName: "vmStart"
-            text: qsTr("Build and start")
+            text: qsTr("Build and Start")
             icon.name: "computer"
             enabled: section.host.length > 0 && !section.busy
 

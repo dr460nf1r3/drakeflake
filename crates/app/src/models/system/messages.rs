@@ -12,8 +12,7 @@ impl SystemModel {
                 hosts,
                 error,
             } => self.on_target_error(flake, hosts, error),
-            SystemMsg::Running(true) => self.run.mark_running(),
-            SystemMsg::Running(false) => self.run.mark_idle(),
+            SystemMsg::Running(operation) => self.run.mark_running(operation),
             SystemMsg::Finished {
                 outcome,
                 backup,

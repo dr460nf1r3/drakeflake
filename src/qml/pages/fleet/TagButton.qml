@@ -13,9 +13,13 @@ Controls.AbstractButton {
     padding: 0
     Accessible.name: qsTr("Show only nodes tagged %1").arg(button.text)
     Controls.ToolTip.text: qsTr("Show only nodes with this tag")
-    Controls.ToolTip.visible: button.hovered
+    Controls.ToolTip.visible: button.hovered || button.visualFocus
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
 
+    background: FocusFrame {
+        z: 1
+        visible: button.visualFocus
+    }
     contentItem: Tag {
         text: button.text
     }

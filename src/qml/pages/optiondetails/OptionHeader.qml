@@ -75,13 +75,13 @@ ColumnLayout {
 
         Tag {
             visible: header.stagedState === Kinds.stagedManaged
-            text: qsTr("managed by DrakeFlake")
+            text: qsTr("managed")
             tone: "positive"
         }
 
         Tag {
             visible: header.stagedState === Kinds.stagedSet
-            text: qsTr("change staged")
+            text: qsTr("staged")
             tone: "warning"
         }
 
@@ -95,7 +95,7 @@ ColumnLayout {
 
         Tag {
             visible: header.stagedState === Kinds.stagedReset
-            text: qsTr("removal staged")
+            text: qsTr("staged reset")
             tone: "warning"
         }
     }

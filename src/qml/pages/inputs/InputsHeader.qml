@@ -67,15 +67,15 @@ ColumnLayout {
 
         actions: [
             Kirigami.Action {
-                text: qsTr("Rebuild and switch")
-                icon.name: "run-build"
+                text: qsTr("Rebuild and Switch")
+                icon.name: "run-build-install"
                 enabled: !header.busy
                 visible: updatedMessage.rebuildModes.includes("switch")
 
                 onTriggered: header.rebuildRequested("switch")
             },
             Kirigami.Action {
-                text: qsTr("Build only")
+                text: qsTr("Build Only")
                 icon.name: "run-build"
                 enabled: !header.busy
                 visible: updatedMessage.rebuildModes.includes("build")

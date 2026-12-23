@@ -50,10 +50,11 @@ function steps(test) {
                     // Only the hive suite has a colmena hive, and fleet.js checks that entry.
                     if (action.entry && action.entry.needsHive === true && !action.visible)
                         continue;
-                    rows.push(action.section !== undefined ? action.section : (action.separator ? "-" : "?"));
+                    if (!action.separator)
+                        rows.push(action.section !== undefined ? action.section : "# " + action.text);
                 }
 
-                const wanted = ["overview", "options", "home", "packages", "functions", "generations", "tree", "configured", "-", "actions", "cleanup", "installed", "vulnerabilities", "inputs", "upgrade", "pulls", "secrets", "impermanence", "history", "-", "changes", "log", "-", "settings", "docs", "about"];
+                const wanted = ["overview", "options", "home", "packages", "functions", "generations", "# Maintain", "actions", "cleanup", "installed", "vulnerabilities", "inputs", "upgrade", "pulls", "secrets", "impermanence", "history", "# Apply", "changes", "log", "# App", "settings", "docs", "about"];
                 test.check(JSON.stringify(rows) === JSON.stringify(wanted), "sidebar order changed: " + JSON.stringify(rows));
 
                 const overview = drawer.leaf("overview");
@@ -70,6 +71,17 @@ function steps(test) {
 
                 const focused = test.app.activeFocusItem;
                 test.check(focused !== null && focused.placeholderText !== undefined && focused.placeholderText.indexOf("Search") === 0, "Find did not focus the search field");
+            },
+            delay: 500
+        },
+        {
+            name: "shortcut find in the documentation",
+            run: () => {
+                test.app.showSection("docs");
+                test.app.menuBar.findAction.trigger();
+
+                const focused = test.app.activeFocusItem;
+                test.check(focused !== null && focused.placeholderText === "Search the documentation", "Find did not focus the documentation search");
             },
             delay: 500
         },

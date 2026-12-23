@@ -78,7 +78,7 @@ Item {
         function test_theSheetNamesTheNodeTheSystemAndTheTime(): void {
             const sheet = opened("alpha", "switch");
 
-            compare(sheet.title, "Roll back");
+            compare(sheet.title, "Roll Back");
             compare(findChild(sheet.contentItem, "rollbackNode").text, "Node: alpha");
             compare(findChild(sheet.contentItem, "rollbackTarget").text, root.target);
             verify(findChild(sheet.contentItem, "rollbackRecorded").text.indexOf("before the deploy") > 0);
@@ -111,7 +111,7 @@ Item {
                 }
             ]);
             verify(sheet.opened);
-            compare(findChild(sheet.contentItem, "rollbackProblem").text, "The roll back record of alpha changed.");
+            compare(findChild(sheet.contentItem, "rollbackProblem").problem, "The roll back record of alpha changed.");
 
             fakeFleet.refusal = "";
             confirm(sheet).trigger();

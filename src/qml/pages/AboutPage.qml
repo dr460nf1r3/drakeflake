@@ -69,12 +69,12 @@ Kirigami.ScrollablePage {
             Repeater {
                 model: [
                     {
-                        text: qsTr("Documentation"),
+                        text: qsTr("Online Documentation"),
                         icon: "help-contents",
                         url: Helpers.handbookUrl()
                     },
                     {
-                        text: qsTr("Source code"),
+                        text: qsTr("Source Code"),
                         icon: "code-context",
                         url: "https://github.com/dr460nf1r3/drakeflake"
                     },
@@ -91,7 +91,7 @@ Kirigami.ScrollablePage {
                     required property var modelData
 
                     text: link.modelData.text
-                    Controls.ToolTip.visible: link.hovered
+                    Controls.ToolTip.visible: link.hovered || link.visualFocus
                     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                     Controls.ToolTip.text: link.modelData.url
 

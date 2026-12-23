@@ -84,7 +84,13 @@ function basics(test) {
                 test.check(page.dirty && page.editText === "", "a cut from the menu left the page at " + JSON.stringify(page.editText));
                 menu.runEdit(() => menu.target.undo());
                 test.check(page.editText === before, "an undo from the menu left the page at " + JSON.stringify(page.editText));
+                page.edit("[ 2222 ]");
+                test.app.showOption("services.openssh.enable");
+                test.check(!page.dirty, "the draft of one option shows on another");
+                test.app.showOption("services.openssh.ports");
+                test.check(page.dirty && page.editText === "[ 2222 ]", "the typed value is gone after a visit to another option: " + JSON.stringify(page.editText));
                 page.resetEditor();
+                test.check(test.app.unstagedDrafts["services.openssh.ports"] === undefined, "a reverted value stays as a draft");
                 menu.target.deselect();
                 menu.runEdit(() => menu.target.copy());
                 test.check(!page.dirty, "a copy from the menu marked the page as changed");
@@ -234,6 +240,7 @@ function tree(test) {
             name: "tree browser",
             run: () => {
                 test.app.showSection("tree");
+                test.check(test.app.globalDrawer.leaf("options").checked, "the sidebar does not mark Options for its tree view");
                 test.check(test.app.treeModel.tree_building, "the tree was not built in the background");
             },
             timeout: 600000,

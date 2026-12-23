@@ -71,6 +71,10 @@ impl<'a> From<&'a Value> for BootstrapSheet<'a> {
 }
 
 impl FleetModel {
+    pub(super) const fn bootstrap_running(&self) -> bool {
+        self.bootstrap.running
+    }
+
     fn hive_node(&self, name: &str) -> Option<&Node> {
         self.nodes.iter().find(|node| node.name == name)
     }
@@ -245,6 +249,7 @@ impl FleetModel {
 
         match self.hub.bootstrap_fleet_node(request) {
             Ok(()) => {
+                self.forget_results();
                 self.bootstrap = LastBootstrap {
                     node: sheet.node.to_owned(),
                     running: true,

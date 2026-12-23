@@ -61,7 +61,7 @@ Item {
             compare(fakePulls.calls, [75]);
             const error = findChild(section, "pullsSettingError");
             verify(error.visible);
-            compare(error.text, "refused");
+            compare(error.problem, "refused");
         }
 
         function test_theLoginIsOffUntilChosen(): void {

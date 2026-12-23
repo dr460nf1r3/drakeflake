@@ -35,7 +35,8 @@ Flow {
                     label: name
                 })))
         currentValue: filters.packages.package_set
-        filterPlaceholder: qsTr("Filter package sets…")
+        purpose: qsTr("Package set")
+        filterPlaceholder: qsTr("Filter package sets")
         Controls.ToolTip.visible: setBox.hovered && !setBox.down
         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         Controls.ToolTip.text: qsTr("Package sets such as python313Packages or haskellPackages")
@@ -72,7 +73,7 @@ Flow {
         height: filters.rowHeight
         text: qsTr("Search by command")
         checked: filters.packages.command_mode
-        Controls.ToolTip.visible: commandMode.hovered
+        Controls.ToolTip.visible: commandMode.hovered || commandMode.visualFocus
         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         Controls.ToolTip.text: qsTr("Find the package that provides a program, e.g. rg -> ripgrep")
 
@@ -83,7 +84,7 @@ Flow {
         height: filters.rowHeight
         verticalAlignment: Text.AlignVCenter
         visible: filters.packages.size > 0
-        opacity: 0.7
+        opacity: 0.75
         font: Kirigami.Theme.smallFont
         text: qsTr("%1 matches · %2 installed").arg(Helpers.count(filters.packages.total)).arg(filters.packages.installed_count)
     }

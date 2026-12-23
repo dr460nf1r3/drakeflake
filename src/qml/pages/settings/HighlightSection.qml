@@ -17,7 +17,7 @@ SettingsSection {
 
     SectionHeading {
         Layout.columnSpan: 2
-        text: qsTr("Code highlighting")
+        text: qsTr("Code Highlighting")
     }
 
     FieldLabel {

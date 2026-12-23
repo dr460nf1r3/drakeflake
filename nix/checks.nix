@@ -81,7 +81,7 @@
   qml-test = pkgs.runCommand "check-qml-test" { nativeBuildInputs = [ pkgs.qt6.qtdeclarative ]; } ''
     export HOME=$TMPDIR QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_READ=1
     export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}
-    export QT_PLUGIN_PATH=${pkgs.qt6.qtbase}/lib/qt-6/plugins
+    export QT_PLUGIN_PATH=${pkgs.qt6.qtbase}/lib/qt-6/plugins:${pkgs.qt6.qtimageformats}/lib/qt-6/plugins
     export QML2_IMPORT_PATH=${pkgs.qt6.qtdeclarative}/lib/qt-6/qml:${
       pkgs.lib.concatMapStringsSep ":" (pkg: "${pkg}/lib/qt-6/qml") qmlModules
     }
@@ -92,6 +92,9 @@
       ''
     }
     mkdir -p $out
-    qmltestrunner -input ${src}/tests -o $out/junit.xml,junitxml -o -,txt
+    qmltestrunner -input ${src}/tests -o $out/junit.xml,junitxml -o -,txt | tee log || {
+      grep -A 3 '^FAIL!' log
+      exit 1
+    }
   '';
 }

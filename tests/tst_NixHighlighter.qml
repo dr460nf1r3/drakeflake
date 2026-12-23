@@ -42,6 +42,7 @@ Item {
         function test_unknownThemeFallsBackToDefault(): void {
             let highlighter = createTemporaryObject(nixHighlighterComponent, root);
             verify(!!highlighter, "Component exists");
+            ignoreWarning(/theme colours not read: No Such Theme/);
             highlighter.themeName = "No Such Theme";
             compare(highlighter.theme, Repository.defaultTheme(Repository.LightTheme));
         }

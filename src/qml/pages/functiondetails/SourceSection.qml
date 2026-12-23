@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -29,22 +28,20 @@ ColumnLayout {
         text: qsTr("Source")
     }
 
-    Controls.Label {
+    LinkLabel {
         Layout.fillWidth: true
         visible: section.lambda !== null
+        url: section.lambda ? section.lambda.url : ""
         text: section.lambda ? qsTr("Defined in %1").arg(section.place(section.lambda)) : ""
-        textFormat: Text.StyledText
-        wrapMode: Text.WrapAnywhere
 
         onLinkActivated: link => section.app.openExternal(link)
     }
 
-    Controls.Label {
+    LinkLabel {
         Layout.fillWidth: true
         visible: section.attrElsewhere
+        url: section.attr ? section.attr.url : ""
         text: section.attr ? qsTr("Set as an attribute in %1").arg(section.place(section.attr)) : ""
-        textFormat: Text.StyledText
-        wrapMode: Text.WrapAnywhere
 
         onLinkActivated: link => section.app.openExternal(link)
     }

@@ -65,7 +65,7 @@ Rectangle {
         anchors.fill: edit
         visible: edit.text.length === 0 && !edit.activeFocus
         text: field.placeholderText
-        opacity: 0.5
+        opacity: 0.75
         font: edit.font
         wrapMode: Text.Wrap
     }

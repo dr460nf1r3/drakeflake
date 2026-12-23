@@ -50,7 +50,7 @@ ColumnLayout {
                 required property string modelData
 
                 objectName: "nodeShowLog_" + modelData
-                text: qsTr("Show log of %1").arg(modelData)
+                text: qsTr("Show Log of %1").arg(modelData)
                 icon.name: "text-x-log"
                 enabled: !(remote.ownLog && remote.log.running === true)
 
@@ -94,7 +94,7 @@ ColumnLayout {
         Controls.ToolButton {
             objectName: "nodeLogReload"
             enabled: remote.log.running !== true
-            text: qsTr("Reload")
+            text: qsTr("Refresh")
             icon.name: "view-refresh"
 
             onClicked: remote.logRequested(remote.log.unit)

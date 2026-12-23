@@ -38,19 +38,19 @@ The search on the **Overview** page finds functions too, in their own group.
 3. Read the results. Each row shows the function's path, its type and the
    first sentence of its documentation. Functions built into Nix carry a
    **builtin** tag.
-4. If the list ends with **Show more (… left)**, click it to see more results.
+4. If the list ends with **Show More (… Left)**, click it to see more results.
 
 ![Searching for concatStrings](images/functions-search.png)
 
 If nothing matches, the page shows **No matching functions**. A set filter may
-hide the function you look for. **Clear filters** resets them.
+hide the function you look for. **Clear Filters** resets them.
 
 ### Filters
 
 The row below the search field has three filters:
 
 - **All namespaces**: search only below one namespace, for example
-  `lib.attrsets`. Type into **Filter namespaces…** to find one. The number
+  `lib.attrsets`. Type into **Filter namespace** to find one. The number
   after each name counts the functions below it.
 - **Takes: …** and **Returns: …**: the kind of the first argument and of the
   result, read from the function's documented type. The kinds are
@@ -61,7 +61,7 @@ The row below the search field has three filters:
 Functions without a documented type only show while both type filters are set
 to **Anything**.
 
-While a filter is set, the **Clear filters** button at the end of the row
+While a filter is set, the **Clear Filters** button at the end of the row
 resets all three. Clear the search field as well to get the overview back. The
 number of matches is shown below the row.
 
@@ -96,7 +96,7 @@ Click a function to open its details next to the list. They show:
 
 The toolbar has:
 
-- **Copy name**, which copies the function's path
+- **Copy Name**, which copies the function's path
 - **Manual**, for `lib` and `builtins`, which opens the function in the online
   nixpkgs or Nix manual
 - **Close**

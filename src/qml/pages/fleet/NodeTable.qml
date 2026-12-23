@@ -58,6 +58,11 @@ ListView {
         return Math.ceil(headerMetrics.advanceWidth(title)) + Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2;
     }
 
+    // Tags use the small font, which is not the smaller one on every platform.
+    function textWidth(text: string): real {
+        return Math.max(metrics.advanceWidth(text), tagMetrics.advanceWidth(text));
+    }
+
     // Each column fits its widest cell, within the limits of columns.js.
     function columnWidths(rows: var): var {
         const unit = Kirigami.Units.gridUnit;
@@ -70,7 +75,7 @@ ListView {
             let widest = title;
             for (const row of rows) {
                 const texts = Columns.texts(column.id, row);
-                const width = texts.reduce((sum, text) => sum + metrics.advanceWidth(text) + table.tagPadding, 0) + Kirigami.Units.smallSpacing * Math.max(0, texts.length - 1);
+                const width = texts.reduce((sum, text) => sum + table.textWidth(text) + table.tagPadding, 0) + Kirigami.Units.smallSpacing * Math.max(0, texts.length - 1);
                 const icon = column.id === "node" || (column.id === "online" && row.checking === true) ? table.iconWidth : 0;
                 widest = Math.max(widest, width + icon);
             }
@@ -139,6 +144,12 @@ ListView {
 
     FontMetrics {
         id: metrics
+    }
+
+    FontMetrics {
+        id: tagMetrics
+
+        font: Kirigami.Theme.smallFont
     }
 
     FontMetrics {

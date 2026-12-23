@@ -27,6 +27,7 @@ Controls.ItemDelegate {
     signal optionOpened
 
     Layout.fillWidth: true
+    focusPolicy: Qt.StrongFocus
 
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
@@ -104,7 +105,7 @@ Controls.ItemDelegate {
 
             text: qsTr("Unstage")
             display: Controls.AbstractButton.IconOnly
-            Controls.ToolTip.visible: unstageButton.hovered
+            Controls.ToolTip.visible: unstageButton.hovered || unstageButton.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: unstageButton.text
 
@@ -122,6 +123,8 @@ Controls.ItemDelegate {
         if (row.kind === "option")
             row.optionOpened();
     }
+    Keys.onReturnPressed: row.clicked()
+    Keys.onEnterPressed: row.clicked()
 
     SettingText {
         id: settingText

@@ -43,13 +43,6 @@ Controls.ItemDelegate {
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        Kirigami.Icon {
-            source: "package"
-            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-            opacity: row.installed || row.pkgState === Kinds.stagedManaged ? 1 : 0.5
-        }
-
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
@@ -75,7 +68,7 @@ Controls.ItemDelegate {
                     visible: row.version.length > 0
                     textFormat: Text.PlainText
                     text: row.version
-                    opacity: 0.6
+                    opacity: 0.75
                 }
 
                 Item {
@@ -160,8 +153,8 @@ Controls.ItemDelegate {
 
         Controls.Label {
             visible: row.pkgState === "" && row.installed
-            text: qsTr("From your config")
-            opacity: 0.6
+            text: qsTr("Set in your configuration")
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
         }
     }

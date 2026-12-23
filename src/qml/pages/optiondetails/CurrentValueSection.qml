@@ -21,7 +21,7 @@ ColumnLayout {
     spacing: Kirigami.Units.largeSpacing
 
     SectionHeading {
-        text: qsTr("Current value")
+        text: qsTr("Current Value")
     }
 
     RowLayout {
@@ -40,7 +40,7 @@ ColumnLayout {
         Controls.Label {
             Layout.fillWidth: true
             text: qsTr("Evaluating your configuration…")
-            opacity: 0.7
+            opacity: 0.75
         }
     }
 
@@ -59,7 +59,7 @@ ColumnLayout {
 
         actions: [
             Kirigami.Action {
-                text: qsTr("Try again")
+                text: qsTr("Try Again")
                 icon.name: "view-refresh"
 
                 onTriggered: section.evaluateRequested()
@@ -69,7 +69,7 @@ ColumnLayout {
 
     LabelButton {
         visible: section.info.valueState === Kinds.valueUnknown
-        text: qsTr("Evaluate current value")
+        text: qsTr("Evaluate Current Value")
         icon.name: "run-build"
 
         onClicked: section.evaluateRequested()

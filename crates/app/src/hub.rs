@@ -319,7 +319,7 @@ impl Hub {
 
     fn spawn_exclusive(
         self: &Arc<Self>,
-        name: &str,
+        name: &'static str,
         reporting: Reporting,
         job: impl FnOnce(&Exclusive) -> Outcome + Send + 'static,
     ) -> Result<(), HubError> {

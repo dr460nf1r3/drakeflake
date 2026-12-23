@@ -127,7 +127,10 @@ function quit(test) {
                 test.app.close();
             },
             until: () => guard().dialog.visible,
-            then: () => test.check(test.app.visible, "the window closed during a run"),
+            then: () => {
+                test.check(test.app.visible, "the window closed during a run");
+                test.check(guard().dialog.title === "Quit while an operation runs?", "the quit dialog has no question: " + guard().dialog.title);
+            },
             delay: 600
         },
         {

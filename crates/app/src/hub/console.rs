@@ -34,7 +34,6 @@ impl Drop for ActivityGuard<'_> {
 pub struct Progress<'a> {
     pub key: &'static str,
     pub label: &'a str,
-    pub skipped: &'a str,
 }
 
 #[derive(Default)]
@@ -132,10 +131,7 @@ impl Console {
 
         let on_skip = |_: &str, count: usize| {
             if let Some((guard, shown)) = &activity {
-                guard.update(format!(
-                    "{} (skipping {count} {})",
-                    shown.label, shown.skipped
-                ));
+                guard.update(format!("{} ({count} unreadable)", shown.label));
             }
         };
 

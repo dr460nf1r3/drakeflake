@@ -12,7 +12,7 @@ RowLayout {
 
     required property string check
     required property string message
-    readonly property color tone: checkStatus.check === Kinds.checkOk ? Kirigami.Theme.positiveTextColor : checkStatus.check === Kinds.checkInvalid || checkStatus.check === Kinds.checkFailed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+    readonly property color tone: checkStatus.check === Kinds.checkOk ? Kirigami.Theme.positiveTextColor : checkStatus.check === Kinds.checkInvalid || checkStatus.check === Kinds.checkFailed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -28,7 +28,7 @@ RowLayout {
         objectName: "checkMessage"
         Layout.fillWidth: true
         textFormat: Text.PlainText
-        text: checkStatus.message
+        text: checkStatus.message.split("\n")[0]
         wrapMode: Text.Wrap
         font: Kirigami.Theme.smallFont
         color: checkStatus.tone

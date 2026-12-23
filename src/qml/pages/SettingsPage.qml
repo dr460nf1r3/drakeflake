@@ -103,7 +103,7 @@ Kirigami.ScrollablePage {
         setupModel: page.setupModel
         purpose: "settings-output-file"
         folder: false
-        title: qsTr("Choose the generated .nix file")
+        title: qsTr("Choose the Generated .nix File")
         suggestedName: "drakeflake.nix"
         startFolder: systemSection.startFolder
 
@@ -115,7 +115,7 @@ Kirigami.ScrollablePage {
 
         setupModel: page.setupModel
         purpose: "settings-output-folder"
-        title: qsTr("Choose the folder for drakeflake.nix")
+        title: qsTr("Choose the Folder for drakeflake.nix")
         startFolder: systemSection.startFolder
 
         onPicked: path => systemSection.setOutput(Helpers.trimSlash(path) + "/")
@@ -126,7 +126,7 @@ Kirigami.ScrollablePage {
 
         setupModel: page.setupModel
         purpose: "settings-flake"
-        title: qsTr("Choose your system flake")
+        title: qsTr("Choose Your System Flake")
         startFolder: systemSection.startFolder
 
         onPicked: path => systemSection.setFlake(path)

@@ -28,6 +28,10 @@ Kirigami.ScrollablePage {
     readonly property real scrollBarWidth: Math.max(0, Math.min(page.scrollBarLimit, page.width - list.x - list.width))
     readonly property real textInset: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing * 2
 
+    function focusSearch(): void {
+        search.forceActiveFocus();
+    }
+
     function openCurrent(): void {
         const entry = page.filtered[list.currentIndex];
 
@@ -65,7 +69,7 @@ Kirigami.ScrollablePage {
                 objectName: "docsSearch"
                 focusSequences: []
                 Layout.fillWidth: true
-                placeholderText: qsTr("Search the documentation…")
+                placeholderText: qsTr("Search the documentation")
 
                 onTextEdited: page.query = search.text
                 // The clear button empties the text without textEdited.

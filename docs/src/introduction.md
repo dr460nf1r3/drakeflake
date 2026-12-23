@@ -71,7 +71,7 @@ empty), and only inside a flake. A file without the header is never replaced.
 
 The generated settings are ordinary NixOS module code. You can:
 
-- read them at any time (**Changes → Preview file**),
+- read them at any time (**Changes → Preview File**),
 - commit them to git with the rest of your flake,
 - delete them to undo everything the app did.
 
@@ -83,9 +83,9 @@ The generated settings are ordinary NixOS module code. You can:
 3. On the **Changes** page you look at the list, preview the generated file and
    choose how to apply:
    - switch now (**Apply**),
-   - on the next boot (**Apply on next boot**),
-   - until the next reboot (**Apply until reboot (test)**),
-   - only save (**Save only**) or build (**Save and test build**).
+   - on the next boot (**Apply on Next Boot**),
+   - until the next reboot (**Apply Until Reboot (Test)**),
+   - only save (**Save Only**) or build (**Save and Test Build**).
 
    Which of these the page offers depends on the host, for example on a host of
    another kind than this machine.
@@ -103,26 +103,24 @@ flake and host.
 
 ## The window
 
-The sidebar on the left lists the sections in four groups (browsing, managing,
-reviewing and the application itself), with dividers between them:
+The sidebar on the left lists the sections. The headings **Maintain**, **Apply**
+and **App** divide them into groups.
 
 | Section               | What it is for                                                        |
 | --------------------- | --------------------------------------------------------------------- |
 | **Overview**          | The managed system and one search over everything                     |
-| **Options**           | Search and change NixOS options                                       |
+| **Options**           | Search and change NixOS options, as a list or a tree                  |
 | **Home Manager**      | Settings of the users on this host                                    |
 | **Packages**          | Add, remove or try packages                                           |
 | **Functions**         | Nix functions of lib, builtins and pkgs, with documentation           |
 | **Generations**       | Go back to an earlier system (only for a host of this machine's kind) |
-| **Tree View**         | Every option, including defaults, as an expandable tree               |
-| **Configured**        | Everything set in your flake                                          |
 | **Actions**           | Rebuild, create images, start in a VM                                 |
 | **Cleanup**           | Free disk space                                                       |
 | **Installed**         | What the running system consists of                                   |
 | **Vulnerabilities**   | Packages with known security problems                                 |
 | **Inputs**            | Check and update `flake.lock`                                         |
-| **Upgrade assistant** | Find renamed and removed options                                      |
-| **Pull requests**     | See when a change reaches your system                                 |
+| **Upgrade Assistant** | Find renamed and removed options                                      |
+| **Pull Requests**     | See when a change reaches your system                                 |
 | **Secrets**           | Edit files encrypted with sops                                        |
 | **Impermanence**      | What survives a reboot and what is removed                            |
 | **History**           | Earlier applies and their files                                       |
@@ -159,15 +157,15 @@ stops the spinning icon in the status bar. On Linux the window follows the
 desktop theme.
 
 While the app evaluates your configuration or runs a command, a status bar at
-the bottom of the window shows what it is doing. While changes are applied it
-says **Applying changes…**. Click **Show console** in the status bar to follow
-the output. The button is hidden while the **Console** is already open.
+the bottom of the window shows what it is doing, for example **Updating the
+inputs…**. Click **Show Console** in the status bar to follow the output. The
+button is hidden while the **Console** is already open. **Cancel** stops the
+command.
 
 ### Read the documentation in the app
 
 **Documentation** in the sidebar opens this handbook inside the app. The
-contents are on the left, grouped like the online version. Type into **Search
-the documentation…** above the contents to find a page by its title or group.
+contents are on the left, grouped like the online version. Type into **Search the documentatio** above the contents to find a page by its title or group.
 Click a page to open it in a column next to the contents. Links to other pages
 and headings stay in the app. Links to websites open in your browser. **Open
 Online** in the toolbar opens the handbook at
@@ -176,7 +174,7 @@ Online** in the toolbar opens the handbook at
 To read about the page you are on, click **Help** in its toolbar or press
 <kbd>F1</kbd> (**Help for This Page** in the **Help** menu). The handbook then
 opens at the part that describes that page, for example the
-[tree](options.md#browse-all-options-as-a-tree) for the **Tree View**.
+[tree](options.md#browse-all-options-as-a-tree) for the **Tree** view of **Options**.
 
 The pages ship with the app. They match the version you run and need no network
 connection.
@@ -190,7 +188,7 @@ text in a tooltip:
 | ------------------------------------------ | --------------------------------------------------- |
 | **Options**, **Packages**, **Functions**   | The full description, when it is cut off in the row |
 | **Home Manager**, **Configured**           | The description and the full value                  |
-| **Tree View**                              | The description of the option                       |
+| The **Tree** view of **Options**           | The description of the option                       |
 | Tags (small labels on rows and in details) | The full tag text, when it is shortened             |
 
 ## Keyboard
@@ -227,19 +225,25 @@ at the pointer.
   **Home Manager**, **Packages**, **Functions** or **Configured**, so you can
   start typing without clicking it.
 - Filter pickers (for example on **Packages**, **Functions** or **Actions**)
-  open a list with a search field. Type to narrow the list, then press
-  <kbd>Enter</kbd> to pick the first match.
+  open a list with a search field. Type to narrow the list, move the highlight
+  with the arrow keys and press <kbd>Enter</kbd> to pick it.
 - On **Settings**, <kbd>Enter</kbd> in the **System flake:** or **Output
-  file:** field does the same as **Use this system**.
-- When a program in the **Console** asks for a password, type it and press
+  file:** field does the same as **Use This System**.
+- When a program asks for a password at the top of the window, type it and press
   <kbd>Enter</kbd> to send it, like **Send**.
 - On the **Overview**, the arrow keys, <kbd>Enter</kbd> and <kbd>Esc</kbd> move
   through the search hits. See [Open a hit](overview.md#open-a-hit).
 - In the lists of **Options**, **Home Manager**, **Packages**, **Functions**,
-  **Tree View**, **Configured** and **Documentation**, the arrow keys move the
+  the **Tree** and **Configured** views and **Documentation**, the arrow keys move the
   highlight once the list has the keyboard focus, and <kbd>Enter</kbd> opens
-  the highlighted row. In **Tree View**, <kbd>Right</kbd> opens a folder and
+  the highlighted row. In the tree, <kbd>Right</kbd> opens a folder and
   <kbd>Left</kbd> closes it.
+- In the lists of **Installed**, **Vulnerabilities**, **Secrets** and
+  **Impermanence**, <kbd>Enter</kbd> opens and closes the row with the frame.
+- On **Changes**, <kbd>Tab</kbd> moves through the staged changes and
+  <kbd>Enter</kbd> opens the option.
+- <kbd>Tab</kbd> also reaches single links, such as the homepage of a package or
+  the source of an input. <kbd>Enter</kbd> opens them in the browser.
 
 ## Related
 

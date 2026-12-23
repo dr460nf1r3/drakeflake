@@ -101,7 +101,7 @@ Kirigami.ScrollablePage {
                     visible: text.length > 0
                     text: page.meta.version || (page.info.summary ? page.info.summary.version : "")
                     textFormat: Text.PlainText
-                    opacity: 0.7
+                    opacity: 0.75
                 }
             }
         }
@@ -160,7 +160,7 @@ Kirigami.ScrollablePage {
 
             LabelButton {
                 visible: page.pkgState === "" && page.info.installed !== true
-                text: qsTr("Add to system")
+                text: qsTr("Add to System")
                 icon.name: "list-add"
                 highlighted: true
 
@@ -169,7 +169,7 @@ Kirigami.ScrollablePage {
 
             LabelButton {
                 visible: page.pkgState === "managed"
-                text: qsTr("Remove from system")
+                text: qsTr("Remove from System")
                 icon.name: "list-remove"
 
                 onClicked: page.stage(false)
@@ -187,9 +187,9 @@ Kirigami.ScrollablePage {
                 id: tryButton
 
                 visible: !!page.meta.mainProgram
-                text: qsTr("Try it")
+                text: qsTr("Try It")
                 icon.name: "media-playback-start"
-                Controls.ToolTip.visible: tryButton.hovered
+                Controls.ToolTip.visible: tryButton.hovered || tryButton.visualFocus
                 Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: qsTr("Run it without installing: apps open as a window, command-line tools in a terminal with the package available")
 
@@ -214,7 +214,7 @@ Kirigami.ScrollablePage {
             Controls.Label {
                 visible: page.pkgState === "" && page.info.installed === true
                 text: qsTr("Installed by your configuration")
-                opacity: 0.7
+                opacity: 0.75
             }
         }
 
@@ -264,7 +264,7 @@ Kirigami.ScrollablePage {
 
             Controls.Label {
                 text: qsTr("Reading package details…")
-                opacity: 0.7
+                opacity: 0.75
             }
         }
 

@@ -5,6 +5,8 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
+
 Kirigami.Dialog {
     id: sheet
 
@@ -31,7 +33,7 @@ Kirigami.Dialog {
     }
 
     objectName: "addPullSheet"
-    title: qsTr("Track a pull request")
+    title: qsTr("Track a Pull Request")
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.NoButton
@@ -118,14 +120,10 @@ Kirigami.Dialog {
             }
         }
 
-        Controls.Label {
+        ErrorMessage {
             objectName: "addPullError"
             Layout.fillWidth: true
-            visible: sheet.pulls.add_error.length > 0
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            text: sheet.pulls.add_error
-            color: Kirigami.Theme.negativeTextColor
+            problem: sheet.pulls.add_error
         }
 
         Controls.Label {

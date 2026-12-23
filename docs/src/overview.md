@@ -29,10 +29,10 @@ If nothing matches, the list says **Nothing found for “…”.**
 
 | Group                                               | What it finds                                                                                                                                                                                                                                              |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pages**, **Actions**, **Settings**                | The sections of the app, things to do (such as **Rebuild and switch** or **Update all inputs**) and the fields of the Settings page. Other words work too, for example "rollback" finds Generations.                                                       |
-| **NixOS options** (**nix-darwin options** on a Mac) | The same search as on the Options page, with the current value or the default.                                                                                                                                                                             |
-| **Set in your flake**                               | Options your own files set, with the file.                                                                                                                                                                                                                 |
-| **In your flake's files**                           | Attributes, strings and references such as `pkgs.firefox` in your flake's `.nix` files, with file and line. Nested sets are found by their full path (`services.openssh.enable`). Comments are not searched. This group appears a moment after the others. |
+| **Pages**, **Actions**, **Settings**                | The sections of the app, things to do (such as **Rebuild and Switch** or **Update All Inputs**) and the fields of the Settings page. Other words work too, for example "rollback" finds Generations.                                                       |
+| **NixOS Options** (**nix-darwin Options** on a Mac) | The same search as on the Options page, with the current value or the default.                                                                                                                                                                             |
+| **Set in Your Flake**                               | Options your own files set, with the file.                                                                                                                                                                                                                 |
+| **In Your Flake's Files**                           | Attributes, strings and references such as `pkgs.firefox` in your flake's `.nix` files, with file and line. Nested sets are found by their full path (`services.openssh.enable`). Comments are not searched. This group appears a moment after the others. |
 | **Home Manager · user**                             | The options of the user chosen on the Home Manager page. Only when the host uses Home Manager, once its options are loaded.                                                                                                                                |
 | **Packages**                                        | The same search as on the Packages page.                                                                                                                                                                                                                   |
 | **Functions**                                       | Nix functions from the [Functions](functions.md) page, with their type.                                                                                                                                                                                    |
@@ -69,13 +69,12 @@ Clicking a hit opens it too. What happens depends on the hit:
 
 - An option, package or function opens its details next to the list.
 - An input, generation or history entry opens its section.
-- A hit in **In your flake's files** opens the file in your editor.
-- The other actions open the page that does it. For example **Check inputs for
-  updates** opens Inputs, and **Setup assistant** opens the setup assistant.
+- A hit in **In Your Flake's Files** opens the file in your editor.
+- The other actions open the page that does it. For example **Check Inputs for Updates** opens Inputs, and **Setup Assistant** opens the setup assistant.
 
-> **Warning:** A rebuild (**Rebuild and switch** and the like) or
-> **Update all inputs** runs right away, like its button elsewhere. A rebuild
-> changes your running system. **Update all inputs** rewrites `flake.lock`. The
+> **Warning:** A rebuild (**Rebuild and Switch** and the like) or
+> **Update All Inputs** runs right away, like its button elsewhere. A rebuild
+> changes your running system. **Update All Inputs** rewrites `flake.lock`. The
 > output shows in the **Console**. To go back after a rebuild, see
 > [Generations, cleanup and actions](maintenance.md).
 

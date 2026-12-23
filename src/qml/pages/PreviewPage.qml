@@ -23,8 +23,8 @@ Kirigami.Page {
 
     actions: [
         Kirigami.Action {
-            text: qsTr("Apply…")
-            icon.name: "dialog-ok-apply"
+            text: qsTr("Review and Apply…")
+            icon.name: "document-preview-archive"
             visible: page.pendingMode !== ""
             tooltip: qsTr("Save the file and rebuild, asking before it activates")
 
@@ -33,6 +33,7 @@ Kirigami.Page {
         Kirigami.Action {
             text: qsTr("Copy")
             icon.name: "edit-copy"
+            displayHint: Kirigami.DisplayHint.IconOnly
 
             onTriggered: {
                 edit.selectAll();
@@ -43,6 +44,7 @@ Kirigami.Page {
         Kirigami.Action {
             text: qsTr("Close")
             icon.name: "dialog-close"
+            displayHint: Kirigami.DisplayHint.IconOnly
 
             onTriggered: page.app.pageStack.removePage(page)
         }

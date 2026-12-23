@@ -9,19 +9,16 @@ import "../main/helpers.js" as Helpers
 Controls.AbstractButton {
     id: button
 
-    padding: 0
+    // The smallest target WCAG 2.5.8 allows.
+    padding: Math.max(0, (24 - Math.max(button.icon.width, button.icon.height)) / 2)
     icon.width: Kirigami.Units.iconSizes.sizeForLabels
     icon.height: Kirigami.Units.iconSizes.sizeForLabels
     Accessible.name: button.text
-    Controls.ToolTip.visible: button.hovered
+    Controls.ToolTip.visible: button.hovered || button.visualFocus
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     Controls.ToolTip.text: Helpers.richText(button.text)
 
-    background: Rectangle {
-        color: "transparent"
-        radius: Kirigami.Units.cornerRadius
-        border.width: 1
-        border.color: Kirigami.Theme.focusColor
+    background: FocusFrame {
         visible: button.visualFocus
     }
     contentItem: Kirigami.Icon {

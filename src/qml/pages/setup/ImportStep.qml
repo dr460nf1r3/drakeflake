@@ -43,14 +43,14 @@ ColumnLayout {
         opacity: 0.75
         font: Kirigami.Theme.smallFont
         textFormat: Text.PlainText
-        text: qsTr("Check import writes the generated file if it does not exist yet, adds it to git (flakes only see tracked files) and evaluates your host to see whether it imports the file.")
+        text: qsTr("Check Import writes the generated file if it does not exist yet, adds it to git (flakes only see tracked files) and evaluates your host to see whether it imports the file.")
     }
 
     RowLayout {
         spacing: Kirigami.Units.largeSpacing
 
         LabelButton {
-            text: qsTr("Check import")
+            text: qsTr("Check Import")
             icon.name: "dialog-ok"
             highlighted: step.setupModel.import_status !== Kinds.importImported
             enabled: step.targetReady && step.setupModel.import_status !== Kinds.importChecking

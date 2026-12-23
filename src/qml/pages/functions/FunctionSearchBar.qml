@@ -38,7 +38,7 @@ Controls.Control {
 
             objectName: "functionSearch"
             Layout.fillWidth: true
-            placeholderText: bar.functions.size > 0 ? qsTr("Search %1 functions by name, description or type…").arg(Helpers.count(bar.functions.size)) : qsTr("Search functions…")
+            placeholderText: bar.functions.size > 0 ? qsTr("Search %1 functions by name, description or type").arg(Helpers.count(bar.functions.size)) : qsTr("Search functions")
             text: bar.query
 
             onQueryEdited: query => bar.queryEdited(query)
@@ -65,7 +65,8 @@ Controls.Control {
                             label: qsTr("%1 (%2)").arg(namespace.name).arg(namespace.count)
                         })))
                 currentValue: bar.functions.namespace
-                filterPlaceholder: qsTr("Filter namespaces…")
+                purpose: qsTr("Namespace")
+                filterPlaceholder: qsTr("Filter namespaces")
 
                 onPicked: value => bar.functions.set_namespace(value)
             }
@@ -109,9 +110,9 @@ Controls.Control {
 
                 visible: bar.filtered
                 display: Controls.AbstractButton.IconOnly
-                text: qsTr("Clear filters")
+                text: qsTr("Clear Filters")
                 Accessible.name: clearFilters.text
-                Controls.ToolTip.visible: clearFilters.hovered
+                Controls.ToolTip.visible: clearFilters.hovered || clearFilters.visualFocus
                 Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: clearFilters.text
 
@@ -132,7 +133,7 @@ Controls.Control {
         Controls.Label {
             Layout.fillWidth: true
             visible: bar.functions.browsing
-            opacity: 0.7
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
             text: qsTr("%1 matches").arg(Helpers.count(bar.functions.total))
         }

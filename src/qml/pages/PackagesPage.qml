@@ -80,10 +80,16 @@ Kirigami.ScrollablePage {
             view: list
         }
 
+        NoSystemMessage {
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            app: page.app
+        }
+
         PackagePlaceholder {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
+            visible: list.count === 0 && page.app.systemModel.target_error.length === 0
             packages: page.packages
             query: page.app.packageQuery
         }

@@ -161,125 +161,139 @@ Controls.MenuBar {
     Controls.Menu {
         title: qsTr("View")
 
-        Controls.Action {
-            text: Sections.title("overview")
-            shortcut: Sections.shortcut("overview")
-
-            onTriggered: appMenu.app.showSection("overview")
+        SectionItem {
+            app: appMenu.app
+            section: "overview"
         }
 
-        Controls.Action {
-            text: Sections.title("options")
-            shortcut: Sections.shortcut("options")
-
-            onTriggered: appMenu.app.showSection("options")
+        SectionItem {
+            app: appMenu.app
+            section: "options"
         }
 
-        Controls.Action {
-            text: Sections.title("home")
-            shortcut: Sections.shortcut("home")
-
-            onTriggered: appMenu.app.showSection("home")
+        SectionItem {
+            app: appMenu.app
+            section: "tree"
         }
 
-        Controls.Action {
-            text: Sections.title("packages")
-            shortcut: Sections.shortcut("packages")
-
-            onTriggered: appMenu.app.showSection("packages")
+        SectionItem {
+            app: appMenu.app
+            section: "configured"
         }
 
-        Controls.Action {
-            text: Sections.title("functions")
-            shortcut: Sections.shortcut("functions")
-
-            onTriggered: appMenu.app.showSection("functions")
+        SectionItem {
+            app: appMenu.app
+            section: "home"
         }
 
-        Controls.MenuItem {
-            id: generationsItem
-
-            readonly property bool shown: appMenu.generations
-
-            action: viewGenerations
-            visible: generationsItem.shown
-
-            Controls.Action {
-                id: viewGenerations
-
-                text: Sections.title("generations")
-                shortcut: Sections.shortcut("generations")
-
-                onTriggered: appMenu.app.showSection("generations")
-            }
+        SectionItem {
+            app: appMenu.app
+            section: "packages"
         }
 
-        Controls.Action {
-            text: Sections.title("actions")
-            shortcut: Sections.shortcut("actions")
-
-            onTriggered: appMenu.app.showSection("actions")
+        SectionItem {
+            app: appMenu.app
+            section: "functions"
         }
 
-        Controls.Action {
-            text: Sections.title("cleanup")
-            shortcut: Sections.shortcut("cleanup")
-
-            onTriggered: appMenu.app.showSection("cleanup")
+        SectionItem {
+            app: appMenu.app
+            section: "generations"
+            shown: appMenu.generations
         }
 
-        Controls.Action {
-            text: Sections.title("installed")
-
-            onTriggered: appMenu.app.showSection("installed")
+        Controls.MenuSeparator {
         }
 
-        Controls.Action {
-            text: Sections.title("vulnerabilities")
-
-            onTriggered: appMenu.app.showSection("vulnerabilities")
+        SectionItem {
+            app: appMenu.app
+            section: "actions"
         }
 
-        Controls.Action {
-            text: Sections.title("inputs")
-            shortcut: Sections.shortcut("inputs")
-
-            onTriggered: appMenu.app.showSection("inputs")
+        SectionItem {
+            app: appMenu.app
+            section: "cleanup"
         }
 
-        Controls.Action {
-            text: Sections.title("upgrade")
-
-            onTriggered: appMenu.app.showSection("upgrade")
+        SectionItem {
+            app: appMenu.app
+            section: "installed"
         }
 
-        Controls.Action {
-            text: Sections.title("pulls")
-
-            onTriggered: appMenu.app.showSection("pulls")
+        SectionItem {
+            app: appMenu.app
+            section: "vulnerabilities"
         }
 
-        Controls.MenuItem {
-            id: impermanenceItem
+        SectionItem {
+            app: appMenu.app
+            section: "inputs"
+        }
 
-            readonly property bool shown: Sections.offered("impermanence", appMenu.app.macos)
+        SectionItem {
+            app: appMenu.app
+            section: "upgrade"
+        }
 
-            action: viewImpermanence
-            visible: impermanenceItem.shown
+        SectionItem {
+            app: appMenu.app
+            section: "pulls"
+        }
 
-            Controls.Action {
-                text: Sections.title("secrets")
+        SectionItem {
+            app: appMenu.app
+            section: "fleet"
+            shown: appMenu.app.fleetModel?.available === true
+        }
 
-                onTriggered: appMenu.app.showSection("secrets")
-            }
+        SectionItem {
+            app: appMenu.app
+            section: "secrets"
+        }
 
-            Controls.Action {
-                id: viewImpermanence
+        SectionItem {
+            app: appMenu.app
+            section: "impermanence"
+            shown: Sections.offered("impermanence", appMenu.app.macos)
+        }
 
-                text: Sections.title("impermanence")
+        SectionItem {
+            app: appMenu.app
+            section: "history"
+        }
 
-                onTriggered: appMenu.app.showSection("impermanence")
-            }
+        Controls.MenuSeparator {
+        }
+
+        SectionItem {
+            app: appMenu.app
+            section: "changes"
+        }
+
+        SectionItem {
+            app: appMenu.app
+            section: "log"
+        }
+
+        Controls.MenuSeparator {
+        }
+
+        SectionItem {
+            app: appMenu.app
+            section: "settings"
+        }
+
+        SectionItem {
+            app: appMenu.app
+            section: "docs"
+        }
+
+        SectionItem {
+            app: appMenu.app
+            section: "about"
+        }
+
+        Controls.MenuSeparator {
         }
 
         Controls.Action {
@@ -290,51 +304,6 @@ Controls.MenuBar {
             enabled: appMenu.app.pageStack.depth > 1
 
             onTriggered: Helpers.goBack(appMenu.app.pageStack)
-        }
-
-        Controls.MenuSeparator {
-        }
-
-        Controls.Action {
-            text: Sections.title("tree")
-
-            onTriggered: appMenu.app.showSection("tree")
-        }
-
-        Controls.Action {
-            text: Sections.title("changes")
-
-            onTriggered: appMenu.app.showSection("changes")
-        }
-
-        Controls.Action {
-            text: Sections.title("configured")
-
-            onTriggered: appMenu.app.showSection("configured")
-        }
-
-        Controls.Action {
-            text: Sections.title("history")
-
-            onTriggered: appMenu.app.showSection("history")
-        }
-
-        Controls.Action {
-            text: Sections.title("log")
-
-            onTriggered: appMenu.app.showSection("log")
-        }
-
-        Controls.Action {
-            text: Sections.title("settings")
-
-            onTriggered: appMenu.app.showSection("settings")
-        }
-
-        Controls.Action {
-            text: Sections.title("about")
-
-            onTriggered: appMenu.app.showSection("about")
         }
     }
 

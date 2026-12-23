@@ -136,7 +136,7 @@ Item {
         LabelButton {
             objectName: "nodeEscalationHelp"
             visible: details.modelData.escalation === true
-            text: qsTr("Nodes with another user")
+            text: qsTr("Nodes with Another User")
             icon.name: "help-contents"
 
             onClicked: details.helpRequested("nodes-with-another-user")

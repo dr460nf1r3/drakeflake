@@ -20,7 +20,7 @@ the nodes and options in a sheet, see [Deploy](#deploy).
   [the Fleet settings](settings.md#fleet) to **The colmena input of the flake**
   to run the colmena of the flake's `colmena` input instead. The app builds it
   with `nix build` the first time it needs it, which can take a while, and
-  again after you click [**Read again**](#read-the-hive-again). To use any
+  again after you click [**Refresh**](#read-the-hive-again). To use any
   other binary, set `DRAKEFLAKE_COLMENA` to its path before you start the
   app. It wins over the setting.
 - To read the status of a node, you must be able to log in to it with
@@ -45,30 +45,30 @@ The page shows the nodes as a table, one row for each node:
 | Tags         | the tags from `deployment.tags`                                                                                        |
 | Online       | **online**, **offline**, **check failed** or **not checked yet**                                                       |
 | State        | the deploy progress, the result of the [health check](#health-check) and the state of the node                         |
-| Failed units | the number of failed systemd units                                                                                     |
-| In sync      | the result of [Compare with flake](#compare-with-the-flake)                                                            |
-| Test live    | **live** when the node runs a test deploy                                                                              |
+| Failed Units | the number of failed systemd units                                                                                     |
+| In Sync      | the result of [Compare with Flake](#compare-with-the-flake)                                                            |
+| Test Live    | **live** when the node runs a test deploy                                                                              |
 | Reboot       | **needed** when the running kernel differs from the booted one                                                         |
 | Commit       | the flake commit the node runs, compared with the flake                                                                |
 | Kernel       | the running kernel                                                                                                     |
-| Last deploy  | the time of the last deploy                                                                                            |
+| Last Deploy  | the time of the last deploy                                                                                            |
 | Uptime       | the time since the last boot                                                                                           |
 | nixpkgs      | the nixpkgs revision, compared with `flake.lock`                                                                       |
 | Disk         | the free space of `/` and `/nix`                                                                                       |
-| Last checked | the time of the last status check                                                                                      |
+| Last Checked | the time of the last status check                                                                                      |
 
 The last column holds the buttons of the row, from right to left: open a
 terminal on the node (see [Open a terminal](#open-a-terminal)), check the node
-again, and [Roll back…](#roll-back) when the app has a record for the node. The
+again, and [Roll Back…](#roll-back) when the app has a record for the node. The
 check and terminal buttons keep their place in every row, and the column is only
 as wide as the buttons that some row shows. While a check reads the node, a busy
 mark takes the place of the check button.
 
 The table always fits the width of the page and never scrolls sideways. It
 shows as many columns as fit at their full width and hides the rest, in this
-order of importance: Node, Online, State, In sync, Failed units, Reboot, Test
-live, Target, Last deploy, Tags, Commit, Kernel, Uptime, nixpkgs, Disk, Last
-checked. The first column in this order that does not fit hides every column
+order of importance: Node, Online, State, In Sync, Failed Units, Reboot, Test
+Live, Target, Last Deploy, Tags, Commit, Kernel, Uptime, nixpkgs, Disk, Last
+Checked. The first column in this order that does not fit hides every column
 after it, even a narrow one. The box, Node, Online, State and the buttons always show. A wider
 window, or a closed sidebar, brings hidden columns back. The
 [row details](#row-details) list the value of every column, so a hidden column
@@ -85,7 +85,7 @@ with `colmena apply-local` on the node itself.
 A node whose deployment options do not evaluate, for example because a value
 throws or has no definition, keeps its row. Its State cell shows Nix's error
 message, and the other nodes still list. Fix the node in the hive, then click
-**Read again**. The app reads the error messages of at most eight such nodes.
+**Refresh**. The app reads the error messages of at most eight such nodes.
 
 Some errors, for example a missing attribute, stop the evaluation of the whole
 hive. The app then evaluates the nodes in smaller and smaller groups until each
@@ -96,7 +96,7 @@ fail."
 The line above the table counts the nodes and names the colmena version, for
 example "3 nodes · colmena 0.6.0".
 
-While colmena reads the node list, during a load or after **Read again**, the
+While colmena reads the node list, during a load or after **Refresh**, the
 page shows a loading message. With rows already on the page, a line above them
 says that the hive is read again, and the rows stay until the new list arrives.
 
@@ -114,8 +114,8 @@ stays and no title shows the sort arrow.
 
 Click a row, or press Space or Enter on it, to open its details below it.
 Click it again to close them. A click on the box, a button or a tag of the row
-does not open the details. Several rows can be open at once. **Expand all** in
-the toolbar opens every row, and **Collapse all** closes them. The open rows
+does not open the details. Several rows can be open at once. **Expand All** in
+the toolbar opens every row, and **Collapse All** closes them. The open rows
 stay open while the status changes, the order changes or a filter hides them,
 but not after a restart.
 
@@ -132,19 +132,19 @@ The details show:
 - the system, for example `x86_64-linux`, and "builds on the node" when
   `deployment.buildOnTarget` is set
 - the names in `deployment.keys` and the disks in `disko.devices.disk`
-- the store path a roll back returns to, as text. The **Roll back…** button
+- the store path a roll back returns to, as text. The **Roll Back…** button
   itself is only in the last column of the row.
 - the value of every column of the table with its title, for example
   "Kernel: 6.12.8". The values flow into as many columns as the width of the
   window holds. Commit and nixpkgs say in words what the cell only colours,
   for example "Commit: 0a1b2c3d4e5f, differs from the flake". A click on a tag
   there shows only the nodes with that tag.
-- **Show log of** for each failed unit, see below
+- **Show Log of** for each failed unit, see below
 - why the last terminal or log did not start
 
 ### Unit logs
 
-The details of an online node with failed units have one **Show log of
+The details of an online node with failed units have one **Show Log of
 _unit_** button per unit. It runs this command on the node through
 `colmena exec`:
 
@@ -154,7 +154,7 @@ journalctl -u unit -n 50 --no-pager -o short-iso
 
 The number of lines is the setting [Unit log](settings.md#fleet) (10 to 1000,
 default 50). The log appears below the buttons as plain text. **Copy** puts it
-on the clipboard, and **Reload** reads it again. The app keeps the last 256 KiB
+on the clipboard, and **Refresh** reads it again. The app keeps the last 256 KiB
 of a log and says so when it cut one. Only the last log you asked for is shown.
 
 The app only sends unit names made of the characters systemd allows in a unit
@@ -194,7 +194,7 @@ one, see [Environment variables](settings.md#environment-variables).
 
 ## Find a node
 
-- To filter by name or tag, type into **Filter nodes by name or tag…**.
+- To filter by name or tag, type into **Filter nodes by name or ta**.
 - To show only the nodes with one tag, click that tag in a row. The tag then
   appears next to the filter. Click the button beside it to show nodes with any
   tag again.
@@ -210,11 +210,11 @@ A check fills these columns of a node:
   `sudo` refused (see [Nodes with another user](#nodes-with-another-user)).
 - **State**: the state from `systemctl is-system-running`, such as `running`
   or `degraded`
-- **Test live**: **live** when the running system is not the boot default, as
+- **Test Live**: **live** when the running system is not the boot default, as
   after `colmena apply test`. A reboot returns to the boot default.
 - **Reboot**: **needed** when the running kernel, initrd or kernel modules
   differ from the booted ones
-- **Failed units**, **Kernel**, **Uptime**, **Disk**, and **Last deploy**,
+- **Failed Units**, **Kernel**, **Uptime**, **Disk**, and **Last Deploy**,
   the age of `/nix/var/nix/profiles/system`
 - **Commit** and **nixpkgs**, which compare the node with the flake
 
@@ -248,7 +248,7 @@ status until the first check. Switching to another flake or host drops it.
 
 ### Check now
 
-- To check all nodes, click **Check all** in the toolbar.
+- To check all nodes, click **Check All Nodes** in the toolbar.
 - To check one node, click the first button at the right of its row
   (**Check _node_ again**).
 
@@ -274,12 +274,12 @@ checks:** in [the Fleet settings](settings.md#fleet) decides when:
 
 | Setting                           | Checks run                                                                                     |
 | --------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Only when asked                   | never, only **Check all** and the button of a row                                              |
+| Only when asked                   | never, only **Check All Nodes** and the button of a row                                        |
 | While the Fleet page is open      | while the page is open, at once when you open it and the last check is older than the interval |
 | While DrakeFlake runs (default)   | from the moment the node list is ready, while the app runs                                     |
 | While DrakeFlake or the tray runs | as the default, and [from the tray](#checks-from-the-tray) for the hives you choose            |
 
-**Check all** and the button of a row restart the interval. The Console gets a
+**Check All Nodes** and the button of a row restart the interval. The Console gets a
 line such as `Fleet: beta is offline` only when a node changes from one state
 to another, not on every check.
 
@@ -376,7 +376,7 @@ wait per node and includes your own `SSH_CONFIG_FILE`, or `~/.ssh/config` and
 
 ## Compare with the flake
 
-Click **Compare with flake** in the toolbar to find out whether each node runs
+Click **Compare with Flake** in the toolbar to find out whether each node runs
 the system that the flake builds for it. The app evaluates
 `config.system.build.toplevel` of every node with `colmena eval` and compares
 the out path with `/run/current-system` from the last status check. Each row
@@ -396,8 +396,8 @@ so the next check of such a node adds its tag.
 The evaluation can take minutes. If the hive imports from derivations
 (import-from-derivation), Nix builds those derivations first or fetches them
 from a binary cache. While the comparison runs, the button reads
-**Comparing…**. Click **Cancel comparison** to stop it.
-[**Read again**](#read-the-hive-again) stops it too. The Console shows a line
+**Comparing…**. Click **Cancel Comparison** to stop it.
+[**Refresh**](#read-the-hive-again) stops it too. The Console shows a line
 when the comparison starts, the output of colmena and Nix while it runs,
 including the build log of import-from-derivation, one line for each node
 whose system does not evaluate and a summary at the end.
@@ -408,15 +408,15 @@ per node, so that one broken node does not hide the result of the others. An
 evaluation of one node may take 15 minutes. After the third one that runs out
 of time the comparison stops with an error.
 
-The app never compares on its own. Background checks, **Check all** and the
+The app never compares on its own. Background checks, **Check All Nodes** and the
 button of a row read only what the nodes run. A comparison counts towards
 [the sidebar count](#the-sidebar-count) through the nodes that are out of
 sync.
 
 The app keeps the result in its cache until the flake changes. After a
-restart or **Read again**, the tags come back without a new evaluation. An
+restart or **Refresh**, the tags come back without a new evaluation. An
 edit to the flake or an input update drops the result, and the rows have no
-tag until you click **Compare with flake** again. If colmena cannot evaluate
+tag until you click **Compare with Flake** again. If colmena cannot evaluate
 the hive at all, a message above the list says why, and the last result
 stays.
 
@@ -444,7 +444,7 @@ The sheet shows:
 - the full command line that will run, one line for each colmena run, which
   follows every change to the options.
 
-Nothing runs until you click **Deploy 1 node** (or **Deploy 2 nodes** and so
+Nothing runs until you click **Deploy 1 Node** (or **Deploy 2 Nodes** and so
 on). Pressing Enter in a field of the sheet does not deploy. To see first what
 the deploy would change on each node, click
 [Review changes](#review-changes).
@@ -474,13 +474,13 @@ The app always passes `--on` with the exact node names, `--color never` and
 ### Unsaved changes
 
 colmena evaluates the flake as it is on disk. While DrakeFlake holds unsaved
-changes, the sheet says how many and **Deploy** and **Review changes** stay
-disabled. Write them with **Save only**, or drop them with **Discard all**, see
+changes, the sheet says how many and **Deploy** and **Review Changes** stay
+disabled. Write them with **Save Only**, or drop them with **Discard All**, see
 [Applying](applying.md#applying).
 
 ### Review changes
 
-**Review changes** in the sheet shows what the deploy would change on each
+**Review Changes** in the sheet shows what the deploy would change on each
 node before anything reaches it. It runs the deploy's colmena runs with the
 goal **Build**, so every node builds where it would build for the deploy, and
 then reads the system each node runs. For a node built on this machine it
@@ -517,12 +517,12 @@ password here too, see [Nodes with another user](#nodes-with-another-user).
 The review only builds. It copies nothing to the nodes, writes no
 [roll back record](#roll-back-record) and leaves the state tags of the rows
 alone. While it runs, it holds the operation slot, **Deploy** is disabled, and
-the button reads **Stop the review**. Closing the sheet also stops it. Nodes
+the button reads **Stop the Review**. Closing the sheet also stops it. Nodes
 with the goal **Upload keys** build nothing and are not listed.
 
 The review belongs to the deploy it was made for. When you change the nodes or
 an option afterwards, the sheet says that the review no longer fits. Click
-**Review changes** again to see the changes of the deploy as it is now.
+**Review Changes** again to see the changes of the deploy as it is now.
 
 ### While it runs
 
@@ -553,7 +553,7 @@ deploy, the later runs do not start and their nodes show "not started".
 
 To stop a deploy, click **Cancel** on the Console page. A node that was activating
 at that moment can be left half switched: some services run the new
-configuration, others the old one. Check it with **Check now**, then deploy it
+configuration, others the old one. Check it with **Check Pull Requests**, then deploy it
 again or [roll it back](#roll-back).
 
 Before colmena starts, a deploy with the goal **Switch**, **Boot** or **Test**
@@ -563,7 +563,7 @@ run, the app checks the status of the deployed nodes again, which for
 **Switch**, **Test** and a **Boot** with
 [Reboot after the deploy](#reboot-after-the-deploy) is the
 [health check](#health-check). If you clicked
-**Compare with flake** since the flake loaded, it compares again, so the in
+**Compare with Flake** since the flake loaded, it compares again, so the in
 sync tags show the new state.
 
 ### Deploy options
@@ -574,7 +574,7 @@ sync tags show the new state.
 | Nodes at once               | `--parallel <n>`                              | 10. 0 means no limit |
 | Evaluate at once            | `--eval-node-limit <n>`                       | automatic            |
 | Build on                    | `--build-on-target` or `--no-build-on-target` | as each node sets it |
-| Evaluator                   | `--evaluator streaming`                       | in chunks            |
+| Evaluation                  | `--evaluator streaming`                       | in chunks            |
 | Upload keys                 | `--no-keys` when off                          | on                   |
 | Use substitutes on the node | `--no-substitute` when off                    | on                   |
 | Compress the copy           | `--no-gzip` when off                          | on                   |
@@ -724,16 +724,16 @@ the records of every node.
 
 ### Rolling a node back
 
-A row offers **Roll back…** while a record from this app's deploy exists for
+A row offers **Roll Back…** while a record from this app's deploy exists for
 the node. It does not matter whether the health check passed. A node deployed
-with plain colmena, or whose record was removed, has no **Roll back…**. Undo
+with plain colmena, or whose record was removed, has no **Roll Back…**. Undo
 such a deploy by deploying the previous state of the flake, or on the node
 itself.
 
 ![The roll back sheet with the recorded system](images/fleet-rollback.png)
 
 The sheet shows the node, the time of the record and the full store path of
-the system it goes back to. Nothing runs until you click **Roll back**.
+the system it goes back to. Nothing runs until you click **Roll Back**.
 Pressing Enter does not start it. What the roll back does depends on the goal
 of the recorded deploy:
 
@@ -850,8 +850,8 @@ Closing the sheet after a change also saves the options.
 ### While it runs
 
 The install holds the operation slot, like a deploy. The Console shows the
-output of nixos-anywhere, and when ssh asks for a password, the password bar
-below the Console answers it. The banner above the list says how the install
+output of nixos-anywhere, and when ssh asks for a password, a bar at
+the top of the window asks you for it. The banner above the list says how the install
 ended.
 
 The app refuses to start nixos-anywhere when the node is this machine, or when
@@ -875,7 +875,7 @@ After a successful install:
 
 ## Read the hive again
 
-Click **Read again** to run `colmena eval` again and replace the list. Do this
+Click **Refresh** to run `colmena eval` again and replace the list. Do this
 after you change the hive in your editor.
 
 The page keeps the rows and their last status while the hive is read again,
@@ -883,7 +883,7 @@ and marks the list as being read. This also holds when the app loads the same
 flake again, for example after a save or after an install wrote a hardware
 config. The **Fleet** entry leaves the sidebar only when the new read finds no
 `colmenaHive` output, or when no system of the flake can be loaded. While the
-list is being read, **Deploy…**, **Check all** and the install refuse to start.
+list is being read, **Deploy…**, **Check All Nodes** and the install refuse to start.
 
 If colmena fails, the message above the list says why, and the Console shows
 the full output. See

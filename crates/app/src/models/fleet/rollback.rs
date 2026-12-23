@@ -17,6 +17,16 @@ pub struct LastRollback {
     detail: String,
 }
 
+impl LastRollback {
+    pub(super) fn running_on(node: &str) -> Self {
+        Self {
+            node: node.to_owned(),
+            running: true,
+            ..Self::default()
+        }
+    }
+}
+
 impl FleetModel {
     pub(super) const fn rollback_running(&self) -> bool {
         self.rollback.running
@@ -101,11 +111,8 @@ impl FleetModel {
             target,
         }) {
             Ok(()) => {
-                self.rollback = LastRollback {
-                    node: name.to_owned(),
-                    running: true,
-                    ..LastRollback::default()
-                };
+                self.forget_results();
+                self.rollback = LastRollback::running_on(name);
                 self.state_changed();
                 String::new()
             }

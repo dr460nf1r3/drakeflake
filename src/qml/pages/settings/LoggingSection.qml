@@ -71,14 +71,14 @@ SettingsSection {
             spacing: Kirigami.Units.smallSpacing
 
             LabelButton {
-                text: qsTr("Open log")
+                text: qsTr("Open Log")
                 icon.name: "document-open"
 
                 onClicked: section.settingsModel.open_log()
             }
 
             LabelButton {
-                text: qsTr("Show folder")
+                text: qsTr("Show Folder")
                 icon.name: "document-open-folder"
 
                 onClicked: section.settingsModel.show_log_folder()

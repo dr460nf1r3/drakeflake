@@ -38,7 +38,7 @@ function review(test) {
                 test.app.showSection("changes");
                 const actions = test.app.sectionPages.changes.actions;
                 const review = actions.find(action => action.objectName === "reviewApplyAction");
-                test.check(!!review, "no Review and apply action");
+                test.check(!!review, "no Review and Apply action");
                 review.trigger();
             },
             until: () => top(test).isPreview === true,

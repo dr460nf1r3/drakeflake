@@ -50,7 +50,8 @@ Flow {
                     label: qsTr("%1 (%2)").arg(entry.name).arg(entry.count)
                 })))
         currentValue: filters.area
-        filterPlaceholder: qsTr("Filter areas…")
+        purpose: qsTr("Area")
+        filterPlaceholder: qsTr("Filter areas")
 
         onPicked: value => filters.areaPicked(value)
     }
@@ -67,7 +68,7 @@ Flow {
             text: qsTr("Set in my configuration")
             checked: filters.onlyUser
             enabled: filters.options.values_ready || userBox.checked
-            Controls.ToolTip.visible: userBox.hovered
+            Controls.ToolTip.visible: userBox.hovered || userBox.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: filters.options.values_ready ? qsTr("Only options your own files define") : qsTr("Available once current values are evaluated")
 

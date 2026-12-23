@@ -62,6 +62,7 @@ Item {
             verify(!!block, "Component exists");
             let highlighter = findChild(block, "highlighter");
             verify(!!highlighter, "Object exists");
+            ignoreWarning(/theme colours not read: No Such Theme/);
             block.themeName = "No Such Theme";
             compare(highlighter.themeName, "No Such Theme");
         }

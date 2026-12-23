@@ -6,22 +6,23 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "operations.js" as Operations
 
 Item {
     id: bar
 
-    required property bool busy
-    required property bool running
-    required property string activity
+    required property var system
     required property bool consoleShown
     required property real contentX
     required property real windowWidth
     property bool clear: false
     property bool reduceMotion: false
+    // Kirigami turns the instant animation speed of Plasma into durations of at most 1 ms.
+    readonly property bool animationsOff: Kirigami.Units.longDuration <= 1
 
     signal showConsole
 
-    visible: bar.busy || bar.running
+    visible: bar.system.busy || bar.system.running
     height: visible ? statusRow.implicitHeight + Kirigami.Units.smallSpacing * 2 : 0
 
     Rectangle {
@@ -59,24 +60,35 @@ Item {
                     to: 360
                     duration: 1500
                     loops: Animation.Infinite
-                    running: statusRow.visible && !bar.reduceMotion
+                    running: statusRow.visible && !bar.reduceMotion && !bar.animationsOff
                 }
             }
 
             Controls.Label {
+                objectName: "statusText"
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                text: bar.running ? qsTr("Applying changes…") : bar.activity.split("\n").join("  ·  ")
+                text: bar.system.running ? Operations.describe(bar.system.operation).doing : bar.system.activity.split("\n").join("  ·  ")
             }
 
             LabelButton {
-                visible: bar.running && !bar.consoleShown
-                text: qsTr("Show console")
+                visible: bar.system.running && !bar.consoleShown
+                text: qsTr("Show Console")
                 icon.name: "dialog-scripts"
                 flat: true
 
                 onClicked: bar.showConsole()
+            }
+
+            LabelButton {
+                objectName: "cancelOperation"
+                visible: bar.system.running
+                text: qsTr("Cancel")
+                icon.name: "process-stop"
+                flat: true
+
+                onClicked: bar.system.cancel()
             }
         }
     }

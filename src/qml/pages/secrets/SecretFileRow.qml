@@ -26,6 +26,7 @@ Controls.ItemDelegate {
     background: SelectionBackground {
         selected: row.open
         hovered: row.hovered
+        focused: row.activeFocus
     }
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
@@ -78,7 +79,7 @@ Controls.ItemDelegate {
             Controls.Label {
                 textFormat: Text.PlainText
                 text: row.modelData.format === "binary" ? qsTr("binary") : qsTr("keys: %1").arg(row.modelData.keys.length)
-                opacity: 0.7
+                opacity: 0.75
             }
 
             LabelButton {

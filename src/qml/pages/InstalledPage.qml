@@ -43,7 +43,7 @@ Kirigami.ScrollablePage {
 
             objectName: "installedSearch"
             Layout.fillWidth: true
-            placeholderText: qsTr("Search the running system…")
+            placeholderText: qsTr("Search the running system")
 
             onQueryCommitted: query => page.query = query
         }
@@ -90,7 +90,7 @@ Kirigami.ScrollablePage {
             objectName: "installedSummary"
             Layout.fillWidth: true
             visible: page.installed.count > 0
-            opacity: 0.7
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
@@ -133,6 +133,9 @@ Kirigami.ScrollablePage {
             onOptionRequested: name => page.app.showOption(name)
             onCopyRequested: clipboard.copyText(row.modelData.path)
         }
+
+        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 
         LoadingMessage {
             objectName: "installedPlaceholder"

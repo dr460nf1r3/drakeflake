@@ -3,7 +3,7 @@ use drakeflake_fleet::Broken;
 use super::super::compare::Asked;
 use super::super::tests::node;
 use super::*;
-use crate::hub::fleet::{FleetMsg, FleetNodes, Reload};
+use crate::hub::fleet::{FleetMsg, FleetNodes, Reload, RolledBack};
 
 fn model() -> FleetModel {
     let mut model = FleetModel::default();
@@ -167,6 +167,23 @@ fn the_end_of_a_deploy_compares_again_only_after_the_user_asked() {
 
     assert_eq!(model.deploy_result(), "succeeded");
     assert_ne!(model.compare_message(), "");
+}
+
+#[test]
+fn dismissing_clears_finished_results_and_keeps_a_running_roll_back() {
+    let mut model = model();
+    model.handle(FleetMsg::Deployed(Outcome::Failed));
+    model.take_rolled_back("alpha".to_owned(), &RolledBack::Cancelled);
+
+    model.dismiss_results();
+
+    assert_eq!(model.deploy_result(), "");
+    assert_eq!(model.rollback_json()["result"], "");
+
+    model.rollback = LastRollback::running_on("beta");
+    model.dismiss_results();
+
+    assert_eq!(model.rollback_json()["node"], "beta");
 }
 
 #[test]

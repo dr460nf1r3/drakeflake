@@ -85,6 +85,7 @@ impl Operations {
     fn begin(
         &self,
         system: &Mailbox<SystemMsg>,
+        name: &'static str,
         reporting: Reporting,
     ) -> Result<(OperationId, CancelToken), HubError> {
         let mut state = lock(&self.state);
@@ -103,7 +104,7 @@ impl Operations {
         });
 
         if reporting == Reporting::Shown {
-            system.post(SystemMsg::Running(true));
+            system.post(SystemMsg::Running(name));
         }
 
         Ok((id, cancel))
@@ -258,15 +259,16 @@ impl Drop for Finish {
 
 pub fn start(
     hub: &Arc<Hub>,
-    name: &str,
+    name: &'static str,
     reporting: Reporting,
     job: impl FnOnce(&Exclusive) -> Outcome + Send + 'static,
 ) -> Result<(), HubError> {
-    let (id, cancel) = hub.operations().begin(&hub.mail().system, reporting)?;
+    let (id, cancel) = hub
+        .operations()
+        .begin(&hub.mail().system, name, reporting)?;
 
     log::debug!("{name}: started");
 
-    let operation = name.to_owned();
     let mut finish = Finish {
         run: Exclusive {
             hub: Arc::clone(hub),
@@ -285,9 +287,9 @@ pub fn start(
         finish.complete(outcome);
 
         match outcome {
-            Outcome::Succeeded => log::info!("{operation}: finished"),
-            Outcome::Cancelled => log::info!("{operation}: cancelled"),
-            Outcome::Failed => log::error!("{operation}: failed"),
+            Outcome::Succeeded => log::info!("{name}: finished"),
+            Outcome::Cancelled => log::info!("{name}: cancelled"),
+            Outcome::Failed => log::error!("{name}: failed"),
         }
     });
 

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use drakeflake_store::{Haystacks, rank};
+use drakeflake_store::{Haystacks, plain_text, rank};
 use serde::{Deserialize, Serialize};
 
 use crate::error::IndexError;
@@ -322,7 +322,8 @@ pub fn index_path() -> Option<PathBuf> {
 }
 
 fn summary(doc: &str) -> String {
-    doc.lines()
+    let paragraph = doc
+        .lines()
         .map(str::trim)
         .skip_while(|line| line.is_empty())
         .take_while(|line| {
@@ -332,7 +333,9 @@ fn summary(doc: &str) -> String {
                 && !line.starts_with(":::")
         })
         .collect::<Vec<_>>()
-        .join(" ")
+        .join(" ");
+
+    plain_text(&paragraph)
 }
 
 /// Another format may have changed any field, so only its version is read to name it.

@@ -28,7 +28,7 @@
 
 ### Recommended
 
-- **nh** (`programs.nh.enable = true;`). With nh you get **Review and apply…**:
+- **nh** (`programs.nh.enable = true;`). With nh you get **Review and Apply…**:
   a summary of what changes before switching, with a confirmation. nh is also
   used for switching generations and for **Cleanup**. Without nh the app:
   - builds with `nixos-rebuild`,
@@ -44,7 +44,7 @@
 | **nvd**                                       | **Generations → Compare**, when installed. Otherwise the app uses `nix store diff-closures`.                                                                                                                |
 | **nix-index**                                 | **Packages → Search by command** uses `nix-locate`. If it is not installed, the app builds it from your system's nixpkgs when needed. The command database itself can be downloaded from the Packages page. |
 | **QEMU**                                      | **Actions → Start in VM** uses `qemu-system-<arch>` (for example `qemu-system-x86_64`) when it is installed. Otherwise it is built from your system's nixpkgs the first time.                               |
-| **A terminal emulator** (for example Konsole) | **Try it** opens command-line tools in a terminal.                                                                                                                                                          |
+| **A terminal emulator** (for example Konsole) | **Try It** opens command-line tools in a terminal.                                                                                                                                                          |
 | **Home Manager as a system module**           | Changing Home Manager settings on NixOS or nix-darwin. See [Home Manager](home-manager.md).                                                                                                                 |
 
 ## Getting the package

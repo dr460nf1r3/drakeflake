@@ -11,7 +11,9 @@ Controls.Button {
 
     property var options: []
     property string currentValue: ""
-    property string filterPlaceholder: qsTr("Filter…")
+    // What the choice is for. The button text alone names only the value.
+    property string purpose: ""
+    property string filterPlaceholder: qsTr("Filter")
     readonly property string currentLabel: {
         const found = picker.options.find(option => option.value === picker.currentValue);
         return found ? found.label : "";
@@ -29,6 +31,10 @@ Controls.Button {
         popup.close();
     }
 
+    function move(step: int): void {
+        list.currentIndex = Math.max(0, Math.min(list.count - 1, list.currentIndex + step));
+    }
+
     function choose(value: string): void {
         popup.close();
 
@@ -37,6 +43,7 @@ Controls.Button {
     }
 
     text: picker.currentLabel
+    Accessible.name: picker.purpose.length > 0 ? qsTr("%1: %2").arg(picker.purpose).arg(picker.currentLabel) : picker.currentLabel
     LayoutMirroring.enabled: true
     LayoutMirroring.childrenInherit: false
 
@@ -82,8 +89,10 @@ Controls.Button {
 
                 onAccepted: {
                     if (list.count > 0)
-                        picker.choose(list.model[0].value);
+                        picker.choose(list.model[list.currentIndex].value);
                 }
+                Keys.onDownPressed: picker.move(1)
+                Keys.onUpPressed: picker.move(-1)
 
                 FieldMenu {
                     target: filter
@@ -113,10 +122,13 @@ Controls.Button {
                     objectName: "choice"
                     width: ListView.view.width
                     text: choice.modelData.label
-                    highlighted: choice.modelData.value === picker.currentValue
+                    highlighted: choice.ListView.isCurrentItem
+                    font.bold: choice.modelData.value === picker.currentValue
 
                     onClicked: picker.choose(choice.modelData.value)
                 }
+
+                onModelChanged: list.currentIndex = 0
 
                 Kirigami.PlaceholderMessage {
                     id: emptyHint
@@ -133,7 +145,8 @@ Controls.Button {
         onOpened: {
             filter.text = "";
             filter.forceActiveFocus();
-            list.positionViewAtIndex(Math.max(0, list.model.findIndex(option => option.value === picker.currentValue)), ListView.Center);
+            list.currentIndex = Math.max(0, list.model.findIndex(option => option.value === picker.currentValue));
+            list.positionViewAtIndex(list.currentIndex, ListView.Center);
         }
     }
 }

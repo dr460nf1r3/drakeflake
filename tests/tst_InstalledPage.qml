@@ -140,6 +140,18 @@ Item {
             verify(texts[4].includes("sshd.service"));
         }
 
+        function test_theKeyboardWalksAndOpensTheRows(): void {
+            tryCompare(list(), "count", 2);
+            list().forceActiveFocus(Qt.TabFocusReason);
+            keyClick(Qt.Key_Down);
+            compare(list().currentIndex, 0);
+            keyClick(Qt.Key_Down);
+            const row = list().itemAtIndex(1);
+            verify(findChild(row.background, "focusFrame").visible);
+            keyClick(Qt.Key_Return);
+            tryVerify(() => findChild(row, "chainText") !== null);
+        }
+
         name: "InstalledPage"
         when: windowShown
     }

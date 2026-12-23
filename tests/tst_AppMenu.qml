@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 
 import "../src/qml/main"
+import "../src/qml/main/sections.js" as Sections
 
 Item {
     id: root
@@ -23,6 +24,7 @@ Item {
         id: fakeApp
 
         property bool macos: false
+        property var fleetModel: null
         property string section: "options"
         property var activeFocusItem: null
         property QtObject settingsModel: QtObject {
@@ -116,6 +118,34 @@ Item {
             compare(fakePage.searches, 2);
             keySequence(StandardKey.HelpContents);
             compare(fakeApp.helps, 2);
+        }
+
+        function viewTitles(): var {
+            const menu = createTemporaryObject(menuComponent, root);
+            const view = menu.menus.find(entry => entry.title === "View");
+            const titles = [];
+            for (let i = 0; i < view.count; i++) {
+                const item = view.itemAt(i);
+                if (item.section !== undefined && item.shown)
+                    titles.push(item.action.text);
+            }
+            return titles;
+        }
+
+        function test_theViewMenuFollowsTheSidebar(): void {
+            fakeApp.fleetModel = {
+                available: true
+            };
+            compare(viewTitles(), Sections.all().map(section => section.title));
+        }
+
+        function test_aSectionThisSystemLacksHasNoEntry(): void {
+            fakeApp.fleetModel = null;
+            verify(!viewTitles().includes("Fleet"));
+            fakeApp.macos = true;
+            verify(!viewTitles().includes("Impermanence"));
+            verify(viewTitles().includes("Secrets"));
+            fakeApp.macos = false;
         }
 
         name: "AppMenu"

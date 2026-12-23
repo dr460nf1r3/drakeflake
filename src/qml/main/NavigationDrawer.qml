@@ -85,8 +85,14 @@ Kirigami.GlobalDrawer {
         let group = -1;
 
         for (const entry of Sections.all()) {
-            if (group >= 0 && entry.group !== group)
+            if (entry.viewOf !== undefined)
+                continue;
+            if (group >= 0 && entry.group !== group) {
                 built.push(separatorAction.createObject(drawer));
+                built.push(headingAction.createObject(drawer, {
+                    text: Sections.groups()[entry.group]
+                }));
+            }
             group = entry.group;
             built.push(sectionAction.createObject(drawer, {
                 entry: entry
@@ -115,15 +121,15 @@ Kirigami.GlobalDrawer {
                 if (leafAction.counted)
                     return qsTr("Changes (%1)").arg(drawer.changeCount);
                 if (leafAction.pullsCounted)
-                    return qsTr("Pull requests (%1)").arg(drawer.pullsCount);
+                    return qsTr("Pull Requests (%1)").arg(drawer.pullsCount);
                 if (leafAction.fleetCounted)
                     return qsTr("Fleet (%1)").arg(drawer.fleetCount);
                 return leafAction.section === "log" && drawer.running ? qsTr("Console (running)") : leafAction.entry.title;
             }
-            icon.name: leafAction.counted ? "document-save" : leafAction.entry.icon
+            icon.name: leafAction.entry.icon
             visible: Sections.offered(leafAction.section, drawer.macos) && (leafAction.entry.needsGenerations !== true || drawer.generations) && (leafAction.entry.needsHive !== true || drawer.hive)
             checkable: true
-            checked: drawer.section === leafAction.section
+            checked: Sections.sidebarEntry(drawer.section) === leafAction.section
             tooltip: leafAction.entry.tooltip
 
             onTriggered: drawer.sectionChosen(leafAction.section)
@@ -135,6 +141,21 @@ Kirigami.GlobalDrawer {
 
         Kirigami.Action {
             separator: true
+            visible: drawer.collapsed
+        }
+    }
+
+    Component {
+        id: headingAction
+
+        // Kirigami draws an expandible action as a heading only when it has children.
+        Kirigami.Action {
+            expandible: true
+            visible: !drawer.collapsed
+
+            Kirigami.Action {
+                visible: false
+            }
         }
     }
 

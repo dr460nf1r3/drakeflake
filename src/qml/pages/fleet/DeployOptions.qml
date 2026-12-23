@@ -15,7 +15,7 @@ GridLayout {
     property var value: ({})
     property real labelWidth: 0
     // An owner may pass a wider column to line up with its other fields, never a narrower one.
-    readonly property real labelColumnWidth: Math.max(form.labelWidth, goalLabel.implicitWidth, parallelLabel.implicitWidth, buildLabel.implicitWidth, optionsLabel.implicitWidth, nixLabel.implicitWidth)
+    readonly property real labelColumnWidth: Math.max(form.labelWidth, goalLabel.implicitWidth, parallelLabel.implicitWidth, buildLabel.implicitWidth, evaluatorLabel.implicitWidth, optionsLabel.implicitWidth, nixLabel.implicitWidth)
     readonly property var nixOptions: form.value.nix_options || []
 
     signal edited
@@ -111,49 +111,53 @@ GridLayout {
         text: qsTr("Build on:")
     }
 
-    RowLayout {
-        spacing: Kirigami.Units.largeSpacing
+    ValueComboBox {
+        objectName: "deployBuildOnTarget"
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+        model: [
+            {
+                value: "hive",
+                text: qsTr("As each node sets it")
+            },
+            {
+                value: "always",
+                text: qsTr("Every node")
+            },
+            {
+                value: "never",
+                text: qsTr("This machine")
+            }
+        ]
+        value: form.value.build_on_target || "hive"
+        Accessible.name: buildLabel.text
 
-        ValueComboBox {
-            objectName: "deployBuildOnTarget"
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-            model: [
-                {
-                    value: "hive",
-                    text: qsTr("As each node sets it")
-                },
-                {
-                    value: "always",
-                    text: qsTr("Every node")
-                },
-                {
-                    value: "never",
-                    text: qsTr("This machine")
-                }
-            ]
-            value: form.value.build_on_target || "hive"
-            Accessible.name: buildLabel.text
+        onChosen: chosen => form.set("build_on_target", chosen)
+    }
 
-            onChosen: chosen => form.set("build_on_target", chosen)
-        }
+    FieldLabel {
+        id: evaluatorLabel
 
-        ValueComboBox {
-            objectName: "deployEvaluator"
-            model: [
-                {
-                    value: "chunked",
-                    text: qsTr("Evaluate in chunks")
-                },
-                {
-                    value: "streaming",
-                    text: qsTr("Evaluate streaming")
-                }
-            ]
-            value: form.value.evaluator || "chunked"
-            Accessible.name: qsTr("Evaluator")
+        Layout.minimumWidth: form.labelColumnWidth
+        text: qsTr("Evaluation:")
+    }
 
-            onChosen: chosen => form.set("evaluator", chosen)
-        }
+    ValueComboBox {
+        objectName: "deployEvaluator"
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+        model: [
+            {
+                value: "chunked",
+                text: qsTr("In chunks")
+            },
+            {
+                value: "streaming",
+                text: qsTr("Streaming")
+            }
+        ]
+        value: form.value.evaluator || "chunked"
+        Accessible.name: evaluatorLabel.text
+
+        onChosen: chosen => form.set("evaluator", chosen)
     }
 
     FieldLabel {

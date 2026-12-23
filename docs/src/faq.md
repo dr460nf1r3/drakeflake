@@ -23,7 +23,7 @@ inputs, `flake.lock`. Everything else stays in your home folder:
 - caches in `~/.cache/drakeflake/`.
 
 With a split layout the generated files are in a `drakeflake/` folder next to
-`flake.nix`. To read them before they are written, click **Preview file** on
+`flake.nix`. To read them before they are written, click **Preview File** on
 the **Changes** page. See
 [Where things are](troubleshooting.md#where-things-are) and
 [Privacy and security](security.md).
@@ -43,17 +43,18 @@ gets one first. To commit yourself, switch the setting off in
 ## How do I undo a change?
 
 - If the change is only staged, click the undo button at the end of its row on
-  the **Changes** page. **Discard all** drops every staged change.
+  the **Changes** page. **Discard All** drops every staged change.
 - If the change was applied, open the **History** page, click **Restore** on an
   earlier state, then apply again. The current settings stay in the history.
-- If an apply failed, click **Restore previous file** in the **Console**.
-- To go back to an earlier system, use **Switch to** on the **Generations**
+- If an apply failed, click **Restore Previous File** in the **Console**.
+- To go back to an earlier system, use **Switch To…** on the **Generations**
   page.
 - To undo everything the app did, delete the generated files and remove their
   import from your host configuration, then rebuild.
 
-> **Warning:** **Discard all** drops every staged change at once, without
-> asking first. There is no button to get them back.
+> **Warning:** **Discard All** drops every staged change at once, without
+> asking first. **Undo** in the note that follows brings them back, but only for
+> some seconds.
 
 See [History and restoring](applying.md#history-and-restoring) and
 [Generations](maintenance.md#generations).
@@ -83,7 +84,7 @@ has no equivalent. Intel Macs are not supported. See
 ## Can I edit a nix-darwin host from Linux, or a NixOS host from a Mac?
 
 Yes, but you can only save it. A host can only be built and activated on the
-kind of system it describes. The **Changes** page then offers **Save only**.
+kind of system it describes. The **Changes** page then offers **Save Only**.
 Copy or push the flake to the other machine and apply it there. See
 [Hosts of the other platform](darwin.md#hosts-of-the-other-platform).
 
@@ -104,7 +105,7 @@ No. Without nh the app builds with `nixos-rebuild`, switches generations through
 its own helper and cleans up with `nix-collect-garbage`. That cleanup does not
 deduplicate the store and skips the **Yes**/**No** question that nh asks.
 
-**Review and apply…** needs nh. Without it the files are saved and the
+**Review and Apply…** needs nh. Without it the files are saved and the
 Console says to use **Apply** instead. The **Actions** page recommends
 installing nh when it is missing. See
 [Installation and requirements](installation.md).
@@ -114,7 +115,7 @@ installing nh when it is missing. See
 Your running system is not changed, and nothing is committed to git. The
 **Console** shows the output, and its last lines usually name the problem.
 
-Click **Restore previous file** to put the generated file back as it was
+Click **Restore Previous File** to put the generated file back as it was
 before the apply. See [Applying failed](troubleshooting.md#applying-failed).
 
 ## Why is the first start so slow?

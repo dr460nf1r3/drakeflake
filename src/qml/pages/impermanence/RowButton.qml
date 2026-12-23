@@ -10,7 +10,7 @@ LabelButton {
 
     property string hint: ""
 
-    Controls.ToolTip.visible: button.hovered && button.hint.length > 0
+    Controls.ToolTip.visible: (button.hovered || button.visualFocus) && button.hint.length > 0
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     Controls.ToolTip.text: button.hint
 }

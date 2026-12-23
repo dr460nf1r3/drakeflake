@@ -45,6 +45,10 @@ Kirigami.Page {
     property var selected: []
     readonly property var deployNames: page.selected.filter(name => page.nodes.some(node => node.name === name && node.deployable === true))
 
+    function focusSearch(): void {
+        fleetHeader.focusSearch();
+    }
+
     function toggle(name: string, on: bool): void {
         const others = page.selected.filter(other => other !== name);
         page.selected = on ? others.concat([name]) : others;
@@ -111,7 +115,7 @@ Kirigami.Page {
         },
         Kirigami.Action {
             objectName: "fleetCompare"
-            text: page.comparing ? qsTr("Comparing…") : qsTr("Compare with flake")
+            text: page.comparing ? qsTr("Comparing…") : qsTr("Compare with Flake")
             icon.name: "vcs-diff"
             enabled: page.fleet.available && !page.fleet.loading && !page.comparing && page.nodes.length > 0
             tooltip: qsTr("Evaluate the system of every node and compare it with the system the node runs. A hive that imports from derivations builds them first.")
@@ -120,7 +124,7 @@ Kirigami.Page {
         },
         Kirigami.Action {
             objectName: "fleetCompareCancel"
-            text: qsTr("Cancel comparison")
+            text: qsTr("Cancel Comparison")
             icon.name: "process-stop"
             visible: page.comparing
 
@@ -128,7 +132,7 @@ Kirigami.Page {
         },
         Kirigami.Action {
             objectName: "fleetCheckAll"
-            text: page.fleet.checking ? qsTr("Checking…") : qsTr("Check all")
+            text: page.fleet.checking ? qsTr("Checking…") : qsTr("Check All Nodes")
             icon.name: "network-connect"
             enabled: page.fleet.available && !page.fleet.loading && !page.fleet.checking && !page.operating && page.nodes.some(node => node.checkable)
             tooltip: qsTr("Read the status of every node with a target host over SSH")
@@ -137,7 +141,7 @@ Kirigami.Page {
         },
         Kirigami.Action {
             objectName: "fleetReload"
-            text: qsTr("Read again")
+            text: qsTr("Refresh")
             icon.name: "view-refresh"
             enabled: page.fleet.available && !page.fleet.loading
             tooltip: qsTr("Evaluate the node list of the hive again with colmena")
@@ -146,7 +150,7 @@ Kirigami.Page {
         },
         Kirigami.Action {
             objectName: "fleetExpandAll"
-            text: page.allExpanded ? qsTr("Collapse all") : qsTr("Expand all")
+            text: page.allExpanded ? qsTr("Collapse All") : qsTr("Expand All")
             icon.name: page.allExpanded ? "collapse-all" : "expand-all"
             enabled: page.shown.length > 0
             tooltip: page.allExpanded ? qsTr("Hide the details of every row") : qsTr("Show the details of every row")
@@ -189,6 +193,7 @@ Kirigami.Page {
 
             onQueryEdited: query => page.query = query
             onTagCleared: page.tag = ""
+            onResultsDismissed: page.fleet.dismiss_results()
         }
 
         NodeTable {

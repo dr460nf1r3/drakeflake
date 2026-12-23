@@ -28,7 +28,7 @@ SettingsSection {
 
     SectionHeading {
         Layout.columnSpan: 2
-        text: qsTr("Update notifications")
+        text: qsTr("Update Notifications")
     }
 
     FieldLabel {
@@ -60,7 +60,7 @@ SettingsSection {
         }
 
         LabelButton {
-            text: qsTr("Start it now")
+            text: qsTr("Start It Now")
             icon.name: "media-playback-start"
 
             onClicked: section.settingsModel.start_tray()
@@ -196,14 +196,10 @@ SettingsSection {
             }
         }
 
-        Controls.Label {
+        ErrorMessage {
             objectName: "trayIntervalError"
             Layout.fillWidth: true
-            visible: section.intervalError.length > 0
-            text: section.intervalError
-            textFormat: Text.PlainText
-            color: Kirigami.Theme.negativeTextColor
-            wrapMode: Text.Wrap
+            problem: section.intervalError
         }
     }
 }

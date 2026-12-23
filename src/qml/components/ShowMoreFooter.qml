@@ -18,7 +18,7 @@ Item {
 
         anchors.centerIn: parent
         visible: footer.source.has_more
-        text: qsTr("Show more (%1 left)").arg(footer.source.total - footer.shown)
+        text: qsTr("Show More (%1 Left)").arg(footer.source.total - footer.shown)
 
         onClicked: footer.source.load_more()
 

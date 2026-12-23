@@ -52,6 +52,28 @@ function steps(test) {
             delay: 800
         },
         {
+            name: "a password question shows on every page",
+            run: () => {
+                test.app.showSection("inputs");
+                test.app.header.question.consoleModel = {
+                    prompt: "[sudo] password for alice:",
+                    prompt_core: "",
+                    prompt_password: true
+                };
+            },
+            until: () => test.app.header.visible,
+            then: () => test.shot("09r-question"),
+            delay: 800
+        },
+        {
+            name: "the question is gone after the answer",
+            run: () => {
+                test.app.header.question.consoleModel = Qt.binding(() => test.app.consoleModel);
+            },
+            until: () => !test.app.header.visible,
+            then: () => test.check(test.app.header.height === 0, "the header keeps its room without a question")
+        },
+        {
             name: "hide the menu bar for the drawer header",
             run: () => {
                 test.app.menuBar.hiddenForShot = true;

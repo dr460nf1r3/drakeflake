@@ -92,6 +92,7 @@ impl ChangeModel {
                 self.managed_read = ManagedRead::Pending;
 
                 if staged == Staged::Drop {
+                    self.cleared = None;
                     log::debug!(
                         "system changed: dropping {} staged options, {} packages",
                         self.changes.options().len(),

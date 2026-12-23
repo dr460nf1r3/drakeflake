@@ -47,7 +47,7 @@ Rectangle {
         id: label
 
         horizontalAlignment: Text.AlignHCenter
-        color: tag.tone === "neutral" ? Kirigami.Theme.textColor : tag.toneColor
+        color: Kirigami.Theme.textColor
         font: Kirigami.Theme.smallFont
         elide: Text.ElideRight
         textFormat: Text.PlainText

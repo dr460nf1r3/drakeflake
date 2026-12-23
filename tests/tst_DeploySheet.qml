@@ -53,7 +53,7 @@ Item {
             compare(findChild(sheet.contentItem, "deployLeftOut_gamma").text, "Left out: gamma (this machine, use Apply)");
             compare(findChild(sheet.contentItem, "deployCommand").text, "colmena --color never apply --verbose --on alpha switch");
             verify(confirm(sheet).enabled);
-            compare(confirm(sheet).text, "Deploy 1 node");
+            compare(confirm(sheet).text, "Deploy 1 Node");
         }
 
         function test_aChangedOptionShowsInTheCommand(): void {
@@ -108,7 +108,7 @@ Item {
             compare(fakeFleet.calls[0].names, ["alpha"]);
             compare(fakeFleet.calls[0].goal, "switch");
             verify(sheet.opened);
-            compare(findChild(sheet.contentItem, "deployProblem").text, "There is 1 unsaved change.");
+            compare(findChild(sheet.contentItem, "deployProblem").problem, "There is 1 unsaved change.");
 
             fakeFleet.refusal = "";
             confirm(sheet).trigger();

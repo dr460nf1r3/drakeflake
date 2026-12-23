@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "generations"
 
 Kirigami.ScrollablePage {
     id: page
@@ -18,6 +19,7 @@ Kirigami.ScrollablePage {
     readonly property var generations: page.generationsModel.generations
     // The system model notifies for every property, so only the end of a run reloads.
     readonly property bool running: page.system.running
+    readonly property alias switchSheet: switchSheet
 
     function reload(): void {
         page.generationsModel.load_generations();
@@ -46,6 +48,14 @@ Kirigami.ScrollablePage {
             page.reload();
     }
     Component.onCompleted: page.reload()
+
+    SwitchSheet {
+        id: switchSheet
+
+        busy: page.system.running
+
+        onChosen: (id, action) => page.act(id, action)
+    }
 
     ListView {
         id: list
@@ -135,7 +145,7 @@ Kirigami.ScrollablePage {
                     Controls.Label {
                         Layout.fillWidth: true
                         visible: row.modelData.specialisations.length > 0
-                        opacity: 0.6
+                        opacity: 0.75
                         font: Kirigami.Theme.smallFont
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
@@ -149,16 +159,22 @@ Kirigami.ScrollablePage {
                     layoutDirection: Qt.RightToLeft
 
                     LabelButton {
-                        text: qsTr("Switch to")
+                        objectName: "switchTo"
+                        text: qsTr("Switch To…")
                         icon.name: "system-switch-user"
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running && page.modes.includes("switch")
 
-                        onClicked: page.act(row.modelData.id, "switch")
+                        onClicked: switchSheet.show(row.modelData)
                     }
 
                     LabelButton {
+                        id: bootButton
+
                         text: qsTr("Boot")
+                        Controls.ToolTip.visible: bootButton.hovered || bootButton.visualFocus
+                        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        Controls.ToolTip.text: qsTr("Make it the default from the next boot on")
                         icon.name: "system-reboot"
                         enabled: !page.system.running && !row.modelData.current
                         visible: !row.modelData.current && page.modes.includes("boot")
@@ -167,7 +183,12 @@ Kirigami.ScrollablePage {
                     }
 
                     LabelButton {
+                        id: testButton
+
                         text: qsTr("Test")
+                        Controls.ToolTip.visible: testButton.hovered || testButton.visualFocus
+                        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        Controls.ToolTip.text: qsTr("Run it now, until the next reboot")
                         icon.name: "media-playback-start"
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running && page.modes.includes("test")
@@ -187,11 +208,12 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.PlaceholderMessage {
+        LoadingMessage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
-            icon.name: "view-history"
+            busy: page.generationsModel.generations_loading
+            icon.name: busy ? "" : "view-history"
             text: page.generationsModel.generations_loading ? qsTr("Reading generations…") : qsTr("No system generations found")
             explanation: page.generationsModel.generations_loading ? "" : qsTr("They are read from /nix/var/nix/profiles.")
         }

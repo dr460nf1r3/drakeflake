@@ -5,6 +5,8 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
+
 Kirigami.Dialog {
     id: sheet
 
@@ -19,6 +21,9 @@ Kirigami.Dialog {
     }
 
     function submit(): void {
+        if (!confirm.enabled)
+            return;
+
         sheet.problem = sheet.secrets.create(field.text);
 
         if (sheet.problem.length === 0)
@@ -26,16 +31,19 @@ Kirigami.Dialog {
     }
 
     objectName: "newSecretSheet"
-    title: qsTr("New encrypted file")
+    title: qsTr("New Encrypted File")
     preferredWidth: Kirigami.Units.gridUnit * 30
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.NoButton
 
     customFooterActions: [
         Kirigami.Action {
+            id: confirm
+
             objectName: "newSecretConfirm"
             text: qsTr("Open in sops")
             icon.name: "document-edit"
+            enabled: field.text.trim().length > 0 && !field.text.trim().endsWith("/")
 
             onTriggered: sheet.submit()
         },
@@ -68,14 +76,10 @@ Kirigami.Dialog {
             onAccepted: sheet.submit()
         }
 
-        Controls.Label {
+        ErrorMessage {
             objectName: "newSecretProblem"
             Layout.fillWidth: true
-            visible: sheet.problem.length > 0
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            text: sheet.problem
-            color: Kirigami.Theme.negativeTextColor
+            problem: sheet.problem
         }
     }
 }

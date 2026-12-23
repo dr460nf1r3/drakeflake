@@ -20,7 +20,7 @@ If the page shows **Could not index packages**, see
    example `firefox` or `password manager`.
 3. Read the results. The line next to the filters shows the number of matches
    and of installed packages, for example "12 matches · 1 installed".
-4. If the list ends with **Show more (… left)**, click it to see more results.
+4. If the list ends with **Show More (… Left)**, click it to see more results.
 
 Each row shows the package name, its version and description, and these tags:
 
@@ -39,7 +39,7 @@ or a word from the description.
 
 - **Top-level packages**: choose a package set instead, such as
   `python313Packages`, `haskellPackages` or `vimPlugins`. Type into
-  **Filter package sets…** to find a set. A set is indexed the first time you
+  **Filter package set** to find a set. A set is indexed the first time you
   choose it and kept until your flake changes.
 - **Installed only**: show only packages your system has.
 - **Search by command**: find the package that provides a program, for example
@@ -71,7 +71,7 @@ The page shows **Downloading the command index…** while it downloads.
 
 ## Add a package
 
-1. Click **Add** in the package's row, or **Add to system** on its details
+1. Click **Add** in the package's row, or **Add to System** on its details
    page.
 2. Check the row. It now shows **will be added** and an **Undo** button.
 3. Apply the change on the **Changes** page (see
@@ -82,13 +82,13 @@ The page shows **Downloading the command index…** while it downloads.
 
 ## Remove a package
 
-1. Click **Remove** in the package's row, or **Remove from system** on its
+1. Click **Remove** in the package's row, or **Remove from System** on its
    details page.
 2. Check the row. It now shows **will be removed** and an **Undo** button.
 3. Apply the change on the **Changes** page.
 
 The app only removes packages it added itself. Packages installed by your own
-configuration show **From your config** in the list and
+configuration show **Set in your configuration** in the list and
 **Installed by your configuration** on the details page. Remove those in your
 own files.
 
@@ -133,11 +133,11 @@ opens the project's website. **Close** closes the details.
 
 ## Try a package without installing it
 
-**Try it** runs a package without installing it. It is offered for packages
+**Try It** runs a package without installing it. It is offered for packages
 that declare a program to run.
 
 1. Open the package's details.
-2. Click **Try it**. The app builds the package from your system's nixpkgs. A
+2. Click **Try It**. The app builds the package from your system's nixpkgs. A
    message on the details page says so, and the progress shows in the
    **Console**.
 3. Wait. The package starts by itself when it is ready:
@@ -146,7 +146,7 @@ that declare a program to run.
      available.
 
 Your system does not change. Tried packages are kept so they start quickly next
-time. To free their space, use **Remove tried packages (…)** on the **Cleanup**
+time. To free their space, use **Remove Tried Packages (…)** on the **Cleanup**
 page (see [Generations, cleanup and actions](maintenance.md#cleanup)).
 
 If the package does not start, check the **Console** for the error (see

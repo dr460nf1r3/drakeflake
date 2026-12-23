@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -47,29 +46,24 @@ ColumnLayout {
 
     SectionHeading {
         visible: reference.declarations.length > 0
-        text: qsTr("Declared in")
+        text: qsTr("Declared In")
     }
 
     Repeater {
         model: reference.declarations
 
-        delegate: Controls.Label {
+        delegate: LinkLabel {
             id: declaration
 
             required property string modelData
-            readonly property string url: declaration.modelData.startsWith("nixos/") || declaration.modelData.startsWith("pkgs/") ? "https://github.com/NixOS/nixpkgs/blob/master/" + declaration.modelData : ""
 
+            url: declaration.modelData.startsWith("nixos/") || declaration.modelData.startsWith("pkgs/") ? "https://github.com/NixOS/nixpkgs/blob/master/" + declaration.modelData : ""
             Layout.fillWidth: true
             text: declaration.url.length > 0 ? Helpers.link(declaration.url, declaration.modelData) : declaration.modelData
             textFormat: declaration.url.length > 0 ? Text.StyledText : Text.PlainText
-            wrapMode: Text.WrapAnywhere
             font.family: Kirigami.Theme.fixedWidthFont.family
 
             onLinkActivated: link => reference.app.openExternal(link)
-
-            HoverHandler {
-                cursorShape: declaration.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor
-            }
         }
     }
 }

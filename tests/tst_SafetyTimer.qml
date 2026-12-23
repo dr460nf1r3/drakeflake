@@ -1,10 +1,18 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import QtTest
 
 import "../src/qml/main"
 
 Item {
     id: root
+
+    // Kirigami asks this for the overlay, and a dialog without one shrinks until its layout never settles.
+    function applicationWindow(): var {
+        return {
+            overlay: root.Controls.Overlay.overlay
+        };
+    }
 
     width: 600
     height: 400
@@ -29,6 +37,7 @@ Item {
 
     TestCase {
         function init(): void {
+            failOnWarning(/loop/);
             fakeSystem.guard_until = 0;
             fakeSystem.answers = [];
             tryCompare(timer.dialog, "visible", false);
@@ -49,12 +58,12 @@ Item {
             return [
                 {
                     tag: "back",
-                    action: 0,
+                    action: 1,
                     keep: false
                 },
                 {
                     tag: "keep",
-                    action: 1,
+                    action: 0,
                     keep: true
                 }
             ];

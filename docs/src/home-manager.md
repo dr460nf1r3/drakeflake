@@ -47,14 +47,14 @@ Names are shown relative to the user. You see `programs.git.enable` instead of
 4. Choose a value or a Nix expression, a priority and, if needed, the host.
    This works as described in
    [Change an option](options.md#change-an-option).
-5. Click **Stage change**.
+5. Click **Stage Change**.
 
 The change then waits on the **Changes** page, like any other staged change.
 Apply it there (see [Reviewing and applying](applying.md)).
 
 ![A Home Manager option of the user alice](images/home-manager.png)
 
-To browse Home Manager options as a tree, open **Tree View** and choose
+To browse Home Manager options as a tree, open the **Tree** view of **Options** and choose
 **Home Manager options** in its dropdown (see
 [Browse all options as a tree](options.md#browse-all-options-as-a-tree)).
 
@@ -67,9 +67,9 @@ tooltip "Re-evaluate options and values".
 - It reloads the whole host, the same as **Refresh** on the **Options** page.
 - It checks again whether Home Manager is set up, then re-evaluates options and
   values.
-- It does the same as **Reload data** in [Settings](settings.md#system). It
+- It does the same as **Refresh** in [Settings](settings.md#system). It
   keeps the cached indexes. To evaluate everything from scratch, use
-  **Rebuild caches** there.
+  **Rebuild Caches** there.
 - It is disabled while the app is busy.
 
 ## Where the settings go

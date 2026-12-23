@@ -105,7 +105,7 @@ impl Exclusive {
 
         if !imported && mode != Mode::Save {
             self.console().error(format!(
-                "Not rebuilding: the flake does not import {}. Add it to the imports of host \"{}\" first (Save only still works).",
+                "Not rebuilding: the flake does not import {}. Add it to the imports of host \"{}\" first (Save Only still works).",
                 path.display(),
                 target.host
             ));

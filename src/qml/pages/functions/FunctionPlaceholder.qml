@@ -1,17 +1,18 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 
-Kirigami.PlaceholderMessage {
+LoadingMessage {
     id: placeholder
 
     required property var functions
 
-    icon.name: placeholder.functions.state === Kinds.functionsMissing || placeholder.functions.state === Kinds.functionsError ? "data-error" : "search"
+    busy: ![Kinds.functionsMissing, Kinds.functionsError, Kinds.functionsReady].includes(placeholder.functions.state)
+    icon.name: placeholder.busy ? "" : placeholder.functions.state === Kinds.functionsMissing || placeholder.functions.state === Kinds.functionsError ? "data-error" : "search"
     text: {
         switch (placeholder.functions.state) {
         case Kinds.functionsMissing:

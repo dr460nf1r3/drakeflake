@@ -110,7 +110,7 @@ Item {
             checked: row.selected
             Accessible.name: qsTr("Select %1 for a deploy").arg(row.modelData.name)
             Controls.ToolTip.text: row.modelData.deployable === true ? qsTr("Select for a deploy") : qsTr("This node cannot be deployed from here")
-            Controls.ToolTip.visible: selectBox.hovered
+            Controls.ToolTip.visible: selectBox.hovered || selectBox.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
 
             onToggled: {

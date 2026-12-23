@@ -49,7 +49,7 @@ ColumnLayout {
                 textFormat: Text.PlainText
                 text: "→ " + secret.modelData.path
                 elide: Text.ElideMiddle
-                opacity: 0.7
+                opacity: 0.75
             }
 
             Tag {
@@ -66,7 +66,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         text: qsTr("Not used by this system: %1").arg(details.file.unused.join(", "))
-        opacity: 0.7
+        opacity: 0.75
     }
 
     Controls.Label {
@@ -76,7 +76,7 @@ ColumnLayout {
         wrapMode: Text.WrapAnywhere
         text: qsTr("Can be decrypted by:") + "\n" + details.file.recipients.join("\n")
         font: Kirigami.Theme.smallFont
-        opacity: 0.7
+        opacity: 0.75
     }
 
     Flow {
@@ -85,9 +85,9 @@ ColumnLayout {
 
         LabelButton {
             objectName: "updateKeys"
-            text: qsTr("Update recipients")
+            text: qsTr("Update Recipients")
             icon.name: "view-refresh"
-            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.visible: hovered || visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Encrypt the file for the keys that .sops.yaml lists now")
 
@@ -97,7 +97,7 @@ ColumnLayout {
         LabelButton {
             objectName: "trackFile"
             visible: details.file.untracked
-            text: qsTr("Add to git")
+            text: qsTr("Add to Git")
             icon.name: "list-add"
 
             onClicked: details.trackRequested()

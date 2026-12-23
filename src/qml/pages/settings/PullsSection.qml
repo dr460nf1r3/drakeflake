@@ -17,7 +17,7 @@ SettingsSection {
 
     SectionHeading {
         Layout.columnSpan: 2
-        text: qsTr("Pull requests")
+        text: qsTr("Pull Requests")
     }
 
     FieldLabel {
@@ -109,14 +109,10 @@ SettingsSection {
             text: qsTr("Raises the limit from 60 to 5000 requests an hour. Each check reads the token with “gh auth token” and does not store it.")
         }
 
-        Controls.Label {
+        ErrorMessage {
             objectName: "pullsSettingError"
             Layout.fillWidth: true
-            visible: section.error.length > 0
-            text: section.error
-            textFormat: Text.PlainText
-            color: Kirigami.Theme.negativeTextColor
-            wrapMode: Text.Wrap
+            problem: section.error
         }
     }
 }

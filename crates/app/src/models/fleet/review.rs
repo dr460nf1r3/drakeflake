@@ -8,7 +8,7 @@ use super::deploy::{Sheet, commands, outcome_word};
 use super::{FleetModel, Phase};
 use crate::hub::fleet::{NodeStates, Reviewed};
 
-/// The last **Review changes** of the deploy sheet. Kept until the sheet clears it or a load resets.
+/// The last **Review Changes** of the deploy sheet. Kept until the sheet clears it or a load resets.
 #[derive(Debug, Default)]
 pub(super) struct ShownReview {
     running: bool,

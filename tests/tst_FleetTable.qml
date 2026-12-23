@@ -165,11 +165,11 @@ Item {
             const page = opened();
             const toggle = action(page, "fleetExpandAll");
             mouseClick(findChild(rowOf(page, "alpha"), "nodeName"));
-            compare(toggle.text, "Expand all");
+            compare(toggle.text, "Expand All");
 
             toggle.trigger();
             verify(open(page, "alpha") && open(page, "beta") && open(page, "gamma"));
-            compare(toggle.text, "Collapse all");
+            compare(toggle.text, "Collapse All");
 
             toggle.trigger();
             verify(!open(page, "alpha") && !open(page, "beta") && !open(page, "gamma"));

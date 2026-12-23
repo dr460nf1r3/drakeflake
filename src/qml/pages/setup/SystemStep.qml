@@ -50,7 +50,7 @@ GridLayout {
     SectionHeading {
         Layout.columnSpan: 2
         Layout.topMargin: 0
-        text: qsTr("System flake")
+        text: qsTr("System Flake")
     }
 
     FieldLabel {
@@ -181,7 +181,7 @@ GridLayout {
 
     FieldLabel {
         visible: step.flakeLoaded && step.hostList.length > 0
-        text: qsTr("Host:")
+        text: qsTr("Name:")
     }
 
     Controls.ComboBox {
@@ -200,7 +200,7 @@ GridLayout {
     SectionHeading {
         Layout.columnSpan: 2
         visible: step.ready
-        text: qsTr("Folder for the generated files")
+        text: qsTr("Folder for the Generated Files")
     }
 
     Controls.Label {
@@ -247,7 +247,7 @@ GridLayout {
         LabelButton {
             visible: !step.folderExists && step.folderInFlake
             icon.name: "folder-new"
-            text: qsTr("Create folder")
+            text: qsTr("Create Folder")
 
             onClicked: step.createFolder()
         }
@@ -269,7 +269,7 @@ GridLayout {
     SectionHeading {
         Layout.columnSpan: 2
         visible: step.ready
-        text: qsTr("File layout")
+        text: qsTr("File Layout")
     }
 
     FieldLabel {
@@ -325,7 +325,7 @@ GridLayout {
                     wrapMode: Text.WrapAnywhere
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    opacity: 0.7
+                    opacity: 0.75
                     textFormat: Text.PlainText
                     text: layoutChoice.modelData.example
                 }
@@ -345,21 +345,32 @@ GridLayout {
     SectionHeading {
         Layout.columnSpan: 2
         visible: step.ready
-        text: qsTr("Committing")
+        text: qsTr("Automation")
     }
 
     FieldLabel {
         visible: step.ready
-        text: qsTr("Committing:")
+        text: qsTr("On apply:")
     }
 
     CommitFields {
         Layout.fillWidth: true
         visible: step.ready
         autoCommit: step.autoCommit
-        watchFlake: step.watchFlake
 
         onAutoCommitChosen: checked => step.autoCommitChosen(checked)
+    }
+
+    FieldLabel {
+        visible: step.ready
+        text: qsTr("In the background:")
+    }
+
+    WatchFields {
+        Layout.fillWidth: true
+        visible: step.ready
+        watchFlake: step.watchFlake
+
         onWatchFlakeChosen: checked => step.watchFlakeChosen(checked)
     }
 }

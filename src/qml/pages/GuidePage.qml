@@ -27,6 +27,11 @@ Kirigami.ScrollablePage {
     readonly property int scrollDelay: 50
     readonly property int settleTime: 1000
 
+    function focusSearch(): void {
+        page.app.pageStack.currentIndex = 0;
+        page.app.sectionPages.docs.focusSearch();
+    }
+
     function open(file: string, anchor: string): void {
         if (file === page.file && page.guide.blocks.length > 0) {
             page.anchor = anchor;

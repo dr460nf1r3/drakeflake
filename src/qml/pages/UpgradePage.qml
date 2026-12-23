@@ -22,11 +22,11 @@ Kirigami.ScrollablePage {
     readonly property var bases: {
         const bases = [
             {
-                text: qsTr("Current inputs"),
+                text: qsTr("Current Inputs"),
                 value: "current"
             },
             {
-                text: qsTr("Newest inputs"),
+                text: qsTr("Newest Inputs"),
                 value: "newest"
             }
         ];
@@ -44,11 +44,11 @@ Kirigami.ScrollablePage {
         page.app.showOption(name, name.startsWith("home-manager.users.") ? page.app.homeModel : null);
     }
 
-    title: qsTr("Upgrade assistant")
+    title: qsTr("Upgrade Assistant")
 
     actions: [
         Kirigami.Action {
-            text: qsTr("Review changes")
+            text: qsTr("Review Changes")
             icon.name: "document-edit"
             visible: page.changes.count > 0
 
@@ -95,7 +95,7 @@ Kirigami.ScrollablePage {
             objectName: "upgradeSummary"
             Layout.fillWidth: true
             visible: page.checked && page.upgrade.rows.length > 0
-            opacity: 0.7
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
             wrapMode: Text.Wrap
             text: {

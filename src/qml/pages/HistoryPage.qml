@@ -83,7 +83,7 @@ Kirigami.ScrollablePage {
                     Controls.Label {
                         font.bold: true
                         textFormat: Text.PlainText
-                        text: row.modelData.saved ? qsTr("Replaced %1").arg(Helpers.formatDate(row.modelData.saved)) : qsTr("Earlier settings")
+                        text: row.modelData.saved ? qsTr("Replaced %1").arg(Helpers.formatDate(row.modelData.saved)) : qsTr("Earlier Settings")
                     }
 
                     Controls.Label {
@@ -95,7 +95,7 @@ Kirigami.ScrollablePage {
                     Controls.Label {
                         Layout.fillWidth: true
                         visible: row.modelData.changes.length === 0
-                        opacity: 0.6
+                        opacity: 0.75
                         text: qsTr("Same as now")
                     }
 
@@ -118,7 +118,7 @@ Kirigami.ScrollablePage {
 
                     Controls.Label {
                         visible: row.modelData.changes.length > page.shownChanges
-                        opacity: 0.6
+                        opacity: 0.75
                         font: Kirigami.Theme.smallFont
                         textFormat: Text.PlainText
                         text: qsTr("… and %1 more").arg(row.modelData.changes.length - page.shownChanges)
@@ -138,11 +138,12 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.PlaceholderMessage {
+        LoadingMessage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
-            icon.name: "view-history"
+            busy: page.generationsModel.history_loading
+            icon.name: busy ? "" : "view-history"
             text: page.generationsModel.history_loading ? qsTr("Reading earlier settings…") : qsTr("No earlier settings yet")
             explanation: page.generationsModel.history_loading ? "" : qsTr("Every save keeps the previous settings here.")
         }

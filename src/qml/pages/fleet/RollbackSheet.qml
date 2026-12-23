@@ -5,6 +5,8 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
+
 import "../../main/helpers.js" as Helpers
 import "status.js" as Status
 
@@ -35,7 +37,7 @@ Kirigami.Dialog {
 
     objectName: "rollbackSheet"
     // The dialog title is not plain text, so the node name stays in a label.
-    title: qsTr("Roll back")
+    title: qsTr("Roll Back")
     preferredWidth: Kirigami.Units.gridUnit * 34
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.NoButton
@@ -44,7 +46,7 @@ Kirigami.Dialog {
     customFooterActions: [
         Kirigami.Action {
             objectName: "rollbackConfirm"
-            text: qsTr("Roll back")
+            text: qsTr("Roll Back")
             icon.name: "edit-undo"
             enabled: sheet.target.length > 0 && !sheet.busy
 
@@ -114,14 +116,10 @@ Kirigami.Dialog {
             text: Status.rollbackGoal(sheet.record.goal || "")
         }
 
-        Controls.Label {
+        ErrorMessage {
             objectName: "rollbackProblem"
             Layout.fillWidth: true
-            visible: sheet.refusal.length > 0
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            text: sheet.refusal
-            color: Kirigami.Theme.negativeTextColor
+            problem: sheet.refusal
         }
 
         Controls.Label {

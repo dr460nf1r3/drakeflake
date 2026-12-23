@@ -5,6 +5,8 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
+
 ColumnLayout {
     id: list
 
@@ -17,7 +19,7 @@ ColumnLayout {
 
     Kirigami.Heading {
         level: 3
-        text: qsTr("Removed on reboot")
+        text: qsTr("Removed on Reboot")
     }
 
     Controls.Label {
@@ -64,6 +66,10 @@ ColumnLayout {
             leftPadding: Kirigami.Units.largeSpacing + row.modelData.depth * Kirigami.Units.gridUnit
             Accessible.name: row.modelData.name
 
+            background: SelectionBackground {
+                hovered: row.hovered
+                focused: row.activeFocus
+            }
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
 
@@ -85,7 +91,7 @@ ColumnLayout {
                 }
 
                 Controls.Label {
-                    opacity: 0.7
+                    opacity: 0.75
                     font: Kirigami.Theme.smallFont
                     textFormat: Text.PlainText
                     text: {

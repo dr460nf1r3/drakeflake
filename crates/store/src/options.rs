@@ -9,6 +9,7 @@ use drakeflake_render::{OptionName, attr_separators};
 
 use self::raw::RawOption;
 use crate::error::ParseError;
+use crate::plain::plain_text;
 use crate::raw::parse_object;
 use crate::search::{Haystacks, rank};
 
@@ -36,7 +37,7 @@ impl OptionDecl {
         let first = self.description.split("\n\n").next().unwrap_or_default();
         let joined = first.split_whitespace().collect::<Vec<_>>().join(" ");
 
-        strip_roles(&joined)
+        plain_text(&joined)
     }
 
     #[must_use = "the namespace is only computed"]
@@ -164,35 +165,4 @@ impl OptionIndex {
         sorted.sort_by_key(|entry| Reverse(entry.count));
         sorted
     }
-}
-
-#[must_use = "the stripped text is the only result"]
-pub fn strip_roles(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-
-    while let Some((before, after)) = rest.split_once('{') {
-        let role_code = after
-            .split_once('}')
-            .filter(|(role, _)| !role.is_empty() && role.chars().all(|ch| ch.is_ascii_lowercase()))
-            .and_then(|(_, tail)| tail.strip_prefix('`'));
-
-        out.push_str(before);
-
-        if let Some(code) = role_code {
-            if let Some((inner, remainder)) = code.split_once('`') {
-                out.push_str(inner);
-                rest = remainder;
-            } else {
-                out.push_str(code);
-                rest = "";
-            }
-        } else {
-            out.push('{');
-            rest = after;
-        }
-    }
-
-    out.push_str(rest);
-    out
 }

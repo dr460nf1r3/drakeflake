@@ -30,7 +30,7 @@ Almost everything runs as you, without extra rights:
   privileged helper activates it afterwards (see below)
 - updating flake inputs (`nix flake update`). This never runs as root, so that
   root never fetches the inputs your flake names into the store.
-- checking for updates, building images, **Try it**
+- checking for updates, building images, **Try It**
 - writing the generated files when you may write to the flake folder
 - the two setup changes when you may write to the file or folder, and locking
   a new flake (`nix flake lock`)
@@ -99,8 +99,8 @@ system-wide (see [Installation](installation.md#install-it-system-wide)).
 Some tasks are run by nh. The app passes nh the way of getting root it found,
 as `--elevation-strategy`:
 
-- **Review and apply…** on the Changes page (this needs nh)
-- **Switch to** on the Generations page (NixOS)
+- **Review and Apply…** on the Changes page (this needs nh)
+- **Switch To** on the Generations page (NixOS)
 - **Cleanup**
 
 A nix-darwin switch is the exception. The app builds as you and then sets the
@@ -108,7 +108,7 @@ system profile and activates it under one administrator dialog, so nh never gets
 `--elevation-strategy` there.
 
 Without nh, **Cleanup** runs `nix-env --delete-generations` on the system
-profile and then `nix-collect-garbage` as root, and **Switch to** goes through
+profile and then `nix-collect-garbage` as root, and **Switch To** goes through
 the helper like **Test** and **Boot**.
 
 Applying uses the helper only for a NixOS host, and only when the helper is
@@ -142,8 +142,9 @@ The app looks for a way to get root in this order:
 4. A setuid `sudo`, only for commands that run in the Console.
 
 When `run0` or `sudo` is used for a command in the Console, the Console says
-so. If `run0` or `sudo` asks for your password there, answer in the password
-bar above the output (see [Password prompts](applying.md#password-prompts)).
+so. If `run0` or `sudo` asks for your password there, answer in the bar
+at the top of the window (see
+[Questions and password prompts](applying.md#questions-and-password-prompts)).
 The password goes to that program only and is never shown or logged.
 
 ## Links
@@ -160,11 +161,11 @@ The app sends nothing about you or your system anywhere. It only uses the
 network for:
 
 - fetching your flake inputs and packages, done by Nix itself (evaluating,
-  building, updating, **Try it**, images)
+  building, updating, **Try It**, images)
 - checking flake inputs for updates (`git ls-remote` and HTTP header requests to
   the sources named in your `flake.lock`), by the app and by the tray
 - reading the pull requests you added on the
-  [Pull requests](pull-requests.md) page from `api.github.com`, and the newest
+  [Pull Requests](pull-requests.md) page from `api.github.com`, and the newest
   revisions of their branches with `git ls-remote`. GitHub sees which pull
   requests you follow, your internet address, and the nixpkgs or input revisions
   your `flake.lock` and your running system use. Without an added pull request
@@ -176,7 +177,7 @@ network for:
 - downloading the nix-index command database from GitHub, only when you click
   **Download** on the Packages page
 - downloading the list of known vulnerabilities from `nvd.nist.gov`, only when
-  you select **Scan now** on the [Vulnerabilities](vulnerabilities.md) page. The
+  you select **Scan Now** on the [Vulnerabilities](vulnerabilities.md) page. The
   packages of your system are compared on your machine
 - opening links in your browser when you click them
 - reading the status of the nodes of a colmena hive over SSH, on the
@@ -216,7 +217,7 @@ often as **Settings → Fleet** says.
   name with a comma, `@`, a wildcard or a space is refused.
 - Everything a node prints is shown as plain text, so a node cannot add links
   or formatting to the page.
-- **Show log of** runs only `journalctl` for one unit, as the SSH login user.
+- **Show Log of** runs only `journalctl` for one unit, as the SSH login user.
   The unit name must consist of the characters systemd allows, and every word
   of the command is quoted. The app never retries with `sudo`.
 - **Open terminal** builds its `ssh` command from the target host, user and
@@ -226,7 +227,7 @@ often as **Settings → Fleet** says.
 ## Fleet roll back
 
 A [roll back](fleet.md#roll-back) changes what a node runs, so it starts only
-from **Roll back** in its sheet, never from a timer or a load.
+from **Roll Back** in its sheet, never from a timer or a load.
 
 - The app offers it only for a node with a record that its own deploy wrote.
   The record is read again and checked before the run. A record that changed

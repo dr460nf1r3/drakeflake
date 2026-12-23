@@ -154,7 +154,7 @@ pub enum SystemMsg {
         hosts: Vec<drakeflake_flake::Host>,
         error: String,
     },
-    Running(bool),
+    Running(&'static str),
     Finished {
         outcome: Outcome,
         backup: Option<PathBuf>,

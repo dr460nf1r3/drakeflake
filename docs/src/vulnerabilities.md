@@ -8,7 +8,7 @@ this machine, also when another host is selected.
 
 ## Scan the system
 
-Select **Scan now**. DrakeFlake runs
+Select **Scan Now**. DrakeFlake runs
 [vulnix](https://github.com/nix-community/vulnix). If it is not installed, it is
 built from the nixpkgs of your flake first.
 

@@ -21,7 +21,7 @@ use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 55;
+const API_VERSION: i32 = 56;
 
 #[derive(Default)]
 pub struct SystemModel {
@@ -68,6 +68,7 @@ impl SystemModel {
     qproperty!("target_error", Read = target_error, Notify = state_changed);
     qproperty!("target_ready", Read = target_ready, Notify = state_changed);
     qproperty!("running", Read = running, Notify = state_changed);
+    qproperty!("operation", Read = operation, Notify = state_changed);
     qproperty!("guard_until", Read = guard_until, Notify = state_changed);
     qproperty!("last_result", Read = last_result, Notify = state_changed);
     qproperty!("last_commit", Read = last_commit, Notify = state_changed);
@@ -128,6 +129,10 @@ impl SystemModel {
 
     pub const fn running(&self) -> bool {
         self.run.running()
+    }
+
+    pub fn operation(&self) -> String {
+        self.run.operation().to_owned()
     }
 
     pub fn guard_until(&self) -> i64 {

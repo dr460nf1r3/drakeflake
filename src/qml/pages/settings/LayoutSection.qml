@@ -15,7 +15,7 @@ SettingsSection {
 
     SectionHeading {
         Layout.columnSpan: 2
-        text: qsTr("Generated files")
+        text: qsTr("Generated Files")
     }
 
     FieldLabel {
@@ -45,7 +45,7 @@ SettingsSection {
         textRole: "text"
         valueRole: "value"
 
-        // Not bound: the choice stays an unsaved edit until "Save layout".
+        // Not bound: the choice stays an unsaved edit until "Save Layout".
         Component.onCompleted: layoutBox.currentIndex = Math.max(0, layoutBox.indexOfValue(section.settingsModel.layout_mode))
     }
 
@@ -87,19 +87,16 @@ SettingsSection {
         Layout.fillWidth: true
 
         LabelButton {
-            text: qsTr("Save layout")
+            text: qsTr("Save Layout")
             icon.name: "document-save"
 
-            onClicked: layoutError.text = section.settingsModel.set_layout(layoutBox.currentValue, rulesField.text)
+            onClicked: layoutError.problem = section.settingsModel.set_layout(layoutBox.currentValue, rulesField.text)
         }
 
-        Controls.Label {
+        ErrorMessage {
             id: layoutError
 
             Layout.fillWidth: true
-            textFormat: Text.PlainText
-            color: Kirigami.Theme.negativeTextColor
-            wrapMode: Text.Wrap
         }
     }
 }

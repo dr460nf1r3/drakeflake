@@ -273,7 +273,7 @@ Item {
             ];
             let grouped = Search.historyGroup(app, "");
             compare(grouped.items.length, 1);
-            compare(grouped.items[0].title, qsTr("Earlier settings"));
+            compare(grouped.items[0].title, qsTr("Earlier Settings"));
             compare(grouped.items[0].subtitle, "a, b, c");
         }
 
@@ -303,7 +303,7 @@ Item {
             let app = stubApp();
             app.systemModel.kind = "darwin";
             let groups = Search.groups(app, "");
-            compare(groupByKey(groups, "options").title, qsTr("nix-darwin options"));
+            compare(groupByKey(groups, "options").title, qsTr("nix-darwin Options"));
         }
 
         function test_groupsHomeSection(): void {

@@ -46,7 +46,7 @@ Item {
 
             compare(fakeFleet.reviews.length, 1);
             tryVerify(() => list.visible);
-            compare(action(sheet, "deployReview").text, "Stop the review");
+            compare(action(sheet, "deployReview").text, "Stop the Review");
             verify(!action(sheet, "deployConfirm").enabled, "a deploy can start while the review builds");
 
             fakeFleet.finishReview([
@@ -117,7 +117,7 @@ Item {
 
             action(sheet, "deployReview").trigger();
 
-            compare(findChild(sheet.contentItem, "deployProblem").text, "There is 1 unsaved change.");
+            compare(findChild(sheet.contentItem, "deployProblem").problem, "There is 1 unsaved change.");
             verify(!findChild(sheet.contentItem, "deployReviewList").visible);
         }
 

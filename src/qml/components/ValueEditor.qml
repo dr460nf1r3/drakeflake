@@ -34,16 +34,16 @@ ColumnLayout {
         onToggled: editor.edited(nullCheck.checked ? "null" : (editor.kind === Kinds.editorBool ? "false" : ""))
     }
 
-    Controls.Switch {
-        id: boolSwitch
+    Controls.CheckBox {
+        id: boolCheck
 
-        objectName: "boolSwitch"
+        objectName: "boolCheck"
         visible: editor.kind === Kinds.editorBool
         enabled: !editor.isNull
-        text: boolSwitch.checked ? qsTr("Enabled") : qsTr("Disabled")
+        text: qsTr("Enabled")
         checked: editor.text === "true"
 
-        onToggled: editor.edited(boolSwitch.checked ? "true" : "false")
+        onToggled: editor.edited(boolCheck.checked ? "true" : "false")
     }
 
     Controls.SpinBox {

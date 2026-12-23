@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
-import "../main/helpers.js" as Helpers
 import "../main/kinds.js" as Kinds
 
 Kirigami.ScrollablePage {
@@ -26,15 +25,6 @@ Kirigami.ScrollablePage {
             page.consoleModel.set_terminal_size(page.terminalColumns, page.terminalRows);
     }
 
-    // An empty answer would cost one of the user's password attempts.
-    function sendPassword(): void {
-        if (passwordField.text.length === 0)
-            return;
-
-        page.consoleModel.answer_password(passwordField.text);
-        passwordField.text = "";
-    }
-
     title: qsTr("Console")
     // ScrollablePage turns this into the list's bottom margin, so a padding would leave room past the newest line.
     bottomPadding: 0
@@ -48,7 +38,7 @@ Kirigami.ScrollablePage {
             onTriggered: page.system.cancel()
         },
         Kirigami.Action {
-            text: qsTr("Restore previous file")
+            text: qsTr("Restore Previous File")
             icon.name: "document-revert"
             visible: page.system.can_restore
             tooltip: qsTr("Put drakeflake.nix back as it was before the failed apply")
@@ -80,87 +70,20 @@ Kirigami.ScrollablePage {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header
-            visible: page.consoleModel.prompt.length > 0 && !page.consoleModel.prompt_password
-            type: Kirigami.MessageType.Warning
-            text: Helpers.richText(page.consoleModel.prompt_core.length > 0 ? page.consoleModel.prompt_core : page.consoleModel.prompt)
-
-            actions: [
-                Kirigami.Action {
-                    text: qsTr("Yes")
-                    icon.name: "dialog-ok-apply"
-
-                    onTriggered: page.consoleModel.answer_yes()
-                },
-                Kirigami.Action {
-                    text: qsTr("No")
-                    icon.name: "dialog-cancel"
-
-                    onTriggered: page.consoleModel.answer_no()
-                }
-            ]
-        }
-
-        // The password goes to the program and is never shown or logged.
-        Controls.Pane {
-            id: passwordPane
-
-            Layout.fillWidth: true
-            visible: page.consoleModel.prompt.length > 0 && page.consoleModel.prompt_password
-
-            contentItem: RowLayout {
-                spacing: Kirigami.Units.smallSpacing
-
-                Kirigami.Icon {
-                    source: "dialog-password"
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                }
-
-                Controls.Label {
-                    text: page.consoleModel.prompt
-                    textFormat: Text.PlainText
-                }
-
-                Kirigami.PasswordField {
-                    id: passwordField
-
-                    Layout.fillWidth: true
-
-                    onAccepted: page.sendPassword()
-                }
-
-                LabelButton {
-                    text: qsTr("Send")
-                    icon.name: "go-next"
-                    enabled: passwordField.text.length > 0
-
-                    onClicked: page.sendPassword()
-                }
-            }
-
-            onVisibleChanged: {
-                if (passwordPane.visible)
-                    passwordField.forceActiveFocus();
-            }
-        }
-
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            position: Kirigami.InlineMessage.Position.Header
             visible: page.system.running || page.system.last_result.length > 0
             type: page.system.running ? Kirigami.MessageType.Information : page.system.last_result === Kinds.outcomeOk ? Kirigami.MessageType.Positive : Kirigami.MessageType.Error
             text: page.system.running ? qsTr("Working… output appears below.") : page.system.last_result === Kinds.outcomeOk ? qsTr("Done.") : page.system.can_restore ? qsTr("Failed. Check the output below. You can restore the previous file.") : qsTr("Failed. Check the output below.")
 
             actions: [
                 Kirigami.Action {
-                    text: qsTr("Rebuild and switch")
-                    icon.name: "run-build"
+                    text: qsTr("Rebuild and Switch")
+                    icon.name: "run-build-install"
                     visible: page.updateRebuildOffered && page.rebuildModes.includes("switch")
 
                     onTriggered: page.system.rebuild("switch")
                 },
                 Kirigami.Action {
-                    text: qsTr("Build only")
+                    text: qsTr("Build Only")
                     icon.name: "run-build"
                     visible: page.updateRebuildOffered && page.rebuildModes.includes("build")
 

@@ -1,19 +1,20 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 
-Kirigami.PlaceholderMessage {
+LoadingMessage {
     id: placeholder
 
     required property var packages
     required property string query
     readonly property bool failed: placeholder.packages.error.length > 0 && placeholder.packages.size === 0
 
-    icon.name: placeholder.failed ? "data-error" : "search"
+    busy: !placeholder.failed && (placeholder.packages.set_loading || placeholder.packages.size === 0 || placeholder.packages.command_mode && (placeholder.packages.command_state === Kinds.commandSearching || placeholder.packages.command_state === Kinds.commandDownloading))
+    icon.name: placeholder.busy ? "" : placeholder.failed ? "data-error" : "search"
     text: {
         if (placeholder.failed)
             return qsTr("Could not index packages");

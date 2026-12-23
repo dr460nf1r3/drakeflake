@@ -94,7 +94,7 @@ Controls.Control {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
-                opacity: 0.6
+                opacity: 0.75
                 font: Kirigami.Theme.smallFont
                 text: qsTr("Checked on %1").arg(Helpers.formatDate(row.pull.checked_at))
             }
@@ -104,7 +104,7 @@ Controls.Control {
             objectName: "pullUpdate"
             visible: row.pull.waits_for_update
             text: qsTr("Update %1").arg(row.pull.input)
-            icon.name: "update-none"
+            icon.name: "system-upgrade"
             enabled: !row.busy
 
             onClicked: row.updateRequested()
@@ -143,7 +143,7 @@ Controls.Control {
 
                 Controls.MenuItem {
                     objectName: "pullCopy"
-                    text: qsTr("Copy link")
+                    text: qsTr("Copy Link")
                     icon.name: "edit-copy"
 
                     onTriggered: row.copyRequested()
@@ -151,7 +151,7 @@ Controls.Control {
 
                 Controls.MenuItem {
                     objectName: "pullRemove"
-                    text: qsTr("Stop tracking")
+                    text: qsTr("Stop Tracking")
                     icon.name: "list-remove"
 
                     onTriggered: row.removeRequested()

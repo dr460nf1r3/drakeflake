@@ -1,19 +1,19 @@
 # First start: the setup assistant
 
-The setup assistant (**Set up DrakeFlake**) asks for your system flake and host
+The setup assistant (**Set Up DrakeFlake**) asks for your system flake and host
 and connects the generated file to your configuration. It has three steps:
 **Requirements**, **System** and **Import**. Use **Back** to return to an
 earlier step. <kbd>Enter</kbd> presses the highlighted button (**Next**,
-**Use this flake** or **Finish**). When a button has the keyboard focus,
+**Use This Flake** or **Finish**). When a button has the keyboard focus,
 <kbd>Enter</kbd> presses that button instead.
 
 The assistant opens on the first start when there are no saved settings and
 there is no flake in `/etc/nixos` (on a Mac `/etc/nix-darwin`). To open it again
 later:
 
-- click **Settings → Setup assistant…**, or
+- click **Settings → Setup Assistant…**, or
 - type "setup" into the search on the [Overview](overview.md) and choose
-  **Setup assistant**.
+  **Setup Assistant**.
 
 ## 1. Requirements
 
@@ -55,21 +55,20 @@ read and the folder for the generated files exists inside the flake.
 
 1. Pick a flake listed under **Found:**, type a path into **Folder:**, or click
    **Browse…** to choose the folder.
-2. Click **Use this flake**. The app shows **Reading the hosts of the flake…**
+2. Click **Use This Flake**. The app shows **Reading the hosts of the flake…**
    while it evaluates the flake, which can take some time.
 
 If the folder holds no `flake.nix`, and no folder above it does either, the
 assistant warns **There is no flake.nix in this folder or above it.**
 
 If you choose another flake after the first one was read, the host and folder
-settings are hidden and **Next** stays disabled until you click **Use this
-flake** again.
+settings are hidden and **Next** stays disabled until you click **Use This Flake** again.
 
 ![Choosing the system flake](images/setup-flake.png)
 
 ### Choose the host
 
-Choose the configuration of this machine under **Host:**. When a host's name
+Choose the configuration of this machine under **Name:**. When a host's name
 matches this computer's host name, or the flake declares only one host, it is
 preselected. Otherwise the field shows **Choose…** until you pick a host.
 
@@ -88,7 +87,7 @@ To keep the generated files apart, choose another folder, for example
 into.
 
 - If the folder does not exist, the assistant shows **This folder does not
-  exist yet.** Click **Create folder**.
+  exist yet.** Click **Create Folder**.
 - If the folder is outside the flake, it shows **The folder must be inside the
   flake (…).** Choose a folder inside the flake folder it names.
 
@@ -117,7 +116,7 @@ the layout and add your own rules later in
 
 ### Decide on background evaluation
 
-**Evaluate in the background when the flake changes** is off by default. Turn
+**Evaluate when the flake changes** is off by default. Turn
 it on to have the tray icon (on a Mac, the menu bar icon) re-read your options
 and values after each change of the flake. This only happens while the tray
 runs. See
@@ -145,7 +144,7 @@ imports = [ ./drakeflake.nix ];
    `hosts/myhost/configuration.nix` the line becomes
    `imports = [ ../../drakeflake.nix ];`.
 3. Save the file.
-4. Click **Check import**. The app shows **Evaluating …** while it checks.
+4. Click **Check Import**. The app shows **Evaluating …** while it checks.
 
 The check:
 
@@ -164,18 +163,18 @@ What you see next:
 | Result                                           | What to do                                                             |
 | ------------------------------------------------ | ---------------------------------------------------------------------- |
 | "… imports the generated file. You are all set." | Click **Finish**. The assistant closes and the app opens the Overview. |
-| "… does not import the generated file yet. …"    | Add the line, save the file and click **Check import** again.          |
-| "The check failed: …"                            | Read the message, fix the cause and click **Check import** again.      |
+| "… does not import the generated file yet. …"    | Add the line, save the file and click **Check Import** again.          |
+| "The check failed: …"                            | Read the message, fix the cause and click **Check Import** again.      |
 
 **Finish** is only enabled after a successful check. If the check keeps
 failing, see [Troubleshooting](troubleshooting.md).
 
 ### Finish later
 
-You can also click **Finish later** and add the import afterwards. Until then:
+You can also click **Finish Later** and add the import afterwards. Until then:
 
 - the **Changes** page warns that your configuration does not import the file,
-- applying refuses to rebuild. **Save only** still works.
+- applying refuses to rebuild. **Save Only** still works.
 
 ## Related
 

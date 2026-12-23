@@ -24,7 +24,9 @@ Kirigami.ScrollablePage {
     readonly property bool checksClear: page.changes.checks_pending === 0 && page.changes.checks_failed === 0
     readonly property bool canApply: page.changes.ready && page.system.target_ready && !page.system.running && page.checksClear
     readonly property var can: page.system.capabilities
-    property string removeError: ""
+    readonly property bool canRebuild: page.can.rebuild.includes("switch")
+    property string actionError: ""
+    readonly property var drafts: Object.keys(page.app.unstagedDrafts).sort()
 
     function applyPrimary(): void {
         if (!page.canApply)
@@ -33,11 +35,17 @@ Kirigami.ScrollablePage {
         page.app.startApply("save");
     }
 
+    function discardAll(): void {
+        const count = page.changes.count;
+        page.changes.clear();
+        page.app.showPassiveNotification(count === 1 ? qsTr("1 change discarded") : qsTr("%1 changes discarded").arg(count), "long", qsTr("Undo"), () => page.changes.restore_cleared());
+    }
+
     function removeManaged(kind: string, name: string): void {
-        page.removeError = "";
+        page.actionError = "";
 
         if (kind === "package")
-            page.removeError = page.changes.stage_package(name, false);
+            page.actionError = page.changes.stage_package(name, false);
         else
             page.changes.stage_reset(name);
     }
@@ -46,7 +54,7 @@ Kirigami.ScrollablePage {
 
     actions: [
         Kirigami.Action {
-            text: qsTr("Preview file")
+            text: qsTr("Preview File")
             icon.name: "document-preview"
             enabled: page.changes.ready
 
@@ -63,7 +71,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             objectName: "reviewApplyAction"
-            text: qsTr("Review and apply…")
+            text: qsTr("Review and Apply…")
             icon.name: "document-preview-archive"
             enabled: page.canApply
             visible: page.can.review.includes("switch")
@@ -73,7 +81,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             objectName: "reviewBootAction"
-            text: qsTr("Review and apply on next boot…")
+            text: qsTr("Review and Apply on Next Boot…")
             icon.name: "system-reboot"
             enabled: page.canApply
             visible: page.can.review.includes("boot")
@@ -82,7 +90,7 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.showPreview("boot")
         },
         Kirigami.Action {
-            text: qsTr("Save only")
+            text: qsTr("Save Only")
             icon.name: "document-save"
             enabled: page.canApply
             displayHint: page.can.native ? Kirigami.DisplayHint.AlwaysHide : Kirigami.DisplayHint.NoPreference
@@ -91,7 +99,7 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.startApply("save")
         },
         Kirigami.Action {
-            text: qsTr("Save and test build")
+            text: qsTr("Save and Test Build")
             icon.name: "run-build"
             enabled: page.canApply
             visible: page.can.apply.includes("build")
@@ -102,7 +110,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             objectName: "tryVmAction"
-            text: qsTr("Save and try in a VM")
+            text: qsTr("Save and Try in a VM")
             icon.name: "computer"
             enabled: page.canApply
             visible: page.can.apply.includes("vm")
@@ -112,7 +120,7 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.startApply("vm")
         },
         Kirigami.Action {
-            text: qsTr("Apply until reboot (test)")
+            text: qsTr("Apply Until Reboot (Test)")
             icon.name: "media-playback-start"
             enabled: page.canApply
             visible: page.can.apply.includes("test")
@@ -122,7 +130,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             objectName: "guardAction"
-            text: qsTr("Apply with a safety timer")
+            text: qsTr("Apply with a Safety Timer")
             icon.name: "chronometer"
             enabled: page.canApply
             visible: page.can.apply.includes("guard")
@@ -132,7 +140,7 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.startApply("guard")
         },
         Kirigami.Action {
-            text: qsTr("Apply on next boot")
+            text: qsTr("Apply on Next Boot")
             icon.name: "system-reboot"
             enabled: page.canApply
             visible: page.can.apply.includes("boot")
@@ -141,12 +149,12 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.startApply("boot")
         },
         Kirigami.Action {
-            text: qsTr("Discard all")
+            text: qsTr("Discard All")
             icon.name: "edit-clear-all"
             enabled: page.changes.count > 0
             displayHint: Kirigami.DisplayHint.AlwaysHide
 
-            onTriggered: page.changes.clear()
+            onTriggered: page.discardAll()
         }
     ]
 
@@ -172,7 +180,7 @@ Kirigami.ScrollablePage {
                     id: trackAction
 
                     visible: warning.modelData.id === "untracked"
-                    text: qsTr("Track in git")
+                    text: qsTr("Track in Git")
                     icon.name: "vcs-normal"
 
                     onTriggered: page.system.track_in_git()
@@ -184,7 +192,11 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: !page.checksClear
             type: page.changes.checks_failed > 0 ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
-            text: page.changes.checks_failed > 0 ? qsTr("%1 staged value(s) do not match their option type. Fix or unstage them to apply.").arg(page.changes.checks_failed) : qsTr("Checking staged values against your configuration's option types…")
+            text: {
+                if (page.changes.checks_failed === 1)
+                    return qsTr("1 staged value does not match its option type. Fix or unstage it to apply.");
+                return page.changes.checks_failed > 0 ? qsTr("%1 staged values do not match their option types. Fix or unstage them to apply.").arg(page.changes.checks_failed) : qsTr("Checking staged values against your configuration's option types…");
+            }
         }
 
         Kirigami.InlineMessage {
@@ -226,8 +238,23 @@ Kirigami.ScrollablePage {
             text: qsTr("Target: %1#%2").arg(page.system.flake).arg(page.system.host) + (page.system.managed_path.length > 0 ? "\n" + qsTr("File: %1").arg(page.system.managed_path) : "")
         }
 
+        Kirigami.InlineMessage {
+            objectName: "draftsMessage"
+            Layout.fillWidth: true
+            visible: page.drafts.length > 0
+            type: Kirigami.MessageType.Information
+            text: Helpers.richText(qsTr("Typed but not staged, so an apply leaves it out: %1").arg(page.drafts.join(", ")))
+
+            actions: Kirigami.Action {
+                text: qsTr("Open %1").arg((page.drafts[0] || "").split(".").pop())
+                icon.name: "document-edit"
+
+                onTriggered: page.app.showOption(page.drafts[0])
+            }
+        }
+
         SectionHeading {
-            text: page.changes.count > 0 ? qsTr("Pending changes (%1)").arg(page.changes.count) : qsTr("Pending changes")
+            text: page.changes.count > 0 ? qsTr("Pending Changes (%1)").arg(page.changes.count) : qsTr("Pending Changes")
         }
 
         Kirigami.PlaceholderMessage {
@@ -235,7 +262,21 @@ Kirigami.ScrollablePage {
             visible: page.changes.count === 0
             icon.name: "dialog-ok-apply"
             text: qsTr("Nothing staged")
-            explanation: qsTr("Change options or add packages. They collect here until you apply them.")
+            explanation: page.canRebuild ? qsTr("Change options or add packages. They collect here until you apply them. You can still rebuild, for example after an update of the inputs.") : qsTr("Change options or add packages. They collect here until you apply them.")
+
+            helpfulAction: Kirigami.Action {
+                objectName: "rebuildAction"
+                enabled: page.canRebuild && !page.system.running
+                text: qsTr("Rebuild and Switch")
+                icon.name: "run-build-install"
+
+                onTriggered: {
+                    page.actionError = page.system.rebuild("switch");
+
+                    if (page.actionError.length === 0)
+                        page.app.showSection("log");
+                }
+            }
         }
 
         Repeater {
@@ -258,7 +299,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.managed.length > 0
             wrapMode: Text.Wrap
-            opacity: 0.7
+            opacity: 0.75
             font: Kirigami.Theme.smallFont
             text: qsTr("Already saved in drakeflake.nix. Removing an entry hands the setting back to the rest of your configuration.")
         }
@@ -266,9 +307,9 @@ Kirigami.ScrollablePage {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             objectName: "managedRemoveError"
-            visible: page.removeError.length > 0
+            visible: page.actionError.length > 0
             type: Kirigami.MessageType.Error
-            text: Helpers.richText(page.removeError)
+            text: Helpers.richText(page.actionError)
 
             // The built-in close button writes `visible` and ends its binding.
             actions: [
@@ -277,7 +318,7 @@ Kirigami.ScrollablePage {
                     icon.name: "dialog-close"
                     displayHint: Kirigami.DisplayHint.IconOnly
 
-                    onTriggered: page.removeError = ""
+                    onTriggered: page.actionError = ""
                 }
             ]
         }
@@ -312,7 +353,7 @@ Kirigami.ScrollablePage {
 
                     text: qsTr("Remove")
                     display: Controls.AbstractButton.IconOnly
-                    Controls.ToolTip.visible: removeButton.hovered
+                    Controls.ToolTip.visible: removeButton.hovered || removeButton.visualFocus
                     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                     Controls.ToolTip.text: qsTr("Stage removal")
 

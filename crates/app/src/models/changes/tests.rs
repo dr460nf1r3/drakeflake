@@ -97,6 +97,13 @@ fn check_states() {
         CheckState::Done(TypeCheck::Invalid("boolean".into())).message(),
         "Not a valid boolean"
     );
+    assert_eq!(
+        CheckState::Done(TypeCheck::Invalid(
+            "string matching the pattern ^$|^[[:alnum:]]+".into()
+        ))
+        .message(),
+        "This value does not have the expected form\nExpected pattern: ^$|^[[:alnum:]]+"
+    );
     assert!(CheckState::Error("boom".into()).blocks());
 }
 
