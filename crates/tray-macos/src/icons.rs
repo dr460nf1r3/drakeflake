@@ -44,7 +44,7 @@ impl core::error::Error for DecodeError {
             Self::Read(error) => Some(error),
             Self::Png(error) => Some(error),
             Self::Icon(error) => Some(error),
-            Self::TooLarge | Self::Format { .. } => None,
+            Self::TooLarge | Self::Format { depth: _, color: _ } => None,
         }
     }
 }

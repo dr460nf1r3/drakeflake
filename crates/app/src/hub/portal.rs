@@ -17,6 +17,10 @@ pub enum Pick {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    not(any(target_os = "linux", test)),
+    expect(dead_code, reason = "only the Linux portal gives an answer")
+)]
 pub enum Choice {
     Chosen(PathBuf),
     Cancelled,
