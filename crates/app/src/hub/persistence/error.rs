@@ -1,7 +1,7 @@
 use core::fmt;
 
-use drakeflake_evaluate::EvaluateError;
 use drakeflake_exec::ExecError;
+use drakeflake_flake::FlakeError;
 use drakeflake_scan::ScanError;
 
 use super::super::HubError;
@@ -9,7 +9,7 @@ use super::super::HubError;
 #[derive(Debug)]
 pub enum PersistenceError {
     NoTarget,
-    Evaluate(EvaluateError),
+    Evaluate(FlakeError),
     Scan(ScanError),
     NoHelper,
     NoElevation,

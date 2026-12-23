@@ -7,6 +7,8 @@ use drakeflake_closure::{Closure, ClosureError};
 
 use super::Hub;
 
+const CLOSURE_FILE: &str = "closure.json";
+
 #[derive(Debug)]
 pub enum InstalledMsg {
     Read(Vec<PathBuf>, Closure),
@@ -27,7 +29,9 @@ pub fn load(hub: &Arc<Hub>, known: Vec<PathBuf>) {
                 .console()
                 .activity("installed", "Reading what the system is made of…");
 
-            drakeflake_closure::read(nix.context(), &roots).map_or_else(
+            let file = hub.caches().path().map(|root| root.join(CLOSURE_FILE));
+
+            drakeflake_closure::read(nix.context(), &roots, file.as_deref()).map_or_else(
                 |error| {
                     log::warn!("cannot read the running system: {error}");
                     InstalledMsg::Failed(error)

@@ -11,15 +11,18 @@ pub const FINGERPRINT_FILE: &str = "fingerprint";
 pub(crate) const FLEET_FILE: &str = "fleet.json";
 pub const HOME_FILE_PREFIX: &str = "hm-";
 pub const HOME_VALUES_SUFFIX: &str = "-values.json";
+pub const HOME_USERS_FILE: &str = "home-users.json";
 pub const HOSTS_FILE: &str = "hosts.json";
 pub const INSTALLED_FILE: &str = "installed.json";
 pub const OPTIONS_FILE: &str = "options.json";
 pub const OPTIONS_KEY_FILE: &str = "options-key";
 pub(crate) const OPTIONS_SKIP_FILE: &str = "options-skip.json";
+pub(crate) const OLD_SKIP_SUFFIX: &str = "-skip-old.json";
 pub const SKIP_SUFFIX: &str = "-skip.json";
 pub const PACKAGES_FILE: &str = "packages.json";
 pub const PACKAGES_SKIP_FILE: &str = "packages-skip.json";
 pub(crate) const PERSISTENCE_FILE: &str = "persistence.json";
+pub(crate) const SECRETS_FILE: &str = "secrets.json";
 pub(crate) const SYSTEMS_FILE: &str = "fleet-systems.json";
 pub const VALUES_FILE: &str = "values.json";
 pub(crate) const VALUES_SKIP_FILE: &str = "values-skip.json";
@@ -172,6 +175,13 @@ impl Cache {
         remove_if_present(&path)
             .inspect_err(|err| log::warn!("cannot remove {}: {err}", path.display()))
     }
+}
+
+/// Where a skip list waits after the flake changed, until its names were tried again.
+pub(crate) fn old_skip_file(name: &str) -> String {
+    let stem = name.strip_suffix(SKIP_SUFFIX).unwrap_or(name);
+
+    format!("{stem}{OLD_SKIP_SUFFIX}")
 }
 
 /// The user's cache folder, `None` when there is none to write to.

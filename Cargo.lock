@@ -510,10 +510,12 @@ version = "1.0.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-flake",
+ "drakeflake-fs",
  "log",
  "petgraph",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

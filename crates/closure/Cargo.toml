@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 drakeflake-exec.workspace = true
 drakeflake-flake.workspace = true
+drakeflake-fs.workspace = true
 log.workspace = true
 petgraph.workspace = true
 serde.workspace = true
@@ -16,6 +17,7 @@ serde_json.workspace = true
 
 [dev-dependencies]
 drakeflake-exec = { workspace = true, features = ["testing"] }
+tempfile.workspace = true
 
 [lints]
 workspace = true

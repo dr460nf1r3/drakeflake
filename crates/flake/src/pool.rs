@@ -7,8 +7,8 @@ use drakeflake_exec::{ExecError, POLL_INTERVAL};
 
 use crate::nix::Nix;
 
-/// Whole-configuration evals of a real system grow to 2-3 GiB each.
-const EVAL_MEMORY_KIB: u64 = 3 * 1024 * 1024;
+/// Whole-configuration evals take 1 to 3 GiB each. Only half of the free memory is planned with, which covers the larger ones.
+const EVAL_MEMORY_KIB: u64 = 2 * 1024 * 1024;
 const MAX_EVAL_JOBS: usize = 8;
 const MAX_CONFIGURED_EVAL_JOBS: usize = 64;
 

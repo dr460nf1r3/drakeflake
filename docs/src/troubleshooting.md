@@ -305,7 +305,7 @@ that changed are evaluated again. The flake's list of hosts is cached too, until
 `flake.lock` or one of the flake's `.nix` files changes.
 
 The status bar may say that some options are skipped because they fail to
-evaluate. If many option descriptions fail (often because of the removed
+evaluate. After a change to the flake each of them is tried again. If many option descriptions fail (often because of the removed
 `lib.mdDoc`), building the index is slow.
 
 **Solution**

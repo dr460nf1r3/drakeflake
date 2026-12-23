@@ -177,7 +177,7 @@ pub fn eval_with_retries(
             failing_attribute(captured.stderr()).and_then(|bad| next_skip(skip, &bad, job.broken))
         else {
             let error = failure(captured.stderr());
-            log::warn!("shard {shard}: evaluation failed and names nothing to skip: {error}");
+            log::debug!("shard {shard}: evaluation failed and names nothing to skip: {error}");
             return Err(error);
         };
 

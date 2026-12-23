@@ -1,5 +1,6 @@
 //! The cache rules shared by the app's load and the tray's background evaluation.
 
+use drakeflake_fs::fnv1a_hex;
 use drakeflake_store::PackageAttr;
 
 use crate::cache::{Cache, INSTALLED_FILE, OPTIONS_FILE, OPTIONS_KEY_FILE};
@@ -23,6 +24,17 @@ pub fn store_option_index(cache: &Cache, text: &str, index_key: Option<&str>) ->
 #[must_use = "a list that was not stored must not count as saved"]
 pub fn store_installed(cache: &Cache, names: &[PackageAttr]) -> bool {
     cache.write_list(INSTALLED_FILE, names).is_ok()
+}
+
+/// Files of package sets are named after the flake they were read from.
+#[must_use = "the version is only computed"]
+pub fn package_version(fingerprint: &str) -> String {
+    fnv1a_hex(fingerprint.as_bytes())
+}
+
+#[must_use = "the file is only named"]
+pub fn package_sets_file(version: &str) -> String {
+    format!("package-sets-{version}.json")
 }
 
 #[cfg(test)]

@@ -48,7 +48,13 @@ fn a_single_path_is_worded_differently() {
 #[test]
 fn only_other_versions_of_running_packages_are_changes() {
     let (_, exec) = ScriptedRunner::answering(vec![Ok(success(RUNNING))]);
-    let running = read(&exec, &["/nix/store/1-nixos-system-alpha-26.11".into()]).unwrap();
+    let running = read(
+        &exec,
+        &["/nix/store/1-nixos-system-alpha-26.11".into()],
+        None,
+    )
+    .unwrap();
+
     let change = |name: &str, old: &str, new: &str, built| Change {
         name: name.to_owned(),
         old: vec![old.to_owned()],

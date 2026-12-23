@@ -17,8 +17,6 @@ pub enum EvaluateError {
         build: Box<FlakeError>,
         eval: Box<FlakeError>,
     },
-    Encode(serde_json::Error),
-    CacheWrite(io::Error),
 }
 
 impl EvaluateError {
@@ -27,10 +25,7 @@ impl EvaluateError {
         match self {
             Self::Flake(error) => error.is_cancelled(),
             Self::Fallback { build: _, eval } => eval.is_cancelled(),
-            Self::Read { path: _, source: _ }
-            | Self::Parse(_)
-            | Self::Encode(_)
-            | Self::CacheWrite(_) => false,
+            Self::Read { path: _, source: _ } | Self::Parse(_) => false,
         }
     }
 }
@@ -44,8 +39,6 @@ impl fmt::Display for EvaluateError {
             }
             Self::Parse(error) => error.fmt(f),
             Self::Fallback { build, eval } => write!(f, "{build}\n{eval}"),
-            Self::Encode(error) => write!(f, "cannot encode the persisted entries: {error}"),
-            Self::CacheWrite(error) => write!(f, "cannot write the cache: {error}"),
         }
     }
 }
@@ -56,8 +49,6 @@ impl core::error::Error for EvaluateError {
             Self::Flake(error) => error.source(),
             Self::Read { path: _, source } => Some(source),
             Self::Fallback { build: _, eval } => eval.source(),
-            Self::Encode(error) => Some(error),
-            Self::CacheWrite(error) => Some(error),
             Self::Parse(error) => error.source(),
         }
     }

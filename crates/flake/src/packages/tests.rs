@@ -1,3 +1,5 @@
+use drakeflake_exec::testing::{ScriptedRunner, success};
+
 use super::*;
 
 #[test]
@@ -47,5 +49,21 @@ fn package_sets_are_the_marked_attributes_sorted() {
     )
     .unwrap();
 
-    assert_eq!(set_names(merged), ["aspellDicts", "xorg"]);
+    assert_eq!(set_names(&merged), ["aspellDicts", "xorg"]);
+}
+
+#[test]
+fn one_walk_returns_the_packages_and_the_sets() {
+    let answer = r#"{ "hello": { "d": "A greeting", "v": "2.12" }, "xorg": true, "lib": null }"#;
+    let (_runner, exec) = ScriptedRunner::start(|_| Ok(success(answer)));
+    let target = Target {
+        flake: "github:owner/flake".to_owned(),
+        host: "box".into(),
+        ..Target::default()
+    };
+
+    let packages = package_index(&Nix::new(exec), &target, &mut Skips::quiet(Vec::new())).unwrap();
+
+    assert_eq!(packages.index, r#"{"hello":{"d":"A greeting","v":"2.12"}}"#);
+    assert_eq!(packages.sets, ["xorg"]);
 }

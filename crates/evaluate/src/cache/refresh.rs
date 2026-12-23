@@ -9,7 +9,8 @@ use std::io;
 use drakeflake_fs::{PendingWrite, PublishedWrite, prepare_write};
 
 use super::{
-    Cache, FINGERPRINT_FILE, HOME_FILE_PREFIX, HOME_VALUES_SUFFIX, SKIP_SUFFIX, remove_if_present,
+    Cache, FINGERPRINT_FILE, HOME_FILE_PREFIX, HOME_USERS_FILE, HOME_VALUES_SUFFIX, SKIP_SUFFIX,
+    VALUES_SKIP_FILE, old_skip_file, remove_if_present,
 };
 
 pub const LOCK_FILE: &str = ".lock";
@@ -166,7 +167,7 @@ impl<'a> Refresh<'a> {
         self.previous.as_deref()
     }
 
-    /// A skip list names what failed for one flake, so another flake starts without it.
+    /// A skip list names what failed for one flake. Those of values are set aside to be checked, the others go.
     pub fn forget_skips_unless(&self, fingerprint: Option<&str>) -> io::Result<()> {
         if fingerprint.is_some() && self.previous.as_deref() == fingerprint {
             return Ok(());
@@ -179,7 +180,17 @@ impl<'a> Refresh<'a> {
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
 
-            if entry.file_name().to_string_lossy().ends_with(SKIP_SUFFIX) {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+
+            if !name.ends_with(SKIP_SUFFIX) {
+                continue;
+            }
+
+            if name.ends_with(VALUES_SKIP_FILE) {
+                log::debug!("setting the skip list {} aside", entry.path().display());
+                fs::rename(entry.path(), dir.join(old_skip_file(&name)))?;
+            } else {
                 log::debug!("forgetting the skip list {}", entry.path().display());
                 remove_if_present(&entry.path())?;
             }
@@ -192,8 +203,8 @@ impl<'a> Refresh<'a> {
         self.stage_commit(fingerprint)?.publish()?.sync()
     }
 
-    /// A system refresh does not read Home Manager values, so they must not outlive the old fingerprint.
-    pub fn forget_home_values(&self) -> io::Result<()> {
+    /// A system refresh does not read Home Manager users and values, so they must not outlive the old fingerprint.
+    pub fn forget_home(&self) -> io::Result<()> {
         let Some(dir) = &self.cache.dir else {
             return Ok(());
         };
@@ -203,9 +214,11 @@ impl<'a> Refresh<'a> {
             let name = entry.file_name();
             let name = name.to_string_lossy();
 
-            if name.starts_with(HOME_FILE_PREFIX) && name.ends_with(HOME_VALUES_SUFFIX) {
+            let values = name.starts_with(HOME_FILE_PREFIX) && name.ends_with(HOME_VALUES_SUFFIX);
+
+            if values || name == HOME_USERS_FILE {
                 log::debug!(
-                    "forgetting the Home Manager values {}",
+                    "forgetting the Home Manager data {}",
                     entry.path().display()
                 );
                 remove_if_present(&entry.path())?;

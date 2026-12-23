@@ -116,7 +116,7 @@ fn parallelism_follows_threads_and_memory() {
     const GIB: u64 = 1 << 20;
 
     assert_eq!(jobs_for(16, Some(64 * GIB)), MAX_EVAL_JOBS);
-    assert_eq!(jobs_for(16, Some(12 * GIB)), 2);
+    assert_eq!(jobs_for(16, Some(12 * GIB)), 3);
     assert_eq!(jobs_for(16, Some(6 * GIB)), 1);
     assert_eq!(jobs_for(4, Some(64 * GIB)), 4);
     assert_eq!(jobs_for(16, Some(1)), 1);

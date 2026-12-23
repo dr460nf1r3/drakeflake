@@ -12,6 +12,8 @@ let
           // lib.optionalAttrs (options.documentation ? nixos) {
             nixos.enable = lib.mkForce true;
             nixos.includeAllModules = lib.mkForce true;
+            # One undocumented option of any module would fail the whole build.
+            nixos.options.warningsAreErrors = lib.mkForce false;
           };
         }
       )

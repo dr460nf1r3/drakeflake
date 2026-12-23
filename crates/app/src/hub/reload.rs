@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use drakeflake_evaluate::Cache;
-use drakeflake_evaluate::cache::{Refresh, VALUES_FILE};
+use drakeflake_evaluate::cache::{HOME_USERS_FILE, Refresh, VALUES_FILE};
 use drakeflake_flake::{Nix, OptionSource};
 use drakeflake_plan::ManagedState;
 use drakeflake_render::{OptionName, UserName};
@@ -19,7 +19,7 @@ use error::MergeError;
 use fingerprint::{Basis, adopt_if_unchanged, fingerprint_of};
 pub(super) use fingerprint::{adopt_fingerprint, flake_matches_cache};
 pub(super) use names::HOME_PREFIX;
-use names::{Layout, changed_options, split_names};
+use names::{HOME_USERS, Layout, changed_options, split_names};
 use serde_json::{Map, Value};
 
 use super::home::{HomeCache, HomeFiles};
@@ -54,7 +54,13 @@ impl Loader<'_> {
         );
         log::debug!("changed options: {system:?} {homes:?}");
 
-        steps::run(
+        // Settings of Home Manager can add or remove a user.
+        let users_kept = !system
+            .iter()
+            .any(|name| name.as_str().starts_with(HOME_USERS))
+            || cache.remove(HOME_USERS_FILE).is_ok();
+
+        let evaluated = steps::run(
             self.nix,
             vec![
                 steps::Step::new("installed", steps::Urgency::Urgent, |step| {
@@ -67,7 +73,9 @@ impl Loader<'_> {
                     self.with_nix(step).refresh_home_selected(cache, &homes)
                 }),
             ],
-        )
+        );
+
+        evaluated && users_kept
     }
 
     fn refresh_selected(&self, cache: &Cache, names: &[OptionName]) -> bool {

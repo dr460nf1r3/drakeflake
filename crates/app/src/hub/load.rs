@@ -7,7 +7,7 @@ use std::time::Instant;
 use drakeflake_evaluate::cache::Refresh;
 use drakeflake_evaluate::{Cache, EvaluateError};
 use drakeflake_flake::{Nix, Target, same_flake};
-use guard::forget_home_values;
+use guard::forget_home;
 pub use guard::{CacheLock, forget_skips};
 
 use super::console::Console;
@@ -168,7 +168,7 @@ impl<'a> Loader<'a> {
             };
 
         let forgotten =
-            forget_skips(refresh.as_ref(), fingerprint) && forget_home_values(refresh.as_ref());
+            forget_skips(refresh.as_ref(), fingerprint) && forget_home(refresh.as_ref());
 
         let holding = self.holding(refresh.as_ref());
         let complete = holding.evaluate_all(cache, index, fingerprint) && forgotten;
@@ -186,6 +186,8 @@ impl<'a> Loader<'a> {
     }
 
     fn evaluate_all(self, cache: &Cache, index: IndexKey<'_>, fingerprint: Option<&str>) -> bool {
+        let sets_file = self.start_package_sets(cache, fingerprint);
+
         steps::run(
             self.nix,
             vec![
@@ -199,14 +201,11 @@ impl<'a> Loader<'a> {
                     self.with_nix(step).refresh_snapshot(cache)
                 }),
                 steps::Step::new("packages", steps::Urgency::Normal, |step| {
-                    self.with_nix(step).refresh_packages(cache)
+                    self.with_nix(step)
+                        .refresh_packages(cache, sets_file.as_deref())
                 }),
                 steps::Step::new("home-manager", steps::Urgency::Normal, |step| {
                     self.with_nix(step).load_home(HomeCache::Evaluate)
-                }),
-                steps::Step::new("package-sets", steps::Urgency::Normal, |step| {
-                    self.with_nix(step).load_package_sets(cache, fingerprint);
-                    true
                 }),
                 steps::Step::new("fleet", steps::Urgency::Normal, |step| {
                     self.with_nix(step).load_fleet(cache, fingerprint)

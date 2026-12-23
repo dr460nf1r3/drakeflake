@@ -1,8 +1,10 @@
 use drakeflake_evaluate::cache::Wait;
 use drakeflake_exec::CancelToken;
+use drakeflake_exec::testing::{ScriptedRunner, success};
 use drakeflake_file::PACKAGES_PATH;
 use drakeflake_flake::Target;
 
+use super::super::test_support::local_target;
 use super::names::HOME_USERS;
 use super::*;
 use crate::hub::LoadGeneration;
@@ -205,6 +207,23 @@ fn unselected_users_cached_home_values_are_dropped() {
     );
     assert_eq!(cache.read(&alice.values), None);
     assert_eq!(cache.read(&bob.values), None);
+}
+
+#[test]
+fn only_a_home_manager_change_drops_the_cached_user_list() {
+    let (dir, cache) = temp_cache();
+    let (_runner, exec) = ScriptedRunner::start(|_| Ok(success("[]")));
+    let hub = Hub::with_context(exec);
+    let nix = hub.nix();
+    let target = local_target(dir.path());
+    let loader = Loader::new(hub.services(), &nix, LoadGeneration::default(), &target);
+    cache.write(HOME_USERS_FILE, "[]").unwrap();
+
+    loader.reload_changed(&cache, names(&["services.openssh.enable"]));
+    assert!(cache.contains(HOME_USERS_FILE));
+
+    loader.reload_changed(&cache, names(&["home-manager.users.alice.a"]));
+    assert!(!cache.contains(HOME_USERS_FILE));
 }
 
 #[test]

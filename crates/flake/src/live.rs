@@ -125,7 +125,14 @@ fn live_type_checks() {
 fn assert_home_manager_values(target: &Target, tree: &OptionSource) {
     let values_started = Instant::now();
     let values: Map<String, Value> = serde_json::from_str(
-        &snapshot_values(&nix(), target, tree, &mut Skips::quiet(Vec::new())).unwrap(),
+        &snapshot_values(
+            &nix(),
+            target,
+            tree,
+            &mut Skips::quiet(Vec::new()),
+            SkipsOf::ThisFlake,
+        )
+        .unwrap(),
     )
     .unwrap();
 
@@ -250,7 +257,7 @@ fn live_packages_snapshot() {
     let on_package_skip = report("packages");
     let mut skips = Skips::new(Vec::new(), &on_package_skip);
     let started = Instant::now();
-    let packages = package_index(&nix(), &target, &mut skips).unwrap();
+    let packages = package_index(&nix(), &target, &mut skips).unwrap().index;
     let skip = skips.list;
     eprintln!(
         "packages: {} bytes in {:?}, skipped {:?}",
@@ -262,8 +269,14 @@ fn live_packages_snapshot() {
     let on_value_skip = report("values");
     let mut values_skip = Skips::new(Vec::new(), &on_value_skip);
     let values_started = Instant::now();
-    let snapshot =
-        snapshot_values(&nix(), &target, &OptionSource::System, &mut values_skip).unwrap();
+    let snapshot = snapshot_values(
+        &nix(),
+        &target,
+        &OptionSource::System,
+        &mut values_skip,
+        SkipsOf::ThisFlake,
+    )
+    .unwrap();
 
     let snapshot: Map<String, Value> = serde_json::from_str(&snapshot).unwrap();
     eprintln!(
@@ -293,13 +306,23 @@ fn live_flake_roundtrip() {
     assert_ne!(installed, Vec::<PackageAttr>::new());
 
     let packages = package_index(&nix(), &target, &mut Skips::quiet(Vec::new())).unwrap();
-    assert!(packages.len() > 1000);
+    assert!(packages.index.len() > 1000);
+    assert_eq!(
+        packages.sets,
+        package_sets(&nix(), &target, &mut Skips::quiet(Vec::new())).unwrap()
+    );
 
     let on_skip = report("values");
     let mut values_skip = Skips::new(Vec::new(), &on_skip);
     let started = Instant::now();
-    let snapshot =
-        snapshot_values(&nix(), &target, &OptionSource::System, &mut values_skip).unwrap();
+    let snapshot = snapshot_values(
+        &nix(),
+        &target,
+        &OptionSource::System,
+        &mut values_skip,
+        SkipsOf::ThisFlake,
+    )
+    .unwrap();
 
     eprintln!(
         "snapshot {} bytes in {:?}, skipped {}",

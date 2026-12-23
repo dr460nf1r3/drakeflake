@@ -14,6 +14,7 @@ let
           clean = s: if builtins.isString s then builtins.unsafeDiscardStringContext s else "";
           e = { d = clean d; v = clean v; };
         in builtins.deepSeq e e
+      else if builtins.isAttrs p && (p.recurseForDerivations or false) then true
       else null);
     in if r.success then r.value else null;
 in builtins.listToAttrs

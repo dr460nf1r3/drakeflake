@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use drakeflake_evaluate::cache::{OPTIONS_FILE, PACKAGES_FILE, VALUES_FILE};
-use drakeflake_evaluate::{Cache, EvalContext, Skipped};
+use drakeflake_evaluate::{Cache, EvalContext, IndexedPackages, Skipped};
 
 use super::console::Progress;
 use super::load::{IndexKey, Loader, log_step_failure};
@@ -144,7 +144,7 @@ impl Loader<'_> {
         }
     }
 
-    pub(super) fn refresh_packages(&self, cache: &Cache) -> bool {
+    pub(super) fn refresh_packages(&self, cache: &Cache, sets_file: Option<&str>) -> bool {
         let (nix, target) = (self.nix, self.target);
 
         let progress = Progress {
@@ -162,13 +162,14 @@ impl Loader<'_> {
         }
 
         match evaluated.result {
-            Ok((text, index)) => {
+            Ok((text, IndexedPackages { index, sets })) => {
                 log::info!(
                     "package index loaded ({} KiB, {} skipped) in {:.1?}",
                     text.len() / 1024,
                     evaluated.skipped.len(),
                     started.elapsed()
                 );
+                self.keep_package_sets(cache, sets_file, sets);
                 self.save_changed(cache, PACKAGES_FILE, &text, |mail| {
                     mail.packages.post(PackagesMsg::Index(Arc::new(index)));
                 })

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use drakeflake_evaluate::cache::PACKAGES_SKIP_FILE;
-use drakeflake_evaluate::{Cache, EvaluateError};
+use drakeflake_evaluate::{Cache, EvaluateError, package_sets_file, package_version};
 use drakeflake_flake::Skips;
 use drakeflake_fs::fnv1a_hex;
 use drakeflake_store::PackageIndex;
@@ -11,8 +11,13 @@ use super::load::{Loader, log_step_failure};
 use super::{Hub, PackagesMsg};
 
 impl Loader<'_> {
-    pub(super) fn load_package_sets(&self, cache: &Cache, fingerprint: Option<&str>) {
-        let version = fingerprint.map(|text| fnv1a_hex(text.as_bytes()));
+    /// Names the file of this flake's sets and removes those of older ones.
+    pub(super) fn start_package_sets(
+        &self,
+        cache: &Cache,
+        fingerprint: Option<&str>,
+    ) -> Option<String> {
+        let version = fingerprint.map(package_version);
         self.session
             .set_package_version(self.generation, version.as_deref());
 
@@ -23,9 +28,19 @@ impl Loader<'_> {
             });
         }
 
-        let file = version
-            .as_ref()
-            .map(|version| format!("package-sets-{version}.json"));
+        version.as_deref().map(package_sets_file)
+    }
+
+    pub(super) fn keep_package_sets(&self, cache: &Cache, file: Option<&str>, sets: Vec<String>) {
+        if let Some(file) = file {
+            _ = self.save_to_cache(cache, || cache.write_list(file, &sets).is_ok());
+        }
+
+        self.post(|mail| mail.packages.post(PackagesMsg::Sets(sets)));
+    }
+
+    pub(super) fn load_package_sets(&self, cache: &Cache, fingerprint: Option<&str>) {
+        let file = self.start_package_sets(cache, fingerprint);
 
         let cached = file
             .as_ref()
@@ -36,42 +51,26 @@ impl Loader<'_> {
                     .ok()
             });
 
-        let sets = if let Some(sets) = cached {
+        if let Some(sets) = cached {
             log::debug!("package sets: {} cached", sets.len());
-            sets
-        } else {
-            log::debug!("package sets: not cached, evaluating");
-            match drakeflake_flake::package_sets(
-                self.nix,
-                self.target,
-                &mut Skips::quiet(cache.read_list(PACKAGES_SKIP_FILE)),
-            ) {
-                Ok(sets) => {
-                    log::debug!("package sets: {} evaluated", sets.len());
-                    if let Some(file) = &file {
-                        match serde_json::to_string(&sets) {
-                            Ok(text) => {
-                                _ = self.save_to_cache(cache, || cache.write(file, &text).is_ok());
-                            }
-                            Err(err) => log::warn!("cannot cache the package sets: {err}"),
-                        }
-                    }
+            self.post(|mail| mail.packages.post(PackagesMsg::Sets(sets)));
+            return;
+        }
 
-                    sets
-                }
-                Err(error) if !self.is_current() || error.is_cancelled() => {
-                    log::debug!("package sets of a superseded load: {error}");
-                    return;
-                }
-                Err(error) => {
-                    self.console
-                        .warn(format!("Could not list package sets: {error}"));
-                    return;
-                }
+        log::debug!("package sets: not cached, evaluating");
+        match drakeflake_flake::package_sets(
+            self.nix,
+            self.target,
+            &mut Skips::quiet(cache.read_list(PACKAGES_SKIP_FILE)),
+        ) {
+            Ok(sets) => self.keep_package_sets(cache, file.as_deref(), sets),
+            Err(error) if !self.is_current() || error.is_cancelled() => {
+                log::debug!("package sets of a superseded load: {error}");
             }
-        };
-
-        self.post(|mail| mail.packages.post(PackagesMsg::Sets(sets)));
+            Err(error) => self
+                .console
+                .warn(format!("Could not list package sets: {error}")),
+        }
     }
 
     fn index_set(&self, set: String) {

@@ -1,5 +1,5 @@
 use drakeflake_exec::LONG_TIMEOUT;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::command::Query;
 use crate::error::FlakeError;
@@ -8,7 +8,7 @@ use crate::flake_target::Target;
 use crate::nix::Nix;
 
 /// A secret sops-nix puts on the system. Its value is never read.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct DeclaredSecret {
     /// The Home Manager user who declares it. `None` for the system.
     pub user: Option<String>,

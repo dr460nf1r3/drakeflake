@@ -18,7 +18,7 @@ const ANSWER: &str = r#"{
 fn closure() -> Closure {
     let (_, exec) = ScriptedRunner::answering(vec![Ok(success(ANSWER))]);
 
-    read(&exec, &["/nix/store/a-nixos-system-alpha".into()]).unwrap()
+    read(&exec, &["/nix/store/a-nixos-system-alpha".into()], None).unwrap()
 }
 
 fn package<'a>(closure: &'a Closure, name: &str) -> &'a Package {
@@ -80,7 +80,7 @@ fn an_older_nix_is_asked_without_the_format() {
         Ok(success(ANSWER)),
     ]);
 
-    read(&exec, &["/nix/store/a-nixos-system-alpha".into()]).unwrap();
+    read(&exec, &["/nix/store/a-nixos-system-alpha".into()], None).unwrap();
 
     assert!(!runner.calls()[1].has_arg("--json-format"));
 }
@@ -88,7 +88,7 @@ fn an_older_nix_is_asked_without_the_format() {
 #[test]
 fn a_failure_shows_what_nix_said() {
     let (_, exec) = ScriptedRunner::answering(vec![Ok(failure("warning: x\nerror: no daemon"))]);
-    let error = read(&exec, &["/nix/store/a".into()]).unwrap_err();
+    let error = read(&exec, &["/nix/store/a".into()], None).unwrap_err();
 
     assert!(matches!(error, ClosureError::Nix(message) if message == "error: no daemon"));
 }

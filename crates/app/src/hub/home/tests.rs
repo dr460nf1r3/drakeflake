@@ -1,6 +1,7 @@
 use std::fs;
 
-use drakeflake_exec::testing::{ScriptedRunner, failure};
+use drakeflake_exec::testing::{ScriptedRunner, failure, success};
+use drakeflake_flake::Target;
 
 use super::super::test_support::{console_lines, local_target};
 use super::*;
@@ -105,4 +106,32 @@ fn a_superseded_load_does_not_report_a_failed_home_manager_check() {
     assert!(!Loader::new(hub.services(), &nix, stale, &target).load_home(HomeCache::Evaluate));
     assert_eq!(console_lines(&hub), Vec::<String>::new());
     assert!(hub.mail.system.take().is_empty());
+}
+
+#[test]
+fn the_user_list_is_cached_but_an_error_is_not() {
+    let (runner, exec) = ScriptedRunner::answering(vec![
+        Ok(failure("error: boom")),
+        Ok(success(r#"["alice"]"#)),
+        Ok(success(r#"["alice","bob"]"#)),
+    ]);
+
+    let hub = Hub::with_context(exec);
+    let nix = hub.nix();
+    let dir = tempfile::tempdir().unwrap();
+    let cache = Cache::at(dir.path().join("host"));
+    let target = local_target(dir.path());
+
+    let loader = Loader::new(hub.services(), &nix, LoadGeneration::default(), &target);
+    let users = |data| loader.home_users(&cache, data);
+
+    users(HomeCache::Cached).unwrap_err();
+    assert!(!cache.contains(HOME_USERS_FILE));
+
+    assert_eq!(users(HomeCache::Cached).unwrap(), ["alice"]);
+    assert_eq!(users(HomeCache::Cached).unwrap(), ["alice"]);
+    assert_eq!(runner.calls().len(), 2, "the second answer was cached");
+
+    assert_eq!(users(HomeCache::Evaluate).unwrap(), ["alice", "bob"]);
+    assert_eq!(users(HomeCache::Cached).unwrap(), ["alice", "bob"]);
 }

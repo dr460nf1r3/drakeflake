@@ -152,12 +152,13 @@ fn adopting_needs_the_data_of_the_expected_fingerprint() {
 }
 
 #[test]
-fn skip_lists_only_carry_over_to_the_same_flake() {
+fn after_a_change_only_the_skip_lists_of_values_are_set_aside() {
     let (_dir, cache) = complete_cache("old");
     let skip = |name: &str| cache.write_list(name, &["broken".to_owned()]).unwrap();
     let none: [&str; 0] = [];
 
     skip("values-skip.json");
+    skip("hm-0000000000000000-values-skip.json");
     skip("hm-0000000000000000-options-skip.json");
 
     let same = cache.begin_refresh(Wait::No).unwrap();
@@ -168,6 +169,11 @@ fn skip_lists_only_carry_over_to_the_same_flake() {
     let other = cache.begin_refresh(Wait::No).unwrap();
     other.forget_skips_unless(Some("new")).unwrap();
     assert_eq!(cache.read_list("values-skip.json"), none);
+    assert_eq!(cache.read_list("values-skip-old.json"), ["broken"]);
+    assert_eq!(
+        cache.read_list("hm-0000000000000000-values-skip-old.json"),
+        ["broken"]
+    );
     assert_eq!(
         cache.read_list("hm-0000000000000000-options-skip.json"),
         none
@@ -176,7 +182,7 @@ fn skip_lists_only_carry_over_to_the_same_flake() {
 }
 
 #[test]
-fn only_home_manager_values_are_forgotten() {
+fn only_home_manager_users_and_values_are_forgotten() {
     let (_dir, cache) = complete_cache("old");
     let user = "hm-0000000000000000";
 
@@ -184,11 +190,14 @@ fn only_home_manager_values_are_forgotten() {
         cache.write(&format!("{user}{name}"), "{}").unwrap();
     }
 
+    cache.write(HOME_USERS_FILE, "[]").unwrap();
+
     let refresh = cache.begin_refresh(Wait::No).unwrap();
-    refresh.forget_home_values().unwrap();
+    refresh.forget_home().unwrap();
     refresh.commit("new").unwrap();
 
     assert!(cache.read(&format!("{user}-values.json")).is_none());
+    assert!(cache.read(HOME_USERS_FILE).is_none());
     assert!(cache.read(&format!("{user}-options.json")).is_some());
     assert!(cache.read(&format!("{user}-values-skip.json")).is_some());
     assert!(cache.read(VALUES_FILE).is_some());

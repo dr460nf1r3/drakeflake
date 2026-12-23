@@ -22,4 +22,5 @@ serde_json.workspace = true
 workspace = true
 
 [dev-dependencies]
+drakeflake-exec = { workspace = true, features = ["testing"] }
 tempfile.workspace = true

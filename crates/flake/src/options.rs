@@ -10,6 +10,7 @@ use crate::error::FlakeError;
 use crate::expr::{HOME_MANAGER_USERS, OPTIONS_DOC, SELECTED, SNAPSHOT};
 use crate::flake_target::Target;
 use crate::nix::Nix;
+use crate::recheck::recheck;
 use crate::shard::{
     Broken, EvalJob, Output, Shard, Skips, eval_merged, eval_with_retries, merge_shards,
 };
@@ -17,6 +18,13 @@ use crate::tree::{OptionSource, prefix_keys};
 
 /// A broken option restarts its shard's evaluation, so smaller shards make restarts cheaper.
 const SNAPSHOT_SPLIT: usize = 4;
+
+/// Which flake a skip list was made from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SkipsOf {
+    ThisFlake,
+    AnOlderFlake,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct WantedOption<'a> {
@@ -79,27 +87,33 @@ pub fn snapshot_values(
     target: &Target,
     tree: &OptionSource,
     skips: &mut Skips<'_>,
+    made_from: SkipsOf,
 ) -> Result<String, FlakeError> {
     let installable = target.config_ref()?;
     let template = tree.specialise(SNAPSHOT, &[])?;
-    let values = eval_merged(
-        nix,
-        EvalJob {
-            what: "option values",
-            installable: &installable,
-            cwd: target.local_dir().as_deref(),
-            template: &template,
-            broken: Broken::Skip,
-            output: Output::Walker,
-            // Home Manager trees are small: more shards only add overhead.
-            split: if *tree == OptionSource::System {
-                SNAPSHOT_SPLIT
-            } else {
-                1
-            },
+    let known = skips.list.clone();
+    let cwd = target.local_dir();
+
+    let job = EvalJob {
+        what: "option values",
+        installable: &installable,
+        cwd: cwd.as_deref(),
+        template: &template,
+        broken: Broken::Skip,
+        output: Output::Walker,
+        // Home Manager trees are small: more shards only add overhead.
+        split: if *tree == OptionSource::System && known.is_empty() {
+            SNAPSHOT_SPLIT
+        } else {
+            1
         },
-        skips,
-    )?;
+    };
+
+    let mut values = eval_merged(nix, job, skips)?;
+
+    if made_from == SkipsOf::AnOlderFlake && !known.is_empty() {
+        values.extend(recheck(nix, job, tree, &known, skips)?);
+    }
 
     Ok(prefix_keys(values, &tree.prefix()))
 }

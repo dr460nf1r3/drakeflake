@@ -25,6 +25,11 @@
 - Values are evaluated only for options in `USER_FILES`. The rest show defaults
   and evaluate on demand.
 - After Apply, only changed options re-evaluate (`hub/reload.rs`).
+- A changed fingerprint renames the skip lists of values to `*-skip-old.json`.
+  Their names are left out of the walk and then tried one by one
+  (`crates/flake/src/recheck.rs`). Other skip lists are removed.
+- A page that needs one expression caches its answer with
+  `drakeflake_evaluate`'s `cached_or`, keyed by the fingerprint.
 - Reloading the same flake and host keeps staged changes. Switching systems
   drops them.
 - A save that creates the git repository restarts the load, because Nix refused

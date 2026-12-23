@@ -13,7 +13,7 @@ const ANSWER: &str = r#"{
 fn closure() -> Closure {
     let (_, exec) = ScriptedRunner::answering(vec![Ok(success(ANSWER))]);
 
-    drakeflake_closure::read(&exec, &["/nix/store/a-nixos-system-alpha".into()]).unwrap()
+    drakeflake_closure::read(&exec, &["/nix/store/a-nixos-system-alpha".into()], None).unwrap()
 }
 
 fn names(answer: &Value) -> Vec<&str> {

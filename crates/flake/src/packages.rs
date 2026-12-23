@@ -12,13 +12,20 @@ use crate::nix::Nix;
 use crate::pool::with_eval_slot;
 use crate::shard::{Broken, EvalJob, Output, Skips, eval_merged};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Packages {
+    pub index: String,
+    /// Attributes that hold more packages, such as `python3Packages`.
+    pub sets: Vec<String>,
+}
+
 pub fn package_index(
     nix: &Nix,
     target: &Target,
     skips: &mut Skips<'_>,
-) -> Result<String, FlakeError> {
+) -> Result<Packages, FlakeError> {
     let installable = target.config_ref()?;
-    let packages = eval_merged(
+    let mut packages = eval_merged(
         nix,
         flat_job(
             "packages",
@@ -29,7 +36,13 @@ pub fn package_index(
         skips,
     )?;
 
-    Ok(Value::Object(packages).to_string())
+    let sets = set_names(&packages);
+    packages.retain(|_, entry| entry.is_object());
+
+    Ok(Packages {
+        index: Value::Object(packages).to_string(),
+        sets,
+    })
 }
 
 pub fn package_sets(
@@ -50,15 +63,16 @@ pub fn package_sets(
         skips,
     )?;
 
-    let sets = set_names(merged);
+    let sets = set_names(&merged);
     log::debug!("{} package sets", sets.len());
     Ok(sets)
 }
 
-fn set_names(merged: Map<String, Value>) -> Vec<String> {
+fn set_names(merged: &Map<String, Value>) -> Vec<String> {
     let mut sets: Vec<String> = merged
-        .into_iter()
-        .filter_map(|(name, is_set)| (is_set.as_bool() == Some(true)).then_some(name))
+        .iter()
+        .filter(|(_, entry)| entry.as_bool() == Some(true))
+        .map(|(name, _)| name.clone())
         .collect();
 
     sets.sort_unstable();

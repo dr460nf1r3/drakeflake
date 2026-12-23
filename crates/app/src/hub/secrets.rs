@@ -6,9 +6,10 @@ use core::fmt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
+use drakeflake_evaluate::secrets_current;
 use drakeflake_exec::Context;
 use drakeflake_file::{FileError, GitState};
-use drakeflake_flake::{DeclaredSecret, FlakeError, Nix, Target, declared_secrets};
+use drakeflake_flake::{DeclaredSecret, FlakeError, Nix, Target};
 use drakeflake_sops::Encrypted;
 
 use super::Hub;
@@ -113,7 +114,7 @@ pub fn load_declared(hub: &Arc<Hub>) {
         let _activity = hub.console().activity("secrets", "Reading the secrets…");
         let dir = target.local_dir();
 
-        let declared = declared_secrets(nix, &target)
+        let declared = secrets_current(nix, &target, &hub.caches().for_target(&target))
             .inspect_err(|error| log::warn!("no list of secrets: {error}"))
             .map(|secrets| {
                 secrets

@@ -96,11 +96,11 @@ pub fn forget_skips(refresh: Option<&Refresh<'_>>, fingerprint: Option<&str>) ->
 }
 
 /// Only the selected user's values are evaluated again, the others must not pass as current.
-pub fn forget_home_values(refresh: Option<&Refresh<'_>>) -> bool {
+pub fn forget_home(refresh: Option<&Refresh<'_>>) -> bool {
     refresh.is_none_or(|refresh| {
         refresh
-            .forget_home_values()
-            .inspect_err(|error| log::warn!("cannot forget the old Home Manager values: {error}"))
+            .forget_home()
+            .inspect_err(|error| log::warn!("cannot forget the old Home Manager data: {error}"))
             .is_ok()
     })
 }

@@ -2,22 +2,17 @@ use core::str::FromStr as _;
 use std::sync::Arc;
 use std::time::Instant;
 
-use drakeflake_evaluate::cache::{HOME_FILE_PREFIX, HOME_VALUES_SUFFIX, SKIP_SUFFIX};
-use drakeflake_evaluate::{Cache, parse_json};
-use drakeflake_flake::{FlakeError, Nix, Target};
+use drakeflake_evaluate::cache::{
+    HOME_FILE_PREFIX, HOME_USERS_FILE, HOME_VALUES_SUFFIX, SKIP_SUFFIX,
+};
+use drakeflake_evaluate::{Cache, EvalContext, evaluate_values, parse_json};
+use drakeflake_flake::FlakeError;
 use drakeflake_fs::fnv1a_hex;
 use drakeflake_render::UserName;
 use drakeflake_store::{OptionIndex, ValueSnapshot};
 
 use super::load::{Loader, log_step_failure};
 use super::{Hub, OptionsMsg, SystemMsg, steps};
-
-type TreeEval = fn(
-    &Nix,
-    &Target,
-    &drakeflake_flake::OptionSource,
-    &mut drakeflake_flake::Skips<'_>,
-) -> Result<String, FlakeError>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HomeCache {
@@ -52,8 +47,10 @@ impl<'a> HomeFiles<'a> {
 
 impl Loader<'_> {
     pub(super) fn load_home(&self, data: HomeCache) -> bool {
-        let users = match drakeflake_flake::home_manager_users(self.nix, self.target) {
-            Ok(users) => users.unwrap_or_default(),
+        let cache = &self.caches.for_target(self.target);
+
+        let users = match self.home_users(cache, data) {
+            Ok(users) => users,
             Err(error) if !self.is_current() || error.is_cancelled() => {
                 log::debug!("Home Manager check of a superseded load ended: {error}");
                 return false;
@@ -101,6 +98,27 @@ impl Loader<'_> {
         });
 
         self.refresh_home(&user, data)
+    }
+
+    fn home_users(&self, cache: &Cache, data: HomeCache) -> Result<Vec<UserName>, FlakeError> {
+        let cached = (data == HomeCache::Cached)
+            .then(|| cache.read_parsed(HOME_USERS_FILE, |text| serde_json::from_str(text)))
+            .flatten();
+
+        if let Some(users) = cached {
+            log::debug!("home manager users from the cache");
+            return Ok(users);
+        }
+
+        let users =
+            drakeflake_flake::home_manager_users(self.nix, self.target)?.unwrap_or_default();
+
+        // An older list must not stay behind when the new one cannot be written.
+        _ = self.save_to_cache(cache, || {
+            cache.remove(HOME_USERS_FILE).is_ok()
+                && cache.write_list(HOME_USERS_FILE, &users).is_ok()
+        });
+        Ok(users)
     }
 
     pub(super) fn refresh_home(&self, user: &UserName, data: HomeCache) -> bool {
@@ -206,35 +224,29 @@ impl Loader<'_> {
             .activity("home", format!("Reading Home Manager options of {user}…"));
 
         let tree = drakeflake_flake::OptionSource::HomeManager(user.into());
-        let evaluate = |running: &Nix, cached: Option<String>, skip_file: &str, eval: TreeEval| {
-            cached.map_or_else(
-                || {
-                    self.console
-                        .evaluate_skipping(cache, skip_file, None, |skips| {
-                            eval(running, target, &tree, skips)
-                        })
-                        .0
-                },
-                Ok,
-            )
-        };
 
         steps::join(
             nix,
             |half| {
-                evaluate(
-                    half,
-                    cached_docs,
-                    &files.docs_skip,
-                    drakeflake_flake::eval_options_doc,
+                cached_docs.map_or_else(
+                    || {
+                        self.console
+                            .evaluate_skipping(cache, &files.docs_skip, None, |skips| {
+                                drakeflake_flake::eval_options_doc(half, target, &tree, skips)
+                            })
+                            .0
+                    },
+                    Ok,
                 )
             },
             || {
-                evaluate(
-                    nix,
-                    cached_values,
-                    &files.values_skip,
-                    drakeflake_flake::snapshot_values,
+                cached_values.map_or_else(
+                    || {
+                        let context = EvalContext { nix, target, cache };
+
+                        evaluate_values(context, &tree, &files.values_skip, &|_, _| {}).0
+                    },
+                    Ok,
                 )
             },
         )

@@ -1,26 +1,13 @@
-use drakeflake_flake::{Nix, Persistence, Target};
-use serde::{Deserialize, Serialize};
+use drakeflake_flake::{DeclaredSecret, FlakeError, Nix, Persistence, Target};
 
-use crate::cache::{Cache, PERSISTENCE_FILE};
-use crate::error::EvaluateError;
-
-#[derive(Deserialize)]
-struct Cached {
-    fingerprint: String,
-    persistence: Option<Persistence>,
-}
-
-#[derive(Serialize)]
-struct CachedRef<'a> {
-    fingerprint: &'a str,
-    persistence: Option<&'a Persistence>,
-}
+use crate::cache::{Cache, PERSISTENCE_FILE, SECRETS_FILE};
+use crate::keyed::cached_or;
 
 pub fn persistence_current(
     nix: &Nix,
     target: &Target,
     cache: &Cache,
-) -> Result<Option<Persistence>, EvaluateError> {
+) -> Result<Option<Persistence>, FlakeError> {
     let fingerprint = drakeflake_flake::fingerprint(nix, target)?;
 
     persistence_for(nix, target, cache, &fingerprint)
@@ -31,31 +18,20 @@ pub fn persistence_for(
     target: &Target,
     cache: &Cache,
     fingerprint: &str,
-) -> Result<Option<Persistence>, EvaluateError> {
-    if let Some(stored) = cached(cache, fingerprint) {
-        log::debug!("persisted entries from the cache");
-        return Ok(stored.persistence);
-    }
-
-    let found = drakeflake_flake::persistence(nix, target)?;
-    let text = serde_json::to_string(&CachedRef {
-        fingerprint,
-        persistence: found.as_ref(),
+) -> Result<Option<Persistence>, FlakeError> {
+    cached_or(cache, PERSISTENCE_FILE, fingerprint, || {
+        drakeflake_flake::persistence(nix, target)
     })
-    .map_err(EvaluateError::Encode)?;
-
-    cache
-        .write(PERSISTENCE_FILE, &text)
-        .map_err(EvaluateError::CacheWrite)?;
-
-    Ok(found)
 }
 
-fn cached(cache: &Cache, fingerprint: &str) -> Option<Cached> {
-    let stored: Cached = cache.read_parsed(PERSISTENCE_FILE, |text| serde_json::from_str(text))?;
+pub fn secrets_current(
+    nix: &Nix,
+    target: &Target,
+    cache: &Cache,
+) -> Result<Vec<DeclaredSecret>, FlakeError> {
+    let fingerprint = drakeflake_flake::fingerprint(nix, target)?;
 
-    (stored.fingerprint == fingerprint).then_some(stored)
+    cached_or(cache, SECRETS_FILE, &fingerprint, || {
+        drakeflake_flake::declared_secrets(nix, target)
+    })
 }
-
-#[cfg(test)]
-mod tests;

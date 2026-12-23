@@ -152,7 +152,7 @@ fn is_this_machine(nix: &Nix, target: &Target) -> bool {
 fn changes(nix: &Nix, upcoming: &Upcoming) -> Option<Vec<Change>> {
     let roots = drakeflake_closure::roots(None);
 
-    drakeflake_closure::read(nix.context(), &roots)
+    drakeflake_closure::read(nix.context(), &roots, None)
         .inspect_err(|error| log::warn!("no old versions for the preview: {error}"))
         .ok()
         .map(|running| upcoming.changes(&running))

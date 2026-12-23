@@ -16,6 +16,7 @@ mod packages;
 mod parallel;
 mod persistence;
 mod pool;
+mod recheck;
 mod secrets;
 mod shard;
 mod tree;
@@ -37,9 +38,11 @@ pub use import_check::{lists_file, module_arg_files};
 pub use index_key::{hosts_key, option_index_key};
 pub use manual::build_options_json;
 pub use nix::Nix;
-pub use options::{eval_options_doc, home_manager_users, selected_values, snapshot_values};
+pub use options::{
+    SkipsOf, eval_options_doc, home_manager_users, selected_values, snapshot_values,
+};
 pub use packages::{
-    installed_packages, package_index, package_meta, package_set_index, package_sets,
+    Packages, installed_packages, package_index, package_meta, package_set_index, package_sets,
 };
 pub use persistence::{
     NewPlace, Owner, PersistEntry, PersistKind, PersistPlace, PersistScope, PersistSource,
