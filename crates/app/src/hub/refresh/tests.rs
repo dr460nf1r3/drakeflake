@@ -14,19 +14,10 @@ fn skipped_docs_are_told_apart_from_skipped_options() {
             .collect::<Vec<_>>()
     };
 
-    assert_eq!(skipped_docs_warnings(&[]), Vec::<String>::new());
-
-    let only_docs = skipped_docs_warnings(&skip(&["~a.b", "~c"]));
-    assert_eq!(only_docs.len(), 1);
-    assert!(
-        only_docs
-            .iter()
-            .all(|line| line.starts_with("2 options have documentation"))
-    );
-
+    assert_eq!(split_skipped(&[]), (String::new(), String::new()));
     assert_eq!(
-        skipped_docs_warnings(&skip(&["~a.b", "x.y", "z"])).last(),
-        Some(&"Skipped options that fail to evaluate: x.y, z".to_owned())
+        split_skipped(&skip(&["~a.b", "x.y", "~c", "z"])),
+        ("a.b, c".to_owned(), "x.y, z".to_owned())
     );
 }
 

@@ -41,8 +41,14 @@ impl Loader<'_> {
             )
         };
 
-        for warning in skipped_docs_warnings(&evaluated.skipped) {
-            self.warn(warning);
+        let (undocumented, dropped) = split_skipped(&evaluated.skipped);
+
+        if !undocumented.is_empty() {
+            log::info!("options without a readable description: {undocumented}");
+        }
+
+        if !dropped.is_empty() {
+            self.warn(format!("Skipped options that fail to evaluate: {dropped}"));
         }
 
         if !self.is_current() {
@@ -204,30 +210,18 @@ impl Loader<'_> {
     }
 }
 
-fn skipped_docs_warnings(skipped: &[Skipped]) -> Vec<String> {
-    let (reduced, dropped): (Vec<&Skipped>, Vec<&Skipped>) = skipped
+/// The names of the options that lost their documentation, and of those that are missing.
+fn split_skipped(skipped: &[Skipped]) -> (String, String) {
+    let (undocumented, dropped): (Vec<&Skipped>, Vec<&Skipped>) = skipped
         .iter()
         .partition(|entry| matches!(entry, Skipped::Reduced(_)));
 
-    let dropped: Vec<&str> = dropped.iter().map(|entry| entry.name()).collect();
+    let names = |entries: Vec<&Skipped>| {
+        let names: Vec<&str> = entries.into_iter().map(Skipped::name).collect();
+        names.join(", ")
+    };
 
-    let mut warnings = Vec::new();
-
-    if !reduced.is_empty() {
-        warnings.push(format!(
-            "{} options have documentation that fails to evaluate (e.g. lib.mdDoc, removed from nixpkgs). They are listed without descriptions",
-            reduced.len()
-        ));
-    }
-
-    if !dropped.is_empty() {
-        warnings.push(format!(
-            "Skipped options that fail to evaluate: {}",
-            dropped.join(", ")
-        ));
-    }
-
-    warnings
+    (names(undocumented), names(dropped))
 }
 
 #[cfg(test)]

@@ -67,6 +67,26 @@ Item {
             compare(opened(button).slice(0, 2).map(item => item.checked), [true, false]);
         }
 
+        function test_aLongNameLeavesRoomForItsKeys(): void {
+            const long = {
+                targets: [
+                    {
+                        name: "A name that is longer than any menu is wide by default",
+                        active: true
+                    }
+                ],
+                active: "A name that is longer than any menu is wide by default"
+            };
+            const button = createTemporaryObject(buttonComponent, root, {
+                targets: long
+            });
+            const entry = opened(button)[0];
+            const keys = createTemporaryQmlObject("import QtQuick; TextMetrics { text: 'Ctrl+Alt+1' }", root);
+            keys.font = entry.font;
+            const needed = entry.implicitContentWidth + entry.leftPadding + entry.rightPadding + keys.advanceWidth;
+            tryVerify(() => entry.width >= needed, 1000, entry.width + " of " + needed);
+        }
+
         function test_theLastEntryOpensTheSettings(): void {
             mouseClick(opened(shown())[3]);
             compare(managed.count, 1);

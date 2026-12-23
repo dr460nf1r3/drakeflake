@@ -114,13 +114,15 @@ Kirigami.GlobalDrawer {
         readonly property real iconOffset: (Kirigami.Units.iconSizes.medium - Kirigami.Units.iconSizes.smallMedium) / 2
         readonly property real largestIcon: drawer.collapsed ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.large
         // The logo shrinks to fit, so the header ends where the page toolbar ends.
-        readonly property real headerIconSize: drawer.macos ? drawerHeader.largestIcon : Math.min(drawerHeader.largestIcon, drawer.toolBarHeight - Kirigami.Units.smallSpacing * 2)
+        readonly property real headerIconSize: drawer.macos ? drawerHeader.largestIcon : Math.min(drawerHeader.largestIcon, drawer.toolBarHeight - drawerHeader.topPadding - drawerHeader.bottomPadding)
 
         preferredHeight: drawer.macos ? Math.max(drawer.toolBarHeight, drawerHeader.headerIconSize + Kirigami.Units.smallSpacing * 2) : drawer.toolBarHeight
         topPadding: drawerHeader.bottomPadding
         separatorVisible: !drawer.macos
 
         contentItem: RowLayout {
+            id: headerRow
+
             anchors.fill: parent
             anchors.leftMargin: drawer.macos ? Kirigami.Units.largeSpacing : drawerHeader.entry.leftPadding - drawerHeader.iconOffset - drawerHeader.leftPadding
             spacing: drawer.macos ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing - drawerHeader.iconOffset
@@ -150,6 +152,9 @@ Kirigami.GlobalDrawer {
                 // A collapsed header only has room for the logo. The menu still opens there for the shortcut.
                 Layout.preferredWidth: drawer.collapsed ? 0 : targetLoader.implicitWidth
                 Layout.rightMargin: drawer.collapsed ? 0 : Kirigami.Units.smallSpacing
+                Layout.fillHeight: true
+                // Beyond the row the header cuts off the frame.
+                Layout.maximumHeight: Math.min(targetLoader.implicitHeight, headerRow.height)
                 opacity: drawer.collapsed ? 0 : 1
 
                 sourceComponent: TargetButton {

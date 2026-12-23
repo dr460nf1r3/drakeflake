@@ -104,6 +104,15 @@ Item {
             }
         }
 
+        function test_theTargetButtonFitsIntoTheHeader(): void {
+            const header = opened(600).globalDrawer.header;
+            const button = findChild(header, "targetButton");
+            const row = header.contentItem[0];
+            const top = button.mapToItem(row, 0, 0).y;
+            verify(button.height > 0);
+            verify(top >= 0 && top + button.height <= row.height, "from " + top + " to " + (top + button.height) + " of " + row.height);
+        }
+
         function test_anEntryChosenElsewhereComesIntoView(): void {
             const window = opened(600);
             const list = window.globalDrawer.scroller;

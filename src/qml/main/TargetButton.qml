@@ -35,7 +35,7 @@ Controls.ToolButton {
 
     onClicked: button.open()
 
-    Controls.Menu {
+    KeyMenu {
         id: targetMenu
 
         // A refused switch leaves the mark on the entry that was clicked.

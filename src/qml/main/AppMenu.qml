@@ -63,7 +63,7 @@ Controls.MenuBar {
     onExportedChanged: appMenu.syncGlobalMenu()
     Component.onCompleted: appMenu.syncGlobalMenu()
 
-    Controls.Menu {
+    KeyMenu {
         title: qsTr("File")
 
         Controls.Action {
@@ -94,7 +94,7 @@ Controls.MenuBar {
         }
     }
 
-    Controls.Menu {
+    KeyMenu {
         title: qsTr("Edit")
 
         Controls.Action {
@@ -169,7 +169,7 @@ Controls.MenuBar {
         }
     }
 
-    Controls.Menu {
+    KeyMenu {
         title: qsTr("View")
 
         SectionItem {
@@ -318,7 +318,7 @@ Controls.MenuBar {
         }
     }
 
-    Controls.Menu {
+    KeyMenu {
         title: qsTr("Window")
 
         Controls.Action {
@@ -338,7 +338,7 @@ Controls.MenuBar {
         }
     }
 
-    Controls.Menu {
+    KeyMenu {
         title: qsTr("Help")
 
         Controls.Action {
