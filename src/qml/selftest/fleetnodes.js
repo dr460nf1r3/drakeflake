@@ -169,10 +169,10 @@ function steps(test) {
             until: () => sheet().opened && inSheet(test, "deployChange_alpha") !== null,
             then: () => {
                 inSheet(test, "deployChange_alpha").clicked();
-                inSheet(test, "deployBuildOn_alpha").chosen("never");
-                inSheet(test, "deployGoal_alpha").chosen("test");
+                inSheet(test, "deployBuildOn_alpha").picked("never");
+                inSheet(test, "deployGoal_alpha").picked("test");
                 inSheet(test, "deployChange_beta").clicked();
-                inSheet(test, "deployBuildOn_beta").chosen("always");
+                inSheet(test, "deployBuildOn_beta").picked("always");
                 const lines = Fleet.command(test).split("\n");
                 test.check(lines.length === 2, "two runs " + Fleet.command(test));
                 test.check(lines[0].endsWith(ALPHA_RUN), "first run " + lines[0]);

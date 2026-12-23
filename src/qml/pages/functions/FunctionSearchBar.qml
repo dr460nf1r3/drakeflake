@@ -71,38 +71,38 @@ Controls.Control {
                 onPicked: value => bar.functions.set_namespace(value)
             }
 
-            ValueComboBox {
+            FilterPicker {
                 id: takesBox
 
                 objectName: "functionTakesBox"
                 Layout.fillWidth: true
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 4
                 Layout.preferredWidth: 1
-                model: bar.kindOptions
-                displayText: qsTr("Takes: %1").arg(takesBox.currentText)
-                Controls.ToolTip.visible: takesBox.hovered && !takesBox.popup.visible
+                options: bar.kindOptions
+                displayText: qsTr("Takes: %1").arg(takesBox.currentLabel)
+                Controls.ToolTip.visible: takesBox.hovered && !takesBox.popupOpen
                 Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: qsTr("The kind of the first argument, from the documented type")
-                value: bar.functions.takes
+                currentValue: bar.functions.takes
 
-                onChosen: value => bar.functions.set_takes(value)
+                onPicked: value => bar.functions.set_takes(value)
             }
 
-            ValueComboBox {
+            FilterPicker {
                 id: returnsBox
 
                 objectName: "functionReturnsBox"
                 Layout.fillWidth: true
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 4
                 Layout.preferredWidth: 1
-                model: bar.kindOptions
-                displayText: qsTr("Returns: %1").arg(returnsBox.currentText)
-                Controls.ToolTip.visible: returnsBox.hovered && !returnsBox.popup.visible
+                options: bar.kindOptions
+                displayText: qsTr("Returns: %1").arg(returnsBox.currentLabel)
+                Controls.ToolTip.visible: returnsBox.hovered && !returnsBox.popupOpen
                 Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 Controls.ToolTip.text: qsTr("The kind of the result, from the documented type")
-                value: bar.functions.returns
+                currentValue: bar.functions.returns
 
-                onChosen: value => bar.functions.set_returns(value)
+                onPicked: value => bar.functions.set_returns(value)
             }
 
             Controls.ToolButton {

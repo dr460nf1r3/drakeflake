@@ -190,8 +190,10 @@ Item {
             editedSpy.target = editor;
             editedSpy.clear();
             verify(waitForRendering(editor));
-            enumCombo.forceActiveFocus();
+            enumCombo.open();
+            tryCompare(enumCombo, "popupOpen", true);
             keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Return);
             tryCompare(editedSpy, "count", 1);
             compare(editedSpy.signalArguments[0][0], "b");
         }

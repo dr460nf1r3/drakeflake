@@ -45,6 +45,20 @@ TileGrid {
             return qsTr("Reading the index…");
         }
     }
+    readonly property var upgrade: tiles.app.upgradeModel
+    readonly property int mustChange: tiles.upgrade.basis === "newest" ? tiles.upgrade.rows.filter(row => row.blocks).length : 0
+    readonly property string upgradeNote: {
+        if (tiles.upgrade.checking)
+            return qsTr("Checking…");
+        if (tiles.upgrade.error !== "")
+            return qsTr("Could not check");
+        if (tiles.upgrade.basis !== "newest")
+            return qsTr("Check newest inputs");
+        if (tiles.mustChange > 0)
+            return qsTr("%1 must change").arg(tiles.mustChange);
+        return tiles.upgrade.rows.length > 0 ? qsTr("%1 should change").arg(tiles.upgrade.rows.length) : qsTr("Fits the newest inputs");
+    }
+    readonly property var pulls: tiles.app.pullsModel
     // Only the section list is the model, so a loading tick updates the labels and keeps the cards.
     readonly property var entries: [
         {
@@ -72,6 +86,14 @@ TileGrid {
             title: qsTr("Inputs")
         },
         {
+            section: "upgrade",
+            title: qsTr("Upgrade Assistant")
+        },
+        {
+            section: "pulls",
+            title: qsTr("Pull Requests")
+        },
+        {
             section: "changes",
             title: qsTr("Changes")
         },
@@ -82,8 +104,23 @@ TileGrid {
         {
             section: "cleanup",
             title: qsTr("Cleanup")
+        },
+        {
+            section: "docs",
+            title: qsTr("Documentation")
         }
     ].filter(entry => tiles.generations || entry.section !== "generations")
+
+    function open(section: string): void {
+        tiles.app.showSection(section);
+
+        if (section !== "upgrade")
+            return;
+
+        tiles.app.sectionPages.upgrade.basis = "newest";
+        if (tiles.app.systemModel.target_ready && tiles.upgrade.basis !== "newest")
+            tiles.upgrade.check("newest");
+    }
 
     function noteFor(section: string): string {
         switch (section) {
@@ -103,6 +140,14 @@ TileGrid {
             if (tiles.updates > 0)
                 return tiles.updates === 1 ? qsTr("1 update available") : qsTr("%1 updates available").arg(tiles.updates);
             return tiles.app.inputsModel.inputs.length === 1 ? qsTr("1 input") : qsTr("%1 inputs").arg(tiles.app.inputsModel.inputs.length);
+        case "upgrade":
+            return tiles.upgradeNote;
+        case "pulls":
+            if (tiles.pulls.waiting_count > 0)
+                return qsTr("%1 ready to update").arg(tiles.pulls.waiting_count);
+            return tiles.pulls.pulls.length > 0 ? qsTr("%1 tracked").arg(tiles.pulls.pulls.length) : qsTr("None tracked");
+        case "docs":
+            return qsTr("How everything works");
         case "changes":
             return tiles.staged > 0 ? qsTr("%1 staged").arg(tiles.staged) : qsTr("Nothing staged");
         case "actions":
@@ -118,6 +163,10 @@ TileGrid {
         switch (section) {
         case "inputs":
             return tiles.updates > 0;
+        case "upgrade":
+            return tiles.mustChange > 0;
+        case "pulls":
+            return tiles.pulls.waiting_count > 0;
         case "changes":
             return tiles.staged > 0;
         default:
@@ -131,6 +180,8 @@ TileGrid {
             return tiles.optionsLoading || (tiles.options.size > 0 && !tiles.options.values_ready && tiles.options.values_error === "");
         case "home":
             return tiles.homeBusy;
+        case "upgrade":
+            return tiles.upgrade.checking;
         case "packages":
             return tiles.packagesLoading;
         case "functions":
@@ -200,7 +251,7 @@ TileGrid {
                 }
             }
 
-            onClicked: tiles.app.showSection(tile.modelData.section)
+            onClicked: tiles.open(tile.modelData.section)
         }
     }
 }

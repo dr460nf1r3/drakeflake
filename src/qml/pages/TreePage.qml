@@ -73,7 +73,6 @@ Kirigami.Page {
             id: search
 
             Layout.fillWidth: true
-            focusOnCreate: false
             placeholderText: qsTr("Search options")
 
             onQueryEdited: query => page.query = query
@@ -83,15 +82,24 @@ Kirigami.Page {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            Controls.ComboBox {
+            FilterPicker {
                 Layout.fillWidth: true
                 visible: page.hasHome
-                model: [qsTr("System options"), qsTr("Home Manager options")]
-                currentIndex: page.scope === "home" ? 1 : 0
-                Accessible.name: qsTr("Options to show")
+                options: [
+                    {
+                        value: "system",
+                        label: qsTr("System options")
+                    },
+                    {
+                        value: "home",
+                        label: qsTr("Home Manager options")
+                    }
+                ]
+                currentValue: page.scope
+                purpose: qsTr("Options to show")
 
-                onActivated: index => {
-                    page.scope = index === 1 ? "home" : "system";
+                onPicked: value => {
+                    page.scope = value;
                     page.reset();
                 }
             }

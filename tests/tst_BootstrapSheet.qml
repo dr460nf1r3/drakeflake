@@ -212,7 +212,7 @@ Item {
         function test_aHardwareConfigOutsideTheFlakeIsRefused(): void {
             const sheet = opened("alpha");
 
-            findChild(sheet.contentItem, "bootstrapHardware").chosen("nixos_facter");
+            findChild(sheet.contentItem, "bootstrapHardware").picked("nixos_facter");
             verify(child(sheet, "bootstrapHardwarePath").visible);
             child(sheet, "bootstrapHardwarePath").textEdited("/srv/facter.json");
             type(sheet, "alpha");
@@ -234,9 +234,9 @@ Item {
             const command = child(sheet, "bootstrapCommand").text;
             verify(command.includes("/flake/hosts/alpha/facter.json"), command);
 
-            child(sheet, "bootstrapHardware").chosen("none");
+            child(sheet, "bootstrapHardware").picked("none");
             child(sheet, "bootstrapKexec").textEdited("");
-            child(sheet, "bootstrapHardware").chosen("nixos_facter");
+            child(sheet, "bootstrapHardware").picked("nixos_facter");
 
             compare(child(sheet, "bootstrapHardwarePath").text, "/flake/hosts/alpha/facter.json");
             compare(child(sheet, "bootstrapCommand").text, command);
@@ -247,7 +247,7 @@ Item {
 
             child(sheet, "bootstrapPhase_reboot").checked = false;
             child(sheet, "bootstrapPhase_reboot").toggled();
-            findChild(sheet.contentItem, "bootstrapBuildOn").chosen("remote");
+            findChild(sheet.contentItem, "bootstrapBuildOn").picked("remote");
             child(sheet, "bootstrap_debug").checked = true;
             child(sheet, "bootstrap_debug").toggled();
             child(sheet, "bootstrap_copy_host_keys").checked = false;

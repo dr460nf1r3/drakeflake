@@ -22,18 +22,18 @@ Kirigami.ScrollablePage {
     readonly property var bases: {
         const bases = [
             {
-                text: qsTr("Current Inputs"),
+                label: qsTr("Current Inputs"),
                 value: "current"
             },
             {
-                text: qsTr("Newest Inputs"),
+                label: qsTr("Newest Inputs"),
                 value: "newest"
             }
         ];
 
         if (page.upgrade.next_release.length > 0)
             bases.push({
-                text: qsTr("Release %1").arg(page.upgrade.next_release),
+                label: qsTr("Release %1").arg(page.upgrade.next_release),
                 value: "release"
             });
 
@@ -78,16 +78,16 @@ Kirigami.ScrollablePage {
                 text: qsTr("Check with")
             }
 
-            ValueComboBox {
+            FilterPicker {
                 objectName: "upgradeBasis"
                 Layout.fillWidth: true
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 16
                 enabled: !page.upgrade.checking
-                model: page.bases
-                value: page.basis
-                Accessible.name: qsTr("Check with")
+                options: page.bases
+                currentValue: page.basis
+                purpose: qsTr("Check with")
 
-                onChosen: value => page.basis = value
+                onPicked: value => page.basis = value
             }
         }
 
@@ -147,6 +147,10 @@ Kirigami.ScrollablePage {
             onOptionRequested: page.openOption(row.modelData.to)
             onStageRequested: page.message = page.changes.stage_rename(row.modelData.option, row.modelData.to)
             onPlaceRequested: (file, line) => page.app.optionModel.open_in_editor(file, line)
+        }
+
+        ClearSelection {
+            view: list
         }
 
         LoadingMessage {

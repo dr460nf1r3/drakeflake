@@ -6,7 +6,6 @@ import org.kde.kirigami as Kirigami
 Kirigami.SearchField {
     id: field
 
-    property bool focusOnCreate: true
     property string menuObjectName: ""
 
     // A page that writes the field from outside must not overwrite text still waiting for its search.
@@ -28,10 +27,6 @@ Kirigami.SearchField {
         debounce.stop();
         field.queryEdited(field.text);
         field.queryCommitted(field.text);
-    }
-    Component.onCompleted: {
-        if (field.focusOnCreate)
-            field.forceActiveFocus();
     }
 
     FieldMenu {

@@ -269,7 +269,7 @@ function deploySteps(test) {
                 test.check(!test.findChild(row(test, "delta"), "nodeSelect").enabled, "broken delta can be selected");
                 test.check(inSheet(test, "deployNodes").text === "Deploys to: alpha", "sheet nodes " + inSheet(test, "deployNodes").text);
                 test.check(command(test) === "colmena --color never apply --verbose --on alpha switch", "command " + command(test));
-                inSheet(test, "deployGoal").chosen("boot");
+                inSheet(test, "deployGoal").picked("boot");
                 inSheet(test, "deployParallel").value = 2;
                 inSheet(test, "deployParallel").valueModified();
                 test.check(command(test) === "colmena --color never apply --verbose --parallel 2 --on alpha boot", "changed command " + command(test));
@@ -282,7 +282,7 @@ function deploySteps(test) {
             name: "fleet deploy one node",
             run: () => {
                 // The stub builds the system alpha runs only for a test deploy, so this one ends healthy.
-                inSheet(test, "deployGoal").chosen("test");
+                inSheet(test, "deployGoal").picked("test");
                 inSheet(test, "deployParallel").value = 10;
                 inSheet(test, "deployParallel").valueModified();
                 confirm(test);
@@ -343,7 +343,7 @@ function rollbackSteps(test, ended) {
             run: () => trigger(test, "fleetDeploy"),
             timeout: 10000,
             until: () => sheet(test).opened,
-            then: () => inSheet(test, "deployGoal").chosen("switch")
+            then: () => inSheet(test, "deployGoal").picked("switch")
         },
         {
             name: "fleet switch leaves alpha unhealthy",

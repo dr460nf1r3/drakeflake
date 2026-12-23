@@ -42,7 +42,7 @@ Item {
             const keys = findChild(sheet.contentItem, "deploy_upload_keys");
             verify(keys.enabled);
 
-            findChild(sheet.contentItem, "deployGoal").chosen("upload_keys");
+            findChild(sheet.contentItem, "deployGoal").picked("upload_keys");
 
             compare(command(sheet), "colmena --color never apply --verbose --on alpha upload-keys");
             verify(!keys.enabled, "keys only can still turn off the keys");
@@ -59,7 +59,7 @@ Item {
             const sheet = opened(["alpha"]);
             compare(command(sheet), "colmena --color never apply --verbose --no-keys --on alpha switch");
 
-            findChild(sheet.contentItem, "deployGoal").chosen("upload_keys");
+            findChild(sheet.contentItem, "deployGoal").picked("upload_keys");
 
             compare(command(sheet), "colmena --color never apply --verbose --on alpha upload-keys");
         }
@@ -67,7 +67,7 @@ Item {
         function test_oneNodeUploadsOnlyItsKeys(): void {
             const sheet = opened([]);
             findChild(sheet.contentItem, "deployChange_beta").clicked();
-            findChild(sheet.contentItem, "deployGoal_beta").chosen("upload_keys");
+            findChild(sheet.contentItem, "deployGoal_beta").picked("upload_keys");
 
             compare(command(sheet), "colmena --color never apply --verbose --on alpha switch\ncolmena --color never apply --verbose --on beta upload-keys");
             verify(!findChild(sheet.contentItem, "deployBuildOn_beta").enabled, "keys only still offers a build location");
@@ -118,15 +118,15 @@ Item {
         // As colmena does for `--reboot` without a goal, a reboot moves a goal it would undo to boot.
         function test_aRebootTurnsATestIntoABootAndATestTurnsTheRebootOff(): void {
             const sheet = opened(["alpha"]);
-            findChild(sheet.contentItem, "deployGoal").chosen("test");
+            findChild(sheet.contentItem, "deployGoal").picked("test");
             const reboot = findChild(sheet.contentItem, "deploy_reboot");
             reboot.toggle();
             reboot.toggled();
 
-            compare(findChild(sheet.contentItem, "deployGoal").value, "boot");
+            compare(findChild(sheet.contentItem, "deployGoal").currentValue, "boot");
             compare(command(sheet), "colmena --color never apply --verbose --reboot --on alpha boot");
 
-            findChild(sheet.contentItem, "deployGoal").chosen("dry_activate");
+            findChild(sheet.contentItem, "deployGoal").picked("dry_activate");
 
             verify(!reboot.checked, "the reboot stayed on for a dry activation");
             verify(!findChild(sheet.contentItem, "deployRebootWarning").visible);

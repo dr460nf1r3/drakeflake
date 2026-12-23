@@ -43,14 +43,14 @@ GridLayout {
         text: qsTr("Goal:")
     }
 
-    ValueComboBox {
+    FilterPicker {
         objectName: "deployGoal"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        model: Goals.goals()
-        value: form.value.goal || "switch"
-        Accessible.name: goalLabel.text
+        options: Goals.goals()
+        currentValue: form.value.goal || "switch"
+        purpose: goalLabel.text
 
-        onChosen: chosen => form.set("goal", chosen)
+        onPicked: chosen => form.set("goal", chosen)
     }
 
     FieldLabel {
@@ -111,27 +111,27 @@ GridLayout {
         text: qsTr("Build on:")
     }
 
-    ValueComboBox {
+    FilterPicker {
         objectName: "deployBuildOnTarget"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        model: [
+        options: [
             {
                 value: "hive",
-                text: qsTr("As each node sets it")
+                label: qsTr("As each node sets it")
             },
             {
                 value: "always",
-                text: qsTr("Every node")
+                label: qsTr("Every node")
             },
             {
                 value: "never",
-                text: qsTr("This machine")
+                label: qsTr("This machine")
             }
         ]
-        value: form.value.build_on_target || "hive"
-        Accessible.name: buildLabel.text
+        currentValue: form.value.build_on_target || "hive"
+        purpose: buildLabel.text
 
-        onChosen: chosen => form.set("build_on_target", chosen)
+        onPicked: chosen => form.set("build_on_target", chosen)
     }
 
     FieldLabel {
@@ -141,23 +141,23 @@ GridLayout {
         text: qsTr("Evaluation:")
     }
 
-    ValueComboBox {
+    FilterPicker {
         objectName: "deployEvaluator"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        model: [
+        options: [
             {
                 value: "chunked",
-                text: qsTr("In chunks")
+                label: qsTr("In chunks")
             },
             {
                 value: "streaming",
-                text: qsTr("Streaming")
+                label: qsTr("Streaming")
             }
         ]
-        value: form.value.evaluator || "chunked"
-        Accessible.name: evaluatorLabel.text
+        currentValue: form.value.evaluator || "chunked"
+        purpose: evaluatorLabel.text
 
-        onChosen: chosen => form.set("evaluator", chosen)
+        onPicked: chosen => form.set("evaluator", chosen)
     }
 
     FieldLabel {

@@ -73,27 +73,33 @@ Item {
             fakeSystem.host = "alpha";
         }
 
-        function hostBox(section: var): var {
+        function hostField(section: var): var {
             return findChild(section, "settingsHost");
         }
 
         function test_startsWithTheTargetHost(): void {
             const section = createTemporaryObject(sectionComponent, root);
-            compare(hostBox(section).editText, "alpha");
+            compare(hostField(section).text, "alpha");
         }
 
         function test_followsAHostChangedElsewhere(): void {
             const section = createTemporaryObject(sectionComponent, root);
             fakeSystem.moveTo("beta");
-            compare(hostBox(section).editText, "beta");
+            compare(hostField(section).text, "beta");
         }
 
         function test_keepsTypingOnAnUnrelatedNotify(): void {
             const section = createTemporaryObject(sectionComponent, root);
-            const box = hostBox(section);
-            box.editText = "gamma";
+            const box = hostField(section);
+            box.text = "gamma";
             fakeSystem.state_changed();
-            compare(box.editText, "gamma");
+            compare(box.text, "gamma");
+        }
+
+        function test_aPickedHostIsWrittenIntoTheField(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            findChild(section, "settingsHosts").picked("beta");
+            compare(hostField(section).text, "beta");
         }
 
         function test_enterWithoutAFlakeDoesNotRetarget(): void {

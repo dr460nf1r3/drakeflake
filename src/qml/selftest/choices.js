@@ -69,8 +69,22 @@ function steps(test) {
                 const box = test.findChild(test.app.pageStack.currentItem, "priorityBox");
                 test.check(box !== null && box.displayText === qsTr("Add first"), "priority box shows " + (box ? box.displayText : "nothing"));
                 test.shot("09e-details-priority");
+                box.open();
             },
             delay: 800
+        },
+        {
+            name: "screenshot priority choices",
+            run: () => {
+                const box = test.findChild(test.app.pageStack.currentItem, "priorityBox");
+                test.check(box.popupOpen, "the priority choices did not open");
+                test.shot("09e-details-priority-choices");
+            },
+            delay: 300
+        },
+        {
+            name: "close priority choices",
+            run: () => test.findChild(test.app.pageStack.currentItem, "priorityBox").close()
         },
         {
             name: "settings: show host scope",
@@ -81,7 +95,7 @@ function steps(test) {
             name: "screenshot host scope",
             run: () => {
                 const box = test.findChild(test.app.pageStack.currentItem, "scopeBox");
-                test.check(box !== null && box.currentIndex === 1, "host scope not shown");
+                test.check(box !== null && box.currentValue.length > 0, "host scope not shown");
                 test.shot("09f-details-host");
             },
             delay: 800

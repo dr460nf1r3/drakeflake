@@ -64,18 +64,21 @@ ColumnLayout {
         onValueModified: editor.edited(String(intSpin.value))
     }
 
-    Controls.ComboBox {
+    FilterPicker {
         id: enumCombo
 
         objectName: "enumCombo"
         visible: editor.kind === Kinds.editorEnum
         enabled: !editor.isNull
-        model: editor.info.choices || []
-        currentIndex: (editor.info.choices || []).indexOf(editor.text)
-        displayText: enumCombo.currentIndex < 0 ? qsTr("Choose…") : enumCombo.currentText
+        options: (editor.info.choices || []).map(choice => ({
+                    value: choice,
+                    label: choice
+                }))
+        currentValue: editor.text
+        displayText: enumCombo.currentLabel || qsTr("Choose…")
         Layout.minimumWidth: Kirigami.Units.gridUnit * 10
 
-        onActivated: editor.edited(enumCombo.currentText)
+        onPicked: value => editor.edited(value)
     }
 
     Controls.TextField {

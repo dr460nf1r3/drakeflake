@@ -152,6 +152,15 @@ Item {
             tryVerify(() => findChild(row, "chainText") !== null);
         }
 
+        function test_newRowsAreNotMarkedByThemselves(): void {
+            tryCompare(list(), "count", 2);
+            list().forceActiveFocus();
+            page.searchFor("glibc");
+            tryCompare(list(), "count", 1);
+            compare(list().currentIndex, -1);
+            verify(!findChild(list().itemAtIndex(0).background, "focusFrame").visible);
+        }
+
         name: "InstalledPage"
         when: windowShown
     }

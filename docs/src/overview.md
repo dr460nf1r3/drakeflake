@@ -14,10 +14,8 @@ The top of the page shows:
 
 ## Search everything
 
-The search field has the focus when the Overview opens, so you can start typing
-right away.
-
-1. Type into the search field, for example `ssh` or `firefox`.
+1. Click the search field or press <kbd>Ctrl+F</kbd>, and type for example
+   `ssh` or `firefox`.
 2. A list opens below the field as soon as something matches. It is grouped by
    where the hits come from. Each group shows its three best hits.
 3. Open a hit with the mouse or the keyboard (see
@@ -83,21 +81,24 @@ Clicking a hit opens it too. What happens depends on the hit:
 Below the search, each main section has a tile with a summary of the section.
 Click a tile to open its section.
 
-| Tile             | What it shows                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Options**      | The number of options                                                                                            |
-| **Home Manager** | The Home Manager user, or **Not set up on this host**                                                            |
-| **Packages**     | The number of installed packages                                                                                 |
-| **Functions**    | The number of Nix functions                                                                                      |
-| **Generations**  | The running generation. Hidden for a host of another kind than this machine (for example a NixOS host on a Mac). |
-| **Inputs**       | The number of inputs, or how many updates are available once they were checked on the [Inputs](inputs.md) page   |
-| **Changes**      | The number of staged changes, or **Nothing staged**                                                              |
-| **Actions**      | **Images, VM, recommendations**, or **Recommendations** where images are not available                           |
-| **Cleanup**      | **Free disk space**                                                                                              |
+| Tile                  | What it shows                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Options**           | The number of options                                                                                                                               |
+| **Home Manager**      | The Home Manager user, or **Not set up on this host**                                                                                               |
+| **Packages**          | The number of installed packages                                                                                                                    |
+| **Functions**         | The number of Nix functions                                                                                                                         |
+| **Generations**       | The running generation. Hidden for a host of another kind than this machine (for example a NixOS host on a Mac).                                    |
+| **Inputs**            | The number of inputs, or how many updates are available once they were checked on the [Inputs](inputs.md) page                                      |
+| **Upgrade Assistant** | How many settings must change for the newest inputs. A click opens the [Upgrade Assistant](upgrade.md) and starts that check if it has not run yet. |
+| **Pull Requests**     | The number of [tracked pull requests](pull-requests.md), or how many only wait for an update of the input                                           |
+| **Changes**           | The number of staged changes, or **Nothing staged**                                                                                                 |
+| **Actions**           | **Images, VM, recommendations**, or **Recommendations** where images are not available                                                              |
+| **Cleanup**           | **Free disk space**                                                                                                                                 |
+| **Documentation**     | This guide, inside the app                                                                                                                          |
 
 While options and packages are still loading, their tiles show a spinner. The
-**Inputs** and **Changes** tiles are highlighted when updates are available or
-changes are staged.
+**Inputs**, **Upgrade Assistant**, **Pull Requests** and **Changes** tiles are
+highlighted when there is something to do.
 
 ## Related
 

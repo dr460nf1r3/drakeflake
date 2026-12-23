@@ -25,28 +25,28 @@ SettingsSection {
         text: qsTr("File layout:")
     }
 
-    Controls.ComboBox {
+    FilterPicker {
         id: layoutBox
 
-        model: [
+        options: [
             {
                 value: "area-module",
-                text: qsTr("Area and module (services/openssh.nix)")
+                label: qsTr("Area and module (services/openssh.nix)")
             },
             {
                 value: "area",
-                text: qsTr("By area (services.nix)")
+                label: qsTr("By area (services.nix)")
             },
             {
                 value: "single",
-                text: qsTr("Single file")
+                label: qsTr("Single file")
             }
         ]
-        textRole: "text"
-        valueRole: "value"
+        purpose: layoutLabel.text
 
         // Not bound: the choice stays an unsaved edit until "Save Layout".
-        Component.onCompleted: layoutBox.currentIndex = Math.max(0, layoutBox.indexOfValue(section.settingsModel.layout_mode))
+        Component.onCompleted: layoutBox.currentValue = section.settingsModel.layout_mode
+        onPicked: value => layoutBox.currentValue = value
     }
 
     FieldLabel {

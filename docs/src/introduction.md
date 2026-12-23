@@ -221,14 +221,13 @@ Linux and <kbd>⌘</kbd> on a Mac:
 where the field cannot do them. Right-clicking a field opens the same commands
 at the pointer.
 
-- The search field has the focus when you open **Overview**, **Options**,
-  **Home Manager**, **Packages**, **Functions** or **Configured**, so you can
-  start typing without clicking it.
-- Filter pickers (for example on **Packages**, **Functions** or **Actions**)
-  open a list with a search field. Type to narrow the list, move the highlight
-  with the arrow keys and press <kbd>Enter</kbd> to pick it.
-- On **Settings**, <kbd>Enter</kbd> in the **System flake:** or **Output
-  file:** field does the same as **Use This System**.
+- Pages do not take the keyboard focus when they open. Press <kbd>Ctrl+F</kbd>
+  to type into the search field.
+- In an open dropdown, move the highlight with the arrow keys and press
+  <kbd>Enter</kbd> to pick it. Dropdowns with more than eight entries have a
+  search field that narrows the list.
+- On **Settings**, <kbd>Enter</kbd> in the **System flake:**, **Host:** or
+  **Output file:** field does the same as **Use This System**.
 - When a program asks for a password at the top of the window, type it and press
   <kbd>Enter</kbd> to send it, like **Send**.
 - On the **Overview**, the arrow keys, <kbd>Enter</kbd> and <kbd>Esc</kbd> move

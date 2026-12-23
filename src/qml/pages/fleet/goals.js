@@ -4,37 +4,37 @@ function goals() {
     return [
         {
             value: "switch",
-            text: qsTr("Switch: activate now and at boot"),
+            label: qsTr("Switch: activate now and at boot"),
             short: qsTr("switch")
         },
         {
             value: "boot",
-            text: qsTr("Boot: activate at the next boot"),
+            label: qsTr("Boot: activate at the next boot"),
             short: qsTr("boot")
         },
         {
             value: "test",
-            text: qsTr("Test: activate now, not at boot"),
+            label: qsTr("Test: activate now, not at boot"),
             short: qsTr("test")
         },
         {
             value: "dry_activate",
-            text: qsTr("Dry activate: show what would change"),
+            label: qsTr("Dry activate: show what would change"),
             short: qsTr("dry activate")
         },
         {
             value: "push",
-            text: qsTr("Push: copy the system to the node"),
+            label: qsTr("Push: copy the system to the node"),
             short: qsTr("push")
         },
         {
             value: "build",
-            text: qsTr("Build: build the system only"),
+            label: qsTr("Build: build the system only"),
             short: qsTr("build")
         },
         {
             value: "upload_keys",
-            text: qsTr("Upload keys: only the keys, no new system"),
+            label: qsTr("Upload keys: only the keys, no new system"),
             short: qsTr("upload keys")
         }
     ];
@@ -73,15 +73,15 @@ function places(hive) {
     return [
         {
             value: "hive",
-            text: hive ? qsTr("As the node sets it (the node)") : qsTr("As the node sets it (this machine)")
+            label: hive ? qsTr("As the node sets it (the node)") : qsTr("As the node sets it (this machine)")
         },
         {
             value: "never",
-            text: qsTr("This machine")
+            label: qsTr("This machine")
         },
         {
             value: "always",
-            text: qsTr("The node")
+            label: qsTr("The node")
         }
     ];
 }

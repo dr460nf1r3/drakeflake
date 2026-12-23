@@ -13,12 +13,15 @@ Kirigami.Dialog {
     required property var pulls
     // Two inputs can lock the same repository, such as nixpkgs and nixpkgs-stable.
     readonly property var choices: sheet.visible ? sheet.pulls.inputs_for(field.text) : []
+    property string chosen: ""
+    readonly property string input: sheet.choices.includes(sheet.chosen) ? sheet.chosen : sheet.choices[0] ?? ""
     readonly property bool adding: sheet.pulls.adding
     property bool sent: false
 
     function show(): void {
         field.text = "";
         sheet.sent = false;
+        sheet.chosen = "";
         sheet.pulls.forget_add_error();
         sheet.open();
         field.forceActiveFocus();
@@ -29,7 +32,7 @@ Kirigami.Dialog {
             return;
 
         sheet.sent = true;
-        sheet.pulls.add(field.text, sheet.choices.length > 1 ? sheet.choices[Math.max(0, picker.currentIndex)] : "");
+        sheet.pulls.add(field.text, sheet.choices.length > 1 ? sheet.input : "");
     }
 
     objectName: "addPullSheet"
@@ -94,13 +97,17 @@ Kirigami.Dialog {
                 text: qsTr("Input:")
             }
 
-            Controls.ComboBox {
-                id: picker
-
+            FilterPicker {
                 objectName: "addPullInput"
                 Layout.fillWidth: true
-                model: sheet.choices
-                Accessible.name: qsTr("Input")
+                options: sheet.choices.map(name => ({
+                            value: name,
+                            label: name
+                        }))
+                currentValue: sheet.input
+                purpose: qsTr("Input")
+
+                onPicked: value => sheet.chosen = value
             }
         }
 

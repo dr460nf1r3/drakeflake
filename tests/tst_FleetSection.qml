@@ -133,9 +133,9 @@ Item {
         function test_choicesReachTheModel(): void {
             const section = createTemporaryObject(sectionComponent, root);
 
-            findChild(section, "fleetRefresh").chosen("page");
+            findChild(section, "fleetRefresh").picked("page");
             compare(fakeFleet.lastRefresh, "page");
-            findChild(section, "fleetColmenaSource").chosen("flake_input");
+            findChild(section, "fleetColmenaSource").picked("flake_input");
             compare(fakeFleet.lastSource, "flake_input");
             section.setNumber("status_minutes", 15);
             compare(fakeFleet.lastNumber, "status_minutes=15");
@@ -172,7 +172,7 @@ Item {
             fakeFleet.lastDeploy = null;
 
             compare(findChild(section, "deployGoal").currentValue, "test");
-            findChild(section, "deployGoal").chosen("dry_activate");
+            findChild(section, "deployGoal").picked("dry_activate");
             compare(fakeFleet.lastDeploy.goal, "dry_activate");
             compare(fakeFleet.lastDeploy.parallel, 4);
             verify(!error.visible);
@@ -180,7 +180,7 @@ Item {
             findChild(section, "deployNixAdd").clicked();
             compare(fakeFleet.lastDeploy.nix_options, []);
 
-            findChild(section, "deployGoal").chosen("boot");
+            findChild(section, "deployGoal").picked("boot");
             verify(error.visible);
         }
 
@@ -190,7 +190,7 @@ Item {
             fakeFleet.lastBootstrap = null;
 
             compare(findChild(section, "fleetAnywhereSource").currentValue, "path");
-            findChild(section, "fleetAnywhereSource").chosen("flake_input");
+            findChild(section, "fleetAnywhereSource").picked("flake_input");
             compare(fakeFleet.lastAnywhere, "flake_input");
 
             const debug = findChild(section, "bootstrap_debug");
@@ -200,7 +200,7 @@ Item {
             compare(fakeFleet.lastBootstrap.build_on, "local");
             verify(!error.visible);
 
-            findChild(section, "bootstrapBuildOn").chosen("remote");
+            findChild(section, "bootstrapBuildOn").picked("remote");
             verify(error.visible);
         }
 

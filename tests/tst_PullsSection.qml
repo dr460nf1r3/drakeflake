@@ -49,7 +49,7 @@ Item {
         }
 
         function test_theChoiceIsStored(): void {
-            findChild(section, "pullsCheck").chosen("app");
+            findChild(section, "pullsCheck").picked("app");
             compare(fakePulls.calls, ["app"]);
         }
 

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -35,26 +34,23 @@ GridLayout {
         text: qsTr("Enter as:")
     }
 
-    Controls.ComboBox {
-        id: modeBox
-
+    FilterPicker {
         objectName: "inputModeBox"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 12
-        textRole: "text"
-        valueRole: "value"
-        model: [
+        options: [
             {
                 value: "typed",
-                text: qsTr("Value")
+                label: qsTr("Value")
             },
             {
                 value: "expression",
-                text: qsTr("Nix expression")
+                label: qsTr("Nix expression")
             }
         ]
-        currentIndex: editor.expressionMode ? 1 : 0
+        currentValue: editor.expressionMode ? "expression" : "typed"
+        purpose: qsTr("Enter as")
 
-        onActivated: editor.settingsEdited(modeBox.currentValue, editor.priority, editor.scopeHost)
+        onPicked: value => editor.settingsEdited(value, editor.priority, editor.scopeHost)
     }
 
     FieldLabel {

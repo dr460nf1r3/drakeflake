@@ -87,27 +87,27 @@ GridLayout {
         text: qsTr("Build on:")
     }
 
-    ValueComboBox {
+    FilterPicker {
         objectName: "bootstrapBuildOn"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        model: [
+        options: [
             {
                 value: "auto",
-                text: qsTr("Where nixos-anywhere decides")
+                label: qsTr("Where nixos-anywhere decides")
             },
             {
                 value: "local",
-                text: qsTr("This machine")
+                label: qsTr("This machine")
             },
             {
                 value: "remote",
-                text: qsTr("The new node")
+                label: qsTr("The new node")
             }
         ]
-        value: form.value.build_on || "auto"
-        Accessible.name: buildLabel.text
+        currentValue: form.value.build_on || "auto"
+        purpose: buildLabel.text
 
-        onChosen: chosen => form.set("build_on", chosen)
+        onPicked: chosen => form.set("build_on", chosen)
     }
 
     FieldLabel {
@@ -117,27 +117,27 @@ GridLayout {
         text: qsTr("Hardware config:")
     }
 
-    ValueComboBox {
+    FilterPicker {
         objectName: "bootstrapHardware"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        model: [
+        options: [
             {
                 value: "none",
-                text: qsTr("Do not write one")
+                label: qsTr("Do not write one")
             },
             {
                 value: "nixos_facter",
-                text: qsTr("nixos-facter report")
+                label: qsTr("nixos-facter report")
             },
             {
                 value: "nixos_generate_config",
-                text: qsTr("nixos-generate-config file")
+                label: qsTr("nixos-generate-config file")
             }
         ]
-        value: form.value.hardware_config || "none"
-        Accessible.name: hardwareLabel.text
+        currentValue: form.value.hardware_config || "none"
+        purpose: hardwareLabel.text
 
-        onChosen: chosen => form.set("hardware_config", chosen)
+        onPicked: chosen => form.set("hardware_config", chosen)
     }
 
     FieldLabel {

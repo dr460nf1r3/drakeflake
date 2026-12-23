@@ -172,7 +172,6 @@ ColumnLayout {
 
             objectName: "fleetSearch"
             Layout.fillWidth: true
-            focusOnCreate: false
             placeholderText: qsTr("Filter nodes by name or tag")
 
             onQueryEdited: query => header.queryEdited(query)

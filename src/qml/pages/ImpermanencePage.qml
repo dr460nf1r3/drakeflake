@@ -36,8 +36,8 @@ Kirigami.Page {
             page.message = page.changes.stage_setting(change.name, change.type, change.input, null);
     }
 
-    function syncScope(index: int): void {
-        page.scopeUser = index <= 0 ? "" : page.userList[index - 1];
+    function syncScope(user: string): void {
+        page.scopeUser = user;
         page.model.set_scope(page.scopeUser === "" ? "system" : "home", page.scopeUser);
     }
 
@@ -76,14 +76,22 @@ Kirigami.Page {
         contentItem: Flow {
             spacing: Kirigami.Units.smallSpacing
 
-            Controls.ComboBox {
+            FilterPicker {
                 objectName: "impermanenceScope"
                 visible: page.userList.length > 0
-                model: [qsTr("System")].concat(page.userList.map(user => qsTr("Home Manager: %1").arg(user)))
-                currentIndex: page.userList.indexOf(page.scopeUser) + 1
-                Accessible.name: qsTr("Configuration to show")
+                options: [
+                    {
+                        value: "",
+                        label: qsTr("System")
+                    }
+                ].concat(page.userList.map(user => ({
+                            value: user,
+                            label: qsTr("Home Manager: %1").arg(user)
+                        })))
+                currentValue: page.scopeUser
+                purpose: qsTr("Configuration to show")
 
-                onActivated: index => page.syncScope(index)
+                onPicked: value => page.syncScope(value)
             }
 
             Controls.Label {
@@ -92,14 +100,17 @@ Kirigami.Page {
                 text: qsTr("Store in:")
             }
 
-            Controls.ComboBox {
+            FilterPicker {
                 id: storageBox
 
-                model: page.model.storages
-                currentIndex: page.model.storages.indexOf(page.model.storage)
-                Accessible.name: qsTr("Store in:")
+                options: page.model.storages.map(storage => ({
+                            value: storage,
+                            label: storage
+                        }))
+                currentValue: page.model.storage
+                purpose: qsTr("Store in:")
 
-                onActivated: page.model.set_storage(storageBox.currentText)
+                onPicked: value => page.model.set_storage(value)
             }
 
             Controls.Label {
@@ -143,7 +154,7 @@ Kirigami.Page {
 
     onUserListChanged: {
         if (page.scopeUser !== "" && !page.userList.includes(page.scopeUser))
-            page.syncScope(0);
+            page.syncScope("");
     }
     Component.onCompleted: {
         if (!page.model.loaded && !page.model.loading)

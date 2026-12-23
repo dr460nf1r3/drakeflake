@@ -34,7 +34,7 @@ SettingsSection {
 
     function useSystem(): void {
         if (section.canUse)
-            section.system.retarget(flakeField.text, hostBox.editText, outputField.text);
+            section.system.retarget(flakeField.text, hostField.text, outputField.text);
     }
 
     Kirigami.InlineMessage {
@@ -95,36 +95,49 @@ SettingsSection {
         text: section.system.kind.length > 0 ? qsTr("Host (%1):").arg(section.system.kind) : qsTr("Host:")
     }
 
-    Controls.ComboBox {
-        id: hostBox
+    RowLayout {
+        Layout.fillWidth: true
 
-        // Typing is kept until the target host itself changes, so a busy state notify cannot undo it.
-        property string shownHost: ""
+        Controls.TextField {
+            id: hostField
 
-        function syncHost(): void {
-            hostBox.shownHost = section.system.host;
-            hostBox.editText = section.system.host;
-        }
+            // Typing is kept until the target host itself changes, so a busy state notify cannot undo it.
+            property string shownHost: ""
 
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        objectName: "settingsHost"
-        editable: true
-        model: section.hostNames
-
-        // The ComboBox overwrites editText with the first entry when it completes or gets a new model.
-        Component.onCompleted: hostBox.syncHost()
-        onModelChanged: {
-            if (!hostBox.activeFocus)
-                hostBox.syncHost();
-        }
-
-        Connections {
-            function onState_changed(): void {
-                if (section.system.host !== hostBox.shownHost && !hostBox.activeFocus)
-                    hostBox.syncHost();
+            function syncHost(): void {
+                hostField.shownHost = section.system.host;
+                hostField.text = section.system.host;
             }
 
-            target: section.system
+            objectName: "settingsHost"
+            Layout.fillWidth: true
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+
+            Component.onCompleted: hostField.syncHost()
+            onAccepted: section.useSystem()
+
+            Connections {
+                function onState_changed(): void {
+                    if (section.system.host !== hostField.shownHost && !hostField.activeFocus)
+                        hostField.syncHost();
+                }
+
+                target: section.system
+            }
+        }
+
+        FilterPicker {
+            objectName: "settingsHosts"
+            visible: section.hostNames.length > 0
+            options: section.hostNames.map(name => ({
+                        value: name,
+                        label: name
+                    }))
+            currentValue: hostField.text
+            displayText: qsTr("Choose…")
+            purpose: qsTr("Host")
+
+            onPicked: value => hostField.text = value
         }
     }
 

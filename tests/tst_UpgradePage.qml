@@ -124,8 +124,8 @@ Item {
         function test_theChosenInputsAreChecked(): void {
             fakeUpgrade.next_release = "26.05";
             const box = findChild(page, "upgradeBasis");
-            tryCompare(box, "count", 3);
-            box.chosen("release");
+            compare(box.options.length, 3);
+            box.picked("release");
             page.actions[1].trigger();
             compare(fakeUpgrade.checks, ["release"]);
             fakeUpgrade.checking = true;
@@ -134,7 +134,7 @@ Item {
         }
 
         function test_aRollingBranchHasNoNextRelease(): void {
-            tryCompare(findChild(page, "upgradeBasis"), "count", 2);
+            compare(findChild(page, "upgradeBasis").options.length, 2);
         }
 
         function test_aGeneratedOptionIsStagedUnderItsNewName(): void {

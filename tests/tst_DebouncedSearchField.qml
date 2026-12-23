@@ -17,15 +17,6 @@ Item {
         }
     }
 
-    Component {
-        id: quietComponent
-
-        DebouncedSearchField {
-            width: 300
-            focusOnCreate: false
-        }
-    }
-
     SignalSpy {
         id: editedSpy
 
@@ -48,7 +39,7 @@ Item {
 
         function test_typingReportsAtOnceAndSearchesLater(): void {
             const field = createTemporaryObject(fieldComponent, root);
-            tryCompare(field, "activeFocus", true);
+            field.forceActiveFocus();
             watch(field);
             keyClick(Qt.Key_A);
             compare(editedSpy.count, 1);
@@ -62,7 +53,7 @@ Item {
 
         function test_acceptSearchesAtOnceAndStopsTheTimer(): void {
             const field = createTemporaryObject(fieldComponent, root);
-            tryCompare(field, "activeFocus", true);
+            field.forceActiveFocus();
             watch(field);
             keyClick(Qt.Key_B);
             field.accepted();
@@ -81,8 +72,8 @@ Item {
             compare(changedSpy.count, 0);
         }
 
-        function test_focusOnCreateCanBeTurnedOff(): void {
-            const field = createTemporaryObject(quietComponent, root);
+        function test_theFocusIsNotTakenOnCreation(): void {
+            const field = createTemporaryObject(fieldComponent, root);
             wait(50);
             verify(!field.activeFocus);
         }

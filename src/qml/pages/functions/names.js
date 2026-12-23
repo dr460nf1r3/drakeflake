@@ -32,11 +32,11 @@ function kindOptions(kinds) {
     return [
         {
             value: "",
-            text: kindLabel("")
+            label: kindLabel("")
         }
     ].concat(kinds.map(kind => ({
                 value: kind,
-                text: kindLabel(kind)
+                label: kindLabel(kind)
             })));
 }
 

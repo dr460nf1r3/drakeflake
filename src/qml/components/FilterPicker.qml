@@ -5,12 +5,14 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// Button opening a filterable list because ComboBox popups scroll badly and paint outside themselves.
+// Used for every fixed choice, because ComboBox popups scroll badly and paint outside themselves.
 Controls.Button {
     id: picker
 
     property var options: []
-    property string currentValue: ""
+    property var currentValue: ""
+    property string displayText: picker.currentLabel
+    readonly property bool filterable: picker.options.length > 8
     // What the choice is for. The button text alone names only the value.
     property string purpose: ""
     property string filterPlaceholder: qsTr("Filter")
@@ -21,7 +23,7 @@ Controls.Button {
     property alias filterText: filter.text
     readonly property bool popupOpen: popup.opened
 
-    signal picked(string value)
+    signal picked(var value)
 
     function open(): void {
         popup.open();
@@ -35,15 +37,15 @@ Controls.Button {
         list.currentIndex = Math.max(0, Math.min(list.count - 1, list.currentIndex + step));
     }
 
-    function choose(value: string): void {
+    function choose(value: var): void {
         popup.close();
 
         if (value !== picker.currentValue)
             picker.picked(value);
     }
 
-    text: picker.currentLabel
-    Accessible.name: picker.purpose.length > 0 ? qsTr("%1: %2").arg(picker.purpose).arg(picker.currentLabel) : picker.currentLabel
+    text: picker.displayText
+    Accessible.name: picker.purpose.length > 0 ? qsTr("%1: %2").arg(picker.purpose.replace(/:$/, "")).arg(picker.displayText) : picker.displayText
     LayoutMirroring.enabled: true
     LayoutMirroring.childrenInherit: false
 
@@ -82,6 +84,7 @@ Controls.Button {
 
                 focusSequences: []
                 objectName: "filter"
+                visible: picker.filterable
                 Layout.fillWidth: true
                 placeholderText: picker.filterPlaceholder
                 // Only Enter picks: auto-accept would pick while typing.
@@ -118,17 +121,45 @@ Controls.Button {
                     id: choice
 
                     required property var modelData
+                    readonly property color textColor: choice.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
 
                     objectName: "choice"
                     width: ListView.view.width
                     text: choice.modelData.label
-                    highlighted: choice.ListView.isCurrentItem
+                    highlighted: choice.ListView.isCurrentItem || choice.down
                     font.bold: choice.modelData.value === picker.currentValue
+
+                    contentItem: ColumnLayout {
+                        spacing: 0
+
+                        Controls.Label {
+                            objectName: "choiceLabel"
+                            Layout.fillWidth: true
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            text: choice.text
+                            font: choice.font
+                            color: choice.textColor
+                        }
+
+                        Controls.Label {
+                            objectName: "choiceHint"
+                            Layout.fillWidth: true
+                            visible: text.length > 0
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            text: choice.modelData.hint ?? ""
+                            font: Kirigami.Theme.smallFont
+                            color: choice.textColor
+                        }
+                    }
 
                     onClicked: picker.choose(choice.modelData.value)
                 }
 
                 onModelChanged: list.currentIndex = 0
+                Keys.onReturnPressed: picker.choose(list.model[list.currentIndex].value)
+                Keys.onEnterPressed: picker.choose(list.model[list.currentIndex].value)
 
                 Kirigami.PlaceholderMessage {
                     id: emptyHint
@@ -144,7 +175,7 @@ Controls.Button {
 
         onOpened: {
             filter.text = "";
-            filter.forceActiveFocus();
+            (picker.filterable ? filter : list).forceActiveFocus();
             list.currentIndex = Math.max(0, list.model.findIndex(option => option.value === picker.currentValue));
             list.positionViewAtIndex(list.currentIndex, ListView.Center);
         }

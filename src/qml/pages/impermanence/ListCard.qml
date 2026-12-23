@@ -4,16 +4,18 @@ import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 
+import "../../components"
+
 Rectangle {
     id: card
 
-    property alias model: view.model
-    property alias delegate: view.delegate
-    property alias listName: view.objectName
-    readonly property alias count: view.count
+    property alias model: list.model
+    property alias delegate: list.delegate
+    property alias listName: list.objectName
+    readonly property alias count: list.count
     property alias hint: placeholder.text
     property alias hintExplanation: placeholder.explanation
-    property bool hintShown: view.count === 0
+    property bool hintShown: list.count === 0
 
     radius: Kirigami.Units.cornerRadius
     color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.6)
@@ -25,14 +27,18 @@ Rectangle {
         anchors.margins: card.radius / 2
 
         ListView {
-            id: view
+            id: list
 
             clip: true
             reuseItems: true
             currentIndex: -1
 
-            Keys.onReturnPressed: (view.currentItem as Controls.ItemDelegate)?.clicked()
-            Keys.onEnterPressed: (view.currentItem as Controls.ItemDelegate)?.clicked()
+            Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+            Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+
+            ClearSelection {
+                view: list
+            }
 
             Kirigami.PlaceholderMessage {
                 id: placeholder

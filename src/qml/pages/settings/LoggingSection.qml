@@ -29,33 +29,33 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        ValueComboBox {
+        FilterPicker {
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-            model: [
+            options: [
                 {
                     value: "error",
-                    text: qsTr("Errors only")
+                    label: qsTr("Errors only")
                 },
                 {
                     value: "warn",
-                    text: qsTr("Warnings")
+                    label: qsTr("Warnings")
                 },
                 {
                     value: "info",
-                    text: qsTr("Normal (recommended)")
+                    label: qsTr("Normal (recommended)")
                 },
                 {
                     value: "debug",
-                    text: qsTr("Debug: every command run")
+                    label: qsTr("Debug: every command run")
                 },
                 {
                     value: "trace",
-                    text: qsTr("Trace: also full command output")
+                    label: qsTr("Trace: also full command output")
                 }
             ]
-            value: section.settingsModel.log_level
+            currentValue: section.settingsModel.log_level
 
-            onChosen: value => section.settingsModel.set_log_level(value)
+            onPicked: value => section.settingsModel.set_log_level(value)
         }
 
         Controls.Label {

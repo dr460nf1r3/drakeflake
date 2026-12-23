@@ -9,7 +9,7 @@ QtObject {
     required property ListView view
     readonly property Connections resets: Connections {
         function onModelReset(): void {
-            selection.view.currentIndex = -1;
+            selection.clear();
         }
 
         // An array model has no signals, and a new array is a new model.
@@ -18,9 +18,16 @@ QtObject {
     }
     readonly property Connections swaps: Connections {
         function onModelChanged(): void {
-            selection.view.currentIndex = -1;
+            selection.clear();
         }
 
         target: selection.view
+    }
+
+    // Qt marks the first row of a new model, and a row that is no longer current keeps the focus it got.
+    function clear(): void {
+        if (selection.view.currentItem !== null)
+            selection.view.currentItem.focus = false;
+        selection.view.currentIndex = -1;
     }
 }

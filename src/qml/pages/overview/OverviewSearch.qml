@@ -23,6 +23,7 @@ ColumnLayout {
     property string message: ""
     // The function index may arrive after the query was typed.
     readonly property bool functionsReady: search.app.functionModel.state === Kinds.functionsReady
+    readonly property bool typing: field.activeFocus
 
     function refresh(): void {
         search.query = field.text.trim();
@@ -191,7 +192,6 @@ ColumnLayout {
                 event.accepted = false;
             }
         }
-        Component.onCompleted: field.forceActiveFocus()
 
         FieldMenu {
             target: field

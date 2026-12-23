@@ -184,17 +184,20 @@ GridLayout {
         text: qsTr("Name:")
     }
 
-    Controls.ComboBox {
+    FilterPicker {
         id: hostBox
 
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         visible: step.flakeLoaded && step.hostList.length > 0
-        model: step.hostNames
+        options: step.hostNames.map(name => ({
+                    value: name,
+                    label: name
+                }))
         // With several hosts and none matching this machine, no host is chosen yet, so none is shown as chosen.
-        currentIndex: step.hostNames.indexOf(step.host)
-        displayText: hostBox.currentIndex < 0 ? qsTr("Choose…") : hostBox.currentText
+        currentValue: step.host
+        displayText: hostBox.currentLabel || qsTr("Choose…")
 
-        onActivated: step.hostChosen(hostBox.currentText)
+        onPicked: value => step.hostChosen(value)
     }
 
     SectionHeading {

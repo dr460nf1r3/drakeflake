@@ -3,6 +3,10 @@
 - Qt 6.11 conventions: `pragma ComponentBehavior: Bound`, qualified ids
   (`page.x`), typed properties and functions, interaction signals
   (`textEdited`, `activated`) for write-back.
+- Every fixed choice is a `FilterPicker`, never a `ComboBox`. Free text with
+  suggestions is a `TextField` with a `FilterPicker` next to it.
+- No page takes the keyboard focus by itself. A `ListView` with selectable rows
+  holds a `ClearSelection`, or Qt frames the first row of every new model.
 - No `Kirigami.FormLayout`: it centres itself and scrolls to focus. Use a
   left-aligned `GridLayout` with `FieldLabel`.
 - Never override FINAL properties (`state`, `baseline`, `action`). The component

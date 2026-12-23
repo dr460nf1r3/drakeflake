@@ -97,7 +97,7 @@ Item {
             action(sheet, "deployReview").trigger();
             fakeFleet.finishReview([]);
 
-            findChild(sheet.contentItem, "deployGoal").chosen("boot");
+            findChild(sheet.contentItem, "deployGoal").picked("boot");
 
             tryVerify(() => findChild(sheet.contentItem, "deployReviewStale").visible);
         }

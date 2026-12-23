@@ -166,6 +166,10 @@ Kirigami.ScrollablePage {
         Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
         Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
 
+        ClearSelection {
+            view: list
+        }
+
         LoadingMessage {
             objectName: "secretsLoading"
             anchors.centerIn: parent

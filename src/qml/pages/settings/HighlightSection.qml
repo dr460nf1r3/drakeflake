@@ -27,20 +27,20 @@ SettingsSection {
         text: qsTr("Theme:")
     }
 
-    ValueComboBox {
+    FilterPicker {
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        model: [
+        options: [
             {
                 value: "",
-                text: section.desktopHighlightTheme.length > 0 ? qsTr("Automatic (%1, from your desktop theme)").arg(section.desktopHighlightTheme) : qsTr("Automatic (follow the colour scheme)")
+                label: section.desktopHighlightTheme.length > 0 ? qsTr("Automatic (%1, from your desktop theme)").arg(section.desktopHighlightTheme) : qsTr("Automatic (follow the colour scheme)")
             }
         ].concat(Repository.themes.map(theme => ({
                     value: theme.name,
-                    text: theme.translatedName
+                    label: theme.translatedName
                 })))
-        value: section.settingsModel.highlight_theme
+        currentValue: Repository.themes.some(theme => theme.name === section.settingsModel.highlight_theme) ? section.settingsModel.highlight_theme : ""
 
-        onChosen: value => section.settingsModel.set_highlight_theme(value)
+        onPicked: value => section.settingsModel.set_highlight_theme(value)
     }
 
     FieldLabel {

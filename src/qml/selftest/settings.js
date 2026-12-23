@@ -26,7 +26,7 @@ function steps(test) {
             name: "settings host follows the target",
             run: () => {
                 const box = test.findChild(test.app.sectionPages.settings, "settingsHost");
-                test.check(box !== null && box.editText === test.app.systemModel.host, "the host field shows " + (box ? box.editText : "nothing") + " for " + test.app.systemModel.host);
+                test.check(box !== null && box.text === test.app.systemModel.host, "the host field shows " + (box ? box.text : "nothing") + " for " + test.app.systemModel.host);
             }
         },
         {

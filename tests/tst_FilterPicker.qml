@@ -331,6 +331,59 @@ Item {
             compare(picker.Accessible.name, "Area: All areas");
         }
 
+        function test_onlyLongListsAreFiltered(): void {
+            const picker = createTemporaryObject(filterPickerComponent, root, {
+                options: Array.from({
+                    length: 8
+                }, (_, index) => ({
+                            value: index,
+                            label: "Value " + index
+                        }))
+            });
+            picker.open();
+            tryCompare(picker, "popupOpen", true);
+            const filter = findChild(picker, "filter");
+            verify(!filter.visible);
+            picker.options = picker.options.concat([
+                {
+                    value: 8,
+                    label: "Value 8"
+                }
+            ]);
+            verify(filter.visible);
+            picker.close();
+            tryCompare(picker, "popupOpen", false);
+        }
+
+        function test_theHighlightedChoiceIsReadable(): void {
+            const picker = createTemporaryObject(filterPickerComponent, root, {
+                options: [
+                    {
+                        value: "a",
+                        label: "Alpha",
+                        hint: "The first"
+                    },
+                    {
+                        value: "b",
+                        label: "Beta"
+                    }
+                ],
+                currentValue: "a"
+            });
+            picker.open();
+            tryCompare(picker, "popupOpen", true);
+            const list = findChild(picker, "list");
+            tryVerify(() => list.itemAtIndex(1) !== null);
+            const first = list.itemAtIndex(0);
+            const second = list.itemAtIndex(1);
+            compare(findChild(first.contentItem, "choiceLabel").color, first.Kirigami.Theme.highlightedTextColor);
+            compare(findChild(first.contentItem, "choiceHint").color, first.Kirigami.Theme.highlightedTextColor);
+            compare(findChild(second.contentItem, "choiceLabel").color, second.Kirigami.Theme.textColor);
+            verify(!findChild(second.contentItem, "choiceHint").visible);
+            picker.close();
+            tryCompare(picker, "popupOpen", false);
+        }
+
         name: "FilterPickerTests"
         when: windowShown
     }

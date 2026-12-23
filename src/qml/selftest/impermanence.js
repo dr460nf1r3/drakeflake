@@ -125,10 +125,10 @@ function steps(test) {
         {
             name: "impermanence home manager",
             skip: noModule,
-            run: () => test.findChild(page(test), "impermanenceScope").activated(1),
+            run: () => test.findChild(page(test), "impermanenceScope").picked("alice"),
             until: () => model(test).scope === "home",
             then: () => {
-                test.check(test.findChild(page(test), "impermanenceScope").currentIndex === 1, "the scope box does not show alice");
+                test.check(test.findChild(page(test), "impermanenceScope").currentValue === "alice", "the scope box does not show alice");
                 test.check(model(test).home === "/home/alice", "home folder is " + model(test).home);
                 const docs = persisted(test, "/home/alice/Documents");
                 test.check(docs && docs.scope === "home" && docs.locked, "Documents not listed for alice");
@@ -155,7 +155,7 @@ function steps(test) {
             run: () => test.app.changeModel.unstage("option:" + HOME_DIRS),
             until: () => persisted(test, "/home/alice/.config") === undefined,
             then: () => {
-                test.findChild(page(test), "impermanenceScope").activated(0);
+                test.findChild(page(test), "impermanenceScope").picked("");
                 test.check(model(test).scope === "system", "the scope did not go back to the system");
             }
         },

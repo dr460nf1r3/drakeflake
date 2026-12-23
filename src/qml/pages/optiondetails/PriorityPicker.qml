@@ -22,49 +22,18 @@ RowLayout {
         id: settingText
     }
 
-    Controls.ComboBox {
-        id: priorityBox
-
+    FilterPicker {
         objectName: "priorityBox"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 12
-        model: picker.choices
-        currentIndex: picker.choices.indexOf(picker.shownPriority)
-        displayText: settingText.priorityLabel(priorityBox.currentText)
+        options: picker.choices.map(priority => ({
+                    value: priority,
+                    label: settingText.priorityLabel(priority),
+                    hint: settingText.priorityHint(priority)
+                }))
+        currentValue: picker.shownPriority
+        purpose: qsTr("Priority")
 
-        delegate: Controls.ItemDelegate {
-            id: choice
-
-            required property string modelData
-            required property int index
-
-            width: ListView.view ? ListView.view.width : implicitWidth
-            highlighted: priorityBox.highlightedIndex === choice.index
-            text: settingText.priorityLabel(choice.modelData)
-
-            contentItem: ColumnLayout {
-                spacing: 0
-
-                Controls.Label {
-                    Layout.fillWidth: true
-                    textFormat: Text.PlainText
-                    text: choice.text
-                }
-
-                Controls.Label {
-                    Layout.fillWidth: true
-                    textFormat: Text.PlainText
-                    text: settingText.priorityHint(choice.modelData)
-                    font: Kirigami.Theme.smallFont
-                    opacity: 0.75
-                    wrapMode: Text.Wrap
-                }
-            }
-        }
-
-        onActivated: index => {
-            const chosen = picker.choices[index];
-            picker.picked(chosen === picker.implicitChoice ? "" : chosen);
-        }
+        onPicked: value => picker.picked(value === picker.implicitChoice ? "" : value)
     }
 
     Controls.Label {

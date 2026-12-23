@@ -116,29 +116,29 @@ ColumnLayout {
                     text: qsTr("Goal:")
                 }
 
-                ValueComboBox {
+                FilterPicker {
                     objectName: "deployGoal_" + node.entry.name
                     Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-                    model: Goals.goals()
-                    value: node.entry.options.goal
-                    Accessible.name: qsTr("Goal of %1").arg(node.entry.name)
+                    options: Goals.goals()
+                    currentValue: node.entry.options.goal
+                    purpose: qsTr("Goal of %1").arg(node.entry.name)
 
-                    onChosen: chosen => node.choose("goal", chosen)
+                    onPicked: chosen => node.choose("goal", chosen)
                 }
 
                 FieldLabel {
                     text: qsTr("Build on:")
                 }
 
-                ValueComboBox {
+                FilterPicker {
                     objectName: "deployBuildOn_" + node.entry.name
                     Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-                    model: Goals.places(node.hive)
+                    options: Goals.places(node.hive)
                     enabled: !Goals.keysOnly(node.entry.options.goal)
-                    value: node.entry.options.build_on_target
-                    Accessible.name: qsTr("Build %1 on").arg(node.entry.name)
+                    currentValue: node.entry.options.build_on_target
+                    purpose: qsTr("Build %1 on").arg(node.entry.name)
 
-                    onChosen: chosen => node.choose("build_on_target", chosen)
+                    onPicked: chosen => node.choose("build_on_target", chosen)
                 }
 
                 FieldLabel {

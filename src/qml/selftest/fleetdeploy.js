@@ -29,7 +29,7 @@ function keySteps(test, ended) {
             timeout: 10000,
             until: () => Fleet.sheet(test).opened,
             then: () => {
-                inSheet(test, "deployGoal").chosen("upload_keys");
+                inSheet(test, "deployGoal").picked("upload_keys");
                 test.check(Fleet.command(test) === "colmena --color never apply --verbose --on alpha upload-keys", "keys only command " + Fleet.command(test));
                 test.check(!inSheet(test, "deploy_upload_keys").enabled, "keys only can turn off the keys");
                 test.shot("fleet-keys-only-sheet");
@@ -64,13 +64,13 @@ function rebootSteps(test, ended) {
             timeout: 10000,
             until: () => Fleet.sheet(test).opened && inSheet(test, "deployChange_alpha") !== null,
             then: () => {
-                inSheet(test, "deployGoal").chosen("switch");
+                inSheet(test, "deployGoal").picked("switch");
                 inSheet(test, "deployChange_alpha").clicked();
-                inSheet(test, "deployGoal_alpha").chosen("test");
+                inSheet(test, "deployGoal_alpha").picked("test");
                 const reboot = inSheet(test, "deploy_reboot_alpha");
                 reboot.toggle();
                 reboot.toggled();
-                test.check(inSheet(test, "deployGoal_alpha").value === "boot", "the reboot left alpha's goal at " + inSheet(test, "deployGoal_alpha").value);
+                test.check(inSheet(test, "deployGoal_alpha").currentValue === "boot", "the reboot left alpha's goal at " + inSheet(test, "deployGoal_alpha").currentValue);
                 test.check(Fleet.command(test) === "colmena --color never apply --verbose --reboot --on alpha boot", "reboot command " + Fleet.command(test));
                 test.check(inSheet(test, "deployRebootWarning").visible, "the sheet does not warn about the reboot");
             },
@@ -177,7 +177,7 @@ function reviewSteps(test) {
         },
         {
             name: "fleet review is stale after a change",
-            run: () => inSheet(test, "deployGoal").chosen("boot"),
+            run: () => inSheet(test, "deployGoal").picked("boot"),
             timeout: 10000,
             until: () => Shots.settled(inSheet(test, "deployReviewStale")),
             then: () => test.shot("fleet-review-stale"),
@@ -187,7 +187,7 @@ function reviewSteps(test) {
             name: "fleet review sheet closed",
             run: () => {
                 // The sheet remembers its options when it closes, so the goal goes back first.
-                inSheet(test, "deployGoal").chosen("switch");
+                inSheet(test, "deployGoal").picked("switch");
                 Fleet.sheet(test).close();
             },
             timeout: 10000,
@@ -201,7 +201,7 @@ function reviewSteps(test) {
             until: () => Fleet.sheet(test).opened && inSheet(test, "deployChange_alpha") !== null,
             then: () => {
                 inSheet(test, "deployChange_alpha").clicked();
-                inSheet(test, "deployBuildOn_alpha").chosen("always");
+                inSheet(test, "deployBuildOn_alpha").picked("always");
             },
             delay: 300
         },

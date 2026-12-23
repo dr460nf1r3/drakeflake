@@ -65,7 +65,7 @@ function sheetSteps(test) {
         {
             name: "fleet bootstrap refuses a hardware config outside the flake",
             run: () => {
-                inSheet(test, "bootstrapHardware").chosen("nixos_facter");
+                inSheet(test, "bootstrapHardware").picked("nixos_facter");
                 inSheet(test, "bootstrapHardwarePath").textEdited("/srv/facter.json");
                 type(test, "alpha");
             },
@@ -141,7 +141,7 @@ function runSteps(test) {
             timeout: 30000,
             until: () => sheet(test).opened && command(test).length > 0,
             then: () => {
-                test.check(inSheet(test, "bootstrapHardware").value === "nixos_facter", "hardware choice " + inSheet(test, "bootstrapHardware").value);
+                test.check(inSheet(test, "bootstrapHardware").currentValue === "nixos_facter", "hardware choice " + inSheet(test, "bootstrapHardware").currentValue);
                 test.check(inSheet(test, "bootstrapTyped").text === "", "the typed name survived");
                 test.check(!install(test).enabled, "Install is enabled in a new sheet");
             },

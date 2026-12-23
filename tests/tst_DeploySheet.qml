@@ -59,7 +59,7 @@ Item {
         function test_aChangedOptionShowsInTheCommand(): void {
             const sheet = opened([]);
 
-            findChild(sheet.contentItem, "deployGoal").chosen("dry_activate");
+            findChild(sheet.contentItem, "deployGoal").picked("dry_activate");
             compare(findChild(sheet.contentItem, "deployCommand").text, "colmena --color never apply --verbose --on alpha,beta dry-activate");
             compare(fakeFleet.calls.length, 0);
         }
@@ -125,7 +125,7 @@ Item {
 
             findChild(sheet.contentItem, "deployChange_alpha").clicked();
             verify(findChild(sheet.contentItem, "deployBuildOn_alpha").visible);
-            findChild(sheet.contentItem, "deployBuildOn_alpha").chosen("never");
+            findChild(sheet.contentItem, "deployBuildOn_alpha").picked("never");
 
             verify(findChild(sheet.contentItem, "deployOwn_alpha").visible);
             verify(!findChild(sheet.contentItem, "deployOwn_beta").visible);
@@ -133,7 +133,7 @@ Item {
             compare(findChild(sheet.contentItem, "deployRuns").text, "Runs colmena 2 times, once for each set of node options. When a run fails, the later runs do not start.");
             compare(findChild(sheet.contentItem, "deployCommand").text, "colmena --color never apply --verbose --no-build-on-target --on alpha switch\ncolmena --color never apply --verbose --on beta switch");
 
-            findChild(sheet.contentItem, "deployGoal_alpha").chosen("test");
+            findChild(sheet.contentItem, "deployGoal_alpha").picked("test");
             confirm(sheet).trigger();
             compare(fakeFleet.calls[0].nodes, {
                 alpha: {
@@ -178,7 +178,7 @@ Item {
             };
             const sheet = opened([]);
 
-            compare(findChild(sheet.contentItem, "deployGoal").value, "boot");
+            compare(findChild(sheet.contentItem, "deployGoal").currentValue, "boot");
             compare(findChild(sheet.contentItem, "deployParallel").value, 3);
             compare(findChild(sheet.contentItem, "deploySummary_beta").text, "boot · built on the node · no compression");
             verify(findChild(sheet.contentItem, "deployOwn_beta").visible);
@@ -191,7 +191,7 @@ Item {
             compare(fakeFleet.remembers.length, 0);
 
             const sheet = opened(["alpha"]);
-            findChild(sheet.contentItem, "deployGoal").chosen("boot");
+            findChild(sheet.contentItem, "deployGoal").picked("boot");
             sheet.close();
             tryCompare(sheet, "opened", false);
             compare(fakeFleet.remembers.length, 1);

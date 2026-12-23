@@ -29,11 +29,11 @@ Item {
             let options = Names.kindOptions(["string", "bool"]);
             compare(options.length, 3);
             compare(options[0].value, "");
-            compare(options[0].text, qsTr("Anything"));
+            compare(options[0].label, qsTr("Anything"));
             compare(options[1].value, "string");
-            compare(options[1].text, qsTr("String"));
+            compare(options[1].label, qsTr("String"));
             compare(options[2].value, "bool");
-            compare(options[2].text, qsTr("Boolean"));
+            compare(options[2].label, qsTr("Boolean"));
         }
 
         function test_namespaceNotes(): void {

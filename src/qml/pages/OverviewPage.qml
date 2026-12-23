@@ -8,7 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "overview"
 
-Kirigami.Page {
+Kirigami.ScrollablePage {
     id: page
 
     required property var app
@@ -22,7 +22,12 @@ Kirigami.Page {
 
     title: qsTr("Overview")
 
+    onVisibleChanged: {
+        if (page.visible)
+            page.app.upgradeModel.load();
+    }
     Component.onCompleted: {
+        page.app.upgradeModel.load();
         if (page.app.inputsModel.inputs.length === 0)
             page.app.inputsModel.load(false);
         page.app.generationsModel.load_generations();
@@ -31,7 +36,6 @@ Kirigami.Page {
     }
 
     ColumnLayout {
-        anchors.fill: parent
         spacing: Kirigami.Units.gridUnit
 
         ColumnLayout {
@@ -96,10 +100,6 @@ Kirigami.Page {
                 Layout.bottomMargin: Kirigami.Units.gridUnit
                 app: page.app
             }
-        }
-
-        Item {
-            Layout.fillHeight: true
         }
     }
 }

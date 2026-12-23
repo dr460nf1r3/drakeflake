@@ -22,6 +22,9 @@ Kirigami.GlobalDrawer {
     required property bool macos
     required property real toolBarHeight
     required property bool vibrancy
+    readonly property Flickable scroller: ((drawer.contentItem as Kirigami.HeaderFooterLayout)?.contentItem as Controls.ScrollView)?.contentItem as Flickable
+    property real settledY: 0
+    property bool switching: false
 
     signal sectionChosen(string name)
 
@@ -32,6 +35,36 @@ Kirigami.GlobalDrawer {
         }
 
         return null;
+    }
+
+    function rowOf(item: Item, action: var): Item {
+        // qmllint disable missing-property
+        if (item["tAction"] === action)
+            // qmllint enable missing-property
+            return item;
+
+        for (const child of item.children) {
+            const found = drawer.rowOf(child, action);
+            if (found !== null)
+                return found;
+        }
+
+        return null;
+    }
+
+    function rememberPosition(): void {
+        if (!drawer.switching)
+            drawer.settledY = drawer.scroller.contentY;
+    }
+
+    function restorePosition(): void {
+        const row = drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(Sections.sidebarEntry(drawer.section)));
+        const top = row === null ? drawer.settledY : row.mapToItem(drawer.scroller.contentItem, 0, 0).y;
+        const bottom = row === null ? 0 : top + row.height - drawer.scroller.height;
+
+        drawer.scroller.contentY = Math.min(top, Math.max(bottom, drawer.settledY));
+        drawer.settledY = drawer.scroller.contentY;
+        drawer.switching = false;
     }
 
     isMenu: false
@@ -80,6 +113,11 @@ Kirigami.GlobalDrawer {
         }
     }
 
+    // Kirigami scrolls by one row for a newly checked entry, although it is in view and past the end of the list.
+    onSectionChanged: {
+        drawer.switching = true;
+        Qt.callLater(drawer.restorePosition);
+    }
     Component.onCompleted: {
         const built = [];
         let group = -1;
@@ -105,6 +143,14 @@ Kirigami.GlobalDrawer {
             drawer.background = plainBackground.createObject(drawer.contentItem);
     }
 
+    Connections {
+        function onContentYChanged(): void {
+            Qt.callLater(drawer.rememberPosition);
+        }
+
+        target: drawer.scroller
+    }
+
     Component {
         id: sectionAction
 
@@ -113,6 +159,7 @@ Kirigami.GlobalDrawer {
 
             required property var entry
             readonly property string section: leafAction.entry.name
+            readonly property bool current: Sections.sidebarEntry(drawer.section) === leafAction.section
             readonly property bool counted: leafAction.section === "changes" && drawer.changeCount > 0
             readonly property bool pullsCounted: leafAction.section === "pulls" && drawer.pullsCount > 0
             readonly property bool fleetCounted: leafAction.section === "fleet" && drawer.fleetCount > 0
@@ -129,10 +176,15 @@ Kirigami.GlobalDrawer {
             icon.name: leafAction.entry.icon
             visible: Sections.offered(leafAction.section, drawer.macos) && (leafAction.entry.needsGenerations !== true || drawer.generations) && (leafAction.entry.needsHive !== true || drawer.hive)
             checkable: true
-            checked: Sections.sidebarEntry(drawer.section) === leafAction.section
+            checked: leafAction.current
             tooltip: leafAction.entry.tooltip
 
-            onTriggered: drawer.sectionChosen(leafAction.section)
+            onTriggered: {
+                drawer.sectionChosen(leafAction.section);
+
+                // A click toggles the mark, also on the entry that is already open.
+                leafAction.checked = Qt.binding(() => leafAction.current);
+            }
         }
     }
 

@@ -52,28 +52,28 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            ValueComboBox {
+            FilterPicker {
                 id: orderBox
 
                 objectName: "installedOrder"
-                value: page.order
-                model: [
+                currentValue: page.order
+                options: [
                     {
-                        text: qsTr("Frees the most first"),
+                        label: qsTr("Frees the most first"),
                         value: "freed"
                     },
                     {
-                        text: qsTr("Largest first"),
+                        label: qsTr("Largest first"),
                         value: "size"
                     },
                     {
-                        text: qsTr("By name"),
+                        label: qsTr("By name"),
                         value: "name"
                     }
                 ]
-                Accessible.name: qsTr("Order")
+                purpose: qsTr("Order")
 
-                onChosen: value => page.order = value
+                onPicked: value => page.order = value
             }
 
             Controls.CheckBox {
@@ -136,6 +136,10 @@ Kirigami.ScrollablePage {
 
         Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
         Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+
+        ClearSelection {
+            view: list
+        }
 
         LoadingMessage {
             objectName: "installedPlaceholder"

@@ -18,6 +18,7 @@ function steps(test) {
             name: "overview search",
             run: () => {
                 test.shot("01b-overview");
+                test.check(test.app.pageStack.items[0].search.typing === false, "the overview took the keyboard focus");
                 const ssh = Results.groups(test.app, "openssh");
                 test.check(hits(ssh, "options") > 0, "overview search: no options for openssh");
                 test.check(hits(ssh, "packages") > 0, "overview search: no packages for openssh");

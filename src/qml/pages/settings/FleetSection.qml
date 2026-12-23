@@ -43,31 +43,31 @@ SettingsSection {
     RowLayout {
         spacing: Kirigami.Units.smallSpacing
 
-        ValueComboBox {
+        FilterPicker {
             objectName: "fleetRefresh"
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-            model: [
+            options: [
                 {
                     value: "off",
-                    text: qsTr("Only when asked")
+                    label: qsTr("Only when asked")
                 },
                 {
                     value: "page",
-                    text: qsTr("While the Fleet page is open")
+                    label: qsTr("While the Fleet page is open")
                 },
                 {
                     value: "app",
-                    text: qsTr("While DrakeFlake runs")
+                    label: qsTr("While DrakeFlake runs")
                 },
                 {
                     value: "app_tray",
-                    text: qsTr("While DrakeFlake or the tray runs")
+                    label: qsTr("While DrakeFlake or the tray runs")
                 }
             ]
-            value: section.fleet.status_refresh
-            Accessible.name: refreshLabel.text
+            currentValue: section.fleet.status_refresh
+            purpose: refreshLabel.text
 
-            onChosen: value => section.error = section.fleetModel.set_status_refresh(value)
+            onPicked: value => section.error = section.fleetModel.set_status_refresh(value)
         }
 
         Controls.SpinBox {
@@ -181,23 +181,23 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        ValueComboBox {
+        FilterPicker {
             objectName: "fleetColmenaSource"
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-            model: [
+            options: [
                 {
                     value: "path",
-                    text: qsTr("The colmena in PATH")
+                    label: qsTr("The colmena in PATH")
                 },
                 {
                     value: "flake_input",
-                    text: qsTr("The colmena input of the flake")
+                    label: qsTr("The colmena input of the flake")
                 }
             ]
-            value: section.fleet.colmena_source
-            Accessible.name: sourceLabel.text
+            currentValue: section.fleet.colmena_source
+            purpose: sourceLabel.text
 
-            onChosen: value => section.error = section.fleetModel.set_colmena_source(value)
+            onPicked: value => section.error = section.fleetModel.set_colmena_source(value)
         }
 
         Controls.Label {
@@ -262,24 +262,24 @@ SettingsSection {
         text: qsTr("nixos-anywhere:")
     }
 
-    ValueComboBox {
+    FilterPicker {
         objectName: "fleetAnywhereSource"
         Layout.topMargin: Kirigami.Units.largeSpacing
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-        model: [
+        options: [
             {
                 value: "path",
-                text: qsTr("The nixos-anywhere in PATH")
+                label: qsTr("The nixos-anywhere in PATH")
             },
             {
                 value: "flake_input",
-                text: qsTr("The nixos-anywhere input of the flake")
+                label: qsTr("The nixos-anywhere input of the flake")
             }
         ]
-        value: section.fleet.nixos_anywhere_source || "path"
-        Accessible.name: anywhereLabel.text
+        currentValue: section.fleet.nixos_anywhere_source || "path"
+        purpose: anywhereLabel.text
 
-        onChosen: value => section.bootstrapError = section.fleetModel.set_nixos_anywhere_source(value)
+        onPicked: value => section.bootstrapError = section.fleetModel.set_nixos_anywhere_source(value)
     }
 
     FieldLabel {

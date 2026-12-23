@@ -35,27 +35,27 @@ SettingsSection {
         RowLayout {
             spacing: Kirigami.Units.smallSpacing
 
-            ValueComboBox {
+            FilterPicker {
                 objectName: "pullsCheck"
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-                model: [
+                options: [
                     {
                         value: "off",
-                        text: qsTr("Only when asked")
+                        label: qsTr("Only when asked")
                     },
                     {
                         value: "app",
-                        text: qsTr("While DrakeFlake runs")
+                        label: qsTr("While DrakeFlake runs")
                     },
                     {
                         value: "app_tray",
-                        text: qsTr("While DrakeFlake or the tray runs")
+                        label: qsTr("While DrakeFlake or the tray runs")
                     }
                 ]
-                value: section.settings.check
-                Accessible.name: checkLabel.text
+                currentValue: section.settings.check
+                purpose: checkLabel.text
 
-                onChosen: value => section.error = section.pullsModel.set_check(value)
+                onPicked: value => section.error = section.pullsModel.set_check(value)
             }
 
             Controls.SpinBox {

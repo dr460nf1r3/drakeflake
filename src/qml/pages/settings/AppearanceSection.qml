@@ -32,25 +32,25 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        ValueComboBox {
+        FilterPicker {
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-            model: [
+            options: [
                 {
                     value: "auto",
-                    text: qsTr("Automatic (blur on Wayland)")
+                    label: qsTr("Automatic (blur on Wayland)")
                 },
                 {
                     value: "on",
-                    text: qsTr("On")
+                    label: qsTr("On")
                 },
                 {
                     value: "off",
-                    text: qsTr("Off")
+                    label: qsTr("Off")
                 }
             ]
-            value: section.settingsModel.blur
+            currentValue: section.settingsModel.blur
 
-            onChosen: value => blurError.problem = section.settingsModel.set_blur(value)
+            onPicked: value => blurError.problem = section.settingsModel.set_blur(value)
         }
 
         Controls.Label {

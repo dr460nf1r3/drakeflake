@@ -50,8 +50,29 @@ Item {
             property string state: "loading"
             property int size: 0
         }
+        property QtObject upgradeModel: QtObject {
+            property bool checking: false
+            property string basis: ""
+            property string error: ""
+            property var rows: []
+            property var checks: []
+
+            function check(basis: string): void {
+                fakeApp.upgradeModel.checks.push(basis);
+            }
+        }
+        property QtObject pullsModel: QtObject {
+            property var pulls: []
+            property int waiting_count: 0
+        }
+        property var sectionPages: ({})
+        property var opened: []
 
         function showSection(section: string): void {
+            fakeApp.opened.push(section);
+            fakeApp.sectionPages[section] = {
+                basis: "current"
+            };
         }
     }
 
@@ -72,7 +93,7 @@ Item {
         function test_loadingTicksKeepTheCards(): void {
             const tiles = createTemporaryObject(tilesComponent, root);
             const before = cards(tiles);
-            compare(before.length, 8);
+            compare(before.length, 11);
             compare(tiles.noteFor("options"), "Loading options…");
             verify(tiles.busyFor("options"));
 
@@ -81,7 +102,7 @@ Item {
             fakeApp.changeModel.count = 2;
 
             const after = cards(tiles);
-            compare(after.length, 8);
+            compare(after.length, 11);
             for (let i = 0; i < after.length; ++i)
                 verify(after[i] === before[i], "card " + i + " was rebuilt");
             compare(tiles.noteFor("options"), Number(1200).toLocaleString(Qt.locale(), "f", 0) + " options");
@@ -102,6 +123,46 @@ Item {
         function test_generationsTileNeedsTheCapability(): void {
             const tiles = createTemporaryObject(tilesComponent, root);
             verify(!tiles.entries.some(entry => entry.section === "generations"));
+        }
+
+        function test_theUpgradeTileChecksTheNewestInputs(): void {
+            const tiles = createTemporaryObject(tilesComponent, root);
+            const model = fakeApp.upgradeModel;
+            tiles.open("upgrade");
+            compare(fakeApp.sectionPages.upgrade.basis, "newest");
+            compare(model.checks, ["newest"]);
+
+            model.basis = "newest";
+            compare(tiles.noteFor("upgrade"), "Fits the newest inputs");
+            model.rows = [
+                {
+                    blocks: true
+                },
+                {
+                    blocks: false
+                }
+            ];
+            compare(tiles.noteFor("upgrade"), "1 must change");
+            verify(tiles.accentFor("upgrade"));
+            tiles.open("upgrade");
+            compare(model.checks.length, 1, "a known answer was checked again");
+
+            model.basis = "current";
+            verify(!tiles.accentFor("upgrade"), "an answer for the current inputs is shown for the newest");
+        }
+
+        function test_thePullsTileCountsWhatAnUpdateBrings(): void {
+            const tiles = createTemporaryObject(tilesComponent, root);
+            compare(tiles.noteFor("pulls"), "None tracked");
+            fakeApp.pullsModel.pulls = [
+                {},
+                {}
+            ];
+            compare(tiles.noteFor("pulls"), "2 tracked");
+            verify(!tiles.accentFor("pulls"));
+            fakeApp.pullsModel.waiting_count = 1;
+            compare(tiles.noteFor("pulls"), "1 ready to update");
+            verify(tiles.accentFor("pulls"));
         }
 
         name: "SectionTilesTests"

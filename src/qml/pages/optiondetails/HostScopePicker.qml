@@ -4,6 +4,8 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+
+import "../../components"
 import "../../main/kinds.js" as Kinds
 
 ColumnLayout {
@@ -17,22 +19,24 @@ ColumnLayout {
 
     spacing: Kirigami.Units.smallSpacing
 
-    Controls.ComboBox {
+    FilterPicker {
         objectName: "scopeBox"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 12
-        textRole: "text"
-        model: [
+        options: [
             {
-                text: qsTr("All hosts that import the file")
+                value: "",
+                label: qsTr("All hosts that import the file")
             },
             {
-                text: picker.scopeHost.length > 0 ? qsTr("Only %1").arg(picker.scopeHost) : picker.currentHost.length > 0 ? qsTr("Only this host (%1)").arg(picker.currentHost) : qsTr("Only this host")
+                value: picker.scopeHost || picker.currentHost,
+                label: picker.scopeHost.length > 0 ? qsTr("Only %1").arg(picker.scopeHost) : picker.currentHost.length > 0 ? qsTr("Only this host (%1)").arg(picker.currentHost) : qsTr("Only this host")
             }
         ]
-        currentIndex: picker.scopeHost.length > 0 ? 1 : 0
+        currentValue: picker.scopeHost
+        purpose: qsTr("Applies to")
         enabled: picker.scopeHost.length > 0 || picker.currentHost.length > 0
 
-        onActivated: index => picker.picked(index === 1 ? (picker.scopeHost.length > 0 ? picker.scopeHost : picker.currentHost) : "")
+        onPicked: host => picker.picked(host)
     }
 
     Controls.Label {

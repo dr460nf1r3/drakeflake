@@ -83,8 +83,8 @@ Item {
             fakePulls.offered = ["nixpkgs", "nixpkgs-stable"];
             const sheet = opened("605218");
             const picker = findChild(sheet.contentItem, "addPullInput");
-            compare(picker.currentText, "nixpkgs");
-            picker.currentIndex = 1;
+            compare(picker.currentLabel, "nixpkgs");
+            picker.picked("nixpkgs-stable");
             sheet.submit();
             compare(fakePulls.calls, [["605218", "nixpkgs-stable"]]);
         }
