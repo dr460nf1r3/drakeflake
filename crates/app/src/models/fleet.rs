@@ -128,12 +128,12 @@ impl FleetModel {
     qproperty!("review", Read = review, Notify = state_changed);
     qproperty!("bootstrap", Read = bootstrap, Notify = state_changed);
 
-    pub fn available(&self) -> bool {
-        self.phase != Phase::Absent
+    pub const fn available(&self) -> bool {
+        !matches!(self.phase, Phase::Unknown | Phase::Absent)
     }
 
-    pub fn loading(&self) -> bool {
-        self.phase == Phase::Loading
+    pub const fn loading(&self) -> bool {
+        matches!(self.phase, Phase::Unknown | Phase::Loading)
     }
 
     pub fn problem(&self) -> String {

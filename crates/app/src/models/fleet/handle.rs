@@ -6,7 +6,7 @@ use crate::hub::fleet::{FleetMsg, FleetNodes, Reload};
 
 impl FleetModel {
     pub(super) fn start_reload(&mut self) {
-        if self.phase == Phase::Absent || self.phase == Phase::Loading {
+        if !self.available() || self.loading() {
             return;
         }
 
@@ -44,19 +44,21 @@ impl FleetModel {
         };
     }
 
+    fn forget(&mut self, phase: Phase) {
+        *self = Self {
+            hub: Arc::clone(&self.hub),
+            config: Rc::clone(&self.config),
+            relay: Arc::clone(&self.relay),
+            phase,
+            ..Self::default()
+        };
+    }
+
     pub(super) fn handle(&mut self, message: FleetMsg) {
         match message {
-            FleetMsg::Reset(Reload::SameFlake) if self.phase != Phase::Absent => {
-                self.keep_rows();
-            }
-            FleetMsg::Reset(_) | FleetMsg::Absent => {
-                *self = Self {
-                    hub: Arc::clone(&self.hub),
-                    config: Rc::clone(&self.config),
-                    relay: Arc::clone(&self.relay),
-                    ..Self::default()
-                };
-            }
+            FleetMsg::Reset(Reload::SameFlake) if self.available() => self.keep_rows(),
+            FleetMsg::Reset(_) => self.forget(Phase::Unknown),
+            FleetMsg::Absent => self.forget(Phase::Absent),
             FleetMsg::Detected => {
                 self.phase = Phase::Loading;
                 self.problem = "";

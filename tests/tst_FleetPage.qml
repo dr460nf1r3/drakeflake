@@ -412,8 +412,17 @@ Item {
             verify(!findChild(page, "fleetLoading").visible);
 
             fakeFleet.nodes = [];
-            tryVerify(() => findChild(page, "fleetLoading").visible);
+            const message = findChild(page, "fleetLoading");
+            tryVerify(() => message.visible);
             verify(!findChild(page, "fleetPlaceholder").visible);
+            verify(waitForRendering(page));
+            const middle = message.mapToItem(page, 0, message.height / 2).y;
+            verify(Math.abs(middle - page.height / 2) < page.height / 10, `${middle} of ${page.height}`);
+
+            // Whether the flake has a hive is not known yet.
+            fakeFleet.available = false;
+            verify(message.visible && !findChild(page, "fleetPlaceholder").visible);
+            fakeFleet.available = true;
 
             fakeFleet.loading = false;
             fakeFleet.nodes = nodes;

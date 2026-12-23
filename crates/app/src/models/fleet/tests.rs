@@ -37,11 +37,10 @@ pub(super) fn ready(model: &mut FleetModel) {
 #[test]
 fn nothing_is_available_before_a_hive_is_found() {
     let mut model = FleetModel::default();
-
-    assert!(!model.available());
+    assert!(!model.available() && model.loading());
 
     model.handle(FleetMsg::Absent);
-    assert!(!model.available());
+    assert!(!model.available() && !model.loading());
     assert_eq!(model.nodes(), json!([]));
 }
 
@@ -99,7 +98,7 @@ fn a_new_load_forgets_the_previous_fleet() {
 
     model.handle(FleetMsg::Reset(Reload::OtherFlake));
 
-    assert!(!model.available());
+    assert!(!model.available() && model.loading());
     assert_eq!(model.version(), "");
     assert_eq!(model.tags(), json!([]));
 }
@@ -108,6 +107,10 @@ fn a_new_load_forgets_the_previous_fleet() {
 fn reload_needs_a_hive_that_is_not_loading() {
     let mut model = FleetModel::default();
 
+    model.reload();
+    assert!(!model.available());
+
+    model.handle(FleetMsg::Absent);
     model.reload();
     assert!(!model.loading());
 

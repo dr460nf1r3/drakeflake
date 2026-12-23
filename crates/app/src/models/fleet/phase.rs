@@ -4,8 +4,10 @@ use drakeflake_fleet::Reach;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
-    /// No hive is known: no flake is loaded yet, or the loaded one has no `colmenaHive`.
+    /// The flake is still loading, so whether it has a hive is not known.
     #[default]
+    Unknown,
+    /// The loaded flake has no `colmenaHive`.
     Absent,
     Loading,
     Ready,

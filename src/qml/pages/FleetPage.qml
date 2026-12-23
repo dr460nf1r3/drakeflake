@@ -175,6 +175,8 @@ Kirigami.Page {
             id: fleetHeader
 
             Layout.fillWidth: true
+            // A nested layout fills the free height by default.
+            Layout.fillHeight: false
             Layout.margins: Kirigami.Units.largeSpacing
             problem: page.fleet.problem
             message: page.fleet.message
@@ -248,15 +250,15 @@ Kirigami.Page {
                 objectName: "fleetLoading"
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 4
-                visible: page.fleet.available && page.fleet.loading
-                text: qsTr("Reading the hive. colmena evaluates the deployment options of every node…")
+                visible: page.fleet.loading
+                text: page.fleet.available ? qsTr("Reading the hive. colmena evaluates the deployment options of every node…") : qsTr("Loading the flake…")
             }
 
             Kirigami.PlaceholderMessage {
                 objectName: "fleetPlaceholder"
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 4
-                visible: page.fleet.problem.length === 0 && !(page.fleet.available && page.fleet.loading)
+                visible: page.fleet.problem.length === 0 && !page.fleet.loading
                 icon.name: "network-connect"
                 text: {
                     if (!page.fleet.available)
