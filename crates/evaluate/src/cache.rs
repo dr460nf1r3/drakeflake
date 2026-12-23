@@ -15,6 +15,10 @@ pub const HOME_USERS_FILE: &str = "home-users.json";
 pub const HOSTS_FILE: &str = "hosts.json";
 pub const INSTALLED_FILE: &str = "installed.json";
 pub const OPTIONS_FILE: &str = "options.json";
+/// Names the `flake.lock` the cached options belong to.
+pub(crate) const OPTIONS_LOCK_FILE: &str = "options-lock";
+pub(crate) const BEFORE_SUFFIX: &str = "-before.json";
+pub const HOME_OPTIONS_SUFFIX: &str = "-options.json";
 pub const OPTIONS_KEY_FILE: &str = "options-key";
 pub(crate) const OPTIONS_SKIP_FILE: &str = "options-skip.json";
 pub(crate) const OLD_SKIP_SUFFIX: &str = "-skip-old.json";
@@ -182,6 +186,15 @@ pub(crate) fn old_skip_file(name: &str) -> String {
     let stem = name.strip_suffix(SKIP_SUFFIX).unwrap_or(name);
 
     format!("{stem}{OLD_SKIP_SUFFIX}")
+}
+
+/// Holds the names of the options in `name` as they were before the last update of the inputs.
+#[must_use = "the file is only named"]
+pub fn before_file(name: &str) -> String {
+    format!(
+        "{}{BEFORE_SUFFIX}",
+        name.strip_suffix(".json").unwrap_or(name)
+    )
 }
 
 /// The user's cache folder, `None` when there is none to write to.

@@ -6,11 +6,14 @@ use core::time::Duration;
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io;
 
-use drakeflake_fs::{PendingWrite, PublishedWrite, prepare_write};
+use drakeflake_flake::Target;
+use drakeflake_fs::{PendingWrite, PublishedWrite, fnv1a_hex, prepare_write};
+use drakeflake_store::option_names;
 
 use super::{
-    Cache, FINGERPRINT_FILE, HOME_FILE_PREFIX, HOME_USERS_FILE, HOME_VALUES_SUFFIX, SKIP_SUFFIX,
-    VALUES_SKIP_FILE, old_skip_file, remove_if_present,
+    Cache, FINGERPRINT_FILE, HOME_FILE_PREFIX, HOME_OPTIONS_SUFFIX, HOME_USERS_FILE,
+    HOME_VALUES_SUFFIX, OPTIONS_FILE, OPTIONS_LOCK_FILE, SKIP_SUFFIX, VALUES_SKIP_FILE,
+    before_file, old_skip_file, remove_if_present,
 };
 
 pub const LOCK_FILE: &str = ".lock";
@@ -226,6 +229,43 @@ impl<'a> Refresh<'a> {
         }
 
         Ok(())
+    }
+
+    /// Keeps the names of the cached options when the inputs changed since they were read, so a later look can tell which are new.
+    pub fn keep_names_before_update(&self, target: &Target) -> io::Result<()> {
+        let (Some(dir), Some(flake)) = (&self.cache.dir, target.local_dir()) else {
+            return Ok(());
+        };
+
+        let lock = match fs::read(flake.join("flake.lock")) {
+            Ok(lock) => fnv1a_hex(&lock),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(error),
+        };
+
+        let cached = self.cache.read(OPTIONS_LOCK_FILE);
+
+        if cached.as_deref() == Some(lock.as_str()) {
+            return Ok(());
+        }
+
+        if cached.is_some() {
+            for entry in fs::read_dir(dir)? {
+                let name = entry?.file_name();
+                let name = name.to_string_lossy();
+
+                let home =
+                    name.starts_with(HOME_FILE_PREFIX) && name.ends_with(HOME_OPTIONS_SUFFIX);
+
+                if (home || name == OPTIONS_FILE)
+                    && let Some(names) = self.cache.read_parsed(&name, option_names)
+                {
+                    self.cache.write_list(&before_file(&name), &names)?;
+                }
+            }
+        }
+
+        self.cache.write(OPTIONS_LOCK_FILE, &lock)
     }
 
     /// Removes every cached file but the lock.

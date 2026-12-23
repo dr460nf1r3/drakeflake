@@ -92,6 +92,7 @@ fn job() -> EvalJob<'static> {
         broken: Broken::Skip,
         output: Output::Flat,
         split: 1,
+        lock: None,
     }
 }
 

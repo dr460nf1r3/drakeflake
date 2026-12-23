@@ -39,7 +39,8 @@ pub use index_key::{hosts_key, option_index_key};
 pub use manual::build_options_json;
 pub use nix::Nix;
 pub use options::{
-    SkipsOf, eval_options_doc, home_manager_users, selected_values, snapshot_values,
+    Group, SkipsOf, Wanted, eval_options_doc, home_manager_users, selected_values, snapshot_values,
+    wanted_options_doc,
 };
 pub use packages::{
     Packages, installed_packages, package_index, package_meta, package_set_index, package_sets,

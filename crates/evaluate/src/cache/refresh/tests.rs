@@ -221,3 +221,42 @@ fn a_write_lock_waits_for_no_refresh_and_blocks_one() {
 
     assert!(cache.is_current(Some("old")), "the fingerprint stays");
 }
+
+fn flake(lock: &str) -> (tempfile::TempDir, Target) {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("flake.lock"), lock).unwrap();
+    let target = Target {
+        flake: dir.path().to_string_lossy().into_owned(),
+        ..Target::default()
+    };
+
+    (dir, target)
+}
+
+#[test]
+fn an_input_update_keeps_the_names_of_the_older_options() {
+    let (_dir, cache) = complete_cache("one");
+    let (flake, target) = flake("first");
+    let keep = || {
+        let refresh = cache.begin_refresh(Wait::No).unwrap();
+        refresh.keep_names_before_update(&target).unwrap();
+    };
+
+    let before = || cache.read_list(&before_file(OPTIONS_FILE));
+
+    cache.write(OPTIONS_FILE, r#"{ "a": {} }"#).unwrap();
+    cache.write("hm-1-options.json", r#"{ "h": {} }"#).unwrap();
+    keep();
+    assert_eq!(before(), Vec::<String>::new());
+
+    fs::write(flake.path().join("flake.lock"), "second").unwrap();
+    keep();
+    assert_eq!(before(), ["a"]);
+    assert_eq!(cache.read_list("hm-1-options-before.json"), ["h"]);
+
+    cache
+        .write(OPTIONS_FILE, r#"{ "a": {}, "b": {} }"#)
+        .unwrap();
+    keep();
+    assert_eq!(before(), ["a"], "only a change of the lock moves them");
+}

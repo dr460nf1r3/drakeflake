@@ -17,6 +17,19 @@ Kirigami.ScrollablePage {
     readonly property var changes: page.app.changeModel
     readonly property bool checked: page.upgrade.basis.length > 0
     readonly property bool current: page.upgrade.basis === "current"
+    readonly property int newCount: page.upgrade.new_options.length
+    readonly property string newOptionsNote: {
+        switch (page.upgrade.new_options_state) {
+        case "nothing-older":
+            return qsTr("New options are listed after the next update of the inputs.");
+        case "failed":
+            return qsTr("The new options could not be read: %1").arg(page.upgrade.new_options_error);
+        case "found":
+            return page.newCount === 0 ? qsTr("No new options for what you use.") : "";
+        default:
+            return "";
+        }
+    }
     property string basis: "current"
     property string message: ""
     readonly property var bases: {
@@ -94,14 +107,14 @@ Kirigami.ScrollablePage {
         Controls.Label {
             objectName: "upgradeSummary"
             Layout.fillWidth: true
-            visible: page.checked && page.upgrade.rows.length > 0
+            visible: page.checked && list.count + page.newCount > 0
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             wrapMode: Text.Wrap
             text: {
                 const blocking = page.upgrade.rows.filter(row => row.blocks).length;
                 const other = page.upgrade.rows.length - blocking;
-                return qsTr("Must change: %1 · should change: %2").arg(blocking).arg(other);
+                return qsTr("Must change: %1 · should change: %2 · new options: %3").arg(blocking).arg(other).arg(page.newCount);
             }
         }
 
@@ -134,6 +147,7 @@ Kirigami.ScrollablePage {
         objectName: "upgradeList"
         model: page.upgrade.rows
         currentIndex: -1
+        footer: page.checked && list.count + page.newCount > 0 ? newOptions : null
 
         delegate: UpgradeRow {
             id: row
@@ -149,6 +163,48 @@ Kirigami.ScrollablePage {
             onPlaceRequested: (file, line) => page.app.optionModel.open_in_editor(file, line)
         }
 
+        Component {
+            id: newOptions
+
+            ColumnLayout {
+                width: list.width
+                spacing: 0
+
+                Kirigami.Heading {
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.largeSpacing
+                    level: 2
+                    text: qsTr("New Options")
+                }
+
+                Controls.Label {
+                    objectName: "newOptionsNote"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
+                    Layout.bottomMargin: Kirigami.Units.largeSpacing
+                    visible: text.length > 0
+                    textFormat: Text.PlainText
+                    text: page.newOptionsNote
+                    wrapMode: Text.Wrap
+                }
+
+                Repeater {
+                    model: page.upgrade.new_options
+
+                    delegate: NewOptionRow {
+                        id: added
+
+                        objectName: "newOptionRow"
+                        Layout.fillWidth: true
+                        known: page.current
+
+                        onOptionRequested: page.openOption(added.modelData.option)
+                    }
+                }
+            }
+        }
+
         ClearSelection {
             view: list
         }
@@ -157,7 +213,7 @@ Kirigami.ScrollablePage {
             objectName: "upgradePlaceholder"
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
+            visible: list.count + page.newCount === 0
             busy: page.upgrade.checking
             icon.name: page.upgrade.checking ? "" : page.upgrade.error.length > 0 ? "data-error" : page.checked ? "dialog-ok-apply" : "arrow-up-double"
             text: {
@@ -170,13 +226,16 @@ Kirigami.ScrollablePage {
                 return page.checked ? qsTr("Nothing to change") : qsTr("Not checked yet");
             }
             explanation: {
-                if (page.upgrade.checking || page.checked)
+                if (page.upgrade.checking)
                     return "";
+
+                if (page.checked)
+                    return Helpers.richText(page.newOptionsNote);
 
                 if (page.upgrade.error.length > 0)
                     return Helpers.richText(page.upgrade.error);
 
-                return qsTr("Finds options in your configuration that were renamed or removed, and shows what to write instead. Your flake is not changed.");
+                return qsTr("Finds options in your configuration that were renamed or removed, and new options for what you use. Your flake is not changed.");
             }
         }
     }

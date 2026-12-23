@@ -99,7 +99,7 @@ pub use pulls::{LoginUse, PullsError, PullsMsg};
 pub use secrets::{PlacedSecret, SecretFile, SecretsMsg, SopsAction};
 use services::Services;
 use session::Session;
-pub use upgrade::{Basis, UpgradeMsg, UpgradeReport};
+pub use upgrade::{Basis, NewOptions, UpgradeMsg, UpgradeReport};
 pub use vulnerabilities::VulnerabilitiesMsg;
 
 #[derive(Default)]

@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use drakeflake_render::{OptionName, attr_separators};
+use serde::de::IgnoredAny;
 
 use self::raw::RawOption;
 use crate::error::ParseError;
@@ -165,4 +166,9 @@ impl OptionIndex {
         sorted.sort_by_key(|entry| Reverse(entry.count));
         sorted
     }
+}
+
+/// Only the names, without building the index.
+pub fn option_names(text: &str) -> Result<Vec<String>, ParseError> {
+    parse_object::<IgnoredAny>(text, "options.json").map(|map| map.into_keys().collect())
 }

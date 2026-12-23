@@ -128,6 +128,7 @@ const fn flat_job<'a>(
         broken: Broken::Skip,
         output: Output::Flat,
         split: 1,
+        lock: None,
     }
 }
 

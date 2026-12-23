@@ -215,6 +215,13 @@ fn indexed_packages<T>(
     Evaluated { result, skipped }
 }
 
+/// Losing the older names only hides which options are new.
+pub fn keep_names_before_update(refresh: &Refresh<'_>, target: &Target) {
+    refresh
+        .keep_names_before_update(target)
+        .unwrap_or_else(|error| log::warn!("cannot keep the older option names: {error}"));
+}
+
 /// The fingerprint is saved only after a complete run, so a partial one is evaluated again.
 pub fn refresh(
     nix: &Nix,
@@ -239,6 +246,8 @@ pub fn refresh(
         log::debug!("another evaluation refreshed the cache meanwhile");
         return committed(refresh, fingerprint);
     }
+
+    keep_names_before_update(&refresh, target);
 
     let mut complete = refresh
         .forget_skips_unless(Some(fingerprint))

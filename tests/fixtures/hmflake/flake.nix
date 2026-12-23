@@ -36,6 +36,7 @@
               programs.oldGit = nixpkgs.legacyPackages.x86_64-linux.git;
               home.stateVersion = "26.11";
               programs.git.enable = true;
+              services.ssh-agent.enable = true;
               home.persistence."/persist".directories = [ "Documents" ];
             };
           }

@@ -76,14 +76,15 @@ impl OptionSource {
             self.framework_roots(),
         );
 
-        let mut values = vec![
+        // First, so an extra value can take the place of the whole tree.
+        let mut values = extra.to_vec();
+
+        values.extend([
             ("__TREE__", tree.as_str()),
             ("__CONFIG__", config.as_str()),
             ("__DEFAULTS__", defaults.as_str()),
             ("__FRAMEWORK_ROOTS__", roots.as_str()),
-        ];
-
-        values.extend_from_slice(extra);
+        ]);
 
         fill(template, &values)
     }

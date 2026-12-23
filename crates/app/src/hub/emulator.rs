@@ -115,6 +115,7 @@ impl Emulator {
         let first = damaged
             .filter(|_| scrolled.is_empty())
             .map_or(0, |first| first.min(last).min(total));
+
         let rows = (first..total).map(|line| self.render(line)).collect();
 
         self.term.grid_mut().clear_history();

@@ -12,6 +12,7 @@ fn job() -> EvalJob<'static> {
         broken: Broken::Skip,
         output: Output::Walker,
         split: 1,
+        lock: None,
     }
 }
 

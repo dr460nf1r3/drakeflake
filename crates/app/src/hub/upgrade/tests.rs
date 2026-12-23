@@ -15,7 +15,7 @@ const LOCK: &str = r#"{
   "version": 7
 }"#;
 
-fn flake() -> (tempfile::TempDir, Target) {
+fn flake() -> (TempDir, Target) {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("flake.lock"), LOCK).unwrap();
     std::fs::write(
@@ -41,7 +41,14 @@ fn a_check_for_the_next_release_moves_the_branch_in_another_lock() {
         Ok(success(r#"{ "warnings": [], "failed": [] }"#)),
     ]);
 
-    let report = report(&Nix::new(exec), &target, Basis::NextRelease).unwrap();
+    let report = report(
+        &Nix::new(exec),
+        &target,
+        &Cache::for_target_in(None, &target),
+        Basis::NextRelease,
+    )
+    .unwrap();
+
     let calls = runner.calls();
 
     assert_eq!(report.notices.len(), 0);
@@ -60,7 +67,14 @@ fn a_notice_points_to_the_line_in_the_flake() {
     let answer = r#"{ "warnings": [], "failed": ["The option definition `sound.enable' in `/nix/store/aaaa-source/configuration.nix' no longer has any effect; please remove it."] }"#;
     let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(answer))]);
 
-    let report = report(&Nix::new(exec), &target, Basis::Current).unwrap();
+    let report = report(
+        &Nix::new(exec),
+        &target,
+        &Cache::for_target_in(None, &target),
+        Basis::Current,
+    )
+    .unwrap();
+
     let place = &report.notices[0].1[0];
 
     assert_eq!(place.file, dir.path().join("configuration.nix"));

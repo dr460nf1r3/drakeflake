@@ -43,7 +43,10 @@ impl Loader<'_> {
         let cancelled = || !self.is_current();
 
         match cache.begin_refresh(Wait::UnlessCancelled(&cancelled)) {
-            Ok(refresh) => Ok(Some(refresh)),
+            Ok(refresh) => {
+                drakeflake_evaluate::keep_names_before_update(&refresh, self.target);
+                Ok(Some(refresh))
+            }
             Err(RefreshError::Io(error)) => {
                 log::warn!("cannot lock the cache, it stays outdated: {error}");
                 Ok(None)

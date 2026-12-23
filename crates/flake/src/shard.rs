@@ -1,4 +1,5 @@
 use core::sync::atomic::{AtomicUsize, Ordering};
+use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
@@ -87,6 +88,18 @@ pub struct EvalJob<'a> {
     pub broken: Broken,
     pub output: Output,
     pub split: usize,
+    /// Takes the place of the lock of the flake. Nothing is written.
+    pub lock: Option<&'a Path>,
+}
+
+fn lock_args(lock: Option<&Path>) -> impl Iterator<Item = &OsStr> {
+    lock.into_iter().flat_map(|file| {
+        [
+            OsStr::new("--no-write-lock-file"),
+            OsStr::new("--reference-lock-file"),
+            file.as_os_str(),
+        ]
+    })
 }
 
 const fn ignore_skip(_: &str, _: usize) {}
@@ -164,7 +177,10 @@ pub fn eval_with_retries(
                 job.installable,
                 "--apply",
                 &apply,
-            ],
+            ]
+            .into_iter()
+            .map(OsStr::new)
+            .chain(lock_args(job.lock)),
             LONG_TIMEOUT,
             log::Level::Debug,
         )?;

@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::time::Instant;
 
 use drakeflake_exec::SHORT_TIMEOUT;
@@ -7,7 +8,7 @@ use serde_json::{Map, Value};
 
 use crate::command::{Query, json_arg};
 use crate::error::FlakeError;
-use crate::expr::{HOME_MANAGER_USERS, OPTIONS_DOC, SELECTED, SNAPSHOT};
+use crate::expr::{HOME_MANAGER_USERS, OPTIONS_DOC, SELECTED, SELECTION, SNAPSHOT, fill};
 use crate::flake_target::Target;
 use crate::nix::Nix;
 use crate::recheck::recheck;
@@ -38,6 +39,20 @@ impl<'a> WantedOption<'a> {
     pub const fn new(name: &'a str, loc: Vec<String>) -> Self {
         Self { name, loc }
     }
+}
+
+/// Which options to read again, as paths below the root of their tree.
+#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Wanted {
+    pub roots: Vec<Vec<String>>,
+    pub groups: Vec<Group>,
+}
+
+/// Everything in a set of options but the names that are known.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct Group {
+    pub at: Vec<String>,
+    pub known: Vec<String>,
 }
 
 pub fn home_manager_users(nix: &Nix, target: &Target) -> Result<Option<Vec<UserName>>, FlakeError> {
@@ -75,6 +90,7 @@ pub fn eval_options_doc(
             broken: Broken::Degrade,
             output: Output::Walker,
             split: 1,
+            lock: None,
         },
         skips,
     )?;
@@ -107,6 +123,7 @@ pub fn snapshot_values(
         } else {
             1
         },
+        lock: None,
     };
 
     let mut values = eval_merged(nix, job, skips)?;
@@ -116,6 +133,47 @@ pub fn snapshot_values(
     }
 
     Ok(prefix_keys(values, &tree.prefix()))
+}
+
+/// The docs of some options, as the flake would have them with another lock.
+pub fn wanted_options_doc(
+    nix: &Nix,
+    target: &Target,
+    tree: &OptionSource,
+    wanted: &Wanted,
+    lock: &Path,
+) -> Result<String, FlakeError> {
+    let installable = target.config_ref()?;
+    let selection = fill(
+        SELECTION,
+        &[
+            ("__OPTIONS__", &tree.options_expr()),
+            ("__WANTED__", &json_arg(wanted)?),
+        ],
+    )?;
+
+    let template = tree.specialise(OPTIONS_DOC, &[("__TREE__", &format!("({selection})"))])?;
+    let cwd = target.local_dir();
+
+    let job = EvalJob {
+        what: "new options",
+        installable: &installable,
+        cwd: cwd.as_deref(),
+        template: &template,
+        broken: Broken::Degrade,
+        output: Output::Walker,
+        split: 1,
+        lock: Some(lock),
+    };
+
+    let output = eval_with_retries(nix, job, &Shard::single(), &mut Vec::new(), &|entry| {
+        log::debug!("new options: skipping {entry}");
+    })?;
+
+    Ok(prefix_keys(
+        merge_shards(&[output], Output::Walker)?,
+        &tree.prefix(),
+    ))
 }
 
 fn relative_wanted<'a>(tree: &OptionSource, names: &'a [OptionName]) -> Vec<WantedOption<'a>> {
@@ -176,6 +234,7 @@ fn run_selected(
             broken: Broken::Skip,
             output: Output::Flat,
             split: 1,
+            lock: None,
         },
         &Shard::single(),
         &mut skip,

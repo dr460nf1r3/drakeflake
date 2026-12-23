@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use drakeflake_evaluate::cache::{
-    HOME_FILE_PREFIX, HOME_USERS_FILE, HOME_VALUES_SUFFIX, SKIP_SUFFIX,
+    HOME_FILE_PREFIX, HOME_OPTIONS_SUFFIX, HOME_USERS_FILE, HOME_VALUES_SUFFIX, SKIP_SUFFIX,
 };
 use drakeflake_evaluate::{Cache, EvalContext, evaluate_values, parse_json};
 use drakeflake_flake::FlakeError;
@@ -36,7 +36,7 @@ impl<'a> HomeFiles<'a> {
 
         Self {
             user,
-            docs: format!("{key}-options.json"),
+            docs: format!("{key}{HOME_OPTIONS_SUFFIX}"),
             values: format!("{key}{HOME_VALUES_SUFFIX}"),
             docs_key: format!("{key}-options-key"),
             docs_skip: format!("{key}-options{SKIP_SUFFIX}"),

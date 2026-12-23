@@ -44,6 +44,9 @@ pub const INSTALLED: &str = include_str!("expr/installed.nix");
 
 pub const OPTIONS_DOC: &str = include_str!("expr/options-doc.nix");
 
+/// The part of an option tree that `Wanted` names.
+pub const SELECTION: &str = include_str!("expr/selection.nix");
+
 pub const SECRETS: &str = include_str!("expr/secrets.nix");
 
 pub const UPGRADE: &str = include_str!("expr/upgrade.nix");

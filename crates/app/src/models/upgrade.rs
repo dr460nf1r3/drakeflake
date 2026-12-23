@@ -2,11 +2,12 @@ use std::sync::Arc;
 
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::{Fix, Notice, Problem, Target};
+use drakeflake_store::{Addition, Reason};
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
 use crate::hub::editor::Location;
-use crate::hub::{Basis, Hub, UpgradeMsg, UpgradeReport};
+use crate::hub::{Basis, Hub, NewOptions, UpgradeMsg, UpgradeReport};
 use crate::models::vec_model::handle_all;
 
 #[derive(Default)]
@@ -61,6 +62,17 @@ impl UpgradeModel {
     qproperty!("basis", Read = basis, Notify = state_changed);
     qproperty!("rows", Read = rows, Notify = state_changed);
     qproperty!("error", Read = error, Notify = state_changed);
+    qproperty!("new_options", Read = new_options, Notify = state_changed);
+    qproperty!(
+        "new_options_state",
+        Read = new_options_state,
+        Notify = state_changed
+    );
+    qproperty!(
+        "new_options_error",
+        Read = new_options_error,
+        Notify = state_changed
+    );
 
     pub const fn checking(&self) -> bool {
         self.running.is_some()
@@ -86,6 +98,31 @@ impl UpgradeModel {
 
     pub fn error(&self) -> String {
         self.error.clone()
+    }
+
+    pub fn new_options(&self) -> Value {
+        match self.report.as_ref().map(|report| &report.new_options) {
+            Some(NewOptions::Found(found)) => found.iter().map(new_option).collect(),
+            Some(NewOptions::NothingOlder | NewOptions::Failed(_)) | None => json!([]),
+        }
+    }
+
+    pub fn new_options_state(&self) -> String {
+        self.report
+            .as_ref()
+            .map_or("", |report| match report.new_options {
+                NewOptions::Found(_) => "found",
+                NewOptions::NothingOlder => "nothing-older",
+                NewOptions::Failed(_) => "failed",
+            })
+            .to_owned()
+    }
+
+    pub fn new_options_error(&self) -> String {
+        match self.report.as_ref().map(|report| &report.new_options) {
+            Some(NewOptions::Failed(error)) => error.clone(),
+            Some(NewOptions::Found(_) | NewOptions::NothingOlder) | None => String::new(),
+        }
     }
 
     #[qsignal]
@@ -126,6 +163,23 @@ impl UpgradeModel {
             token.cancel();
         }
     }
+}
+
+fn new_option(addition: &Addition) -> Value {
+    let (reason, by) = match &addition.reason {
+        Reason::InUse(module) => ("used", module),
+        Reason::Installed(package) => ("installed", package),
+        Reason::Related(module) => ("related", module),
+    };
+
+    json!({
+        "option": addition.name.as_str(),
+        "summary": addition.summary,
+        "type": addition.type_name,
+        "more": addition.more,
+        "reason": reason,
+        "by": by,
+    })
 }
 
 fn row((notice, places): &(Notice, Vec<Location>)) -> Value {

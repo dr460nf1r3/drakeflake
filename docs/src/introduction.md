@@ -119,7 +119,7 @@ and **App** divide them into groups.
 | **Installed**         | What the running system consists of                                   |
 | **Vulnerabilities**   | Packages with known security problems                                 |
 | **Inputs**            | Check and update `flake.lock`                                         |
-| **Upgrade Assistant** | Find renamed and removed options                                      |
+| **Upgrade Assistant** | Find renamed, removed and new options                                 |
 | **Pull Requests**     | See when a change reaches your system                                 |
 | **Secrets**           | Edit files encrypted with sops                                        |
 | **Impermanence**      | What survives a reboot and what is removed                            |

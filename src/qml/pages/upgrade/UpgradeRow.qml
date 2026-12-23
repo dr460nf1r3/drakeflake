@@ -129,18 +129,20 @@ Controls.Control {
             Repeater {
                 model: row.modelData.places
 
-                delegate: LabelButton {
+                delegate: Row {
                     id: place
 
                     required property var modelData
 
-                    objectName: "upgradePlace"
-                    enabled: place.modelData.local
-                    // Line 1 stands for a definition that was not found in the file.
-                    text: place.modelData.local && place.modelData.line > 1 ? qsTr("%1, line %2").arg(place.modelData.display).arg(place.modelData.line) : place.modelData.display
-                    icon.name: "document-edit"
+                    LabelButton {
+                        objectName: "upgradePlace"
+                        enabled: place.modelData.local
+                        // Line 1 stands for a definition that was not found in the file.
+                        text: place.modelData.local && place.modelData.line > 1 ? qsTr("%1, line %2").arg(place.modelData.display).arg(place.modelData.line) : place.modelData.display
+                        icon.name: "document-edit"
 
-                    onClicked: row.placeRequested(place.modelData.file, place.modelData.line)
+                        onClicked: row.placeRequested(place.modelData.file, place.modelData.line)
+                    }
                 }
             }
         }

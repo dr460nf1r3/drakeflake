@@ -12,7 +12,8 @@ pub use cache::Cache;
 pub use error::EvaluateError;
 pub use evaluate::{
     EvalContext, Evaluated, IndexedPackages, Progress, Refreshed, evaluate_skipping,
-    evaluate_values, option_index, option_values, package_index, parse_json, refresh,
+    evaluate_values, keep_names_before_update, option_index, option_values, package_index,
+    parse_json, refresh,
 };
 pub use fleet::{
     FleetProblem, NodeCache, cached_systems, fleet_nodes, fleet_target, remember_fleet_target,

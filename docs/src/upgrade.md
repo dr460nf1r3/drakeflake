@@ -2,7 +2,8 @@
 
 Options of NixOS and Home Manager are renamed or removed over time. The
 **Upgrade Assistant** page lists the ones your configuration still uses, with the
-new name and the file to change.
+new name and the file to change. It also lists new options that belong to
+something you already use.
 
 ![Renamed options with their new names and files](images/upgrade.png)
 
@@ -33,6 +34,27 @@ the old name is removed from nixpkgs.
 
 Nix stops at the first unknown option. Change it and check again, because there
 can be more.
+
+## New options
+
+The **New Options** list is below the changes. It covers the system and every
+Home Manager user on the host. An option is listed for one of these reasons:
+
+| Reason                   | Example                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| **You use …**            | a new `programs.git` option while you set `programs.git.enable`                     |
+| **You have … installed** | a new `programs.claude-desktop` module while `claude-desktop` is in `home.packages` |
+| **Related to …**         | a new `programs.claude-desktop` module while you use `programs.claude-code`         |
+
+A new module is one entry with its `enable` option and the number of its other
+options. Of `home.packages` only the first 200 packages are compared.
+
+With **Newest Inputs** or **Release …** the list has what the update would add.
+Those options can only be copied, because your flake does not know them yet. With
+**Current Inputs** it has what the last update added, and **Show the Option**
+opens an entry. DrakeFlake keeps the older list when it loads the flake after an
+update, so there is nothing to compare before the first one or after
+**Rebuild Caches**.
 
 ## Changing the options
 

@@ -19,6 +19,9 @@ Item {
         property string basis: ""
         property var rows: []
         property string error: ""
+        property var new_options: []
+        property string new_options_state: ""
+        property string new_options_error: ""
         property var checks: []
         property int cancels: 0
 
@@ -89,6 +92,8 @@ Item {
             fakeUpgrade.basis = "";
             fakeUpgrade.rows = [];
             fakeUpgrade.error = "";
+            fakeUpgrade.new_options = [];
+            fakeUpgrade.new_options_state = "";
             fakeUpgrade.checks = [];
             fakeChanges.states = {};
             page = createTemporaryObject(pageComponent, root);
@@ -183,6 +188,68 @@ Item {
             verify(placeholder.text !== before);
             fakeUpgrade.basis = "";
             fakeUpgrade.error = "no <b>flake</b>";
+            verify(placeholder.explanation.includes("&lt;b&gt;"));
+        }
+
+        function added(reason: string, more: int): var {
+            return {
+                option: "programs.tool.enable",
+                summary: "Whether to enable <b>tool</b>",
+                type: "boolean",
+                reason: reason,
+                by: "programs.tool-cli",
+                more: more
+            };
+        }
+
+        function showAdded(basis: string): var {
+            fakeUpgrade.new_options = [added("used", 0), added("related", 3)];
+            fakeUpgrade.new_options_state = "found";
+            fakeUpgrade.basis = basis;
+            tryVerify(() => findChild(page, "newOptionRow") !== null);
+            return findChild(page, "newOptionRow");
+        }
+
+        function test_newOptionsAreListedWhenNothingHasToChange(): void {
+            const row = showAdded("current");
+            verify(!findChild(page, "upgradePlaceholder").visible);
+            verify(findChild(page, "upgradeSummary").visible);
+            tryVerify(() => row.height > 0);
+            compare(row.width, findChild(page, "upgradeList").width);
+            findChild(row, "newOptionShow").clicked();
+            compare(root.opened, ["programs.tool.enable", null]);
+        }
+
+        function test_anOptionOfOtherInputsCanOnlyBeCopied(): void {
+            const row = showAdded("newest");
+            verify(!findChild(row, "newOptionShow").visible);
+            verify(findChild(row, "newOptionCopy").visible);
+        }
+
+        function test_aNewModuleNamesTheNumberOfItsOtherOptions(): void {
+            const first = showAdded("newest");
+            const reason = findChild(first, "newOptionReason").text;
+            verify(reason.includes("programs.tool-cli"));
+            fakeUpgrade.new_options = [added("related", 3)];
+            tryVerify(() => {
+                const row = findChild(page, "newOptionRow");
+                return row !== null && findChild(row, "newOptionReason").text.includes("3");
+            });
+        }
+
+        function test_theReasonForNoNewOptionsIsShownNextToTheChanges(): void {
+            fakeUpgrade.new_options_state = "nothing-older";
+            show("current", [notice("removed", true)]);
+            tryVerify(() => findChild(page, "newOptionsNote") !== null);
+            verify(findChild(page, "newOptionsNote").visible);
+        }
+
+        function test_theReasonForNoNewOptionsIsShownWithoutChanges(): void {
+            fakeUpgrade.new_options_state = "failed";
+            fakeUpgrade.new_options_error = "no <b>network</b>";
+            fakeUpgrade.basis = "newest";
+            const placeholder = findChild(page, "upgradePlaceholder");
+            verify(placeholder.visible);
             verify(placeholder.explanation.includes("&lt;b&gt;"));
         }
 
