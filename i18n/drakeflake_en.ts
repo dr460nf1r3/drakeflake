@@ -2084,8 +2084,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+98"/>
         <source>Reading the hive. colmena evaluates the deployment options of every node…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Loading the flake…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3518,12 +3523,12 @@
 <context>
     <name>NavigationDrawer</name>
     <message>
-        <location filename="../src/qml/main/NavigationDrawer.qml" line="+140"/>
+        <location filename="../src/qml/main/NavigationDrawer.qml" line="+150"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+90"/>
         <source>Fleet (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6174,12 +6179,12 @@
 <context>
     <name>TargetGuard</name>
     <message>
-        <location filename="../src/qml/main/TargetGuard.qml" line="+27"/>
+        <location filename="../src/qml/main/TargetGuard.qml" line="+40"/>
         <source>The target cannot change now. %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+88"/>
         <source>Switch to %1?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6456,7 +6461,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+60"/>
+        <source>The system was changed outside DrakeFlake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Many old generations to clean up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>New vulnerabilities, from one scan a day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Settings the newest inputs rename or remove, from one check a day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>Check this machine at this interval:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6471,7 +6496,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-73"/>
+        <location line="-89"/>
         <source>Flake changes:</source>
         <translation type="unfinished"></translation>
     </message>
