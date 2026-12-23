@@ -66,7 +66,9 @@ impl ConsoleModel {
             },
         };
 
-        let mut rows = changes.rows;
+        let left = changes.scrolled.len();
+        let mut rows = changes.scrolled;
+        rows.extend(changes.rows);
         let hidden = block.clipped.saturating_sub(changes.first);
         rows.drain(..hidden.min(rows.len()));
 
@@ -104,9 +106,10 @@ impl ConsoleModel {
         }
 
         self.screen_block = Some(ScreenBlock {
+            session,
+            base: block.base + left.saturating_sub(block.clipped),
             rows: changes.total,
-            clipped: block.clipped.min(changes.total),
-            ..block
+            clipped: block.clipped.saturating_sub(left).min(changes.total),
         });
 
         while self.log.len() > MAX_LOG_LINES {

@@ -1,0 +1,137 @@
+import QtQuick
+import QtTest
+
+import "../src/qml/pages"
+
+Item {
+    id: root
+
+    width: 700
+    height: 400
+
+    ListModel {
+        id: lines
+
+        property int line_count: 0
+        property string prompt: ""
+
+        function set_terminal_size(columns: int, rows: int): void {
+        }
+    }
+
+    QtObject {
+        id: fakeSystem
+
+        property bool running: false
+        property string last_result: ""
+        property bool lock_updated: false
+        property bool can_restore: false
+        property var capabilities: ({
+                rebuild: []
+            })
+    }
+
+    QtObject {
+        id: fakeApp
+
+        readonly property var systemModel: fakeSystem
+        readonly property var consoleModel: lines
+        readonly property var consoleColors: ({
+                loaded: false
+            })
+    }
+
+    LogPage {
+        id: page
+
+        app: fakeApp
+        anchors.fill: parent
+    }
+
+    TestCase {
+        function init(): void {
+            lines.clear();
+            fakeSystem.running = false;
+            print_lines("first", 300);
+            page.flickable.positionViewAtBeginning();
+            tryVerify(() => !page.flickable.settling && newestIsAtTheBottom());
+        }
+
+        // Every seventh line wraps, so the heights the view assumes are wrong.
+        function print_lines(prefix: string, count: int): void {
+            for (let i = 0; i < count; i++)
+                lines.insert(0, {
+                    text: `${prefix} ${i}` + (i % 7 === 0 ? " " + "x".repeat(300) : ""),
+                    html: "",
+                    kind: "plain",
+                    hidden: i % 11 === 3
+                });
+        }
+
+        function run(prefix: string): void {
+            fakeSystem.running = true;
+            for (let burst = 0; burst < 8; burst++) {
+                print_lines(`${prefix}-${burst}`, 15);
+                wait(20);
+            }
+            fakeSystem.running = false;
+        }
+
+        function lineTop(index: int): real {
+            const item = page.flickable.itemAtIndex(index);
+            return item === null ? NaN : item.mapToItem(page.flickable, 0, 0).y;
+        }
+
+        function newestIsAtTheBottom(): bool {
+            const newest = page.flickable.itemAtIndex(0);
+            return newest !== null && Math.abs(lineTop(0) + newest.height - page.flickable.height) < 1;
+        }
+
+        function test_theViewStaysWithTheNewestLine(): void {
+            run("second");
+            tryVerify(() => newestIsAtTheBottom());
+        }
+
+        function test_aNewRunReturnsToTheNewestLine(): void {
+            page.flickable.contentY -= 1500;
+            verify(!page.flickable.following);
+            run("second");
+            tryVerify(() => newestIsAtTheBottom());
+        }
+
+        function test_linesReadFurtherUpDoNotMove(): void {
+            page.flickable.contentY -= 1500;
+            wait(50);
+            const list = page.flickable;
+            const middle = list.indexAt(10, list.contentY + 200);
+            const before = lineTop(middle);
+            const added = 60;
+            for (let burst = 0; burst < 6; burst++) {
+                print_lines("later", added / 6);
+                wait(20);
+            }
+            tryVerify(() => Math.abs(lineTop(middle + added) - before) < 1);
+        }
+
+        function test_scrollingBackFollowsAgain(): void {
+            page.flickable.contentY -= 300;
+            verify(!page.flickable.following);
+            for (let turn = 0; turn < 20; turn++)
+                mouseWheel(page.flickable, 100, 100, 0, -1200);
+            tryVerify(() => page.flickable.following);
+            verify(newestIsAtTheBottom());
+        }
+
+        function test_theScrollBarStaysAndMovesTheOutput(): void {
+            const bar = findChild(page, "consoleScrollBar");
+            verify(bar.visible && bar.opacity === 1);
+            verify(bar.position + bar.size > 0.99);
+            mouseDrag(bar, bar.width / 2, bar.height - 5, 0, -200);
+            verify(page.flickable.contentY < -1000);
+            verify(!page.flickable.following);
+        }
+
+        name: "LogPage"
+        when: windowShown
+    }
+}

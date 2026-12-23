@@ -12,8 +12,13 @@ use alacritty_terminal::vte::ansi::Processor;
 pub use style::Span;
 pub use style::{Attrs, Colour, Row, Style};
 
+/// More than the Console keeps, so a burst of output between two frames loses nothing that it would show.
+const HISTORY: usize = 10_000;
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct Changes {
+    /// Rows that left the screen at the top. They follow what left it before.
+    pub scrolled: Vec<Row>,
     pub first: usize,
     pub rows: Vec<Row>,
     pub total: usize,
@@ -57,7 +62,7 @@ impl Dimensions for Size {
 impl Emulator {
     pub fn new(columns: usize, lines: usize) -> Self {
         let config = Config {
-            scrolling_history: 0,
+            scrolling_history: HISTORY,
             ..Default::default()
         };
 
@@ -106,10 +111,26 @@ impl Emulator {
 
         let total = self.content_lines();
         let last = self.term.screen_lines().saturating_sub(1);
-        let first = damaged.map_or(0, |first| first.min(last).min(total));
+        let scrolled: Vec<Row> = self.history().collect();
+        let first = damaged
+            .filter(|_| scrolled.is_empty())
+            .map_or(0, |first| first.min(last).min(total));
         let rows = (first..total).map(|line| self.render(line)).collect();
 
-        Some(Changes { first, rows, total })
+        self.term.grid_mut().clear_history();
+
+        Some(Changes {
+            scrolled,
+            first,
+            rows,
+            total,
+        })
+    }
+
+    fn history(&self) -> impl Iterator<Item = Row> {
+        let lines = i32::try_from(self.term.history_size()).unwrap_or(i32::MAX);
+
+        (-lines..0_i32).map(|line| self.render_row(Line(line)))
     }
 
     fn content_lines(&self) -> usize {
@@ -119,7 +140,8 @@ impl Emulator {
     }
 
     pub fn rows(&self) -> impl Iterator<Item = Row> {
-        (0..self.content_lines()).map(|line| self.render(line))
+        self.history()
+            .chain((0..self.content_lines()).map(|line| self.render(line)))
     }
 
     pub fn unfinished_line(&self) -> Option<String> {
@@ -139,17 +161,21 @@ impl Emulator {
         Some(self.render(cursor).text())
     }
 
-    /// Lines always fit an `i32`, the terminal is a few hundred tall.
-    fn cells(&self, line: usize) -> impl Iterator<Item = &Cell> {
-        let row = &self.term.grid()[Line(i32::try_from(line).unwrap_or(0_i32))];
+    fn cells(&self, line: Line) -> impl Iterator<Item = &Cell> {
+        let row = &self.term.grid()[line];
         row.into_iter().take(self.term.columns())
     }
 
     fn line_is_blank(&self, line: usize) -> bool {
-        self.cells(line).all(|cell| cell.c == ' ' || cell.c == '\0')
+        self.cells(screen_line(line))
+            .all(|cell| cell.c == ' ' || cell.c == '\0')
     }
 
     fn render(&self, line: usize) -> Row {
+        self.render_row(screen_line(line))
+    }
+
+    fn render_row(&self, line: Line) -> Row {
         let mut out = Row::default();
 
         for cell in self.cells(line) {
@@ -165,4 +191,9 @@ impl Emulator {
         out.trim_end();
         out
     }
+}
+
+/// Lines always fit an `i32`, the terminal is a few hundred tall.
+fn screen_line(line: usize) -> Line {
+    Line(i32::try_from(line).unwrap_or(0_i32))
 }

@@ -248,6 +248,38 @@ fn the_last_output_of_a_quick_program_is_shown() {
 }
 
 #[test]
+fn output_longer_than_the_terminal_is_shown_whole() {
+    let hub = Arc::new(Hub::default());
+    let outcome = Exclusive::detached(&hub).stream_pty(
+        OsStr::new("sh"),
+        &[arg("-c"), arg("seq 1 300; sleep 0.2; seq 301 600")],
+        Path::new("/"),
+    );
+
+    let mut left = Vec::new();
+    let mut screen = Vec::new();
+
+    for message in hub.mail.console.take() {
+        if let ConsoleMsg::Screen {
+            changes,
+            session: _,
+        } = message
+        {
+            left.extend(changes.scrolled);
+            screen.truncate(changes.first);
+            screen.extend(changes.rows);
+        }
+    }
+
+    left.extend(screen);
+    let shown: Vec<String> = left.iter().map(Row::text).collect();
+    let printed: Vec<String> = (1_i32..=600_i32).map(|line| line.to_string()).collect();
+
+    assert_eq!(outcome, Outcome::Succeeded);
+    assert_eq!(shown, printed);
+}
+
+#[test]
 fn cancel_interrupts_a_running_program() {
     let hub = Arc::new(Hub::default());
     let run = Exclusive::detached(&hub);

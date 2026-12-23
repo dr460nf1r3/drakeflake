@@ -34,7 +34,12 @@ fn screen(
         .map(|text| row(Style::default(), text))
         .collect();
 
-    let changes = Changes { first, rows, total };
+    let changes = Changes {
+        scrolled: Vec::new(),
+        first,
+        rows,
+        total,
+    };
 
     post(model, ConsoleMsg::Screen { session, changes });
 }
@@ -143,6 +148,59 @@ fn a_live_display_redraws_its_own_rows() {
     assert_eq!(shown(&model), ["note", "tree", "after", "tree"]);
 }
 
+fn scroll(model: &mut ConsoleModel, scrolled: &[&str], rows: &[&str]) {
+    let plain = |texts: &[&str]| -> Vec<Row> {
+        texts
+            .iter()
+            .map(|text| row(Style::default(), text))
+            .collect()
+    };
+
+    let changes = Changes {
+        scrolled: plain(scrolled),
+        first: 0,
+        rows: plain(rows),
+        total: rows.len(),
+    };
+
+    post(
+        model,
+        ConsoleMsg::Screen {
+            session: ConsoleSession::from(1),
+            changes,
+        },
+    );
+}
+
+#[test]
+fn rows_that_left_the_screen_stay_above_the_live_block() {
+    let mut model = ConsoleModel::default();
+    lines(&mut model, &["$ run"]);
+    scroll(&mut model, &[], &["a", "b"]);
+    scroll(&mut model, &["a"], &["b", "c"]);
+    scroll(&mut model, &["b", "c", "d"], &["e", "f"]);
+    assert_eq!(shown(&model), ["$ run", "a", "b", "c", "d", "e", "f"]);
+
+    screen(&mut model, ConsoleSession::from(1), 1, &["g"], 2);
+    assert_eq!(shown(&model), ["$ run", "a", "b", "c", "d", "e", "g"]);
+}
+
+#[test]
+fn a_run_longer_than_the_limit_keeps_its_newest_rows() {
+    let mut model = ConsoleModel::default();
+    let many: Vec<String> = (0..MAX_LOG_LINES + 9).map(|n| n.to_string()).collect();
+    let texts: Vec<&str> = many.iter().map(String::as_str).collect();
+    let (scrolled, rows) = texts.split_at(MAX_LOG_LINES + 7);
+    scroll(&mut model, scrolled, rows);
+    scroll(&mut model, &rows[..1], &[rows[1], "end"]);
+
+    assert_eq!(model.log.len(), MAX_LOG_LINES);
+    assert_eq!(
+        shown(&model)[MAX_LOG_LINES - 3..],
+        [rows[0], rows[1], "end"]
+    );
+}
+
 #[test]
 fn program_output_is_recoloured_with_the_theme() {
     let mut model = ConsoleModel::default();
@@ -153,6 +211,7 @@ fn program_output_is_recoloured_with_the_theme() {
     };
 
     let changes = Changes {
+        scrolled: Vec::new(),
         first: 0,
         rows: vec![row(red, "red")],
         total: 1,

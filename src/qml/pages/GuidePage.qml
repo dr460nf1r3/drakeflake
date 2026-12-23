@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -107,7 +106,6 @@ Kirigami.ScrollablePage {
     }
 
     title: page.guide.title || qsTr("Documentation")
-    verticalScrollBarPolicy: Controls.ScrollBar.AlwaysOn
 
     header: Kirigami.InlineMessage {
         objectName: "guideError"

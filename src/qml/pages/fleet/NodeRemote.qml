@@ -46,15 +46,20 @@ ColumnLayout {
         Repeater {
             model: remote.failedUnits
 
-            delegate: Controls.Button {
+            // A Breeze button that is a delegate itself logs a TypeError when the list changes.
+            delegate: Row {
+                id: failedUnit
+
                 required property string modelData
 
-                objectName: "nodeShowLog_" + modelData
-                text: qsTr("Show Log of %1").arg(modelData)
-                icon.name: "text-x-log"
-                enabled: !(remote.ownLog && remote.log.running === true)
+                Controls.Button {
+                    objectName: "nodeShowLog_" + failedUnit.modelData
+                    text: qsTr("Show Log of %1").arg(failedUnit.modelData)
+                    icon.name: "text-x-log"
+                    enabled: !(remote.ownLog && remote.log.running === true)
 
-                onClicked: remote.logRequested(modelData)
+                    onClicked: remote.logRequested(failedUnit.modelData)
+                }
             }
         }
     }

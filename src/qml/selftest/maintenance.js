@@ -172,6 +172,15 @@ function steps(test) {
             delay: 800
         },
         {
+            name: "console shows the whole output and its end",
+            run: () => {
+                const list = test.app.pageStack.items[0].flickable;
+                const newest = list.itemAtIndex(0);
+                test.check(newest !== null && Math.abs(newest.mapToItem(list, 0, 0).y + newest.height - list.height) < 1, "the newest line is not at the bottom");
+                test.check(test.findChild(list, "consoleScrollBar").visible, "no scroll bar beside a long output");
+            }
+        },
+        {
             name: "screenshot console",
             run: () => test.shot("09i-console-compare")
         }

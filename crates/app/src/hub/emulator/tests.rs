@@ -39,6 +39,7 @@ fn plain_lines_are_reported_once() {
     assert_eq!(
         terminal.take_changes(),
         Some(Changes {
+            scrolled: Vec::new(),
             first: 0,
             rows: vec![plain("first"), plain("last")],
             total: 2,
@@ -181,6 +182,7 @@ fn only_touched_rows_are_reported() {
     assert_eq!(
         terminal.take_changes(),
         Some(Changes {
+            scrolled: Vec::new(),
             first: 1,
             rows: vec![plain("b   x"), plain("c")],
             total: 3,
@@ -280,9 +282,40 @@ fn an_erased_last_row_reports_no_rows_past_the_end() {
     assert_eq!(
         terminal.take_changes(),
         Some(Changes {
+            scrolled: Vec::new(),
             first: 2,
             rows: Vec::new(),
             total: 2,
         })
     );
+}
+
+#[test]
+fn rows_that_leave_the_screen_are_handed_over_once() {
+    let mut terminal = Emulator::new(40, 2);
+    terminal.feed(b"a\r\nb\r\nc\r\nd");
+
+    assert_eq!(
+        terminal.take_changes(),
+        Some(Changes {
+            scrolled: vec![plain("a"), plain("b")],
+            first: 0,
+            rows: vec![plain("c"), plain("d")],
+            total: 2,
+        })
+    );
+
+    terminal.feed(b"\r\ne");
+    let changes = terminal.take_changes().unwrap();
+    assert_eq!(changes.scrolled, [plain("c")]);
+    assert_eq!(changes.rows, [plain("d"), plain("e")]);
+}
+
+#[test]
+fn all_rows_of_a_run_nobody_watched_are_there_at_the_end() {
+    let mut terminal = Emulator::new(40, 2);
+    terminal.feed(b"a\r\nb\r\nc");
+
+    let rows: Vec<String> = terminal.rows().map(|row| row.text()).collect();
+    assert_eq!(rows, ["a", "b", "c"]);
 }

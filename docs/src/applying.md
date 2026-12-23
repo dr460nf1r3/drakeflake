@@ -214,7 +214,12 @@ Without nh, the files are saved and the console says to use **Apply** instead.
 
 The **Console** shows the output of everything the app runs for you: builds,
 updates, comparisons and cleanups. Each command is shown before its output.
-Before anything runs, it says **No output yet**.
+Before anything runs, it says **No output yet**. The newest 5,000 lines are
+kept.
+
+The view follows the newest line. Scroll up to read earlier output, and it stays
+where you are while more arrives. It follows again once you are back at the end,
+and when another command starts.
 
 - **Cancel** stops the running command.
 - **Copy** copies the whole output.

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 
 import "../components"
@@ -15,7 +16,8 @@ Kirigami.ScrollablePage {
     readonly property var system: page.app.systemModel
     readonly property var consoleModel: page.app.consoleModel
     readonly property bool running: page.system.running
-    readonly property int terminalColumns: Math.floor((list.width - Kirigami.Units.largeSpacing * 2) / metrics.advanceWidth("M")) - 1
+    readonly property color textColor: page.app.consoleColors.loaded ? page.app.consoleColors.text : Kirigami.Theme.textColor
+    readonly property int terminalColumns: Math.floor((list.width - scrollBar.width - Kirigami.Units.largeSpacing * 2) / metrics.advanceWidth("M")) - 1
     readonly property int terminalRows: Math.floor(list.height / (metrics.lineSpacing + Kirigami.Units.smallSpacing * 2)) - 1
     readonly property var rebuildModes: page.system.capabilities.rebuild
     readonly property bool updateRebuildOffered: page.system.lock_updated && (page.rebuildModes.includes("switch") || page.rebuildModes.includes("build"))
@@ -28,6 +30,8 @@ Kirigami.ScrollablePage {
     title: qsTr("Console")
     // ScrollablePage turns this into the list's bottom margin, so a padding would leave room past the newest line.
     bottomPadding: 0
+    // The list has its own bar, as the one of the page fades out and takes no colour of the console.
+    verticalScrollBarPolicy: Controls.ScrollBar.AlwaysOff
 
     actions: [
         Kirigami.Action {
@@ -97,8 +101,10 @@ Kirigami.ScrollablePage {
     }
 
     onRunningChanged: {
-        if (page.running)
-            list.positionViewAtBeginning();
+        if (page.running) {
+            list.following = true;
+            list.stick();
+        }
     }
     onTerminalColumnsChanged: page.sendTerminalSize()
     onTerminalRowsChanged: page.sendTerminalSize()
@@ -112,12 +118,50 @@ Kirigami.ScrollablePage {
     ListView {
         id: list
 
+        // Whether the newest line stays in view while output arrives. Scrolling up ends it.
+        property bool following: true
+        property bool settling: false
+
+        function settle(): void {
+            if (list.settling)
+                return;
+
+            list.settling = true;
+            Qt.callLater(list.stick);
+        }
+
+        function stick(): void {
+            list.forceLayout();
+            if (list.following)
+                list.positionViewAtBeginning();
+            list.settling = false;
+        }
+
         model: page.consoleModel
         clip: true
         // Newest line at the bottom: the bottom is the anchor, so output printed above nom's live tree leaves it in place.
         verticalLayoutDirection: ListView.BottomToTop
         reuseItems: true
 
+        Controls.ScrollBar.vertical: T.ScrollBar {
+            id: scrollBar
+
+            objectName: "consoleScrollBar"
+            parent: list
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            implicitWidth: Kirigami.Units.gridUnit
+            padding: Kirigami.Units.smallSpacing
+            minimumSize: 0.05
+            visible: scrollBar.size < 1
+
+            contentItem: Rectangle {
+                radius: width / 2
+                color: page.textColor
+                opacity: scrollBar.pressed ? 0.8 : scrollBar.hovered ? 0.6 : 0.4
+            }
+        }
         delegate: Item {
             id: entry
 
@@ -141,13 +185,13 @@ Kirigami.ScrollablePage {
                 id: line
 
                 leftPadding: Kirigami.Units.largeSpacing
-                rightPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing + scrollBar.width
                 text: entry.html.length > 0 ? entry.html : entry.text
                 textFormat: entry.html.length > 0 ? Text.RichText : Text.PlainText
                 font.family: Kirigami.Theme.fixedWidthFont.family
                 font.bold: entry.kind === "command"
                 wrapMode: Text.WrapAnywhere
-                color: entry.kind === "error" ? Kirigami.Theme.negativeTextColor : entry.kind === "command" ? Kirigami.Theme.linkColor : page.app.consoleColors.loaded ? page.app.consoleColors.text : Kirigami.Theme.textColor
+                color: entry.kind === "error" ? Kirigami.Theme.negativeTextColor : entry.kind === "command" ? Kirigami.Theme.linkColor : page.textColor
 
                 anchors {
                     left: parent.left
@@ -155,6 +199,29 @@ Kirigami.ScrollablePage {
                     verticalCenter: parent.verticalCenter
                 }
             }
+        }
+
+        // New lines move the content too, which is no scrolling by the user.
+        onContentYChanged: {
+            if (!list.settling)
+                list.following = list.atYEnd;
+        }
+        onHeightChanged: list.settle()
+
+        Connections {
+            function onRowsAboutToBeInserted(): void {
+                list.settle();
+            }
+
+            function onRowsAboutToBeRemoved(): void {
+                list.settle();
+            }
+
+            function onDataChanged(): void {
+                list.settle();
+            }
+
+            target: list.model
         }
 
         Kirigami.PlaceholderMessage {

@@ -184,21 +184,24 @@ Kirigami.ScrollablePage {
             Repeater {
                 model: page.aliases
 
-                delegate: Controls.Button {
+                // A Breeze button that is a delegate itself logs a TypeError when the list changes.
+                delegate: Row {
                     id: alias
 
                     required property string modelData
 
-                    text: alias.modelData
-                    font.family: Kirigami.Theme.fixedWidthFont.family
-                    flat: true
+                    Controls.Button {
+                        text: alias.modelData
+                        font.family: Kirigami.Theme.fixedWidthFont.family
+                        flat: true
 
-                    onClicked: page.app.showFunction(alias.modelData)
+                        onClicked: page.app.showFunction(alias.modelData)
 
-                    icon {
-                        name: "code-function"
-                        width: Kirigami.Units.iconSizes.sizeForLabels
-                        height: Kirigami.Units.iconSizes.sizeForLabels
+                        icon {
+                            name: "code-function"
+                            width: Kirigami.Units.iconSizes.sizeForLabels
+                            height: Kirigami.Units.iconSizes.sizeForLabels
+                        }
                     }
                 }
             }
