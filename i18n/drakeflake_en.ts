@@ -3518,12 +3518,12 @@
 <context>
     <name>NavigationDrawer</name>
     <message>
-        <location filename="../src/qml/main/NavigationDrawer.qml" line="+138"/>
+        <location filename="../src/qml/main/NavigationDrawer.qml" line="+140"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+91"/>
         <source>Fleet (%1)</source>
         <translation type="unfinished"></translation>
     </message>
