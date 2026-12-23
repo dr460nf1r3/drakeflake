@@ -9,6 +9,10 @@
 - Screenshots: `SELFTEST_DESKTOP_THEME=1 scripts/selftest.sh <suite>`, then copy
   from the run's `shots/`. Retina shots are 3200 x 1800. Scale to 1600 x 900
   with `sips -z 900 1600`.
+- The sidebar needs a window height of 960. `09m-installed` shows the name of the
+  real host, and `09e-inputs-preview` compares no versions for a test host. Take
+  both from a changed QML copy (`DRAKEFLAKE_QML_DIR`).
+- `darwin-settings.png` and `darwin-option-details.png` need a Mac.
 - The app shows these pages in **Documentation**. The package copies `docs/src`
   at build time (`DRAKEFLAKE_DOCS_DIR`).
 - The app renders Markdown text and tables, fenced code, `images/` paths, `<img>`
