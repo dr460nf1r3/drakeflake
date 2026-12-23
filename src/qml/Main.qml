@@ -38,8 +38,9 @@ Kirigami.ApplicationWindow {
     property var vulnerabilityModel: null
     property var upgradeModel: null
     property var secretsModel: null
+    property var targetsModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 56
+    readonly property int expectedApi: 57
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -50,6 +51,7 @@ Kirigami.ApplicationWindow {
     property bool reduceMotion: false
     readonly property alias windowKeeper: windowState
     readonly property alias quitGuard: closeGuard
+    readonly property alias targetGuard: switchGuard
     readonly property bool unifiedTitlebar: root.macos && root.vibrancy
     readonly property real titlebarHeight: root.unifiedTitlebar ? 28 : 0
     readonly property string highlightTheme: root.settingsModel.highlight_theme.length > 0 ? root.settingsModel.highlight_theme : root.desktopHighlightTheme
@@ -265,8 +267,10 @@ Kirigami.ApplicationWindow {
         // Kirigami places a non-modal drawer below a visible menu bar, as it does the page toolbar.
         toolBarHeight: root.pageStack.globalToolBar.preferredHeight - root.titlebarHeight
         vibrancy: root.vibrancy
+        targets: root.targetsModel
 
         onSectionChosen: name => root.showSection(name)
+        onTargetChosen: name => switchGuard.request(name)
     }
     header: WindowHeader {
         outdated: root.programOutdated
@@ -341,6 +345,12 @@ Kirigami.ApplicationWindow {
         app: root
     }
 
+    TargetGuard {
+        id: switchGuard
+
+        app: root
+    }
+
     BackgroundRefresh {
         app: root
     }
@@ -384,17 +394,7 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    Loader {
-        id: selfTestLoader
-
-        active: root.systemModel.selftest("dir") !== ""
-        source: "SelfTest.qml"
-    }
-
-    Binding {
-        target: selfTestLoader.item
-        property: "app"
-        value: root
-        when: selfTestLoader.status === Loader.Ready
+    SelfTestLoader {
+        app: root
     }
 }

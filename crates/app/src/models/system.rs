@@ -14,6 +14,7 @@ use qtbridge::qobject;
 use runs::RunState;
 use serde_json::{Value, json};
 use target::TargetState;
+pub use target::check_target;
 
 use crate::hub::cleanup::{Optimise, Retention};
 use crate::hub::{Answer, CacheUse, Hub, Warning};
@@ -21,7 +22,7 @@ use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 56;
+const API_VERSION: i32 = 57;
 
 #[derive(Default)]
 pub struct SystemModel {
@@ -40,7 +41,9 @@ pub struct SystemModel {
 
 impl SystemModel {
     pub fn new(hub: Arc<Hub>, relay: Arc<Relay>, config: Rc<SavedConfig>) -> Self {
-        let target = config.read(|saved| TargetState::from(&config.overrides().apply(&saved.nix)));
+        let target = config.read(|saved| {
+            TargetState::from(&config.overrides().apply(&saved.targets.active().nix))
+        });
 
         Self {
             hub,

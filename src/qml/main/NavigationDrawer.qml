@@ -22,11 +22,17 @@ Kirigami.GlobalDrawer {
     required property bool macos
     required property real toolBarHeight
     required property bool vibrancy
+    required property var targets
     readonly property Flickable scroller: ((drawer.contentItem as Kirigami.HeaderFooterLayout)?.contentItem as Controls.ScrollView)?.contentItem as Flickable
     property real settledY: 0
     property bool switching: false
 
     signal sectionChosen(string name)
+    signal targetChosen(string name)
+
+    function openTargets(): void {
+        (targetLoader.item as TargetButton)?.open();
+    }
 
     function leaf(section: string): var {
         for (const action of drawer.actions) {
@@ -52,19 +58,44 @@ Kirigami.GlobalDrawer {
         return null;
     }
 
+    function iconsIn(item: Item): var {
+        if (item instanceof Kirigami.Icon)
+            return [item];
+
+        return Array.from(item.children).reduce((found, child) => found.concat(drawer.iconsIn(child)), []);
+    }
+
+    // Kirigami keeps room for the icon of a heading, also when it has none.
+    function alignHeadings(): void {
+        for (const action of drawer.actions) {
+            if (!action.expandible)
+                continue;
+            const [entry, heading] = drawer.rowOf(drawer.scroller.contentItem, action).children;
+            for (const icon of drawer.iconsIn(heading)) {
+                icon.visible = false;
+                icon.parent.parent.leftPadding = entry.leftPadding;
+            }
+        }
+    }
+
     function rememberPosition(): void {
         if (!drawer.switching)
             drawer.settledY = drawer.scroller.contentY;
     }
 
     function restorePosition(): void {
+        drawer.switching = false;
+
+        // Before the first layout nothing is out of view.
+        if (drawer.scroller.height === 0)
+            return;
+
         const row = drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(Sections.sidebarEntry(drawer.section)));
         const top = row === null ? drawer.settledY : row.mapToItem(drawer.scroller.contentItem, 0, 0).y;
         const bottom = row === null ? 0 : top + row.height - drawer.scroller.height;
 
         drawer.scroller.contentY = Math.min(top, Math.max(bottom, drawer.settledY));
         drawer.settledY = drawer.scroller.contentY;
-        drawer.switching = false;
     }
 
     isMenu: false
@@ -110,6 +141,27 @@ Kirigami.GlobalDrawer {
                 Layout.fillWidth: true
                 Layout.minimumWidth: drawerTitle.implicitWidth
             }
+
+            Loader {
+                id: targetLoader
+
+                active: drawer.targets !== null
+                visible: targetLoader.active
+                // A collapsed header only has room for the logo. The menu still opens there for the shortcut.
+                Layout.preferredWidth: drawer.collapsed ? 0 : targetLoader.implicitWidth
+                Layout.rightMargin: drawer.collapsed ? 0 : Kirigami.Units.smallSpacing
+                opacity: drawer.collapsed ? 0 : 1
+
+                sourceComponent: TargetButton {
+                    targets: drawer.targets
+                    shortcuts: true
+                    display: Controls.AbstractButton.IconOnly
+                    activeFocusOnTab: !drawer.collapsed
+
+                    onChosen: name => drawer.targetChosen(name)
+                    onManageRequested: drawer.sectionChosen("settings")
+                }
+            }
         }
     }
 
@@ -137,6 +189,7 @@ Kirigami.GlobalDrawer {
             }));
         }
         drawer.actions = built;
+        Qt.callLater(drawer.alignHeadings);
 
         if (drawer.macos)
             // A visual parent: the drawer itself is a popup, not an item.

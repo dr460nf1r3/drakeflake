@@ -102,6 +102,7 @@ pub struct CheckRequest {
 
 #[derive(Debug, Clone, Default)]
 pub struct TargetInfo {
+    pub generation: LoadGeneration,
     pub flake: String,
     pub host: HostName,
     pub kind: drakeflake_flake::SystemKind,
@@ -150,6 +151,7 @@ pub struct Question {
 pub enum SystemMsg {
     Target(TargetInfo),
     TargetError {
+        generation: LoadGeneration,
         flake: String,
         hosts: Vec<drakeflake_flake::Host>,
         error: String,
@@ -219,6 +221,10 @@ pub enum SettingsMsg {
     /// The D-Bus probe blocks, so it runs off the GUI thread.
     GlobalMenu(bool),
 }
+
+/// The saved targets differ from what the page shows.
+#[derive(Debug)]
+pub struct TargetsChanged;
 
 #[derive(Debug)]
 pub enum SearchMsg {

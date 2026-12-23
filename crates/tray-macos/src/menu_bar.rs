@@ -8,7 +8,7 @@ use dispatch2::DispatchQueue;
 use drakeflake_tray_core::{
     InputLine, MenuLines, Request, State, menu_lines, open_link, open_manager,
 };
-use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{TrayIcon, TrayIconBuilder};
 
 use crate::icons::Icons;
@@ -17,6 +17,7 @@ const OPEN: &str = "open";
 const CHECK: &str = "check";
 const QUIT: &str = "quit";
 const INPUT: &str = "input-";
+const TARGET: &str = "target-";
 
 thread_local! {
     static MENU_BAR: RefCell<Option<MenuBar>> = const { RefCell::new(None) };
@@ -127,6 +128,23 @@ fn menu(state: &State) -> Result<(Menu, Vec<Option<String>>), tray_icon::menu::E
 
     append(&PredefinedMenuItem::separator())?;
     append(&MenuItem::with_id(OPEN, "Open DrakeFlake", true, None))?;
+    if !state.targets.is_empty() {
+        let targets = Submenu::new("Open Target", true);
+
+        for name in &state.targets {
+            // A single ampersand marks the access key.
+            let label = name.replace('&', "&&");
+            targets.append(&MenuItem::with_id(
+                format!("{TARGET}{name}"),
+                label,
+                true,
+                None,
+            ))?;
+        }
+
+        append(&targets)?;
+    }
+
     append(&MenuItem::with_id(
         CHECK,
         "Check for Updates Now",
@@ -146,12 +164,16 @@ pub fn install(requests: mpsc::Sender<Request>) {
         let id = event.id().as_ref();
         let request = match id {
             OPEN => {
-                open_manager();
+                open_manager(None);
                 return;
             }
             CHECK => Request::Check,
             QUIT => Request::Quit,
             _ => {
+                if let Some(name) = id.strip_prefix(TARGET) {
+                    open_manager(Some(name));
+                }
+
                 if let Some(index) = id.strip_prefix(INPUT).and_then(|n| n.parse::<usize>().ok()) {
                     open_input(index);
                 }

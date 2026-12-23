@@ -47,3 +47,11 @@ fn a_file_with_only_known_keys_is_replaced() {
 
     save_to(&config, &path).unwrap();
 }
+
+#[test]
+fn an_unknown_key_in_an_old_nix_table_is_not_lost() {
+    let message = refused("[nix]\nhost = \"box\"\nflak_path = \"/typo\"\n");
+
+    assert!(message.contains("nix.flak_path"), "{message}");
+    assert!(!message.contains("nix.host"), "{message}");
+}

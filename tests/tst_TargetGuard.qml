@@ -1,0 +1,228 @@
+import QtQuick
+import QtTest
+
+import "../src/qml/main"
+
+Item {
+    id: root
+
+    width: 600
+    height: 400
+
+    QtObject {
+        id: fakeSystem
+
+        property bool running: false
+        property bool busy: false
+        property bool target_ready: true
+        property bool refuses: false
+        property string operation: ""
+        property string last_result: ""
+        property var applied: []
+
+        signal state_changed
+
+        function apply(mode: string): void {
+            fakeSystem.applied = fakeSystem.applied.concat([mode]);
+            fakeSystem.running = !fakeSystem.refuses;
+            fakeSystem.last_result = "";
+        }
+
+        function finish(result: string): void {
+            fakeSystem.running = false;
+            fakeSystem.last_result = result;
+            fakeSystem.state_changed();
+        }
+    }
+
+    QtObject {
+        id: fakeChanges
+
+        property int count: 0
+
+        function clear(): void {
+            fakeChanges.count = 0;
+        }
+    }
+
+    QtObject {
+        id: fakeStack
+
+        property int depth: 1
+
+        function pop(page: var): void {
+            fakeStack.depth = 1;
+        }
+    }
+
+    FakeTargets {
+        id: fakeTargets
+    }
+
+    QtObject {
+        id: fakeApp
+
+        property QtObject systemModel: fakeSystem
+        property QtObject changeModel: fakeChanges
+        property QtObject targetsModel: fakeTargets
+        property QtObject fleetModel: QtObject {
+            property bool available: true
+        }
+        property QtObject pageStack: fakeStack
+        property string section: "options"
+        property bool setupOpen: false
+        property var notes: []
+
+        function showPassiveNotification(text: string): void {
+            fakeApp.notes = fakeApp.notes.concat([text]);
+        }
+
+        function showSection(name: string): void {
+            fakeApp.section = name;
+        }
+    }
+
+    Component {
+        id: guardComponent
+
+        TargetGuard {
+            app: fakeApp
+            anchors.fill: parent
+        }
+    }
+
+    TestCase {
+        function init(): void {
+            fakeSystem.running = false;
+            fakeSystem.busy = false;
+            fakeSystem.target_ready = true;
+            fakeSystem.refuses = false;
+            fakeSystem.operation = "";
+            fakeSystem.last_result = "";
+            fakeSystem.applied = [];
+            fakeChanges.count = 0;
+            fakeStack.depth = 1;
+            fakeTargets.calls = [];
+            fakeTargets.refusal = "";
+            fakeApp.fleetModel.available = true;
+            fakeApp.section = "options";
+            fakeApp.notes = [];
+        }
+
+        function opened(): var {
+            return createTemporaryObject(guardComponent, root);
+        }
+
+        function asked(): var {
+            fakeChanges.count = 2;
+            const guard = opened();
+            guard.request("Servers");
+            tryCompare(guard.dialog, "visible", true);
+            compare(fakeTargets.calls, []);
+            return guard;
+        }
+
+        function test_withoutChangesItSwitchesAndLeavesTheDetails(): void {
+            fakeStack.depth = 2;
+            opened().request("Servers");
+            compare(fakeTargets.calls, ["switch Servers"]);
+            compare(fakeStack.depth, 1);
+            compare(fakeApp.section, "options");
+        }
+
+        function test_theHandbookStaysOpen(): void {
+            fakeApp.section = "docs";
+            fakeStack.depth = 2;
+            opened().request("Servers");
+            compare(fakeStack.depth, 2);
+        }
+
+        function test_theLoadedTargetIsNotLoadedAgain(): void {
+            opened().request("Personal");
+            compare(fakeTargets.calls, []);
+        }
+
+        function test_theSetupKeepsItsTarget(): void {
+            fakeApp.setupOpen = true;
+            opened().request("Servers");
+            fakeApp.setupOpen = false;
+            compare(fakeTargets.calls, []);
+        }
+
+        function test_aRunningOperationRefusesAndIsNamed(): void {
+            fakeSystem.running = true;
+            fakeSystem.operation = "rebuild";
+            opened().request("Servers");
+            compare(fakeTargets.calls, []);
+            verify(fakeApp.notes[0].includes("Rebuilding the system"), fakeApp.notes[0]);
+        }
+
+        function test_aRefusedSwitchKeepsTheDetails(): void {
+            fakeStack.depth = 2;
+            fakeTargets.refusal = "The flake path is empty.";
+            opened().request("Servers");
+            compare(fakeApp.notes, ["The flake path is empty."]);
+            compare(fakeStack.depth, 2);
+        }
+
+        function test_aDraftIsKept(): void {
+            const guard = asked();
+            guard.switchNow();
+            compare(fakeTargets.calls, ["switch Servers"]);
+            compare(fakeChanges.count, 2);
+            tryCompare(guard.dialog, "visible", false);
+        }
+
+        function test_discardDropsTheChangesFirst(): void {
+            asked().discardAndSwitch();
+            compare(fakeChanges.count, 0);
+            compare(fakeTargets.calls, ["switch Servers"]);
+        }
+
+        function test_saveSwitchesOnceTheChangesAreGone(): void {
+            const guard = asked();
+            guard.saveAndSwitch();
+            compare(fakeSystem.applied, ["save"]);
+            compare(fakeTargets.calls, []);
+            fakeSystem.finish("ok");
+            compare(fakeTargets.calls, []);
+            fakeChanges.count = 0;
+            compare(fakeTargets.calls, ["switch Servers"]);
+            verify(!guard.saving);
+        }
+
+        function test_aFailedSaveStaysAndShowsTheConsole(): void {
+            const guard = asked();
+            guard.saveAndSwitch();
+            fakeSystem.finish("failed");
+            compare(fakeApp.section, "log");
+            verify(!guard.saving);
+            fakeChanges.count = 0;
+            compare(fakeTargets.calls, []);
+        }
+
+        function test_aRefusedSaveShowsTheConsole(): void {
+            fakeSystem.refuses = true;
+            const guard = asked();
+            guard.saveAndSwitch();
+            compare(fakeApp.section, "log");
+            verify(!guard.saving);
+        }
+
+        function test_theFleetPageClosesWithoutAHive(): void {
+            fakeApp.section = "fleet";
+            opened().request("Servers");
+            fakeSystem.target_ready = false;
+            fakeApp.fleetModel.available = false;
+            compare(fakeApp.section, "fleet");
+            fakeSystem.busy = true;
+            fakeSystem.target_ready = true;
+            compare(fakeApp.section, "fleet");
+            fakeSystem.busy = false;
+            tryCompare(fakeApp, "section", "overview");
+        }
+
+        name: "TargetGuard"
+        when: windowShown
+    }
+}

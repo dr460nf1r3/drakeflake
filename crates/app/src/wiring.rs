@@ -25,6 +25,7 @@ use crate::models::secrets::SecretsModel;
 use crate::models::settings::SettingsModel;
 use crate::models::setup::SetupModel;
 use crate::models::system::SystemModel;
+use crate::models::targets::TargetsModel;
 use crate::models::upgrade::UpgradeModel;
 use crate::models::vulnerabilities::VulnerabilityModel;
 use crate::startup::{Launch, Startup};
@@ -54,13 +55,14 @@ pub struct Models {
     vulnerabilities: Rc<RefCell<VulnerabilityModel>>,
     upgrade: Rc<RefCell<UpgradeModel>>,
     secrets: Rc<RefCell<SecretsModel>>,
+    targets: Rc<RefCell<TargetsModel>>,
 }
 
 impl Models {
     pub fn new(hub: &Arc<Hub>, relay: &Arc<Relay>, startup: Startup) -> Self {
         let launch = startup.launch();
         let (config, overrides) = startup.into_parts();
-        let flake = overrides.apply(&config.nix).flake_path;
+        let flake = overrides.apply(&config.targets.active().nix).flake_path;
         let config = Rc::new(SavedConfig::new(
             Arc::clone(hub),
             config,
@@ -104,7 +106,12 @@ impl Models {
             vulnerabilities: shared(VulnerabilityModel::new(Arc::clone(hub))),
             upgrade: shared(UpgradeModel::new(Arc::clone(hub))),
             secrets: shared(SecretsModel::new(Arc::clone(hub))),
-            pulls: shared(PullsModel::new(Arc::clone(hub), config)),
+            pulls: shared(PullsModel::new(Arc::clone(hub), Rc::clone(&config))),
+            targets: shared(TargetsModel::new(
+                Arc::clone(hub),
+                Arc::clone(relay),
+                config,
+            )),
         }
     }
 
@@ -132,7 +139,8 @@ impl Models {
             .set_initial_object("installedModel", Rc::clone(&self.installed))
             .set_initial_object("vulnerabilityModel", Rc::clone(&self.vulnerabilities))
             .set_initial_object("upgradeModel", Rc::clone(&self.upgrade))
-            .set_initial_object("secretsModel", Rc::clone(&self.secrets));
+            .set_initial_object("secretsModel", Rc::clone(&self.secrets))
+            .set_initial_object("targetsModel", Rc::clone(&self.targets));
     }
 
     pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
@@ -172,6 +180,7 @@ impl Models {
         connect(invoker(&self.upgrade), &|it| mail.upgrade.attach(it));
         connect(invoker(&self.secrets), &|it| mail.secrets.attach(it));
         connect(invoker(&self.pulls), &|it| mail.pulls.attach(it));
+        connect(invoker(&self.targets), &|it| mail.targets.attach(it));
 
         match launch {
             // Queued: runs once the event loop is up, independent of QML.

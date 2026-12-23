@@ -1,3 +1,4 @@
+use drakeflake_config::TargetName;
 use drakeflake_flake::Nix;
 use drakeflake_flake::lock::{LockedInput, UpdateCheck};
 
@@ -15,7 +16,8 @@ pub struct InputUpdate {
 }
 
 impl InputUpdate {
-    fn new(input: &LockedInput, check: UpdateCheck) -> Option<Self> {
+    /// `target` tells the flakes apart when several are saved.
+    fn new(target: Option<&TargetName>, input: &LockedInput, check: UpdateCheck) -> Option<Self> {
         let UpdateCheck::Available {
             compare_url,
             rev: _,
@@ -26,7 +28,10 @@ impl InputUpdate {
         };
 
         Some(Self {
-            name: input.name.clone(),
+            name: target.map_or_else(
+                || input.name.clone(),
+                |target| format!("{target}: {}", input.name),
+            ),
             locked_at: input.last_modified,
             link: compare_url.or_else(|| input.web_url.clone()),
         })
@@ -95,8 +100,43 @@ impl Notified {
 
 pub fn check(nix: &Nix) -> CheckResult {
     let config = drakeflake_config::load().config;
-    let dir = drakeflake_flake::local_flake_dir(&config.nix.flake_path).ok_or_else(|| {
-        drakeflake_log::debug!("{} is not a local flake", config.nix.flake_path);
+    let results = config
+        .targets
+        .for_tray()
+        .map(|(name, target)| check_flake(nix, name, &target.nix.flake_path))
+        .collect();
+
+    joined(results)
+}
+
+/// A flake that cannot be checked does not hide the updates of the others.
+fn joined(results: Vec<CheckResult>) -> CheckResult {
+    let mut updates = Vec::new();
+    let mut checked = false;
+    let mut failure = None;
+
+    for result in results {
+        match result {
+            Ok(found) => {
+                checked = true;
+                updates.extend(found);
+            }
+            Err(error) => {
+                drakeflake_log::warn!("a flake was not checked: {error}");
+                failure = Some(error);
+            }
+        }
+    }
+
+    match failure {
+        Some(error) if !checked => Err(error),
+        Some(_) | None => Ok(updates),
+    }
+}
+
+fn check_flake(nix: &Nix, name: Option<&TargetName>, flake: &str) -> CheckResult {
+    let dir = drakeflake_flake::local_flake_dir(flake).ok_or_else(|| {
+        drakeflake_log::debug!("{flake} is not a local flake");
         CheckError::NotLocal
     })?;
 
@@ -106,7 +146,7 @@ pub fn check(nix: &Nix) -> CheckResult {
 
     Ok(checked
         .into_iter()
-        .filter_map(|(input, check)| InputUpdate::new(input, check))
+        .filter_map(|(input, check)| InputUpdate::new(name, input, check))
         .collect())
 }
 

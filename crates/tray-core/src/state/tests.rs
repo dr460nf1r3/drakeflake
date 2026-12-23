@@ -51,3 +51,21 @@ fn health_findings_ask_for_attention() {
 
     assert!(restart.needs_attention());
 }
+
+#[test]
+fn the_menu_offers_targets_only_when_there_are_several() {
+    let nix = |flake: &str| drakeflake_config::Nix {
+        flake_path: flake.to_owned(),
+        ..drakeflake_config::Nix::default()
+    };
+
+    let mut saved = Targets::from(nix("/etc/nixos"));
+    let mut state = State::default();
+
+    assert!(!state.list_targets(&saved));
+
+    saved.add("Servers", nix("/srv/infra")).unwrap();
+    assert!(state.list_targets(&saved));
+    assert_eq!(state.targets, ["nixos", "Servers"]);
+    assert!(!state.list_targets(&saved));
+}

@@ -157,6 +157,15 @@ function showHelp(app, section) {
     app.showDoc(link.file, link.anchor);
 }
 
+// Qt maps Ctrl to the Command key on macOS.
+function targetPickerShortcut() {
+    return "Ctrl+Shift+T";
+}
+
+function targetShortcut(index) {
+    return index < 9 ? "Ctrl+Alt+" + (index + 1) : "";
+}
+
 function goBack(pageStack) {
     if (pageStack.depth > 1)
         pageStack.pop();

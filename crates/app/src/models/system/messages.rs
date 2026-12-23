@@ -6,8 +6,17 @@ use crate::models::relay::SystemNote;
 impl SystemModel {
     pub(super) fn handle(&mut self, message: SystemMsg) {
         match message {
+            // Queued before a switch, so it is about the target that was left.
+            SystemMsg::Target(info) if !self.hub.is_current(info.generation) => {}
+            SystemMsg::TargetError {
+                generation,
+                flake: _,
+                hosts: _,
+                error: _,
+            } if !self.hub.is_current(generation) => {}
             SystemMsg::Target(info) => self.on_target(info),
             SystemMsg::TargetError {
+                generation: _,
                 flake,
                 hosts,
                 error,
@@ -44,6 +53,7 @@ impl SystemModel {
 
     pub(super) fn handle_note(&mut self, note: SystemNote) {
         match note {
+            SystemNote::TargetSelected => self.load_selected(),
             SystemNote::Reload => self.reload_target(CacheUse::Reuse),
             SystemNote::LayoutChanged => {
                 if self.target.is_ready() {

@@ -2,7 +2,7 @@ use std::io::Write as _;
 use std::path::Path;
 
 use super::*;
-use crate::load::load_with_notes;
+use crate::load::{Read, load_with_notes};
 use crate::theme::theme_name_from_kdeglobals;
 use crate::tray::lock_held;
 
@@ -20,8 +20,8 @@ fn full_config() {
 
     let config = load_from(file.path()).unwrap();
 
-    assert_eq!(config.nix.flake_path, "/home/user/nixos");
-    assert_eq!(config.nix.host, Some("laptop".into()));
+    assert_eq!(config.targets.active().nix.flake_path, "/home/user/nixos");
+    assert_eq!(config.targets.active().nix.host, Some("laptop".into()));
     assert_eq!(config.general.highlight_theme, "Nord");
 }
 
@@ -31,9 +31,9 @@ fn empty_file_uses_defaults() {
 
     let config = load_from(file.path()).unwrap();
 
-    assert_eq!(config.nix.flake_path, default_flake_path());
-    assert_eq!(config.nix.host, None);
-    assert_eq!(config.nix.managed_path, None);
+    assert_eq!(config.targets.active().nix.flake_path, default_flake_path());
+    assert_eq!(config.targets.active().nix.host, None);
+    assert_eq!(config.targets.active().nix.managed_path, None);
 }
 
 #[test]
@@ -42,8 +42,8 @@ fn partial_config_fills_defaults() {
 
     let config = load_from(file.path()).unwrap();
 
-    assert_eq!(config.nix.flake_path, default_flake_path());
-    assert_eq!(config.nix.host, Some("server".into()));
+    assert_eq!(config.targets.active().nix.flake_path, default_flake_path());
+    assert_eq!(config.targets.active().nix.host, Some("server".into()));
 }
 
 #[test]
@@ -108,11 +108,11 @@ fn roundtrip() {
             blur: BlurMode::Off,
             auto_commit: false,
         },
-        nix: Nix {
+        targets: Targets::from(Nix {
             flake_path: "/home/user/nixos".to_owned(),
             host: Some("laptop".into()),
             managed_path: Some("/home/user/nixos/modules/settings.nix".to_owned()),
-        },
+        }),
         layout: LayoutConfig {
             mode: LayoutMode::Area,
             rules: LayoutConfig::parse_rules("services.openssh = ssh.nix").unwrap(),
@@ -136,17 +136,17 @@ fn roundtrip() {
     save_to(&config, &path).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(
-        text.contains("[general]") && text.contains("[nix]"),
+        text.contains("[general]") && text.contains("[[targets]]"),
         "{text}"
     );
     let back = load_from(&path).unwrap();
 
-    assert_eq!(back.nix.flake_path, "/home/user/nixos");
+    assert_eq!(back.targets.active().nix.flake_path, "/home/user/nixos");
     assert_eq!(back.general.highlight_theme, "Monokai");
     assert_eq!(back.general.blur, BlurMode::Off);
-    assert_eq!(back.nix.host, Some("laptop".into()));
+    assert_eq!(back.targets.active().nix.host, Some("laptop".into()));
     assert_eq!(
-        back.nix.managed_path.as_deref(),
+        back.targets.active().nix.managed_path.as_deref(),
         Some("/home/user/nixos/modules/settings.nix")
     );
     assert_eq!(back.layout, config.layout);
@@ -285,7 +285,11 @@ fn a_bad_layout_rule_is_dropped_and_the_rest_of_the_config_loads() {
          [[layout.rules]]\nprefix = \"boot\"\nfile = \"boot.nix\"\n",
     );
 
-    let (config, notes) = load_with_notes(file.path()).unwrap();
+    let Read {
+        config,
+        notes,
+        outdated: _,
+    } = load_with_notes(file.path()).unwrap();
 
     assert!(!config.general.auto_commit);
     assert_eq!(

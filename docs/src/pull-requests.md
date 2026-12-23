@@ -100,8 +100,8 @@ finds the newest revision of a channel and does not count.
 
 With **While DrakeFlake or the tray runs** (the default), `drakeflake-tray`
 checks the list while the app is closed. The tray must be running, see
-[Starting the tray](inputs.md#starting-the-tray). It uses the flake and host
-from the app's settings.
+[Starting the tray](inputs.md#starting-the-tray). It uses every
+[target](targets.md) with **Tray checks** on.
 
 The tray notifies you when your next update brings a change, for example with
 "nixpkgs #605218 reached nixos-unstable". It does this once for each pull

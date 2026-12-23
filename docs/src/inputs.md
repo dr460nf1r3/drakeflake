@@ -191,7 +191,8 @@ machine. On a Mac the tooltip shows "DrakeFlake: " and the summary.
 The menu lists each input that can be updated with the age of its locked
 version, for example "nixpkgs — locked 9 days ago". Choosing one opens the
 changes since then in your browser (or the input's repository). Below follow
-"Open DrakeFlake", "Check for Updates Now" and "Quit".
+"Open DrakeFlake", "Open Target" (with more than one
+[target](targets.md)), "Check for Updates Now" and "Quit".
 
 ### Reports about this machine
 
@@ -275,7 +276,7 @@ the result the next time it loads the flake (**Refresh** or a restart).
    (`~/.config/autostart/drakeflake-tray.desktop`). Turning it off removes it.
 3. To start the tray right away, click **Start It Now**.
 
-The tray checks the same flake as the app (from the app's settings). It only
+The tray checks every [target](targets.md) with **Tray checks** on. It only
 works for a flake in a local folder.
 
 ### The tray on a Mac

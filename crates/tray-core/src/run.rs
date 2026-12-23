@@ -112,6 +112,11 @@ pub fn run(
         let busy = running.is_some() || rounds.is_running();
         let config = saved.get(busy);
         let settings = config.tray;
+
+        if current.list_targets(&config.targets) {
+            show(&current);
+        }
+
         let Due {
             next_check,
             next_health,
@@ -159,12 +164,7 @@ pub fn run(
         running = None;
         schedule.last_check = Some(SystemTime::now());
         notified.report(&result, &notify);
-        let checked = State::from_result(result, &current.updates);
-        current = State {
-            updates: checked.updates,
-            check: checked.check,
-            ..current
-        };
+        current = with_result(current, result);
         show(&current);
     }
 
@@ -173,6 +173,16 @@ pub fn run(
     }
 
     rounds.cancel();
+}
+
+fn with_result(current: State, result: CheckResult) -> State {
+    let checked = State::from_result(result, &current.updates);
+
+    State {
+        updates: checked.updates,
+        check: checked.check,
+        ..current
+    }
 }
 
 /// `true` when the findings changed.

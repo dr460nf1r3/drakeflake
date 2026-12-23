@@ -22,6 +22,7 @@ import "selftest/window.js" as WindowState
 import "selftest/choices.js" as Choices
 import "selftest/edge.js" as Edge
 import "selftest/setup.js" as Setup
+import "selftest/targets.js" as Targets
 import "selftest/output.js" as Output
 import "selftest/overview.js" as Overview
 import "selftest/functions.js" as Functions
@@ -50,9 +51,10 @@ Item {
     readonly property string applyMode: test.app ? test.app.systemModel.selftest("apply") : ""
     readonly property bool isDarwin: test.app ? test.app.systemModel.selftest("suite") === "darwin" : false
     readonly property bool offline: test.app ? test.app.systemModel.selftest("offline") === "1" : false
+    readonly property bool isPlain: test.app ? test.app.systemModel.selftest("suite") === "plain" : false
     readonly property bool isMissing: test.app ? test.app.systemModel.selftest("suite") === "missing" : false
     readonly property bool isHive: test.app ? test.app.systemModel.selftest("suite") === "hive" : false
-    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isHive ? [].concat(Fleet.steps(test), FleetNodes.steps(test), FleetDeploy.steps(test), FleetBootstrap.steps(test)) : test.isDarwin ? [].concat(Darwin.steps(test), Overview.flakeSource(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), Packages.search(test), Overview.steps(test), FleetNodes.hidden(test), Overview.flakeSource(test), Functions.steps(test), Changes.review(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Inputs.steps(test), Pulls.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Maintenance.steps(test), Installed.steps(test), Vulnerabilities.steps(test), Upgrade.steps(test), Secrets.steps(test), Settings.steps(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Choices.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), Setup.fromScratch(test)), [
+    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isHive ? [].concat(Fleet.steps(test), FleetNodes.steps(test), FleetDeploy.steps(test), FleetBootstrap.steps(test)) : test.isDarwin ? [].concat(Darwin.steps(test), Targets.darwin(test), Overview.flakeSource(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), Packages.search(test), Overview.steps(test), FleetNodes.hidden(test), Overview.flakeSource(test), Functions.steps(test), Changes.review(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Inputs.steps(test), Pulls.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Maintenance.steps(test), Installed.steps(test), Vulnerabilities.steps(test), Upgrade.steps(test), Secrets.steps(test), Settings.steps(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Choices.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), test.isPlain ? Targets.steps(test) : [], Setup.fromScratch(test)), [
         {
             name: "done",
             run: () => {

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use drakeflake_config::{Config, ConfigError};
 
-use crate::hub::Hub;
+use crate::hub::{Hub, TargetsChanged};
 use crate::startup::Overrides;
 
 #[derive(Default)]
@@ -54,7 +54,7 @@ impl SavedConfig {
     pub fn update(&self, edit: impl FnOnce(&mut Config)) {
         let target_changed = {
             let mut config = self.config.borrow_mut();
-            let before = config.nix.clone();
+            let before = config.targets.clone();
             edit(&mut config);
 
             match self.save_to.save(&config) {
@@ -62,7 +62,11 @@ impl SavedConfig {
                 Err(err) => self.hub.log_error(save_failure(&err)),
             }
 
-            before != config.nix
+            if before != config.targets {
+                self.hub.mail().targets.post(TargetsChanged);
+            }
+
+            before.active().nix != config.targets.active().nix
         };
 
         if !target_changed {

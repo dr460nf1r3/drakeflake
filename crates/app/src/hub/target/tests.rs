@@ -149,6 +149,7 @@ fn warning_ids(hub: &Hub, target: &Target) -> Vec<WarningId> {
             SystemMsg::Warnings(warnings) => warnings,
             SystemMsg::Target(_)
             | SystemMsg::TargetError {
+                generation: _,
                 flake: _,
                 hosts: _,
                 error: _,

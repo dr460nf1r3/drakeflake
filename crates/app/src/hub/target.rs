@@ -99,6 +99,7 @@ fn post_target_error(
 ) {
     services.session.post_if_current(generation, || {
         services.mail.system.post(SystemMsg::TargetError {
+            generation,
             flake,
             hosts,
             error,
@@ -149,6 +150,7 @@ fn announce(
     }
 
     let info = TargetInfo {
+        generation,
         flake: target.flake.clone(),
         host: target.host.clone(),
         kind: target.kind,

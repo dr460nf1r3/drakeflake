@@ -67,7 +67,7 @@ fn valid_settings_are_saved_without_the_overrides() {
     assert_eq!(written.layout.mode.to_string(), "area");
     assert_eq!(written.layout.rules.len(), 1);
     assert_eq!(
-        written.nix.flake_path,
+        written.targets.active().nix.flake_path,
         drakeflake_config::default_flake_path()
     );
     assert_eq!(model.relay.system.take().len(), 1);

@@ -2,7 +2,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use drakeflake_config::{Config, PullRequests};
+use drakeflake_config::{Config, PullRequests, SavedTarget, TargetName};
 use drakeflake_exec::Context;
 use drakeflake_pulls::{Arrival, Board, Closed, Github, Login, PullsError, Store};
 
@@ -29,6 +29,26 @@ pub struct Round {
     pub news: Vec<Arrival>,
     pub asked: bool,
     pub failure: Option<String>,
+}
+
+impl Round {
+    /// `name` tells the flakes apart when several are saved. Two targets of one flake share its list.
+    fn add(&mut self, name: Option<&TargetName>, round: Self) {
+        let named = |arrival: Arrival| match name {
+            Some(name) => Arrival {
+                input: format!("{} of {name}", arrival.input),
+                ..arrival
+            },
+            None => arrival,
+        };
+
+        self.state
+            .waiting
+            .extend(round.state.waiting.into_iter().map(named));
+        self.news.extend(round.news.into_iter().map(named));
+        self.asked |= round.asked;
+        self.failure = self.failure.take().or(round.failure);
+    }
 }
 
 impl PullsState {
@@ -65,11 +85,40 @@ pub fn report_pulls(news: &[Arrival], notify: impl Fn(&str, &str)) {
 pub fn check_round(exec: &Context, config: &Config, ask: Ask) -> Result<Round, PullsError> {
     let store = Store::user().map_err(PullsError::NoState)?;
 
-    round_in(store, exec, config, ask)
+    let mut all = Round::default();
+    let mut failure = None;
+    let mut read = false;
+
+    for (name, target) in config.targets.for_tray() {
+        match round_in(store.clone(), exec, target, &config.pull_requests, ask) {
+            Ok(round) => {
+                read = true;
+                all.add(name, round);
+            }
+            Err(error) => {
+                if !matches!(error, PullsError::NotLocal) {
+                    drakeflake_log::warn!("pull requests of {} not read: {error}", target.name);
+                }
+
+                failure = Some(error);
+            }
+        }
+    }
+
+    match failure {
+        Some(error) if !read => Err(error),
+        Some(_) | None => Ok(all),
+    }
 }
 
-fn round_in(store: Store, exec: &Context, config: &Config, ask: Ask) -> Result<Round, PullsError> {
-    let flake = &config.nix.flake_path;
+fn round_in(
+    store: Store,
+    exec: &Context,
+    target: &SavedTarget,
+    settings: &PullRequests,
+    ask: Ask,
+) -> Result<Round, PullsError> {
+    let flake = &target.nix.flake_path;
     let dir = drakeflake_flake::local_flake_dir(flake).ok_or(PullsError::NotLocal)?;
 
     if store
@@ -82,7 +131,7 @@ fn round_in(store: Store, exec: &Context, config: &Config, ask: Ask) -> Result<R
     }
 
     let local = drakeflake_flake::local_hostname(exec);
-    let host = config
+    let host = target
         .nix
         .host
         .as_ref()
@@ -91,8 +140,8 @@ fn round_in(store: Store, exec: &Context, config: &Config, ask: Ask) -> Result<R
     let board = Board::open(store, flake, host, exec)?;
     let mut round = Round::default();
 
-    if ask == Ask::WhenDue && is_due(&board, &config.pull_requests)? {
-        let login = login(exec, &config.pull_requests);
+    if ask == Ask::WhenDue && is_due(&board, settings)? {
+        let login = login(exec, settings);
         let (checked, _) = board.check(Github::new(exec, &login), Closed::Skip, now())?;
 
         round.asked = true;

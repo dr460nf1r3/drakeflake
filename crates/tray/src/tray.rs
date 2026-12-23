@@ -3,7 +3,7 @@ use std::sync::mpsc;
 use drakeflake_tray_core::{
     InputLine, MenuLines, Request, State, menu_lines, open_link, open_manager,
 };
-use ksni::menu::StandardItem;
+use ksni::menu::{StandardItem, SubMenu};
 use ksni::{MenuItem, Status, ToolTip};
 
 const ICONS: [(&str, &str); 2] = [
@@ -33,7 +33,7 @@ impl ksni::Tray for Tray {
     }
 
     fn activate(&mut self, _x: i32, _y: i32) {
-        open_manager();
+        open_manager(None);
     }
 
     fn title(&self) -> String {
@@ -99,14 +99,17 @@ impl ksni::Tray for Tray {
             items.push(MenuItem::Separator);
         }
 
-        items.extend([
+        items.push(
             StandardItem {
                 label: "Open DrakeFlake".to_owned(),
                 icon_name: "drakeflake".to_owned(),
-                activate: Box::new(|_: &mut Self| open_manager()),
+                activate: Box::new(|_: &mut Self| open_manager(None)),
                 ..StandardItem::default()
             }
             .into(),
+        );
+        items.extend(targets_menu(&self.state.targets));
+        items.extend([
             StandardItem {
                 label: "Check for Updates Now".to_owned(),
                 icon_name: "view-refresh".to_owned(),
@@ -134,6 +137,29 @@ impl Tray {
             drakeflake_log::warn!("the update checks have stopped");
         }
     }
+}
+
+fn targets_menu(names: &[String]) -> Option<MenuItem<Tray>> {
+    let entry = |name: &String| {
+        let target = name.clone();
+
+        StandardItem {
+            // A single underscore marks the access key.
+            label: name.replace('_', "__"),
+            activate: Box::new(move |_: &mut Tray| open_manager(Some(&target))),
+            ..StandardItem::default()
+        }
+        .into()
+    };
+
+    (!names.is_empty()).then(|| {
+        SubMenu {
+            label: "Open Target".to_owned(),
+            submenu: names.iter().map(entry).collect(),
+            ..SubMenu::default()
+        }
+        .into()
+    })
 }
 
 /// A cargo build has no `share/icons`, so the built-in icons are written to the cache then.

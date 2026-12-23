@@ -28,3 +28,22 @@ fn an_unreadable_file_is_not_mistaken_for_a_missing_one() {
         "a permission error must reach the user"
     );
 }
+
+#[test]
+fn an_old_file_is_marked_and_a_missing_target_is_named() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+
+    std::fs::write(&path, "[nix]\nflake_path = \"/srv/infra\"\n").unwrap();
+    let old = load_at(&path);
+    assert!(old.outdated);
+    assert_eq!(old.warning, None);
+
+    std::fs::write(&path, "active = \"Gone\"\n[[targets]]\nname = \"Lab\"\n").unwrap();
+    let new = load_at(&path);
+    assert!(!new.outdated);
+    assert_eq!(
+        new.warning.as_deref(),
+        Some("There is no target named \"Gone\". Loading \"Lab\" instead.")
+    );
+}

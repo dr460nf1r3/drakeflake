@@ -27,18 +27,15 @@ fn arrival(number: u32) -> Arrival {
     }
 }
 
-fn config(dir: &Path) -> Config {
+fn target(dir: &Path) -> SavedTarget {
     std::fs::write(dir.join("flake.nix"), "{ }").unwrap();
     std::fs::write(dir.join("flake.lock"), LOCK).unwrap();
 
-    Config {
-        nix: Nix {
-            flake_path: dir.to_string_lossy().into_owned(),
-            host: Some("alpha".into()),
-            managed_path: None,
-        },
-        ..Config::default()
-    }
+    SavedTarget::from(Nix {
+        flake_path: dir.to_string_lossy().into_owned(),
+        host: Some("alpha".into()),
+        managed_path: None,
+    })
 }
 
 fn merged() -> Tracked {
@@ -52,8 +49,8 @@ fn merged() -> Tracked {
     }
 }
 
-fn track(store: &Store, config: &Config) {
-    let dir = drakeflake_flake::local_flake_dir(&config.nix.flake_path).unwrap();
+fn track(store: &Store, target: &SavedTarget) {
+    let dir = drakeflake_flake::local_flake_dir(&target.nix.flake_path).unwrap();
     store
         .update(&dir.to_string_lossy(), |pulls| pulls.push(merged()))
         .unwrap();
@@ -62,13 +59,15 @@ fn track(store: &Store, config: &Config) {
 #[test]
 fn without_tracked_pull_requests_nothing_runs() {
     let dir = tempfile::tempdir().unwrap();
-    let config = config(dir.path());
+    let target = target(dir.path());
+    let settings = PullRequests::default();
     let (runner, exec) = ScriptedRunner::start(|_| Ok(failure("unexpected")));
 
     let round = round_in(
         Store::at(dir.path().join("pulls.json")),
         &exec,
-        &config,
+        &target,
+        &settings,
         Ask::WhenDue,
     )
     .unwrap();
@@ -79,14 +78,15 @@ fn without_tracked_pull_requests_nothing_runs() {
 #[test]
 fn a_round_reports_what_an_update_brings_once() {
     let dir = tempfile::tempdir().unwrap();
-    let config = config(dir.path());
+    let target = target(dir.path());
+    let settings = PullRequests::default();
     let store = Store::at(dir.path().join("pulls.json"));
-    track(&store, &config);
+    track(&store, &target);
 
     let (runner, exec) =
         ScriptedRunner::start(|_: &Call| Ok(success("{\"status\":\"ahead\"}\n200 9 1")));
 
-    let first = round_in(store.clone(), &exec, &config, Ask::WhenDue).unwrap();
+    let first = round_in(store.clone(), &exec, &target, &settings, Ask::WhenDue).unwrap();
 
     assert!(first.asked);
     assert_eq!(first.news.len(), 1);
@@ -96,7 +96,7 @@ fn a_round_reports_what_an_update_brings_once() {
     );
 
     let asked = runner.calls().len();
-    let second = round_in(store, &exec, &config, Ask::WhenDue).unwrap();
+    let second = round_in(store, &exec, &target, &settings, Ask::WhenDue).unwrap();
 
     assert!(!second.asked && second.news.is_empty());
     assert_eq!(second.state, first.state);
@@ -127,4 +127,29 @@ fn several_arrivals_share_one_notification() {
     assert_eq!(sent[1].0, "8 pull requests are ready");
     assert!(sent[1].1.ends_with("\nand 2 more pull requests"));
     assert_eq!(sent.len(), 2);
+}
+
+#[test]
+fn an_arrival_names_its_flake_when_there_are_several() {
+    let round = || Round {
+        state: PullsState {
+            waiting: vec![arrival(1)],
+        },
+        news: vec![arrival(1)],
+        ..Round::default()
+    };
+
+    let mut all = Round::default();
+
+    all.add(None, round());
+    all.add(Some(&"Servers".parse().unwrap()), round());
+
+    assert_eq!(
+        all.state.notes(),
+        [
+            "Pull request nixpkgs #1: update nixpkgs to get it",
+            "Pull request nixpkgs #1: update nixpkgs of Servers to get it",
+        ]
+    );
+    assert_eq!(all.news[1].input, "nixpkgs of Servers");
 }

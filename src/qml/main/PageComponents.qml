@@ -154,6 +154,11 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component target: Component {
+        TargetAction {
+            app: pages.app
+        }
+    }
     readonly property Component settings: Component {
         SettingsPage {
             app: pages.app
@@ -161,6 +166,8 @@ QtObject {
     }
 
     function addHelp(page: var, section: string): void {
+        if (pages.app.targetsModel !== null)
+            page.actions.push(pages.target.createObject(page));
         if (Sections.helpTopic(section) !== "")
             page.actions.push(pages.help.createObject(page, {
                 section: section

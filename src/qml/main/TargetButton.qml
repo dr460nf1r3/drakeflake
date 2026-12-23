@@ -1,0 +1,88 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import org.kde.kirigami as Kirigami
+
+import "helpers.js" as Helpers
+
+Controls.ToolButton {
+    id: button
+
+    required property var targets
+    // Only one of the buttons may own the keys, or Qt calls them ambiguous.
+    property bool shortcuts: false
+    readonly property alias menu: targetMenu
+
+    signal chosen(string name)
+    signal manageRequested
+
+    function open(): void {
+        targetMenu.popup(button, 0, button.height);
+    }
+
+    objectName: "targetButton"
+    icon.name: "arrow-down"
+    // The arrow follows the name, as in the other dropdowns.
+    LayoutMirroring.enabled: true
+    LayoutMirroring.childrenInherit: false
+    text: button.targets.active
+    Accessible.name: qsTr("Target: %1").arg(button.targets.active)
+    Accessible.role: Accessible.ButtonMenu
+    Controls.ToolTip.visible: (button.hovered || button.visualFocus) && !targetMenu.visible
+    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+    Controls.ToolTip.text: Helpers.richText(qsTr("Target: %1 (%2)").arg(button.targets.active).arg(Helpers.targetPickerShortcut()))
+
+    onClicked: button.open()
+
+    Controls.Menu {
+        id: targetMenu
+
+        // A refused switch leaves the mark on the entry that was clicked.
+        onAboutToShow: {
+            for (let index = 0; index < entries.count; index++) {
+                const entry = entries.objectAt(index) as Controls.MenuItem;
+                entry.checked = button.targets.targets[index].active;
+            }
+        }
+
+        Instantiator {
+            id: entries
+
+            model: button.targets.targets
+
+            delegate: Controls.MenuItem {
+                id: entry
+
+                required property var modelData
+                required property int index
+
+                objectName: "targetEntry"
+                autoExclusive: true
+
+                action: Controls.Action {
+                    text: entry.modelData.name.replace(/&/g, "&&")
+                    checkable: true
+                    checked: entry.modelData.active
+                    shortcut: button.shortcuts ? Helpers.targetShortcut(entry.index) : ""
+
+                    onTriggered: button.chosen(entry.modelData.name)
+                }
+            }
+
+            onObjectAdded: (index, object) => targetMenu.insertItem(index, object)
+            onObjectRemoved: (index, object) => targetMenu.removeItem(object)
+        }
+
+        Controls.MenuSeparator {
+        }
+
+        Controls.MenuItem {
+            objectName: "targetConfigure"
+            text: qsTr("Configure Targets…")
+            icon.name: "configure"
+
+            onTriggered: button.manageRequested()
+        }
+    }
+}

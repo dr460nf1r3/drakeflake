@@ -29,6 +29,7 @@ pub mod secrets;
 pub mod settings;
 pub mod setup;
 pub mod system;
+pub mod targets;
 pub mod upgrade;
 mod value_state;
 mod vec_model;

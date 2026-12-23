@@ -1,11 +1,14 @@
 mod error;
 
 use core::time::Duration;
+use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
+use std::thread::JoinHandle;
 use std::time::Instant;
 
+use drakeflake_config::{Config, TargetName};
 use drakeflake_flake::Nix;
 
 pub use self::error::WatchError;
@@ -26,15 +29,17 @@ enum Tick {
 
 struct Settle {
     nix: Nix,
+    target: TargetName,
     pending: Option<Instant>,
     last_recheck: Instant,
 }
 
 impl Settle {
     #[must_use = "the wait state does nothing by itself"]
-    fn new(nix: Nix, carried: Option<Instant>) -> Self {
+    fn new(nix: Nix, target: TargetName, carried: Option<Instant>) -> Self {
         Self {
             nix,
+            target,
             pending: carried,
             last_recheck: Instant::now(),
         }
@@ -57,7 +62,7 @@ impl Settle {
 
     fn tick(&mut self, folder: &Path) -> Tick {
         if self.pending.is_some_and(|since| since.elapsed() >= QUIET) {
-            self.pending = evaluate(&self.nix);
+            self.pending = evaluate(&self.nix, &self.target);
         }
 
         if self.last_recheck.elapsed() < RECHECK {
@@ -66,7 +71,7 @@ impl Settle {
 
         self.last_recheck = Instant::now();
 
-        if watched_folder().as_deref() == Some(folder) {
+        if watched_folder(&settings(), &self.target).as_deref() == Some(folder) {
             Tick::Continue
         } else {
             drakeflake_log::info!("the flake watch settings changed, restarting the watch");
@@ -87,10 +92,29 @@ pub trait Source {
 }
 
 #[must_use = "only reads the settings"]
-fn watched_folder() -> Option<PathBuf> {
-    let config = drakeflake_config::load().config;
+fn settings() -> Config {
+    drakeflake_config::load().config
+}
 
-    drakeflake_flake::local_flake_dir(&config.nix.flake_path).filter(|_| config.tray.watch_flake)
+#[must_use = "only reads the settings"]
+fn watched_folder(config: &Config, name: &TargetName) -> Option<PathBuf> {
+    let target = config.targets.find(name.as_str())?;
+
+    drakeflake_flake::local_flake_dir(&target.nix.flake_path)
+        .filter(|_| target.tray && config.tray.watch_flake)
+}
+
+/// The targets to watch that no thread watches yet.
+#[must_use = "only names the targets"]
+fn unwatched(config: &Config, watching: &BTreeMap<String, JoinHandle<()>>) -> Vec<TargetName> {
+    config
+        .targets
+        .iter()
+        .map(|target| &target.name)
+        .filter(|name| !watching.contains_key(name.as_str()))
+        .filter(|name| watched_folder(config, name).is_some())
+        .cloned()
+        .collect()
 }
 
 #[must_use = "only compares the name"]
@@ -99,35 +123,58 @@ pub fn is_skipped(name: &OsStr) -> bool {
 }
 
 /// A tray without the watch still checks on its schedule, so a failed start is only logged.
-pub fn start<S>(nix: &Nix, open: impl Fn(&Path) -> Result<S, WatchError> + Send + 'static)
+pub fn start<S>(nix: &Nix, open: impl Fn(&Path) -> Result<S, WatchError> + Copy + Send + 'static)
 where
     S: Source,
 {
     let nix = nix.clone();
 
-    if let Err(error) = std::thread::Builder::new()
-        .name("watch".to_owned())
-        .spawn(move || run(&nix, open))
-    {
-        drakeflake_log::warn!("cannot start the flake watch: {error}");
+    spawn_watch("watch".to_owned(), move || run(&nix, open));
+}
+
+fn spawn_watch(name: String, body: impl FnOnce() + Send + 'static) -> Option<JoinHandle<()>> {
+    std::thread::Builder::new()
+        .name(name)
+        .spawn(body)
+        .inspect_err(|error| drakeflake_log::warn!("cannot start the flake watch: {error}"))
+        .ok()
+}
+
+/// One thread per watched target, because a source waits on one folder.
+fn run<S>(nix: &Nix, open: impl Fn(&Path) -> Result<S, WatchError> + Copy + Send + 'static) -> !
+where
+    S: Source,
+{
+    let mut watching = BTreeMap::new();
+
+    loop {
+        watching.retain(|_, thread: &mut JoinHandle<()>| !thread.is_finished());
+
+        for name in unwatched(&settings(), &watching) {
+            let (nix, target) = (nix.clone(), name.clone());
+
+            if let Some(thread) = spawn_watch(format!("watch {name}"), move || {
+                run_one(&nix, &target, open);
+            }) {
+                watching.insert(name.to_string(), thread);
+            }
+        }
+
+        std::thread::sleep(RECHECK);
     }
 }
 
-fn run<S>(nix: &Nix, open: impl Fn(&Path) -> Result<S, WatchError>) -> !
+/// Ends when the target is removed or its watch is switched off.
+fn run_one<S>(nix: &Nix, target: &TargetName, open: impl Fn(&Path) -> Result<S, WatchError>)
 where
     S: Source,
 {
     let mut carried = None;
 
-    loop {
-        let Some(folder) = watched_folder() else {
-            std::thread::sleep(RECHECK);
-            continue;
-        };
-
+    while let Some(folder) = watched_folder(&settings(), target) {
         drakeflake_log::info!("watching {} for changes", folder.display());
 
-        let mut settle = Settle::new(nix.clone(), carried);
+        let mut settle = Settle::new(nix.clone(), target.clone(), carried);
         let ended = watch(&mut settle, &folder, &open);
         carried = settle.pending();
 
@@ -166,10 +213,11 @@ where
 }
 
 /// A start that did not happen restarts the quiet time, so the change is not lost.
-fn evaluate(nix: &Nix) -> Option<Instant> {
-    let config = drakeflake_config::load().config;
+fn evaluate(nix: &Nix, name: &TargetName) -> Option<Instant> {
+    let config = settings();
+    let target = config.targets.find(name.as_str())?;
 
-    match spawn(nix.clone(), config) {
+    match spawn(nix.clone(), target.nix.clone(), config.layout.mode) {
         Spawned::Started => {
             drakeflake_log::info!("flake files changed, starting the background evaluation");
             None

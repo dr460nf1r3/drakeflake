@@ -18,6 +18,7 @@ Controls.MenuBar {
     readonly property alias backAction: backAction
     readonly property alias saveAction: saveAction
     readonly property alias helpAction: helpAction
+    readonly property alias targetAction: targetAction
     property bool hiddenForShot: false
     readonly property bool exported: appMenu.app.settingsModel.global_menu === true
     // The only reference to the parentless global menu.
@@ -73,6 +74,16 @@ Controls.MenuBar {
             enabled: appMenu.app.changeModel.count > 0
 
             onTriggered: Helpers.applyPrimary(appMenu.app)
+        }
+
+        Controls.Action {
+            id: targetAction
+
+            text: qsTr("Switch Target…")
+            shortcut: Helpers.targetPickerShortcut()
+            enabled: !!appMenu.app.targetsModel && !appMenu.app.setupOpen
+
+            onTriggered: appMenu.app.globalDrawer.openTargets()
         }
 
         Controls.Action {

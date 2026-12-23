@@ -71,6 +71,12 @@ fn load_config() -> drakeflake_config::Loaded {
         log::info!("settings from {}", path.display());
     }
 
+    if loaded.outdated
+        && let Err(error) = loaded.config.save()
+    {
+        log::warn!("the settings keep their old form: {error}");
+    }
+
     loaded
 }
 
@@ -142,6 +148,10 @@ fn main() {
     let relay = Arc::new(Relay::default());
 
     if let Some(warning) = loaded.warning {
+        hub.log_warn(warning);
+    }
+
+    if let Some(warning) = startup.warning() {
         hub.log_warn(warning);
     }
 

@@ -12,6 +12,10 @@ Item {
     width: 100
     height: 100
 
+    FakeTargets {
+        id: fakeTargets
+    }
+
     Component {
         id: windowComponent
 
@@ -20,6 +24,7 @@ Item {
 
             property string section: "overview"
             property int clicks: 0
+            property string target: ""
 
             width: 1200
             height: 600
@@ -37,7 +42,9 @@ Item {
                 macos: false
                 toolBarHeight: 40
                 vibrancy: false
+                targets: fakeTargets
 
+                onTargetChosen: name => window.target = name
                 onSectionChosen: name => {
                     window.clicks += 1;
                     window.section = name;
@@ -113,6 +120,45 @@ Item {
             mouseClick(entry(window, "overview"));
             compare(window.clicks, 1);
             verify(entry(window, "overview").children.some(child => child.checked === true));
+        }
+
+        function test_aHeadingStartsAtTheIconsBelowIt(): void {
+            const window = opened(600);
+            const drawer = window.globalDrawer;
+            const heading = drawer.rowOf(drawer.scroller.contentItem, drawer.actions.find(action => action.expandible));
+            const label = item => item.text === "Maintain" && item.visible ? item : Array.from(item.children).map(label).find(found => found) ?? null;
+            const icon = drawer.iconsIn(entry(window, "actions")).find(found => found.visible);
+            const x = item => item.mapToItem(null, 0, 0).x;
+
+            tryVerify(() => Math.abs(x(label(heading)) - x(icon)) <= 1, 2000, "the heading starts at " + x(label(heading)) + ", the icons at " + x(icon));
+        }
+
+        function test_theTargetIsChosenInTheHeader_data(): var {
+            return [
+                {
+                    tag: "wide",
+                    windowWidth: 1200
+                },
+                {
+                    tag: "collapsed",
+                    windowWidth: 400
+                }
+            ];
+        }
+
+        function test_theTargetIsChosenInTheHeader(data: var): void {
+            const window = opened(600);
+            const drawer = window.globalDrawer;
+            drawer.windowWidth = data.windowWidth;
+            const button = findChild(drawer.header, "targetButton");
+            compare(drawer.collapsed, data.tag === "collapsed");
+            tryVerify(() => drawer.collapsed || button.mapToItem(drawer.header, button.width, 0).x <= drawer.header.width);
+            drawer.openTargets();
+            tryVerify(() => button.menu.opened);
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Return);
+            compare(window.target, "Servers");
         }
 
         name: "NavigationDrawer"

@@ -90,15 +90,58 @@ fn updates_link_to_the_changes_or_the_repository() {
         lock_url: None,
     };
 
-    let compared = InputUpdate::new(&input(Some("https://repo")), available(Some("https://cmp")));
+    let compared = InputUpdate::new(
+        None,
+        &input(Some("https://repo")),
+        available(Some("https://cmp")),
+    );
+
     assert_eq!(
         compared.and_then(|update| update.link).as_deref(),
         Some("https://cmp")
     );
-    let repo_only = InputUpdate::new(&input(Some("https://repo")), available(None));
+    let repo_only = InputUpdate::new(None, &input(Some("https://repo")), available(None));
     assert_eq!(
         repo_only.and_then(|update| update.link).as_deref(),
         Some("https://repo")
     );
-    assert_eq!(InputUpdate::new(&input(None), UpdateCheck::UpToDate), None);
+    assert_eq!(
+        InputUpdate::new(None, &input(None), UpdateCheck::UpToDate),
+        None
+    );
+}
+
+#[test]
+fn an_update_names_its_flake_when_there_are_several() {
+    let input = LockedInput {
+        name: "nixpkgs".to_owned(),
+        ..LockedInput::default()
+    };
+
+    let check = UpdateCheck::Available {
+        rev: "new".to_owned(),
+        compare_url: None,
+        lock_url: None,
+    };
+
+    let target = "Servers".parse().unwrap();
+
+    let found = InputUpdate::new(Some(&target), &input, check).unwrap();
+
+    assert_eq!(found.name, "Servers: nixpkgs");
+}
+
+#[test]
+fn a_flake_that_cannot_be_checked_does_not_hide_the_others() {
+    let found = joined(vec![
+        Err(CheckError::NotLocal),
+        Ok(vec![update("nixpkgs")]),
+        Ok(Vec::new()),
+    ]);
+
+    assert_eq!(found.unwrap(), [update("nixpkgs")]);
+
+    let failed = joined(vec![Err(CheckError::NotLocal)]);
+    assert!(matches!(failed, Err(CheckError::NotLocal)));
+    assert_eq!(joined(Vec::new()).unwrap(), []);
 }

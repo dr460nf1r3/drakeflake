@@ -1,3 +1,5 @@
+use drakeflake_config::Targets;
+
 use crate::check::{CheckResult, InputUpdate, names};
 use crate::fleet::FleetState;
 use crate::health::Health;
@@ -25,6 +27,8 @@ pub struct State {
     pub health: Health,
     pub fleet: FleetState,
     pub pulls: PullsState,
+    /// The names of the saved flakes, empty while there is only one.
+    pub targets: Vec<String>,
 }
 
 impl State {
@@ -42,6 +46,16 @@ impl State {
                 ..Self::default()
             },
         }
+    }
+
+    /// `true` when the names changed.
+    pub(crate) fn list_targets(&mut self, saved: &Targets) -> bool {
+        let names: Vec<String> = saved.iter().map(|target| target.name.to_string()).collect();
+        let names = if names.len() > 1 { names } else { Vec::new() };
+        let changed = self.targets != names;
+        self.targets = names;
+
+        changed
     }
 
     #[must_use = "this only tells whether a check runs"]

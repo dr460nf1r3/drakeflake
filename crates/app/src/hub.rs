@@ -87,7 +87,7 @@ pub use messages::{
     ChangesMsg, CheckRequest, CommandLookupError, ConsoleMsg, EvalError, FunctionsMsg,
     GenerationsMsg, ImagesMsg, InputsMsg, LockReadError, ManagedError, Mode, OptionsMsg,
     PackagesMsg, Question, SearchMsg, SettingsMsg, SetupMsg, Staged, SystemMsg, TargetInfo,
-    Warning,
+    TargetsChanged, Warning,
 };
 pub use operations::Outcome;
 use operations::{Exclusive, Operations, Reporting};
@@ -127,6 +127,7 @@ pub struct Mailboxes {
     pub vulnerabilities: Mailbox<VulnerabilitiesMsg>,
     pub upgrade: Mailbox<UpgradeMsg>,
     pub secrets: Mailbox<SecretsMsg>,
+    pub targets: Mailbox<TargetsChanged>,
 }
 
 impl Mailboxes {
@@ -167,6 +168,7 @@ impl Mailboxes {
             vulnerabilities,
             upgrade,
             secrets,
+            targets,
         } = self;
 
         options.detach();
@@ -192,6 +194,7 @@ impl Mailboxes {
         vulnerabilities.detach();
         upgrade.detach();
         secrets.detach();
+        targets.detach();
     }
 }
 

@@ -25,6 +25,7 @@
 - [Impermanence](impermanence.md)
 - [Generations, cleanup and actions](maintenance.md)
 - [nix-darwin systems](darwin.md)
+- [Targets](targets.md)
 - [Settings](settings.md)
 
 # Help

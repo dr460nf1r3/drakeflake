@@ -9,7 +9,9 @@ use super::SystemModel;
 use super::runs::{LastResult, RunKind, RunState};
 use super::target::TargetState;
 use crate::hub::test_support::console_lines;
-use crate::hub::{HubError, InputsMsg, Mode, Outcome, SetupMsg, SystemMsg, TargetInfo};
+use crate::hub::{
+    HubError, InputsMsg, LoadGeneration, Mode, Outcome, SetupMsg, SystemMsg, TargetInfo,
+};
 use crate::startup::Overrides;
 
 fn posted_flakes(model: &SystemModel) -> Vec<String> {
@@ -153,6 +155,7 @@ fn a_target_error_then_the_loaded_target() {
     let mut model = SystemModel::default();
 
     model.handle(SystemMsg::TargetError {
+        generation: LoadGeneration::default(),
         flake: "/flakes/a".to_owned(),
         hosts: vec![host("box")],
         error: "no host".to_owned(),
@@ -165,6 +168,7 @@ fn a_target_error_then_the_loaded_target() {
     assert_eq!(model.hosts(), json!([{ "name": "box", "kind": "nixos" }]));
 
     model.handle(SystemMsg::Target(TargetInfo {
+        generation: LoadGeneration::default(),
         flake: "/flakes/a".to_owned(),
         host: "box".into(),
         kind: SystemKind::Darwin,
@@ -187,6 +191,27 @@ fn a_target_error_then_the_loaded_target() {
         )
     );
     assert_eq!(model.host(), "box");
+}
+
+#[test]
+fn an_answer_for_a_left_target_changes_nothing() {
+    let mut model = SystemModel::default();
+    let left = LoadGeneration::default().next();
+
+    model.handle(SystemMsg::Target(TargetInfo {
+        generation: left,
+        flake: "/flakes/left".to_owned(),
+        ..TargetInfo::default()
+    }));
+    model.handle(SystemMsg::TargetError {
+        generation: left,
+        flake: "/flakes/left".to_owned(),
+        hosts: Vec::new(),
+        error: "no host".to_owned(),
+    });
+
+    assert_eq!(model.flake(), "");
+    assert_eq!(model.target_error(), "");
 }
 
 #[test]

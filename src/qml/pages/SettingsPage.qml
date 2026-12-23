@@ -16,7 +16,8 @@ Kirigami.ScrollablePage {
     readonly property bool macos: page.system.capabilities.platform === "darwin"
     readonly property var settingsModel: page.app.settingsModel
     readonly property var setupModel: page.app.setupModel
-    readonly property real labelWidth: Math.max(systemSection.labelWidth, layoutSection.labelWidth, traySection.labelWidth, fleetSection.labelWidth, pullsSection.labelWidth, highlightSection.labelWidth, appearanceSection.labelWidth, loggingSection.labelWidth, applySection.labelWidth)
+    readonly property alias targetSheet: targetsSection.sheet
+    readonly property real labelWidth: Math.max(systemSection.labelWidth, targetsSection.labelWidth, layoutSection.labelWidth, traySection.labelWidth, fleetSection.labelWidth, pullsSection.labelWidth, highlightSection.labelWidth, appearanceSection.labelWidth, loggingSection.labelWidth, applySection.labelWidth)
 
     title: qsTr("Settings")
 
@@ -34,6 +35,16 @@ Kirigami.ScrollablePage {
             onChooseOutputFile: outputFilePicker.open()
             onChooseOutputFolder: outputFolderPicker.open()
             onSetupRequested: page.app.setupOpen = true
+        }
+
+        TargetsSection {
+            id: targetsSection
+
+            labelColumnWidth: page.labelWidth
+            targets: page.app.targetsModel
+            setupModel: page.setupModel
+
+            onSwitchRequested: name => page.app.targetGuard.request(name)
         }
 
         LayoutSection {

@@ -6,6 +6,30 @@ use drakeflake_exec::CancelToken;
 use crate::hub::{Hub, installed, pulls, secrets, upgrade, vulnerabilities};
 
 impl Hub {
+    pub fn is_busy(&self) -> bool {
+        self.operations().is_running()
+    }
+
+    /// Without a saved host the target used the one of this machine.
+    pub fn forget_cache(self: &Arc<Self>, target: drakeflake_config::Nix) {
+        self.spawn_background("forget-cache", move |hub, nix| {
+            let host = target.host.or_else(|| {
+                drakeflake_flake::local_hostname(nix.context())
+                    .map(drakeflake_render::HostName::from)
+            });
+
+            if let Some(host) = host {
+                let flake = drakeflake_flake::normalize_flake(&target.flake_path);
+                hub.caches.forget(&flake, &host);
+            }
+        });
+    }
+
+    #[cfg(test)]
+    pub fn cache_of(&self, target: &drakeflake_flake::Target) -> drakeflake_evaluate::Cache {
+        self.caches.for_target(target)
+    }
+
     pub fn load_installed(self: &Arc<Self>, known: Vec<PathBuf>) {
         installed::load(self, known);
     }

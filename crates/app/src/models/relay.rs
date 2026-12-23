@@ -16,5 +16,6 @@ impl Relay {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SystemNote {
     Reload,
+    TargetSelected,
     LayoutChanged,
 }

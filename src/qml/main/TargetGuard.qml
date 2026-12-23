@@ -1,0 +1,134 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import org.kde.kirigami as Kirigami
+
+import "kinds.js" as Kinds
+import "operations.js" as Operations
+
+Item {
+    id: guard
+
+    required property var app
+    readonly property var system: guard.app.systemModel
+    readonly property var changes: guard.app.changeModel
+    property string wanted: ""
+    property bool saving: false
+    readonly property int unsaved: guard.changes.count
+    property bool settling: false
+    readonly property bool hiveMissing: guard.settling && guard.app.section === "fleet" && guard.system.target_ready && !guard.system.busy && !guard.app.fleetModel.available
+    readonly property alias dialog: switchDialog
+
+    function request(name: string): void {
+        if (name === guard.app.targetsModel.active || guard.saving || guard.app.setupOpen)
+            return;
+
+        if (guard.system.running) {
+            guard.app.showPassiveNotification(qsTr("The target cannot change now. %1").arg(Operations.describe(guard.system.operation).doing));
+            return;
+        }
+
+        guard.wanted = name;
+
+        if (guard.unsaved > 0)
+            switchDialog.open();
+        else
+            guard.switchNow();
+    }
+
+    function switchNow(): void {
+        switchDialog.close();
+        const error = guard.app.targetsModel.switch_to(guard.wanted);
+
+        if (error !== "") {
+            guard.app.showPassiveNotification(error, "long");
+            return;
+        }
+
+        guard.settling = true;
+
+        // The details belong to the flake that was left. A page of the handbook does not.
+        if (guard.app.section !== "docs" && guard.app.pageStack.depth > 1)
+            guard.app.pageStack.pop(null);
+    }
+
+    function saveAndSwitch(): void {
+        switchDialog.close();
+        guard.system.apply("save");
+        guard.saving = guard.system.running;
+
+        if (!guard.saving)
+            guard.app.showSection("log");
+    }
+
+    function finishSave(): void {
+        if (!guard.saving || guard.system.running)
+            return;
+
+        if (guard.system.last_result !== Kinds.outcomeOk) {
+            guard.saving = false;
+            guard.app.showSection("log");
+        } else if (guard.unsaved === 0) {
+            guard.saving = false;
+            guard.switchNow();
+        }
+    }
+
+    function discardAndSwitch(): void {
+        guard.changes.clear();
+        guard.switchNow();
+    }
+
+    // The saved changes leave the list with a later message than the result of the save.
+    onUnsavedChanged: guard.finishSave()
+    onHiveMissingChanged: {
+        if (guard.hiveMissing)
+            Qt.callLater(guard.app.showSection, "overview");
+    }
+
+    Connections {
+        function onState_changed(): void {
+            guard.finishSave();
+        }
+
+        target: guard.system
+    }
+
+    Kirigami.PromptDialog {
+        id: switchDialog
+
+        title: qsTr("Switch to %1?").arg(guard.wanted)
+        subtitle: guard.unsaved === 1 ? qsTr("%1 has 1 change that is not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "") : qsTr("%1 has %2 changes that are not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "").arg(guard.unsaved)
+        standardButtons: Kirigami.Dialog.NoButton
+
+        customFooterActions: [
+            Kirigami.Action {
+                objectName: "switchSave"
+                text: qsTr("Save and Switch")
+                icon.name: "document-save"
+
+                onTriggered: guard.saveAndSwitch()
+            },
+            Kirigami.Action {
+                objectName: "switchKeep"
+                text: qsTr("Keep as Draft")
+                icon.name: "document-edit"
+
+                onTriggered: guard.switchNow()
+            },
+            Kirigami.Action {
+                objectName: "switchDiscard"
+                text: qsTr("Discard")
+                icon.name: "edit-delete"
+
+                onTriggered: guard.discardAndSwitch()
+            },
+            Kirigami.Action {
+                text: qsTr("Cancel")
+                icon.name: "dialog-cancel"
+
+                onTriggered: switchDialog.close()
+            }
+        ]
+    }
+}

@@ -45,7 +45,8 @@ checks the import.
   These buttons only fill the field. Nothing changes until you click **Use This System**.
 
 - **Use This System**: switch to the flake, host and output file entered above.
-  Staged changes are kept per system, so switching does not lose them.
+  This changes the loaded [target](targets.md). Staged changes are kept per
+  flake and host, so switching does not lose them.
 - **Refresh**: read options, values and packages again. Cached data is
   reused when your flake has not changed.
 - **Rebuild Caches**: forget the cached option, value and package indexes and
@@ -86,6 +87,11 @@ appears at the top of the System section. See
 > under `~/.cache/drakeflake/` (or `$XDG_CACHE_HOME/drakeflake/`). Your flake
 > is not touched. The next load evaluates everything
 > again, which takes longer than a load from the cache.
+
+## Targets
+
+The saved flakes, with **Add Target…**, their order and **Tray checks**. See
+[Targets](targets.md).
 
 ## Generated files
 
@@ -317,19 +323,29 @@ Linux and on a Mac. Older logs are kept as `.1` to `.3`. See
 
 The settings are stored in `~/.config/drakeflake/config.toml`, or under
 `$XDG_CONFIG_HOME` when it is set. The app writes it, so you normally do not
-need to edit it. Missing keys take their defaults.
+need to edit it. Missing keys take their defaults. A file of an older version
+with `[nix]` instead of `[[targets]]` is converted when DrakeFlake starts.
 
 ```toml
+active = "nixos"           # the target that loads at the start
+
 [general]
 highlight_theme = ""       # empty: automatic
 log_level = "info"         # error, warn, info, debug or trace
 blur = "auto"              # auto, on or off: the blur behind the window (Wayland)
 auto_commit = true         # commit the flake after every successful apply
 
-[nix]
+[[targets]]
+name = "nixos"
 flake_path = "/etc/nixos"  # the system flake (default /etc/nix-darwin on a Mac)
 host = "laptop"            # the host, omit to choose it automatically
 managed_path = "/etc/nixos/modules/"  # output file or folder, omit for default
+tray = true                # the tray checks this flake
+
+[[targets]]
+name = "servers"
+flake_path = "/home/you/infra"
+tray = false
 
 [layout]
 mode = "area-module"       # single, area or area-module
@@ -408,9 +424,12 @@ upload_keys = false
 | `general.log_level`       | Detail of the log file: `error`, `warn`, `info` (default), `debug` or `trace`. Also used by the tray.                                                                                        |
 | `general.blur`            | Blurred window background on Linux: `auto` (default, blur on Wayland), `on` or `off`. Ignored on a Mac.                                                                                      |
 | `general.auto_commit`     | Commit the flake after every successful apply (default `true`).                                                                                                                              |
-| `nix.flake_path`          | The system flake. Default `/etc/nixos`, on a Mac `/etc/nix-darwin`.                                                                                                                          |
-| `nix.host`                | The host to manage.                                                                                                                                                                          |
-| `nix.managed_path`        | The output `.nix` file, or a folder (an existing one, or a path ending in `/`). Unset: `drakeflake.nix` next to `flake.nix`.                                                                 |
+| `active`                  | Name of the loaded target. When no target has it, the first one loads and the Console says so.                                                                                               |
+| `targets.name`            | Name of a [target](targets.md), 1 to 40 characters. Two targets with one name stop the load.                                                                                                 |
+| `targets.tray`            | Whether the tray checks this flake. Unset: only the first target.                                                                                                                            |
+| `targets.flake_path`      | The system flake. Default `/etc/nixos`, on a Mac `/etc/nix-darwin`.                                                                                                                          |
+| `targets.host`            | The host to manage.                                                                                                                                                                          |
+| `targets.managed_path`    | The output `.nix` file, or a folder (an existing one, or a path ending in `/`). Unset: `drakeflake.nix` next to `flake.nix`.                                                                 |
 | `layout.mode`             | `single`, `area` or `area-module` (default).                                                                                                                                                 |
 | `layout.rules`            | Custom rules, each with `prefix` and `file`.                                                                                                                                                 |
 | `tray.*`                  | What the tray checks and how often, see above and [the tray](inputs.md#update-notifications-in-the-tray).                                                                                    |
@@ -427,6 +446,7 @@ for one run. Blank values count as unset, and the saved settings stay unchanged:
 
 | Variable                          | Effect                                                                                  |
 | --------------------------------- | --------------------------------------------------------------------------------------- |
+| `DRAKEFLAKE_TARGET`               | Load this saved [target](targets.md). It is applied before the next three.              |
 | `DRAKEFLAKE_FLAKE`                | Use this flake instead of the saved one.                                                |
 | `DRAKEFLAKE_HOST`                 | Use this host.                                                                          |
 | `DRAKEFLAKE_MANAGED_FILE`         | Use this output file or folder.                                                         |

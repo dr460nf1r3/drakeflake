@@ -8,6 +8,7 @@ mod paths;
 mod pulls;
 mod save;
 mod switches;
+mod targets;
 mod theme;
 mod tray;
 
@@ -30,6 +31,7 @@ pub use pulls::{BadPullSetting, PullCheck, PullRequests};
 pub use save::save_to;
 use serde::{Deserialize, Serialize};
 pub use switches::{Enabled, Interval, OutOfRange, UnknownInterval};
+pub use targets::{BadTargetName, Direction, SavedTarget, TargetName, Targets, TargetsError};
 pub use theme::desktop_theme_name;
 pub use tray::{
     Report, Tray, UnknownReport, fleet_busy, fleet_busy_path, tray_lock_path, tray_running,
@@ -37,10 +39,11 @@ pub use tray::{
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Config {
+    /// First, since TOML writes plain keys before the tables.
+    #[serde(flatten)]
+    pub targets: Targets,
     #[serde(default)]
     pub general: General,
-    #[serde(default)]
-    pub nix: Nix,
     #[serde(default)]
     pub layout: LayoutConfig,
     #[serde(default)]
@@ -76,7 +79,9 @@ impl Default for General {
 #[serde(default)]
 pub struct Nix {
     pub flake_path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub host: Option<HostName>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub managed_path: Option<String>,
 }
 

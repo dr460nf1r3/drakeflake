@@ -3,9 +3,9 @@ use std::path::Path;
 use drakeflake_fs::atomic_write;
 use toml::{Table, Value};
 
-use crate::Config;
 use crate::error::ConfigError;
 use crate::layout::dropped_rules;
+use crate::{Config, Nix};
 
 pub fn save_to(config: &Config, path: &Path) -> Result<(), ConfigError> {
     write_config(config, path)
@@ -76,11 +76,18 @@ fn refuse_to_lose_settings(text: &str, path: &Path) -> Result<(), ConfigError> {
 }
 
 fn unknown_keys(text: &str, config: &Config) -> Vec<String> {
-    let (Ok(file), Ok(Value::Table(known))) =
+    let (Ok(file), Ok(Value::Table(mut known))) =
         (toml::from_str::<Table>(text), Value::try_from(config))
     else {
         return Vec::new();
     };
+
+    // Read into the targets, so a save drops it without losing anything.
+    if let Some(Ok(nix)) = file.get("nix").cloned().map(Value::try_into::<Nix>)
+        && let Ok(nix) = Value::try_from(nix)
+    {
+        known.insert("nix".to_owned(), nix);
+    }
 
     let mut found = Vec::new();
     collect_unknown(&file, &known, "", &mut found);

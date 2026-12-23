@@ -23,6 +23,8 @@ rm -rf "$dir"
 mkdir -p "$dir/shots" "$dir/config" "$dir/cache" "$dir/state"
 cp -r "$repo/tests/fixtures/$fixture" "$dir/flake"
 chmod -R u+w "$dir/flake"
+# The plain suite switches between two flakes.
+cp -r "$dir/flake" "$dir/second"
 
 binary=${SELFTEST_BINARY:-$repo/target/${SELFTEST_PROFILE:-debug}/drakeflake}
 [ -x "$binary" ] || {

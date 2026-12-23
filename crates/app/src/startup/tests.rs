@@ -1,7 +1,7 @@
-use drakeflake_config::Nix;
+use drakeflake_config::{Config, Nix, Targets};
 use drakeflake_render::HostName;
 
-use super::Overrides;
+use super::{Overrides, select_target};
 
 fn saved() -> Nix {
     Nix {
@@ -57,4 +57,26 @@ fn blank_saved_values_count_as_unset() {
 
     assert_eq!(nix.host, None);
     assert_eq!(nix.managed_path, None);
+}
+
+#[test]
+fn the_environment_picks_only_a_saved_target() {
+    let mut targets = Targets::from(saved());
+    targets.add("Servers", Nix::default()).unwrap();
+    let mut config = Config {
+        targets,
+        ..Config::default()
+    };
+
+    let active = |current: &Config| current.targets.active().name.as_str().to_owned();
+
+    assert_eq!(select_target(&mut config, Some(" ".to_owned())), None);
+    assert_eq!(active(&config), "saved");
+
+    assert_eq!(select_target(&mut config, Some("Servers".to_owned())), None);
+    assert_eq!(active(&config), "Servers");
+
+    let refused = select_target(&mut config, Some("Gone".to_owned())).unwrap();
+    assert!(refused.contains("no target named \"Gone\""), "{refused}");
+    assert_eq!(active(&config), "Servers");
 }

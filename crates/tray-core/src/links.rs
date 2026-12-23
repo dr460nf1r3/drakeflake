@@ -5,6 +5,7 @@ use std::time::SystemTime;
 use crate::state::State;
 
 const MANAGER: &str = "drakeflake";
+const TARGET_VAR: &str = "DRAKEFLAKE_TARGET";
 
 /// What a tray menu shows below the summary.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,7 +65,8 @@ fn is_web_link(url: &str) -> bool {
     url.starts_with("https://") || url.starts_with("http://")
 }
 
-pub fn open_manager() {
+/// `target` names the saved flake to load, instead of the one used last.
+pub fn open_manager(target: Option<&str>) {
     let program = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(|dir| dir.join(MANAGER)))
@@ -73,7 +75,13 @@ pub fn open_manager() {
 
     drakeflake_log::debug!("opening the manager: {}", program.display());
 
-    spawn_detached(&mut Command::new(&program));
+    let mut command = Command::new(&program);
+
+    if let Some(target) = target {
+        command.env(TARGET_VAR, target);
+    }
+
+    spawn_detached(&mut command);
 }
 
 /// The child is reaped in the background, or it stays a zombie until the tray quits.

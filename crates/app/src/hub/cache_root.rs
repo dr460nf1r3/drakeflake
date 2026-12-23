@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use drakeflake_evaluate::Cache;
-use drakeflake_flake::Target;
+use drakeflake_flake::{SystemKind, Target};
+use drakeflake_render::HostName;
 
 /// Where the caches of every target live, so tests can point the hub away from the user's cache.
 #[derive(Debug)]
@@ -44,6 +45,25 @@ impl CacheRoot {
     #[must_use = "the cache is only located, nothing is read or written"]
     pub fn for_target(&self, target: &Target) -> Cache {
         Cache::for_target_in(self.path(), target)
+    }
+
+    /// The folder is named after a hash of the target, never after text of the user.
+    pub fn forget(&self, flake: &str, host: &HostName) {
+        for kind in [SystemKind::NixOs, SystemKind::Darwin] {
+            let cache = self.for_target(&Target {
+                flake: flake.to_owned(),
+                host: host.clone(),
+                kind,
+            });
+
+            match cache.dir().map(std::fs::remove_dir_all) {
+                Some(Err(error)) if error.kind() != std::io::ErrorKind::NotFound => {
+                    log::warn!("the cache of {flake}#{host} stays: {error}");
+                }
+                Some(Ok(())) => log::info!("removed the cache of {flake}#{host}"),
+                Some(Err(_)) | None => {}
+            }
+        }
     }
 
     #[must_use = "the cache is only located, nothing is read or written"]

@@ -31,7 +31,8 @@ pub struct TargetState {
 }
 
 #[derive(Debug)]
-enum TargetError {
+pub enum TargetError {
+    NoFlake,
     Host(drakeflake_flake::FlakeError),
     Managed(drakeflake_file::FileError),
 }
@@ -50,6 +51,7 @@ impl From<&Nix> for TargetState {
 impl fmt::Display for TargetError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::NoFlake => f.write_str("The flake path is empty."),
             Self::Host(error) => error.fmt(f),
             Self::Managed(error) => error.fmt(f),
         }
@@ -60,6 +62,7 @@ impl fmt::Display for TargetError {
 impl core::error::Error for TargetError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
+            Self::NoFlake => None,
             Self::Host(error) => error.source(),
             Self::Managed(error) => error.source(),
         }
@@ -187,13 +190,7 @@ impl SystemModel {
     }
 
     pub(super) fn switch_target(&mut self, flake: &str, host: &str, managed: &str) {
-        if flake.is_empty() {
-            self.hub
-                .log_warn("The flake path is empty. Keeping the current target.");
-            return;
-        }
-
-        if let Err(error) = check_target(host, managed) {
+        if let Err(error) = check_target(flake, host, managed) {
             self.hub.log_warn(error.to_string());
             return;
         }
@@ -221,6 +218,22 @@ impl SystemModel {
         self.run.forget();
         self.save_target();
         self.load(CacheUse::Reuse);
+    }
+
+    pub(super) fn load_selected(&mut self) {
+        let Nix {
+            flake_path,
+            host,
+            managed_path,
+        } = self
+            .config
+            .read(|config| config.targets.active().nix.clone());
+
+        self.switch_target(
+            flake_path.trim(),
+            host.as_ref().map_or("", HostName::as_str),
+            managed_path.as_deref().unwrap_or_default(),
+        );
     }
 
     pub(super) fn on_target(&mut self, info: TargetInfo) {
@@ -269,7 +282,8 @@ impl SystemModel {
             managed_path: self.target.managed_setting.clone(),
         };
 
-        self.config.update(|config| config.nix = nix);
+        self.config
+            .update(|config| config.targets.set_active_nix(nix));
     }
 }
 
@@ -277,7 +291,11 @@ fn non_empty(text: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_owned())
 }
 
-fn check_target(host: &str, managed: &str) -> Result<(), TargetError> {
+pub fn check_target(flake: &str, host: &str, managed: &str) -> Result<(), TargetError> {
+    if flake.is_empty() {
+        return Err(TargetError::NoFlake);
+    }
+
     if !host.is_empty() {
         drakeflake_flake::validate_host(host).map_err(TargetError::Host)?;
     }

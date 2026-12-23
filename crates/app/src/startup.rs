@@ -7,6 +7,7 @@ use drakeflake_render::HostName;
 const FLAKE_VAR: &str = "DRAKEFLAKE_FLAKE";
 const HOST_VAR: &str = "DRAKEFLAKE_HOST";
 const MANAGED_VAR: &str = "DRAKEFLAKE_MANAGED_FILE";
+const TARGET_VAR: &str = "DRAKEFLAKE_TARGET";
 const SETUP_VAR: &str = "DRAKEFLAKE_SETUP";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,6 +21,7 @@ pub struct Startup {
     config: Config,
     overrides: Overrides,
     launch: Launch,
+    warning: Option<String>,
 }
 
 /// Values from the environment that win over the saved settings for this run only.
@@ -32,14 +34,7 @@ pub struct Overrides {
 
 impl Overrides {
     pub fn from_env() -> Self {
-        Self::from_lookup(|name| match std::env::var(name) {
-            Ok(value) => Some(value),
-            Err(std::env::VarError::NotPresent) => None,
-            Err(std::env::VarError::NotUnicode(_)) => {
-                log::warn!("{name} is ignored because it is not UTF-8");
-                None
-            }
-        })
+        Self::from_lookup(variable)
     }
 
     fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Self {
@@ -85,11 +80,16 @@ impl Startup {
         self.launch
     }
 
+    /// Why the target named by the environment is not loaded.
+    pub fn warning(&self) -> Option<&str> {
+        self.warning.as_deref()
+    }
+
     pub fn into_parts(self) -> (Config, Overrides) {
         (self.config, self.overrides)
     }
 
-    pub fn from_env(config: Config) -> Self {
+    pub fn from_env(mut config: Config) -> Self {
         if let Some(value) = std::env::var_os("DRAKEFLAKE_BLUR") {
             log::info!(
                 "DRAKEFLAKE_BLUR={} overrides the saved settings",
@@ -97,8 +97,9 @@ impl Startup {
             );
         }
 
+        let warning = select_target(&mut config, variable(TARGET_VAR));
         let overrides = Overrides::from_env();
-        let flake = overrides.apply(&config.nix).flake_path;
+        let flake = overrides.apply(&config.targets.active().nix).flake_path;
         let launch = if needs_setup(&flake, &overrides) {
             Launch::Setup
         } else {
@@ -109,7 +110,32 @@ impl Startup {
             config,
             overrides,
             launch,
+            warning,
         }
+    }
+}
+
+fn variable(name: &str) -> Option<String> {
+    match std::env::var(name) {
+        Ok(value) => Some(value),
+        Err(std::env::VarError::NotPresent) => None,
+        Err(std::env::VarError::NotUnicode(_)) => {
+            log::warn!("{name} is ignored because it is not UTF-8");
+            None
+        }
+    }
+}
+
+/// It only picks a saved target, so the environment cannot add one.
+fn select_target(config: &mut Config, wanted: Option<String>) -> Option<String> {
+    let wanted = wanted.filter(|name| !is_blank(name))?;
+
+    match config.targets.select(wanted.trim()) {
+        Ok(()) => {
+            log::info!("{TARGET_VAR}={wanted} picks the target");
+            None
+        }
+        Err(error) => Some(format!("{TARGET_VAR} is ignored: {error}")),
     }
 }
 
