@@ -1296,12 +1296,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+55"/>
         <source>Reading every option your host sets. The first run can take several minutes. Afterwards it is cached.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-87"/>
+        <location line="-88"/>
         <source>Options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1311,7 +1311,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location line="+62"/>
         <source>Could not evaluate your configuration</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2755,7 +2755,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+86"/>
         <source>Checking for Home Manager…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4239,7 +4239,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+50"/>
         <source>No matching options</source>
         <translation type="unfinished"></translation>
     </message>
