@@ -77,9 +77,9 @@ Item {
                     back: 0
                 },
                 {
-                    tag: "in the middle",
+                    tag: "just before the end",
                     height: 600,
-                    back: 30
+                    back: 10
                 },
                 {
                     tag: "everything fits",
