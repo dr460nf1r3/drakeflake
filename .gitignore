@@ -10,3 +10,6 @@ src/qml/i18n/
 .env
 .env.*
 .DS_Store
+/docs/specs/
+/.fix-queue/
+/.pulls-queue/

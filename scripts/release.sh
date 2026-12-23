@@ -40,6 +40,8 @@ fi
 sed -i "/^\[workspace\.package\]/,/^\[/ s/^version = .*/version = \"$next\"/" Cargo.toml
 cargo update --workspace --offline >/dev/null
 git cliff --tag "$next" --output CHANGELOG.md
+# The commit hook refuses the changelog as git-cliff writes it.
+nix fmt -- CHANGELOG.md
 
 git add Cargo.toml Cargo.lock CHANGELOG.md
 git commit -m "chore(release): $next"
