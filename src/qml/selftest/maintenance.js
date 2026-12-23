@@ -177,7 +177,7 @@ function steps(test) {
                 const list = test.app.pageStack.items[0].flickable;
                 const newest = list.itemAtIndex(0);
                 test.check(newest !== null && Math.abs(newest.mapToItem(list, 0, 0).y + newest.height - list.height) < 1, "the newest line is not at the bottom");
-                test.check(test.findChild(list, "consoleScrollBar").visible, "no scroll bar beside a long output");
+                test.check(test.findChild(list, "consoleScrollBar").visible === list.contentHeight > list.height, "the scroll bar does not match the length of the output");
             }
         },
         {

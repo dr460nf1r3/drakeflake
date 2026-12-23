@@ -99,6 +99,33 @@ Item {
             tryVerify(() => newestIsAtTheBottom());
         }
 
+        function test_theHeaderDoesNotEndFollowing_data(): var {
+            return [
+                {
+                    tag: "short output",
+                    count: 3
+                },
+                {
+                    tag: "long output",
+                    count: 300
+                }
+            ];
+        }
+
+        function test_theHeaderDoesNotEndFollowing(data: var): void {
+            lines.clear();
+            print_lines("run", data.count);
+            tryVerify(() => newestIsAtTheBottom());
+            fakeSystem.last_result = "ok";
+            tryVerify(() => page.flickable.height < page.height);
+            fakeSystem.last_result = "";
+            tryCompare(page.flickable, "height", page.height);
+            wait(50);
+            verify(page.flickable.following);
+            print_lines("more", 60);
+            tryVerify(() => newestIsAtTheBottom());
+        }
+
         function test_linesReadFurtherUpDoNotMove(): void {
             page.flickable.contentY -= 1500;
             wait(50);

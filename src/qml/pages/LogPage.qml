@@ -203,8 +203,9 @@ Kirigami.ScrollablePage {
 
         // New lines move the content too, which is no scrolling by the user.
         onContentYChanged: {
+            // atYEnd lags behind a change of the height, the sum is off while line heights are estimates.
             if (!list.settling)
-                list.following = list.atYEnd;
+                list.following = list.atYEnd || list.contentY + list.height >= list.originY + list.contentHeight - 1;
         }
         onHeightChanged: list.settle()
 
