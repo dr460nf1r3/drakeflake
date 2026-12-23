@@ -4,9 +4,11 @@ mod evaluate;
 mod fleet;
 mod generated;
 mod keyed;
+mod other_lock;
 mod persistence;
 mod skipped;
 mod store;
+mod upgrade_record;
 
 pub use cache::Cache;
 pub use error::EvaluateError;
@@ -20,8 +22,10 @@ pub use fleet::{
     store_systems, supported_version, write_ssh_config,
 };
 pub use generated::generated_paths;
+pub use other_lock::{OtherLock, PreviewError, newest_notices, newest_plan, read_local_lock};
 pub use persistence::{persistence_current, secrets_current};
 pub use skipped::Skipped;
 pub use store::{
     options_reusable, package_sets_file, package_version, store_installed, store_option_index,
 };
+pub use upgrade_record::{UpgradeRecord, UpgradeRecordFile};

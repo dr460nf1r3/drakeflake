@@ -1,7 +1,9 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+
+use crate::store::PackageCve;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Report {
@@ -37,6 +39,20 @@ struct Entry {
     cvssv3_basescore: BTreeMap<String, f64>,
     #[serde(default)]
     description: BTreeMap<String, String>,
+}
+
+impl Report {
+    pub(crate) fn entries(&self) -> BTreeSet<PackageCve> {
+        self.packages
+            .iter()
+            .flat_map(|package| {
+                package.findings.iter().map(|finding| PackageCve {
+                    package: package.name.clone(),
+                    cve: finding.cve.clone(),
+                })
+            })
+            .collect()
+    }
 }
 
 impl Finding {

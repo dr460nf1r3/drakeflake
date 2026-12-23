@@ -14,7 +14,8 @@ built from the nixpkgs of your flake first.
 
 vulnix downloads the CVEs of the current and the five previous years from
 `nvd.nist.gov`. Later scans only fetch what changed. Nothing about your system
-is sent. The download never starts by itself.
+is sent. The download starts by itself only if you turn on the
+[checks from the tray](#checks-from-the-tray).
 
 The result stays until the next scan. **The system changed since this scan**
 appears after a rebuild.
@@ -49,3 +50,15 @@ the [Installed](installed.md) page, which shows what brings the package in.
 
 The eye button hides a CVE for this package, in every version of it. **Show
 hidden** lists the hidden entries again, and the same button brings one back.
+
+## Checks from the tray
+
+Turn on **New vulnerabilities, from one scan a day** under **Settings** →
+**Update Notifications**. The tray then scans the running system when the last
+scan is a day old. It reports only entries that this page has not shown yet and
+that are not hidden. Opening the page clears the line in the tray menu.
+
+The tray does not build vulnix. As long as it finds none, its menu says
+"Vulnerabilities: scan once in DrakeFlake to start". After a failed scan it tries
+again a day later, and the reason is in the
+[log of the tray](troubleshooting.md#the-log-file).

@@ -7,17 +7,13 @@ use std::sync::Arc;
 
 use additions::Compared;
 pub use additions::NewOptions;
-use drakeflake_evaluate::Cache;
+use drakeflake_evaluate::{Cache, OtherLock, UpgradeRecord, UpgradeRecordFile, read_local_lock};
 use drakeflake_exec::CancelToken;
-use drakeflake_flake::lock::{self, UpdatePlan};
-use drakeflake_flake::{Fix, Nix, Notice, Problem, Target, upgrade_notices};
-use tempfile::TempDir;
+use drakeflake_flake::{Fix, Nix, Notice, Problem, Target, lock, upgrade_notices};
 
 use super::editor::{Location, locate};
-use super::preview::{lock_folder, newest_plan, read_local_lock};
+use super::fleet::now;
 use super::{Hub, PreviewError};
-
-const LOCK_NAME: &str = "flake.lock";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Basis {
@@ -61,34 +57,6 @@ pub struct UpgradeReport {
     pub new_options: NewOptions,
 }
 
-/// Removes the lock again when dropped.
-struct OtherLock {
-    folder: TempDir,
-    changed: bool,
-}
-
-impl OtherLock {
-    fn write(nix: &Nix, target: &Target, basis: Basis) -> Result<Self, PreviewError> {
-        let locked = read_local_lock(target)?;
-
-        let plan = if basis == Basis::NextRelease {
-            UpdatePlan::next_release(&locked)
-        } else {
-            newest_plan(nix, &locked)?
-        };
-
-        let folder = lock_folder(&std::env::temp_dir()).map_err(PreviewError::Folder)?;
-        let changed = !plan.is_empty();
-
-        if changed {
-            lock::lock_into(nix, target, &plan, &folder.path().join(LOCK_NAME))
-                .map_err(PreviewError::Flake)?;
-        }
-
-        Ok(Self { folder, changed })
-    }
-}
-
 pub fn load(hub: &Arc<Hub>) {
     hub.spawn_background("upgrade", |hub, _| {
         let target = hub.target();
@@ -112,11 +80,36 @@ pub fn check(hub: &Arc<Hub>, basis: Basis) -> CancelToken {
         let result = hub
             .target()
             .ok_or(PreviewError::NotLocal)
-            .and_then(|target| report(nix, &target, &hub.caches().for_target(&target), basis))
+            .and_then(|target| {
+                let report = report(nix, &target, &hub.caches().for_target(&target), basis)?;
+
+                if basis == Basis::Newest {
+                    tell_tray(&target, &report);
+                }
+
+                Ok(report)
+            })
             .inspect_err(|error| log::warn!("no upgrade check: {error}"));
 
         hub.mail.upgrade.post(UpgradeMsg::Checked(result));
     })
+}
+
+fn tell_tray(target: &Target, report: &UpgradeReport) {
+    let Some(dir) = target.local_dir() else {
+        return;
+    };
+
+    let notices = report.notices.iter().map(|(notice, _)| notice);
+    let record = UpgradeRecord::new(notices, now());
+
+    let saved = UpgradeRecordFile::of(&dir, target.host.as_str())
+        .map_err(std::io::Error::other)
+        .and_then(|file| file.save(&record));
+
+    if let Err(error) = saved {
+        log::warn!("the tray does not see this check: {error}");
+    }
 }
 
 fn report(
@@ -127,13 +120,11 @@ fn report(
 ) -> Result<UpgradeReport, PreviewError> {
     let other = match basis {
         Basis::Current => None,
-        Basis::Newest | Basis::NextRelease => Some(OtherLock::write(nix, target, basis)?),
+        Basis::Newest => Some(OtherLock::newest(nix, target)?),
+        Basis::NextRelease => Some(OtherLock::next_release(nix, target)?),
     };
 
-    let lock = other
-        .as_ref()
-        .filter(|other| other.changed)
-        .map(|other| other.folder.path().join(LOCK_NAME));
+    let lock = other.as_ref().and_then(OtherLock::file);
 
     let compared = match &other {
         None => Compared::BeforeLastUpdate,

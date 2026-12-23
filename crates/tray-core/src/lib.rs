@@ -10,6 +10,8 @@ mod pulls;
 mod run;
 mod single_instance;
 mod state;
+mod upgrade;
+mod vulnerabilities;
 pub mod watch;
 mod worker;
 
@@ -34,6 +36,10 @@ pub use pulls::PullsState;
 pub use run::run;
 use single_instance::single_instance;
 pub use state::{CheckStatus, Request, State};
+use upgrade::check_upgrade;
+pub use upgrade::{Outdated, Upgrade};
+pub use vulnerabilities::Vulnerabilities;
+use vulnerabilities::check_vulnerabilities;
 
 const CHECK_ONCE: &str = "--check-once";
 
@@ -84,6 +90,7 @@ pub fn tray_or_exit(bin: &str) -> (Nix, File) {
             .extend(Health::read(config.tray, nix.context()).notes());
         fleet_once(&mut once, &nix, &config.fleet);
         pulls_once(&mut once, &nix, &config);
+        daily_once(&mut once, &nix, &config);
 
         print_and_exit(&once);
     }
@@ -171,6 +178,19 @@ fn pulls_once(once: &mut OneOff, nix: &Nix, config: &drakeflake_config::Config) 
             once.lines.push(format!("pull requests: error: {error}"));
             once.code = 1_i32;
         }
+    }
+}
+
+/// Prints what the last daily checks found. They take too long to run here.
+fn daily_once(once: &mut OneOff, nix: &Nix, config: &drakeflake_config::Config) {
+    if config.tray.vulnerabilities {
+        let known = check_vulnerabilities(nix, config, pulls::Ask::Never).state;
+        once.lines.extend(known.note());
+    }
+
+    if config.tray.upgrade {
+        let known = check_upgrade(nix, config, pulls::Ask::Never).state;
+        once.lines.extend(known.0.iter().map(Outdated::note));
     }
 }
 

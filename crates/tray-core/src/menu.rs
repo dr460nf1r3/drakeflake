@@ -56,6 +56,8 @@ pub fn menu(state: &State) -> Vec<MenuEntry> {
     entries.extend(fleet(state));
     entries.extend(pulls(state));
     entries.extend(inputs(state));
+    entries.extend(upgrade(state));
+    entries.extend(vulnerabilities(state));
 
     if !entries.is_empty() {
         entries.push(MenuEntry::Separator);
@@ -175,6 +177,26 @@ fn inputs(state: &State) -> Option<MenuEntry> {
             })
         }
     }
+}
+
+fn upgrade(state: &State) -> impl Iterator<Item = MenuEntry> {
+    state.upgrade.0.iter().map(|outdated| {
+        let request = OpenRequest {
+            target: outdated.target.clone(),
+            ..Section::Upgrade.into()
+        };
+
+        MenuEntry::Item(MenuItem::open(outdated.note(), request))
+    })
+}
+
+fn vulnerabilities(state: &State) -> Option<MenuEntry> {
+    let note = state.vulnerabilities.note()?;
+
+    Some(MenuEntry::Item(MenuItem::open(
+        note,
+        Section::Vulnerabilities,
+    )))
 }
 
 fn go_to(state: &State) -> MenuEntry {

@@ -1,3 +1,4 @@
+pub mod daily;
 mod fleet;
 mod pulls;
 mod rounds;

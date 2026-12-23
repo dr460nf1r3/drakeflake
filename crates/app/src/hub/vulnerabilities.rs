@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use drakeflake_exec::{CancelToken, ExecError};
 use drakeflake_flake::Nix;
-use drakeflake_vulnix::{Hidden, Report, Store, VulnixError, running_system};
+use drakeflake_vulnix::{PackageCve, Report, Store, VulnixError, running_system};
 
 use super::Hub;
 use super::fleet::now;
@@ -21,7 +21,7 @@ pub enum VulnerabilitiesMsg {
         system: Option<PathBuf>,
     },
     Scanned(Result<Report, ScanError>),
-    Hidden(Result<BTreeSet<Hidden>, VulnixError>),
+    Hidden(Result<BTreeSet<PackageCve>, VulnixError>),
 }
 
 #[derive(Debug)]
@@ -62,8 +62,14 @@ pub fn load(hub: &Arc<Hub>) {
         let mail = &hub.mail.vulnerabilities;
         let store = Store::user();
 
+        let report = store.as_ref().ok().and_then(Store::report);
+
+        if let (Ok(store), Some(report)) = (&store, &report) {
+            mark_seen(store, report);
+        }
+
         mail.post(VulnerabilitiesMsg::Shown {
-            report: store.as_ref().ok().and_then(Store::report),
+            report,
             system: running_system(),
         });
         mail.post(VulnerabilitiesMsg::Hidden(
@@ -98,10 +104,19 @@ fn report(hub: &Hub, nix: &Nix) -> Result<Report, ScanError> {
         log::warn!("the vulnerability report is not kept: {error}");
     }
 
+    mark_seen(&store, &report);
+
     Ok(report)
 }
 
-pub fn set_hidden(hub: &Arc<Hub>, entry: Hidden, hide: bool) {
+/// The tray reports only what the page did not show yet.
+fn mark_seen(store: &Store, report: &Report) {
+    if let Err(error) = store.mark_seen(report) {
+        log::warn!("the tray may report known vulnerabilities: {error}");
+    }
+}
+
+pub fn set_hidden(hub: &Arc<Hub>, entry: PackageCve, hide: bool) {
     hub.spawn_background("hide-vulnerability", move |hub, _| {
         let result = Store::user().and_then(|store| {
             store.edit_hidden(|all| {

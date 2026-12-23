@@ -364,6 +364,8 @@ low_space = true           # report: little space left for Nix
 staged = true              # report: changes staged and not applied
 new_generation = true      # report: the system was changed outside DrakeFlake
 old_generations = true     # report: many old generations to clean up
+vulnerabilities = false    # scan the system with vulnix once a day
+upgrade = false            # check the settings with the newest inputs once a day
 watch_flake = false        # evaluate the flake when its files change
 
 [fleet]
@@ -446,21 +448,21 @@ upload_keys = false
 For testing and special setups, these variables override the saved settings
 for one run. Blank values count as unset, and the saved settings stay unchanged:
 
-| Variable                          | Effect                                                                                          |
-| --------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `DRAKEFLAKE_TARGET`               | Load this saved [target](targets.md). It is applied before the next three.                      |
-| `DRAKEFLAKE_SECTION`              | Open this page first: `changes`, `inputs`, `generations`, `cleanup`, `pulls`, `fleet` or `log`. |
-| `DRAKEFLAKE_FLAKE`                | Use this flake instead of the saved one.                                                        |
-| `DRAKEFLAKE_HOST`                 | Use this host.                                                                                  |
-| `DRAKEFLAKE_MANAGED_FILE`         | Use this output file or folder.                                                                 |
-| `DRAKEFLAKE_SETUP=1`              | Open the setup assistant on start.                                                              |
-| `DRAKEFLAKE_BLUR`                 | Blur behind the window for one run: `auto`, `on` or `off` (overrides the saved choice).         |
-| `DRAKEFLAKE_SOFTWARE_RENDERING=1` | Draw the window with the software renderer.                                                     |
-| `DRAKEFLAKE_EVAL_JOBS`            | How many evaluations run at once (normally chosen by CPU count and free memory).                |
-| `DRAKEFLAKE_FUNCTION_INDEX`       | Read the index of the Nix functions page from this file instead of the package's.               |
-| `DRAKEFLAKE_COLMENA`              | Run this colmena program for the [Fleet](fleet.md) page, whatever **colmena:** says.            |
-| `DRAKEFLAKE_NIXOS_ANYWHERE`       | Run this nixos-anywhere program to install a node, whatever **nixos-anywhere:** says.           |
-| `DRAKEFLAKE_TERMINAL`             | Open terminals with this program, started as `program sh -c command`.                           |
+| Variable                          | Effect                                                                                                                        |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `DRAKEFLAKE_TARGET`               | Load this saved [target](targets.md). It is applied before the next three.                                                    |
+| `DRAKEFLAKE_SECTION`              | Open this page first: `changes`, `inputs`, `generations`, `cleanup`, `vulnerabilities`, `upgrade`, `pulls`, `fleet` or `log`. |
+| `DRAKEFLAKE_FLAKE`                | Use this flake instead of the saved one.                                                                                      |
+| `DRAKEFLAKE_HOST`                 | Use this host.                                                                                                                |
+| `DRAKEFLAKE_MANAGED_FILE`         | Use this output file or folder.                                                                                               |
+| `DRAKEFLAKE_SETUP=1`              | Open the setup assistant on start.                                                                                            |
+| `DRAKEFLAKE_BLUR`                 | Blur behind the window for one run: `auto`, `on` or `off` (overrides the saved choice).                                       |
+| `DRAKEFLAKE_SOFTWARE_RENDERING=1` | Draw the window with the software renderer.                                                                                   |
+| `DRAKEFLAKE_EVAL_JOBS`            | How many evaluations run at once (normally chosen by CPU count and free memory).                                              |
+| `DRAKEFLAKE_FUNCTION_INDEX`       | Read the index of the Nix functions page from this file instead of the package's.                                             |
+| `DRAKEFLAKE_COLMENA`              | Run this colmena program for the [Fleet](fleet.md) page, whatever **colmena:** says.                                          |
+| `DRAKEFLAKE_NIXOS_ANYWHERE`       | Run this nixos-anywhere program to install a node, whatever **nixos-anywhere:** says.                                         |
+| `DRAKEFLAKE_TERMINAL`             | Open terminals with this program, started as `program sh -c command`.                                                         |
 
 ### For packagers and developers
 

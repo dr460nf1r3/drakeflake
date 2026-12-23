@@ -160,6 +160,14 @@ SettingsSection {
                 {
                     name: "old_generations",
                     label: qsTr("Many old generations to clean up")
+                },
+                {
+                    name: "vulnerabilities",
+                    label: qsTr("New vulnerabilities, from one scan a day")
+                },
+                {
+                    name: "upgrade",
+                    label: qsTr("Settings the newest inputs rename or remove, from one check a day")
                 }
             ]
 

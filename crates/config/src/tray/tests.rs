@@ -49,7 +49,7 @@ fn tray_reports_default_on_and_can_be_switched_off() {
 fn each_report_switch_changes_only_its_own_field() {
     type Switch = (&'static str, bool, fn(&mut Tray));
 
-    let cases: [Switch; 8] = [
+    let cases: [Switch; 10] = [
         ("updates", false, |tray| tray.updates = false),
         ("restart", false, |tray| tray.restart = false),
         ("failed_services", false, |tray| {
@@ -63,6 +63,10 @@ fn each_report_switch_changes_only_its_own_field() {
         ("old_generations", false, |tray| {
             tray.old_generations = false;
         }),
+        ("vulnerabilities", true, |tray| {
+            tray.vulnerabilities = true;
+        }),
+        ("upgrade", true, |tray| tray.upgrade = true),
         ("watch_flake", true, |tray| tray.watch_flake = true),
     ];
 
@@ -80,7 +84,10 @@ fn each_report_switch_changes_only_its_own_field() {
         assert_eq!(report.key().parse::<Report>(), Ok(report));
         assert_eq!(
             enabled(Tray::default(), report),
-            report != Report::WatchFlake
+            !matches!(
+                report,
+                Report::Vulnerabilities | Report::Upgrade | Report::WatchFlake
+            )
         );
     }
 

@@ -67,3 +67,14 @@ update, so there is nothing to compare before the first one or after
 
 To move to a new release, change the branch in `flake.nix` yourself. Check with
 the release first, fix what is listed as removed, then update.
+
+## Checks from the tray
+
+Turn on **Settings the newest inputs rename or remove, from one check a day**
+under **Settings** → **Update Notifications**. Once a day the tray checks every
+[target](targets.md) with **Tray checks** on, as **Newest Inputs** does here, but
+without the new options. The menu shows the number of settings to change, and a
+notification names the ones the last check did not have.
+
+The line stays until the next check. Select **Check** with **Newest Inputs** on
+this page to update it right away.

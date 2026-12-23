@@ -78,11 +78,24 @@ function steps(test) {
                 settings.set_tray_interval("check_hours", 6);
 
                 test.check(tray().watch_flake === false, "flake watch on by default");
+                test.check(tray().vulnerabilities === false && tray().upgrade === false, "an expensive check is on by default");
+                settings.set_tray_report("vulnerabilities", true);
+                test.check(tray().vulnerabilities === true, "vulnerabilities not switched on");
+                settings.set_tray_report("vulnerabilities", false);
                 settings.set_tray_report("watch_flake", true);
                 test.check(tray().watch_flake === true, "flake watch not switched on");
             },
-            then: () => test.shot("10a-settings-tray"),
+            then: () => {
+                const page = test.app.sectionPages.settings;
+                const minutes = test.findChild(page, "trayMinutes");
+                const flick = page.flickable;
+                flick.contentY = Math.min(minutes.mapToItem(flick.contentItem, 0, 0).y - 500, flick.contentHeight - flick.height);
+            },
             delay: 800
+        },
+        {
+            name: "screenshot tray settings",
+            run: () => test.shot("10a-settings-tray")
         },
         {
             name: "tray flake watch off",

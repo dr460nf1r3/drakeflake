@@ -1,7 +1,8 @@
 use super::*;
+use crate::report::{Affected, Finding};
 
-fn hidden(package: &str) -> Hidden {
-    Hidden {
+fn hidden(package: &str) -> PackageCve {
+    PackageCve {
         package: package.to_owned(),
         cve: "CVE-2026-1".to_owned(),
     }
@@ -56,4 +57,40 @@ fn the_last_report_comes_back_and_a_broken_one_counts_as_none() {
 
     std::fs::write(store.report_file(), "nonsense").unwrap();
     assert_eq!(store.report(), None);
+}
+
+#[test]
+fn only_entries_that_are_neither_seen_nor_hidden_are_news() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::at(dir.path().join("vulnix"), dir.path());
+
+    let report = |packages: &[&str]| Report {
+        system: "/nix/store/a-system".into(),
+        scanned_at: 7,
+        packages: packages
+            .iter()
+            .map(|name| Affected {
+                name: (*name).to_owned(),
+                version: "1".to_owned(),
+                findings: vec![Finding {
+                    cve: "CVE-2026-1".to_owned(),
+                    score: None,
+                    description: String::new(),
+                }],
+            })
+            .collect(),
+    };
+
+    let later = report(&["bash", "curl", "zlib"]);
+    assert!(store.unseen(&later).unwrap().is_empty(), "nothing was seen");
+
+    store.mark_seen(&report(&["bash"])).unwrap();
+    store
+        .edit_hidden(|all| all.extend([hidden("zlib")]))
+        .unwrap();
+
+    assert_eq!(
+        store.unseen(&later).unwrap(),
+        BTreeSet::from([hidden("curl")])
+    );
 }

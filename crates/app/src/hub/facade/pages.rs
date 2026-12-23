@@ -42,7 +42,7 @@ impl Hub {
         vulnerabilities::scan(self)
     }
 
-    pub fn hide_vulnerability(self: &Arc<Self>, entry: drakeflake_vulnix::Hidden, hide: bool) {
+    pub fn hide_vulnerability(self: &Arc<Self>, entry: drakeflake_vulnix::PackageCve, hide: bool) {
         vulnerabilities::set_hidden(self, entry, hide);
     }
 

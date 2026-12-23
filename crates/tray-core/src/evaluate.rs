@@ -59,7 +59,7 @@ pub fn spawn(nix: Nix, saved: Saved, layout: LayoutMode) -> Spawned {
 
 /// Linux niceness is per thread, so only the evaluation and the `nix` it starts are slowed.
 #[cfg(target_os = "linux")]
-fn lower_priority() {
+pub fn lower_priority() {
     const LOWEST_PRIORITY: i32 = 19;
 
     let thread = rustix::thread::gettid();
@@ -71,7 +71,7 @@ fn lower_priority() {
 
 /// Elsewhere niceness is per process and cannot be raised again, so the tray keeps its priority.
 #[cfg(not(target_os = "linux"))]
-const fn lower_priority() {}
+pub const fn lower_priority() {}
 
 fn run(nix: &Nix, saved: &Saved, layout: LayoutMode) -> Result<(), EvaluationError> {
     let target = resolve_target(nix, saved)?;
@@ -111,7 +111,7 @@ fn run(nix: &Nix, saved: &Saved, layout: LayoutMode) -> Result<(), EvaluationErr
     }
 }
 
-fn resolve_target(nix: &Nix, saved: &Saved) -> Result<Target, FlakeError> {
+pub fn resolve_target(nix: &Nix, saved: &Saved) -> Result<Target, FlakeError> {
     let flake = normalize_flake(&saved.flake_path);
     let hosts = list_hosts(nix, &flake)?;
     let local = local_hostname(nix.context());

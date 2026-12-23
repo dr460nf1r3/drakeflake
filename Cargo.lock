@@ -751,6 +751,7 @@ dependencies = [
  "drakeflake-log",
  "drakeflake-open",
  "drakeflake-pulls",
+ "drakeflake-vulnix",
  "rustix",
  "tempfile",
 ]

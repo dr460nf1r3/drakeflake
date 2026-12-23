@@ -16,11 +16,13 @@ pub enum Report {
     Staged,
     NewGeneration,
     OldGenerations,
+    Vulnerabilities,
+    Upgrade,
     WatchFlake,
 }
 
 impl Report {
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 10] = [
         Self::Updates,
         Self::Restart,
         Self::FailedServices,
@@ -28,6 +30,8 @@ impl Report {
         Self::Staged,
         Self::NewGeneration,
         Self::OldGenerations,
+        Self::Vulnerabilities,
+        Self::Upgrade,
         Self::WatchFlake,
     ];
 
@@ -41,6 +45,8 @@ impl Report {
             Self::Staged => "staged",
             Self::NewGeneration => "new_generation",
             Self::OldGenerations => "old_generations",
+            Self::Vulnerabilities => "vulnerabilities",
+            Self::Upgrade => "upgrade",
             Self::WatchFlake => "watch_flake",
         }
     }
@@ -84,6 +90,8 @@ pub struct Tray {
     pub staged: bool,
     pub new_generation: bool,
     pub old_generations: bool,
+    pub vulnerabilities: bool,
+    pub upgrade: bool,
     pub watch_flake: bool,
 }
 
@@ -99,6 +107,8 @@ impl Default for Tray {
             staged: true,
             new_generation: true,
             old_generations: true,
+            vulnerabilities: false,
+            upgrade: false,
             watch_flake: false,
         }
     }
@@ -157,6 +167,8 @@ impl Tray {
             Report::Staged => &mut self.staged,
             Report::NewGeneration => &mut self.new_generation,
             Report::OldGenerations => &mut self.old_generations,
+            Report::Vulnerabilities => &mut self.vulnerabilities,
+            Report::Upgrade => &mut self.upgrade,
             Report::WatchFlake => &mut self.watch_flake,
         }
     }

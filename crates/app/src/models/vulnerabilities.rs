@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_exec::CancelToken;
-use drakeflake_vulnix::{Hidden, Report};
+use drakeflake_vulnix::{PackageCve, Report};
 use qtbridge::qobject;
 use serde_json::Value;
 
@@ -17,7 +17,7 @@ pub struct VulnerabilityModel {
     hub: Arc<Hub>,
     report: Option<Report>,
     system: Option<PathBuf>,
-    hidden: BTreeSet<Hidden>,
+    hidden: BTreeSet<PackageCve>,
     running: Option<CancelToken>,
     error: String,
 }
@@ -138,6 +138,7 @@ impl VulnerabilityModel {
 
     #[qslot]
     pub fn set_hidden(&self, package: String, cve: String, hide: bool) {
-        self.hub.hide_vulnerability(Hidden { package, cve }, hide);
+        self.hub
+            .hide_vulnerability(PackageCve { package, cve }, hide);
     }
 }

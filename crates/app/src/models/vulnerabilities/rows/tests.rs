@@ -26,15 +26,15 @@ fn packages() -> Vec<Affected> {
     ]
 }
 
-fn hidden(package: &str, cve: &str) -> BTreeSet<Hidden> {
-    BTreeSet::from([Hidden {
+fn hidden(package: &str, cve: &str) -> BTreeSet<PackageCve> {
+    BTreeSet::from([PackageCve {
         package: package.to_owned(),
         cve: cve.to_owned(),
     }])
 }
 
 fn shown(
-    hidden: &BTreeSet<Hidden>,
+    hidden: &BTreeSet<PackageCve>,
     query: &str,
     only_high: bool,
     with_hidden: bool,

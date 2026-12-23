@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use drakeflake_vulnix::{Affected, Finding, Hidden};
+use drakeflake_vulnix::{Affected, Finding, PackageCve};
 use serde_json::{Value, json};
 
 /// Where CVSS 3 calls a score high.
@@ -13,9 +13,9 @@ pub struct Filter<'a> {
     pub with_hidden: bool,
 }
 
-pub fn search(packages: &[Affected], hidden: &BTreeSet<Hidden>, filter: &Filter<'_>) -> Value {
+pub fn search(packages: &[Affected], hidden: &BTreeSet<PackageCve>, filter: &Filter<'_>) -> Value {
     let is_hidden = |package: &Affected, finding: &Finding| {
-        hidden.contains(&Hidden {
+        hidden.contains(&PackageCve {
             package: package.name.clone(),
             cve: finding.cve.clone(),
         })

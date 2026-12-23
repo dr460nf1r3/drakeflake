@@ -10,6 +10,8 @@ use crate::health::Health;
 use crate::pulls::PullsState;
 use crate::state::{CheckStatus, SavedFlake};
 use crate::tests::update;
+use crate::upgrade::{Outdated, Upgrade};
+use crate::vulnerabilities::Vulnerabilities;
 
 const NODES: &str = r#"{"alpha":{"targetHost":"192.0.2.10"},"beta":{"targetHost":"192.0.2.11"}}"#;
 
@@ -128,6 +130,14 @@ fn single_findings_open_their_page() {
         pulls: PullsState {
             waiting: vec![arrival("nixpkgs")],
         },
+        upgrade: Upgrade(vec![Outdated {
+            target: Some("Servers".to_owned()),
+            settings: 2,
+        }]),
+        vulnerabilities: Vulnerabilities {
+            needs_first_scan: true,
+            ..Vulnerabilities::default()
+        },
         targets: vec![saved("nixos", "/etc/nixos"), saved("Servers", "/srv/infra")],
         ..State::default()
     };
@@ -135,7 +145,7 @@ fn single_findings_open_their_page() {
     let lines = drawn(&state);
 
     assert_eq!(
-        lines[..10],
+        lines[..12],
         [
             "Restart to finish the update (new kernel) -> generations",
             "Failed services: nginx.service -> log",
@@ -146,6 +156,8 @@ fn single_findings_open_their_page() {
             "Fleet infra: beta: offline -> fleet of Servers",
             "Pull request nixpkgs #1: update nixpkgs to get it -> pulls",
             "nixpkgs -> inputs",
+            "Servers: 2 settings to change for the newest inputs -> upgrade of Servers",
+            "Vulnerabilities: scan once in DrakeFlake to start -> vulnerabilities",
             "---",
         ]
     );

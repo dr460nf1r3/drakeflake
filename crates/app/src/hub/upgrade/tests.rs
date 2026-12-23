@@ -1,5 +1,6 @@
 use drakeflake_exec::testing::{ScriptedRunner, success};
 use drakeflake_flake::SystemKind;
+use tempfile::TempDir;
 
 use super::*;
 

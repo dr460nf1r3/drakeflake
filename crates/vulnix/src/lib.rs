@@ -8,4 +8,4 @@ mod store;
 pub use error::VulnixError;
 pub use report::{Affected, Finding, Report};
 pub use scan::{running_system, scan};
-pub use store::{Hidden, Store};
+pub use store::{PackageCve, Store};

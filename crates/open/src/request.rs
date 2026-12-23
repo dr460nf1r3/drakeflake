@@ -11,6 +11,8 @@ pub enum Section {
     Inputs,
     Generations,
     Cleanup,
+    Vulnerabilities,
+    Upgrade,
     Pulls,
     Fleet,
     Log,
@@ -31,11 +33,13 @@ pub struct OpenRequest {
 pub struct UnknownSection(String);
 
 impl Section {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 9] = [
         Self::Changes,
         Self::Inputs,
         Self::Generations,
         Self::Cleanup,
+        Self::Vulnerabilities,
+        Self::Upgrade,
         Self::Pulls,
         Self::Fleet,
         Self::Log,
@@ -48,6 +52,8 @@ impl Section {
             Self::Inputs => "inputs",
             Self::Generations => "generations",
             Self::Cleanup => "cleanup",
+            Self::Vulnerabilities => "vulnerabilities",
+            Self::Upgrade => "upgrade",
             Self::Pulls => "pulls",
             Self::Fleet => "fleet",
             Self::Log => "log",

@@ -200,6 +200,8 @@ DrakeFlake, where you decide what to do. The tray itself changes nothing.
 | Staged changes                   | [Changes](applying.md)                                               |
 | A system changed elsewhere       | [Generations](maintenance.md#generations)                            |
 | Old generations                  | [Cleanup](maintenance.md#cleanup)                                    |
+| New vulnerabilities              | [Vulnerabilities](vulnerabilities.md)                                |
+| Settings to change               | [Upgrade Assistant](upgrade.md), with the target they belong to      |
 | A pull request you can get       | [Pull Requests](pull-requests.md)                                    |
 | A node of a hive needs attention | [Fleet](fleet.md), with the [target](targets.md) the hive belongs to |
 
@@ -262,20 +264,29 @@ the reports in the menu and change the icon.
 The tray also tells you when your next update brings a pull request you track,
 see [Checks from the tray](pull-requests.md#checks-from-the-tray).
 
+Two more checks run once a day. Both are off by default, because they take a few
+minutes of CPU time. On Linux they run at the lowest CPU priority. Each shows a
+notification for what is new and leaves the icon alone:
+
+- [Vulnerabilities](vulnerabilities.md#checks-from-the-tray)
+- [Upgrade Assistant](upgrade.md#checks-from-the-tray)
+
 ### Choosing what the tray reports
 
 Open **Settings** → **Update Notifications** to decide what the tray does:
 
-| Setting                                                        | What it controls                                                                   |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Updates:** **Check the flake inputs at this interval:**      | Whether the tray checks for updates, and how often in hours (1 to 168, default 6). |
-| **Also report:** **A restart is needed for a new kernel**      | The restart report.                                                                |
-| **Also report:** **System services that failed**               | The failed services report.                                                        |
-| **Also report:** **Little disk space left for Nix**            | The disk space report.                                                             |
-| **Also report:** **Changes staged here and not applied**       | The staged changes report.                                                         |
-| **Also report:** **The system was changed outside DrakeFlake** | The report about a new system.                                                     |
-| **Also report:** **Many old generations to clean up**          | The old generations report.                                                        |
-| **Check this machine at this interval:**                       | How often the tray checks this machine, in minutes (1 to 60, default 1).           |
+| Setting                                                                                | What it controls                                                                   |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Updates:** **Check the flake inputs at this interval:**                              | Whether the tray checks for updates, and how often in hours (1 to 168, default 6). |
+| **Also report:** **A restart is needed for a new kernel**                              | The restart report.                                                                |
+| **Also report:** **System services that failed**                                       | The failed services report.                                                        |
+| **Also report:** **Little disk space left for Nix**                                    | The disk space report.                                                             |
+| **Also report:** **Changes staged here and not applied**                               | The staged changes report.                                                         |
+| **Also report:** **The system was changed outside DrakeFlake**                         | The report about a new system.                                                     |
+| **Also report:** **Many old generations to clean up**                                  | The old generations report.                                                        |
+| **Also report:** **New vulnerabilities, from one scan a day**                          | The vulnerability scan (off by default).                                           |
+| **Also report:** **Settings the newest inputs rename or remove, from one check a day** | The upgrade check (off by default).                                                |
+| **Check this machine at this interval:**                                               | How often the tray checks this machine, in minutes (1 to 60, default 1).           |
 
 The tray picks up changes within a minute. They are stored in the same settings
 file as the rest, under `[tray]`:
@@ -291,6 +302,8 @@ low_space = true
 staged = true
 new_generation = true
 old_generations = true
+vulnerabilities = false
+upgrade = false
 watch_flake = false
 ```
 
