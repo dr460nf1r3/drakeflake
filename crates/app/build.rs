@@ -8,7 +8,12 @@ enum Headers {
 
 fn main() {
     emit("cargo::rerun-if-env-changed=QMAKE");
-    for source in ["src/icon_theme.cpp", "src/macos.mm", "src/linux_blur.cpp"] {
+    for source in [
+        "src/icon_theme.cpp",
+        "src/raise.cpp",
+        "src/macos.mm",
+        "src/linux_blur.cpp",
+    ] {
         emit(&format!("cargo::rerun-if-changed={source}"));
     }
 
@@ -20,6 +25,7 @@ fn main() {
     fallback_env("DRAKEFLAKE_QT_PLUGIN_FALLBACK_PATH", "QT_PLUGIN_PATH");
 
     compile_qt("icon_theme", "src/icon_theme.cpp", Headers::Public, &[]);
+    compile_qt("raise", "src/raise.cpp", Headers::Public, &[]);
 
     match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
         Ok("macos") => {

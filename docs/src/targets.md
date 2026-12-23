@@ -30,8 +30,8 @@ has changed.
 - <kbd>Ctrl+Shift+T</kbd> opens the menu. <kbd>Ctrl+Alt+1</kbd> to
   <kbd>Ctrl+Alt+9</kbd> load the first nine targets in the order of the menu. On
   a Mac use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.
-- **Open Target** in the tray menu starts DrakeFlake with that target. A window
-  that is already open keeps its own.
+- **Open Target** in the tray menu switches the open window to that target, or
+  starts DrakeFlake with it when no window is open.
 
 The open page stays open. Details of an option or a package close. On the
 [Fleet](fleet.md) page the Overview opens when the new flake has no hive.

@@ -35,6 +35,14 @@ Almost everything runs as you, without extra rights:
 - the two setup changes when you may write to the file or folder, and locking
   a new flake (`nix flake lock`)
 
+### Requests from the tray
+
+The open window listens on the socket `drakeflake-window.sock` in your runtime
+folder (`$XDG_RUNTIME_DIR`, or `~/.local/state/drakeflake` without one). Only your
+user can write to it. A request names one of a few pages and a saved
+[target](targets.md). It cannot carry a path or a command, and everything else is
+refused. DrakeFlake asks about unsaved changes before it switches the target.
+
 ## What runs as root
 
 For the few steps that need root, the app uses a small helper,

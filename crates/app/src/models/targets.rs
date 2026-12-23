@@ -2,14 +2,16 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use drakeflake_config::{Direction, Enabled, Nix, Targets, TargetsError};
+use drakeflake_open::{OpenRequest, Section};
 use qtbridge::qobject;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::hub::{Hub, HubError};
 use crate::models::config::SavedConfig;
-use crate::models::relay::{Relay, SystemNote};
+use crate::models::relay::{OpenNote, Relay, SystemNote};
 use crate::models::system::check_target;
+use crate::raise::raise_window;
 
 /// The saved flakes. Loading one is the work of the system model.
 #[derive(Default)]
@@ -165,8 +167,25 @@ impl TargetsModel {
     #[qsignal]
     fn state_changed(&mut self);
 
+    #[qsignal]
+    fn open_requested(&mut self, section: String, target: String);
+
     #[qslot]
     pub fn drain(&mut self) {
+        for note in self.relay.open.take() {
+            let request = match note {
+                OpenNote::AtStart(section) => section.into(),
+                OpenNote::FromTray(mut request) => {
+                    raise_window(request.token.take());
+                    request
+                }
+            };
+
+            if let Some((section, target)) = self.wanted(request) {
+                self.open_requested(section, target);
+            }
+        }
+
         if !self.hub.mail().targets.take().is_empty() {
             self.state_changed();
         }
@@ -218,6 +237,22 @@ impl TargetsModel {
 }
 
 impl TargetsModel {
+    /// The page and the target to show, each empty when it stays. `None` for a target that is not saved.
+    fn wanted(&self, request: OpenRequest) -> Option<(String, String)> {
+        let target = request.target.unwrap_or_default();
+        let known = self
+            .config
+            .read(|config| target.is_empty() || config.targets.find(&target).is_some());
+
+        if !known {
+            log::warn!("a request for the unknown target {target:?} is ignored");
+            return None;
+        }
+
+        let section = request.section.map_or("", Section::as_str).to_owned();
+        Some((section, target))
+    }
+
     fn move_one(&self, name: &str, direction: Direction) -> String {
         reason(self.edit_list(|targets| {
             targets.move_one(name, direction);

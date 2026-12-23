@@ -19,7 +19,7 @@ use crate::models::options::{OptionModel, View};
 use crate::models::packages::PackageModel;
 use crate::models::persistence::PersistenceModel;
 use crate::models::pulls::PullsModel;
-use crate::models::relay::Relay;
+use crate::models::relay::{OpenNote, Relay};
 use crate::models::search::SearchModel;
 use crate::models::secrets::SecretsModel;
 use crate::models::settings::SettingsModel;
@@ -61,6 +61,11 @@ pub struct Models {
 impl Models {
     pub fn new(hub: &Arc<Hub>, relay: &Arc<Relay>, startup: Startup) -> Self {
         let launch = startup.launch();
+
+        if let Some(section) = startup.section() {
+            relay.open.post(OpenNote::AtStart(section));
+        }
+
         let (config, overrides) = startup.into_parts();
         let flake = overrides.apply(&config.targets.active().nix).flake_path;
         let config = Rc::new(SavedConfig::new(
@@ -181,6 +186,7 @@ impl Models {
         connect(invoker(&self.secrets), &|it| mail.secrets.attach(it));
         connect(invoker(&self.pulls), &|it| mail.pulls.attach(it));
         connect(invoker(&self.targets), &|it| mail.targets.attach(it));
+        connect(invoker(&self.targets), &|it| relay.open.attach(it));
 
         match launch {
             // Queued: runs once the event loop is up, independent of QML.

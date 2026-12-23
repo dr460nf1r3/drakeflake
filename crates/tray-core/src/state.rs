@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use drakeflake_config::Targets;
 
 use crate::check::{CheckResult, InputUpdate, names};
@@ -27,8 +29,14 @@ pub struct State {
     pub health: Health,
     pub fleet: FleetState,
     pub pulls: PullsState,
-    /// The names of the saved flakes, empty while there is only one.
-    pub targets: Vec<String>,
+    pub targets: Vec<SavedFlake>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedFlake {
+    pub name: String,
+    /// `None` for a flake that is no local folder.
+    pub folder: Option<PathBuf>,
 }
 
 impl State {
@@ -48,14 +56,27 @@ impl State {
         }
     }
 
-    /// `true` when the names changed.
+    /// `true` when the list changed.
     pub(crate) fn list_targets(&mut self, saved: &Targets) -> bool {
-        let names: Vec<String> = saved.iter().map(|target| target.name.to_string()).collect();
-        let names = if names.len() > 1 { names } else { Vec::new() };
-        let changed = self.targets != names;
-        self.targets = names;
+        let targets: Vec<SavedFlake> = saved
+            .iter()
+            .map(|target| SavedFlake {
+                name: target.name.to_string(),
+                folder: drakeflake_flake::local_flake_dir(&target.nix.flake_path),
+            })
+            .collect();
+
+        let changed = self.targets != targets;
+        self.targets = targets;
 
         changed
+    }
+
+    pub(crate) fn target_in(&self, folder: &str) -> Option<&str> {
+        self.targets
+            .iter()
+            .find(|target| target.folder.as_deref() == Some(Path::new(folder)))
+            .map(|target| target.name.as_str())
     }
 
     #[must_use = "this only tells whether a check runs"]

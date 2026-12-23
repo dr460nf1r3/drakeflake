@@ -17,6 +17,16 @@ User-facing text is in `docs/src/security.md`.
 - The password bar is offered only while the pty has echo off. Console passwords
   are never logged.
 
+## Requests from the tray
+
+- `crates/open` holds the message, the socket and both of its ends. The message
+  is one JSON object of at most 4096 bytes with a `Section`, a target name and an
+  activation token. Never add a path, an option name or a command to it.
+- The file lock `drakeflake-window.lock` decides which window listens, so a socket
+  found under that lock is stale and is replaced.
+- A self-test run neither listens nor starts the tray. Its steps emit
+  `open_requested` of `targetsModel` instead.
+
 ## Elevation
 
 - `drakeflake_file::find_elevation` picks, in order: `Elevation::MacDialog` on

@@ -1,7 +1,8 @@
 use std::sync::mpsc;
 
+use drakeflake_open::OpenRequest;
 use drakeflake_tray_core::{
-    InputLine, MenuLines, Request, State, menu_lines, open_link, open_manager,
+    Action, MenuEntry, MenuItem as Entry, Request, State, menu, open_link, open_manager,
 };
 use ksni::menu::{StandardItem, SubMenu};
 use ksni::{MenuItem, Status, ToolTip};
@@ -33,7 +34,7 @@ impl ksni::Tray for Tray {
     }
 
     fn activate(&mut self, _x: i32, _y: i32) {
-        open_manager(None);
+        open_window(OpenRequest::default());
     }
 
     fn title(&self) -> String {
@@ -69,97 +70,67 @@ impl ksni::Tray for Tray {
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
-        let MenuLines { notes, inputs } = menu_lines(&self.state);
-        let mut items: Vec<MenuItem<Self>> = notes
+        menu(&self.state)
             .into_iter()
-            .map(|note| {
-                StandardItem {
-                    label: note,
-                    enabled: false,
-                    ..StandardItem::default()
+            .map(|entry| match entry {
+                MenuEntry::Separator => MenuItem::Separator,
+                MenuEntry::Item(item) => drawn(item),
+                MenuEntry::Submenu { label, items } => SubMenu {
+                    label: escaped(&label),
+                    submenu: items.into_iter().map(drawn).collect(),
+                    ..SubMenu::default()
                 }
-                .into()
+                .into(),
             })
-            .collect();
-
-        items.extend(inputs.into_iter().map(|InputLine { label, link }| {
-            StandardItem {
-                label,
-                enabled: link.is_some(),
-                activate: Box::new(move |_: &mut Self| {
-                    if let Some(link) = &link {
-                        open_link(link);
-                    }
-                }),
-                ..StandardItem::default()
-            }
-            .into()
-        }));
-        if !items.is_empty() {
-            items.push(MenuItem::Separator);
-        }
-
-        items.push(
-            StandardItem {
-                label: "Open DrakeFlake".to_owned(),
-                icon_name: "drakeflake".to_owned(),
-                activate: Box::new(|_: &mut Self| open_manager(None)),
-                ..StandardItem::default()
-            }
-            .into(),
-        );
-        items.extend(targets_menu(&self.state.targets));
-        items.extend([
-            StandardItem {
-                label: "Check for Updates Now".to_owned(),
-                icon_name: "view-refresh".to_owned(),
-                enabled: !self.state.is_checking(),
-                activate: Box::new(|tray: &mut Self| tray.request(Request::Check)),
-                ..StandardItem::default()
-            }
-            .into(),
-            MenuItem::Separator,
-            StandardItem {
-                label: "Quit".to_owned(),
-                icon_name: "application-exit".to_owned(),
-                activate: Box::new(|tray: &mut Self| tray.request(Request::Quit)),
-                ..StandardItem::default()
-            }
-            .into(),
-        ]);
-        items
+            .collect()
     }
 }
 
 impl Tray {
-    fn request(&self, request: Request) {
-        if self.requests.send(request).is_err() {
-            drakeflake_log::warn!("the update checks have stopped");
+    fn act(&self, action: Action) {
+        match action {
+            Action::Open(request) => open_window(request),
+            Action::Link(url) => open_link(&url),
+            Action::Tray(request) => {
+                if self.requests.send(request).is_err() {
+                    drakeflake_log::warn!("the update checks have stopped");
+                }
+            }
         }
     }
 }
 
-fn targets_menu(names: &[String]) -> Option<MenuItem<Tray>> {
-    let entry = |name: &String| {
-        let target = name.clone();
+fn open_window(request: OpenRequest) {
+    open_manager(OpenRequest {
+        token: ksni::current_xdg_activation_token(),
+        ..request
+    });
+}
 
-        StandardItem {
-            // A single underscore marks the access key.
-            label: name.replace('_', "__"),
-            activate: Box::new(move |_: &mut Tray| open_manager(Some(&target))),
-            ..StandardItem::default()
-        }
-        .into()
-    };
+fn drawn(
+    Entry {
+        label,
+        icon,
+        action,
+    }: Entry,
+) -> MenuItem<Tray> {
+    StandardItem {
+        label: escaped(&label),
+        icon_name: icon.to_owned(),
+        enabled: action.is_some(),
+        activate: Box::new(move |tray: &mut Tray| {
+            if let Some(action) = &action {
+                tray.act(action.clone());
+            }
+        }),
+        ..StandardItem::default()
+    }
+    .into()
+}
 
-    (!names.is_empty()).then(|| {
-        SubMenu {
-            label: "Open Target".to_owned(),
-            submenu: names.iter().map(entry).collect(),
-            ..SubMenu::default()
-        }
-        .into()
-    })
+/// A single underscore marks the access key.
+fn escaped(label: &str) -> String {
+    label.replace('_', "__")
 }
 
 /// A cargo build has no `share/icons`, so the built-in icons are written to the cache then.

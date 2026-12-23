@@ -2,12 +2,12 @@
 mod tests;
 
 use drakeflake_config::{Config, Nix};
+use drakeflake_open::{SECTION_VAR, Section, TARGET_VAR};
 use drakeflake_render::HostName;
 
 const FLAKE_VAR: &str = "DRAKEFLAKE_FLAKE";
 const HOST_VAR: &str = "DRAKEFLAKE_HOST";
 const MANAGED_VAR: &str = "DRAKEFLAKE_MANAGED_FILE";
-const TARGET_VAR: &str = "DRAKEFLAKE_TARGET";
 const SETUP_VAR: &str = "DRAKEFLAKE_SETUP";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +21,7 @@ pub struct Startup {
     config: Config,
     overrides: Overrides,
     launch: Launch,
+    section: Option<Section>,
     warning: Option<String>,
 }
 
@@ -80,6 +81,11 @@ impl Startup {
         self.launch
     }
 
+    /// The page to open instead of the Overview.
+    pub const fn section(&self) -> Option<Section> {
+        self.section
+    }
+
     /// Why the target named by the environment is not loaded.
     pub fn warning(&self) -> Option<&str> {
         self.warning.as_deref()
@@ -110,6 +116,7 @@ impl Startup {
             config,
             overrides,
             launch,
+            section: section(variable(SECTION_VAR)),
             warning,
         }
     }
@@ -137,6 +144,16 @@ fn select_target(config: &mut Config, wanted: Option<String>) -> Option<String> 
         }
         Err(error) => Some(format!("{TARGET_VAR} is ignored: {error}")),
     }
+}
+
+fn section(wanted: Option<String>) -> Option<Section> {
+    let wanted = wanted.filter(|name| !is_blank(name))?;
+
+    wanted
+        .trim()
+        .parse()
+        .inspect_err(|error| log::warn!("{SECTION_VAR} is ignored: {error}"))
+        .ok()
 }
 
 fn is_blank(value: &str) -> bool {

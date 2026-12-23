@@ -484,6 +484,7 @@ dependencies = [
  "drakeflake-fs",
  "drakeflake-functions",
  "drakeflake-log",
+ "drakeflake-open",
  "drakeflake-plan",
  "drakeflake-pulls",
  "drakeflake-render",
@@ -653,6 +654,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drakeflake-open"
+version = "1.0.0"
+dependencies = [
+ "drakeflake-fs",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "drakeflake-plan"
 version = "1.0.0"
 dependencies = [
@@ -718,6 +730,7 @@ version = "1.0.0"
 dependencies = [
  "drakeflake-fs",
  "drakeflake-log",
+ "drakeflake-open",
  "drakeflake-tray-core",
  "ksni",
  "rustix",
@@ -736,6 +749,7 @@ dependencies = [
  "drakeflake-fleet",
  "drakeflake-fs",
  "drakeflake-log",
+ "drakeflake-open",
  "drakeflake-pulls",
  "rustix",
  "tempfile",

@@ -13,15 +13,28 @@ Item {
     readonly property var system: guard.app.systemModel
     readonly property var changes: guard.app.changeModel
     property string wanted: ""
+    property string wantedSection: ""
     property bool saving: false
     readonly property int unsaved: guard.changes.count
+    property bool switched: false
     property bool settling: false
     readonly property bool hiveMissing: guard.settling && guard.app.section === "fleet" && guard.system.target_ready && !guard.system.busy && !guard.app.fleetModel.available
     readonly property alias dialog: switchDialog
 
     function request(name: string): void {
-        if (name === guard.app.targetsModel.active || guard.saving || guard.app.setupOpen)
+        guard.open(name, "");
+    }
+
+    // An empty name keeps the target, an empty section keeps the page.
+    function open(name: string, section: string): void {
+        if (guard.saving || guard.app.setupOpen)
             return;
+
+        if (name === "" || name === guard.app.targetsModel.active) {
+            if (section !== "")
+                guard.app.showSection(section);
+            return;
+        }
 
         if (guard.system.running) {
             guard.app.showPassiveNotification(qsTr("The target cannot change now. %1").arg(Operations.describe(guard.system.operation).doing));
@@ -29,6 +42,7 @@ Item {
         }
 
         guard.wanted = name;
+        guard.wantedSection = section;
 
         if (guard.unsaved > 0)
             switchDialog.open();
@@ -45,11 +59,14 @@ Item {
             return;
         }
 
-        guard.settling = true;
+        guard.switched = true;
 
         // The details belong to the flake that was left. A page of the handbook does not.
         if (guard.app.section !== "docs" && guard.app.pageStack.depth > 1)
             guard.app.pageStack.pop(null);
+
+        if (guard.wantedSection !== "")
+            guard.app.showSection(guard.wantedSection);
     }
 
     function saveAndSwitch(): void {
@@ -87,7 +104,18 @@ Item {
     }
 
     Connections {
+        // Later, since the model that sends the signal is still busy with it.
+        function onOpen_requested(section: string, target: string): void {
+            Qt.callLater(guard.open, target, section);
+        }
+
+        target: guard.app.targetsModel
+    }
+
+    Connections {
+        // Until the new flake loads, the Fleet page still sees whether the old one had a hive.
         function onState_changed(): void {
+            guard.settling = guard.settling || (guard.switched && !guard.system.target_ready);
             guard.finishSave();
         }
 

@@ -24,6 +24,7 @@ members = [
     "crates/pulls",
     "crates/sops",
     "crates/vulnix",
+    "crates/open",
 ]
 resolver = "3"
 
@@ -46,6 +47,7 @@ drakeflake-flake = { path = "crates/flake" }
 drakeflake-fs = { path = "crates/fs" }
 drakeflake-functions = { path = "crates/functions" }
 drakeflake-log = { path = "crates/log" }
+drakeflake-open = { path = "crates/open" }
 drakeflake-plan = { path = "crates/plan" }
 drakeflake-pulls = { path = "crates/pulls" }
 drakeflake-render = { path = "crates/render" }

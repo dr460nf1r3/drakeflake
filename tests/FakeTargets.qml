@@ -25,6 +25,8 @@ QtObject {
         }
     ]
 
+    signal open_requested(section: string, target: string)
+
     function record(call: var): string {
         fake.calls = fake.calls.concat([call]);
         return fake.refusal;

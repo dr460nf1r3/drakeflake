@@ -19,7 +19,7 @@ pub enum Ask {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PullsState {
     /// What the next update brings.
-    waiting: Vec<Arrival>,
+    pub(crate) waiting: Vec<Arrival>,
 }
 
 #[derive(Debug, Default)]

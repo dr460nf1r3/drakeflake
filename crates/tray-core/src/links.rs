@@ -1,49 +1,11 @@
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::time::SystemTime;
 
-use crate::state::State;
+use drakeflake_open::{OpenRequest, SECTION_VAR, Section, TARGET_VAR};
 
 const MANAGER: &str = "drakeflake";
-const TARGET_VAR: &str = "DRAKEFLAKE_TARGET";
-
-/// What a tray menu shows below the summary.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MenuLines {
-    pub notes: Vec<String>,
-    pub inputs: Vec<InputLine>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct InputLine {
-    pub label: String,
-    pub link: Option<String>,
-}
-
-#[must_use = "this only reads the clock"]
-fn unix_now() -> i64 {
-    SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |age| i64::try_from(age.as_secs()).unwrap_or(i64::MAX))
-}
-
-#[must_use = "this only builds the lines, the tray shows them"]
-pub fn menu_lines(state: &State) -> MenuLines {
-    let now = unix_now();
-    let inputs = state
-        .updates
-        .iter()
-        .map(|update| InputLine {
-            label: update.label(now),
-            link: update.link.clone(),
-        })
-        .collect();
-
-    MenuLines {
-        notes: state.notes(),
-        inputs,
-    }
-}
+/// Qt and the other toolkits read it when the first window opens.
+const TOKEN_VAR: &str = "XDG_ACTIVATION_TOKEN";
 
 /// Links come from `flake.lock`, which is untrusted text, so only `http(s)` ones are opened.
 pub fn open_link(url: &str) {
@@ -65,8 +27,23 @@ fn is_web_link(url: &str) -> bool {
     url.starts_with("https://") || url.starts_with("http://")
 }
 
-/// `target` names the saved flake to load, instead of the one used last.
-pub fn open_manager(target: Option<&str>) {
+/// The open window answers, or a new one starts. Off the caller's thread, which draws the menu.
+pub fn open_manager(request: OpenRequest) {
+    let asked = std::thread::Builder::new()
+        .name("open-manager".to_owned())
+        .spawn(move || {
+            if let Err(error) = drakeflake_open::send(&request) {
+                drakeflake_log::debug!("no open window took the request: {error}");
+                start_manager(&request);
+            }
+        });
+
+    if let Err(error) = asked {
+        drakeflake_log::warn!("cannot open the manager: {error}");
+    }
+}
+
+fn start_manager(request: &OpenRequest) {
     let program = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(|dir| dir.join(MANAGER)))
@@ -76,12 +53,18 @@ pub fn open_manager(target: Option<&str>) {
     drakeflake_log::debug!("opening the manager: {}", program.display());
 
     let mut command = Command::new(&program);
-
-    if let Some(target) = target {
-        command.env(TARGET_VAR, target);
-    }
-
+    command.envs(variables(request));
     spawn_detached(&mut command);
+}
+
+fn variables(request: &OpenRequest) -> impl Iterator<Item = (&'static str, &str)> {
+    [
+        (SECTION_VAR, request.section.map(Section::as_str)),
+        (TARGET_VAR, request.target.as_deref()),
+        (TOKEN_VAR, request.token.as_deref()),
+    ]
+    .into_iter()
+    .filter_map(|(name, value)| Some((name, value?)))
 }
 
 /// The child is reaped in the background, or it stays a zombie until the tray quits.

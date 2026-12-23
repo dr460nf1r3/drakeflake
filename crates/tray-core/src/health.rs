@@ -5,6 +5,7 @@ use std::path::Path;
 
 use drakeflake_exec::Context;
 use drakeflake_file::StagedChanges;
+use drakeflake_open::Section;
 
 const GIB: u64 = 1024 * 1024 * 1024;
 const LOW_SPACE: u64 = 5 * GIB;
@@ -60,26 +61,36 @@ impl Health {
 
     #[must_use = "this only builds the notes"]
     pub fn notes(&self) -> Vec<String> {
-        let mut notes = Vec::new();
+        self.findings().into_iter().map(|(note, _)| note).collect()
+    }
+
+    /// Each note with the page that helps with it.
+    pub(crate) fn findings(&self) -> Vec<(String, Section)> {
+        let mut found = Vec::new();
+
         if self.restart_needed {
-            notes.push("Restart to finish the update (new kernel)".to_owned());
+            let note = "Restart to finish the update (new kernel)".to_owned();
+            found.push((note, Section::Generations));
         }
 
         if !self.failed_units.is_empty() {
-            notes.push(format!("Failed services: {}", self.failed_units.join(", ")));
+            let note = format!("Failed services: {}", self.failed_units.join(", "));
+            found.push((note, Section::Log));
         }
 
         if let Some(free) = self.low_space {
-            notes.push(format!("Low disk space: {} free for Nix", gib(free)));
+            let note = format!("Low disk space: {} free for Nix", gib(free));
+            found.push((note, Section::Cleanup));
         }
 
-        match self.staged {
-            0 => {}
-            1 => notes.push("1 change staged in DrakeFlake, not applied".to_owned()),
-            count => notes.push(format!("{count} changes staged in DrakeFlake, not applied")),
-        }
+        let staged = match self.staged {
+            0 => None,
+            1 => Some("1 change staged in DrakeFlake, not applied".to_owned()),
+            count => Some(format!("{count} changes staged in DrakeFlake, not applied")),
+        };
 
-        notes
+        found.extend(staged.map(|note| (note, Section::Changes)));
+        found
     }
 
     #[must_use = "this only tells whether a finding wants attention"]

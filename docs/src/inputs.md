@@ -188,11 +188,42 @@ machine. On a Mac the tooltip shows "DrakeFlake: " and the summary.
 
 ### The tray menu
 
-The menu lists each input that can be updated with the age of its locked
-version, for example "nixpkgs — locked 9 days ago". Choosing one opens the
-changes since then in your browser (or the input's repository). Below follow
-"Open DrakeFlake", "Open Target" (with more than one
-[target](targets.md)), "Check for Updates Now" and "Quit".
+The menu starts with what the tray found. Choosing a line opens its page in
+DrakeFlake, where you decide what to do. The tray itself changes nothing.
+
+| Line                             | Opens                                                                |
+| -------------------------------- | -------------------------------------------------------------------- |
+| An input that can be updated     | [Inputs](inputs.md)                                                  |
+| A restart is needed              | [Generations](maintenance.md#generations)                            |
+| Failed services                  | the [Console](applying.md#the-console)                               |
+| Low disk space                   | [Cleanup](maintenance.md#cleanup)                                    |
+| Staged changes                   | [Changes](applying.md)                                               |
+| A pull request you can get       | [Pull Requests](pull-requests.md)                                    |
+| A node of a hive needs attention | [Fleet](fleet.md), with the [target](targets.md) the hive belongs to |
+
+If no target has the folder of the hive, a Fleet line only opens the window.
+
+Several inputs, pull requests or nodes of one hive share a submenu with their
+count, for example "3 input updates". There each input is listed with the age of
+its locked version, such as "nixpkgs — locked 9 days ago". Choosing one opens the
+changes since then in your browser (or the input's repository), and "Show in
+DrakeFlake" opens the Inputs page.
+
+Below follow:
+
+- "Open DrakeFlake"
+- "Go To": opens Changes, Inputs, Generations, Cleanup or the Console, and Fleet
+  when the tray checks a hive
+- "Open Target": the saved targets, when there is more than one
+- "Check for Updates Now"
+- "Quit"
+
+All of them use the window that is already open and start DrakeFlake only when
+there is none. With several windows, the one that was opened first answers. After
+you close that one, the tray opens a new window although others are left. On
+Wayland the desktop decides whether the window may come to the front. If it does
+not, the window opens the page in the background. While the setup
+assistant is open, the window keeps showing it.
 
 ### Reports about this machine
 

@@ -9,6 +9,7 @@ unsafe extern "C" {
     fn drakeflake_set_window_dirty(dirty: bool);
     fn drakeflake_set_dock_badge(count: i32);
     fn drakeflake_request_attention();
+    fn drakeflake_activate_app();
 }
 
 #[cfg(target_os = "macos")]
@@ -78,3 +79,16 @@ pub const fn set_dock_badge(_count: i32) {}
 
 #[cfg(not(target_os = "macos"))]
 pub const fn dock_bounce() {}
+
+/// Qt raises a window only within its own app.
+#[cfg(target_os = "macos")]
+pub fn activate_app() {
+    #[expect(unsafe_code, reason = "one AppKit request on the GUI thread")]
+    // SAFETY: only asks AppKit to bring this app to the front, from the GUI thread.
+    unsafe {
+        drakeflake_activate_app();
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub const fn activate_app() {}

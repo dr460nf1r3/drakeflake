@@ -246,6 +246,10 @@ extern "C" void drakeflake_request_attention() {
     [NSApp requestUserAttention:NSCriticalRequest];
 }
 
+extern "C" void drakeflake_activate_app() {
+    [NSApp activateIgnoringOtherApps:YES];
+}
+
 extern "C" void drakeflake_set_window_dirty(bool dirty) {
     if (!qApp || QGuiApplication::platformName() != QLatin1String("cocoa"))
         return;

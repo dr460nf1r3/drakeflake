@@ -213,6 +213,7 @@ Item {
             fakeApp.section = "fleet";
             opened().request("Servers");
             fakeSystem.target_ready = false;
+            fakeSystem.state_changed();
             fakeApp.fleetModel.available = false;
             compare(fakeApp.section, "fleet");
             fakeSystem.busy = true;
@@ -220,6 +221,52 @@ Item {
             compare(fakeApp.section, "fleet");
             fakeSystem.busy = false;
             tryCompare(fakeApp, "section", "overview");
+        }
+
+        function test_theTrayOpensAPageOfTheLoadedTarget(): void {
+            const guard = opened();
+            fakeTargets.open_requested("cleanup", "");
+            tryCompare(fakeApp, "section", "cleanup");
+            fakeTargets.open_requested("inputs", "Personal");
+            tryCompare(fakeApp, "section", "inputs");
+            guard.open("", "");
+            compare(fakeApp.section, "inputs");
+            compare(fakeTargets.calls, []);
+        }
+
+        function test_theTrayAsksBeforeItOpensAnotherTarget(): void {
+            fakeChanges.count = 1;
+            const guard = opened();
+            fakeTargets.open_requested("inputs", "Servers");
+            tryCompare(guard.dialog, "visible", true);
+            compare(fakeApp.section, "options");
+            compare(fakeTargets.calls, []);
+            guard.switchNow();
+            compare(fakeTargets.calls, ["switch Servers"]);
+            compare(fakeApp.section, "inputs");
+        }
+
+        function test_theSetupIgnoresTheTray(): void {
+            fakeApp.setupOpen = true;
+            opened().open("Servers", "inputs");
+            fakeApp.setupOpen = false;
+            compare(fakeApp.section, "options");
+            compare(fakeTargets.calls, []);
+        }
+
+        function test_theFleetPageWaitsForTheHiveOfTheNewTarget(): void {
+            fakeApp.fleetModel.available = false;
+            opened().open("Servers", "fleet");
+            wait(0);
+            compare(fakeApp.section, "fleet");
+            fakeSystem.busy = true;
+            fakeSystem.target_ready = false;
+            fakeSystem.state_changed();
+            fakeApp.fleetModel.available = true;
+            fakeSystem.target_ready = true;
+            fakeSystem.busy = false;
+            wait(0);
+            compare(fakeApp.section, "fleet");
         }
 
         name: "TargetGuard"

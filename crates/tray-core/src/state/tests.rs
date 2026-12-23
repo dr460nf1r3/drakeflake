@@ -53,7 +53,7 @@ fn health_findings_ask_for_attention() {
 }
 
 #[test]
-fn the_menu_offers_targets_only_when_there_are_several() {
+fn the_saved_flakes_are_found_by_their_folder() {
     let nix = |flake: &str| drakeflake_config::Nix {
         flake_path: flake.to_owned(),
         ..drakeflake_config::Nix::default()
@@ -62,10 +62,11 @@ fn the_menu_offers_targets_only_when_there_are_several() {
     let mut saved = Targets::from(nix("/etc/nixos"));
     let mut state = State::default();
 
-    assert!(!state.list_targets(&saved));
+    assert!(state.list_targets(&saved));
 
     saved.add("Servers", nix("/srv/infra")).unwrap();
     assert!(state.list_targets(&saved));
-    assert_eq!(state.targets, ["nixos", "Servers"]);
+    assert_eq!(state.target_in("/srv/infra"), Some("Servers"));
+    assert_eq!(state.target_in("/srv/other"), None);
     assert!(!state.list_targets(&saved));
 }

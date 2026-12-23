@@ -117,3 +117,24 @@ fn removing_a_target_removes_its_cache_unless_another_one_uses_it() {
 
     assert_ne!(model.remove(model.active()), "");
 }
+
+#[test]
+fn a_request_opens_only_saved_targets() {
+    let Fixture { model, _dir } = fixture(Arc::default());
+    model.add(fields("Lab", "/srv/lab", ""));
+
+    let wanted = |target: Option<&str>| {
+        model.wanted(OpenRequest {
+            section: Some(Section::Fleet),
+            target: target.map(str::to_owned),
+            token: None,
+        })
+    };
+
+    assert_eq!(wanted(None), Some(("fleet".to_owned(), String::new())));
+    assert_eq!(
+        wanted(Some("Lab")),
+        Some(("fleet".to_owned(), "Lab".to_owned()))
+    );
+    assert_eq!(wanted(Some("Gone")), None);
+}

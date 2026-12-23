@@ -13,6 +13,7 @@ mod graphics;
 mod hub;
 mod macos;
 mod models;
+mod raise;
 mod startup;
 mod stderr_log;
 mod window_state;
@@ -24,7 +25,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use hub::Hub;
-use models::relay::Relay;
+use models::relay::{OpenNote, Relay};
 use qtbridge::QApp;
 use startup::Startup;
 use wiring::Models;
@@ -164,10 +165,7 @@ fn main() {
     app.load_qml_from_file(&hub::qml_path::file_url(&main_qml));
     models.attach(&hub, &relay, launch);
 
-    // A self-test run must not start the tray of the person running it.
-    if std::env::var_os("DRAKEFLAKE_SELFTEST_DIR").is_none() {
-        models::settings::tray::start_at_launch(|error| hub.log_error(error.to_string()));
-    }
+    let listener = join_tray(&hub, &relay);
 
     blur_windows(mode);
 
@@ -177,6 +175,7 @@ fn main() {
 
     let code = app.run();
     log::info!("event loop ended (exit code {code})");
+    drop(listener);
 
     // Background threads may still run nix and must not touch Qt objects while those are torn down.
     hub.shutdown();
@@ -185,6 +184,23 @@ fn main() {
     drop(models);
 
     std::process::exit(code);
+}
+
+/// Starts the tray and answers it. A second window leaves its requests to the first one.
+fn join_tray(hub: &Hub, relay: &Arc<Relay>) -> Option<drakeflake_open::Listener> {
+    // A self-test run must leave the tray of the person running it alone.
+    if std::env::var_os("DRAKEFLAKE_SELFTEST_DIR").is_some() {
+        return None;
+    }
+
+    models::settings::tray::start_at_launch(|error| hub.log_error(error.to_string()));
+
+    let relay = Arc::clone(relay);
+
+    drakeflake_open::listen(move |request| relay.open.post(OpenNote::FromTray(request)))
+        .inspect_err(|error| log::warn!("the tray cannot reach this window: {error}"))
+        .ok()
+        .flatten()
 }
 
 fn blur_windows(mode: drakeflake_config::BlurMode) {

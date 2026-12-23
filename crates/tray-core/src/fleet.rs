@@ -69,7 +69,13 @@ impl FleetState {
             .any(|flake| flake.failure.is_some() || !flake.alerts.is_empty())
     }
 
-    /// Lines for the menu and the tooltip, each starting with the flake's folder name.
+    pub(crate) fn flakes(&self) -> impl Iterator<Item = (&str, &FlakeFleet)> {
+        self.0
+            .iter()
+            .map(|(folder, flake)| (folder.as_str(), flake))
+    }
+
+    /// Lines for the tooltip, each starting with the flake's folder name.
     #[must_use = "this only builds the notes"]
     pub fn notes(&self) -> Vec<String> {
         self.0
@@ -186,14 +192,14 @@ pub fn check_round(nix: &Nix, settings: &drakeflake_config::Fleet) -> Round {
 }
 
 /// The folder's last part, which tells two flakes apart in a notification.
-fn flake_name(folder: &str) -> &str {
+pub fn flake_name(folder: &str) -> &str {
     Path::new(folder)
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or(folder)
 }
 
-fn shown(lines: impl Iterator<Item = String>, count: usize) -> impl Iterator<Item = String> {
+pub fn shown(lines: impl Iterator<Item = String>, count: usize) -> impl Iterator<Item = String> {
     let more = count.saturating_sub(SHOWN_NODES);
 
     lines

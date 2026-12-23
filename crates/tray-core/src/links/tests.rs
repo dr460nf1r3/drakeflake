@@ -1,6 +1,4 @@
 use super::*;
-use crate::health::Health;
-use crate::tests::update;
 
 #[test]
 fn only_web_links_from_the_lock_file_are_opened() {
@@ -19,33 +17,21 @@ fn only_web_links_from_the_lock_file_are_opened() {
 }
 
 #[test]
-fn the_menu_lists_health_notes_and_inputs_with_their_links() {
-    let state = State {
-        updates: vec![
-            update("nixpkgs", Some("https://cmp")),
-            update("local", None),
-        ],
-        health: Health {
-            staged: 1,
-            ..Health::default()
-        },
-        ..State::default()
+fn a_started_window_gets_the_whole_request() {
+    assert_eq!(variables(&OpenRequest::default()).count(), 0);
+
+    let request = OpenRequest {
+        section: Some(Section::Fleet),
+        target: Some("Servers".to_owned()),
+        token: Some("token".to_owned()),
     };
 
-    let MenuLines { notes, inputs } = menu_lines(&state);
-
-    assert_eq!(notes, ["1 change staged in DrakeFlake, not applied"]);
     assert_eq!(
-        inputs,
+        variables(&request).collect::<Vec<_>>(),
         [
-            InputLine {
-                label: "nixpkgs".to_owned(),
-                link: Some("https://cmp".to_owned()),
-            },
-            InputLine {
-                label: "local".to_owned(),
-                link: None,
-            },
+            ("DRAKEFLAKE_SECTION", "fleet"),
+            ("DRAKEFLAKE_TARGET", "Servers"),
+            ("XDG_ACTIVATION_TOKEN", "token"),
         ]
     );
 }
