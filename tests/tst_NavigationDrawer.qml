@@ -99,6 +99,7 @@ Item {
             for (const section of ["docs", "about", "docs"]) {
                 mouseClick(entry(window, section));
                 compare(window.section, section);
+                compare(list.contentY, end, section + " before the next frame");
                 wait(50);
                 compare(list.contentY, end, section);
             }

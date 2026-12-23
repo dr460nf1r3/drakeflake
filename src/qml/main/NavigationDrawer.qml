@@ -78,6 +78,16 @@ Kirigami.GlobalDrawer {
         }
     }
 
+    // Kirigami scrolls by one row for a newly checked entry, although it is in view and past the end of the list.
+    function holdPosition(): void {
+        if (drawer.scroller === null)
+            return;
+
+        drawer.switching = true;
+        drawer.scroller.contentY = drawer.settledY;
+        Qt.callLater(drawer.restorePosition);
+    }
+
     function rememberPosition(): void {
         if (!drawer.switching)
             drawer.settledY = drawer.scroller.contentY;
@@ -170,11 +180,6 @@ Kirigami.GlobalDrawer {
         }
     }
 
-    // Kirigami scrolls by one row for a newly checked entry, although it is in view and past the end of the list.
-    onSectionChanged: {
-        drawer.switching = true;
-        Qt.callLater(drawer.restorePosition);
-    }
     Component.onCompleted: {
         const built = [];
         let group = -1;
@@ -203,7 +208,11 @@ Kirigami.GlobalDrawer {
 
     Connections {
         function onContentYChanged(): void {
-            Qt.callLater(drawer.rememberPosition);
+            // Undone at once, because a later correction shows for one frame.
+            if (drawer.switching)
+                drawer.scroller.contentY = drawer.settledY;
+            else
+                Qt.callLater(drawer.rememberPosition);
         }
 
         target: drawer.scroller
@@ -237,6 +246,7 @@ Kirigami.GlobalDrawer {
             checked: leafAction.current
             tooltip: leafAction.entry.tooltip
 
+            onCheckedChanged: drawer.holdPosition()
             onTriggered: {
                 drawer.sectionChosen(leafAction.section);
 
