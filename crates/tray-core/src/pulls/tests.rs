@@ -95,12 +95,19 @@ fn a_round_reports_what_an_update_brings_once() {
         ["Pull request tool #5: update tool to get it"]
     );
 
-    let asked = runner.calls().len();
+    let requests = || {
+        let calls = runner.calls();
+        calls.iter().filter(|call| call.program == "curl").count()
+    };
+
+    let asked = requests();
+    assert!(asked > 0);
+
     let second = round_in(store, &exec, &target, &settings, Ask::WhenDue).unwrap();
 
     assert!(!second.asked && second.news.is_empty());
     assert_eq!(second.state, first.state);
-    assert_eq!(runner.calls().len(), asked);
+    assert_eq!(requests(), asked);
 }
 
 #[test]

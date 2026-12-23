@@ -86,6 +86,7 @@ fn clean_checkout_stages_nothing() {
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "APFS refuses such a name")]
 fn a_file_name_that_is_not_utf8_is_staged_and_committed() {
     let dir = repo_with_lock();
     let path = dir.path();

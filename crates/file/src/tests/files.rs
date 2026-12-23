@@ -126,15 +126,10 @@ fn imports_are_read_from_the_syntax_tree() {
 #[test]
 fn a_home_import_needs_a_usable_home() {
     let text = "{ imports = [ ~/cfg/drakeflake.nix ]; }";
-    let managed = Path::new("/home/me/cfg/drakeflake.nix");
+    let managed = Path::new("/h/me/cfg/drakeflake.nix");
     let dir = Path::new("/f");
 
-    assert!(imports_file(
-        text,
-        dir,
-        managed,
-        Some(Path::new("/home/me"))
-    ));
+    assert!(imports_file(text, dir, managed, Some(Path::new("/h/me"))));
     assert!(!imports_file(text, dir, managed, None));
 }
 

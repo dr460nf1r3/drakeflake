@@ -114,7 +114,7 @@ fn colmena_calls(runner: &ScriptedRunner) -> Vec<Call> {
     runner
         .calls()
         .into_iter()
-        .filter(|call| call.program != "nix")
+        .filter(|call| Path::new(&call.program).starts_with("/stub"))
         .collect()
 }
 

@@ -120,6 +120,7 @@ fn a_link_to_a_read_only_place_is_a_clear_error() {
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "APFS refuses such a name")]
 fn a_name_that_is_not_utf8_is_kept() {
     use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 

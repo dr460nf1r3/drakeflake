@@ -83,6 +83,7 @@ fn hit_kinds_serialise_as_the_words_qml_compares() {
 
 #[cfg(unix)]
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "APFS refuses such a name")]
 fn a_file_whose_name_is_not_utf8_is_skipped() {
     use std::os::unix::ffi::OsStrExt as _;
 

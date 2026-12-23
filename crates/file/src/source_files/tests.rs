@@ -61,6 +61,7 @@ fn a_repository_lists_tracked_and_new_files_but_not_ignored_ones() {
 }
 
 #[test]
+#[cfg_attr(target_os = "macos", ignore = "APFS refuses such a name")]
 fn a_file_name_that_is_not_utf8_is_listed() {
     use std::os::unix::ffi::OsStrExt as _;
 
