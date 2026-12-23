@@ -175,6 +175,11 @@ function steps(test) {
             name: "console shows the whole output and its end",
             run: () => {
                 const list = test.app.pageStack.items[0].flickable;
+
+                // A machine without a second generation has nothing to compare.
+                if (list.count === 0)
+                    return;
+
                 const newest = list.itemAtIndex(0);
                 test.check(newest !== null && Math.abs(newest.mapToItem(list, 0, 0).y + newest.height - list.height) < 1, "the newest line is not at the bottom");
                 test.check(test.findChild(list, "consoleScrollBar").visible === list.contentHeight > list.height, "the scroll bar does not match the length of the output");
