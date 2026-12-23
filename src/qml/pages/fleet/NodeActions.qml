@@ -12,8 +12,8 @@ Item {
     id: actions
 
     required property var modelData
-    property real slot: Kirigami.Units.iconSizes.sizeForLabels
-    property real spacing: Kirigami.Units.largeSpacing
+    property real slot: Math.max(24, Kirigami.Units.iconSizes.sizeForLabels)
+    property real spacing: Kirigami.Units.smallSpacing
     property var buttons: ({
             check: true,
             terminal: true,
@@ -78,9 +78,9 @@ Item {
             Controls.BusyIndicator {
                 objectName: "nodeCheckBusy"
                 // As small as the icons beside it. The style's own size fills the whole row.
-                implicitWidth: actions.slot
-                implicitHeight: actions.slot
-                anchors.fill: parent
+                implicitWidth: Kirigami.Units.iconSizes.sizeForLabels
+                implicitHeight: Kirigami.Units.iconSizes.sizeForLabels
+                anchors.centerIn: parent
                 padding: 0
                 visible: actions.beingChecked
                 running: actions.beingChecked

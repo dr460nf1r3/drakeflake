@@ -1,11 +1,13 @@
 //! What updating every input would bring, without changing the flake.
 
 use core::fmt;
+use std::path::Path;
 use std::sync::Arc;
 
 use drakeflake_closure::{Change, Upcoming};
 use drakeflake_flake::lock::{self, Inputs, LockedInput, UpdateCheck, UpdatePlan};
 use drakeflake_flake::{FlakeError, LockError, Nix, SystemKind, Target};
+use tempfile::TempDir;
 
 use super::{Hub, InputsMsg};
 
@@ -85,7 +87,7 @@ pub fn start(hub: &Arc<Hub>) {
 fn preview(nix: &Nix, target: &Target) -> Result<UpdatePreview, PreviewError> {
     let locked = read_local_lock(target)?;
     let plan = newest_plan(nix, &locked)?;
-    let folder = tempfile::tempdir().map_err(PreviewError::Folder)?;
+    let folder = lock_folder(&std::env::temp_dir()).map_err(PreviewError::Folder)?;
     let file = folder.path().join("flake.lock");
     let new_lock = (!plan.is_empty()).then_some(file.as_path());
 
@@ -108,6 +110,11 @@ fn preview(nix: &Nix, target: &Target) -> Result<UpdatePreview, PreviewError> {
             .flatten(),
         upcoming,
     })
+}
+
+/// Nix refuses a lock file below a symlink, and the temporary folder of macOS is below one.
+pub(super) fn lock_folder(parent: &Path) -> std::io::Result<TempDir> {
+    tempfile::tempdir_in(parent.canonicalize()?)
 }
 
 pub(super) fn read_local_lock(target: &Target) -> Result<Vec<LockedInput>, PreviewError> {

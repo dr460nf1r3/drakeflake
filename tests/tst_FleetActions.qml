@@ -138,6 +138,13 @@ Item {
             compare(terminal.width, button(page, "alpha", "nodeCheck").width);
         }
 
+        function test_theIconsOfARowKeepTheirSize(): void {
+            const page = opened();
+
+            for (const name of ["nodeCheck", "nodeRowTerminal"])
+                compare(button(page, "alpha", name).contentItem.width, Kirigami.Units.iconSizes.sizeForLabels, name);
+        }
+
         // Only a node with disks that is not this machine can be installed. The button is leftmost.
         function test_theInstallButtonOpensTheSheetForItsNodeOnly(): void {
             fakeFleet.nodes = [fakeFleet.row("alpha", 300, {

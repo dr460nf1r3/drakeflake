@@ -8,7 +8,7 @@ use drakeflake_flake::lock::{self, UpdatePlan};
 use drakeflake_flake::{Nix, Notice, Problem, Target, upgrade_notices};
 
 use super::editor::{Location, locate};
-use super::preview::{newest_plan, read_local_lock};
+use super::preview::{lock_folder, newest_plan, read_local_lock};
 use super::{Hub, PreviewError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,7 +115,7 @@ fn with_other_inputs(
         newest_plan(nix, &locked)?
     };
 
-    let folder = tempfile::tempdir().map_err(PreviewError::Folder)?;
+    let folder = lock_folder(&std::env::temp_dir()).map_err(PreviewError::Folder)?;
     let file = folder.path().join("flake.lock");
     let new_lock = (!plan.is_empty()).then_some(file.as_path());
 

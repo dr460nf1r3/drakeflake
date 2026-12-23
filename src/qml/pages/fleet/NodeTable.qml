@@ -27,8 +27,9 @@ ListView {
     readonly property real cellSpacing: Kirigami.Units.largeSpacing
     readonly property real tagPadding: Kirigami.Units.largeSpacing * 1.5
     readonly property real iconWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing
-    readonly property real actionSlot: Kirigami.Units.iconSizes.sizeForLabels
-    readonly property real actionSpacing: Kirigami.Units.largeSpacing
+    // An IconButton pads its icon to a target of 24 pixels, so a smaller slot shrinks the icon.
+    readonly property real actionSlot: Math.max(24, Kirigami.Units.iconSizes.sizeForLabels)
+    readonly property real actionSpacing: Kirigami.Units.smallSpacing
     readonly property var actionButtons: Columns.actionButtons(table.rows)
     // Each column's full width, measured from its header and its widest cell.
     readonly property var measured: table.columnWidths(table.rows)

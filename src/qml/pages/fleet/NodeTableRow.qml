@@ -17,8 +17,8 @@ Item {
     property var widths: ({})
     // The columns that fit. A hidden cell keeps its value, and the details show it.
     property var shown: Columns.columns().map(column => column.id)
-    property real actionSlot: Kirigami.Units.iconSizes.sizeForLabels
-    property real actionSpacing: Kirigami.Units.largeSpacing
+    property real actionSlot: Math.max(24, Kirigami.Units.iconSizes.sizeForLabels)
+    property real actionSpacing: Kirigami.Units.smallSpacing
     // The action buttons that some row of the table shows.
     property var actionButtons: ({
             check: true,
