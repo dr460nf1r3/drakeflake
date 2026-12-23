@@ -14,16 +14,20 @@ pub enum Report {
     FailedServices,
     LowSpace,
     Staged,
+    NewGeneration,
+    OldGenerations,
     WatchFlake,
 }
 
 impl Report {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 8] = [
         Self::Updates,
         Self::Restart,
         Self::FailedServices,
         Self::LowSpace,
         Self::Staged,
+        Self::NewGeneration,
+        Self::OldGenerations,
         Self::WatchFlake,
     ];
 
@@ -35,6 +39,8 @@ impl Report {
             Self::FailedServices => "failed_services",
             Self::LowSpace => "low_space",
             Self::Staged => "staged",
+            Self::NewGeneration => "new_generation",
+            Self::OldGenerations => "old_generations",
             Self::WatchFlake => "watch_flake",
         }
     }
@@ -76,6 +82,8 @@ pub struct Tray {
     pub failed_services: bool,
     pub low_space: bool,
     pub staged: bool,
+    pub new_generation: bool,
+    pub old_generations: bool,
     pub watch_flake: bool,
 }
 
@@ -89,6 +97,8 @@ impl Default for Tray {
             failed_services: true,
             low_space: true,
             staged: true,
+            new_generation: true,
+            old_generations: true,
             watch_flake: false,
         }
     }
@@ -145,6 +155,8 @@ impl Tray {
             Report::FailedServices => &mut self.failed_services,
             Report::LowSpace => &mut self.low_space,
             Report::Staged => &mut self.staged,
+            Report::NewGeneration => &mut self.new_generation,
+            Report::OldGenerations => &mut self.old_generations,
             Report::WatchFlake => &mut self.watch_flake,
         }
     }

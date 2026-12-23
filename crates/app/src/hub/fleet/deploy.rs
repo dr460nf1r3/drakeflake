@@ -16,10 +16,10 @@ use drakeflake_fleet::{
 };
 pub use review::{Reviewed, review_deploy};
 
-use super::busy::FleetBusy;
 use super::records::RecordFile;
 use super::{FleetMsg, FleetProblem, locate_colmena, supported_version};
 use crate::hub::argv::echo;
+use crate::hub::busy::Busy;
 use crate::hub::operations::{Exclusive, Outcome, Reporting};
 use crate::hub::{Hub, HubError, LoadGeneration, lock};
 
@@ -249,7 +249,7 @@ pub fn deploy(owner: &Arc<Hub>, request: &DeployRequest) -> Result<(), HubError>
     );
 
     owner.spawn_exclusive("fleet-deploy", Reporting::Shown, move |run| {
-        let _busy = FleetBusy::hold();
+        let _busy = Busy::with_fleet();
         let deploy = Deploy {
             dir: &dir,
             nodes: &nodes,

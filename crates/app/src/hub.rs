@@ -2,6 +2,7 @@
 
 mod apply;
 mod argv;
+mod busy;
 mod cache_root;
 mod capabilities;
 pub mod cleanup;

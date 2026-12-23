@@ -1,7 +1,6 @@
 //! The Fleet page: hive detection, node list and node status.
 
 mod bootstrap;
-mod busy;
 mod check;
 mod compare;
 mod deploy;

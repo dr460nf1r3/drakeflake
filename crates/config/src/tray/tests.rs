@@ -49,7 +49,7 @@ fn tray_reports_default_on_and_can_be_switched_off() {
 fn each_report_switch_changes_only_its_own_field() {
     type Switch = (&'static str, bool, fn(&mut Tray));
 
-    let cases: [Switch; 6] = [
+    let cases: [Switch; 8] = [
         ("updates", false, |tray| tray.updates = false),
         ("restart", false, |tray| tray.restart = false),
         ("failed_services", false, |tray| {
@@ -57,6 +57,12 @@ fn each_report_switch_changes_only_its_own_field() {
         }),
         ("low_space", false, |tray| tray.low_space = false),
         ("staged", false, |tray| tray.staged = false),
+        ("new_generation", false, |tray| {
+            tray.new_generation = false;
+        }),
+        ("old_generations", false, |tray| {
+            tray.old_generations = false;
+        }),
         ("watch_flake", true, |tray| tray.watch_flake = true),
     ];
 

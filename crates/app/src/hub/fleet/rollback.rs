@@ -11,11 +11,11 @@ use drakeflake_fleet::{
 };
 
 use super::FleetMsg;
-use super::busy::FleetBusy;
 use super::check::NodeCheck;
 use super::deploy::{Report, reporter};
 use super::records::{RecordFile, flake_key};
 use crate::hub::argv::echo;
+use crate::hub::busy::Busy;
 use crate::hub::operations::{Exclusive, Outcome, Reporting};
 use crate::hub::{Hub, HubError, lock};
 
@@ -185,7 +185,7 @@ pub fn roll_back(owner: &Arc<Hub>, request: RollbackRequest) -> Result<(), HubEr
     let report = reporter(owner, owner.session().generation());
 
     owner.spawn_exclusive("fleet-rollback", Reporting::Shown, move |run| {
-        let _busy = FleetBusy::hold();
+        let _busy = Busy::with_fleet();
         run.roll_back_asked(&dir, &request, &report)
     })
 }

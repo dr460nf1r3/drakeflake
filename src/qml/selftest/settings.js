@@ -62,9 +62,12 @@ function steps(test) {
             run: () => {
                 const settings = test.app.settingsModel;
                 const tray = () => settings.tray_settings;
-                test.check(tray().updates && tray().low_space && tray().check_hours === 6, "tray defaults: " + JSON.stringify(tray()));
+                test.check(tray().updates && tray().low_space && tray().new_generation && tray().old_generations && tray().check_hours === 6, "tray defaults: " + JSON.stringify(tray()));
                 settings.set_tray_report("low_space", false);
                 test.check(tray().low_space === false, "low_space not switched off");
+                settings.set_tray_report("new_generation", false);
+                test.check(tray().new_generation === false, "new_generation not switched off");
+                settings.set_tray_report("new_generation", true);
                 test.check(settings.set_tray_interval("check_hours", 12) === "", "12 hours refused");
                 test.check(tray().check_hours === 12, "check_hours not stored");
 

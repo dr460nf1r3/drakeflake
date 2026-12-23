@@ -121,6 +121,8 @@ fn single_findings_open_their_page() {
             staged: 1,
             failed_units: vec!["nginx.service".to_owned()],
             low_space: Some(1 << 30_u32),
+            changed_elsewhere: true,
+            old_generations: 12,
         },
         fleet: hive("/srv/infra", &["beta"]),
         pulls: PullsState {
@@ -133,11 +135,13 @@ fn single_findings_open_their_page() {
     let lines = drawn(&state);
 
     assert_eq!(
-        lines[..8],
+        lines[..10],
         [
             "Restart to finish the update (new kernel) -> generations",
             "Failed services: nginx.service -> log",
             "Low disk space: 1.0 GiB free for Nix -> cleanup",
+            "The system was changed outside DrakeFlake -> generations",
+            "12 old generations can be cleaned up -> cleanup",
             "1 change staged in DrakeFlake, not applied -> changes",
             "Fleet infra: beta: offline -> fleet of Servers",
             "Pull request nixpkgs #1: update nixpkgs to get it -> pulls",

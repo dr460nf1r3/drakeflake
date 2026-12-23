@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::Nix;
 
+use super::busy::as_own_change;
 use super::console::Console;
 use super::error::HubError;
 use super::ids::OperationId;
@@ -283,7 +284,7 @@ pub fn start(
     };
 
     super::launch(hub, name, move |_| {
-        let outcome = job(&finish.run);
+        let outcome = as_own_change(|| job(&finish.run));
         finish.complete(outcome);
 
         match outcome {

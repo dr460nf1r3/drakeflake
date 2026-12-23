@@ -198,6 +198,8 @@ DrakeFlake, where you decide what to do. The tray itself changes nothing.
 | Failed services                  | the [Console](applying.md#the-console)                               |
 | Low disk space                   | [Cleanup](maintenance.md#cleanup)                                    |
 | Staged changes                   | [Changes](applying.md)                                               |
+| A system changed elsewhere       | [Generations](maintenance.md#generations)                            |
+| Old generations                  | [Cleanup](maintenance.md#cleanup)                                    |
 | A pull request you can get       | [Pull Requests](pull-requests.md)                                    |
 | A node of a hive needs attention | [Fleet](fleet.md), with the [target](targets.md) the hive belongs to |
 
@@ -239,10 +241,19 @@ at the top of its menu:
   the disk, is free for the Nix store. Cleanup in the app frees space.
 - "… changes staged in DrakeFlake, not applied": edits you made in the app and
   have not saved yet, for any system.
+- "The system was changed outside DrakeFlake": another program switched the
+  running system, for example an automatic upgrade. Your own `nixos-rebuild` in a
+  terminal counts too. The line goes away once DrakeFlake has shown the new
+  system, on the Overview or under Generations. The first report comes only after
+  DrakeFlake was open once.
+- "… old generations can be cleaned up": at least 10 system generations are older
+  than 7 days and not among the newest 5. These are the defaults of the
+  [Cleanup](maintenance.md#cleanup) page.
 
 The first three change the icon and show a notification once when they appear
-("Restart needed", "Services failed", "Low disk space"). Staged changes are only
-listed. `--check-once` prints these lines too.
+("Restart needed", "Services failed", "Low disk space"). A changed system shows
+a notification ("The system was changed") and leaves the icon alone. Staged
+changes and old generations are only listed. `--check-once` prints these lines too.
 
 The tray can also check the nodes of your colmena hives. It is off by default,
 see [Checks from the tray](fleet.md#checks-from-the-tray). Its findings follow
@@ -255,14 +266,16 @@ see [Checks from the tray](pull-requests.md#checks-from-the-tray).
 
 Open **Settings** → **Update Notifications** to decide what the tray does:
 
-| Setting                                                   | What it controls                                                                   |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Updates:** **Check the flake inputs at this interval:** | Whether the tray checks for updates, and how often in hours (1 to 168, default 6). |
-| **Also report:** **A restart is needed for a new kernel** | The restart report.                                                                |
-| **Also report:** **System services that failed**          | The failed services report.                                                        |
-| **Also report:** **Little disk space left for Nix**       | The disk space report.                                                             |
-| **Also report:** **Changes staged here and not applied**  | The staged changes report.                                                         |
-| **Check this machine at this interval:**                  | How often the tray checks this machine, in minutes (1 to 60, default 1).           |
+| Setting                                                        | What it controls                                                                   |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Updates:** **Check the flake inputs at this interval:**      | Whether the tray checks for updates, and how often in hours (1 to 168, default 6). |
+| **Also report:** **A restart is needed for a new kernel**      | The restart report.                                                                |
+| **Also report:** **System services that failed**               | The failed services report.                                                        |
+| **Also report:** **Little disk space left for Nix**            | The disk space report.                                                             |
+| **Also report:** **Changes staged here and not applied**       | The staged changes report.                                                         |
+| **Also report:** **The system was changed outside DrakeFlake** | The report about a new system.                                                     |
+| **Also report:** **Many old generations to clean up**          | The old generations report.                                                        |
+| **Check this machine at this interval:**                       | How often the tray checks this machine, in minutes (1 to 60, default 1).           |
 
 The tray picks up changes within a minute. They are stored in the same settings
 file as the rest, under `[tray]`:
@@ -276,6 +289,8 @@ restart = true
 failed_services = true
 low_space = true
 staged = true
+new_generation = true
+old_generations = true
 watch_flake = false
 ```
 

@@ -1,6 +1,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use drakeflake_config::Systems;
+
+use super::busy::remember;
 use super::error::state_failure;
 use super::generations::{PROFILES, list_generations};
 use super::{GenerationsMsg, Hub, cleanup, history};
@@ -8,6 +11,7 @@ use super::{GenerationsMsg, Hub, cleanup, history};
 pub fn load_generations(owner: &Arc<Hub>) {
     owner.spawn_background("generations", |hub, _| {
         let found = if hub.capabilities().generations {
+            remember(&Systems::read());
             list_generations(Path::new(PROFILES))
         } else {
             Vec::new()

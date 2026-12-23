@@ -152,6 +152,14 @@ SettingsSection {
                 {
                     name: "staged",
                     label: qsTr("Changes staged here and not applied")
+                },
+                {
+                    name: "new_generation",
+                    label: qsTr("The system was changed outside DrakeFlake")
+                },
+                {
+                    name: "old_generations",
+                    label: qsTr("Many old generations to clean up")
                 }
             ]
 

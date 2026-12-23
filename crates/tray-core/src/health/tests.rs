@@ -60,12 +60,16 @@ fn notes_and_notifications_for_new_findings() {
         staged: 2,
         failed_units: vec!["nginx.service".to_owned()],
         low_space: Some(3 * GIB),
+        changed_elsewhere: true,
+        old_generations: 12,
     };
 
     assert!(!healthy.needs_attention());
     assert!(
         !Health {
             staged: 3,
+            changed_elsewhere: true,
+            old_generations: 12,
             ..Health::default()
         }
         .needs_attention()
@@ -77,6 +81,8 @@ fn notes_and_notifications_for_new_findings() {
             "Restart to finish the update (new kernel)",
             "Failed services: nginx.service",
             "Low disk space: 3.0 GiB free for Nix",
+            "The system was changed outside DrakeFlake",
+            "12 old generations can be cleaned up",
             "2 changes staged in DrakeFlake, not applied",
         ]
     );
@@ -88,7 +94,12 @@ fn notes_and_notifications_for_new_findings() {
     report_health(&ill, &ill, notify);
     assert_eq!(
         *shown.borrow(),
-        ["Restart needed", "Services failed", "Low disk space"]
+        [
+            "Restart needed",
+            "Services failed",
+            "Low disk space",
+            "The system was changed"
+        ]
     );
 }
 
@@ -124,6 +135,8 @@ fn reports_that_are_turned_off_read_nothing() {
         failed_services: false,
         low_space: false,
         staged: false,
+        new_generation: false,
+        old_generations: false,
         ..drakeflake_config::Tray::default()
     };
 
@@ -140,6 +153,8 @@ fn failed_services_come_from_systemctl_through_the_runner() {
         failed_services: true,
         low_space: false,
         staged: false,
+        new_generation: false,
+        old_generations: false,
         ..drakeflake_config::Tray::default()
     };
 

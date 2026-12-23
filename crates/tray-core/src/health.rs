@@ -1,11 +1,16 @@
 //! Runs every minute, so each check stays cheap: file reads, one `statvfs` or one `systemctl` call.
 
+mod generations;
+
 use core::time::Duration;
 use std::path::Path;
+use std::time::SystemTime;
 
+use drakeflake_config::Systems;
 use drakeflake_exec::Context;
 use drakeflake_file::StagedChanges;
 use drakeflake_open::Section;
+use generations::{PROFILES, old_generations};
 
 const GIB: u64 = 1024 * 1024 * 1024;
 const LOW_SPACE: u64 = 5 * GIB;
@@ -18,6 +23,8 @@ pub struct Health {
     pub staged: usize,
     pub failed_units: Vec<String>,
     pub low_space: Option<u64>,
+    pub changed_elsewhere: bool,
+    pub old_generations: usize,
 }
 
 impl Health {
@@ -56,6 +63,14 @@ impl Health {
                 Vec::new()
             },
             low_space: space.and_then(|(free, total)| is_low(free, total).then_some(free)),
+            changed_elsewhere: reports.new_generation
+                && Systems::read().is_news()
+                && !drakeflake_config::app_busy(),
+            old_generations: if reports.old_generations {
+                old_generations(Path::new(PROFILES), SystemTime::now())
+            } else {
+                0
+            },
         }
     }
 
@@ -80,6 +95,16 @@ impl Health {
 
         if let Some(free) = self.low_space {
             let note = format!("Low disk space: {} free for Nix", gib(free));
+            found.push((note, Section::Cleanup));
+        }
+
+        if self.changed_elsewhere {
+            let note = "The system was changed outside DrakeFlake".to_owned();
+            found.push((note, Section::Generations));
+        }
+
+        if self.old_generations > 0 {
+            let note = format!("{} old generations can be cleaned up", self.old_generations);
             found.push((note, Section::Cleanup));
         }
 
@@ -131,6 +156,13 @@ pub fn report_health(before: &Health, now: &Health, notify: impl Fn(&str, &str))
                 "Only {} free for the Nix store. Open DrakeFlake → Cleanup to free space.",
                 gib(free)
             ),
+        );
+    }
+
+    if now.changed_elsewhere && !before.changed_elsewhere {
+        notify(
+            "The system was changed",
+            "Another program switched this machine to a new system. Open DrakeFlake → Generations to see it.",
         );
     }
 }

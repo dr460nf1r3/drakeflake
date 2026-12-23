@@ -362,6 +362,8 @@ restart = true             # report: a restart is needed for a new kernel
 failed_services = true     # report: failed system services
 low_space = true           # report: little space left for Nix
 staged = true              # report: changes staged and not applied
+new_generation = true      # report: the system was changed outside DrakeFlake
+old_generations = true     # report: many old generations to clean up
 watch_flake = false        # evaluate the flake when its files change
 
 [fleet]

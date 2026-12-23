@@ -1,6 +1,7 @@
 mod blur;
 mod error;
 mod fleet;
+mod known_system;
 mod layout;
 mod level;
 mod load;
@@ -20,6 +21,7 @@ pub use fleet::{
     FlakeDeploy, Fleet, FleetBootstrap, FleetDeploy, FleetNumber, FleetOutOfRange, HardwareConfig,
     NodeBootstrap, NodeDeploy, ProgramSource, StatusRefresh, UnknownChoice,
 };
+pub use known_system::{Systems, app_busy, app_busy_path};
 pub use layout::{
     LayoutConfig, LayoutMode, LayoutRule, LayoutRuleError, RulesTextError, UnknownLayoutMode,
 };

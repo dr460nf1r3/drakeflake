@@ -16,13 +16,13 @@ use drakeflake_fleet::{
     SshTarget, bootstrap_args, is_local_target,
 };
 
-use super::busy::FleetBusy;
 use super::check::NodeCheck;
 use super::deploy::{Report, deploy_dir, reporter};
 use super::records::{RecordFile, flake_key};
 use super::source::{locate_nixos_anywhere, real_path};
 use super::{FleetMsg, FleetProblem};
 use crate::hub::argv::echo;
+use crate::hub::busy::Busy;
 use crate::hub::commit::{FileInGit, commit_written};
 use crate::hub::host_list::hosts_of;
 use crate::hub::operations::{Exclusive, Outcome, Reporting};
@@ -332,7 +332,7 @@ pub fn bootstrap(owner: &Arc<Hub>, request: BootstrapRequest) -> Result<(), HubE
     log::info!("bootstrapping fleet node {}", asked.name.as_str());
 
     owner.spawn_exclusive("fleet-bootstrap", Reporting::Shown, move |run| {
-        let _busy = FleetBusy::hold();
+        let _busy = Busy::with_fleet();
         run.install(&asked, &report)
     })
 }
