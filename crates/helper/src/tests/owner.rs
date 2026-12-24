@@ -58,6 +58,32 @@ fn a_world_writable_folder_needs_the_sticky_bit() {
 }
 
 #[test]
+fn only_a_folder_of_root_refuses_a_group_that_may_write() {
+    let caller = Uid::from_raw(1000);
+    let check = |uid, mode| {
+        let owner = Owner {
+            uid,
+            gid: Gid::from_raw(100),
+        };
+
+        check_folder(
+            Path::new("/etc/nixos"),
+            owner,
+            Mode::from_raw_mode(mode),
+            Trusted::RootAnd(caller),
+        )
+    };
+
+    let refused = check(Uid::ROOT, 0o775).unwrap_err();
+    assert_eq!(refused.kind(), ErrorKind::PermissionDenied);
+    assert!(refused.to_string().contains("chmod g-w"), "{refused}");
+
+    check(Uid::ROOT, 0o755).unwrap();
+    check(Uid::ROOT, 0o1775).unwrap();
+    check(caller, 0o775).unwrap();
+}
+
+#[test]
 fn a_write_into_a_foreign_folder_creates_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let root = secure::canonical(dir.path()).unwrap();

@@ -59,7 +59,7 @@ User-facing text is in `docs/src/security.md`.
   `check_removable_at`), so a file swapped after validation is refused with the
   refusal exit code. As root it enters only folders of
   root or the caller (`PKEXEC_UID`, `SUDO_UID`), refuses world-writable folders
-  without the sticky bit, and `fchown`s what it creates to the folder's owner.
+  and root's group-writable ones without the sticky bit, and `fchown`s what it creates to the folder's owner.
   An unprivileged run skips these checks (`secure/owner.rs`).
 - A folder root creates changes hands only while it is empty, because the caller
   can swap it for one of root's before root opens it (`hand_over_new_folder`).

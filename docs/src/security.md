@@ -77,9 +77,11 @@ Before it acts, the helper checks each request:
   symlinks. A file cannot be both written and removed. It only replaces or
   removes files that are empty or carry the generated header. The new content
   must be a generated module with valid Nix syntax. Every folder on the way
-  must belong to root or to the user who asked, and a folder anyone can write
-  to needs the sticky bit. New files and folders belong to the owner of the
-  folder they are created in.
+  must belong to root or to the user who asked. A folder anyone can write to
+  needs the sticky bit, and so does a folder of root that its group can write
+  to (see
+  [Troubleshooting](troubleshooting.md#owned-by-root-but-writable-by-its-group)).
+  New files and folders belong to the owner of the folder they are created in.
 - Listing what a reboot removes: the helper only reads names and sizes, never
   file contents. A snapshot name may only hold plain folder names (no `..`, no
   symlinks out of the file system), and the top level is mounted read-only.

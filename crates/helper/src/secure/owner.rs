@@ -46,7 +46,8 @@ impl From<&Stat> for Owner {
     }
 }
 
-/// Anyone can swap entries in a world-writable folder unless the sticky bit keeps them to their own.
+/// Whoever may write to a folder can swap its entries unless the sticky bit keeps them to their own.
+/// A group on the caller's own folder is the caller's choice, on root's folder it would steer a root write.
 pub fn check_folder(path: &Path, owner: Owner, mode: Mode, trusted: Trusted) -> io::Result<()> {
     let Trusted::RootAnd(caller) = trusted else {
         return Ok(());
@@ -61,11 +62,23 @@ pub fn check_folder(path: &Path, owner: Owner, mode: Mode, trusted: Trusted) -> 
         return Err(failure(ErrorKind::PermissionDenied, path, &why));
     }
 
-    if mode.contains(Mode::WOTH) && !mode.contains(Mode::SVTX) {
+    if mode.contains(Mode::SVTX) {
+        return Ok(());
+    }
+
+    if mode.contains(Mode::WOTH) {
         return Err(failure(
             ErrorKind::PermissionDenied,
             path,
             "writable by everyone without the sticky bit",
+        ));
+    }
+
+    if owner.uid.is_root() && mode.contains(Mode::WGRP) {
+        return Err(failure(
+            ErrorKind::PermissionDenied,
+            path,
+            "owned by root but writable by its group, remove that right with chmod g-w",
         ));
     }
 

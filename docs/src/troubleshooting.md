@@ -201,6 +201,29 @@ committed to git when the rebuild fails, see
 > **Note:** **Restore Previous File** only writes the generated file back. It
 > does not rebuild. Apply again to use the restored settings.
 
+## "owned by root but writable by its group"
+
+**Symptoms**
+
+- Saving into a flake of root fails, and the message names a folder, for example
+  `/etc/nixos: owned by root but writable by its group, remove that right with chmod g-w`.
+
+**Cause**
+
+Every member of the group could replace files in that folder while the
+privileged helper writes there as root, so the helper refuses it.
+
+**Solution**
+
+Remove the write permission of the group from the folder in the message:
+
+```sh
+sudo chmod g-w /etc/nixos
+```
+
+If the group has to keep it, set the sticky bit instead with
+`sudo chmod +t /etc/nixos`. Members can then only replace their own files.
+
 ## "Could not write domain" when applying on a Mac
 
 **Symptoms**
