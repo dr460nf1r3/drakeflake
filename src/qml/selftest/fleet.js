@@ -301,8 +301,7 @@ function deploySteps(test) {
                 test.check(visible(test, "alpha", "nodeRollback"), "alpha offers no roll back after a recorded deploy");
             }
         },
-        Shots.withBanner(test, "fleet-deployed", "fleetDeployResult")
-    ].concat(rollbackSteps(test, ended), [
+        Shots.withBanner(test, "fleet-deployed", "fleetDeployResult")].concat(rollbackSteps(test, ended), [
         {
             name: "fleet deploy sheet for an offline node",
             run: () => {
@@ -328,8 +327,7 @@ function deploySteps(test) {
                 test.check(!visible(test, "beta", "nodeRollback"), "offline beta offers a roll back without a record");
             }
         },
-        Shots.withBanner(test, "fleet-deploy-failed", "fleetDeployResult")
-    ]);
+        Shots.withBanner(test, "fleet-deploy-failed", "fleetDeployResult")]);
 }
 
 // A switch builds a system that the stateless stub never reports as running, so the health check fails and offers the roll back.
@@ -387,6 +385,5 @@ function rollbackSteps(test, ended) {
                 test.check(!visible(test, "alpha", "nodeHealth"), "alpha keeps its health mark after the roll back");
             }
         },
-        Shots.withBanner(test, "fleet-rolled-back", "fleetRollbackResult")
-    ];
+        Shots.withBanner(test, "fleet-rolled-back", "fleetRollbackResult")];
 }

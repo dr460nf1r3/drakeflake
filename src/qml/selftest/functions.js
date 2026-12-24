@@ -1,7 +1,6 @@
 .pragma library
 .import "../pages/overview/results.js" as Results
 
-
 function functions(test) {
     return test.app.functionModel;
 }

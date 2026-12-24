@@ -1,7 +1,6 @@
 .pragma library
 .import "../main/kinds.js" as Kinds
 
-
 function steps(test) {
     return [
         {
@@ -86,16 +85,16 @@ function steps(test) {
             name: "remove a managed package and restore it",
             skip: () => test.applyMode === "",
             run: () => {
-                const c = test.app.changeModel
-                const staged = c.count
-                const managed = c.managed_count
-                test.check(c.package_state("hello") === "managed", "hello is " + c.package_state("hello"))
-                test.check(c.stage_package("hello", false) === "", "managed removal refused")
-                test.check(c.package_state("hello") === "remove", "hello not removed")
-                c.unstage("package:hello")
-                test.check(c.package_state("hello") === "managed", "hello not managed again")
-                test.check(c.managed_count === managed, "managed count changed")
-                test.check(c.count === staged, "staged count changed")
+                const c = test.app.changeModel;
+                const staged = c.count;
+                const managed = c.managed_count;
+                test.check(c.package_state("hello") === "managed", "hello is " + c.package_state("hello"));
+                test.check(c.stage_package("hello", false) === "", "managed removal refused");
+                test.check(c.package_state("hello") === "remove", "hello not removed");
+                c.unstage("package:hello");
+                test.check(c.package_state("hello") === "managed", "hello not managed again");
+                test.check(c.managed_count === managed, "managed count changed");
+                test.check(c.count === staged, "staged count changed");
             }
         },
         {

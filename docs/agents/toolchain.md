@@ -6,7 +6,9 @@
   `file-size`, `lint`, `cargo-deny` (offline), `qml-lint` (qmllint, zero
   warnings) and `qml-test` (qmltestrunner over `tests/tst_*.qml`).
 - Formatters live in `nix/formatter.nix`. The Nix templates in
-  `crates/flake/src/expr` and QML JavaScript are excluded from formatting.
+  `crates/flake/src/expr` are excluded from formatting.
+- `qmlformat` also formats `src/qml/**/*.js`. It breaks a rest parameter
+  (`text, ...values` loses its comma), so use `arguments` or an array there.
 - The sandbox has no system QML, so qmllint uses `kirigami.unwrapped`.
 
 ## CI

@@ -1,7 +1,6 @@
 .pragma library
 .import "../main/kinds.js" as Kinds
 
-
 function steps(test) {
     return [
         {

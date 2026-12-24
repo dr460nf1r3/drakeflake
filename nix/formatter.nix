@@ -13,6 +13,10 @@ treefmt-nix.lib.evalModule pkgs {
     qmlformat = {
       enable = true;
       package = pkgs.qt6.qtdeclarative;
+      includes = [
+        "*.qml"
+        "src/qml/**/*.js"
+      ];
     };
     rustfmt = {
       enable = true;
@@ -36,7 +40,7 @@ treefmt-nix.lib.evalModule pkgs {
         "--functions-spacing"
       ];
       # QML JavaScript uses `.pragma library` and `.import` lines, which prettier
-      # cannot parse as plain JS, so it is left out.
+      # cannot parse as plain JS, so qmlformat takes it.
       prettier.excludes = [
         "src/qml/**/*.js"
         "i18n/*.ts"

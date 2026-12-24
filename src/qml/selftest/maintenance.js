@@ -1,6 +1,5 @@
 .pragma library
 
-
 function steps(test) {
     const keeper = (kind, end) => test.app.generationsModel.keepers.rows.find(row => row.kind === kind && row.path.endsWith(end));
 

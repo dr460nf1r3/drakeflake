@@ -1,6 +1,5 @@
 .pragma library
 
-
 function kindLabel(kind) {
     switch (kind) {
     case "string":

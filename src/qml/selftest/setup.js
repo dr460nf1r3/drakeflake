@@ -2,7 +2,6 @@
 .import "../main/kinds.js" as Kinds
 .import "../pages/setup/steps.js" as Steps
 
-
 function steps(test) {
     return [
         {

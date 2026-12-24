@@ -1,7 +1,6 @@
 .pragma library
 .import "../pages/overview/results.js" as Results
 
-
 function hits(groups, key) {
     const found = groups.find(group => group.key === key);
     return found ? found.items.length : 0;

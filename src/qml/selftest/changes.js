@@ -1,7 +1,6 @@
 .pragma library
 .import "../main/kinds.js" as Kinds
 
-
 function top(test) {
     return test.app.pageStack.items[test.app.pageStack.depth - 1];
 }

@@ -1,7 +1,6 @@
 .pragma library
 .import "../main/kinds.js" as Kinds
 
-
 function steps(test) {
     const catalog = () => test.app.catalogModel;
     const page = () => test.app.pageStack.items[1];

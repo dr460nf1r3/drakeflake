@@ -1,6 +1,5 @@
 .pragma library
 
-
 function search(test) {
     return [
         {

@@ -48,8 +48,7 @@ function keySteps(test, ended) {
                 test.check(test.app.consoleModel.log_text().indexOf(" apply --verbose --on alpha upload-keys") >= 0, "the Console has no keys only run");
             }
         },
-        Shots.withBanner(test, "fleet-keys-only", "fleetDeployResult")
-    ];
+        Shots.withBanner(test, "fleet-keys-only", "fleetDeployResult")];
 }
 
 // alpha gets a reboot of its own. Turning it on moves alpha's test goal to boot. The stub's boot
@@ -308,8 +307,7 @@ function timerSteps(test, ended) {
                 test.check(Fleet.text(test, "alpha", "nodeHealth") === "healthy after the deploy", "alpha health " + Fleet.text(test, "alpha", "nodeHealth"));
             }
         },
-        Shots.withBanner(test, "fleet-timer", "fleetDeployResult")
-    ];
+        Shots.withBanner(test, "fleet-timer", "fleetDeployResult")];
 }
 
 function steps(test) {

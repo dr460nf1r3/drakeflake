@@ -40,15 +40,7 @@ function unitLines(units) {
         return [];
     }
 
-    const lists = [
-        ["neutral", units.connection, qsTr("Can cut your connection: %1")],
-        ["neutral", units.containers, qsTr("Containers that go down: %1")],
-        ["", units.stop, qsTr("Stops: %1")],
-        ["", units.restart, qsTr("Restarts: %1")],
-        ["", units.reload, qsTr("Reloads: %1")],
-        ["", units.start, qsTr("Starts: %1")],
-        ["neutral", units.kept, qsTr("Changed, but keeps running as it is: %1")]
-    ];
+    const lists = [["neutral", units.connection, qsTr("Can cut your connection: %1")], ["neutral", units.containers, qsTr("Containers that go down: %1")], ["", units.stop, qsTr("Stops: %1")], ["", units.restart, qsTr("Restarts: %1")], ["", units.reload, qsTr("Reloads: %1")], ["", units.start, qsTr("Starts: %1")], ["neutral", units.kept, qsTr("Changed, but keeps running as it is: %1")]];
     const shown = lists.filter(([, names]) => (names || []).length > 0).map(([tone, names, text]) => line(tone, text.arg(names.join(", "))));
 
     return shown.length > 0 ? shown : [line("", qsTr("No unit stops or restarts."))];
