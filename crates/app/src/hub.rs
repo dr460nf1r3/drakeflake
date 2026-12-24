@@ -21,6 +21,7 @@ mod flake_search;
 pub mod fleet;
 mod functions;
 pub mod generations;
+pub mod gitsync;
 pub mod guided;
 pub mod history;
 mod home;

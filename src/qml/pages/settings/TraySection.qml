@@ -13,7 +13,7 @@ SettingsSection {
     required property var settingsModel
     required property bool macos
     readonly property var tray: section.settingsModel.tray_settings
-    readonly property real labelWidth: Math.max(trayLabel.implicitWidth, updatesLabel.implicitWidth, watchLabel.implicitWidth, reportsLabel.implicitWidth)
+    readonly property real labelWidth: Math.max(trayLabel.implicitWidth, updatesLabel.implicitWidth, remoteLabel.implicitWidth, watchLabel.implicitWidth, reportsLabel.implicitWidth)
     property string intervalError: ""
 
     function setInterval(name: string, value: int): void {
@@ -80,6 +80,7 @@ SettingsSection {
         Controls.CheckBox {
             id: updatesBox
 
+            objectName: "trayUpdates"
             text: qsTr("Check the flake inputs at this interval:")
             checked: section.tray.updates
 
@@ -90,7 +91,7 @@ SettingsSection {
             id: hoursBox
 
             objectName: "trayHours"
-            enabled: updatesBox.checked
+            enabled: updatesBox.checked || remoteBox.checked
             from: 1
             to: 168
             value: section.tray.check_hours
@@ -104,6 +105,37 @@ SettingsSection {
             }
 
             onValueModified: section.setInterval("check_hours", hoursBox.value)
+        }
+    }
+
+    FieldLabel {
+        id: remoteLabel
+
+        Layout.alignment: Qt.AlignTop
+        Layout.minimumWidth: section.labelColumnWidth
+        text: qsTr("Git remote:")
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
+
+        Controls.CheckBox {
+            id: remoteBox
+
+            objectName: "trayRemote"
+            text: qsTr("Check the git remote at the same interval")
+            checked: section.tray.remote === true
+
+            onToggled: section.settingsModel.set_tray_report("remote", remoteBox.checked)
+        }
+
+        Controls.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
+            opacity: 0.75
+            text: qsTr("Fetches the remote branch of the flake and reports new commits. Nothing is pulled.")
         }
     }
 

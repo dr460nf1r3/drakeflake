@@ -20,11 +20,13 @@ Item {
                 health_minutes: 1
             })
         property string lastInterval: ""
+        property string lastReport: ""
 
         function set_tray_autostart(on: bool): void {
         }
 
         function set_tray_report(name: string, on: bool): void {
+            fakeSettings.lastReport = name + " " + on;
         }
 
         function start_tray(): void {
@@ -79,6 +81,25 @@ Item {
             hours.value = 12;
             hours.valueModified();
             verify(!error.visible);
+        }
+
+        function test_theRemoteIsOnlyCheckedWhenAsked(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            const remote = findChild(section, "trayRemote");
+            verify(!remote.checked);
+            remote.toggle();
+            remote.toggled();
+            compare(fakeSettings.lastReport, "remote true");
+        }
+
+        function test_theIntervalIsOffWithoutACheck(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            const hours = findChild(section, "trayHours");
+            verify(hours.enabled);
+            findChild(section, "trayUpdates").checked = false;
+            verify(!hours.enabled);
+            findChild(section, "trayRemote").checked = true;
+            verify(hours.enabled);
         }
 
         name: "TraySectionTests"

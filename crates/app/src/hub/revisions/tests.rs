@@ -1,24 +1,6 @@
-use std::process::Command;
+use drakeflake_exec::testing::{commit, run_git};
 
 use super::*;
-
-fn run_git(dir: &Path, args: &[&str]) {
-    let status = Command::new("git")
-        .current_dir(dir)
-        .args(["-c", "user.name=T", "-c", "user.email=t@example.com"])
-        .args(["-c", "commit.gpgsign=false"])
-        .args(args)
-        .status()
-        .unwrap();
-
-    assert!(status.success());
-}
-
-fn commit(dir: &Path, file: &str, subject: &str) {
-    std::fs::write(dir.join(file), subject).unwrap();
-    run_git(dir, &["add", "-A"]);
-    run_git(dir, &["commit", "-q", "-m", subject]);
-}
 
 #[test]
 fn the_commits_of_the_flake_folder_come_newest_first() {
@@ -52,4 +34,13 @@ fn a_folder_without_git_has_no_commits() {
     let dir = tempfile::tempdir().unwrap();
 
     assert_eq!(revisions(&Context::system(), dir.path()), None);
+}
+
+#[test]
+fn a_branch_without_an_upstream_has_no_incoming_commits() {
+    let dir = tempfile::tempdir().unwrap();
+    run_git(dir.path(), &["init", "-q"]);
+    commit(dir.path(), "flake.nix", "first");
+
+    assert_eq!(incoming(&Context::system(), dir.path()), None);
 }

@@ -1,9 +1,12 @@
 //! Git tracking of the managed file: flakes ignore untracked files.
 
+mod checkout;
+
 use core::time::Duration;
 use std::ffi::OsStr;
 use std::path::Path;
 
+pub use checkout::{Checkout, CheckoutError, Distance, Head, Upstream, remote_of};
 use drakeflake_exec::{Captured, Context, ExecError, Invocation};
 use log::{Level, debug, error, warn};
 

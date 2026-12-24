@@ -29,7 +29,7 @@ fn finish(rounds: &mut Daily<u8>, next: Option<SystemTime>, shown: &mut u8) -> V
 
 #[test]
 fn the_expensive_part_runs_once_a_day_and_the_result_is_read_again() {
-    let mut rounds = Daily::new(&Nix::system(), "test-check", asked);
+    let mut rounds = Daily::new(&Nix::system(), "test-check", |_| DAY, asked);
     let now = SystemTime::now();
     let mut shown = 0;
 
@@ -44,12 +44,12 @@ fn the_expensive_part_runs_once_a_day_and_the_result_is_read_again() {
 
     let again = finish(&mut rounds, Some(now), &mut shown);
     assert_eq!(again, Vec::<String>::new());
-    assert_eq!(rounds.may_ask(last + DAY + READ_EVERY), Ask::WhenDue);
+    assert_eq!(rounds.may_ask(last + DAY + READ_EVERY, DAY), Ask::WhenDue);
 }
 
 #[test]
 fn turning_it_off_clears_the_result() {
-    let mut rounds = Daily::new(&Nix::system(), "test-check", asked);
+    let mut rounds = Daily::new(&Nix::system(), "test-check", |_| DAY, asked);
     let mut shown = 3;
 
     assert!(rounds.step(&Config::default(), None, &mut shown, &|_, _| {}));

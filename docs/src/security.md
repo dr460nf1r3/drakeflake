@@ -183,6 +183,9 @@ network for:
   requests to `api.github.com` carry your token, so GitHub also sees your
   account. The token comes from `gh auth token` for each check and is not
   stored.
+- fetching the git remote of your flake with `git fetch`, when you click
+  **Fetch** on the [History](applying.md#fetch-and-pull) page or turn on **Check
+  the git remote at the same interval** for the tray
 - downloading the nix-index command database from GitHub, only when you click
   **Download** on the Packages page
 - downloading the list of apps from `raw.githubusercontent.com`, only when you

@@ -45,6 +45,18 @@ function describe(name) {
             quit: qsTr("Quit while files of the flake are being changed?"),
             effect: qsTr("Nix may not have brought flake.lock in line yet. The next rebuild does.")
         };
+    case "git-fetch":
+        return {
+            doing: qsTr("Fetching from the git remote…"),
+            quit: qsTr("Quit while git fetches?"),
+            effect: qsTr("The fetch stops. No file of the flake changes.")
+        };
+    case "git-pull":
+        return {
+            doing: qsTr("Pulling the new commits…"),
+            quit: qsTr("Quit while git pulls?"),
+            effect: qsTr("The pull stops. Check the flake with git status in a terminal.")
+        };
     case "guided-update":
         return {
             doing: qsTr("Updating and building the system…"),

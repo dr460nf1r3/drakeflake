@@ -79,6 +79,9 @@ function steps(test) {
 
                 test.check(tray().watch_flake === false, "flake watch on by default");
                 test.check(tray().vulnerabilities === false && tray().upgrade === false, "an expensive check is on by default");
+                test.check(tray().remote === false, "the git remote is checked by default");
+                settings.set_tray_report("remote", true);
+                test.check(tray().remote === true, "git remote check not switched on");
                 settings.set_tray_report("vulnerabilities", true);
                 test.check(tray().vulnerabilities === true, "vulnerabilities not switched on");
                 settings.set_tray_report("vulnerabilities", false);
@@ -100,6 +103,7 @@ function steps(test) {
         {
             name: "tray flake watch off",
             run: () => {
+                test.app.settingsModel.set_tray_report("remote", false);
                 test.app.settingsModel.set_tray_report("watch_flake", false);
                 test.check(test.app.settingsModel.tray_settings.watch_flake === false, "flake watch not switched off");
             }

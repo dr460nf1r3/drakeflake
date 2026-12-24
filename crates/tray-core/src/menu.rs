@@ -66,6 +66,7 @@ const fn icon_of(section: Section) -> &'static str {
         Section::Upgrade => "arrow-up-double",
         Section::Pulls => "vcs-merge-request",
         Section::Fleet => "network-connect",
+        Section::History => "document-revert",
         Section::Log => "dialog-scripts",
     }
 }
@@ -82,6 +83,7 @@ pub fn menu(state: &State) -> Vec<MenuEntry> {
 
     entries.extend(fleet(state));
     entries.extend(pulls(state));
+    entries.extend(remote(state));
     entries.extend(inputs(state));
     entries.extend(upgrade(state));
     entries.extend(vulnerabilities(state));
@@ -208,6 +210,17 @@ fn inputs(state: &State) -> Option<MenuEntry> {
             })
         }
     }
+}
+
+fn remote(state: &State) -> impl Iterator<Item = MenuEntry> {
+    state.remote.0.iter().map(|behind| {
+        let request = OpenRequest {
+            target: behind.target.clone(),
+            ..Section::History.into()
+        };
+
+        MenuEntry::Item(MenuItem::open(behind.note(), request))
+    })
 }
 
 fn upgrade(state: &State) -> impl Iterator<Item = MenuEntry> {

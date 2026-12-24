@@ -23,8 +23,10 @@ Kirigami.ScrollablePage {
     title: qsTr("Overview")
 
     onVisibleChanged: {
-        if (page.visible)
+        if (page.visible) {
             page.app.upgradeModel.load();
+            page.app.generationsModel.load_git();
+        }
     }
     Component.onCompleted: {
         page.app.upgradeModel.load();
@@ -86,6 +88,11 @@ Kirigami.ScrollablePage {
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     opacity: 0.75
                 }
+            }
+
+            BehindMessage {
+                Layout.fillWidth: true
+                app: page.app
             }
 
             OverviewSearch {

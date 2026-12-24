@@ -6,6 +6,7 @@ use crate::check::{CheckResult, InputUpdate, names};
 use crate::fleet::FleetState;
 use crate::health::Health;
 use crate::pulls::PullsState;
+use crate::remote::{Behind, Remote};
 use crate::upgrade::{Outdated, Upgrade};
 use crate::vulnerabilities::Vulnerabilities;
 
@@ -31,6 +32,7 @@ pub struct State {
     pub health: Health,
     pub fleet: FleetState,
     pub pulls: PullsState,
+    pub remote: Remote,
     pub vulnerabilities: Vulnerabilities,
     pub upgrade: Upgrade,
     pub targets: Vec<SavedFlake>,
@@ -94,14 +96,16 @@ impl State {
             || self.health.needs_attention()
             || self.fleet.needs_attention()
             || self.pulls.needs_attention()
+            || !self.remote.0.is_empty()
     }
 
-    /// Health findings first, then the fleet of each checked flake, the pull requests and the daily checks.
+    /// Health findings first, then the fleet of each checked flake, the pull requests, the git remotes and the daily checks.
     #[must_use = "this only builds the notes"]
     pub fn notes(&self) -> Vec<String> {
         let mut notes = self.health.notes();
         notes.extend(self.fleet.notes());
         notes.extend(self.pulls.notes());
+        notes.extend(self.remote.0.iter().map(Behind::note));
         notes.extend(self.upgrade.0.iter().map(Outdated::note));
         notes.extend(self.vulnerabilities.note());
         notes

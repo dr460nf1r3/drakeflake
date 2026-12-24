@@ -12,6 +12,10 @@ The top of the page shows:
 
 ![The Overview](images/overview.png)
 
+If the remote branch of your flake has commits that are not here yet, a message
+says how many. **Show Commits** opens the [History](applying.md#fetch-and-pull)
+page. The Overview itself does not fetch.
+
 ## Search everything
 
 1. Click the search field or press <kbd>Ctrl+F</kbd>, and type for example

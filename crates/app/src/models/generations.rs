@@ -1,6 +1,7 @@
 mod comparison;
 mod keepers;
 mod timeline;
+mod upstream;
 
 use std::sync::Arc;
 
@@ -11,12 +12,15 @@ use qtbridge::qobject;
 use serde::Serialize;
 use serde_json::{Value, json};
 use timeline::History;
+use upstream::Followed;
 
 use crate::hub::cleanup::Usage;
 use crate::hub::comparison::Side;
 use crate::hub::generations::Generation;
+use crate::hub::gitsync::SyncMsg;
 use crate::hub::history::HistoryEntry;
-use crate::hub::{GenerationsMsg, Hub};
+use crate::hub::{GenerationsMsg, Hub, Upstream};
+use crate::models::relay::{Relay, SystemNote};
 use crate::models::vec_model::handle_all;
 
 struct Scanned<T> {
@@ -49,18 +53,21 @@ impl<T: Serialize> Scanned<T> {
 #[derive(Default)]
 pub struct GenerationsModel {
     hub: Arc<Hub>,
+    relay: Arc<Relay>,
     generations: Scanned<Vec<Generation>>,
     usage: Scanned<Usage>,
     history: Scanned<Vec<HistoryEntry>>,
     timeline: History,
     kept: Kept,
     compared: Compared,
+    git: Followed,
 }
 
 impl GenerationsModel {
-    pub fn new(hub: Arc<Hub>) -> Self {
+    pub fn new(hub: Arc<Hub>, relay: Arc<Relay>) -> Self {
         Self {
             hub,
+            relay,
             ..Self::default()
         }
     }
@@ -77,7 +84,18 @@ impl GenerationsModel {
                 self.compared.revisions_arrived(target, found);
             }
             GenerationsMsg::Compared(result) => self.compared.arrived(result),
+            GenerationsMsg::Git(SyncMsg::Read(found)) => self.git.arrived(found),
+            GenerationsMsg::Git(SyncMsg::Stopped(reason)) => self.git.stopped(reason),
+            GenerationsMsg::Git(SyncMsg::Pulled) => self.pulled(),
         }
+    }
+
+    fn pulled(&self) {
+        if let Some(target) = self.hub.target() {
+            self.hub.load_lock(target.flake, Upstream::Skip);
+        }
+
+        self.relay.system.post(SystemNote::Reload);
     }
 }
 
@@ -128,6 +146,22 @@ impl GenerationsModel {
         Read = comparison_error,
         Notify = state_changed
     );
+
+    qproperty!("git_status", Read = git_status, Notify = state_changed);
+    qproperty!("git_behind", Read = git_behind, Notify = state_changed);
+    qproperty!("git_problem", Read = git_problem, Notify = state_changed);
+
+    pub fn git_status(&self) -> Value {
+        self.git.value()
+    }
+
+    pub fn git_behind(&self) -> i32 {
+        self.git.behind()
+    }
+
+    pub fn git_problem(&self) -> String {
+        self.git.problem()
+    }
 
     pub const fn timeline_loading(&self) -> bool {
         self.timeline.is_loading()
@@ -291,6 +325,29 @@ impl GenerationsModel {
     #[qslot]
     pub fn cancel_comparison(&self) {
         self.compared.cancel();
+    }
+
+    #[qslot]
+    pub fn load_git(&self) {
+        self.hub.load_git();
+    }
+
+    #[qslot]
+    pub fn fetch_git(&mut self) {
+        self.git.started(self.hub.fetch_git());
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn pull_git(&mut self) {
+        self.git.started(self.hub.pull_git());
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn dismiss_git_problem(&mut self) {
+        self.git.stopped(String::new());
+        self.state_changed();
     }
 
     #[qslot]

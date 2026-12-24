@@ -49,7 +49,7 @@ fn tray_reports_default_on_and_can_be_switched_off() {
 fn each_report_switch_changes_only_its_own_field() {
     type Switch = (&'static str, bool, fn(&mut Tray));
 
-    let cases: [Switch; 10] = [
+    let cases: [Switch; 11] = [
         ("updates", false, |tray| tray.updates = false),
         ("restart", false, |tray| tray.restart = false),
         ("failed_services", false, |tray| {
@@ -68,6 +68,7 @@ fn each_report_switch_changes_only_its_own_field() {
         }),
         ("upgrade", true, |tray| tray.upgrade = true),
         ("watch_flake", true, |tray| tray.watch_flake = true),
+        ("remote", true, |tray| tray.remote = true),
     ];
 
     for (name, value, change) in cases {
@@ -86,7 +87,7 @@ fn each_report_switch_changes_only_its_own_field() {
             enabled(Tray::default(), report),
             !matches!(
                 report,
-                Report::Vulnerabilities | Report::Upgrade | Report::WatchFlake
+                Report::Vulnerabilities | Report::Upgrade | Report::WatchFlake | Report::Remote
             )
         );
     }

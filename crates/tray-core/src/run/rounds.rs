@@ -5,9 +5,10 @@ use std::time::SystemTime;
 use drakeflake_config::Config;
 use drakeflake_flake::Nix;
 
-use super::daily::Daily;
+use super::daily::{DAY, Daily};
 use super::fleet::FleetRounds;
 use super::pulls::PullRounds;
+use crate::remote::{Remote, check_remote};
 use crate::state::State;
 use crate::upgrade::{Upgrade, check_upgrade};
 use crate::vulnerabilities::{Vulnerabilities, check_vulnerabilities};
@@ -17,6 +18,7 @@ pub struct Rounds {
     pulls: PullRounds,
     vulnerabilities: Daily<Vulnerabilities>,
     upgrade: Daily<Upgrade>,
+    remote: Daily<Remote>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -25,6 +27,7 @@ pub struct Next {
     pulls: Option<SystemTime>,
     vulnerabilities: Option<SystemTime>,
     upgrade: Option<SystemTime>,
+    remote: Option<SystemTime>,
 }
 
 impl Rounds {
@@ -32,8 +35,14 @@ impl Rounds {
         Self {
             fleet: FleetRounds::new(nix),
             pulls: PullRounds::new(nix),
-            vulnerabilities: Daily::new(nix, "vulnerability-check", check_vulnerabilities),
-            upgrade: Daily::new(nix, "upgrade-check", check_upgrade),
+            vulnerabilities: Daily::new(nix, "vulnerability-check", |_| DAY, check_vulnerabilities),
+            upgrade: Daily::new(nix, "upgrade-check", |_| DAY, check_upgrade),
+            remote: Daily::new(
+                nix,
+                "remote-check",
+                |config| config.tray.check_every(),
+                check_remote,
+            ),
         }
     }
 
@@ -42,6 +51,7 @@ impl Rounds {
             || self.pulls.is_running()
             || self.vulnerabilities.is_running()
             || self.upgrade.is_running()
+            || self.remote.is_running()
     }
 
     pub fn next(&self, started: SystemTime, config: &Config, now: SystemTime) -> Next {
@@ -52,6 +62,7 @@ impl Rounds {
                 .vulnerabilities
                 .next(config.tray.vulnerabilities, started, now),
             upgrade: self.upgrade.next(config.tray.upgrade, started, now),
+            remote: self.remote.next(config.tray.remote, started, now),
         }
     }
 
@@ -78,11 +89,15 @@ impl Rounds {
             .upgrade
             .step(&config, next.upgrade, &mut current.upgrade, notify);
 
+        let remote = self
+            .remote
+            .step(&config, next.remote, &mut current.remote, notify);
+
         let pulls = self
             .pulls
             .step(config, next.pulls, &mut current.pulls, notify);
 
-        fleet || vulnerabilities || upgrade || pulls
+        fleet || vulnerabilities || upgrade || remote || pulls
     }
 
     pub fn cancel(&self) {
@@ -90,6 +105,7 @@ impl Rounds {
         self.pulls.cancel();
         self.vulnerabilities.cancel();
         self.upgrade.cancel();
+        self.remote.cancel();
     }
 }
 
@@ -100,6 +116,7 @@ impl Next {
             .chain(self.pulls)
             .chain(self.vulnerabilities)
             .chain(self.upgrade)
+            .chain(self.remote)
             .fold(other, SystemTime::min)
     }
 }

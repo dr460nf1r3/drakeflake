@@ -1,7 +1,15 @@
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "a test ends when its repository cannot be made"
+)]
+mod repository;
+
 use core::time::Duration;
 use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+pub use repository::{clone_in, commit, run_git};
 
 use crate::cancel::CancelToken;
 use crate::context::Context;

@@ -19,10 +19,11 @@ pub enum Report {
     Vulnerabilities,
     Upgrade,
     WatchFlake,
+    Remote,
 }
 
 impl Report {
-    const ALL: [Self; 10] = [
+    const ALL: [Self; 11] = [
         Self::Updates,
         Self::Restart,
         Self::FailedServices,
@@ -33,6 +34,7 @@ impl Report {
         Self::Vulnerabilities,
         Self::Upgrade,
         Self::WatchFlake,
+        Self::Remote,
     ];
 
     #[must_use = "only names the report"]
@@ -48,6 +50,7 @@ impl Report {
             Self::Vulnerabilities => "vulnerabilities",
             Self::Upgrade => "upgrade",
             Self::WatchFlake => "watch_flake",
+            Self::Remote => "remote",
         }
     }
 }
@@ -93,6 +96,8 @@ pub struct Tray {
     pub vulnerabilities: bool,
     pub upgrade: bool,
     pub watch_flake: bool,
+    /// Fetches the git remote of the flakes.
+    pub remote: bool,
 }
 
 impl Default for Tray {
@@ -110,6 +115,7 @@ impl Default for Tray {
             vulnerabilities: false,
             upgrade: false,
             watch_flake: false,
+            remote: false,
         }
     }
 }
@@ -170,6 +176,7 @@ impl Tray {
             Report::Vulnerabilities => &mut self.vulnerabilities,
             Report::Upgrade => &mut self.upgrade,
             Report::WatchFlake => &mut self.watch_flake,
+            Report::Remote => &mut self.remote,
         }
     }
 }

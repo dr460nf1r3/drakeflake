@@ -7,6 +7,7 @@ mod icons;
 mod links;
 mod menu;
 mod pulls;
+mod remote;
 mod run;
 mod single_instance;
 mod state;
@@ -33,6 +34,7 @@ pub use icons::icon_dir;
 pub use links::{open_link, open_manager};
 pub use menu::{Action, MenuEntry, MenuItem, menu};
 pub use pulls::PullsState;
+pub use remote::{Behind, Remote};
 pub use run::run;
 use single_instance::single_instance;
 pub use state::{CheckStatus, Request, State};
@@ -181,8 +183,13 @@ fn pulls_once(once: &mut OneOff, nix: &Nix, config: &drakeflake_config::Config) 
     }
 }
 
-/// Prints what the last daily checks found. They take too long to run here.
+/// Prints what the last run of the slow checks found. They take too long to run here.
 fn daily_once(once: &mut OneOff, nix: &Nix, config: &drakeflake_config::Config) {
+    if config.tray.remote {
+        let known = remote::check_remote(nix, config, pulls::Ask::Never).state;
+        once.lines.extend(known.0.iter().map(Behind::note));
+    }
+
     if config.tray.vulnerabilities {
         let known = check_vulnerabilities(nix, config, pulls::Ask::Never).state;
         once.lines.extend(known.note());

@@ -8,6 +8,7 @@ use drakeflake_flake::folder_ref;
 
 const GIT_TIMEOUT: Duration = Duration::from_secs(20);
 const COMMITS_LISTED: usize = 200;
+const INCOMING_LISTED: usize = 20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Revision {
@@ -19,19 +20,25 @@ pub struct Revision {
 
 /// The newest commits that touched `dir`, or `None` outside of a git repository.
 pub fn revisions(context: &Context, dir: &Path) -> Option<Vec<Revision>> {
-    let log = git(
-        context,
-        dir,
-        &[
-            "log",
-            "--no-show-signature",
-            "--format=%H%x09%ct%x09%s",
-            &format!("--max-count={COMMITS_LISTED}"),
-            "--",
-            ".",
-        ],
-    )?;
+    log(context, dir, COMMITS_LISTED, &["--", "."])
+}
 
+/// The newest commits the upstream has and the checked out branch does not.
+pub fn incoming(context: &Context, dir: &Path) -> Option<Vec<Revision>> {
+    log(context, dir, INCOMING_LISTED, &["HEAD..@{upstream}", "--"])
+}
+
+fn log(context: &Context, dir: &Path, most: usize, which: &[&str]) -> Option<Vec<Revision>> {
+    let most = format!("--max-count={most}");
+    let mut args = vec![
+        "log",
+        "--no-show-signature",
+        "--format=%H%x09%ct%x09%s",
+        &most,
+    ];
+
+    args.extend_from_slice(which);
+    let log = git(context, dir, &args)?;
     Some(log.lines().filter_map(revision).collect())
 }
 

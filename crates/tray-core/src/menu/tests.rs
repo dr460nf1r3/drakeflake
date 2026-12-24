@@ -8,6 +8,7 @@ use super::*;
 use crate::fleet::{Checked, FleetState};
 use crate::health::Health;
 use crate::pulls::PullsState;
+use crate::remote::{Behind, Remote};
 use crate::state::{CheckStatus, SavedFlake};
 use crate::tests::update;
 use crate::upgrade::{Outdated, Upgrade};
@@ -133,6 +134,11 @@ fn single_findings_open_their_page() {
         pulls: PullsState {
             waiting: vec![arrival("nixpkgs")],
         },
+        remote: Remote(vec![Behind {
+            target: Some("Servers".to_owned()),
+            upstream: "origin/main".to_owned(),
+            commits: 1,
+        }]),
         upgrade: Upgrade(vec![Outdated {
             target: Some("Servers".to_owned()),
             settings: 2,
@@ -148,7 +154,7 @@ fn single_findings_open_their_page() {
     let lines = drawn(&state);
 
     assert_eq!(
-        lines[..12],
+        lines[..13],
         [
             "Restart to finish the update (new kernel) -> generations",
             "Failed services: nginx.service -> log",
@@ -158,6 +164,7 @@ fn single_findings_open_their_page() {
             "1 change staged in DrakeFlake, not applied -> changes",
             "Fleet infra: beta: offline -> fleet of Servers",
             "Pull request nixpkgs #1: update nixpkgs to get it -> pulls",
+            "Servers: 1 new commit on origin/main -> history of Servers",
             "nixpkgs -> inputs",
             "Servers: 2 settings to change for the newest inputs -> upgrade of Servers",
             "Vulnerabilities: scan once in DrakeFlake to start -> vulnerabilities",

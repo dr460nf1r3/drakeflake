@@ -38,8 +38,13 @@ export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGI
 
 if [ "$kind" = hive ]; then
 	# alpha runs the first of these commits, so it is two behind.
+	repo_git() {
+		local repository=$1
+		shift
+		git -C "$repository" -c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false "$@"
+	}
 	hive_git() {
-		git -C "$dir/flake" -c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false "$@"
+		repo_git "$dir/flake" "$@"
 	}
 	hive_git init -q
 	hive_git add -A
@@ -47,6 +52,15 @@ if [ "$kind" = hive ]; then
 	hive_git rev-parse HEAD >"$dir/shots/alpha-commit"
 	hive_git commit -q --allow-empty -m "beta: update the database"
 	hive_git commit -q --allow-empty -m "docs: describe the hosts"
+	# A folder is the git remote, so the fetch needs no network.
+	git clone -q "$dir/flake" "$dir/remote"
+	hive_git remote add origin "$dir/remote"
+	hive_git fetch -q origin
+	hive_git branch -q --set-upstream-to="origin/$(hive_git branch --show-current)"
+	echo "gamma is new" >"$dir/remote/notes.txt"
+	repo_git "$dir/remote" add notes.txt
+	repo_git "$dir/remote" commit -qm "docs: mention gamma"
+	repo_git "$dir/remote" commit -q --allow-empty -m "gamma: <b>add</b> notes"
 	# A stub that prints recorded colmena output, so no node is ever contacted.
 	chmod +x "$dir/flake/stub/colmena" "$dir/flake/stub/terminal" "$dir/flake/stub/nixos-anywhere"
 	export DRAKEFLAKE_COLMENA="$dir/flake/stub/colmena"

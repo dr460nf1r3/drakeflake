@@ -206,6 +206,7 @@ pub enum GenerationsMsg {
     History(Vec<history::HistoryEntry>),
     Revisions(Option<Target>, Vec<Revision>),
     Compared(Result<Comparison, ComparisonError>),
+    Git(super::gitsync::SyncMsg),
 }
 
 #[derive(Debug)]

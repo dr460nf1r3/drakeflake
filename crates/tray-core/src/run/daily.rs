@@ -1,5 +1,5 @@
-//! A check that is too expensive for more than once a day. Its result is read more often, because
-//! the pages of the app write it too.
+//! A check that is too expensive to run each time its result is read, usually once a day. The result
+//! is read more often, because the pages of the app change it too.
 
 use core::time::Duration;
 use std::time::SystemTime;
@@ -26,6 +26,7 @@ pub struct Checked<S> {
 pub struct Daily<S> {
     nix: Nix,
     name: &'static str,
+    every: fn(&Config) -> Duration,
     job: fn(&Nix, &Config, Ask) -> Checked<S>,
     running: Option<Worker<Checked<S>>>,
     last: Option<SystemTime>,
@@ -33,10 +34,16 @@ pub struct Daily<S> {
 }
 
 impl<S: Default + PartialEq + Send + 'static> Daily<S> {
-    pub fn new(nix: &Nix, name: &'static str, job: fn(&Nix, &Config, Ask) -> Checked<S>) -> Self {
+    pub fn new(
+        nix: &Nix,
+        name: &'static str,
+        every: fn(&Config) -> Duration,
+        job: fn(&Nix, &Config, Ask) -> Checked<S>,
+    ) -> Self {
         Self {
             nix: nix.clone(),
             name,
+            every,
             job,
             running: None,
             last: None,
@@ -75,7 +82,7 @@ impl<S: Default + PartialEq + Send + 'static> Daily<S> {
         let now = SystemTime::now();
 
         if now >= next && self.running.is_none() {
-            let ask = self.may_ask(now);
+            let ask = self.may_ask(now, (self.every)(config));
             let config = config.clone();
             let job = self.job;
 
@@ -109,10 +116,10 @@ impl<S: Default + PartialEq + Send + 'static> Daily<S> {
         replace(shown, state)
     }
 
-    /// A failed check leaves an old result, so the day also counts from the last try.
-    fn may_ask(&self, now: SystemTime) -> Ask {
+    /// A failed check leaves an old result, so the interval also counts from the last try.
+    fn may_ask(&self, now: SystemTime, every: Duration) -> Ask {
         match self.tried {
-            Some(at) if now < at.min(now) + DAY => Ask::Never,
+            Some(at) if now < at.min(now) + every => Ask::Never,
             Some(_) | None => Ask::WhenDue,
         }
     }

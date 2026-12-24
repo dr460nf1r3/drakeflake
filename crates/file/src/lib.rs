@@ -30,7 +30,10 @@ mod tests;
 pub use backup::{backup_dir, backup_dir_for, backup_to, staged_dir};
 pub use elevation::{Elevation, Prompt, find_elevation};
 pub use error::FileError;
-pub use git::{GitState, git_state, git_track, outside_work_tree};
+pub use git::{
+    Checkout, CheckoutError, Distance, GitState, Head, Upstream, git_state, git_track,
+    outside_work_tree, remote_of,
+};
 pub use imports::is_imported;
 pub use layout::PACKAGES_PATH;
 pub use option::{Lines, ManagedOptionExt, RenderedValue, host_scope_allowed};

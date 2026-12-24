@@ -96,7 +96,7 @@ impl Models {
             setup: shared(SetupModel::new(Arc::clone(hub), launch)),
             inputs: shared(InputsModel::new(Arc::clone(hub), Arc::clone(relay), flake)),
             images: shared(ImagesModel::new(Arc::clone(hub))),
-            generations: shared(GenerationsModel::new(Arc::clone(hub))),
+            generations: shared(GenerationsModel::new(Arc::clone(hub), Arc::clone(relay))),
             settings: shared(SettingsModel::new(
                 Arc::clone(hub),
                 Arc::clone(relay),

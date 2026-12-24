@@ -7,8 +7,8 @@ use drakeflake_closure::{Closure, Store};
 use drakeflake_exec::CancelToken;
 
 use crate::hub::{
-    Hub, HubError, Mode, catalog, checkup, comparison, guided, installed, keepers, pulls, secrets,
-    upgrade, vulnerabilities,
+    Hub, HubError, Mode, catalog, checkup, comparison, gitsync, guided, installed, keepers, pulls,
+    secrets, upgrade, vulnerabilities,
 };
 
 impl Hub {
@@ -101,6 +101,18 @@ impl Hub {
 
     pub fn look_for_newer_catalog(self: &Arc<Self>) {
         catalog::look_for_newer(self);
+    }
+
+    pub fn load_git(self: &Arc<Self>) {
+        gitsync::load(self);
+    }
+
+    pub fn fetch_git(self: &Arc<Self>) -> Result<(), HubError> {
+        gitsync::fetch(self)
+    }
+
+    pub fn pull_git(self: &Arc<Self>) -> Result<(), HubError> {
+        gitsync::pull(self)
     }
 
     pub fn check_flake(self: &Arc<Self>) -> CancelToken {

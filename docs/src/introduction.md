@@ -123,7 +123,7 @@ and **App** divide them into groups.
 | **Pull Requests**     | See when a change reaches your system                                 |
 | **Secrets**           | Edit files encrypted with sops                                        |
 | **Impermanence**      | What survives a reboot and what is removed                            |
-| **History**           | Earlier applies and their files                                       |
+| **History**           | Earlier applies, and new commits on the git remote                    |
 | **Changes**           | Review and apply staged changes                                       |
 | **Console**           | Output of the programs the app runs                                   |
 | **Settings**          | Flake, host, layout, tray and logging                                 |

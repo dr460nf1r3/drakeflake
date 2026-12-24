@@ -23,6 +23,7 @@ Kirigami.ScrollablePage {
 
     function reload(): void {
         page.generationsModel.load_history();
+        page.generationsModel.load_git();
     }
 
     function compare(saved: double): void {
@@ -72,12 +73,25 @@ Kirigami.ScrollablePage {
 
         model: page.entries
 
-        header: Controls.Label {
+        header: ColumnLayout {
             width: ListView.view ? ListView.view.width : 0
-            padding: Kirigami.Units.largeSpacing
-            wrapMode: Text.Wrap
-            opacity: 0.75
-            text: qsTr("Each save keeps the settings it replaced. Restoring writes them back (and keeps the current ones here). Rebuild afterwards to use them.")
+            spacing: 0
+
+            GitCard {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.largeSpacing
+                Layout.bottomMargin: 0
+                generations: page.generationsModel
+                system: page.system
+            }
+
+            Controls.Label {
+                Layout.fillWidth: true
+                padding: Kirigami.Units.largeSpacing
+                wrapMode: Text.Wrap
+                opacity: 0.75
+                text: qsTr("Each save keeps the settings it replaced. Restoring writes them back (and keeps the current ones here). Rebuild afterwards to use them.")
+            }
         }
         delegate: Controls.Control {
             id: row

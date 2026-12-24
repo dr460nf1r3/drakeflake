@@ -160,6 +160,10 @@ the app creates a new one. See
 - **Updates:** **Check the flake inputs at this interval:** turns the update
   check on or off. The field next to it sets the interval in hours (1 to 168,
   default 6). You can type the number with or without the unit.
+- **Git remote:** **Check the git remote at the same interval** lets the tray
+  run `git fetch` for the flakes it checks and report commits that are not here
+  yet. It is off by default. The tray never pulls. See
+  [New commits on the git remote](inputs.md#new-commits-on-the-git-remote).
 - **Also report:** which local findings the tray shows:
   - **A restart is needed for a new kernel**
   - **System services that failed**
@@ -367,6 +371,7 @@ old_generations = true     # report: many old generations to clean up
 vulnerabilities = false    # scan the system with vulnix once a day
 upgrade = false            # check the settings with the newest inputs once a day
 watch_flake = false        # evaluate the flake when its files change
+remote = false             # fetch the git remote every check_hours
 
 [fleet]
 status_refresh = "app"     # off, page, app or app_tray

@@ -227,19 +227,20 @@ machine. On a Mac the tooltip shows "DrakeFlake: " and the summary.
 The menu starts with what the tray found. Choosing a line opens its page in
 DrakeFlake, where you decide what to do. The tray itself changes nothing.
 
-| Line                             | Opens                                                                |
-| -------------------------------- | -------------------------------------------------------------------- |
-| An input that can be updated     | [Inputs](inputs.md)                                                  |
-| A restart is needed              | [Generations](maintenance.md#generations)                            |
-| Failed services                  | the [Console](applying.md#the-console)                               |
-| Low disk space                   | [Cleanup](maintenance.md#cleanup)                                    |
-| Staged changes                   | [Changes](applying.md)                                               |
-| A system changed elsewhere       | [Generations](maintenance.md#generations)                            |
-| Old generations                  | [Cleanup](maintenance.md#cleanup)                                    |
-| New vulnerabilities              | [Vulnerabilities](vulnerabilities.md)                                |
-| Settings to change               | [Upgrade Assistant](upgrade.md), with the target they belong to      |
-| A pull request you can get       | [Pull Requests](pull-requests.md)                                    |
-| A node of a hive needs attention | [Fleet](fleet.md), with the [target](targets.md) the hive belongs to |
+| Line                             | Opens                                                                 |
+| -------------------------------- | --------------------------------------------------------------------- |
+| An input that can be updated     | [Inputs](inputs.md)                                                   |
+| A restart is needed              | [Generations](maintenance.md#generations)                             |
+| Failed services                  | the [Console](applying.md#the-console)                                |
+| Low disk space                   | [Cleanup](maintenance.md#cleanup)                                     |
+| Staged changes                   | [Changes](applying.md)                                                |
+| A system changed elsewhere       | [Generations](maintenance.md#generations)                             |
+| Old generations                  | [Cleanup](maintenance.md#cleanup)                                     |
+| New vulnerabilities              | [Vulnerabilities](vulnerabilities.md)                                 |
+| Settings to change               | [Upgrade Assistant](upgrade.md), with the target they belong to       |
+| A pull request you can get       | [Pull Requests](pull-requests.md)                                     |
+| New commits on the git remote    | [History](applying.md#fetch-and-pull), with the target they belong to |
+| A node of a hive needs attention | [Fleet](fleet.md), with the [target](targets.md) the hive belongs to  |
 
 If no target has the folder of the hive, a Fleet line only opens the window.
 
@@ -264,6 +265,24 @@ you close that one, the tray opens a new window although others are left. On
 Wayland the desktop decides whether the window may come to the front. If it does
 not, the window opens the page in the background. While the setup
 assistant is open, the window keeps showing it.
+
+### New commits on the git remote
+
+With **Check the git remote at the same interval** on (see
+[Settings](settings.md#update-notifications)), the tray runs `git fetch` for each
+flake it checks. It notifies you when the fetch brought new commits, with their
+number and the name of the remote branch. The same commits are not reported
+twice. The line in the menu stays until you pull.
+
+- The tray cannot ask for a password. The fetch only works when git needs none,
+  for example with a public repository, a credential helper or a key in an SSH
+  agent. Otherwise it fails and the reason is in the
+  [log file](troubleshooting.md#the-log-file).
+- An SSH agent with a security key can still ask for a touch or a PIN, because
+  the agent asks and not git. Leave the check off in this case.
+- The hooks of the repository do not run.
+- Commits that you fetch yourself, in DrakeFlake or in a terminal, are not
+  reported.
 
 ### Reports about this machine
 

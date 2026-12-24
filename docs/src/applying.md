@@ -288,6 +288,45 @@ refuses (for example in a root-owned `/etc/nixos`), the console shows a
 warning. To commit yourself, switch it off in [Settings](settings.md#applying)
 under **Applying**.
 
+## Fetch and pull
+
+The card **Git Remote** at the top of the **History** page compares the checked
+out branch of your flake with the remote branch it follows. It shows the last
+fetch, the number of files with uncommitted changes and the folder of the flake,
+if the flake is not at the top of its repository.
+
+The card only knows what was fetched before. To get new commits:
+
+1. Click **Fetch**. It runs `git fetch` for the remote of the branch and changes
+   no file of the flake.
+2. The card lists the commits that are not here yet, newest first.
+3. Click **Pull**. It fast-forwards the branch to the commits that were fetched
+   and loads the flake again. Staged changes stay staged. **Pull** does not fetch
+   again.
+4. Rebuild to use the new configuration.
+
+Git runs in the [Console](#the-console), so it can ask there for a passphrase or
+a touch of your security key. While another operation runs, both buttons are
+off.
+
+**Pull** never merges, rebases or stashes, and nothing is pushed. In these cases
+you need a terminal:
+
+| The card says                         | What to do                                                                                                  |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| … and … have diverged                 | Both sides have commits the other one does not have. Run `git merge` or `git rebase`.                       |
+| … follows no remote branch            | Run `git branch --set-upstream-to=origin/main` with the names of your remote and branch.                    |
+| No branch is checked out              | Run `git switch` with the name of your branch.                                                              |
+| Git did not pull, because …           | The new commits change files that you changed too. Commit or undo these changes, then click **Pull** again. |
+| Git did not pull. The Console shows … | Git refused for another reason. For example, a new file would replace one that `.gitignore` leaves out.     |
+
+> **Note:** The hooks of the repository run as they do in a terminal, for example
+> `post-merge`. Git LFS needs this hook to check out its files.
+
+When commits were fetched and not pulled, the [Overview](overview.md) says so.
+The tray can fetch on a schedule, see
+[Update notifications](settings.md#update-notifications).
+
 ## History and restoring
 
 Every save keeps the settings it replaced. The **History** page lists these
