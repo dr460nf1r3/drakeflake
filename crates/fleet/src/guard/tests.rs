@@ -137,6 +137,25 @@ fn a_boot_loader_that_fails_is_told_with_its_output() {
     );
 }
 
+/// The health check decides whether the system stays, so the exit code is only told.
+#[test]
+fn an_activation_that_fails_says_so() {
+    let node = Node::new("guard-activation");
+    node.program(
+        "new/bin/switch-to-configuration",
+        "echo snippet failed\nexit 2",
+    );
+    node.start("60");
+
+    let awaited = node.step(["await", "", "20"]);
+
+    assert!(awaited.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&awaited.stdout),
+        "snippet failed\nDrakeFlake: the activation ended with exit code 2\n"
+    );
+}
+
 #[test]
 fn a_system_that_is_not_on_the_node_starts_nothing() {
     let node = Node::new("guard-missing");

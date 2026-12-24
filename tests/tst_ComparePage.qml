@@ -22,8 +22,10 @@ Item {
         property var comparison: null
         property bool comparing: false
         property string comparison_error: ""
+        property int loads: 0
 
         function load_revisions(): void {
+            fakeModel.loads++;
         }
 
         function compare(from: string, to: string): void {
@@ -36,6 +38,15 @@ Item {
 
         readonly property var generationsModel: fakeModel
         readonly property var homeModel: null
+        readonly property QtObject systemModel: QtObject {
+            property bool running: false
+            property var home_users: ["alice", "bob"]
+            property string selected: ""
+
+            function select_home_user(user: string): void {
+                fakeApp.systemModel.selected = user;
+            }
+        }
         readonly property var pageStack: null
         readonly property bool vibrancy: false
 
@@ -128,6 +139,7 @@ Item {
                 from: "bb",
                 to: "now",
                 unread: ["bob"],
+                skipped: 0,
                 rows: [
                     {
                         name: "services.a",
@@ -150,6 +162,76 @@ Item {
             page.pickedFrom = "aa";
             compare(list.count, 0);
             verify(!findChild(page, "compareUnread").visible);
+        }
+
+        function test_whatWasLeftOutIsNotCalledEqual_data(): var {
+            return [
+                {
+                    tag: "nothing",
+                    skipped: 0,
+                    hint: "Every option has the same value"
+                },
+                {
+                    tag: "an option",
+                    skipped: 1,
+                    hint: "Every compared option has the same value"
+                }
+            ];
+        }
+
+        function test_whatWasLeftOutIsNotCalledEqual(data: var): void {
+            fakeModel.comparison = {
+                from: "bb",
+                to: "now",
+                unread: [],
+                skipped: data.skipped,
+                rows: []
+            };
+            const page = show({});
+            compare(findChild(page, "compareHint").text, data.hint);
+            compare(findChild(page, "compareSkipped").visible, data.skipped > 0);
+        }
+
+        function test_anErrorBelongsToTheComparedCommits(): void {
+            fakeModel.comparison_error = "broken";
+            const page = show({});
+            const error = findChild(page, "compareError");
+            verify(error.visible);
+            findChild(page, "compareFrom").picked("aa");
+            verify(!error.visible);
+            page.actions[0].trigger();
+            verify(error.visible);
+            fakeModel.comparison_error = "";
+        }
+
+        function test_aSaveReadsTheCommitsAgain(): void {
+            const page = show({});
+            const before = fakeModel.loads;
+            fakeApp.systemModel.running = true;
+            compare(fakeModel.loads, before);
+            fakeApp.systemModel.running = false;
+            compare(fakeModel.loads, before + 1);
+        }
+
+        function test_aRowOfAnotherUserSelectsThatUser(): void {
+            fakeModel.comparison = {
+                from: "bb",
+                to: "now",
+                unread: [],
+                skipped: 0,
+                rows: [
+                    {
+                        name: "home-manager.users.bob.programs.git.enable",
+                        kind: "changed",
+                        lines: ["1 → 2"],
+                        more: 0
+                    }
+                ]
+            };
+            const list = findChild(show({}), "compareList");
+            tryVerify(() => list.itemAtIndex(0) !== null);
+            list.itemAtIndex(0).clicked();
+            compare(fakeApp.systemModel.selected, "bob");
         }
 
         name: "ComparePage"

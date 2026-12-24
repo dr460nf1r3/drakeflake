@@ -14,7 +14,8 @@ ColumnLayout {
     required property var hosts
     required property string ownHost
     required property bool busy
-    property string host: section.ownHost
+    property string picked: ""
+    readonly property string host: section.hosts.includes(section.picked) ? section.picked : section.ownHost
 
     signal startRequested(string host)
 
@@ -46,7 +47,7 @@ ColumnLayout {
             purpose: qsTr("System")
             filterPlaceholder: qsTr("Filter systems")
 
-            onPicked: value => section.host = value
+            onPicked: value => section.picked = value
         }
 
         LabelButton {

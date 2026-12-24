@@ -12,10 +12,20 @@ ColumnLayout {
 
     required property var model
     readonly property var total: list.model.ephemeral_total
+    readonly property var rows: list.model.ephemeral
 
     signal persist(string path, string kind)
 
+    function withHidden(text: string, hidden: int): string {
+        if (hidden === 0)
+            return text;
+
+        return hidden === 1 ? qsTr("%1, 1 entry not listed").arg(text) : qsTr("%1, %2 entries not listed").arg(text).arg(hidden);
+    }
+
     spacing: Kirigami.Units.smallSpacing
+
+    onRowsChanged: card.show(list.rows)
 
     Kirigami.Heading {
         level: 3
@@ -38,10 +48,9 @@ ColumnLayout {
             const where = list.model.compared ? qsTr("%1, compared with the blank snapshot").arg(fileSystem) : fileSystem;
             const size = Qt.locale().formattedDataSize(list.total.size);
 
-            if (list.total.files === 1)
-                return qsTr("%1 in 1 file (%2)").arg(size).arg(where);
+            const all = list.total.files === 1 ? qsTr("%1 in 1 file (%2)").arg(size).arg(where) : qsTr("%1 in %2 files (%3)").arg(size).arg(list.total.files.toLocaleString(Qt.locale(), "f", 0)).arg(where);
 
-            return qsTr("%1 in %2 files (%3)").arg(size).arg(list.total.files.toLocaleString(Qt.locale(), "f", 0)).arg(where);
+            return list.withHidden(all, list.total.hidden);
         }
     }
 
@@ -51,7 +60,6 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         listName: "ephemeralList"
-        model: list.model.ephemeral
         hintShown: card.count === 0 && !list.model.scanning && list.total.files === 0
         hint: list.model.scanned ? qsTr("Nothing is removed on reboot") : qsTr("Scan to see what a reboot removes")
         hintExplanation: list.model.scanned ? "" : qsTr("Click Scan above. It needs the administrator password to read every folder.")
@@ -91,6 +99,7 @@ ColumnLayout {
                 }
 
                 Controls.Label {
+                    objectName: "ephemeralSize"
                     opacity: 0.75
                     font: Kirigami.Theme.smallFont
                     textFormat: Text.PlainText
@@ -103,7 +112,9 @@ ColumnLayout {
                         if (row.modelData.kind !== "dir")
                             return size;
 
-                        return row.modelData.files === 1 ? qsTr("%1, 1 file").arg(size) : qsTr("%1, %2 files").arg(size).arg(row.modelData.files);
+                        const files = row.modelData.files === 1 ? qsTr("%1, 1 file").arg(size) : qsTr("%1, %2 files").arg(size).arg(row.modelData.files);
+
+                        return list.withHidden(files, row.modelData.hidden);
                     }
                 }
 

@@ -102,6 +102,7 @@ Controls.ItemDelegate {
             objectName: "undoButton"
             visible: row.pkgState === Kinds.stagedAdd || row.pkgState === Kinds.stagedRemove
             text: qsTr("Undo")
+            Accessible.name: qsTr("Undo the change of %1").arg(row.attr)
             icon.name: "edit-undo"
 
             onClicked: row.undoRequested()
@@ -111,6 +112,7 @@ Controls.ItemDelegate {
             objectName: "removeButton"
             visible: row.pkgState === Kinds.stagedManaged
             text: qsTr("Remove")
+            Accessible.name: qsTr("Remove %1").arg(row.attr)
             icon.name: "list-remove"
 
             onClicked: row.stageRequested(false)
@@ -120,6 +122,7 @@ Controls.ItemDelegate {
             objectName: "addButton"
             visible: row.pkgState === "" && !row.installed
             text: qsTr("Add")
+            Accessible.name: qsTr("Add %1").arg(row.attr)
             icon.name: "list-add"
 
             onClicked: row.stageRequested(true)

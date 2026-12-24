@@ -89,7 +89,7 @@ pub fn tray_or_exit(bin: &str) -> (Nix, File) {
     if mode == Mode::CheckOnce {
         let config = open_log(mode, &args);
         let nix = Nix::system();
-        let mut once = check_once_result(check(&nix));
+        let mut once = check_once_result(check(&nix, &[]));
         once.lines
             .extend(Health::read(config.tray, nix.context()).notes());
         fleet_once(&mut once, &nix, &config.fleet);
@@ -168,7 +168,12 @@ fn pulls_once(once: &mut OneOff, nix: &Nix, config: &drakeflake_config::Config) 
         return;
     }
 
-    match pulls::check_round(nix.context(), config, pulls::Ask::WhenDue) {
+    let task = pulls::Task {
+        ask: pulls::Ask::WhenDue,
+        news: pulls::News::Leave,
+    };
+
+    match pulls::check_round(nix.context(), config, task) {
         Ok(round) => {
             once.lines.extend(round.state.notes());
 

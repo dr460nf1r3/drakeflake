@@ -58,6 +58,7 @@ Kirigami.Dialog {
         }
     ]
 
+    onClosed: sheet.pulls.cancel_add()
     onAddingChanged: {
         if (!sheet.adding && sheet.sent && sheet.pulls.add_error.length === 0)
             sheet.close();

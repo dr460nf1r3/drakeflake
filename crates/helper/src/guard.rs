@@ -11,7 +11,7 @@ use drakeflake_plan::guard::{WAIT, WAITING};
 
 use crate::activate::{checked_system, set_profile};
 use crate::error::HelperError;
-use crate::exec::run;
+use crate::exec::{resolve, run};
 use crate::note;
 
 const RUNNING: &str = "/run/current-system";
@@ -69,9 +69,9 @@ pub fn guard(system: &Path, previous: &Path) -> Result<(), HelperError> {
     let previous = checked_system(previous)?;
     let switch = system.join("bin/switch-to-configuration");
 
-    // A failed unit is reported this way too, and that alone is no reason to go back.
-    if let Err(error) = run(&switch, ["test"]) {
-        note(&error.to_string());
+    if !came_up(run(&switch, ["test"]), &system, Path::new(RUNNING)) {
+        say("The new system was not activated. Going back to the previous system…\n");
+        return Err(go_back(&previous));
     }
 
     say(&format!("{WAITING}\n"));
@@ -86,8 +86,22 @@ pub fn guard(system: &Path, previous: &Path) -> Result<(), HelperError> {
         return run(&switch, ["boot"]);
     }
 
+    Err(go_back(&previous))
+}
+
+/// A failed unit fails the switch too, and that alone is no reason to go back.
+fn came_up(switched: Result<(), HelperError>, system: &Path, running: &Path) -> bool {
+    let Err(error) = switched else {
+        return true;
+    };
+
+    note(&error.to_string());
+    resolve(running).is_ok_and(|now| now == system)
+}
+
+fn go_back(previous: &Path) -> HelperError {
     // Into the journal, because writing to a terminal that is gone would stop the switch half way.
-    run(
+    let switched = run(
         "systemd-run",
         [
             OsStr::new("--collect"),
@@ -99,9 +113,20 @@ pub fn guard(system: &Path, previous: &Path) -> Result<(), HelperError> {
             previous.join("bin/switch-to-configuration").as_os_str(),
             OsStr::new("test"),
         ],
-    )?;
+    );
 
-    Err(HelperError::WentBack)
+    way_back(switched, previous, Path::new(RUNNING))
+}
+
+fn way_back(switched: Result<(), HelperError>, previous: &Path, running: &Path) -> HelperError {
+    match switched {
+        Err(error) if !resolve(running).is_ok_and(|now| now == previous) => error,
+        Err(error) => {
+            note(&error.to_string());
+            HelperError::WentBack
+        }
+        Ok(()) => HelperError::WentBack,
+    }
 }
 
 fn ask(lines: impl Iterator<Item = String> + Send + 'static, wait: Duration) -> Verdict {

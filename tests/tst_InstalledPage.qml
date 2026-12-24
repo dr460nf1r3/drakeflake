@@ -162,6 +162,19 @@ Item {
             tryVerify(() => findChild(row, "chainText") !== null);
         }
 
+        function test_enterOnAButtonKeepsTheRowOpen(): void {
+            tryCompare(list(), "count", 2);
+            list().forceActiveFocus();
+            list().currentIndex = 0;
+            keyClick(Qt.Key_Return);
+            const row = list().itemAtIndex(0);
+            tryVerify(() => findChild(row, "originOption") !== null);
+            const button = findChild(row, "originOption");
+            button.forceActiveFocus();
+            keyClick(Qt.Key_Return);
+            verify(page.openPath !== "");
+        }
+
         function test_newRowsAreNotMarkedByThemselves(): void {
             tryCompare(list(), "count", 2);
             list().forceActiveFocus();

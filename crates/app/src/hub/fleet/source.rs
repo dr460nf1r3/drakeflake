@@ -10,10 +10,8 @@ use super::FleetProblem;
 use crate::hub::console::Console;
 use crate::hub::{find_program, lock};
 
-/// A program of a flake input per flake folder, or `None` for a flake without the input. Kept until
-/// the hive is read again, since a build can take minutes.
-static BUILT: Mutex<BTreeMap<(PathBuf, &'static str), Option<PathBuf>>> =
-    Mutex::new(BTreeMap::new());
+/// Per flake folder and program name. Kept until the hive is read again, since a build can take minutes.
+static BUILT: Mutex<BTreeMap<(PathBuf, &'static str), Built>> = Mutex::new(BTreeMap::new());
 
 const COLMENA: Program = Program {
     name: "colmena",
@@ -27,11 +25,27 @@ const NIXOS_ANYWHERE: Program = Program {
     build: drakeflake_flake::nixos_anywhere_from_input,
 };
 
+struct Built {
+    declared: Declared,
+    /// `None` for a flake without the input.
+    program: Option<PathBuf>,
+}
+
+/// The files that decide which input a flake has.
+#[derive(PartialEq, Eq)]
+struct Declared([Option<Vec<u8>>; 2]);
+
 /// A program that can come from the flake's input of the same name.
 struct Program {
     name: &'static str,
     env: &'static str,
     build: fn(&Nix, &Path) -> Result<Option<PathBuf>, FlakeError>,
+}
+
+impl Declared {
+    fn read(flake_dir: &Path) -> Self {
+        Self(["flake.nix", "flake.lock"].map(|file| std::fs::read(flake_dir.join(file)).ok()))
+    }
 }
 
 /// `DRAKEFLAKE_COLMENA` first, then the setting. `Ok(None)` means no colmena can be found.
@@ -96,8 +110,13 @@ fn flake_input(
 ) -> Result<Option<PathBuf>, FleetProblem> {
     let key = (real_path(flake_dir), program.name);
 
-    if let Some(known) = lock(&BUILT).get(&key) {
-        return Ok(known.clone());
+    let declared = Declared::read(flake_dir);
+
+    // The build has no GC root, so a store cleanup can delete the program.
+    if let Some(known) = lock(&BUILT).get(&key).filter(|known| {
+        known.declared == declared && known.program.as_ref().is_none_or(|path| path.exists())
+    }) {
+        return Ok(known.program.clone());
     }
 
     let name = program.name;
@@ -121,7 +140,13 @@ fn flake_input(
         ));
     }
 
-    lock(&BUILT).insert(key, built.clone());
+    lock(&BUILT).insert(
+        key,
+        Built {
+            declared,
+            program: built.clone(),
+        },
+    );
 
     Ok(built)
 }

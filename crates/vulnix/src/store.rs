@@ -87,6 +87,9 @@ impl Store {
         &self,
         edit: impl FnOnce(&mut BTreeSet<PackageCve>),
     ) -> Result<BTreeSet<PackageCve>, VulnixError> {
+        let _lock = drakeflake_fs::lock_beside(&self.hidden)
+            .map_err(|error| VulnixError::File(self.hidden.clone(), error))?;
+
         let mut hidden = self.hidden()?;
         edit(&mut hidden);
         write(&self.hidden, &hidden)?;

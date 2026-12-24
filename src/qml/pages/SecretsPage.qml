@@ -14,6 +14,7 @@ Kirigami.ScrollablePage {
 
     required property var app
     readonly property var secrets: page.app.secretsModel
+    readonly property bool targetReady: page.app.systemModel.target_ready
     property string query: ""
     property string openFile: ""
     property var picked: []
@@ -22,6 +23,10 @@ Kirigami.ScrollablePage {
         return page.secrets.search(page.query);
     }
     readonly property var chosen: page.picked.filter(file => page.found.rows.some(row => row.file === file))
+
+    function load(): void {
+        page.secrets.load();
+    }
 
     function focusSearch(): void {
         searchField.forceActiveFocus();
@@ -121,11 +126,16 @@ Kirigami.ScrollablePage {
         }
     }
 
+    // Later, since the drop of the old target can still wait in the mailbox of the model.
+    onTargetReadyChanged: {
+        if (page.targetReady && page.visible)
+            Qt.callLater(page.load);
+    }
     onVisibleChanged: {
         if (page.visible)
-            page.secrets.load();
+            page.load();
     }
-    Component.onCompleted: page.secrets.load()
+    Component.onCompleted: page.load()
 
     // sops runs in another window, so the way back to this one is when a file can have changed.
     Connections {
@@ -155,6 +165,7 @@ Kirigami.ScrollablePage {
 
             open: page.openFile === row.modelData.file
             picked: page.picked.includes(row.modelData.file)
+            hasRules: page.secrets.has_rules
 
             onClicked: page.openFile = row.open ? "" : row.modelData.file
             onPickRequested: on => page.pick(row.modelData.file, on)
@@ -174,8 +185,15 @@ Kirigami.ScrollablePage {
             objectName: "secretsLoading"
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: page.secrets.reading && !page.secrets.ready
+            visible: !page.secrets.ready && page.app.systemModel.target_error.length === 0
             text: qsTr("Looking for encrypted files…")
+        }
+
+        NoSystemMessage {
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: !page.secrets.ready && page.app.systemModel.target_error.length > 0
+            app: page.app
         }
 
         Kirigami.PlaceholderMessage {

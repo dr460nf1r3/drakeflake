@@ -10,16 +10,19 @@ use drakeflake_flake::{Nix, Target, same_flake};
 use guard::forget_home;
 pub use guard::{CacheLock, forget_skips};
 
+use super::checkup::CheckupMsg;
 use super::console::Console;
 use super::evaluation::Evaluation;
-use super::fleet::FleetMsg;
+use super::fleet::{FleetMsg, Reload};
 use super::home::HomeCache;
 use super::ids::{LoadGeneration, ReloadNumber};
+use super::persistence::PersistenceMsg;
 use super::services::Services;
 use super::session::{LoadStart, Session};
 use super::target::{self, Requested};
 use super::{
-    CacheRoot, CacheUse, ChangesMsg, Hub, Mailboxes, OptionsMsg, PackagesMsg, Staged, steps,
+    CacheRoot, CacheUse, ChangesMsg, Hub, ImagesMsg, Mailboxes, OptionsMsg, PackagesMsg,
+    SecretsMsg, Staged, UpgradeMsg, steps,
 };
 
 #[derive(Clone, Copy)]
@@ -210,6 +213,9 @@ impl<'a> Loader<'a> {
                 steps::Step::new("fleet", steps::Urgency::Normal, |step| {
                     self.with_nix(step).load_fleet(cache, fingerprint)
                 }),
+                steps::Step::new("import-check", steps::Urgency::Normal, |step| {
+                    self.with_nix(step).confirm_import()
+                }),
             ],
         )
     }
@@ -265,6 +271,9 @@ impl<'a> Loader<'a> {
                 steps::Step::new("fleet", steps::Urgency::Normal, |step| {
                     self.with_nix(step).load_fleet(cache, fingerprint)
                 }),
+                steps::Step::new("import-check", steps::Urgency::Normal, |step| {
+                    self.with_nix(step).confirm_import()
+                }),
             ],
         );
     }
@@ -288,7 +297,6 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
 
     let LoadStart {
         generation,
-        same_system,
         reload,
         token,
     } = hub.session().begin_load(managed_setting, |current| {
@@ -299,7 +307,7 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
         "loading flake {flake} (host {}, cache {cache_use:?})",
         preferred_host.as_deref().unwrap_or("auto")
     );
-    log::debug!("load generation {generation}, same system {same_system}");
+    log::debug!("load generation {generation}, {reload:?}");
 
     hub.console().clear_activities();
     hub.mail().post_options(OptionsMsg::Reset);
@@ -307,13 +315,10 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
     hub.mail().packages.post(PackagesMsg::Reset);
     hub.mail().fleet.post(FleetMsg::Reset(reload));
 
-    let staged = if same_system {
-        Staged::Keep
-    } else {
-        Staged::Drop
-    };
-
-    hub.mail().changes.post(ChangesMsg::Reset(staged));
+    match reload {
+        Reload::SameFlake => hub.mail().changes.post(ChangesMsg::Reset(Staged::Keep)),
+        Reload::OtherFlake => post_target_left(hub.mail()),
+    }
 
     hub.spawn_background("loader", move |hub, nix| {
         let nix = &nix.with_cancel(token);
@@ -340,6 +345,15 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
     });
 }
 
+fn post_target_left(mail: &Mailboxes) {
+    mail.changes.post(ChangesMsg::Reset(Staged::Drop));
+    mail.persistence.post(PersistenceMsg::Reset);
+    mail.images.post(ImagesMsg::Reset);
+    mail.secrets.post(SecretsMsg::Reset);
+    mail.upgrade.post(UpgradeMsg::Reset);
+    mail.checkup.post(CheckupMsg::Reset);
+}
+
 pub fn restart(hub: &Arc<Hub>) {
     let (target, managed_setting) = hub
         .session()
@@ -364,7 +378,7 @@ pub fn restart(hub: &Arc<Hub>) {
 
 fn is_same_system(current: Option<&Target>, flake: &str, preferred_host: Option<&str>) -> bool {
     current.is_some_and(|target| {
-        same_flake(&target.flake, flake) && preferred_host.is_none_or(|host| host == target.host)
+        same_flake(&target.flake, flake) && preferred_host.is_some_and(|host| host == target.host)
     })
 }
 

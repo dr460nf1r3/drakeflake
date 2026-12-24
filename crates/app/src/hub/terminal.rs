@@ -111,7 +111,9 @@ pub fn terminal_command(
 }
 
 fn terminal_app_script(script: &str) -> String {
-    let line = format!("sh -c {}", quote(script));
+    // The login shell reads this line, and fish takes a backslash inside single quotes as an escape.
+    let quoted = script.split('\\').map(quote).collect::<Vec<_>>();
+    let line = format!("sh -c {}", quoted.join(r"\\"));
     let escaped = line.replace('\\', "\\\\").replace('"', "\\\"");
     format!("tell application \"Terminal\"\nactivate\ndo script \"{escaped}\"\nend tell")
 }
@@ -135,20 +137,20 @@ pub fn spawn_detached(command: &[OsString]) -> Result<(), LaunchError> {
             source,
         })?;
 
-    if let Err(err) = reap(child) {
+    if let Err(err) = reap(child, shown.clone().into_owned()) {
         log::warn!("cannot watch {shown}: {err}");
     }
 
     Ok(())
 }
 
-pub(super) fn reap(mut child: Child) -> io::Result<std::thread::JoinHandle<()>> {
+pub(super) fn reap(mut child: Child, program: String) -> io::Result<std::thread::JoinHandle<()>> {
     std::thread::Builder::new()
         .name("df-reap".to_owned())
-        .spawn(move || {
-            if let Err(err) = child.wait() {
-                log::warn!("waiting for a detached program failed: {err}");
-            }
+        .spawn(move || match child.wait() {
+            Ok(status) if status.success() => {}
+            Ok(status) => log::warn!("{program} failed ({status})"),
+            Err(err) => log::warn!("waiting for {program} failed: {err}"),
         })
 }
 

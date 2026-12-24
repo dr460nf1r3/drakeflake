@@ -19,11 +19,11 @@ The **View** menu opens the last two directly.
 - On the first start, the app builds an option index from your system flake.
   This can take a minute. Afterwards the index is cached and only rebuilt when
   your flake changes. While it builds, the page shows
-  **Loading NixOS options…**.
+  **Loading options…**.
 - On a nix-darwin host, some NixOS features are left out. See
   [nix-darwin systems](darwin.md).
 
-If the page shows **Could not load NixOS options**, see
+If the page shows **Could not load the options**, see
 [Troubleshooting](troubleshooting.md).
 
 ## Find an option
@@ -159,6 +159,9 @@ name to search for instead.
   - a list to choose from for enumerations
   - a text field for strings and paths
   - one item per line for lists
+
+  A list with an empty item or an item of several lines does not fit this
+  field, which then starts empty. Use **Nix expression** for such a list.
 
   For package options, type the package attribute, for example `firefox` or
   `kdePackages.kate`. Options that can be `null` have an **Unset (null)** box.

@@ -17,6 +17,7 @@ use crate::hub::fleet::{DeployRequest, NodeStates};
 
 /// The sheet names colmena by its command name. The program that runs is the one the status check uses.
 const PROGRAM: &str = "colmena";
+const NEXT_BOOT: &str = "next_boot";
 
 /// Why the sheet leaves a node out. QML shows a sentence per word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,7 +29,8 @@ enum LeftOut {
 }
 
 /// What the deploy sheet sends: the checked nodes (none means every node), the run-wide options,
-/// and the per-node options it changed by node name.
+/// and the per-node options it changed by node name. `next_boot` in the options marks a deploy that
+/// activates nothing now, so no node takes its remembered goal or reboot and nothing is remembered.
 #[derive(Debug, Clone, Copy)]
 pub struct Sheet<'a> {
     pub names: &'a Value,
@@ -51,6 +53,20 @@ impl<'a> Sheet<'a> {
             options,
             nodes,
         }
+    }
+
+    pub(super) fn is_next_boot(&self) -> bool {
+        self.options.get(NEXT_BOOT).and_then(Value::as_bool) == Some(true)
+    }
+
+    fn run_wide(&self) -> Value {
+        let mut options = whole_numbers(self.options);
+
+        if let Value::Object(fields) = &mut options {
+            fields.remove(NEXT_BOOT);
+        }
+
+        options
     }
 }
 
@@ -98,7 +114,7 @@ impl FleetModel {
             }
         };
 
-        let run_wide = whole_numbers(sheet.options);
+        let run_wide = sheet.run_wide();
         let mut deployed = Vec::new();
         let mut plan = Plan {
             nodes: Vec::new(),
@@ -121,7 +137,7 @@ impl FleetModel {
         let nodes: Result<Vec<(NodeName, NodeOptions)>, String> = deployed
             .into_iter()
             .map(|name| {
-                let options = self.node_options(name.as_str(), &run_wide, sheet.nodes)?;
+                let options = self.node_options(name.as_str(), &run_wide, sheet)?;
                 Ok((name, options))
             })
             .collect();
@@ -172,6 +188,7 @@ impl FleetModel {
         let plan = self.plan(sheet);
 
         match &plan.options {
+            Ok(_) if sheet.is_next_boot() => String::new(),
             Ok(chosen) => {
                 self.remember(chosen, &plan.nodes);
                 String::new()
@@ -214,8 +231,16 @@ impl FleetModel {
 
         match self.hub.deploy_fleet(&request) {
             Ok(()) => {
-                self.remember(&request.options, &request.nodes);
+                if !sheet.is_next_boot() {
+                    self.remember(&request.options, &request.nodes);
+                }
+
                 self.forget_results();
+                self.goals = request
+                    .nodes
+                    .iter()
+                    .map(|(name, options)| (name.as_str().to_owned(), options.goal))
+                    .collect();
                 self.deploying = true;
                 self.progress = waiting;
                 self.health.clear();
@@ -280,6 +305,7 @@ impl FleetModel {
             "deploy".into(),
             json!(progress.map_or("", NodeProgress::word)),
         );
+        columns.insert("deploy_goal".into(), json!(self.goals.get(&node.name)));
         columns.insert("deploy_error".into(), json!(error));
         columns.insert("deploy_skipped".into(), json!(skipped));
         columns

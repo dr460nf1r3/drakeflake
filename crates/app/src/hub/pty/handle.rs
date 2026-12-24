@@ -1,4 +1,4 @@
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::fs::File;
 use std::io::Write as _;
 use std::sync::Mutex;
@@ -28,10 +28,10 @@ impl Answer {
         }
     }
 
-    const fn typed(self) -> &'static [u8] {
+    const fn letter(self) -> &'static str {
         match self {
-            Self::Yes => b"y\n",
-            Self::No => b"n\n",
+            Self::Yes => "y",
+            Self::No => "n",
         }
     }
 }
@@ -40,6 +40,7 @@ impl Answer {
 pub struct Pty {
     input: Mutex<Option<File>>,
     size: AtomicU32,
+    whole_words: AtomicBool,
 }
 
 impl Pty {
@@ -84,7 +85,18 @@ impl Pty {
 
     pub fn answer(&self, console: &Mailbox<ConsoleMsg>, answer: Answer) {
         log::debug!("answering {}", answer.word());
-        self.send("answer", &[answer.typed()], console);
+
+        let typed = if self.whole_words.load(Ordering::Relaxed) {
+            answer.word()
+        } else {
+            answer.letter()
+        };
+
+        self.send("answer", &[typed.as_bytes(), b"\n"], console);
+    }
+
+    pub(super) fn expect_whole_words(&self, whole_words: bool) {
+        self.whole_words.store(whole_words, Ordering::Relaxed);
     }
 
     pub fn answer_secret(&self, console: &Mailbox<ConsoleMsg>, secret: &str) {

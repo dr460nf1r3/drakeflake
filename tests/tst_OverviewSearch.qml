@@ -102,6 +102,24 @@ Item {
             compare(Search.keptIndex(before, 2, gone), 1);
         }
 
+        function test_groupOffersTheRestOfAFullList(): void {
+            const grouped = Search.group("k", "t", [1, 2, 3, 4, 5], 5, "Show all", null);
+            compare(grouped.items.length, 3);
+            compare(grouped.more, "Show all");
+        }
+
+        function test_selectionStaysOnARowThatSharesItsTarget(): void {
+            const input = name => ({
+                        title: name,
+                        open: {
+                            kind: "section",
+                            section: "inputs"
+                        }
+                    });
+            const rows = Search.rows([Search.group("inputs", "Inputs", [input("alpha"), input("beta"), input("gamma")], 3, "", null)]);
+            compare(Search.keptIndex(rows, 3, rows), 3);
+        }
+
         function test_rowsSkipEmptyGroups(): void {
             let full = Search.group("a", "A", [
                 {

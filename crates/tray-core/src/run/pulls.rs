@@ -8,7 +8,7 @@ use drakeflake_flake::Nix;
 use drakeflake_pulls::PullsError;
 
 use super::FIRST_CHECK;
-use crate::pulls::{Ask, PullsState, Round, check_round, report_pulls};
+use crate::pulls::{Ask, News, PullsState, Round, Task, check_round, report_pulls};
 use crate::worker::{Poll, Worker};
 
 /// Reads the list and the lock file this often, so an update in the app soon ends the reminder.
@@ -68,10 +68,14 @@ impl PullRounds {
         let now = SystemTime::now();
 
         if now >= next && self.running.is_none() {
-            let ask = self.may_ask(&config.pull_requests, now);
+            let task = Task {
+                ask: self.may_ask(&config.pull_requests, now),
+                news: News::Take,
+            };
+
             self.last = Some(now);
             self.running = Some(Worker::named("pulls-check", &self.nix, move |nix| {
-                check_round(nix.context(), &config, ask)
+                check_round(nix.context(), &config, task)
             }));
         }
 

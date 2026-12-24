@@ -20,7 +20,8 @@ the nodes and options in a sheet, see [Deploy](#deploy).
   [the Fleet settings](settings.md#fleet) to **The colmena input of the flake**
   to run the colmena of the flake's `colmena` input instead. The app builds it
   with `nix build` the first time it needs it, which can take a while, and
-  again after you click [**Refresh**](#read-the-hive-again). To use any
+  again after `flake.nix` or `flake.lock` changed or you click
+  [**Refresh**](#read-the-hive-again). To use any
   other binary, set `DRAKEFLAKE_COLMENA` to its path before you start the
   app. It wins over the setting.
 - To read the status of a node, you must be able to log in to it with
@@ -56,6 +57,9 @@ The page shows the nodes as a table, one row for each node:
 | nixpkgs      | the nixpkgs revision, compared with `flake.lock`                                                                       |
 | Disk         | the free space of `/` and `/nix`                                                                                       |
 | Last Checked | the time of the last status check                                                                                      |
+
+A `networking.hostName` that several nodes share, such as the default `nixos`, marks
+no node as this machine.
 
 The last column holds the buttons of the row, from right to left: open a
 terminal on the node (see [Open a terminal](#open-a-terminal)), check the node
@@ -515,12 +519,13 @@ The sheet lists the output for each node as plain text, for example
 `nginx: 1.26.2 → 1.27.3, +120.4 KiB`, and shows at most 400 lines of a node.
 A node can also show:
 
-| Result         | Meaning                                                             |
-| -------------- | ------------------------------------------------------------------- |
-| no change      | the node already runs the built system                              |
-| not comparable | the two systems could not be compared, and the row says why         |
-| build failed   | the build of the node failed, so a deploy would fail on it too      |
-| not built      | the review stopped before this node, after a failed run or a cancel |
+| Result                                          | Meaning                                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| no change                                       | the node already runs the built system                                                               |
+| the system changes, but no package version does | the systems differ, for example in a configuration file, and `nix store diff-closures` lists nothing |
+| not comparable                                  | the two systems could not be compared, and the row says why                                          |
+| build failed                                    | the build of the node failed, so a deploy would fail on it too                                       |
+| not built                                       | the review stopped before this node, after a failed run or a cancel                                  |
 
 For a node built on this machine, both systems must be in the store of this
 machine. If the running system was never built or copied here, for example
@@ -558,6 +563,9 @@ and start. Three lines stand out:
   does not restart, for example because of `restartIfChanged = false`. Restart
   them yourself or reboot.
 
+When the dry activation of a node fails, nodes whose dry activation did not run
+because of it show "not checked" for the units.
+
 A node without enough space gets no copy. Without the switch, the review copies
 nothing. No finding blocks the deploy.
 
@@ -586,9 +594,14 @@ a tag with the state of its node:
 | activating          | switching the node to the new system                |
 | rebooting           | rebooting the node and waiting until it is back     |
 | deployed            | done with this node                                 |
+| built               | done, after the goal **Build**                      |
+| dry activation done | done, after the goal **Dry activate**               |
+| keys uploaded       | done, after the goal **Upload keys**                |
 | deploy failed       | stopped on this node. colmena's reason shows below  |
 | deploy stopped      | not done when the run ended or was cancelled        |
 | not started         | never started, the row says why                     |
+
+After the goal **Push** the tag stays at "copied to the node".
 
 The exit code of colmena decides the result. A banner above the list says
 whether the deploy finished on every node, failed or was cancelled. A deploy
@@ -700,8 +713,9 @@ The deploy of a wave then has these steps:
    shows "deploy failed" with the reason.
 
 A node that gets no answer goes back by itself. It waits for the time of
-[Wait after a deploy](settings.md#fleet) plus two minutes, and two minutes more when
-the wave has several nodes with a timer. The time counts from the end of the
+[Wait after a deploy](settings.md#fleet) plus two minutes. When the wave has several
+nodes with a timer, it is two minutes more for each started group of four nodes, so
+ten minutes more for 20 nodes. The time counts from the end of the
 activation, so a node that has lost its network is back after about four minutes
 with the default settings. The same happens when you cancel the deploy, close the
 app or lose the connection yourself. A node that hangs or restarts boots the
@@ -712,7 +726,8 @@ An activation may take up to 10 minutes. The script needs root on the node, see
 system, not the data: a database that a new version has migrated stays migrated.
 
 To read what the unit did, open `/run/drakeflake-guard` on the node. It holds the
-output of the activation in `activated.log` and of the way back in `returned.log`.
+output of the activation in `activated.log`, with the exit code of an activation
+that failed, and of the way back in `returned.log`.
 
 ### Reboot after the deploy
 
@@ -799,7 +814,9 @@ wait is twice as long. Every other reason
 counts at the first check. A node without a status from before the deploy is
 judged on its own: a `degraded` state and every failed unit count.
 
-The check stops when you cancel the deploy or when the flake is loaded again.
+The check stops when you cancel the deploy or when the flake is loaded again. A new
+load does not stop the check of nodes with a safety timer, because a node without a
+result goes back.
 A node it still waited for then gets no result, and the Console names it.
 
 The row shows **healthy after the deploy** or **not healthy after the
@@ -912,7 +929,9 @@ To update the nodes without restarting a service now:
 
 1. Update the flake inputs, see [Inputs](inputs.md).
 2. Pick **Deploy for Next Boot…**. It opens the [deploy sheet](#deploy) with the
-   goal **Boot**.
+   goal **Boot** for every node, without a reboot. A goal or a reboot that a node
+   [remembers](#options-per-node) is left out, and this deploy changes no
+   remembered option.
 3. Restart the nodes later with **Restart Nodes…**.
 
 ## Install NixOS on a node
@@ -981,6 +1000,9 @@ formatted.
 
 Click **Choose…** next to a path to pick it in the file chooser. The app passes
 key files and the kexec image to nixos-anywhere by path and never reads them.
+The path of a disk encryption key on the node can have letters, digits and the
+characters `/ . _ - + = @ %` only, because nixos-anywhere passes it to a shell
+without quotes.
 
 The command field shows the exact command, read-only. It runs in the flake
 folder with `--flake .#alpha`. When a value cannot be passed safely, the
@@ -997,7 +1019,8 @@ for each flake folder and node, so two flakes with a node of the same name keep
 their own. Only what differs from the install defaults in
 [the Fleet settings](settings.md#fleet) is saved. The target, the extra files,
 the kexec image, the keys and the SSH and Nix options are used for one run only.
-Closing the sheet after a change also saves the options.
+Closing the sheet after a change also saves the options, also when the target is not
+complete yet. If the options cannot be saved, a message says why.
 
 ### While it runs
 
@@ -1007,8 +1030,8 @@ the top of the window asks you for it. The banner above the list says how the in
 ended.
 
 The app refuses to start nixos-anywhere when the node is this machine, or when
-**Target host:** is `localhost`, a loopback address or an address of this
-machine's host name. The Console says which.
+**Target host:** is `localhost`, a loopback address, an address of this
+machine's host name or an address of one of its network interfaces. The Console says which.
 
 Cancel stops nixos-anywhere. A disk it was writing at that moment is left half
 written, and the machine may not boot. Run the install again to finish it.

@@ -32,10 +32,10 @@ pub enum ScanError {
 
 impl ScanError {
     pub const fn is_cancelled(&self) -> bool {
-        matches!(
-            self,
-            Self::Vulnix(VulnixError::Run(ExecError::Cancelled(_)))
-        )
+        match self {
+            Self::Tool(error) => error.is_cancelled(),
+            Self::Vulnix(error) => matches!(error, VulnixError::Run(ExecError::Cancelled(_))),
+        }
     }
 }
 
@@ -133,3 +133,6 @@ pub fn set_hidden(hub: &Arc<Hub>, entry: PackageCve, hide: bool) {
             .post(VulnerabilitiesMsg::Hidden(result));
     });
 }
+
+#[cfg(test)]
+mod tests;

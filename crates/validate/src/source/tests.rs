@@ -116,6 +116,19 @@ fn imports_are_found_through_parentheses_and_let() {
 }
 
 #[test]
+fn imports_are_found_below_with_assert_and_conditions() {
+    for text in [
+        "{ lib, ... }: with lib; { imports = [ ./a.nix ./b.nix ]; }",
+        "{ lib, ... }: assert true; { imports = [ ./a.nix ./b.nix ]; }",
+        "{ imports = with builtins; [ ./a.nix ./b.nix ]; }",
+        "{ imports = let c = 1; in [ ./a.nix ./b.nix ]; }",
+        "{ imports = if true then [ ./a.nix ] else [ ./b.nix ]; }",
+    ] {
+        assert_eq!(import_paths(text), ["./a.nix", "./b.nix"], "{text}");
+    }
+}
+
+#[test]
 fn columns_count_characters_not_bytes() {
     assert_eq!(site_at("ä = 1;\nöü = 2;", 10), Site { line: 2, column: 2 });
     assert_eq!(site_at("abc", 99), Site { line: 1, column: 4 });

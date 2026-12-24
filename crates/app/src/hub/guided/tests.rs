@@ -9,13 +9,17 @@ fn guided(hub: &Hub) -> Vec<GuidedMsg> {
         .filter_map(|message| match message {
             InputsMsg::Guided(message) => Some(message),
             InputsMsg::Flake(_)
-            | InputsMsg::Lock(_)
+            | InputsMsg::Host
+            | InputsMsg::Lock {
+                flake: _,
+                result: _,
+            }
             | InputsMsg::Checks {
                 flake: _,
                 checks: _,
             }
-            | InputsMsg::Updated(_)
-            | InputsMsg::Preview(_) => None,
+            | InputsMsg::Updated
+            | InputsMsg::Preview(_, _) => None,
         })
         .collect()
 }

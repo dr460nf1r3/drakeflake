@@ -11,7 +11,10 @@ Controls.MenuBar {
 
     required property var app
     required property bool generations
-    readonly property var focusItem: appMenu.app.activeFocusItem
+    readonly property var focused: appMenu.app.activeFocusItem
+    readonly property bool menuOpen: Array.from(appMenu.menus).some(menu => menu.visible)
+    // An open menu takes the focus, but Edit still means the field that had it.
+    property var focusItem: null
     readonly property alias aboutAction: aboutAction
     readonly property alias fullscreenAction: fullscreenAction
     readonly property alias findAction: findAction
@@ -25,8 +28,19 @@ Controls.MenuBar {
     property var globalMenu: null
 
     function editText(name: string): void {
-        if (Helpers.canEditText(appMenu.focusItem, name))
-            appMenu.focusItem[name]();
+        const target = appMenu.focusItem;
+
+        if (!Helpers.canEditText(target, name))
+            return;
+
+        // Fields report only the edits made while they have the focus.
+        target.forceActiveFocus(Qt.MenuBarFocusReason);
+        target[name]();
+    }
+
+    function followFocus(): void {
+        if (!appMenu.menuOpen && !(appMenu.focused instanceof Controls.MenuBarItem))
+            appMenu.focusItem = appMenu.focused;
     }
 
     // Without a parent its shortcuts match no window, so each key fires only this bar's action.
@@ -61,7 +75,12 @@ Controls.MenuBar {
     visible: !appMenu.exported && !appMenu.hiddenForShot
 
     onExportedChanged: appMenu.syncGlobalMenu()
-    Component.onCompleted: appMenu.syncGlobalMenu()
+    onFocusedChanged: appMenu.followFocus()
+    onMenuOpenChanged: appMenu.followFocus()
+    Component.onCompleted: {
+        appMenu.followFocus();
+        appMenu.syncGlobalMenu();
+    }
 
     KeyMenu {
         title: qsTr("File")

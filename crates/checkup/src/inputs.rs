@@ -21,7 +21,8 @@ pub struct SourceFile {
     pub text: String,
 }
 
-/// An input that only a function sees which takes all of `inputs` counts as unused.
+/// An input that only a function sees which takes all of `inputs` counts as unused. One that a
+/// second copy could follow does not, since that is a use for it.
 #[must_use = "only reads the files"]
 pub fn input_findings(files: &[SourceFile], locked: &[LockedInput]) -> Vec<Finding> {
     let Some(flake) = files.iter().find(|file| file.name == FLAKE_FILE) else {
@@ -30,12 +31,18 @@ pub fn input_findings(files: &[SourceFile], locked: &[LockedInput]) -> Vec<Findi
 
     let mentioned: BTreeSet<String> = files.iter().flat_map(|file| mentions(&file.text)).collect();
 
+    let targets: BTreeSet<&str> = locked
+        .iter()
+        .flat_map(|parent| &parent.nested)
+        .filter_map(|child| child.could_follow.as_deref())
+        .collect();
+
     let site =
         |input: &str| input_offset(&flake.text, input).map(|offset| site_at(&flake.text, offset));
 
     let unused = locked
         .iter()
-        .filter(|input| !mentioned.contains(&input.name))
+        .filter(|input| !mentioned.contains(&input.name) && !targets.contains(input.name.as_str()))
         .filter_map(|input| {
             Some(finding(
                 Kind::UnusedInput,

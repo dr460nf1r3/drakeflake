@@ -11,6 +11,8 @@ QtObject {
             gaming: "true"
         })
     property var calls: []
+    // The settings of an option that has other ones than the rest.
+    property var scoped: ({})
 
     function specialisations(): var {
         return fake.names;
@@ -25,7 +27,7 @@ QtObject {
         return {
             state: input === undefined ? "" : "managed",
             input: input ?? "",
-            settings: input === undefined ? {} : {
+            settings: input === undefined ? {} : fake.scoped[name] ?? {
                 mode: "typed",
                 priority: "",
                 host: ""
@@ -46,6 +48,10 @@ QtObject {
     }
 
     function validate(type: string, input: string): string {
+        return "";
+    }
+
+    function validate_expression(input: string): string {
         return "";
     }
 

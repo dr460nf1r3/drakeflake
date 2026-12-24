@@ -30,10 +30,12 @@ fn a_failed_build_can_put_the_lock_back() {
 
     guided.handle(GuidedMsg::PutBack(Outcome::Failed));
     assert_eq!(guided.json()["state"], "failed");
+    assert_eq!(guided.json()["undo_failed"], true);
     assert_eq!(guided.json()["can_put_back"], true);
 
     guided.handle(GuidedMsg::PutBack(Outcome::Succeeded));
     assert_eq!(guided.json()["state"], "put-back");
+    assert_eq!(guided.json()["undo_failed"], false);
     assert_eq!(guided.json()["can_put_back"], false);
 }
 
@@ -51,6 +53,7 @@ fn nothing_can_be_put_back_when_the_lock_stayed() {
 #[test]
 fn the_comparison_waits_for_the_user() {
     let guided = after(vec![
+        GuidedMsg::At(Step::Update),
         GuidedMsg::At(Step::Compare),
         GuidedMsg::Ready(Some(Review::Changes {
             lines: vec!["git: 1 → 2".to_owned()],
@@ -65,12 +68,32 @@ fn the_comparison_waits_for_the_user() {
 }
 
 #[test]
-fn an_applied_update_says_whether_it_is_committed() {
-    let committed = after(vec![GuidedMsg::Applied(FileInGit::Committed)]);
-    let kept = after(vec![GuidedMsg::Applied(FileInGit::Known)]);
+fn an_applied_update_says_why_it_is_not_committed() {
+    let cases = [
+        (CommitResult::Committed, "committed"),
+        (CommitResult::Unchanged, "unchanged"),
+        (CommitResult::Off, "off"),
+        (CommitResult::NoRepository, "no-repository"),
+        (CommitResult::Failed, "failed"),
+    ];
 
-    assert_eq!(committed.json()["committed"], true);
-    assert_eq!(kept.json()["committed"], false);
+    for (result, expected) in cases {
+        let applied = after(vec![GuidedMsg::At(Step::Apply), GuidedMsg::Applied(result)]);
+        assert_eq!(applied.json()["commit"], expected);
+    }
+}
+
+#[test]
+fn a_run_for_the_host_before_is_never_ready_to_apply() {
+    let mut guided = after(vec![GuidedMsg::At(Step::Update)]);
+    guided.start_over();
+
+    guided.handle(GuidedMsg::Locked(change()));
+    guided.handle(GuidedMsg::At(Step::Build));
+    guided.handle(GuidedMsg::Ready(None));
+
+    assert_eq!(guided.json()["state"], "idle");
+    assert_eq!(guided.json()["can_put_back"], true);
 }
 
 #[test]

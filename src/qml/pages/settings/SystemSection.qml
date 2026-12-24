@@ -17,7 +17,9 @@ SettingsSection {
     readonly property string defaultFlake: section.system.capabilities.default_flake
     readonly property real labelWidth: Math.max(flakeLabel.implicitWidth, hostLabel.implicitWidth, outputLabel.implicitWidth, writesToLabel.implicitWidth)
     readonly property string startFolder: flakeField.text.trim() || section.defaultFlake
-    readonly property bool canUse: flakeField.text.trim().length > 0
+    readonly property bool canUse: flakeField.text.trim().length > 0 && !section.system.running
+    // Not bound to the fields: what is typed stays until the target itself changes.
+    readonly property string loadedTarget: [section.system.flake, section.system.host, section.system.managed_setting].join("\n")
 
     signal browseFlake
     signal chooseOutputFile
@@ -34,8 +36,17 @@ SettingsSection {
 
     function useSystem(): void {
         if (section.canUse)
-            section.system.retarget(flakeField.text, hostField.text, outputField.text);
+            refusal.problem = section.system.retarget(flakeField.text, hostField.text, outputField.text);
     }
+
+    function showTarget(): void {
+        flakeField.text = section.system.flake;
+        hostField.text = section.system.host;
+        outputField.text = section.system.managed_setting;
+        refusal.problem = "";
+    }
+
+    onLoadedTargetChanged: section.showTarget()
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
@@ -67,9 +78,9 @@ SettingsSection {
             objectName: "settingsFlake"
             Layout.fillWidth: true
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-            text: section.system.flake
             placeholderText: section.defaultFlake
             font.family: Kirigami.Theme.fixedWidthFont.family
+            Accessible.name: qsTr("System flake")
 
             onAccepted: section.useSystem()
         }
@@ -101,29 +112,12 @@ SettingsSection {
         Controls.TextField {
             id: hostField
 
-            // Typing is kept until the target host itself changes, so a busy state notify cannot undo it.
-            property string shownHost: ""
-
-            function syncHost(): void {
-                hostField.shownHost = section.system.host;
-                hostField.text = section.system.host;
-            }
-
             objectName: "settingsHost"
             Layout.fillWidth: true
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+            Accessible.name: qsTr("Host")
 
-            Component.onCompleted: hostField.syncHost()
             onAccepted: section.useSystem()
-
-            Connections {
-                function onState_changed(): void {
-                    if (section.system.host !== hostField.shownHost && !hostField.activeFocus)
-                        hostField.syncHost();
-                }
-
-                target: section.system
-            }
         }
 
         FilterPicker {
@@ -157,9 +151,9 @@ SettingsSection {
             objectName: "settingsOutput"
             Layout.fillWidth: true
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
-            text: section.system.managed_setting
             placeholderText: qsTr("%1/drakeflake.nix (default)").arg(Helpers.trimSlash(section.setupModel.normalize_folder(section.startFolder)))
             font.family: Kirigami.Theme.fixedWidthFont.family
+            Accessible.name: qsTr("Output file")
 
             onAccepted: section.useSystem()
         }
@@ -244,6 +238,7 @@ SettingsSection {
         LabelButton {
             text: qsTr("Refresh")
             icon.name: "view-refresh"
+            enabled: !section.system.running
 
             onClicked: section.system.reload()
         }
@@ -253,6 +248,7 @@ SettingsSection {
 
             text: qsTr("Rebuild Caches")
             icon.name: "edit-clear-history"
+            enabled: !section.system.running
             Controls.ToolTip.visible: rebuildButton.hovered || rebuildButton.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Forget cached option, value and package indexes and evaluate everything again")
@@ -263,8 +259,19 @@ SettingsSection {
         LabelButton {
             text: qsTr("Setup Assistant…")
             icon.name: "tools-wizard"
+            enabled: !section.system.running
 
             onClicked: section.setupRequested()
         }
+    }
+
+    Item {
+    }
+
+    ErrorMessage {
+        id: refusal
+
+        objectName: "settingsRefusal"
+        Layout.fillWidth: true
     }
 }

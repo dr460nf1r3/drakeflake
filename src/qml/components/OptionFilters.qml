@@ -21,6 +21,9 @@ Flow {
     function loadAreas(): void {
         filters.loadedSize = filters.options.size;
         filters.areas = filters.options.namespaces();
+
+        if (filters.area !== "" && filters.areas.length > 0 && !filters.areas.some(entry => entry.name === filters.area))
+            filters.areaPicked("");
     }
 
     spacing: Kirigami.Units.smallSpacing

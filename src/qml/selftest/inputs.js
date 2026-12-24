@@ -126,7 +126,15 @@ function steps(test) {
             run: () => test.check(test.app.systemModel.update_lock(["home-manager"]) === "", "update did not start"),
             timeout: 300000,
             until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== "",
-            then: () => test.check(test.app.systemModel.last_result === Kinds.outcomeOk, "nix flake update failed"),
+            then: () => {
+                test.check(test.app.systemModel.last_result === Kinds.outcomeOk, "nix flake update failed");
+                test.check(test.app.systemModel.lock_updated, "the finished lock update offers no rebuild");
+                test.app.showSection("log");
+                const log = test.app.pageStack.currentItem;
+                const modes = test.app.systemModel.capabilities.rebuild;
+                test.check(log.updateRebuildOffered === (modes.includes("switch") || modes.includes("build")), "console rebuild offer misses the capabilities");
+                test.app.showSection("inputs");
+            },
             delay: 1000
         },
         {
@@ -137,21 +145,18 @@ function steps(test) {
             then: () => test.shot("09f-inputs-updated")
         },
         {
-            name: "console offers rebuild after update",
+            name: "a second update has nothing to do",
             skip: () => test.app.systemModel.home_users.length === 0 || test.offline,
             run: () => {
                 test.app.showSection("inputs");
-                test.app.pageStack.currentItem.update(["home-manager"]);
+                test.app.pageStack.items[0].update(["home-manager"]);
             },
             timeout: 300000,
             until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== "",
             then: () => {
                 test.check(test.app.systemModel.last_result === Kinds.outcomeOk, "page-driven update failed");
-                test.check(test.app.systemModel.lock_updated, "the finished lock update offers no rebuild");
-                test.app.showSection("log");
-                const log = test.app.pageStack.currentItem;
-                const modes = test.app.systemModel.capabilities.rebuild;
-                test.check(log.updateRebuildOffered === (modes.includes("switch") || modes.includes("build")), "console rebuild offer misses the capabilities");
+                test.check(!test.app.systemModel.lock_updated, "an unchanged lock offers a rebuild");
+                test.check(test.app.pageStack.items[0].nothingUpdated, "the page does not say that nothing was updated");
             },
             delay: 1000
         }

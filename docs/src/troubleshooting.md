@@ -52,6 +52,11 @@ not exist or the flake does not evaluate.
 The flake reads the generated file only when your host configuration imports
 it. Until then, applied changes have no effect.
 
+The app looks for the file in the `imports` of your `.nix` files. If it does not
+find the file there, for example because `flake.nix` lists it in `modules`, it
+asks Nix. When Nix cannot evaluate the host, applying stops with "Nix cannot
+tell whether host "…" uses it" and the error of Nix.
+
 **Solution**
 
 1. Open the configuration of your host, for example `configuration.nix`.

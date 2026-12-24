@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 
 Controls.Control {
     id: row
@@ -67,7 +68,7 @@ Controls.Control {
                     case "copy":
                         return qsTr("%1 is another copy of an input you have.").arg(row.modelData.text);
                     case "package":
-                        return qsTr("%1 is already listed in %2, line %3.").arg(row.modelData.text).arg(row.modelData.other.file).arg(row.modelData.other.line);
+                        return Helpers.fill(qsTr("%1 is already listed in %2, line %3."), row.modelData.text, row.modelData.other.file, row.modelData.other.line);
                     default:
                         return row.modelData.text;
                     }
@@ -91,7 +92,7 @@ Controls.Control {
 
             LabelButton {
                 objectName: "findingPlace"
-                text: qsTr("%1, line %2").arg(row.modelData.file).arg(row.modelData.line)
+                text: Helpers.fill(qsTr("%1, line %2"), row.modelData.file, row.modelData.line)
                 icon.name: "document-edit"
 
                 onClicked: row.placeRequested()

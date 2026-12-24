@@ -86,21 +86,26 @@ fn listen_in(
         .name("open-requests".to_owned())
         .spawn(move || {
             for stream in requests.incoming() {
-                match stream {
-                    Ok(stream) => {
-                        if let Err(error) = answer(&stream, patience, &handle) {
-                            log::warn!("a request to this window is ignored: {error}");
-                        }
-                    }
-                    Err(error) => {
-                        log::warn!("requests to this window are no longer read: {error}");
-                        return;
-                    }
-                }
+                serve(stream, patience, &handle);
             }
         })?;
 
     Ok(Some(listener))
+}
+
+fn serve(stream: io::Result<UnixStream>, patience: Duration, handle: &impl Fn(OpenRequest)) {
+    match stream {
+        Ok(stream) => {
+            if let Err(error) = answer(&stream, patience, handle) {
+                log::warn!("a request to this window is ignored: {error}");
+            }
+        }
+        // Too many open files, for example. Without the wait the same error returns at once.
+        Err(error) => {
+            log::warn!("a request to this window was not read: {error}");
+            thread::sleep(patience);
+        }
+    }
 }
 
 fn answer(

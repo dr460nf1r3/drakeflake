@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use drakeflake_config::Enabled;
 use drakeflake_exec::CancelToken;
-use drakeflake_fleet::{Health, Node, Verdict};
+use drakeflake_fleet::{Goal, Health, Node, Verdict};
 use qtbridge::qobject;
 use serde_json::Value;
 
@@ -66,6 +66,8 @@ pub struct FleetModel {
     compare_message: String,
     asked: Asked,
     progress: NodeStates,
+    /// What the last deploy was asked to do with each node.
+    goals: BTreeMap<String, Goal>,
     deploying: bool,
     /// `succeeded`, `failed` or `cancelled` after a deploy, else empty.
     deploy_result: &'static str,

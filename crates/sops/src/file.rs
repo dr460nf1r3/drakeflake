@@ -43,7 +43,8 @@ impl Format {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Encrypted {
     pub format: Format,
-    /// Names with `/` between the levels, as sops-nix takes them. Empty for a binary file.
+    /// Names with `/` between the levels, as sops-nix takes them from YAML and JSON. Empty for a
+    /// binary file.
     pub keys: Vec<String>,
     pub recipients: Vec<String>,
     pub modified: String,

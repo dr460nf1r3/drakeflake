@@ -178,3 +178,21 @@ fn a_reached_limit_stops_the_checks_until_it_ends() {
 
     assert!(model.start_if_due());
 }
+
+#[test]
+fn a_cancelled_add_ends_without_an_error() {
+    let mut model = PullsModel {
+        adding: true,
+        add_token: Some(CancelToken::new()),
+        ..PullsModel::default()
+    };
+
+    model.cancel_add();
+    assert!(model.add_token.as_ref().unwrap().is_cancelled());
+
+    let cancelled = GithubError::Run(drakeflake_exec::ExecError::Cancelled(None));
+    model.handle(PullsMsg::Added(Err(PullsError::Github(cancelled))));
+
+    assert!(!model.adding);
+    assert_eq!(model.add_error, "");
+}

@@ -6,7 +6,7 @@ use super::*;
 #[test]
 fn a_stopped_reader_ends_while_the_writer_stays_open() {
     let (reader, writer) = std::io::pipe().unwrap();
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = mpsc::sync_channel(1);
 
     let stop = read_output(File::from(OwnedFd::from(reader)), sender);
     stop.store(true, Ordering::Relaxed);
@@ -23,7 +23,7 @@ fn a_stopped_reader_ends_while_the_writer_stays_open() {
 #[test]
 fn output_is_passed_on_as_it_arrives() {
     let (reader, mut writer) = std::io::pipe().unwrap();
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = mpsc::sync_channel(1);
     let stop = read_output(File::from(OwnedFd::from(reader)), sender);
 
     std::io::Write::write_all(&mut writer, b"first").unwrap();

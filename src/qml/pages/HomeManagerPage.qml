@@ -136,8 +136,10 @@ Kirigami.ScrollablePage {
         LoadingMessage {
             id: placeholder
 
-            readonly property bool failed: page.homeState === "error" || page.configured.values_error.length > 0
+            readonly property string problem: page.configured.error || page.configured.values_error
+            readonly property bool failed: page.homeState === "error" || placeholder.problem.length > 0
 
+            objectName: "homePlaceholder"
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0 && page.system.target_error.length === 0
@@ -150,7 +152,7 @@ Kirigami.ScrollablePage {
                     return qsTr("Home Manager is not set up on this host");
                 if (page.homeState === "error")
                     return qsTr("Could not check for Home Manager");
-                if (page.configured.values_error.length > 0)
+                if (placeholder.problem.length > 0)
                     return qsTr("Could not evaluate your configuration");
                 if (!page.configured.values_ready)
                     return qsTr("Reading Home Manager options…");
@@ -163,8 +165,8 @@ Kirigami.ScrollablePage {
                     return qsTr("Import Home Manager as a system module in your flake (home-manager.nixosModules.home-manager, or darwinModules on a Mac) and set up a user under home-manager.users. Their settings then show here.");
                 if (page.homeState === "error")
                     return Helpers.richText(page.system.home_error);
-                if (page.configured.values_error.length > 0)
-                    return Helpers.richText(page.configured.values_error);
+                if (placeholder.problem.length > 0)
+                    return Helpers.richText(placeholder.problem);
                 if (!page.configured.values_ready)
                     return Helpers.richText(qsTr("Home Manager options and values of %1 are being evaluated.").arg(page.system.home_user));
                 return qsTr("Try another search.");

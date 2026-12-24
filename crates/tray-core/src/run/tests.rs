@@ -149,3 +149,31 @@ fn a_running_check_reads_the_settings_once_a_minute() {
     assert!(!settings.stale(loaded + RESULT_POLL));
     assert!(settings.stale(loaded + SETTINGS_EVERY));
 }
+
+#[test]
+fn switching_the_checks_off_forgets_the_updates_and_that_they_were_checked() {
+    let mut running = None;
+    let mut current = State {
+        updates: vec![crate::tests::update("nixpkgs", None)],
+        check: CheckStatus::Done,
+        ..State::default()
+    };
+
+    forget_updates(&mut running, &mut current);
+
+    assert_eq!(current, State::default());
+    assert_eq!(current.summary(), "Checks your flake inputs for updates.");
+}
+
+#[test]
+fn updates_are_forgotten_only_when_the_checks_go_off() {
+    let mut automatic = false;
+
+    assert!(!switched_off(&mut automatic, false), "off from the start");
+    assert!(!switched_off(&mut automatic, true));
+    assert!(switched_off(&mut automatic, false));
+    assert!(
+        !switched_off(&mut automatic, false),
+        "a manual check may have a result by now"
+    );
+}

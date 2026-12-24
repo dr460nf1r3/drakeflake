@@ -34,7 +34,9 @@ pub struct SavedConfig {
 }
 
 impl SavedConfig {
-    pub const fn new(hub: Arc<Hub>, config: Config, overrides: Overrides, save_to: SaveTo) -> Self {
+    pub fn new(hub: Arc<Hub>, config: Config, overrides: Overrides, save_to: SaveTo) -> Self {
+        hub.set_saved_targets(&config.targets);
+
         Self {
             config: RefCell::new(config),
             overrides,
@@ -63,6 +65,7 @@ impl SavedConfig {
             }
 
             if before != config.targets {
+                self.hub.set_saved_targets(&config.targets);
                 self.hub.mail().targets.post(TargetsChanged);
             }
 

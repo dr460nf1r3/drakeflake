@@ -95,6 +95,19 @@ fn unknown_keys(text: &str, config: &Config) -> Vec<String> {
     found
 }
 
+/// Such as `[fleet.deploy.flakes]` without an entry, which a save leaves out.
+fn is_empty(value: &Value) -> bool {
+    match value {
+        Value::Array(items) => items.is_empty(),
+        Value::Table(fields) => fields.is_empty(),
+        Value::String(_)
+        | Value::Integer(_)
+        | Value::Float(_)
+        | Value::Boolean(_)
+        | Value::Datetime(_) => false,
+    }
+}
+
 fn collect_unknown(file: &Table, known: &Table, prefix: &str, found: &mut Vec<String>) {
     for (key, value) in file {
         let name = if prefix.is_empty() {
@@ -104,6 +117,7 @@ fn collect_unknown(file: &Table, known: &Table, prefix: &str, found: &mut Vec<St
         };
 
         match (value, known.get(key)) {
+            (value, None) if is_empty(value) => {}
             (_, None) => found.push(name),
             (Value::Table(inner), Some(Value::Table(known_inner))) => {
                 collect_unknown(inner, known_inner, &name, found);

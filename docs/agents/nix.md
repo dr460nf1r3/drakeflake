@@ -36,7 +36,11 @@
   untracked files until then.
 - Pass a flake reference from the user or the config through `normalize_flake`.
   It turns `path:` inside a git repository into the plain folder, since `path:`
-  copies ignored files to the store.
+  copies ignored files to the store. It also writes out `~/`, which Nix does not
+  know.
+- The store copy of a flake in a git repository holds the whole repository. Map
+  its paths with `source_file` and `source_prefix`, never by joining them to the
+  flake folder.
 
 ## Generated files
 
@@ -45,8 +49,10 @@ Code is in `crates/file/src/{module,option}.rs`.
 - Shared prefixes become nested attribute sets.
 - Per-host scope is `lib.mkIf (config.networking.hostName == …)`, never on
   hostName itself.
-- A split layout writes `default.nix` plus a folder. Switching layouts removes
-  the other entry.
+- In an output folder a split layout writes `default.nix`, a single file
+  `drakeflake.nix`. Read the state with `Session::load_managed`, which carries it
+  over from the other entry before the first save. That save backs the other
+  entry up and removes it, unless it belongs to another saved target.
 - Stale and superseded parts come from the entry's `# drakeflake-files:` list.
   Without a list, only a dedicated parts folder is searched
   (`rendered/stale.rs`), never the folder of a `default.nix` entry, which may be
@@ -54,6 +60,8 @@ Code is in `crates/file/src/{module,option}.rs`.
   entry.
 - Source questions use the syntax tree (`drakeflake_validate::definition_sites`,
   `drakeflake_file::is_imported`), never text search.
+- `is_imported` misses `modules` lists and loaders. Ask `hub/import.rs`, which
+  evaluates, before telling the user that a file is not imported.
 
 ## Inputs and setup
 

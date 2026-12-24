@@ -59,6 +59,8 @@ Kirigami.ScrollablePage {
         }
     ]
 
+    onPathChanged: page.flickable.contentY = page.flickable.originY
+
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 

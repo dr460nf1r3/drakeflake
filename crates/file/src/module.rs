@@ -117,30 +117,70 @@ fn settings_lines(settings: &[Setting], depth: usize) -> Vec<String> {
     out
 }
 
+/// Nix refuses to set a path twice, or below an expression, in one attribute set.
+/// Each layer becomes a set of its own, and the module system merges them.
+fn layers(settings: &[Setting]) -> Vec<Vec<Setting>> {
+    let mut sorted: Vec<&Setting> = settings.iter().collect();
+    sorted.sort_by(|left, right| left.path.cmp(&right.path));
+
+    let mut layers: Vec<Vec<Setting>> = Vec::new();
+
+    for (index, setting) in sorted.iter().enumerate() {
+        let depth = sorted
+            .iter()
+            .take(index)
+            .filter(|above| setting.path.starts_with(&above.path))
+            .count();
+
+        if layers.len() <= depth {
+            layers.resize_with(depth + 1, Vec::new);
+        }
+
+        if let Some(layer) = layers.get_mut(depth) {
+            layer.push((*setting).clone());
+        }
+    }
+
+    layers
+}
+
 #[must_use = "the condition is only built as text"]
 pub fn host_condition(host: &str) -> String {
     format!("config.networking.hostName == {}", render_string(host))
 }
 
-fn conditional_lines(body: &Body) -> Vec<String> {
+fn merged_lines(body: &Body, shared: &[Vec<Setting>]) -> Vec<String> {
     let block = INDENT.repeat(MERGED_DEPTH - 1);
     let inner = INDENT.repeat(MERGED_DEPTH);
     let mut lines = vec![format!("{INDENT}config = lib.mkMerge [")];
 
-    if !body.preamble.is_empty() || !body.shared.is_empty() {
+    let (first, others) = shared.split_first().unzip();
+
+    if !body.preamble.is_empty() || first.is_some() {
         lines.push(format!("{block}{{"));
         lines.extend(body.preamble.iter().map(|line| format!("{inner}{line}")));
-        lines.extend(settings_lines(&body.shared, MERGED_DEPTH));
+        lines.extend(settings_lines(
+            first.map_or(&[], Vec::as_slice),
+            MERGED_DEPTH,
+        ));
+        lines.push(format!("{block}}}"));
+    }
+
+    for layer in others.unwrap_or_default() {
+        lines.push(format!("{block}{{"));
+        lines.extend(settings_lines(layer, MERGED_DEPTH));
         lines.push(format!("{block}}}"));
     }
 
     for (host, settings) in &body.hosts {
-        lines.push(format!(
-            "{block}(lib.mkIf ({}) {{",
-            host_condition(host.as_str())
-        ));
-        lines.extend(settings_lines(settings, MERGED_DEPTH));
-        lines.push(format!("{block}}})"));
+        for layer in layers(settings) {
+            lines.push(format!(
+                "{block}(lib.mkIf ({}) {{",
+                host_condition(host.as_str())
+            ));
+            lines.extend(settings_lines(&layer, MERGED_DEPTH));
+            lines.push(format!("{block}}})"));
+        }
     }
 
     lines.push(format!("{INDENT}];"));
@@ -166,7 +206,9 @@ pub fn module_text(header: &str, body: &Body) -> String {
         lines.push(format!("{INDENT}];"));
     }
 
-    let mut definitions = if body.hosts.is_empty() {
+    let shared = layers(&body.shared);
+
+    let mut definitions = if body.hosts.is_empty() && shared.len() <= 1 {
         let mut plain: Vec<String> = body
             .preamble
             .iter()
@@ -176,7 +218,7 @@ pub fn module_text(header: &str, body: &Body) -> String {
         plain.extend(settings_lines(&body.shared, 1));
         plain
     } else {
-        conditional_lines(body)
+        merged_lines(body, &shared)
     };
 
     if !lines.is_empty() && !definitions.is_empty() {

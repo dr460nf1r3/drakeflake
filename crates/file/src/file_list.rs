@@ -1,9 +1,9 @@
 #[cfg(test)]
 mod tests;
 
-use std::path::{Component, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
-use drakeflake_plan::{FILE_NAME, header_line};
+use drakeflake_plan::{FILE_NAME, has_generated_header, header_line};
 use log::warn;
 
 pub const FILES_PREFIX: &str = "# drakeflake-files: ";
@@ -41,4 +41,16 @@ pub fn generated_files(entry_text: &str) -> Option<Vec<PathBuf>> {
             None
         }
     }
+}
+
+/// The parts of the entry at `entry`, whose text may come from git. A list in a hand-written file is not ours to act on.
+#[must_use = "the header is only parsed"]
+pub fn listed_parts(entry: &Path, text: &str) -> Option<Vec<PathBuf>> {
+    if !has_generated_header(text) {
+        return None;
+    }
+
+    let dir = entry.parent().unwrap_or_else(|| Path::new(""));
+    let files = generated_files(text)?;
+    Some(files.into_iter().map(|file| dir.join(file)).collect())
 }

@@ -21,7 +21,7 @@ use crate::hub::operations::{Exclusive, Outcome};
 /// colmena evaluates the hive for the last health check and once more for the answer.
 const ANSWER_ALLOWANCE: Duration = Duration::from_mins(2);
 /// The nodes of a wave end their activation at different times, and the health check waits for
-/// the last one while the timers of the others run.
+/// the last one while the timers of the others run. Each group of [`STARTS_AT_ONCE`] adds this.
 const SPREAD_ALLOWANCE: Duration = Duration::from_mins(2);
 const ACTIVATION_LIMIT: Duration = Duration::from_mins(10);
 /// One wait of the script. A connection that hangs since the activation is dropped after it.
@@ -60,20 +60,14 @@ impl<'a> Timers<'a> {
             .collect();
 
         let settings = run.session().fleet_settings();
-        let spread = if nodes.len() > 1 {
-            SPREAD_ALLOWANCE
-        } else {
-            Duration::ZERO
-        };
-
         let mut timers = Self {
             run,
             colmena,
             wave,
             report,
             ssh_config: write_ssh_config(&settings),
+            wait: settings.health_timeout() + ANSWER_ALLOWANCE + spread(nodes.len()),
             nodes,
-            wait: settings.health_timeout() + ANSWER_ALLOWANCE + spread,
         };
 
         if timers.nodes.is_empty() {
@@ -121,9 +115,12 @@ impl<'a> Timers<'a> {
 
         let started = self.start_each(applied);
 
+        let cancelled = self.run.is_cancelled();
+
         for (name, answer) in self.nodes.iter().zip(&started) {
             let state = match answer {
                 GuardAnswer::Done(_) => NodeProgress::Done,
+                GuardAnswer::Refused(_) if cancelled => NodeProgress::Stopped,
                 GuardAnswer::Refused(why) => {
                     applied.outcome = Outcome::Failed;
                     NodeProgress::Failed(why.clone())
@@ -131,6 +128,11 @@ impl<'a> Timers<'a> {
             };
 
             set(applied, name.as_str(), state);
+        }
+
+        if cancelled {
+            self.leave_unanswered(applied);
+            return;
         }
 
         self.nodes
@@ -155,23 +157,13 @@ impl<'a> Timers<'a> {
     }
 
     /// Healthy nodes keep the new system. The others go back, and their rows are read again.
-    pub(super) fn settle(self, health: &HealthReport, applied: &mut Applied) {
+    pub(super) fn settle(mut self, health: &HealthReport, applied: &mut Applied) {
         if self.nodes.is_empty() {
             return;
         }
 
         if self.run.is_cancelled() {
-            for name in &self.nodes {
-                set(applied, name.as_str(), NodeProgress::Stopped);
-            }
-
-            applied.outcome = Outcome::Cancelled;
-            self.tell(applied);
-            self.run.console().warn(format!(
-                "Fleet: cancelled, so {} got no answer and will go back to the previous system within {} seconds.",
-                joined(&self.nodes),
-                self.wait.as_secs()
-            ));
+            self.leave_unanswered(applied);
             return;
         }
 
@@ -202,6 +194,23 @@ impl<'a> Timers<'a> {
 
         self.tell(applied);
         self.read_again();
+    }
+
+    /// After a cancel each node whose timer started goes back by itself. Whether it started is not
+    /// known for a node that was asked to start at that moment.
+    fn leave_unanswered(&mut self, applied: &mut Applied) {
+        for name in &self.nodes {
+            set(applied, name.as_str(), NodeProgress::Stopped);
+        }
+
+        applied.outcome = Outcome::Cancelled;
+        self.tell(applied);
+        self.run.console().warn(format!(
+            "Fleet: cancelled, so {} got no answer. A node that runs the new system goes back to the previous one within {} seconds.",
+            joined(&self.nodes),
+            self.wait.as_secs()
+        ));
+        self.nodes.clear();
     }
 
     /// The rows still show the state from before the answer. A cancelled check leaves it.
@@ -337,6 +346,15 @@ impl<'a> Timers<'a> {
 
     fn tell(&self, applied: &Applied) {
         (self.report)(FleetMsg::Progress(applied.states.clone()));
+    }
+}
+
+pub(super) fn spread(nodes: usize) -> Duration {
+    if nodes > 1 {
+        let groups = u32::try_from(nodes.div_ceil(STARTS_AT_ONCE)).unwrap_or(u32::MAX);
+        SPREAD_ALLOWANCE.saturating_mul(groups)
+    } else {
+        Duration::ZERO
     }
 }
 

@@ -9,6 +9,7 @@ Item {
     property var shown: []
     property int loads: 0
     property int downloads: 0
+    property int searches: 0
 
     width: 900
     height: 600
@@ -37,6 +38,7 @@ Item {
         }
 
         function search(query: string, category: string): var {
+            root.searches++;
             const all = Array.from({
                 length: 40
             }, (_, number) => ({
@@ -199,6 +201,21 @@ Item {
             fakeChanges.added = "app2";
             fakeChanges.revision++;
             verify(other.visible);
+        }
+
+        function test_aMessageKeepsThePlaceInTheGrid(): void {
+            const page = pageWith({});
+            const grid = findChild(page, "appGrid");
+            grid.currentIndex = 30;
+            const before = root.searches;
+
+            // One signal tells about all properties of the real model.
+            fakeCatalog.stateChanged();
+            compare(root.searches, before);
+            compare(grid.currentIndex, 30);
+
+            fakeCatalog.revision++;
+            compare(root.searches, before + 1);
         }
 
         function test_aNewerListIsOnlyOffered(): void {

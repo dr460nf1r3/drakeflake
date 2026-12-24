@@ -14,7 +14,9 @@ ColumnLayout {
     property string text: ""
     readonly property string kind: editor.info.kind || Kinds.editorRaw
     readonly property bool nullable: editor.info.nullable === true
-    readonly property bool isNull: editor.nullable && editor.text === "null"
+    // A longer word can start with "null", so typing it does not lock the field before the field is left.
+    property bool typing: false
+    readonly property bool isNull: editor.nullable && editor.text === "null" && !editor.typing
 
     // SpinBox is limited to 32-bit. Wider ranges use a text field.
     readonly property bool spinnable: editor.kind === Kinds.editorInt && editor.info.min !== null && editor.info.min !== undefined && editor.info.max !== null && editor.info.max !== undefined && editor.info.min >= -2147483647 && editor.info.max <= 2147483647
@@ -31,7 +33,10 @@ ColumnLayout {
         text: qsTr("Unset (null)")
         checked: editor.isNull
 
-        onToggled: editor.edited(nullCheck.checked ? "null" : (editor.kind === Kinds.editorBool ? "false" : ""))
+        onToggled: {
+            editor.typing = false;
+            editor.edited(nullCheck.checked ? "null" : editor.kind === Kinds.editorBool ? "false" : editor.spinnable ? String(editor.info.min) : "");
+        }
     }
 
     Controls.CheckBox {
@@ -53,12 +58,14 @@ ColumnLayout {
         visible: editor.spinnable
         enabled: !editor.isNull
         editable: true
-        from: editor.spinnable ? editor.info.min : 0
+        // An unset value sits one below the minimum, so the minimum itself can be entered.
+        from: editor.spinnable ? editor.info.min - (editor.text === "" ? 1 : 0) : 0
         to: editor.spinnable ? editor.info.max : 0
         value: {
             const parsed = parseInt(editor.text);
             return isNaN(parsed) ? intSpin.from : parsed;
         }
+        textFromValue: (value, locale) => editor.spinnable && value < editor.info.min ? "" : Number(value).toLocaleString(locale, "f", 0)
         Layout.minimumWidth: Kirigami.Units.gridUnit * 8
 
         onValueModified: editor.edited(String(intSpin.value))
@@ -106,7 +113,13 @@ ColumnLayout {
         }
         inputMethodHints: editor.kind === Kinds.editorInt || editor.kind === Kinds.editorFloat ? Qt.ImhFormattedNumbersOnly : Qt.ImhNone
 
-        onTextEdited: editor.edited(valueField.text)
+        onTextEdited: {
+            editor.typing = true;
+            editor.edited(valueField.text);
+        }
+        // Not activeFocus, which a context menu or another window takes away for a moment.
+        onFocusChanged: if (!valueField.focus)
+            editor.typing = false
 
         FieldMenu {
             target: valueField
@@ -117,6 +130,7 @@ ColumnLayout {
         id: area
 
         objectName: "area"
+        purpose: qsTr("Value")
         visible: [Kinds.editorText, Kinds.editorList, Kinds.editorRaw].indexOf(editor.kind) >= 0
         enabled: !editor.isNull
         Layout.fillWidth: true
@@ -141,8 +155,12 @@ ColumnLayout {
         }
 
         onTextEdited: text => {
-            if (text !== editor.text)
-                editor.edited(text);
+            if (text === editor.text)
+                return;
+            editor.typing = true;
+            editor.edited(text);
         }
+        onFocusedChanged: if (!area.focused)
+            editor.typing = false
     }
 }

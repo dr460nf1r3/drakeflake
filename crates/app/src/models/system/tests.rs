@@ -1,3 +1,5 @@
+mod busy;
+
 use std::path::PathBuf;
 
 use drakeflake_flake::{Host, SystemKind};
@@ -6,7 +8,6 @@ use drakeflake_render::{HostName, UserName};
 use serde_json::json;
 
 use super::SystemModel;
-use super::runs::{LastResult, RunKind, RunState};
 use super::target::TargetState;
 use crate::hub::test_support::console_lines;
 use crate::hub::{
@@ -23,13 +24,17 @@ fn posted_flakes(model: &SystemModel) -> Vec<String> {
         .into_iter()
         .filter_map(|message| match message {
             InputsMsg::Flake(flake) => Some(flake),
-            InputsMsg::Lock(_)
+            InputsMsg::Host
+            | InputsMsg::Lock {
+                flake: _,
+                result: _,
+            }
             | InputsMsg::Checks {
                 flake: _,
                 checks: _,
             }
-            | InputsMsg::Updated(_)
-            | InputsMsg::Preview(_)
+            | InputsMsg::Updated
+            | InputsMsg::Preview(_, _)
             | InputsMsg::Guided(_) => None,
         })
         .collect()
@@ -64,35 +69,6 @@ fn empty_settings_let_the_hub_choose() {
             chosen.managed_setting()
         ),
         (Some("box"), Some("/etc/nixos/out.nix"))
-    );
-}
-
-#[test]
-fn restore_is_offered_only_after_a_failed_run_with_a_backup() {
-    let backup = PathBuf::from("/tmp/backup.nix");
-    let mut run = RunState::default();
-    assert!(!run.can_restore());
-
-    run.finished(Outcome::Failed, Some(backup.clone()), None);
-    assert!(run.can_restore());
-
-    run.finished(Outcome::Cancelled, None, None);
-    assert_eq!(run.last_result(), LastResult::Cancelled);
-    assert_eq!(run.last_backup(), Some(backup.as_path()));
-    assert!(run.can_restore());
-
-    run.mark_running("apply");
-    assert!(!run.can_restore(), "not while another run is going");
-
-    run.finished(Outcome::Succeeded, None, None);
-    assert_eq!(run.last_result(), LastResult::Ok);
-    assert!(!run.can_restore());
-
-    run.finished(Outcome::Succeeded, Some(backup), None);
-    run.finished(Outcome::Failed, None, None);
-    assert!(
-        !run.can_restore(),
-        "the apply worked, something else failed"
     );
 }
 
@@ -242,8 +218,9 @@ fn invalid_targets_are_refused_and_the_old_one_kept() {
             ..SystemModel::default()
         };
 
-        model.retarget(flake.to_owned(), host_name.to_owned(), managed.to_owned());
+        let refused = model.retarget(flake.to_owned(), host_name.to_owned(), managed.to_owned());
 
+        assert!(refused.contains(expected), "{refused}");
         let lines = console_lines(&model.hub);
         assert!(
             lines.iter().any(|line| line.contains(expected)),
@@ -304,10 +281,7 @@ fn started_runs_show_as_running() {
     let mut model = SystemModel::default();
     model.run.finished(Outcome::Failed, None, None);
 
-    assert_eq!(
-        model.started(Err(HubError::invalid("busy")), RunKind::Other),
-        "busy"
-    );
+    assert_eq!(model.started(Err(HubError::invalid("busy"))), "busy");
     assert!(!model.running());
 
     model.run_started(Ok(()));
@@ -329,6 +303,35 @@ fn a_refused_start_keeps_restore_on_offer() {
 
     model.run_started(Err(HubError::Busy));
     assert!(model.can_restore());
+}
+
+#[test]
+fn another_host_of_the_same_flake_resets_the_inputs_page() {
+    let mut model = SystemModel::default();
+    let loaded = |host_name: &str| {
+        SystemMsg::Target(TargetInfo {
+            flake: "/flakes/a".to_owned(),
+            host: host_name.into(),
+            ..TargetInfo::default()
+        })
+    };
+
+    let mut resets = |target| {
+        model.handle(target);
+
+        model
+            .hub
+            .mail()
+            .inputs
+            .take()
+            .iter()
+            .filter(|message| matches!(message, InputsMsg::Host))
+            .count()
+    };
+
+    assert_eq!(resets(loaded("alpha")), 1);
+    assert_eq!(resets(loaded("alpha")), 0, "a reload is no switch");
+    assert_eq!(resets(loaded("beta")), 1);
 }
 
 #[test]
@@ -359,24 +362,4 @@ fn a_negative_clean_up_is_refused() {
             .iter()
             .any(|line| line.contains("must not be negative"))
     );
-}
-
-#[test]
-fn a_finished_lock_update_offers_a_rebuild_until_the_next_run() {
-    let mut run = RunState::default();
-    assert!(!run.lock_updated());
-
-    run.start(RunKind::LockUpdate);
-    assert!(!run.lock_updated(), "not while the update runs");
-
-    run.finished(Outcome::Succeeded, None, None);
-    assert!(run.lock_updated());
-
-    run.start(RunKind::Other);
-    run.finished(Outcome::Succeeded, None, None);
-    assert!(!run.lock_updated(), "the rebuild used the update");
-
-    run.start(RunKind::LockUpdate);
-    run.finished(Outcome::Failed, None, None);
-    assert!(!run.lock_updated(), "a failed update offers nothing");
 }

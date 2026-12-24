@@ -32,6 +32,14 @@ Kirigami.ScrollablePage {
         searchField.forceActiveFocus();
     }
 
+    // Enter on a button inside the row arrives here too.
+    function toggleCurrent(): void {
+        const row = list.currentItem as Controls.ItemDelegate;
+
+        if (row?.activeFocus)
+            row.clicked();
+    }
+
     function searchFor(name: string): void {
         page.several = false;
         page.query = name;
@@ -184,8 +192,8 @@ Kirigami.ScrollablePage {
             onCopyRequested: clipboard.copyText(row.modelData.path)
         }
 
-        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
-        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        Keys.onReturnPressed: page.toggleCurrent()
+        Keys.onEnterPressed: page.toggleCurrent()
 
         ClearSelection {
             view: list

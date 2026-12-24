@@ -4,7 +4,7 @@ use std::io::{self, ErrorKind};
 use std::os::fd::AsFd;
 use std::path::Path;
 
-use rustix::fs::{Gid, Mode, Stat, Uid};
+use rustix::fs::{Dir, Gid, Mode, Stat, Uid};
 
 use super::failure;
 
@@ -70,6 +70,30 @@ pub fn check_folder(path: &Path, owner: Owner, mode: Mode, trusted: Trusted) -> 
     }
 
     Ok(())
+}
+
+/// A caller can swap the new folder for one of root's before it is opened, so only an empty one changes hands.
+pub fn hand_over_new_folder(
+    fd: impl AsFd,
+    path: &Path,
+    owner: Owner,
+    trusted: Trusted,
+) -> io::Result<()> {
+    if trusted == Trusted::Anyone {
+        return Ok(());
+    }
+
+    for entry in Dir::read_from(&fd)? {
+        if !matches!(entry?.file_name().to_bytes(), b"." | b"..") {
+            return Err(failure(
+                ErrorKind::PermissionDenied,
+                path,
+                "replaced while it was created",
+            ));
+        }
+    }
+
+    hand_over(fd, owner, trusted)
 }
 
 /// Files root creates belong to the folder's owner, so the user can later write them without root.

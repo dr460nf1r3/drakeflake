@@ -18,7 +18,9 @@ use std::time::Instant;
 use cancel::{Cancellation, Stage, interrupt};
 use drakeflake_exec::{LineSink, Lines};
 pub use handle::{Answer, Pty};
-use question::{Offered, looks_like_password_prompt, looks_like_question, question_core};
+use question::{
+    Offered, looks_like_question, looks_like_secret_prompt, question_core, wants_whole_words,
+};
 use read::read_output;
 use spawn::spawn_in_pty;
 
@@ -31,6 +33,9 @@ const PROMPT_QUIET: Duration = Duration::from_millis(250);
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 const FRAME_INTERVAL: Duration = Duration::from_millis(50);
+
+/// A full queue pauses the reader and with it the program, instead of growing without a limit.
+const QUEUED_READS: usize = 64;
 
 const EXIT_GRACE: Duration = Duration::from_millis(500);
 
@@ -78,6 +83,16 @@ struct Output<'a> {
 }
 
 impl Output<'_> {
+    /// Only a shown screen has a next frame to be ready for. A quiet one stays dirty to the end.
+    const fn next_wait(&self, since_shown: Duration) -> Duration {
+        match self.visibility {
+            Visibility::Shown if self.screen.is_dirty() => {
+                FRAME_INTERVAL.saturating_sub(since_shown)
+            }
+            Visibility::Shown | Visibility::Quiet => POLL_INTERVAL,
+        }
+    }
+
     fn feed(&mut self, bytes: &[u8]) {
         self.screen.feed(bytes);
 
@@ -162,7 +177,7 @@ impl Exclusive {
                 .inspect_err(|err| log::warn!("cannot answer {program_name}'s questions: {err}"))
                 .ok(),
         );
-        let (sender, receiver) = mpsc::channel();
+        let (sender, receiver) = mpsc::sync_channel(QUEUED_READS);
         let stop_reader = read_output(master, sender);
         let mut output = Output {
             visibility: watch.visibility,
@@ -179,7 +194,7 @@ impl Exclusive {
         log::debug!("{program_name} exited: {exit:?}");
 
         if matches!(exit, Exit::Abandoned(_))
-            && let Err(err) = super::terminal::reap(child)
+            && let Err(err) = super::terminal::reap(child, program_name.to_owned())
         {
             log::warn!("cannot wait for {program_name} in the background: {err}");
         }
@@ -206,11 +221,7 @@ impl Exclusive {
         let mut reader_open = true;
 
         loop {
-            let wait = if output.screen.is_dirty() {
-                FRAME_INTERVAL.saturating_sub(last_shown.elapsed())
-            } else {
-                POLL_INTERVAL
-            };
+            let wait = output.next_wait(last_shown.elapsed());
 
             if reader_open {
                 match receiver.recv_timeout(wait) {
@@ -321,11 +332,12 @@ impl Exclusive {
             return;
         };
 
-        let password = looks_like_password_prompt(&question) && !self.pty().echoes();
+        let password = looks_like_secret_prompt(&question) && !self.pty().echoes();
 
         if (password || looks_like_question(&question)) && prompted.is_new(&question, last_output) {
             log::debug!("question detected (password: {password}): {question}");
             prompted.record(&question, last_output);
+            self.pty().expect_whole_words(wants_whole_words(&question));
             self.mail().console.post(ConsoleMsg::Prompt(Some(Question {
                 core: question_core(&question),
                 text: question,
@@ -335,9 +347,16 @@ impl Exclusive {
     }
 }
 
+/// Ends after one frame, so a program that never pauses holds up neither the screen nor a cancel.
 fn feed_queued(output: &mut Output<'_>, receiver: &mpsc::Receiver<Vec<u8>>) {
+    let deadline = Instant::now() + FRAME_INTERVAL;
+
     for bytes in receiver.try_iter() {
         output.feed(&bytes);
+
+        if Instant::now() >= deadline {
+            return;
+        }
     }
 }
 

@@ -17,6 +17,8 @@ Controls.MenuItem {
 
     action: Controls.Action {
         text: Sections.title(item.section)
+        // An invisible entry would keep its shortcut.
+        enabled: item.shown
         shortcut: Sections.shortcut(item.section)
 
         onTriggered: item.app.showSection(item.section)

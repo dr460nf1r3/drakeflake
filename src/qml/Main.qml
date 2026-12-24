@@ -43,7 +43,7 @@ Kirigami.ApplicationWindow {
     property var pinsModel: null
     property var catalogModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 66
+    readonly property int expectedApi: 67
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -65,7 +65,10 @@ Kirigami.ApplicationWindow {
     }
     property string section: "overview"
     property string optionQuery: ""
-    property var unstagedDrafts: ({})
+    // Kept per target, so what was typed is there again after a switch back.
+    property var targetDrafts: ({})
+    readonly property string draftTarget: root.systemModel.flake + "#" + root.systemModel.host
+    readonly property var unstagedDrafts: root.targetDrafts[root.draftTarget] ?? {}
     property string configuredQuery: ""
     property string homeQuery: ""
     property string optionNamespace: ""
@@ -104,6 +107,10 @@ Kirigami.ApplicationWindow {
 
     function matchingHighlightTheme(desktop: string): string {
         return Helpers.matchingHighlightTheme(desktop, Repository.themes);
+    }
+
+    function storeDraft(key: string, draft: var): void {
+        root.targetDrafts = Helpers.withDraft(root.targetDrafts, root.draftTarget, key, draft);
     }
 
     function showSection(name: string): void {
@@ -382,6 +389,7 @@ Kirigami.ApplicationWindow {
             root.setupOpen = false;
             root.showSection("overview");
         }
+        onCancelled: root.setupOpen = false
     }
 
     SelfTestLoader {

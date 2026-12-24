@@ -47,6 +47,8 @@ system=$2
 previous=$3
 left=$4
 "$system/bin/switch-to-configuration" test >"$dir/activated.log" 2>&1
+code=$?
+[ "$code" = 0 ] || echo "DrakeFlake: the activation ended with exit code $code" >>"$dir/activated.log"
 echo 0 >"$dir/activated"
 while [ ! -d "$dir/decided" ] && [ ! -e "$dir/back" ] && [ "$left" -gt 0 ]; do
 	left=$((left - 1))

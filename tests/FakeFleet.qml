@@ -49,7 +49,12 @@ QtObject {
             gzip: options.gzip ?? true,
             force_replace_unknown_profiles: options.force_replace_unknown_profiles ?? false
         };
-        const own = name in edited ? (edited[name] || {}) : (fake.remembered[name] || {});
+        const saved = Object.assign({}, fake.remembered[name]);
+        if (options.next_boot === true) {
+            delete saved.goal;
+            delete saved.reboot;
+        }
+        const own = name in edited ? (edited[name] || {}) : saved;
         const effective = Object.assign({}, base, own);
         const changed = {};
         for (const key in effective) {
@@ -126,6 +131,7 @@ QtObject {
             {
                 names: names,
                 goal: options.goal,
+                nextBoot: options.next_boot,
                 nodes: edited
             }
         ]);

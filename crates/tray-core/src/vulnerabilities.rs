@@ -90,7 +90,10 @@ fn check_in(
 
     let unseen = match scan(&store.data()) {
         Ok(report) => {
-            store.save_report(&report)?;
+            if let Err(error) = store.save_report(&report) {
+                drakeflake_log::warn!("the vulnerability report is not kept: {error}");
+            }
+
             store.unseen(&report)?
         }
         Err(error) => {

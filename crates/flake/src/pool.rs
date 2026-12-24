@@ -10,6 +10,8 @@ use crate::nix::Nix;
 /// Whole-configuration evals take 1 to 3 GiB each. Only half of the free memory is planned with, which covers the larger ones.
 const EVAL_MEMORY_KIB: u64 = 2 * 1024 * 1024;
 const MAX_EVAL_JOBS: usize = 8;
+/// For macOS, which has no `/proc/meminfo`.
+const UNMEASURED_EVAL_JOBS: usize = 2;
 const MAX_CONFIGURED_EVAL_JOBS: usize = 64;
 
 static EVAL_SLOTS: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
@@ -116,8 +118,8 @@ pub fn with_eval_slot<R>(nix: &Nix, job: impl FnOnce() -> R) -> Result<R, ExecEr
 }
 
 #[must_use = "the job count is only computed"]
-fn jobs_for(threads: usize, available_kib: Option<u64>) -> usize {
-    let by_memory = available_kib.map_or(threads, |kib| {
+fn jobs_for(threads: usize, available_kib: Option<u64>, unmeasured: usize) -> usize {
+    let by_memory = available_kib.map_or(unmeasured, |kib| {
         usize::try_from(kib / 2 / EVAL_MEMORY_KIB).unwrap_or(usize::MAX)
     });
 
@@ -147,10 +149,17 @@ fn limit_for(configured: Option<usize>, budgeted: usize) -> usize {
 }
 
 #[must_use = "the job count is only computed"]
+fn planned_jobs(configured: Option<usize>, threads: usize, available_kib: Option<u64>) -> usize {
+    let unmeasured = configured.unwrap_or(UNMEASURED_EVAL_JOBS);
+
+    limit_for(configured, jobs_for(threads, available_kib, unmeasured))
+}
+
+#[must_use = "the job count is only computed"]
 pub fn eval_jobs() -> usize {
     let threads = std::thread::available_parallelism().map_or(1, core::num::NonZeroUsize::get);
 
-    limit_for(*CONFIGURED_JOBS, jobs_for(threads, mem_available_kib()))
+    planned_jobs(*CONFIGURED_JOBS, threads, mem_available_kib())
 }
 
 fn eval_limit() -> usize {

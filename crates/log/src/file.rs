@@ -1,6 +1,6 @@
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::Write as _;
-use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
+use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _, OpenOptionsExt as _};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::SystemTime;
@@ -30,6 +30,12 @@ struct Sink {
     file: File,
     size: u64,
     rotate_at: u64,
+}
+
+impl Sink {
+    fn is_deleted(&self) -> bool {
+        self.file.metadata().is_ok_and(|meta| meta.nlink() == 0)
+    }
 }
 
 impl FileLogger {
@@ -65,6 +71,12 @@ impl FileLogger {
 impl LogFile {
     fn write_line(&self, line: &str) {
         let mut sink = self.sink.lock().unwrap_or_else(PoisonError::into_inner);
+
+        if sink.is_deleted()
+            && let Ok(fresh) = open_sink(&self.path, self.limit)
+        {
+            *sink = fresh;
+        }
 
         if sink.size >= sink.rotate_at {
             // The open file is renamed with its path, so on failure the lines keep going to it.
@@ -142,6 +154,11 @@ pub fn rotate(path: &Path) -> std::io::Result<()> {
         name.push(format!(".{n}"));
         PathBuf::from(name)
     };
+
+    // The user moved it away, and shifting the history again would only lose its oldest file.
+    if !fs::exists(path)? {
+        return Ok(());
+    }
 
     // Older files are missing until the history fills up.
     for n in (1..KEEP).rev() {

@@ -33,7 +33,7 @@ Item {
                         after: after,
                         oldest: oldest
                     });
-            return query === "" ? {
+            return query === "" || fakeModel.timeline_error !== "" ? {
                 matches: 0,
                 rows: []
             } : {
@@ -99,6 +99,14 @@ Item {
             compare(texts(list.itemAtIndex(0), "historyNow"), ["not in the newest generation"]);
             verify(findChild(page, "packageHistorySummary").visible);
             verify(!findChild(page, "packageHistoryHint").visible);
+        }
+
+        function test_aFailedReadDoesNotSayThatNothingWasFound(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            fakeModel.timeline_error = "no profile";
+            page.query = "fire";
+            verify(!findChild(page, "packageHistoryHint").visible);
+            fakeModel.timeline_error = "";
         }
 
         function test_onlyTheDeleteButtonDeletes(): void {

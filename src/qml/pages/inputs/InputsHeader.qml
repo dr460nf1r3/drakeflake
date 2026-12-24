@@ -11,9 +11,9 @@ ColumnLayout {
     id: header
 
     required property var app
-    required property string error
     required property string message
     required property bool updated
+    required property bool nothingUpdated
     required property bool busy
     required property bool checking
     required property int inputCount
@@ -21,19 +21,12 @@ ColumnLayout {
 
     signal rebuildRequested(string mode)
     signal messageDismissed
+    signal nothingUpdatedDismissed
 
     spacing: Kirigami.Units.smallSpacing
 
     Kirigami.InlineMessage {
-        Layout.fillWidth: true
-        Layout.margins: Kirigami.Units.largeSpacing
-        Layout.bottomMargin: 0
-        visible: header.error.length > 0
-        type: Kirigami.MessageType.Error
-        text: Helpers.richText(header.error)
-    }
-
-    Kirigami.InlineMessage {
+        objectName: "inputsMessage"
         Layout.fillWidth: true
         Layout.margins: Kirigami.Units.largeSpacing
         Layout.bottomMargin: 0
@@ -49,6 +42,26 @@ ColumnLayout {
                 displayHint: Kirigami.DisplayHint.IconOnly
 
                 onTriggered: header.messageDismissed()
+            }
+        ]
+    }
+
+    Kirigami.InlineMessage {
+        objectName: "nothingUpdated"
+        Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: 0
+        visible: header.nothingUpdated
+        type: Kirigami.MessageType.Information
+        text: qsTr("There was nothing to update. flake.lock is as before.")
+
+        actions: [
+            Kirigami.Action {
+                text: qsTr("Dismiss")
+                icon.name: "dialog-close"
+                displayHint: Kirigami.DisplayHint.IconOnly
+
+                onTriggered: header.nothingUpdatedDismissed()
             }
         ]
     }

@@ -80,8 +80,16 @@ pub fn put_back(removed: &[SetAside]) {
 /// A folder goes only when a file in it was removed, so an absent target never takes a folder with it.
 pub fn finish(folders: &mut Folders, removed: &[SetAside], trusted: Trusted) {
     for item in removed {
-        if rustix::fs::unlinkat(&item.dir, item.backup.as_str(), AtFlags::empty()).is_ok()
-            && let Ok((parent, dir_name)) = split_file_path(&item.folder)
+        if let Err(err) = rustix::fs::unlinkat(&item.dir, item.backup.as_str(), AtFlags::empty()) {
+            crate::note(&format!(
+                "{} was removed, but its old copy {} stays in the folder: {err}",
+                item.name.to_string_lossy(),
+                item.backup
+            ));
+            continue;
+        }
+
+        if let Ok((parent, dir_name)) = split_file_path(&item.folder)
             && let Ok(parent) = folders.open(parent, Missing::Refuse, trusted)
         {
             rustix::fs::unlinkat(&parent.fd, dir_name, AtFlags::REMOVEDIR).ok();

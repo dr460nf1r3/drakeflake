@@ -22,6 +22,7 @@ Item {
         ]
         property var offered: ["nixpkgs"]
         property var calls: []
+        property int cancelled: 0
 
         function inputs_for(text: string): var {
             return fakePulls.offered;
@@ -34,6 +35,10 @@ Item {
         function add(text: string, input: string): void {
             fakePulls.calls = fakePulls.calls.concat([[text, input]]);
             fakePulls.adding = true;
+        }
+
+        function cancel_add(): void {
+            fakePulls.cancelled += 1;
         }
     }
 
@@ -51,6 +56,7 @@ Item {
             fakePulls.add_error = "";
             fakePulls.offered = ["nixpkgs"];
             fakePulls.calls = [];
+            fakePulls.cancelled = 0;
         }
 
         function opened(text: string): var {
@@ -68,6 +74,15 @@ Item {
             verify(sheet.opened);
             fakePulls.adding = false;
             tryCompare(sheet, "opened", false);
+        }
+
+        function test_cancelStopsTheRequest(): void {
+            const sheet = opened("605218");
+            sheet.submit();
+            compare(fakePulls.cancelled, 0);
+            sheet.customFooterActions[1].trigger();
+            tryCompare(sheet, "opened", false);
+            tryCompare(fakePulls, "cancelled", 1);
         }
 
         function test_staysOpenWithTheReason(): void {

@@ -153,14 +153,13 @@ impl Round<'_> {
                 continue;
             }
 
-            let revision = match target {
-                Target::Merge => None,
-                Target::Branch(name) => tips.get(&name).cloned(),
-                Target::Commit(revision) => Some(revision),
-            };
-
-            let Some(revision) = revision else {
-                return Ok(());
+            let (branch, revision) = match target {
+                Target::Merge => return Ok(()),
+                Target::Branch(name) => match tips.get(&name).cloned() {
+                    Some(tip) => (Some(name), tip),
+                    None => return Ok(()),
+                },
+                Target::Commit(revision) => (None, revision),
             };
 
             let contained = match pull.known(&revision) {
@@ -168,7 +167,14 @@ impl Round<'_> {
                 None => self.github.contains(&pull.repo, &revision, commit)?,
             };
 
-            self.record(pull, step, revision, contained);
+            let answer = Answer {
+                branch,
+                revision,
+                contained,
+                at: self.now,
+            };
+
+            record(pull, step, answer);
 
             if !contained {
                 return Ok(());
@@ -177,23 +183,17 @@ impl Round<'_> {
 
         Ok(())
     }
+}
 
-    fn record(&self, pull: &mut Tracked, step: Step, revision: Commit, contained: bool) {
-        let unchanged = pull
-            .answers
-            .get(&step)
-            .is_some_and(|answer| answer.revision == revision);
+/// The same answer again keeps the time of the first one.
+fn record(pull: &mut Tracked, step: Step, answer: Answer) {
+    let unchanged = pull
+        .answers
+        .get(&step)
+        .is_some_and(|known| known.revision == answer.revision && known.branch == answer.branch);
 
-        if !unchanged {
-            pull.answers.insert(
-                step,
-                Answer {
-                    revision,
-                    contained,
-                    at: self.now,
-                },
-            );
-        }
+    if !unchanged {
+        pull.answers.insert(step, answer);
     }
 }
 

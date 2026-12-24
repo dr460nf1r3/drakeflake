@@ -38,6 +38,9 @@ Kirigami.Dialog {
     readonly property bool confirmed: sheet.node.length > 0 && typedField.text === sheet.node
     readonly property bool ready: sheet.confirmed && sheet.unsaved === 0 && (sheet.plan.error || "").length === 0 && (sheet.plan.command || "").length > 0 && !sheet.busy
 
+    // Why the changed options of a closed sheet were not saved.
+    signal rememberRefused(string why)
+
     function show(node: string): void {
         sheet.node = node;
         sheet.start = sheet.fleet.bootstrap_sheet(node);
@@ -111,9 +114,10 @@ Kirigami.Dialog {
     // The name was typed for the disks shown before.
     onDisksChanged: typedField.text = ""
     onAboutToHide: {
-        if (sheet.edited)
-            sheet.fleet.remember_bootstrap(sheet.sent());
+        const refusal = sheet.edited ? sheet.fleet.remember_bootstrap(sheet.sent()) : "";
         sheet.edited = false;
+        if (refusal.length > 0)
+            sheet.rememberRefused(refusal);
     }
 
     ColumnLayout {

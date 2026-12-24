@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-use std::collections::btree_map::Entry;
 use std::io::Read as _;
 
 use drakeflake_plan::{MAX_PLAN_FILES, Parser, Refusal, WritePlan};
@@ -49,44 +47,18 @@ pub fn apply_json(json: &str, trusted: Trusted, parser: &Parser) -> Result<(), H
     check_entries(plan.write.len(), plan.remove.len())?;
 
     // Resolving again at write time would follow a directory swapped for a symlink in between.
-    let entry = if plan.write.contains_key(&plan.entry) {
-        secure::canonical(&plan.entry).map_err(HelperError::ApplyPlan)?
-    } else {
-        plan.entry
-    };
-
-    let mut write = BTreeMap::new();
-
-    for (path, text) in plan.write {
-        let resolved = secure::canonical(&path).map_err(HelperError::ApplyPlan)?;
-
-        // Two spellings of one file would silently keep only the last text.
-        match write.entry(resolved) {
-            Entry::Occupied(taken) => {
-                return Err(HelperError::Refused(
-                    Refusal::DuplicateTarget.in_file(taken.key()),
-                ));
-            }
-            Entry::Vacant(free) => {
-                free.insert(text);
-            }
-        }
-    }
-
-    let plan = WritePlan {
-        entry,
-        write,
-        remove: plan
-            .remove
-            .iter()
-            .map(|path| secure::canonical(path))
-            .collect::<std::io::Result<_>>()
-            .map_err(HelperError::ApplyPlan)?,
-    };
-
+    let plan = plan.resolved().map_err(unresolved)?;
     let validated = plan.validate(parser).map_err(HelperError::Refused)?;
 
     secure::apply_plan(&validated, trusted).map_err(applying)
+}
+
+/// A folder that cannot be read is a failure of the system, not a refusal of the plan.
+fn unresolved(refusal: Refusal) -> HelperError {
+    match refusal.io_kind() {
+        Some(kind) => HelperError::ApplyPlan(std::io::Error::new(kind, refusal)),
+        None => HelperError::Refused(refusal),
+    }
 }
 
 /// A file refused on its write-time descriptor is a refusal, not a failed write.

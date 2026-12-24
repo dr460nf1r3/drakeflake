@@ -13,6 +13,7 @@ Controls.ItemDelegate {
     required property var modelData
     required property bool open
     required property bool picked
+    required property bool hasRules
 
     signal pickRequested(bool on)
     signal editRequested
@@ -101,6 +102,7 @@ Controls.ItemDelegate {
 
             sourceComponent: SecretFileDetails {
                 file: row.modelData
+                hasRules: row.hasRules
 
                 onUpdateKeysRequested: row.updateKeysRequested()
                 onTrackRequested: row.trackRequested()

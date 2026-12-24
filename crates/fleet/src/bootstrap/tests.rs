@@ -1,5 +1,3 @@
-use core::net::IpAddr;
-
 use super::*;
 
 const FLAKE: &str = "/home/user/my flake";
@@ -342,41 +340,6 @@ fn booting_the_installer_alone_keeps_the_old_system() {
     assert!(with(&[Phase::Disko]).replaces_system());
     assert!(with(&[Phase::Install]).replaces_system());
     assert!(!with(&[Phase::Kexec, Phase::Reboot]).replaces_system());
-}
-
-fn resolver(host: &str) -> Vec<IpAddr> {
-    match host {
-        "workstation" => vec!["192.0.2.50".parse().unwrap(), "127.0.0.2".parse().unwrap()],
-        "beta.example" => vec!["192.0.2.12".parse().unwrap()],
-        "me.example" => vec!["192.0.2.50".parse().unwrap()],
-        "loop.example" => vec!["::1".parse().unwrap()],
-        _ => Vec::new(),
-    }
-}
-
-#[test]
-fn a_target_that_is_this_machine_is_found() {
-    let local = Some("workstation");
-
-    for host in [
-        "workstation",
-        "WORKSTATION",
-        "localhost",
-        "127.0.0.1",
-        "[::1]",
-        "0.0.0.0",
-        "192.0.2.50",
-        "me.example",
-        "loop.example",
-    ] {
-        assert!(is_local_target(host, local, &resolver), "{host}");
-    }
-
-    for host in ["192.0.2.11", "beta.example", "unknown.example"] {
-        assert!(!is_local_target(host, local, &resolver), "{host}");
-    }
-
-    assert!(!is_local_target("192.0.2.50", None, &resolver));
 }
 
 #[test]

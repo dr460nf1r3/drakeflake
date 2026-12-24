@@ -7,10 +7,14 @@ use drakeflake_exec::{Context, SHORT_TIMEOUT};
 use drakeflake_fs::{fnv1a, fnv1a_from};
 
 use crate::expr::EVAL_VERSION;
-use crate::flake_target::{SystemKind, Target, local_flake_dir};
+use crate::flake_target::{SystemKind, Target, git_root, local_flake_dir};
 use crate::nix::Nix;
 
 const FILE_LIMIT: usize = 20_000;
+
+/// What Nix itself can read as code or data. It has no parser for YAML, the usual format of
+/// encrypted secrets, so an edited secret does not rebuild the index.
+const SOURCE_EXTENSIONS: [&str; 4] = ["nix", "json", "toml", "lock"];
 
 /// A remote flake has no files to hash, so its content hash keys the index.
 #[must_use = "hashing the sources is wasted if the key is dropped"]
@@ -65,12 +69,19 @@ fn source_hash(exec: &Context, dir: &Path, generated: &[PathBuf]) -> (usize, u64
         .map(|path| path.canonicalize().unwrap_or_else(|_| path.clone()))
         .collect();
 
-    let mut files: Vec<PathBuf> = flake_files(exec, dir)
+    let (base, listed) = flake_files(exec, dir);
+
+    let mut files: Vec<PathBuf> = listed
         .into_iter()
-        .filter(|path| path.extension().is_some_and(|ext| ext == "nix"))
         .filter(|path| {
-            let full = dir.join(path);
-            !excluded.iter().any(|skip| full.starts_with(skip))
+            path.extension()
+                .is_some_and(|ext| SOURCE_EXTENSIONS.iter().any(|known| ext == *known))
+        })
+        .filter(|path| {
+            let full = base.join(path);
+
+            // Git lists a file removed by a save until the next commit, but Nix no longer sees it.
+            full.symlink_metadata().is_ok() && !excluded.iter().any(|skip| full.starts_with(skip))
         })
         .collect();
 
@@ -85,10 +96,10 @@ fn source_hash(exec: &Context, dir: &Path, generated: &[PathBuf]) -> (usize, u64
     };
 
     let hash = files.iter().fold(fnv1a(&lock), |hash, file| {
-        let content = match std::fs::read(dir.join(file)) {
+        let content = match std::fs::read(base.join(file)) {
             Ok(content) => content,
             Err(error) => {
-                log::warn!("cannot read {}: {error}", dir.join(file).display());
+                log::warn!("cannot read {}: {error}", base.join(file).display());
                 Vec::from(b"drakeflake-unreadable-file")
             }
         };
@@ -102,13 +113,17 @@ fn source_hash(exec: &Context, dir: &Path, generated: &[PathBuf]) -> (usize, u64
     (files.len(), hash)
 }
 
-fn flake_files(exec: &Context, dir: &Path) -> Vec<PathBuf> {
+/// The files and the folder they are relative to: the whole repository, since a flake in a
+/// subfolder can import files above it.
+fn flake_files<'a>(exec: &Context, dir: &'a Path) -> (&'a Path, Vec<PathBuf>) {
+    let root = git_root(dir).unwrap_or(dir);
+
     let tracked = exec
         .probe(
             "git",
             [
                 OsStr::new("-C"),
-                dir.as_os_str(),
+                root.as_os_str(),
                 OsStr::new("ls-files"),
                 OsStr::new("-z"),
                 OsStr::new("--cached"),
@@ -119,16 +134,18 @@ fn flake_files(exec: &Context, dir: &Path) -> Vec<PathBuf> {
         .filter(drakeflake_exec::Captured::success);
 
     if let Some(captured) = tracked {
-        return captured
+        let files = captured
             .stdout()
             .split('\0')
             .filter(|name| !name.is_empty())
             .map(PathBuf::from)
             .collect();
+
+        return (root, files);
     }
 
     log::debug!("{} is not a git checkout. Listing its files", dir.display());
-    walk_files(dir)
+    (dir, walk_files(dir))
 }
 
 fn walk_files(dir: &Path) -> Vec<PathBuf> {

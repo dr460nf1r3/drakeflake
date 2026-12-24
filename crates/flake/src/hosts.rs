@@ -120,6 +120,8 @@ fn worktree_state(nix: &Nix, target: &Target) -> String {
             dir.as_os_str(),
             OsStr::new("diff"),
             OsStr::new("--no-ext-diff"),
+            // A textconv filter can decrypt secrets.
+            OsStr::new("--no-textconv"),
             OsStr::new("--no-color"),
             OsStr::new("--binary"),
             OsStr::new("HEAD"),

@@ -259,6 +259,85 @@ Item {
             compare(editor.spinnable, false);
         }
 
+        function edited(info: var, text: string): var {
+            const editor = createTemporaryObject(valueEditorComponent, root, {
+                info: info,
+                text: text
+            });
+            editor.edited.connect(text => editor.text = text);
+            verify(waitForRendering(editor));
+            return editor;
+        }
+
+        function test_aWordCanStartWithNull_data(): var {
+            return [
+                {
+                    tag: "string",
+                    input: "valueField"
+                },
+                {
+                    tag: "lines",
+                    input: "area"
+                }
+            ];
+        }
+
+        function test_aWordCanStartWithNull(data: var): void {
+            const editor = edited({
+                kind: data.tag === "string" ? "string" : "text",
+                nullable: true
+            }, "");
+            const input = findChild(editor, data.input);
+            mouseClick(input);
+            for (const key of "null")
+                keyClick(key);
+            verify(!editor.isNull);
+            for (const key of "mailer")
+                keyClick(key);
+            compare(editor.text, "nullmailer");
+            compare(input.text, "nullmailer");
+        }
+
+        function test_theWordNullIsUnsetOnceTheFieldIsLeft(): void {
+            const editor = edited({
+                kind: "string",
+                nullable: true
+            }, "");
+            mouseClick(findChild(editor, "valueField"));
+            for (const key of "null")
+                keyClick(key);
+            findChild(editor, "nullCheck").forceActiveFocus();
+            verify(editor.isNull);
+            verify(findChild(editor, "nullCheck").checked);
+        }
+
+        function test_untickingNullEntersTheMinimum(): void {
+            const editor = edited({
+                kind: "int",
+                min: 0,
+                max: 65535,
+                nullable: true
+            }, "null");
+            mouseClick(findChild(editor, "nullCheck"));
+            compare(editor.text, "0");
+            compare(findChild(editor, "intSpin").displayText, "0");
+        }
+
+        function test_anUnknownNumberIsBlankAndItsMinimumCanBeTyped(): void {
+            const editor = edited({
+                kind: "int",
+                min: 0,
+                max: 65535
+            }, "");
+            const spin = findChild(editor, "intSpin");
+            compare(spin.displayText, "");
+            mouseClick(spin.contentItem);
+            keyClick("0");
+            keyClick(Qt.Key_Return);
+            compare(editor.text, "0");
+            compare(spin.displayText, "0");
+        }
+
         name: "ValueEditorTests"
         when: windowShown
     }

@@ -53,7 +53,7 @@ fn post(hub: &Hub, exec: &Context, known: Option<Arc<Store>>) {
         .activity("keepers", "Reading what keeps the store in use…");
 
     let places = Places {
-        tried: cleanup::tried_dir().unwrap_or_default(),
+        tried: cleanup::tried_dir(),
         pins: pins_dir(),
     };
 

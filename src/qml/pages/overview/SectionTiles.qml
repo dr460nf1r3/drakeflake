@@ -22,7 +22,8 @@ TileGrid {
     readonly property var packages: tiles.app.packageModel
     readonly property bool optionsLoading: tiles.hasTarget && tiles.options.size === 0 && tiles.options.error === ""
     readonly property string homeState: tiles.app.systemModel.home_state
-    readonly property bool homeBusy: tiles.hasTarget && (tiles.homeState === "unknown" || (tiles.homeState === "available" && tiles.app.homeModel.size === 0))
+    readonly property bool homeFailed: tiles.app.homeModel.error !== ""
+    readonly property bool homeBusy: tiles.hasTarget && (tiles.homeState === "unknown" || (tiles.homeState === "available" && tiles.app.homeModel.size === 0 && !tiles.homeFailed))
     readonly property string homeNote: {
         if (tiles.homeState === "none")
             return qsTr("Not set up on this host");
@@ -30,6 +31,8 @@ TileGrid {
             return qsTr("Could not check");
         if (tiles.homeState === "unknown")
             return tiles.hasTarget ? qsTr("Checking…") : "";
+        if (tiles.homeFailed)
+            return qsTr("Could not load");
         return tiles.homeBusy ? qsTr("Loading %1…").arg(tiles.app.systemModel.home_user) : tiles.app.systemModel.home_user;
     }
     readonly property bool packagesLoading: tiles.hasTarget && tiles.packages.error === "" && tiles.packages.total === 0

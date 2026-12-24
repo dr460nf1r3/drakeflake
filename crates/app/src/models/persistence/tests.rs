@@ -13,6 +13,7 @@ use serde_json::json;
 use super::error::PersistError;
 use super::state::{persist_kind, persisted_rows, push_absent};
 use super::{Load, Shown, UnknownScope};
+use crate::hub::persistence::PersistenceMsg;
 
 const SYSTEM_DIRS: &str = "environment.persistence.\"/persist\".directories";
 const HOME_FILES: &str = "home-manager.users.alice.home.persistence.\"/persist\".files";
@@ -191,4 +192,25 @@ fn an_entry_is_listed_once() {
     push_absent(&mut entries, "/b".to_owned());
 
     assert_eq!(entries, ["/a", "/b"]);
+}
+
+#[test]
+fn another_target_drops_the_entries_and_nothing_can_be_staged_from_them() {
+    let mut model = super::PersistenceModel::default();
+    model.handle(PersistenceMsg::Loaded(Ok(Some(data()))));
+    model.rebuild();
+    model.place_for("/var/lib/bar", PersistKind::Dir).unwrap();
+
+    model.handle(PersistenceMsg::Reset);
+    model.rebuild();
+
+    assert!(!model.loaded() && !model.available());
+    assert_eq!(
+        (model.storage(), model.persisted()),
+        (String::new(), json!([]))
+    );
+    assert!(matches!(
+        model.place_for("/var/lib/bar", PersistKind::Dir),
+        Err(PersistError::NotLoaded)
+    ));
 }

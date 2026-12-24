@@ -16,7 +16,8 @@ const MAX_ANSWER: usize = 4 * 1024 * 1024;
 const MAX_TITLE: usize = 200;
 const HEADS: &str = "refs/heads/";
 /// Written after the body, on a line of its own.
-const TRAILER: &str = "\n%{http_code} %header{x-ratelimit-remaining} %header{x-ratelimit-reset}";
+const TRAILER: &str =
+    "\n%{http_code} %header{x-ratelimit-remaining} %header{x-ratelimit-reset} %header{retry-after}";
 
 /// Reads pull requests, and nothing else.
 #[derive(Debug, Clone, Copy)]
@@ -70,12 +71,18 @@ struct Trailer {
     status: u16,
     remaining: Option<u32>,
     reset: Option<i64>,
+    /// Set for the limit on many requests in a short time, which leaves `remaining` as it is.
+    retry_after: Option<i64>,
 }
 
 impl<'a> Github<'a> {
     #[must_use = "only builds the client"]
     pub const fn new(exec: &'a Context, login: &'a Login) -> Self {
         Self { exec, login }
+    }
+
+    pub(crate) fn is_cancelled(self) -> bool {
+        self.exec.is_cancelled()
     }
 
     pub(crate) fn login_problem(self) -> Option<String> {
@@ -117,7 +124,15 @@ impl<'a> Github<'a> {
         }
 
         let path = format!("repos/{repo}/compare/{revision}...{commit}?per_page=1&page=2");
-        let answer: Comparison = read(&self.get(&path)?)?;
+        let body = self.get(&path).map_err(|error| {
+            if matches!(error, GithubError::NotFound) {
+                GithubError::CommitsGone
+            } else {
+                error
+            }
+        })?;
+
+        let answer: Comparison = read(&body)?;
 
         match answer.status.as_str() {
             "behind" | "identical" => Ok(true),
@@ -256,7 +271,8 @@ impl Trailer {
         Some(Self {
             status: fields.next()?.parse().ok()?,
             remaining: fields.next().and_then(|text| text.parse().ok()),
-            reset: fields.next().and_then(|text| text.trim().parse().ok()),
+            reset: fields.next().and_then(|text| text.parse().ok()),
+            retry_after: fields.next().and_then(|text| text.trim().parse().ok()),
         })
     }
 
@@ -266,6 +282,7 @@ impl Trailer {
             401 => Err(GithubError::TokenRefused),
             429 => Err(GithubError::LimitReached(self.reset)),
             403 if matches!(self.remaining, Some(0)) => Err(GithubError::LimitReached(self.reset)),
+            403 if self.retry_after.is_some() => Err(GithubError::LimitReached(None)),
             301 | 302 | 307 | 308 => Err(GithubError::Moved),
             404 => Err(GithubError::NotFound),
             code => Err(GithubError::Status(code)),

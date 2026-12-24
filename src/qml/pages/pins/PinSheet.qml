@@ -242,6 +242,14 @@ Kirigami.Dialog {
             }
         }
 
+        Kirigami.InlineMessage {
+            objectName: "pinBusy"
+            Layout.fillWidth: true
+            visible: !sheet.idle && !sheet.looking
+            type: Kirigami.MessageType.Information
+            text: qsTr("The app is still checking or reading another source. Wait until it is done.")
+        }
+
         ErrorMessage {
             objectName: "pinError"
             Layout.fillWidth: true
@@ -258,7 +266,7 @@ Kirigami.Dialog {
                     return "";
 
                 const version = sheet.found.version.length > 0 ? sheet.found.version : qsTr("unknown version");
-                return Helpers.richText(qsTr("%1 %2 from %3, commit %4 of %5").arg(sheet.found.attr).arg(version).arg(sheet.found.label).arg(Helpers.shortRev(sheet.found.rev)).arg(Helpers.dateWithAge(sheet.found.date)));
+                return Helpers.richText(Helpers.fill(qsTr("%1 %2 from %3, commit %4 of %5"), sheet.found.attr, version, sheet.found.label, Helpers.shortRev(sheet.found.rev), Helpers.dateWithAge(sheet.found.date)));
             }
         }
     }

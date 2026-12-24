@@ -72,7 +72,8 @@ pub enum PackagesMsg {
         command: String,
         result: Result<Vec<PackageAttr>, CommandLookupError>,
     },
-    CommandIndexReady,
+    /// The download of the command index ended.
+    CommandIndex(Result<(), String>),
     SetIndex {
         set: String,
         result: Result<Arc<PackageIndex>, drakeflake_evaluate::EvaluateError>,
@@ -177,6 +178,8 @@ pub enum SystemMsg {
     Warnings(Vec<Warning>),
     /// The new system runs until then, in seconds since the epoch, unless the user keeps it.
     GuardWaits(i64),
+    /// An update moved every input it should.
+    LockUpdated,
     CheckUi,
 }
 
@@ -192,8 +195,16 @@ pub enum ConsoleMsg {
 
 #[derive(Debug)]
 pub enum ImagesMsg {
-    Formats(Result<Vec<String>, images::ImageError>),
-    Built { format: String, file: PathBuf },
+    /// Another flake or host is loading.
+    Reset,
+    Formats {
+        host: Option<String>,
+        result: Result<Vec<String>, images::ImageError>,
+    },
+    Built {
+        format: String,
+        file: PathBuf,
+    },
     Saved,
 }
 
@@ -214,13 +225,25 @@ pub enum GenerationsMsg {
 #[derive(Debug)]
 pub enum InputsMsg {
     Flake(String),
-    Lock(Result<Vec<drakeflake_flake::lock::LockedInput>, LockReadError>),
+    /// Another host of the same flake.
+    Host,
+    Lock {
+        flake: String,
+        result: Result<Vec<drakeflake_flake::lock::LockedInput>, LockReadError>,
+    },
     Checks {
         flake: String,
-        checks: Vec<(String, drakeflake_flake::lock::UpdateCheck)>,
+        checks: Vec<(
+            drakeflake_flake::lock::LockedInput,
+            drakeflake_flake::lock::UpdateCheck,
+        )>,
     },
-    Updated(Outcome),
-    Preview(Result<super::UpdatePreview, super::PreviewError>),
+    /// flake.lock changed, even if not every input moved.
+    Updated,
+    Preview(
+        super::PreviewNumber,
+        Result<super::UpdatePreview, super::PreviewError>,
+    ),
     Guided(super::guided::GuidedMsg),
 }
 

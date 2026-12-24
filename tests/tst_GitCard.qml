@@ -235,6 +235,22 @@ Item {
             compare(fakeApp.shown, "history");
         }
 
+        function test_aMarkerInABranchNameStays(): void {
+            repository("diverged", {
+                branch: "fix-%2",
+                upstream: "origin/%1",
+                ahead: 3,
+                behind: 4
+            });
+            const card = createTemporaryObject(cardComponent, root);
+            const text = findChild(card, "gitRelation").text;
+            verify(text.startsWith("fix-%2 and origin/%1 have diverged"), text);
+            verify(text.includes("only here: 3, only on the remote: 4"), text);
+
+            const message = createTemporaryObject(messageComponent, root);
+            verify(message.text.includes("origin/%1</span> has 4 commits"), message.text);
+        }
+
         name: "GitCard"
         when: windowShown
     }

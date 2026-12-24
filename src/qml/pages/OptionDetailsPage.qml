@@ -63,20 +63,15 @@ Kirigami.ScrollablePage {
     }
     readonly property string currentHost: page.hostInfo.valueState === Kinds.valueReady && typeof page.hostInfo.valueInput === "string" ? page.hostInfo.valueInput : ""
 
-    function storeDraft(draft: var): void {
-        const drafts = Object.assign({}, page.app.unstagedDrafts);
-
-        if (draft)
-            drafts[page.optionName] = draft;
-        else
-            delete drafts[page.optionName];
-        page.app.unstagedDrafts = drafts;
+    function draftKey(): string {
+        return Helpers.changeKey("option", page.optionName, page.specialisation);
     }
 
     function keepDraft(): void {
         page.dirty = true;
         page.stageError = "";
-        page.storeDraft({
+        page.app.storeDraft(page.draftKey(), {
+            name: page.optionName,
             text: page.editText,
             mode: page.inputMode,
             priority: page.priority,
@@ -94,14 +89,13 @@ Kirigami.ScrollablePage {
     }
 
     function openEditor(): void {
-        const draft = page.app.unstagedDrafts[page.optionName];
+        const draft = page.app.unstagedDrafts[page.draftKey()];
 
         if (!draft) {
             page.resetEditor();
             return;
         }
 
-        page.specialisation = draft.specialisation;
         page.editText = draft.text;
         page.inputMode = draft.mode;
         page.priority = draft.priority;
@@ -110,10 +104,12 @@ Kirigami.ScrollablePage {
         page.stageError = "";
     }
 
-    function resetEditor(): void {
-        if (page.app.unstagedDrafts[page.optionName])
-            page.storeDraft(null);
+    function refreshEditor(): void {
+        if (!page.dirty)
+            page.openEditor();
+    }
 
+    function resetEditor(): void {
         page.editText = page.savedInput;
         const settings = page.setting.settings;
         page.inputMode = settings.mode || "typed";
@@ -123,17 +119,30 @@ Kirigami.ScrollablePage {
         page.stageError = "";
     }
 
+    function revert(): void {
+        page.app.storeDraft(page.draftKey(), null);
+        page.resetEditor();
+    }
+
     function editSettings(mode: string, priority: string): void {
         page.inputMode = mode;
         page.priority = priority;
         page.keepDraft();
     }
 
-    // Typed text moves along. Without any, the page shows what the scope holds.
+    // Typed text moves along, except to a scope that has some of its own.
     function chooseScope(specialisation: string, host: string): void {
-        page.specialisation = specialisation;
-        if (!page.dirty)
-            page.resetEditor();
+        if (specialisation !== page.specialisation) {
+            const from = page.draftKey();
+            page.specialisation = specialisation;
+
+            if (!page.dirty || page.app.unstagedDrafts[page.draftKey()]) {
+                page.openEditor();
+            } else {
+                page.app.storeDraft(from, null);
+            }
+        }
+
         if (page.dirty || page.scopeHost !== host) {
             page.scopeHost = host;
             page.keepDraft();
@@ -160,7 +169,7 @@ Kirigami.ScrollablePage {
         page.stageError = page.changes.stage_setting(page.info.name, page.info.type, page.editText, settings);
         if (page.stageError === "") {
             page.dirty = false;
-            page.storeDraft(null);
+            page.app.storeDraft(page.draftKey(), null);
         }
     }
 
@@ -205,10 +214,9 @@ Kirigami.ScrollablePage {
 
         Qt.callLater(page.requestValueIfUnknown);
     }
-    onSavedInputChanged: {
-        if (!page.dirty)
-            page.resetEditor();
-    }
+    // `info` and `setting` follow the name one after the other, and equal inputs hide that from savedInput.
+    onSettingChanged: page.refreshEditor()
+    onSavedInputChanged: page.refreshEditor()
 
     // Imperative: a binding to savedInput would break or overwrite the typing on the first edit.
     Component.onCompleted: {
@@ -306,10 +314,10 @@ Kirigami.ScrollablePage {
             checkMessage: page.setting.checkMessage
 
             onStageRequested: page.stage()
-            onRevertRequested: page.resetEditor()
+            onRevertRequested: page.revert()
             onUnstageRequested: {
                 page.changes.unstage(Helpers.changeKey("option", page.optionName, page.specialisation));
-                page.resetEditor();
+                page.revert();
             }
             onRemoveRequested: page.changes.stage_reset_in(page.optionName, page.specialisation)
         }

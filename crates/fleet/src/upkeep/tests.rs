@@ -1,7 +1,8 @@
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
-use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{Call, ScriptedRunner};
+use drakeflake_exec::{Captured, ExecError};
 
 use super::*;
 
@@ -49,6 +50,53 @@ fn each_node_answers_for_itself() {
         GuardAnswer::Done(vec!["12 store paths deleted, 812.40 MiB freed".to_owned()])
     );
     assert!(matches!(&answers["beta"], GuardAnswer::Refused(Some(why)) if why.starts_with("ssh:")));
+}
+
+/// The reply of a run that printed too much or took too long holds no output.
+#[test]
+fn a_lost_reply_keeps_the_answers_of_the_nodes_that_ended() {
+    let error = ExecError::OutputTooLarge {
+        program: "colmena".to_owned(),
+        limit: 1000,
+    };
+
+    let lost = error.clone();
+    let (_runner, context) = ScriptedRunner::start(move |call: &Call| {
+        let deleted = "alpha | deleting '/nix/store/x'\n".repeat(600_000);
+
+        call.print_stderr(&format!(
+            "{deleted}alpha | 12 store paths deleted, 812.40 MiB freed\nalpha | Succeeded\n beta | deleting '/nix/store/y'\n"
+        ));
+        Err(lost.clone())
+    });
+
+    let output = Arc::new(Mutex::new(0_usize));
+    let seen = Arc::clone(&output);
+    let nodes = ["alpha", "beta"].map(|name| name.parse().unwrap());
+    let answers = Colmena::new("/stub/colmena".into()).upkeep(
+        &context,
+        &GuardRequest {
+            flake_dir: Path::new("/flake"),
+            nodes: &nodes,
+            ssh_config: None,
+        },
+        UpkeepStep::Collect { keep_days: 30 },
+        Some(&LineSink::new(move |_| *seen.lock().unwrap() += 1)),
+    );
+
+    assert_eq!(
+        answers["alpha"],
+        GuardAnswer::Done(vec!["12 store paths deleted, 812.40 MiB freed".to_owned()])
+    );
+    assert_eq!(
+        answers["beta"],
+        GuardAnswer::Refused(Some(error.to_string()))
+    );
+    assert_eq!(
+        *output.lock().unwrap(),
+        600_003,
+        "the Console shows every line"
+    );
 }
 
 #[test]

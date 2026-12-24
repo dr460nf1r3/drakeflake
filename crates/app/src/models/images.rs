@@ -19,6 +19,8 @@ struct BuiltImage {
 #[derive(Default)]
 pub struct ImagesModel {
     hub: Arc<Hub>,
+    /// The host of the last request. An answer about another one is dropped.
+    asked: Option<String>,
     formats: Vec<String>,
     error: String,
     loading: bool,
@@ -36,7 +38,15 @@ impl ImagesModel {
 
     fn handle(&mut self, message: ImagesMsg) {
         match message {
-            ImagesMsg::Formats(result) => {
+            ImagesMsg::Reset => {
+                self.formats.clear();
+                self.error.clear();
+                self.loading = false;
+            }
+            ImagesMsg::Formats { host, result: _ } if host != self.asked => {
+                log::debug!("dropping the image formats of {host:?}");
+            }
+            ImagesMsg::Formats { host: _, result } => {
                 self.loading = false;
                 match result {
                     Ok(formats) => {
@@ -118,8 +128,8 @@ impl ImagesModel {
         self.loading = true;
         self.error.clear();
         self.formats.clear();
-        self.hub
-            .load_image_formats(Some(host).filter(|host| !host.is_empty()));
+        self.asked = Some(host).filter(|host| !host.is_empty());
+        self.hub.load_image_formats(self.asked.clone());
         self.state_changed();
     }
 

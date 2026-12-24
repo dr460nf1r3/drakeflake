@@ -14,6 +14,7 @@ Controls.Popup {
     readonly property var page: setupLoader.item
 
     signal finished
+    signal cancelled
 
     parent: Controls.Overlay.overlay
     x: 0
@@ -39,6 +40,7 @@ Controls.Popup {
             app: popup.app
 
             onFinished: popup.finished()
+            onCancelled: popup.cancelled()
         }
     }
 }

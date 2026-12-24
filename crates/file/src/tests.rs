@@ -1,4 +1,5 @@
 mod files;
+mod merged;
 mod paths;
 mod render;
 mod sources;

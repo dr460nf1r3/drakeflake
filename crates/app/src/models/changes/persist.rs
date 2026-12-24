@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use drakeflake_file::{StagedChanges, StagedSource, StoredStaged};
 use drakeflake_plan::ManagedState;
 
@@ -7,22 +5,12 @@ use super::{ChangeModel, ManagedRead};
 use crate::hub::{ChangesMsg, Staged};
 
 impl ChangeModel {
-    fn staged_file(&self) -> Option<PathBuf> {
-        let target = self.hub.target()?;
-        drakeflake_file::staged_file(&target.flake, target.host.as_str())
-    }
-
     pub(super) fn persist(&mut self) {
-        if self.managed_read == ManagedRead::Pending || !self.restored || self.changes == self.saved
-        {
-            return;
-        }
-
-        let Some(file) = self.staged_file() else {
+        let Some(file) = self.draft.as_ref().filter(|_| self.changes != self.saved) else {
             return;
         };
 
-        match self.changes.save(&file) {
+        match self.changes.save(file) {
             Ok(()) => {
                 log::debug!(
                     "saved {} staged options, {} packages to {}",
@@ -48,7 +36,12 @@ impl ChangeModel {
             return;
         };
 
-        self.restored = true;
+        // The edits in memory are newer than the file they were restored from.
+        if self.draft.as_ref() == Some(&file) {
+            return;
+        }
+
+        self.draft = Some(file.clone());
         self.saved = StagedChanges::default();
 
         let Some(StoredStaged { changes, source }) =
@@ -93,6 +86,7 @@ impl ChangeModel {
 
                 if staged == Staged::Drop {
                     self.cleared = None;
+                    self.draft = None;
                     log::debug!(
                         "system changed: dropping {} staged options, {} packages",
                         self.changes.options().len(),
@@ -115,6 +109,7 @@ impl ChangeModel {
                 log::warn!("cannot read the managed file: {error}");
                 self.managed = ManagedState::default();
                 self.managed_read = ManagedRead::Failed(error.to_string());
+                self.restore_staged();
             }
             ChangesMsg::Saved(plan) => {
                 log::info!(

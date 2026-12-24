@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use drakeflake_fleet::{Cut, NotComparable, Review};
+use drakeflake_fleet::{BuildOnTarget, Cut, NotComparable, Review};
 
 use super::super::checks::{Asked, Built};
 use super::super::review::{as_review, build_only};
@@ -224,6 +224,81 @@ fn the_units_come_from_a_dry_activation_that_uploads_no_keys() {
             .any(|line| line.ends_with("--no-keys --on alpha dry-activate")),
         "{lines:?}"
     );
+}
+
+/// The row of a failed build reads its error from the progress.
+#[test]
+fn the_dry_activation_keeps_the_progress_of_the_other_nodes() {
+    let Reviewing {
+        messages,
+        hub: _,
+        found: _,
+    } = reviewed_with(
+        &[("alpha", Goal::Switch), ("beta", Goal::Switch)],
+        &[],
+        UnitList::Ask,
+    );
+
+    let last = messages
+        .iter()
+        .rev()
+        .find_map(|message| {
+            if let FleetMsg::ReviewProgress(states) = message {
+                Some(states)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+
+    assert_eq!(last["alpha"], NodeProgress::Done);
+    assert!(matches!(last["beta"], NodeProgress::Failed(Some(_))));
+}
+
+/// beta builds here, so its dry activation runs first. The stub's beta is offline.
+#[test]
+fn a_node_whose_dry_activation_never_ran_says_so() {
+    let hub = Arc::new(Hub::default());
+    let options = DeployOptions::default();
+    let own = |place| NodeOptions {
+        build_on_target: place,
+        ..NodeOptions::from(&options)
+    };
+
+    let asked = placed(
+        &["alpha", "beta"],
+        &[own(BuildOnTarget::Always), own(BuildOnTarget::Never)],
+        &options,
+    );
+
+    let nodes = names(&["alpha", "beta"]);
+    let mut applied = Applied::waiting(&nodes);
+    for state in applied.states.values_mut() {
+        *state = NodeProgress::Done;
+    }
+
+    let checks = Exclusive::detached(&hub).check_built(
+        &stub(),
+        &Built {
+            deploy: &Deploy {
+                dir: &fixture(),
+                nodes: &nodes,
+                runs: &[],
+                records: None,
+                hive_on_node: &BTreeSet::new(),
+            },
+            applied: &applied,
+        },
+        &Asked {
+            nodes: &asked,
+            options: &options,
+            units: UnitList::Ask,
+        },
+        &Told::default().report(),
+    );
+
+    assert!(matches!(checks["beta"].units, UnitCheck::Failed(_)));
+    assert_eq!(checks["alpha"].units, UnitCheck::OtherFailed);
 }
 
 #[test]

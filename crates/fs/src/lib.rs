@@ -3,6 +3,7 @@
 mod atomic;
 mod env;
 mod hash;
+mod lock;
 mod private;
 mod program;
 
@@ -15,6 +16,7 @@ pub use atomic::{
 };
 use env::{Env, Kind};
 pub use hash::{fnv1a, fnv1a_from, fnv1a_hex};
+pub use lock::lock_beside;
 pub use program::{find_in_path, is_executable_file};
 
 #[derive(Debug)]

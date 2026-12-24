@@ -80,6 +80,26 @@ fn a_folder_import_counts_for_its_default_nix() {
 }
 
 #[test]
+fn a_folder_can_import_itself_without_a_name() {
+    for (importer, text) in [
+        ("modules/all.nix", "{ imports = [ ./. ]; }"),
+        (
+            "modules/hosts/alpha.nix",
+            "{ lib, ... }: with lib; { imports = [ ../. ]; }",
+        ),
+    ] {
+        let flake = tempfile::tempdir().unwrap();
+        let entry = flake.path().join("modules").join(FOLDER_ENTRY);
+        let importer = flake.path().join(importer);
+        fs::create_dir_all(importer.parent().unwrap()).unwrap();
+        fs::write(&entry, HEADER).unwrap();
+        fs::write(&importer, text).unwrap();
+
+        assert!(is_imported(flake.path(), &entry), "{text}");
+    }
+}
+
+#[test]
 fn imports_are_read_from_the_syntax_tree() {
     let dir = Path::new("/f");
     let entry = Path::new("/f/drakeflake.nix");
@@ -147,12 +167,15 @@ fn a_layout_change_supersedes_the_other_entry() {
 
     fs::write(&old_entry, &rendered.entry).unwrap();
 
-    let superseded = superseded_files(&dir.path().join(FOLDER_ENTRY)).unwrap();
+    let old = superseded(&dir.path().join(FOLDER_ENTRY), &[])
+        .unwrap()
+        .unwrap();
 
-    assert!(superseded.contains(&old_entry));
-    assert!(superseded.len() > 1, "its parts go too: {superseded:?}");
-    assert!(
-        superseded_files(&old_entry).unwrap().is_empty(),
+    assert_eq!(old.entry, old_entry);
+    assert!(!old.parts.is_empty(), "its parts go too");
+    assert_eq!(
+        superseded(&old_entry, &[]).unwrap(),
+        None,
         "no default.nix yet"
     );
     assert_eq!(
@@ -180,7 +203,7 @@ fn an_unreadable_other_entry_is_an_error_not_a_missing_file() {
     let dir = tempfile::tempdir().unwrap();
     fs::create_dir_all(dir.path().join(FILE_NAME)).unwrap();
 
-    let error = superseded_files(&dir.path().join(FOLDER_ENTRY)).unwrap_err();
+    let error = superseded(&dir.path().join(FOLDER_ENTRY), &[]).unwrap_err();
 
     assert!(
         matches!(&error, FileError::Read { path, source: _ } if path.ends_with(FILE_NAME)),

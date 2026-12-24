@@ -11,6 +11,7 @@ ColumnLayout {
     id: details
 
     required property var file
+    required property bool hasRules
 
     signal updateKeysRequested
     signal trackRequested
@@ -87,6 +88,7 @@ ColumnLayout {
             objectName: "updateKeys"
             text: qsTr("Update Recipients")
             icon.name: "view-refresh"
+            enabled: details.hasRules
             Controls.ToolTip.visible: hovered || visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             Controls.ToolTip.text: qsTr("Encrypt the file for the keys that .sops.yaml lists now")
@@ -102,5 +104,16 @@ ColumnLayout {
 
             onClicked: details.trackRequested()
         }
+    }
+
+    // A disabled button shows no tooltip.
+    Controls.Label {
+        objectName: "rulesMissing"
+        Layout.fillWidth: true
+        visible: !details.hasRules
+        wrapMode: Text.Wrap
+        text: qsTr("sops needs a .sops.yaml that says who can decrypt")
+        font: Kirigami.Theme.smallFont
+        opacity: 0.75
     }
 }

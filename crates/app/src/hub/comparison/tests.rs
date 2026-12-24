@@ -178,6 +178,7 @@ fn an_option_that_fails_on_one_side_is_no_difference() {
     let found = compare(&Nix::new(exec), &target, &cache, side("aa"), side("bb")).unwrap();
 
     assert_eq!(names(&found), ["b"]);
+    assert_eq!(found.skipped, 1);
 }
 
 /// The hash comes from QML and becomes a file name.

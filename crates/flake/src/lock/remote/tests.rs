@@ -22,6 +22,22 @@ fn ls_remote_failures_show_the_last_line_of_git() {
             Err("fatal: repository 'x' not found".to_owned()),
         ),
         (
+            captured(
+                false,
+                "",
+                "git@example.org: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n",
+            ),
+            Err("git@example.org: Permission denied (publickey).".to_owned()),
+        ),
+        (
+            captured(
+                false,
+                "",
+                "fatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n",
+            ),
+            Err("fatal: Could not read from remote repository.".to_owned()),
+        ),
+        (
             captured(false, "", "  \n"),
             Err("git ls-remote failed".to_owned()),
         ),
@@ -80,6 +96,19 @@ fn the_remote_is_listed_without_any_prompt() {
             .contains(&("GIT_TERMINAL_PROMPT".into(), "0".into()))
     );
     assert_eq!(call.env.len(), 4);
+}
+
+#[test]
+fn an_http_error_fails_the_tarball_check() {
+    use drakeflake_exec::testing::{ScriptedRunner, failure};
+
+    let message = "curl: (22) The requested URL returned error: 404";
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(failure(message))]);
+
+    let error = immutable_link(&exec, "https://example.org/alpha.tar.gz").unwrap_err();
+
+    assert!(error.to_string().contains(message), "{error}");
+    assert!(runner.calls()[0].has_arg("--fail"));
 }
 
 #[test]
@@ -227,7 +256,7 @@ fn percent_decode_reads_back_every_encoded_byte() {
         }
     }
 
-    assert_eq!(percent_decode("a+b"), "a b");
+    assert_eq!(percent_decode("a+b"), "a+b");
     assert_eq!(percent_decode("x%A"), "x%A");
     assert_eq!(percent_decode("%+5"), "%+5");
     assert_eq!(percent_decode("%5"), "%5");

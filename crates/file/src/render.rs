@@ -91,7 +91,12 @@ impl ManagedStateExt for ManagedState {
         let mut files: BTreeMap<String, Body> = BTreeMap::new();
 
         for placed in assignments(self, layout)? {
-            let body = placed.file.map_or(&mut entry, |file| {
+            // Beside a folder entry, a rule for `default.nix` names the entry itself.
+            let part = placed
+                .file
+                .filter(|file| folder.is_some() || file != FOLDER_ENTRY);
+
+            let body = part.map_or(&mut entry, |file| {
                 let path = match folder {
                     Some(folder) => format!("{folder}/{file}"),
                     None => file,

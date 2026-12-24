@@ -10,7 +10,7 @@ use std::time::{Instant, SystemTime};
 use drakeflake_flake::Nix;
 use rounds::Rounds;
 
-use crate::check::{CheckResult, Notified, check};
+use crate::check::{CheckResult, InputUpdate, Notified, check};
 use crate::error::CheckError;
 use crate::health::{Health, report_health};
 use crate::state::{CheckStatus, Request, State};
@@ -105,6 +105,7 @@ pub fn run(
     let mut running: Option<Worker> = None;
     let mut rounds = Rounds::new(nix);
     let mut saved = Settings::default();
+    let mut automatic = false;
 
     // The last result stays on show while the next check runs.
     let mut current = State::default();
@@ -134,8 +135,8 @@ pub fn run(
             }
         };
 
-        if !settings.updates && !current.updates.is_empty() {
-            current.updates.clear();
+        if switched_off(&mut automatic, settings.updates) {
+            forget_updates(&mut running, &mut current);
             notified.clear();
             show(&current);
         }
@@ -157,7 +158,7 @@ pub fn run(
         if checking_now && running.is_none() {
             current.check = CheckStatus::Running;
             show(&current);
-            running = Some(Worker::start(nix, check));
+            running = Some(start_check(nix, current.updates.clone()));
         }
 
         let Some(result) = running.as_ref().and_then(finished) else {
@@ -176,6 +177,24 @@ pub fn run(
     }
 
     rounds.cancel();
+}
+
+fn start_check(nix: &Nix, known: Vec<InputUpdate>) -> Worker {
+    Worker::start(nix, move |nix| check(nix, &known))
+}
+
+/// `true` once for each time the automatic checks go off, so the result of a later manual one stays.
+const fn switched_off(automatic: &mut bool, on: bool) -> bool {
+    core::mem::replace(automatic, on) && !on
+}
+
+fn forget_updates(running: &mut Option<Worker>, current: &mut State) {
+    if let Some(worker) = running.take() {
+        worker.cancel();
+    }
+
+    current.updates.clear();
+    current.check = CheckStatus::Never;
 }
 
 fn with_result(current: State, result: CheckResult) -> State {

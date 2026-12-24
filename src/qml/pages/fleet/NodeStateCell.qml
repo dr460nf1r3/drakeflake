@@ -46,7 +46,7 @@ Row {
         objectName: "nodeDeploy"
         anchors.verticalCenter: parent.verticalCenter
         visible: cell.deployState.length > 0
-        text: Status.deployText(cell.deployState)
+        text: Status.deployText(cell.deployState, cell.modelData.deploy_goal || "")
         tone: Status.deployTone(cell.deployState)
     }
 

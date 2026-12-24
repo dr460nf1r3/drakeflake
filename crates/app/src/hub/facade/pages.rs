@@ -9,8 +9,8 @@ use drakeflake_plan::Origin;
 use drakeflake_render::PackageAttr;
 
 use crate::hub::{
-    Hub, HubError, Mode, catalog, checkup, comparison, gitsync, guided, installed, keepers, pins,
-    pulls, secrets, upgrade, vulnerabilities,
+    Hub, HubError, Mode, PlanNumber, catalog, checkup, comparison, gitsync, guided, installed,
+    keepers, pins, pulls, secrets, upgrade, vulnerabilities,
 };
 
 impl Hub {
@@ -121,8 +121,8 @@ impl Hub {
         checkup::check(self)
     }
 
-    pub fn plan_fixes(self: &Arc<Self>, fixes: Vec<(String, Fix)>) {
-        checkup::plan(self, fixes);
+    pub fn plan_fixes(self: &Arc<Self>, number: PlanNumber, fixes: Vec<(String, Fix)>) {
+        checkup::plan(self, number, fixes);
     }
 
     pub fn apply_fixes(
@@ -165,8 +165,8 @@ impl Hub {
         reference: drakeflake_pulls::PullReference,
         input: String,
         login: pulls::LoginUse,
-    ) {
-        pulls::add(self, reference, input, login);
+    ) -> CancelToken {
+        pulls::add(self, reference, input, login)
     }
 
     pub fn remove_pull(self: &Arc<Self>, repo: drakeflake_pulls::Repo, number: u32) {

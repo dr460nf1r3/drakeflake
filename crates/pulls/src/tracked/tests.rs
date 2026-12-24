@@ -20,6 +20,7 @@ fn answered(answers: &[(Step, &str, bool)]) -> Tracked {
                 (
                     *step,
                     Answer {
+                        branch: (*step == Step::Channel).then(|| "nixos-unstable".to_owned()),
                         revision: revision.parse().unwrap(),
                         contained: *contained,
                         at: 0,
@@ -67,4 +68,27 @@ fn a_new_lock_is_unchecked_until_the_next_answer() {
     assert!(!before.is_unchecked(&facts(OLD)));
     assert!(before.is_unchecked(&facts(NEW)));
     assert!(!before.waits_for_update(&facts(NEW)));
+}
+
+#[test]
+fn another_channel_has_not_reached_what_the_last_one_had() {
+    let pull = answered(&[(Step::Channel, NEW, true), (Step::Lock, OLD, false)]);
+    let switched = Facts {
+        follows: Follows::Branch("nixos-unstable-small".to_owned()),
+        ..facts(OLD)
+    };
+
+    assert!(pull.waits_for_update(&facts(OLD)));
+    assert!(!pull.waits_for_update(&switched));
+    assert_eq!(pull.arrival(&switched), None);
+}
+
+#[test]
+fn an_answer_stored_without_a_branch_is_still_read() {
+    let answer: Answer = serde_json::from_str(&format!(
+        r#"{{"revision":"{NEW}","contained":true,"at":7}}"#
+    ))
+    .unwrap();
+
+    assert_eq!(answer.branch, None);
 }

@@ -12,12 +12,13 @@ use drakeflake_store::ValueSnapshot;
 use super::apply::RenderError;
 use super::cleanup::CleanupRequest;
 use super::evaluation::Locations;
+use super::ids::TargetEpoch;
 use super::load::LoadRequest;
 use super::{
-    Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mode, apply, cleanup, commands,
-    editor, flake_search, fleet, functions, generations, home, images, load, lock, package_sets,
-    persistence, portal, preview, rebuild, review, scans, setup, target, terminal, try_package,
-    values, vm,
+    Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mailboxes, Mode, apply, cleanup,
+    commands, editor, flake_search, fleet, functions, generations, home, images, load, lock,
+    package_sets, persistence, portal, preview, rebuild, review, scans, setup, target, terminal,
+    try_package, values, vm,
 };
 
 impl Hub {
@@ -54,6 +55,16 @@ impl Hub {
             })
     }
 
+    /// Drops an answer about a target that was left since `epoch`.
+    pub(super) fn post_about_target(&self, epoch: TargetEpoch, post: impl FnOnce(&Mailboxes)) {
+        if !self
+            .session()
+            .post_if_same_target(epoch, || post(self.mail()))
+        {
+            log::debug!("an answer about the previous target is dropped");
+        }
+    }
+
     pub fn is_current(&self, generation: LoadGeneration) -> bool {
         self.session().is_current(generation)
     }
@@ -64,6 +75,11 @@ impl Hub {
 
     pub fn set_fleet_settings(&self, fleet: drakeflake_config::Fleet) {
         self.session().set_fleet_settings(fleet);
+    }
+
+    pub fn set_saved_targets(&self, targets: &drakeflake_config::Targets) {
+        self.session()
+            .set_saved_targets(targets.iter().map(|target| target.nix.clone()).collect());
     }
 
     pub fn set_auto_commit(&self, enabled: bool) {
@@ -319,8 +335,8 @@ impl Hub {
         values::request_value(self, name);
     }
 
-    pub fn preview_update(self: &Arc<Self>) {
-        preview::start(self);
+    pub fn preview_update(self: &Arc<Self>, number: super::PreviewNumber) {
+        preview::start(self, number);
     }
 
     pub fn load_generations(self: &Arc<Self>) {

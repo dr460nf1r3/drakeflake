@@ -1,12 +1,12 @@
 use core::time::Duration;
 
-use drakeflake_exec::Context;
+use drakeflake_exec::{Context, ExecError};
 use drakeflake_flake::SystemKind;
 use drakeflake_plan::Commit;
 use serde::Deserialize;
 
 use crate::check::{Checked, Closed, check_all};
-use crate::error::PullsError;
+use crate::error::{GithubError, PullsError};
 use crate::github::Github;
 use crate::repo::{PullReference, Repo};
 use crate::sources::Sources;
@@ -87,6 +87,12 @@ impl Board {
         // Without an answer about the pull request itself there is nothing to show yet.
         if let Some(error) = checked.take_error_without_answer(&entry[0]) {
             return Err(PullsError::Github(error));
+        }
+
+        // A check that was cancelled late already knows enough to be stored.
+        if github.is_cancelled() {
+            let cancelled = ExecError::Cancelled(None);
+            return Err(PullsError::Github(GithubError::Run(cancelled)));
         }
 
         let pulls = self.edit(|stored| {

@@ -309,14 +309,22 @@ fn generation(link: &Path, pointers: &Pointers) -> Option<Generation> {
     };
 
     let specialisations = specialisations(&target);
-    let running_specialisation = pointers.running.as_ref().and_then(|running| {
+    let specialisation_of = |pointer: &PathBuf| {
         specialisations
             .iter()
             .find(|special| {
-                canonical(&target.join("specialisation").join(special)).as_ref() == Some(running)
+                canonical(&target.join("specialisation").join(special)).as_ref() == Some(pointer)
             })
             .cloned()
-    });
+    };
+
+    let running_specialisation = pointers.running.as_ref().and_then(specialisation_of);
+
+    // A boot entry of a specialisation points `/run/booted-system` at it, not at the generation it belongs to.
+    let booted = pointers
+        .booted
+        .as_ref()
+        .is_some_and(|booted| *booted == target || specialisation_of(booted).is_some());
 
     Some(Generation {
         id,
@@ -335,7 +343,7 @@ fn generation(link: &Path, pointers: &Pointers) -> Option<Generation> {
         running: pointers.running.as_ref() == Some(&target) || running_specialisation.is_some(),
         running_specialisation,
         specialisations,
-        booted: pointers.booted.as_ref() == Some(&target),
+        booted,
         path: target,
     })
 }

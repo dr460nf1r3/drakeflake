@@ -106,7 +106,7 @@ fn menu(state: &State) -> Result<(Menu, Vec<Action>), tray_icon::menu::Error> {
     let menu = Menu::new();
     let mut actions = Vec::new();
 
-    menu.append(&MenuItem::new(state.summary(), false, None))?;
+    menu.append(&MenuItem::new(escaped(&state.summary()), false, None))?;
     for entry in drakeflake_tray_core::menu(state) {
         match entry {
             MenuEntry::Separator => menu.append(&PredefinedMenuItem::separator())?,

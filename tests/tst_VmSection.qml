@@ -44,6 +44,15 @@ Item {
             compare(spy.signalArguments[1][0], "beta");
         }
 
+        function test_aHostOfThePreviousTargetIsNotStarted(): void {
+            const item = section({});
+            findChild(item, "vmHost").picked("beta");
+            item.hosts = ["gamma"];
+            item.ownHost = "gamma";
+            findChild(item, "vmStart").clicked();
+            compare(spy.signalArguments[0][0], "gamma");
+        }
+
         function test_oneHostNeedsNoPicker(): void {
             verify(!findChild(section({
                 hosts: ["alpha"]

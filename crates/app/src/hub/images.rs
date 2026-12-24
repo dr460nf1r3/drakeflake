@@ -63,6 +63,8 @@ pub(super) fn image_target(session: &Session, host: Option<&str>) -> Result<Targ
 }
 
 pub fn load_image_formats(owner: &Arc<Hub>, host: Option<String>) {
+    let epoch = owner.session().target_epoch();
+
     owner.spawn_background("image-formats", move |hub, nix| {
         let result = image_target(hub.session(), host.as_deref())
             .map_err(ImageError::Target)
@@ -73,7 +75,9 @@ pub fn load_image_formats(owner: &Arc<Hub>, host: Option<String>) {
             Err(error) => log::warn!("image formats of {host:?}: {error}"),
         }
 
-        hub.mail.images.post(ImagesMsg::Formats(result));
+        hub.post_about_target(epoch, |mail| {
+            mail.images.post(ImagesMsg::Formats { host, result });
+        });
     });
 }
 

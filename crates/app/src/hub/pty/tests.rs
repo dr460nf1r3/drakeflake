@@ -1,3 +1,4 @@
+mod flood;
 mod input;
 mod lines;
 mod quiet;
@@ -22,15 +23,19 @@ fn shown(screen: &mut Emulator) -> Output<'_> {
 }
 
 #[test]
-fn password_prompts_are_recognised() {
+fn secret_prompts_are_recognised() {
     for prompt in [
+        "Enter passphrase for key '/home/alpha/.ssh/id_ed25519': ",
+        "Enter PIN for ED25519-SK key /home/alpha/.ssh/id_ed25519_sk: ",
+        "[sudo] Passwort für alpha: ",
+        "[sudo] alpha 的密码：",
         "[sudo] password for nico:",
         "[sudo] password for nico: ",
         "doas (nico@box) password:",
         "Password:",
         "Password for nico:",
     ] {
-        assert!(looks_like_password_prompt(prompt), "{prompt}");
+        assert!(looks_like_secret_prompt(prompt), "{prompt}");
     }
 
     for line in [
@@ -38,7 +43,7 @@ fn password_prompts_are_recognised() {
         "updated password policy",
         "Password changed.",
     ] {
-        assert!(!looks_like_password_prompt(line), "{line}");
+        assert!(!looks_like_secret_prompt(line), "{line}");
     }
 }
 
@@ -67,6 +72,18 @@ fn question_cores_drop_markers_and_choices() {
     ] {
         assert_eq!(question_core(prompt), core, "{prompt}");
     }
+}
+
+#[test]
+fn a_quiet_run_never_waits_for_a_frame() {
+    let mut screen = Emulator::new(80, 24);
+    screen.feed(b"switching...\r\n");
+    let mut output = shown(&mut screen);
+
+    assert_eq!(output.next_wait(FRAME_INTERVAL * 2), Duration::ZERO);
+
+    output.visibility = Visibility::Quiet;
+    assert_eq!(output.next_wait(FRAME_INTERVAL * 2), POLL_INTERVAL);
 }
 
 #[test]

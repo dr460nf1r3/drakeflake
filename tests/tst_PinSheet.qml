@@ -120,6 +120,18 @@ Item {
             verify(field(sheet, "pinError").visible);
         }
 
+        function test_anotherJobIsNamedWhileItRuns(): void {
+            const sheet = createTemporaryObject(sheetComponent, root);
+            sheet.showPackage("hello");
+            tryCompare(sheet, "opened", true);
+            const message = field(sheet, "pinBusy");
+            verify(!message.visible);
+            fakePins.job = "check";
+            verify(message.visible && !sheet.canLookUp);
+            fakePins.job = "look-up";
+            verify(!message.visible);
+        }
+
         function test_stableChannel_data(): var {
             return [
                 {

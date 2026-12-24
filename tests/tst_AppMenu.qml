@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 
+import "../src/qml/components"
 import "../src/qml/main"
 import "../src/qml/main/sections.js" as Sections
 
@@ -26,7 +27,7 @@ Item {
         property bool macos: false
         property var fleetModel: null
         property string section: "options"
-        property var activeFocusItem: null
+        property var activeFocusItem: root.Window.activeFocusItem
         property QtObject settingsModel: QtObject {
             property bool global_menu: false
         }
@@ -65,6 +66,22 @@ Item {
             generations: true
             width: root.width
         }
+    }
+
+    Component {
+        id: fieldComponent
+
+        MultiLineField {
+            y: 100
+            width: 200
+            text: "alpha"
+        }
+    }
+
+    SignalSpy {
+        id: editedSpy
+
+        signalName: "textEdited"
     }
 
     Component {
@@ -146,6 +163,41 @@ Item {
             verify(!viewTitles().includes("Impermanence"));
             verify(viewTitles().includes("Secrets"));
             fakeApp.macos = false;
+        }
+
+        function test_aHiddenSectionHasNoKey(): void {
+            const menu = createTemporaryObject(menuComponent, root);
+            keySequence(Sections.shortcut("generations"));
+            compare(fakeApp.section, "generations");
+
+            fakeApp.section = "options";
+            menu.generations = false;
+            keySequence(Sections.shortcut("generations"));
+            compare(fakeApp.section, "options");
+        }
+
+        function test_editReachesTheFieldBehindTheOpenMenu(): void {
+            const menu = createTemporaryObject(menuComponent, root);
+            const field = createTemporaryObject(fieldComponent, root);
+            const input = findChild(field, "input");
+            input.forceActiveFocus();
+            input.selectAll();
+            editedSpy.target = field;
+
+            mouseClick(menu.itemAt(0));
+            tryVerify(() => menu.menus[0].opened);
+            keyClick(Qt.Key_Right);
+            tryVerify(() => menu.menus[1].opened);
+
+            const items = Array.from({
+                length: menu.menus[1].count
+            }, (_, index) => menu.menus[1].itemAt(index));
+            const cut = items.find(item => item.action?.text === "Cut");
+            verify(cut.enabled);
+            mouseClick(cut);
+            tryCompare(field, "text", "");
+            compare(editedSpy.count, 1);
+            tryVerify(() => input.activeFocus);
         }
 
         name: "AppMenu"

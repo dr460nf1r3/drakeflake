@@ -43,6 +43,8 @@ impl Basis {
 
 #[derive(Debug)]
 pub enum UpgradeMsg {
+    /// Another flake or host is loading.
+    Reset,
     Shown {
         target: Option<Target>,
         next_release: Option<String>,
@@ -58,20 +60,26 @@ pub struct UpgradeReport {
 }
 
 pub fn load(hub: &Arc<Hub>) {
-    hub.spawn_background("upgrade", |hub, _| {
+    let epoch = hub.session().target_epoch();
+
+    hub.spawn_background("upgrade", move |hub, _| {
         let target = hub.target();
         let locked = target
             .as_ref()
             .and_then(|target| read_local_lock(target).ok());
 
-        hub.mail.upgrade.post(UpgradeMsg::Shown {
-            next_release: locked.and_then(|inputs| lock::next_release_of(&inputs)),
-            target,
+        hub.post_about_target(epoch, |mail| {
+            mail.upgrade.post(UpgradeMsg::Shown {
+                next_release: locked.and_then(|inputs| lock::next_release_of(&inputs)),
+                target,
+            });
         });
     });
 }
 
 pub fn check(hub: &Arc<Hub>, basis: Basis) -> CancelToken {
+    let epoch = hub.session().target_epoch();
+
     hub.spawn_cancellable("upgrade-check", move |hub, nix| {
         let _activity = hub
             .console()
@@ -91,7 +99,7 @@ pub fn check(hub: &Arc<Hub>, basis: Basis) -> CancelToken {
             })
             .inspect_err(|error| log::warn!("no upgrade check: {error}"));
 
-        hub.mail.upgrade.post(UpgradeMsg::Checked(result));
+        hub.post_about_target(epoch, |mail| mail.upgrade.post(UpgradeMsg::Checked(result)));
     })
 }
 

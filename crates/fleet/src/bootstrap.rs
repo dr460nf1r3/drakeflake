@@ -9,7 +9,7 @@ use std::path::Path;
 pub use paths::inside_flake;
 use paths::{local_path, remote_path};
 use serde::{Deserialize, Serialize};
-pub use target::{BootstrapTarget, DEFAULT_SSH_PORT, is_local_target};
+pub use target::{BootstrapTarget, DEFAULT_SSH_PORT, Network, is_local_target};
 
 use crate::checks::NodeName;
 use crate::deploy::NixOption;
@@ -168,6 +168,15 @@ impl BootstrapOptions {
         phases
     }
 
+    /// Whether these options can run for some target, so they are worth remembering.
+    pub fn check(&self, flake_dir: &Path, run: &PerRun) -> Result<(), BootstrapRefusal> {
+        if self.phases.is_empty() {
+            return Err(BootstrapRefusal::NoPhase);
+        }
+
+        hardware(&mut Vec::new(), flake_dir, self.hardware_config, run)
+    }
+
     /// Whether the run destroys the file systems on the node's disks.
     #[must_use = "only reads the phases"]
     pub fn wipes_disks(&self) -> bool {
@@ -199,7 +208,7 @@ impl fmt::Display for BootstrapRefusal {
                 "The path for {option} must be an absolute path without control characters."
             ),
             Self::RemotePath => f.write_str(
-                "A disk key path on the node must be absolute and must not start with a dash.",
+                "A disk key path on the node must be absolute and may hold only letters, digits and the characters . _ - + = @ % / in it.",
             ),
             Self::SshOption => f.write_str(
                 "An ssh option must look like Name=value and must not start with a dash.",

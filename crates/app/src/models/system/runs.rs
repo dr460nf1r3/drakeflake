@@ -29,19 +29,11 @@ impl fmt::Display for LastResult {
     }
 }
 
-/// What the last run did, so the Console can offer the rebuild a lock update needs.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum RunKind {
-    #[default]
-    Other,
-    LockUpdate,
-}
-
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RunState {
     running: bool,
     operation: &'static str,
-    last_run: RunKind,
+    lock_updated: bool,
     last_result: LastResult,
     last_backup: Option<PathBuf>,
     last_commit: Option<String>,
@@ -82,18 +74,24 @@ impl RunState {
     pub const fn mark_running(&mut self, operation: &'static str) {
         self.running = true;
         self.operation = operation;
+        self.lock_updated = false;
     }
 
     pub const fn operation(&self) -> &'static str {
         self.operation
     }
 
-    pub fn lock_updated(&self) -> bool {
-        !self.running && self.last_result == LastResult::Ok && self.last_run == RunKind::LockUpdate
+    pub const fn lock_was_updated(&mut self) {
+        self.lock_updated = true;
     }
 
-    pub fn start(&mut self, kind: RunKind) {
-        self.last_run = kind;
+    /// Until the next run, which may be the rebuild that uses the new versions.
+    pub fn lock_updated(&self) -> bool {
+        !self.running && self.last_result == LastResult::Ok && self.lock_updated
+    }
+
+    pub fn start(&mut self) {
+        self.lock_updated = false;
         self.last_result = LastResult::Unknown;
         self.last_commit = None;
         self.running = true;
@@ -130,9 +128,11 @@ impl RunState {
             None => log::info!("run finished: {}", self.last_result),
         }
 
-        if backup.is_some() {
-            self.last_backup = backup.filter(|_| !outcome.is_success());
-        }
+        self.last_backup = if outcome.is_success() {
+            None
+        } else {
+            backup.or_else(|| self.last_backup.take())
+        };
 
         crate::macos::window::dock_bounce();
     }
@@ -141,15 +141,15 @@ impl RunState {
 impl SystemModel {
     pub(super) fn run_started(&mut self, result: Result<(), HubError>) {
         match result {
-            Ok(()) => self.run.start(RunKind::Other),
+            Ok(()) => self.run.start(),
             Err(error) => self.hub.log_error(error.to_string()),
         }
     }
 
-    pub(super) fn started(&mut self, result: Result<(), HubError>, kind: RunKind) -> String {
+    pub(super) fn started(&mut self, result: Result<(), HubError>) -> String {
         let error = match result {
             Ok(()) => {
-                self.run.start(kind);
+                self.run.start();
                 String::new()
             }
             Err(error) => {
@@ -194,7 +194,7 @@ impl SystemModel {
 
         log::info!("rebuild ({mode}) requested");
         let result = self.hub.rebuild_only(parsed);
-        self.started(result, RunKind::Other)
+        self.started(result)
     }
 
     pub(super) fn start_lock_update(&mut self, names: &Value) -> String {
@@ -208,17 +208,21 @@ impl SystemModel {
 
         log::info!("updating flake inputs {names:?} (empty: all)");
         let result = self.hub.update_lock(names);
-        self.started(result, RunKind::LockUpdate)
+        self.started(result)
     }
 
     pub(super) fn start_restore_backup(&mut self) {
-        let Some(backup) = self.run.last_backup.take() else {
+        let Some(backup) = self.run.last_backup.clone() else {
             log::warn!("restore requested but there is no backup");
             return;
         };
 
         log::info!("restoring backup {}", backup.display());
         let result = self.hub.restore(backup);
+        if result.is_ok() {
+            self.run.last_backup = None;
+        }
+
         self.run_started(result);
         self.state_changed();
     }

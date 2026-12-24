@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 import "sources.js" as Sources
 
 Controls.Control {
@@ -89,7 +90,7 @@ Controls.Control {
                     Layout.fillWidth: true
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
-                    text: entry.modelData.note.length > 0 ? qsTr("%1: %2").arg(entry.modelData.name).arg(entry.modelData.note) : entry.modelData.name
+                    text: entry.modelData.note.length > 0 ? Helpers.fill(qsTr("%1: %2"), entry.modelData.name, entry.modelData.note) : entry.modelData.name
                 }
             }
 

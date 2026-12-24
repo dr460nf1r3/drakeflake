@@ -181,7 +181,7 @@ fn a_kept_path_is_not_announced_as_going() {
 fn the_unused_size_matches_what_nix_would_delete() {
     let exec = Context::system();
     let places = Places {
-        tried: "/nonexistent/try".into(),
+        tried: Some("/nonexistent/try".into()),
         pins: "/nonexistent/pins".into(),
     };
 
@@ -220,7 +220,7 @@ fn a_known_store_is_read_again_only_for_a_new_path() {
     let dir = tempfile::tempdir().unwrap();
     symlink("/nix/store/5-a", dir.path().join("result")).unwrap();
     let places = Places {
-        tried: dir.path().join("try"),
+        tried: Some(dir.path().join("try")),
         pins: dir.path().join("pins"),
     };
 
@@ -257,7 +257,7 @@ fn a_known_store_is_read_again_only_for_a_new_path() {
 #[test]
 fn an_answer_nix_refuses_is_an_error() {
     let places = Places {
-        tried: "/try".into(),
+        tried: Some("/try".into()),
         pins: "/pins".into(),
     };
 

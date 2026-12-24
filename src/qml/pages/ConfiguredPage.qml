@@ -51,11 +51,18 @@ Kirigami.ScrollablePage {
 
         Controls.Label {
             Layout.fillWidth: true
+            objectName: "configuredCount"
             visible: page.configured.values_ready
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: qsTr("%1 options set by your configuration on %2").arg(Helpers.count(page.configured.total)).arg(page.system.host)
+            text: {
+                if (page.app.configuredQuery.trim().length > 0)
+                    return Helpers.matchingOptions(page.configured.total);
+                if (page.configured.total === 1)
+                    return qsTr("1 option set by your configuration on %1").arg(page.system.host);
+                return qsTr("%1 options set by your configuration on %2").arg(Helpers.count(page.configured.total)).arg(page.system.host);
+            }
         }
     }
 

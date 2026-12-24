@@ -176,7 +176,7 @@ impl Loader<'_> {
         }
     }
 
-    fn post_home_for(&self, user: &UserName, messages: Vec<OptionsMsg>) -> bool {
+    pub(super) fn post_home_for(&self, user: &UserName, messages: Vec<OptionsMsg>) -> bool {
         let posted = self.unless_reloaded(|| {
             self.session.while_home_user_is(user, || {
                 for message in messages {

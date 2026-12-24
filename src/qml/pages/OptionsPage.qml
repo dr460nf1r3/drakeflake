@@ -179,7 +179,7 @@ Kirigami.ScrollablePage {
 
                         Tag {
                             objectName: "draftTag"
-                            visible: page.app.unstagedDrafts[row.name] !== undefined
+                            visible: Object.values(page.app.unstagedDrafts).some(draft => draft.name === row.name)
                             text: qsTr("not staged")
                             tone: "warning"
                         }

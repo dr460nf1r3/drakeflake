@@ -84,7 +84,10 @@ impl GenerationsModel {
                 self.compared.revisions_arrived(target, found);
             }
             GenerationsMsg::Compared(result) => self.compared.arrived(result),
-            GenerationsMsg::Git(SyncMsg::Read(found)) => self.git.arrived(found),
+            GenerationsMsg::Git(SyncMsg::Read(found)) => {
+                let flake = self.hub.target().map(|target| target.flake);
+                self.git.arrived(found, flake);
+            }
             GenerationsMsg::Git(SyncMsg::Stopped(reason)) => self.git.stopped(reason),
             GenerationsMsg::Git(SyncMsg::Pulled) => self.pulled(),
         }
@@ -303,8 +306,10 @@ impl GenerationsModel {
     }
 
     #[qslot]
-    pub fn load_revisions(&self) {
+    pub fn load_revisions(&mut self) {
+        self.compared.forget_now();
         self.hub.load_revisions();
+        self.state_changed();
     }
 
     /// Each side is the hash of a commit, or `now`.

@@ -55,6 +55,8 @@ pub struct Comparison {
     pub found: Vec<Difference>,
     /// Users whose Home Manager settings do not evaluate on one of the sides.
     pub unread: BTreeSet<UserName>,
+    /// How many options do not evaluate on one of the sides.
+    pub skipped: usize,
 }
 
 #[derive(Debug)]
@@ -194,6 +196,7 @@ fn compare(
         to,
         found,
         unread,
+        skipped: before.skipped.union(&after.skipped).count(),
     })
 }
 

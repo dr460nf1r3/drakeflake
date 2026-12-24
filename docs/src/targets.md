@@ -33,7 +33,9 @@ has changed.
 - **Open Target** in the tray menu switches the open window to that target, or
   starts DrakeFlake with it when no window is open.
 
-The open page stays open. Details of an option or a package close. On the
+The open page stays open and shows the new target. Details of an option or a
+package close. A value that you typed but did not stage stays with its target,
+and is there again when you switch back. On the
 [Fleet](fleet.md) page the Overview opens when the new flake has no hive.
 
 While something runs, for example a rebuild or a deploy, DrakeFlake refuses to
@@ -47,6 +49,10 @@ When there are changes that are not saved, DrakeFlake asks first:
 | **Keep as Draft**   | Switches. The changes are there again when you switch back.                                |
 | **Discard**         | Drops the changes and switches.                                                            |
 | **Cancel**          | Stays.                                                                                     |
+
+**Save and Switch** is disabled while the types of the values are checked, and
+when a value does not match its type. When you stage another change before the
+files are written, DrakeFlake asks again.
 
 ## Edit, order and remove
 

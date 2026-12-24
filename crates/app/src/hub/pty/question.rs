@@ -17,9 +17,14 @@ impl Offered {
     }
 }
 
-pub fn looks_like_password_prompt(text: &str) -> bool {
-    let lower = text.trim().to_ascii_lowercase();
-    lower.contains("password") && lower.ends_with(':')
+/// Only asked while the terminal hides what is typed, so a passphrase, a PIN and a translated prompt count too.
+pub fn looks_like_secret_prompt(text: &str) -> bool {
+    text.trim_end().ends_with([':', '：'])
+}
+
+/// ssh repeats its question until it reads the whole word.
+pub fn wants_whole_words(text: &str) -> bool {
+    text.to_ascii_lowercase().contains("(yes/no")
 }
 
 pub fn looks_like_question(text: &str) -> bool {

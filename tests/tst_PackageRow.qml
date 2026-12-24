@@ -191,6 +191,13 @@ Item {
             }
         }
 
+        function test_buttonsNameThePackage(): void {
+            const row = rowWith("firefox", {}, false);
+            compare(findChild(row, "addButton").Accessible.name, "Add firefox");
+            compare(findChild(row, "removeButton").Accessible.name, "Remove firefox");
+            compare(findChild(row, "undoButton").Accessible.name, "Undo the change of firefox");
+        }
+
         function test_descriptionHiddenWhenEmpty(): void {
             let row = rowWith("firefox", {}, false, "", "");
             let label = findChild(row, "descriptionLabel");

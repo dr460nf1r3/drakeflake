@@ -5,7 +5,7 @@ const FIRMWARE = "hardware.enableRedistributableFirmware";
 
 // The hardware options need the processor of this computer, which is empty for another host.
 function checkedOptions(darwin, cpu) {
-    const names = ["documentation.nixos.enable", "programs.nh.enable", "nix.settings.auto-optimise-store", "nix.optimise.automatic", "nix.gc.automatic", "programs.nh.clean.enable"];
+    const names = ["nix.enable", "documentation.nixos.enable", "programs.nh.enable", "nix.settings.auto-optimise-store", "nix.optimise.automatic", "nix.gc.automatic", "programs.nh.clean.enable"];
     if (darwin)
         names.push("system.primaryUser", "programs.nh.clean.user");
     if (cpu.length > 0)
@@ -20,6 +20,9 @@ function microcode(cpu) {
 function list(options, changes, darwin, generations, inputs, cpu) {
     const value = name => options.details(name).valueDisplay;
     const unstaged = name => changes.option_state(name) === "";
+
+    // Both modules refuse to evaluate without the Nix daemon of the system, as with Determinate Nix.
+    const ownNix = value("nix.enable") !== "false";
     const found = [];
     const undocumented = options.undocumented();
 
@@ -52,7 +55,7 @@ function list(options, changes, darwin, generations, inputs, cpu) {
 
     // nix-darwin refuses auto-optimise-store ("known to corrupt the Nix
     // Store") and optimises on a schedule instead.
-    if (darwin && value("nix.optimise.automatic") === "false" && unstaged("nix.optimise.automatic"))
+    if (darwin && ownNix && value("nix.optimise.automatic") === "false" && unstaged("nix.optimise.automatic"))
         found.push({
             key: "optimise",
             title: qsTranslate("ActionsPage", "Deduplicate the Nix store regularly"),
@@ -87,7 +90,7 @@ function list(options, changes, darwin, generations, inputs, cpu) {
         found.push(item);
     }
 
-    if (value("programs.nh.enable") === undefined && value("nix.gc.automatic") === "false" && unstaged("nix.gc.automatic"))
+    if (ownNix && value("programs.nh.enable") === undefined && value("nix.gc.automatic") === "false" && unstaged("nix.gc.automatic"))
         found.push({
             key: "gc",
             title: qsTranslate("ActionsPage", "Clean up old generations automatically"),

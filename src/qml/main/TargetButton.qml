@@ -17,6 +17,11 @@ Controls.ToolButton {
     signal chosen(string name)
     signal manageRequested
 
+    // A single "&" marks the key of a control and is not shown.
+    function literal(name: string): string {
+        return name.replace(/&/g, "&&");
+    }
+
     function open(): void {
         targetMenu.popup(button, 0, button.height);
     }
@@ -26,7 +31,7 @@ Controls.ToolButton {
     // The arrow follows the name, as in the other dropdowns.
     LayoutMirroring.enabled: true
     LayoutMirroring.childrenInherit: false
-    text: button.targets.active
+    text: button.literal(button.targets.active)
     Accessible.name: qsTr("Target: %1").arg(button.targets.active)
     Accessible.role: Accessible.ButtonMenu
     Controls.ToolTip.visible: (button.hovered || button.visualFocus) && !targetMenu.visible
@@ -61,7 +66,7 @@ Controls.ToolButton {
                 autoExclusive: true
 
                 action: Controls.Action {
-                    text: entry.modelData.name.replace(/&/g, "&&")
+                    text: button.literal(entry.modelData.name)
                     checkable: true
                     checked: entry.modelData.active
                     shortcut: button.shortcuts ? Helpers.targetShortcut(entry.index) : ""

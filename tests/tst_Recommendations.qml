@@ -124,6 +124,17 @@ Item {
             compare(found[0].option, "nix.optimise.automatic");
         }
 
+        function test_nothingAsksForTheDaemonItLacks(): void {
+            const values = {
+                "nix.enable": "false",
+                "nix.optimise.automatic": "false",
+                "nix.gc.automatic": "false"
+            };
+            compare(keysOf(runWith(values, {}, true, [], [], [])), "");
+            values["nix.enable"] = "true";
+            compare(keysOf(runWith(values, {}, true, [], [], [])), "optimise,gc");
+        }
+
         function test_darwinSuggestsNoNixosOptimise(): void {
             let values = healthy();
             values["nix.settings.auto-optimise-store"] = "false";

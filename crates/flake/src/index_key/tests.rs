@@ -87,6 +87,15 @@ fn option_index_key_of_a_git_checkout_covers_tracked_files() {
     write(dir.path(), "scratch.nix", "{ z = 1; }");
     assert_eq!(index_key(dir.path()).unwrap(), tracked);
 
+    write(dir.path(), "part.nix", "{ }");
+    assert!(git(&["add", "part.nix"]).is_ok_and(|done| done.success()));
+    std::fs::remove_file(dir.path().join("part.nix")).unwrap();
+    assert_eq!(
+        index_key(dir.path()).unwrap(),
+        tracked,
+        "git still lists a removed file"
+    );
+
     assert_index_key_ignores_generated_files(dir.path());
 }
 
@@ -171,4 +180,41 @@ fn a_plain_folder_stops_at_the_file_limit() {
     }
 
     assert_eq!(walk_files(dir.path()).len(), FILE_LIMIT);
+}
+
+#[test]
+fn the_key_follows_data_files_but_not_yaml() {
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "flake.lock", "{}");
+    let mut last = index_key(dir.path()).unwrap();
+
+    for file in ["hosts.toml", "npins/sources.json", "lon.lock"] {
+        write(dir.path(), file, "1");
+        let changed = index_key(dir.path()).unwrap();
+        assert_ne!(changed, last, "{file}");
+        last = changed;
+    }
+
+    write(dir.path(), "secrets/alpha.yaml", "1");
+    assert_eq!(index_key(dir.path()).unwrap(), last);
+}
+
+#[test]
+fn the_key_of_a_flake_in_a_subfolder_covers_the_repository() {
+    let dir = tempfile::tempdir().unwrap();
+    let flake = dir.path().join("nixos");
+    write(&flake, "flake.lock", "{}");
+    write(&flake, "flake.nix", "{ }");
+    write(&flake, "drakeflake.nix", "{ }");
+    write(dir.path(), "modules/alpha.nix", "{ }");
+
+    for args in [["init", "-q"], ["add", "-A"]] {
+        drakeflake_exec::testing::run_git(dir.path(), &args);
+    }
+
+    let first = index_key(&flake).unwrap();
+    write(&flake, "drakeflake.nix", "{ x = 1; }");
+    assert_eq!(index_key(&flake).unwrap(), first, "a generated file counts");
+    write(dir.path(), "modules/alpha.nix", "{ x = 1; }");
+    assert_ne!(index_key(&flake).unwrap(), first);
 }

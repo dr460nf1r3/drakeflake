@@ -30,6 +30,7 @@ Kirigami.ScrollablePage {
 
     function reload(): void {
         page.generationsModel.load_cleanup_info();
+        page.generationsModel.load_keepers(false);
     }
 
     function cleanUp(): void {
@@ -47,21 +48,22 @@ Kirigami.ScrollablePage {
         tooltip: qsTr("Read the store again")
 
         onTriggered: {
-            page.reload();
+            page.generationsModel.load_cleanup_info();
             page.generationsModel.load_keepers(true);
         }
     }
 
     onRunningChanged: {
-        if (!page.running) {
+        if (!page.running)
             page.reload();
-            page.generationsModel.load_keepers(false);
-        }
     }
-    Component.onCompleted: {
-        page.reload();
-        page.generationsModel.load_keepers(false);
+
+    // Packages can be tried on another page.
+    onVisibleChanged: {
+        if (page.visible)
+            page.reload();
     }
+    Component.onCompleted: page.reload()
 
     PreviewSheet {
         id: previewSheet
@@ -125,9 +127,10 @@ Kirigami.ScrollablePage {
         }
 
         Controls.Label {
+            objectName: "cleanupGenerations"
             Layout.fillWidth: true
             textFormat: Text.PlainText
-            text: page.reading ? qsTr("Reading…") : qsTr("%1 system generations").arg(page.info.generations || 0)
+            text: page.reading ? qsTr("Reading…") : page.info.generations === 1 ? qsTr("1 system generation") : qsTr("%1 system generations").arg(page.info.generations || 0)
         }
 
         SectionHeading {
@@ -237,6 +240,7 @@ Kirigami.ScrollablePage {
             }
 
             LabelButton {
+                objectName: "cleanupTried"
                 text: qsTr("Remove Tried Packages (%1)").arg(page.info.tried || 0)
                 icon.name: "edit-delete"
                 enabled: (page.info.tried || 0) > 0

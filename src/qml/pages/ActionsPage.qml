@@ -27,6 +27,8 @@ Kirigami.ScrollablePage {
     readonly property var labels: Formats.labels()
     property string format: "iso"
     readonly property string cpu: page.app.pinsModel.hardware ? page.app.pinsModel.hardware.cpu : ""
+    readonly property bool targetReady: page.system.target_ready
+    readonly property string target: page.system.flake + "#" + page.system.host
     property string imageHost: ""
     readonly property string shownHost: page.imageHost.length > 0 ? page.imageHost : page.system.host
     readonly property var hostList: page.system.hosts.filter(host => host.kind === "nixos")
@@ -44,6 +46,11 @@ Kirigami.ScrollablePage {
 
         const generations = page.system.capabilities.generations ? page.generationsModel.generations : [];
         return Recommendations.list(page.app.optionModel, page.app.changeModel, page.darwin, generations, page.inputsModel.inputs, page.cpu);
+    }
+
+    function loadFormats(): void {
+        if (page.targetReady && page.canImage && page.formats.length === 0 && !page.imagesModel.loading)
+            page.imagesModel.load_formats(page.imageHost);
     }
 
     function requestValues(): void {
@@ -94,11 +101,23 @@ Kirigami.ScrollablePage {
             page.shownRecommendations = page.recommendations;
     }
     onCpuChanged: page.requestValues()
+    onTargetChanged: {
+        page.imageHost = "";
+        vmSection.picked = "";
+    }
+    // Later, since the drop of the old target can still wait in the mailbox of the model.
+    onTargetReadyChanged: {
+        if (page.targetReady && page.visible)
+            Qt.callLater(page.loadFormats);
+    }
+    onVisibleChanged: {
+        if (page.visible)
+            page.loadFormats();
+    }
     Component.onCompleted: {
         page.shownRecommendations = page.recommendations;
         page.generationsModel.load_generations();
-        if (page.canImage && page.formats.length === 0)
-            page.imagesModel.load_formats(page.imageHost);
+        page.loadFormats();
         page.app.pinsModel.load_hardware();
         page.requestValues();
 
@@ -224,6 +243,8 @@ Kirigami.ScrollablePage {
         }
 
         VmSection {
+            id: vmSection
+
             Layout.fillWidth: true
             visible: page.canImage
             hosts: page.hostList.map(host => host.name)

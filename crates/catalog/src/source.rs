@@ -58,8 +58,9 @@ fn request(exec: &Context, name: &str, output: &[&OsStr]) -> Result<String, Cata
         ));
     }
 
-    match captured.stdout().trim().split_once(' ') {
-        Some(("200", tag)) => Ok(tag.to_owned()),
+    // Without an ETag nothing follows the space.
+    match captured.stdout().trim_start().split_once(' ') {
+        Some(("200", tag)) => Ok(tag.trim_end().to_owned()),
         Some((code, _)) => Err(CatalogError::Status(code.to_owned())),
         None => Err(CatalogError::Status(captured.stdout().trim().to_owned())),
     }

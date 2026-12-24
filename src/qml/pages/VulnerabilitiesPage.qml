@@ -28,6 +28,14 @@ Kirigami.ScrollablePage {
         searchField.forceActiveFocus();
     }
 
+    // Enter on a button inside the row arrives here too.
+    function toggleCurrent(): void {
+        const row = list.currentItem as Controls.ItemDelegate;
+
+        if (row?.activeFocus)
+            row.clicked();
+    }
+
     title: qsTr("Vulnerabilities")
 
     actions: [
@@ -145,8 +153,8 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
-        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        Keys.onReturnPressed: page.toggleCurrent()
+        Keys.onEnterPressed: page.toggleCurrent()
 
         ClearSelection {
             view: list

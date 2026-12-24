@@ -211,3 +211,49 @@ fn the_terminal_size_follows_the_console_within_bounds() {
         "the running program follows"
     );
 }
+
+fn offered(hub: &Arc<Hub>, printed: &str) -> Vec<Option<Question>> {
+    let quiet = Instant::now().checked_sub(PROMPT_QUIET * 2).unwrap();
+    let mut screen = Emulator::new(140, 40);
+    screen.feed(printed.as_bytes());
+    Exclusive::detached(hub).offer_question(&screen, quiet, &mut Offered::default());
+    prompts(hub)
+}
+
+#[test]
+fn a_passphrase_is_asked_for_only_while_the_terminal_hides_it() {
+    let hub = Arc::new(Hub::default());
+    let terminal = attached_terminal(&hub);
+    let prompt = "Enter passphrase for key '/home/alpha/.ssh/id_ed25519': ";
+
+    set_echo(&terminal, true);
+    assert_eq!(offered(&hub, prompt), Vec::<Option<Question>>::new());
+
+    set_echo(&terminal, false);
+    assert_eq!(
+        offered(&hub, prompt),
+        vec![Some(Question {
+            text: prompt.trim_end().to_owned(),
+            password: true,
+            core: prompt.trim_end().to_owned(),
+        })]
+    );
+}
+
+#[test]
+fn a_host_key_question_gets_the_whole_word() {
+    let hub = Arc::new(Hub::default());
+    let mut terminal = attached_terminal(&hub);
+    let host_key = "Are you sure you want to continue connecting (yes/no/[fingerprint])? ";
+
+    for (question, answer, typed) in [
+        (host_key, Answer::Yes, "yes\n"),
+        (host_key, Answer::No, "no\n"),
+        ("Apply the config? [y/N] ", Answer::Yes, "y\n"),
+    ] {
+        assert_eq!(offered(&hub, question).len(), 1, "{question}");
+        hub.answer(answer);
+        assert_eq!(read_line(&mut terminal), typed, "{question}");
+        prompts(&hub);
+    }
+}

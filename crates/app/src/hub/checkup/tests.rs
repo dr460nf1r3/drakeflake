@@ -99,8 +99,9 @@ fn a_tool_that_fails_does_not_hide_the_other_findings() {
     let found = check(dir.path(), &Tool::ALL, "no json");
 
     assert_eq!(found.findings.len(), 2);
-    assert_eq!(found.problems.len(), 1);
+    assert_eq!(found.problems.len(), 2);
     assert!(found.problems[0].contains("deadnix"));
+    assert_eq!(found.problems[1], "statix: no");
 }
 
 #[test]

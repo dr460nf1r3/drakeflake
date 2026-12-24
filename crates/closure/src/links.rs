@@ -8,7 +8,8 @@ const DIRENV: [&str; 2] = ["/.direnv/", "/direnv/layouts/"];
 /// Folders of the app whose links Nix lists among the others.
 #[derive(Debug, Clone)]
 pub struct Places {
-    pub tried: PathBuf,
+    /// `None` without a cache folder.
+    pub tried: Option<PathBuf>,
     pub pins: PathBuf,
 }
 
@@ -62,7 +63,11 @@ impl Holder {
             return Self::Running;
         }
 
-        if path.starts_with(&places.tried) {
+        if places
+            .tried
+            .as_ref()
+            .is_some_and(|tried| path.starts_with(tried))
+        {
             return Self::Tried;
         }
 

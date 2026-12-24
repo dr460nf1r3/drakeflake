@@ -30,7 +30,7 @@ fn kept() -> Kept {
     });
 
     let places = Places {
-        tried: "/cache/try".into(),
+        tried: Some("/cache/try".into()),
         pins: "/state/pins".into(),
     };
 

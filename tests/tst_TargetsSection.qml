@@ -22,6 +22,7 @@ Item {
         labelColumnWidth: 120
         targets: fakeTargets
         setupModel: null
+        defaultFlake: "/etc/nix-darwin"
 
         onSwitchRequested: name => section.asked = section.asked.concat([name])
     }
@@ -39,6 +40,11 @@ Item {
             section.removeDialog.close();
             tryCompare(section.sheet, "visible", false);
             tryCompare(section.removeDialog, "visible", false);
+        }
+
+        function test_theExampleFolderFitsThePlatform(): void {
+            section.sheet.showNew();
+            compare(field("targetFlake").placeholderText, "/etc/nix-darwin");
         }
 
         function rows(): var {

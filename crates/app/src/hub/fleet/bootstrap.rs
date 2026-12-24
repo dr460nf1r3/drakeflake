@@ -5,14 +5,14 @@ mod tests;
 
 use core::net::IpAddr;
 use std::ffi::OsString;
-use std::net::ToSocketAddrs as _;
+use std::net::{ToSocketAddrs as _, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_file::resolve_existing;
 use drakeflake_flake::SystemKind;
 use drakeflake_fleet::{
-    Bootstrap, BootstrapOptions, BootstrapTarget, HardwareConfig, Node, NodeName, PerRun,
+    Bootstrap, BootstrapOptions, BootstrapTarget, HardwareConfig, Network, Node, NodeName, PerRun,
     SshTarget, bootstrap_args, is_local_target,
 };
 
@@ -184,7 +184,12 @@ impl Exclusive {
             run: _,
         } = &job.asked.request;
 
-        if is_local_target(target.host(), local_host.as_deref(), &resolve) {
+        let network = Network {
+            resolve: &resolve,
+            has_address: &has_address,
+        };
+
+        if is_local_target(target.host(), local_host.as_deref(), &network) {
             let why = format!(
                 "The target host {} is this machine. DrakeFlake never installs over the system it runs on.",
                 target.host()
@@ -321,6 +326,11 @@ fn resolve(host: &str) -> Vec<IpAddr> {
         .to_socket_addrs()
         .map(|found| found.map(|address| address.ip()).collect())
         .unwrap_or_default()
+}
+
+/// Only an address of an interface can be bound. Nothing is sent.
+fn has_address(address: IpAddr) -> bool {
+    UdpSocket::bind((address, 0)).is_ok()
 }
 
 /// Starts nixos-anywhere for one node. It never runs for this machine, and unsaved changes refuse

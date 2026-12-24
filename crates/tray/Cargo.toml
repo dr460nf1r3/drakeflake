@@ -20,4 +20,5 @@ rustix = { workspace = true, features = ["fs", "event"] }
 workspace = true
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
+drakeflake-exec = { workspace = true, features = ["testing"] }
 tempfile.workspace = true

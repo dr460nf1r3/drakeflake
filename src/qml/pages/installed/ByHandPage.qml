@@ -41,7 +41,9 @@ Kirigami.ScrollablePage {
             spacing: 0
 
             Controls.Label {
+                objectName: "byHandIntro"
                 Layout.fillWidth: true
+                visible: list.count > 0
                 padding: Kirigami.Units.largeSpacing
                 wrapMode: Text.Wrap
                 opacity: 0.75
@@ -72,7 +74,7 @@ Kirigami.ScrollablePage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
-            icon.name: "package-x-generic"
+            icon.name: "package"
             text: qsTr("Nothing is installed by hand")
         }
     }

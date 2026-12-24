@@ -1,18 +1,25 @@
 use std::ffi::OsStr;
 use std::fs;
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
 use drakeflake_config::LayoutMode;
 use drakeflake_plan::{FILE_NAME, has_generated_header};
 
 use crate::error::FileError;
-use crate::file_list::generated_files;
+use crate::file_list::listed_parts;
 use crate::rendered::generated_parts;
 
 /// Split layouts get a folder entry of their own, so the folder can be imported.
 pub const FOLDER_ENTRY: &str = "default.nix";
 pub const DEFAULT_FOLDER: &str = "drakeflake";
+
+/// The generated entry of the other kind of layout and its parts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Superseded {
+    pub entry: PathBuf,
+    pub parts: Vec<PathBuf>,
+}
 
 /// The parts folder relative to the entry's folder, `None` when the parts sit beside a folder entry.
 #[must_use = "the folder is only computed"]
@@ -27,46 +34,69 @@ pub fn settings_folder(entry: &Path) -> Option<String> {
     ))
 }
 
-/// Importing both entries would define everything twice, so the other one is replaced. Only generated files are returned.
-pub fn superseded_files(entry: &Path) -> Result<Vec<PathBuf>, FileError> {
-    let Some(dir) = entry.parent() else {
-        return Ok(Vec::new());
+/// Where the other kind of layout keeps its entry in the same output folder.
+/// `None` when that path is one of `saved`, the entries of the saved targets.
+#[must_use = "only names the path, the file may not exist"]
+pub fn superseded_entry(entry: &Path, saved: &[PathBuf]) -> Option<PathBuf> {
+    let name = entry.file_name()?;
+
+    let other = if name == FILE_NAME {
+        FOLDER_ENTRY
+    } else if name == FOLDER_ENTRY {
+        FILE_NAME
+    } else {
+        return None;
     };
 
-    let mut superseded = Vec::new();
+    let path = entry.with_file_name(other);
+    (!is_among(&path, saved)).then_some(path)
+}
 
-    for other in [FILE_NAME, FOLDER_ENTRY].map(|name| dir.join(name)) {
-        if other == entry {
-            continue;
-        }
+#[must_use = "only compares the paths"]
+pub fn is_among(path: &Path, saved: &[PathBuf]) -> bool {
+    let path = resolve_existing(path);
+    saved.iter().any(|other| resolve_existing(other) == path)
+}
 
-        let text = match fs::read_to_string(&other) {
-            Ok(text) => text,
-            Err(error) if error.kind() == ErrorKind::NotFound => continue,
-            Err(source) => {
-                return Err(FileError::Read {
-                    path: other,
-                    source,
-                });
-            }
-        };
-
-        if has_generated_header(&text) {
-            // Parts beside a folder entry without a file list cannot be told apart from other files, so they stay.
-            let parts = match (generated_files(&text), settings_folder(&other)) {
-                (Some(list), _) => list.into_iter().map(|part| dir.join(part)).collect(),
-                (None, Some(folder)) => {
-                    generated_parts(&dir.join(folder)).map_err(FileError::Refused)?
-                }
-                (None, None) => Vec::new(),
-            };
-
-            superseded.extend(parts);
-            superseded.push(other);
-        }
+/// `None` for a missing or hand-written file.
+pub fn read_generated(path: &Path) -> io::Result<Option<String>> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(has_generated_header(&text).then_some(text)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
     }
+}
 
-    Ok(superseded)
+/// Importing both entries would define everything twice, so the other one is replaced.
+pub fn superseded(entry: &Path, saved: &[PathBuf]) -> Result<Option<Superseded>, FileError> {
+    let Some(other) = superseded_entry(entry, saved) else {
+        return Ok(None);
+    };
+
+    let text = match read_generated(&other) {
+        Ok(Some(text)) => text,
+        Ok(None) => return Ok(None),
+        Err(source) => {
+            return Err(FileError::Read {
+                path: other,
+                source,
+            });
+        }
+    };
+
+    // Parts beside a folder entry without a file list cannot be told apart from other files, so they stay.
+    let parts = match (listed_parts(&other, &text), settings_folder(&other)) {
+        (Some(parts), _) => parts,
+        (None, Some(folder)) => {
+            generated_parts(&other.with_file_name(folder)).map_err(FileError::Refused)?
+        }
+        (None, None) => Vec::new(),
+    };
+
+    Ok(Some(Superseded {
+        entry: other,
+        parts,
+    }))
 }
 
 #[must_use = "the path is only computed, nothing is created"]

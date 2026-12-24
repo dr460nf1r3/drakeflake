@@ -15,15 +15,15 @@ pub struct MountSource {
 }
 
 pub fn mount_points() -> Result<Vec<PathBuf>, ScanError> {
-    fs::read_to_string(MOUNT_TABLE)
+    fs::read(MOUNT_TABLE)
         .map(|text| parse_mountinfo(&text))
         .map_err(ScanError::MountTable)
 }
 
 #[must_use = "only parses the text"]
-pub fn parse_mountinfo(text: &str) -> Vec<PathBuf> {
-    text.lines()
-        .filter_map(|line| line.split(' ').nth(4))
+pub fn parse_mountinfo(text: &[u8]) -> Vec<PathBuf> {
+    text.split(|byte| *byte == b'\n')
+        .filter_map(|line| line.split(|byte| *byte == b' ').nth(4))
         .map(mount_point)
         .collect()
 }
@@ -34,7 +34,7 @@ pub fn mount_source(text: &str, point: &Path) -> Option<MountSource> {
         .filter(|line| {
             line.split(' ')
                 .nth(4)
-                .is_some_and(|field| mount_point(field).as_path() == point)
+                .is_some_and(|field| mount_point(field.as_bytes()).as_path() == point)
         })
         .rev()
         .find_map(|line| {
@@ -52,22 +52,23 @@ pub fn root_file_system() -> Result<Option<String>, ScanError> {
 }
 
 pub fn root_mount() -> Result<Option<MountSource>, ScanError> {
-    let text = fs::read_to_string(MOUNT_TABLE).map_err(ScanError::MountTable)?;
+    let text = fs::read(MOUNT_TABLE).map_err(ScanError::MountTable)?;
+    let text = String::from_utf8_lossy(&text);
 
     Ok(mount_source(&text, Path::new("/")))
 }
 
-fn mount_point(field: &str) -> PathBuf {
+fn mount_point(field: &[u8]) -> PathBuf {
     PathBuf::from(OsString::from_vec(unescape(field)))
 }
 
 fn lossy(field: &str) -> String {
-    String::from_utf8_lossy(&unescape(field)).into_owned()
+    String::from_utf8_lossy(&unescape(field.as_bytes())).into_owned()
 }
 
-fn unescape(field: &str) -> Vec<u8> {
+fn unescape(field: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(field.len());
-    let mut rest = field.as_bytes();
+    let mut rest = field;
 
     while let Some((&byte, tail)) = rest.split_first() {
         let code = tail

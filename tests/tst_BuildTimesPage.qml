@@ -132,6 +132,18 @@ Item {
             compare(root.section, "log");
         }
 
+        function test_oneOtherBuildIsNamedInTheSingular(): void {
+            const page = show([build({})]);
+            fakeInstalled.builds = Object.assign({}, fakeInstalled.builds, {
+                short: 1,
+                short_seconds: 4,
+                untimed: 1
+            });
+            const rest = findChild(page, "buildTimesRest").text;
+            verify(rest.includes("1 more build took"), rest);
+            verify(rest.includes("1 more build, such as a unit, has"), rest);
+        }
+
         function test_whatIsUnknownIsNotClaimed(): void {
             const page = show([build({
                     seconds: null,

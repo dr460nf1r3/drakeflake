@@ -11,6 +11,8 @@ QtObject {
     property string version: "0.6.0"
     property bool checking: false
     property bool comparing: false
+    property string status_message: ""
+    property string refusal: ""
     property bool deploying: false
     property string deploy_result: ""
     property var rollback: ({})
@@ -50,11 +52,14 @@ QtObject {
         fake.checked = [];
         fake.asked = [];
         fake.log = {};
+        fake.checking = false;
+        fake.status_message = "";
+        fake.refusal = "";
     }
 
     function check_node(name: string): string {
         fake.checked = fake.checked.concat([name]);
-        return "";
+        return fake.refusal;
     }
 
     function show_log(node: string, unit: string): string {

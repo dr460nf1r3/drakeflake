@@ -18,10 +18,13 @@ Item {
         property string file_system: "btrfs"
         property var ephemeral_total: ({
                 size: 10,
-                files: 2
+                files: 2,
+                hidden: 0
             })
         property string toggled: ""
-        property var ephemeral: ["/etc", "/root"].map(path => ({
+        readonly property var first: fakeModel.start[0]
+        property var ephemeral: fakeModel.start
+        readonly property var start: ["/etc", "/root"].map(path => ({
                     path: path,
                     name: path,
                     kind: "dir",
@@ -30,7 +33,8 @@ Item {
                     expanded: false,
                     denied: false,
                     size: 5,
-                    files: 1
+                    files: 1,
+                    hidden: 0
                 }))
 
         function toggle(path: string): void {
@@ -49,6 +53,10 @@ Item {
     }
 
     TestCase {
+        function init(): void {
+            fakeModel.ephemeral = fakeModel.start;
+        }
+
         function test_theKeyboardOpensAFolder(): void {
             const page = createTemporaryObject(listComponent, root);
             const list = findChild(page, "ephemeralList");
@@ -60,6 +68,45 @@ Item {
             verify(findChild(list.currentItem.background, "focusFrame").visible);
             keyClick(Qt.Key_Return);
             compare(fakeModel.toggled, "/root");
+        }
+
+        function folders(count: int, hidden: int): var {
+            return Array.from({
+                length: count
+            }, (_, at) => Object.assign({}, fakeModel.first, {
+                    path: "/folder" + at,
+                    name: "folder" + at,
+                    hidden: hidden
+                }));
+        }
+
+        function test_aChangedListKeepsItsPlace(): void {
+            const page = createTemporaryObject(listComponent, root);
+            const list = findChild(page, "ephemeralList");
+            fakeModel.ephemeral = folders(200, 0);
+            tryCompare(list, "count", 200);
+            list.forceActiveFocus();
+            list.currentIndex = 100;
+            tryVerify(() => list.contentY > 0 && !list.moving);
+            wait(300);
+            const before = list.contentY;
+            const opened = folders(200, 0);
+            opened.splice(101, 0, Object.assign({}, opened[0], {
+                path: "/folder100/inner",
+                depth: 1
+            }));
+            fakeModel.ephemeral = opened;
+            wait(300);
+            compare(list.currentIndex, 100);
+            fuzzyCompare(list.contentY, before, 1);
+        }
+
+        function test_entriesTheScanLeftOutAreNamed(): void {
+            const page = createTemporaryObject(listComponent, root);
+            const list = findChild(page, "ephemeralList");
+            fakeModel.ephemeral = folders(1, 300);
+            tryVerify(() => list.itemAtIndex(0) !== null);
+            verify(findChild(list.itemAtIndex(0), "ephemeralSize").text.endsWith("300 entries not listed"));
         }
 
         name: "ImpermanenceLists"

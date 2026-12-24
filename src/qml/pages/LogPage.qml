@@ -55,7 +55,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Restore Previous File")
             icon.name: "document-revert"
             visible: page.system.can_restore
-            tooltip: qsTr("Put drakeflake.nix back as it was before the failed apply")
+            tooltip: qsTr("Put the generated file back as it was before the failed apply")
 
             onTriggered: page.system.restore_backup()
         },

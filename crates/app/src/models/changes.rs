@@ -9,6 +9,7 @@ mod sources;
 mod tests;
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use check::{Check, CheckState};
@@ -43,8 +44,9 @@ pub struct ChangeModel {
     cleared: Option<StagedChanges>,
     checks: HashMap<SettingName, Check>,
     rows: Vec<ChangeRow>,
-    /// Saving before the saved edits are restored would overwrite them.
-    restored: bool,
+    /// The file these edits are kept in. Unknown until the saved edits are restored, since a save
+    /// before that would overwrite them.
+    draft: Option<PathBuf>,
     revision: i32,
 }
 
@@ -63,7 +65,10 @@ impl ChangeModel {
     }
 
     fn normalize(&mut self) {
-        self.changes.normalize(&self.managed);
+        // An unread file looks empty, and every reset and removal would be dropped.
+        if self.managed_read == ManagedRead::Done {
+            self.changes.normalize(&self.managed);
+        }
 
         let changes = &self.changes;
         self.checks.retain(|setting, check| {

@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "../main/helpers.js" as Helpers
 
 Kirigami.Page {
     id: page
@@ -25,6 +26,8 @@ Kirigami.Page {
         Kirigami.Action {
             text: qsTr("Review and Apply…")
             icon.name: "document-preview-archive"
+            objectName: "previewApply"
+            enabled: Helpers.canApply(page.app)
             visible: page.pendingMode !== ""
             tooltip: qsTr("Save the file and rebuild, asking before it activates")
 

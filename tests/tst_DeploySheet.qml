@@ -256,6 +256,43 @@ Item {
             compare(fakeFleet.remembers.length, 0);
         }
 
+        // Neither a remembered switch nor a reboot may restart a service now.
+        function test_theNextBootActivatesNoNodeNow(): void {
+            fakeFleet.defaults = {
+                goal: "switch",
+                reboot: true,
+                nix_options: []
+            };
+            fakeFleet.remembered = {
+                alpha: {
+                    goal: "switch",
+                    gzip: false
+                }
+            };
+            const sheet = createTemporaryObject(sheetComponent, root);
+            sheet.showForNextBoot([]);
+            tryCompare(sheet, "opened", true);
+
+            compare(findChild(sheet.contentItem, "deployCommand").text, "colmena --color never apply --verbose --no-gzip --on alpha boot\ncolmena --color never apply --verbose --on beta boot");
+            confirm(sheet).trigger();
+            compare(fakeFleet.calls[0].nextBoot, true);
+
+            sheet.show([]);
+            verify(findChild(sheet.contentItem, "deployCommand").text.includes("--on alpha switch"));
+            confirm(sheet).trigger();
+            compare(fakeFleet.calls[1].nextBoot, false);
+        }
+
+        function test_keysAloneHaveNothingToReview(): void {
+            const sheet = opened([]);
+            const review = sheet.customFooterActions.find(each => each.objectName === "deployReview");
+            verify(review.enabled);
+
+            findChild(sheet.contentItem, "deployGoal").picked("upload_keys");
+            verify(!review.enabled);
+            verify(confirm(sheet).enabled);
+        }
+
         function test_theContentIsInsetFromTheDialogEdge(): void {
             const sheet = opened(["alpha"]);
             const label = findChild(sheet.contentItem, "deployNodes");

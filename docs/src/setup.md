@@ -15,6 +15,9 @@ later:
 - type "setup" into the search on the [Overview](overview.md) and choose
   **Setup Assistant**.
 
+The assistant then starts with the loaded flake and its output file. **Cancel**
+closes it on the first two steps. On the first start there is no **Cancel**.
+
 ## 1. Requirements
 
 The first step lists what the app needs:
@@ -61,6 +64,9 @@ read and the folder for the generated files exists inside the flake.
 If the folder holds no `flake.nix`, and no folder above it does either, the
 assistant warns **There is no flake.nix in this folder or above it.**
 
+If reading the hosts fails, the error is shown below the flake. Fix the flake
+and click **Use This Flake** again.
+
 If you choose another flake after the first one was read, the host and folder
 settings are hidden and **Next** stays disabled until you click **Use This Flake** again.
 
@@ -81,6 +87,10 @@ flake can only import files from its own folder.
 | --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
 | Empty (the top folder of the flake)     | `drakeflake.nix` next to `flake.nix` | `drakeflake.nix` next to `flake.nix`, its parts in a `drakeflake/` folder next to it    |
 | Another folder (type it or **Browse…**) | `drakeflake.nix` in that folder      | `default.nix` in that folder with its parts next to it, so you import the folder itself |
+
+If you opened the assistant from Settings, the field shows the folder of the
+saved output file. As long as you do not change the field, the app keeps writing
+to that file.
 
 To keep the generated files apart, choose another folder, for example
 `modules/drakeflake`. The text below the field says which file the settings go

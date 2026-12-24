@@ -101,3 +101,23 @@ fn a_long_notification_is_cut() {
     assert_eq!(title, "5 new vulnerabilities");
     assert!(text.ends_with("c (CVE-1)\nand 2 more"), "{text}");
 }
+
+#[test]
+fn a_report_that_cannot_be_saved_still_counts_as_a_scan() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = dir.path().join("vulnix");
+    std::fs::write(&cache, "no folder").unwrap();
+    std::fs::write(dir.path().join("seen-vulnerabilities.json"), "[]").unwrap();
+    let store = Store::at(cache, dir.path());
+    let (_, exec) = ScriptedRunner::answering(vec![Ok(success(&answer(&["bash"])))]);
+
+    let scan = |data: &Path| {
+        let vulnix = Path::new("/bin/vulnix");
+        drakeflake_vulnix::scan(&exec, vulnix, "/nix/store/a-system".into(), data, 7)
+    };
+
+    let checked = check_in(&store, Some(scan), Ask::WhenDue, 7).unwrap();
+
+    assert!(checked.tried);
+    assert_eq!(names(&checked.state), ["bash"]);
+}

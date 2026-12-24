@@ -78,6 +78,15 @@ fn bad_messages_are_refused_and_the_next_one_is_read() {
 }
 
 #[test]
+fn a_failed_connection_waits_and_leaves_the_loop_running() {
+    let started = std::time::Instant::now();
+
+    serve(Err(io::Error::other("too many open files")), QUICK, &|_| {});
+
+    assert!(started.elapsed() >= QUICK);
+}
+
+#[test]
 fn only_the_first_window_listens() {
     let dir = tempfile::tempdir().unwrap();
     let (first, requests) = window(dir.path());

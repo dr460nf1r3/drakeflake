@@ -29,6 +29,48 @@ fn checked(findings: Vec<Finding>) -> CheckupModel {
     model
 }
 
+fn planned(number: PlanNumber, file: &str, diff: &str) -> CheckupMsg {
+    CheckupMsg::Planned {
+        number,
+        result: Ok(vec![FileChange {
+            file: file.to_owned(),
+            before: String::new(),
+            after: String::new(),
+            diff: diff.to_owned(),
+        }]),
+    }
+}
+
+#[test]
+fn a_plan_that_was_closed_cannot_replace_the_next_one() {
+    let mut model = checked(vec![finding(Kind::DeadCode, Some(Fix::DeadCode))]);
+
+    model.plan_fixes(vec!["0".to_owned()]);
+    let all = model.plan_number;
+    model.drop_plan();
+    assert!(!model.planning());
+
+    model.plan_fixes(vec!["0".to_owned()]);
+    model.handle(planned(model.plan_number, "one.nix", ""));
+    model.handle(planned(all, "all.nix", ""));
+
+    assert_eq!(model.plan()[0]["file"], "one.nix");
+}
+
+#[test]
+fn another_target_drops_the_findings_and_the_plan() {
+    let mut model = checked(vec![finding(Kind::DeadCode, Some(Fix::DeadCode))]);
+    model.plan_fixes(vec!["0".to_owned()]);
+    let old = model.plan_number;
+
+    model.handle(CheckupMsg::Reset);
+    model.handle(planned(old, "all.nix", ""));
+
+    assert!(!model.checked());
+    assert!(!model.planning());
+    assert_eq!(model.plan(), json!([]));
+}
+
 #[test]
 fn a_row_says_where_and_whether_it_can_be_fixed() {
     let model = checked(vec![
@@ -73,12 +115,11 @@ fn a_cancelled_check_is_no_error() {
 fn a_long_diff_is_cut() {
     let mut model = CheckupModel::default();
 
-    model.handle(CheckupMsg::Planned(Ok(vec![FileChange {
-        file: "a.nix".to_owned(),
-        before: String::new(),
-        after: String::new(),
-        diff: "+line\n".repeat(DIFF_LINES + 5),
-    }])));
+    model.handle(planned(
+        PlanNumber::default(),
+        "a.nix",
+        &"+line\n".repeat(DIFF_LINES + 5),
+    ));
 
     let plan = model.plan();
     assert_eq!(plan[0]["more"], 5_i32);

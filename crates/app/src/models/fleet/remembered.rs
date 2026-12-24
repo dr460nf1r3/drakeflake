@@ -7,6 +7,7 @@ use serde::Deserialize as _;
 use serde_json::{Map, Value, json};
 
 use super::FleetModel;
+use super::deploy::Sheet;
 use super::settings::{deploy_option_refusal, whole_numbers, without_remembered};
 
 /// The keys of the options colmena applies to each node on its own.
@@ -38,18 +39,19 @@ impl FleetModel {
         })
     }
 
-    /// The options of a node on top of `run_wide`. `edited` holds, by node name, every per-node
+    /// The options of a node on top of `run_wide`. The nodes of `sheet` hold, by name, every per-node
     /// option the sheet sets for that node, which replace the remembered ones. A `null` there
     /// resets the node to the run-wide options.
     pub(super) fn node_options(
         &self,
         name: &str,
         run_wide: &Value,
-        edited: &Value,
+        sheet: &Sheet<'_>,
     ) -> Result<NodeOptions, String> {
-        let own = match edited.get(name) {
+        let own = match sheet.nodes.get(name) {
             Some(Value::Null) => json!({}),
             Some(changed) => changed.clone(),
+            None if sheet.is_next_boot() => without_activation(self.remembered_node(name)),
             None => self.remembered_node(name),
         };
 
@@ -160,6 +162,15 @@ impl FleetModel {
                 .unwrap_or_else(|| json!({}))
         })
     }
+}
+
+fn without_activation(mut own: Value) -> Value {
+    if let Value::Object(fields) = &mut own {
+        fields.remove("goal");
+        fields.remove("reboot");
+    }
+
+    own
 }
 
 /// Sets every key of `top` that is not null on `base`.

@@ -233,3 +233,69 @@ fn opening_runs_off_the_calling_thread_and_reports_on_the_console() {
         vec!["Could not open relative.nix: not an absolute path".to_owned()]
     );
 }
+
+fn write(dir: &Path, relative: &str, text: &str) {
+    let path = dir.join(relative);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+#[test]
+fn a_flake_in_a_subfolder_finds_its_files() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join(".git")).unwrap();
+    let flake = dir.path().join("nixos");
+    write(&flake, "hosts/alpha.nix", CONFIG);
+    write(dir.path(), "modules/beta.nix", CONFIG);
+
+    let found = locate(
+        &OptionName::from("services.openssh.enable"),
+        &[
+            "/nix/store/abc-source/nixos/hosts/alpha.nix".to_owned(),
+            "/nix/store/abc-source/modules/beta.nix".to_owned(),
+        ],
+        Some(&flake),
+    );
+
+    assert!(found.iter().all(|place| place.local), "{found:?}");
+    assert_eq!(found[0].file, flake.join("hosts/alpha.nix"));
+    assert_eq!(found[0].display, "hosts/alpha.nix");
+    assert!(found[1].file.ends_with("modules/beta.nix"));
+}
+
+#[test]
+fn a_file_of_another_input_is_not_the_users_own() {
+    let dir = tempfile::tempdir().unwrap();
+    let [flake, own, input, nixpkgs] =
+        ["flake", "own", "input", "nixpkgs"].map(|name| dir.path().join(name));
+
+    let module = Path::new("modules/default.nix");
+
+    write(&flake, "flake.nix", "{ alpha = 1; }");
+    write(&flake, "modules/default.nix", "{ edited = 1; }");
+    write(&own, "flake.nix", "{ alpha = 1; }");
+    write(&own, "modules/default.nix", "{ }");
+    write(&input, "flake.nix", "{ beta = 1; }");
+    write(&input, "modules/default.nix", "{ beta = 1; }");
+    write(&nixpkgs, "flake.nix", "{ gamma = 1; }");
+    write(&nixpkgs, "nixos/lib/eval-config.nix", "{ }");
+
+    let local = Some(flake.join("modules/default.nix"));
+    assert_eq!(own_copy(&own, module, &flake), local);
+    assert_eq!(own_copy(&own, Path::new("modules"), &flake), local);
+    assert_eq!(own_copy(&input, module, &flake), None);
+    assert_eq!(own_copy(&input, Path::new("flake.nix"), &flake), None);
+    assert_eq!(
+        own_copy(&nixpkgs, Path::new("flake.nix"), &flake),
+        Some(flake.join("flake.nix")),
+        "nixosSystem names its own file for inline modules"
+    );
+
+    write(&flake, "flake.nix", "{ alpha = 2; }");
+    write(&flake, "modules/default.nix", "{ }");
+    assert_eq!(
+        own_copy(&own, module, &flake),
+        local,
+        "an older copy of the flake"
+    );
+}

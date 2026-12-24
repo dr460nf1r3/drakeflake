@@ -30,6 +30,7 @@ SettingsSection {
         spacing: Kirigami.Units.smallSpacing
 
         FilterPicker {
+            purpose: logLabel.text
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             options: [
                 {

@@ -5,13 +5,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use drakeflake_fleet::{
     BuiltSystem, Colmena, DeployOptions, Finding, Goal, NodeName, NodeOptions, NodeProgress,
-    NodeRoom, RoomRequest, UnitChanges, apply_runs, findings,
+    NodeRoom, RoomRequest, Skipped, UnitChanges, apply_runs, findings,
 };
 
 use super::super::status::write_ssh_config;
 use super::review::as_review;
-use super::{Applied, Deploy, Report};
-use crate::hub::operations::Exclusive;
+use super::{Applied, Deploy, Report, with_others};
+use crate::hub::operations::{Exclusive, Outcome};
 
 /// Whether a review copies the systems to the nodes for the list of units.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +29,8 @@ pub enum UnitCheck {
     NoRoom,
     /// The dry activation failed, with its last line.
     Failed(Option<String>),
+    /// The dry activation of another node failed before this one was asked.
+    OtherFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -108,7 +110,7 @@ impl Exclusive {
                 runs: &runs,
                 ..*deploy
             },
-            &as_review(report),
+            &with_others(&as_review(report), &applied.states),
         );
 
         deploy
@@ -118,12 +120,8 @@ impl Exclusive {
             .map(|name| {
                 let units = if full.contains(name) {
                     UnitCheck::NoRoom
-                } else if let Some(changes) = dry.units.get(name) {
-                    UnitCheck::Changes(changes.clone())
-                } else if let Some(NodeProgress::Failed(why)) = dry.states.get(name) {
-                    UnitCheck::Failed(why.clone())
                 } else {
-                    UnitCheck::NotAsked
+                    units_of(&dry, name)
                 };
 
                 let findings = found.get(name).cloned().unwrap_or_default();
@@ -196,5 +194,18 @@ impl Exclusive {
                 Some((name, found))
             })
             .collect()
+    }
+}
+
+fn units_of(dry: &Applied, name: &str) -> UnitCheck {
+    if let Some(changes) = dry.units.get(name) {
+        return UnitCheck::Changes(changes.clone());
+    }
+
+    match dry.states.get(name) {
+        Some(NodeProgress::Failed(why)) => UnitCheck::Failed(why.clone()),
+        Some(NodeProgress::NotStarted(Skipped::EarlierRunFailed)) => UnitCheck::OtherFailed,
+        Some(NodeProgress::Stopped) if dry.outcome == Outcome::Failed => UnitCheck::OtherFailed,
+        Some(_) | None => UnitCheck::NotAsked,
     }
 }

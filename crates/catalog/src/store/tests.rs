@@ -130,3 +130,16 @@ fn a_failed_download_leaves_the_stored_list() {
     assert!(matches!(refused(success("404 ")), CatalogError::Status(code) if code == "404"));
     assert_eq!(kept.names(&[]), ["B", "First"]);
 }
+
+#[test]
+fn a_server_without_version_tags_still_serves_the_list() {
+    let kept = Fixture::downloaded();
+    let untagged = upstream("Second", "");
+
+    assert!(!kept.store.has_newer(&untagged).unwrap());
+
+    kept.store
+        .download(&untagged, &Languages::default())
+        .unwrap();
+    assert_eq!(kept.names(&[]), ["B", "Second"]);
+}

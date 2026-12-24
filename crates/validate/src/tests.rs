@@ -43,6 +43,28 @@ fn kinds() {
 }
 
 #[test]
+fn a_container_of_numbers_has_no_number_editor() {
+    for type_name in [
+        "attribute set of signed integer",
+        "null or (lazy attribute set of floating point number)",
+        "non-empty list of signed integer",
+        "function that evaluates to a(n) signed integer",
+    ] {
+        assert_eq!(OptionType::from(type_name).kind(), "raw", "{type_name}");
+    }
+}
+
+#[test]
+fn a_non_empty_type_keeps_the_case_of_its_choices() {
+    let ty = OptionType::from(r#"non-empty (list of (one of "Alpha", "Beta"))"#);
+    assert_eq!(
+        parse_input(&ty, "Alpha"),
+        Ok(NixValue::List(vec![NixValue::Str("Alpha".into())]))
+    );
+    parse_input(&ty, "alpha").unwrap_err();
+}
+
+#[test]
 fn nullable_types() {
     let ty = OptionType::from("null or boolean");
     assert!(ty.nullable);
@@ -67,8 +89,8 @@ fn enums() {
     assert_eq!(parse_input(&ty, "3"), Ok(NixValue::Int(3)));
     parse_input(&ty, "other").unwrap_err();
 
-    let tricky = OptionType::from(r#"one of "a or b", "c\"d""#);
-    assert_eq!(tricky.choices(), vec!["a or b", "c\"d"]);
+    let tricky = OptionType::from(r#"one of "a or b", "c"d", "e\f""#);
+    assert_eq!(tricky.choices(), vec!["a or b", "c\"d", "e\\f"]);
     assert_eq!(OptionType::from("one of \"unterminated").kind(), "raw");
 }
 

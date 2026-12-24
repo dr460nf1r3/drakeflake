@@ -90,6 +90,7 @@ impl FleetModel {
                 self.local_host = local_host;
                 self.version = version;
                 self.expected.clear();
+                self.verdicts.clear();
             }
             FleetMsg::Failed(problem) => {
                 self.phase = Phase::Failed;
@@ -99,6 +100,7 @@ impl FleetModel {
                 self.checked.clear();
                 self.checking_nodes.clear();
                 self.expected.clear();
+                self.verdicts.clear();
             }
             FleetMsg::Checking(names) => {
                 self.checking_nodes = names.into_iter().collect();

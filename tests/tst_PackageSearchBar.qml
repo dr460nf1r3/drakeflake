@@ -87,6 +87,21 @@ Item {
             verify(message.text.indexOf("second error") >= 0, message.text);
         }
 
+        function test_aFailedDownloadIsExplainedAndOfferedAgain(): void {
+            const bar = barWith(fakePackages, "");
+            const error = findChild(bar, "commandError");
+            const download = findChild(bar, "commandDownload");
+            fakePackages.command_mode = true;
+            fakePackages.command_state = "missing-index";
+            verify(download.visible && !error.visible);
+            fakePackages.command_error = "no <net>";
+            verify(download.visible && error.visible);
+            verify(error.text.includes("&lt;net&gt;"), error.text);
+            fakePackages.command_mode = false;
+            fakePackages.command_state = "";
+            fakePackages.command_error = "";
+        }
+
         function test_noMessageWithoutError(): void {
             let bar = barWith(fakePackages, "");
             verify(!findChild(bar, "stageMessage").visible);

@@ -39,18 +39,21 @@ fn editor_input(editor: &Editor, value: &Value) -> Option<String> {
             | Value::Object(_)) => json_to_nix(other).map(|nix| render_value(&nix)),
         },
         Editor::List(element) => {
-            let items = value.as_array()?;
-            let separator = if matches!(**element, Editor::Str | Editor::Lines | Editor::Path) {
-                "\n"
-            } else {
-                " "
-            };
-
-            items
+            let parts = value
+                .as_array()?
                 .iter()
                 .map(|item| editor_input(element, item))
-                .collect::<Option<Vec<_>>>()
-                .map(|parts| parts.join(separator))
+                .collect::<Option<Vec<_>>>()?;
+
+            if element.splits_on_whitespace() {
+                return Some(parts.join(" "));
+            }
+
+            // The parser would drop a blank item and split one with a line break.
+            parts
+                .iter()
+                .all(|part| !part.trim().is_empty() && !part.contains(['\n', '\r']))
+                .then(|| parts.join("\n"))
         }
         Editor::Package => None,
         Editor::Raw => json_to_nix(value).map(|nix| render_value(&nix)),

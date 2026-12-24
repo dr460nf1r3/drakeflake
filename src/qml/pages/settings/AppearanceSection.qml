@@ -33,6 +33,7 @@ SettingsSection {
         spacing: Kirigami.Units.smallSpacing
 
         FilterPicker {
+            purpose: blurLabel.text
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             options: [
                 {

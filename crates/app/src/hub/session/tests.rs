@@ -1,10 +1,13 @@
 use core::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use drakeflake_config::Config;
 use drakeflake_flake::SystemKind;
 
 use super::*;
-use crate::hub::LoadGeneration;
+use crate::hub::{Hub, LoadGeneration};
+use crate::models::config::{SaveTo, SavedConfig};
+use crate::startup::Overrides;
 
 fn target(host: &str) -> Target {
     Target {
@@ -34,7 +37,7 @@ fn a_new_load_forgets_everything_of_the_old_one_at_once() {
 
     let state = session.snapshot();
     assert_eq!(start.generation, loaded_generation.next());
-    assert!(start.same_system);
+    assert_eq!(start.reload, Reload::SameFlake);
     assert_eq!(state.target, None);
     assert_eq!(state.fresh, None);
     assert_eq!(state.index_key, None);
@@ -48,13 +51,18 @@ fn a_reload_during_a_reload_still_reads_the_same_flake() {
     loaded(&session, "box");
     let same = |current: Option<&Target>| current.is_some_and(|loaded| loaded.host == "box");
 
+    let epoch = session.target_epoch();
     let first = session.begin_load(None, same);
     let second = session.begin_load(None, same);
+    assert!(session.post_if_same_target(epoch, || {}));
+
     let other = session.begin_load(None, |_| false);
+    assert!(
+        !session.post_if_same_target(epoch, || panic!("posted about the target that was left"))
+    );
 
     assert_eq!(first.reload, Reload::SameFlake);
     assert_eq!(second.reload, Reload::SameFlake);
-    assert!(!second.same_system);
     assert_eq!(other.reload, Reload::OtherFlake);
 }
 
@@ -227,4 +235,42 @@ fn a_superseded_loader_changes_nothing() {
     assert_eq!(state.package_version, None);
     assert_eq!(state.home_user, None);
     assert_eq!(session.next_home_epoch(current), Some(HomeEpoch::from(1)));
+}
+
+#[test]
+fn the_session_knows_the_entry_of_every_saved_target() {
+    let dir = tempfile::tempdir().unwrap();
+    let hub = Arc::new(Hub::default());
+    let config = SavedConfig::new(
+        Arc::clone(&hub),
+        Config::default(),
+        Overrides::default(),
+        SaveTo::File(dir.path().join("config.toml")),
+    );
+
+    let nix = |flake: &str, output: Option<&str>| Nix {
+        flake_path: flake.to_owned(),
+        host: None,
+        managed_path: output.map(str::to_owned),
+    };
+
+    config.update(|config| {
+        config.targets.set_active_nix(nix("/srv/alpha", None));
+        config
+            .targets
+            .add("beta", nix("/srv/alpha", Some("/srv/alpha/modules/")))
+            .unwrap();
+        config
+            .targets
+            .add("gamma", nix("github:owner/repo", None))
+            .unwrap();
+    });
+
+    assert_eq!(
+        hub.session().saved_entries(),
+        [
+            PathBuf::from("/srv/alpha/drakeflake.nix"),
+            PathBuf::from("/srv/alpha/modules/default.nix")
+        ]
+    );
 }

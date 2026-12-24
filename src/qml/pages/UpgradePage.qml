@@ -15,6 +15,7 @@ Kirigami.ScrollablePage {
     required property var app
     readonly property var upgrade: page.app.upgradeModel
     readonly property var changes: page.app.changeModel
+    readonly property bool targetReady: page.app.systemModel.target_ready
     readonly property bool checked: page.upgrade.basis.length > 0
     readonly property bool current: page.upgrade.basis === "current"
     readonly property int newCount: page.upgrade.new_options.length
@@ -30,7 +31,9 @@ Kirigami.ScrollablePage {
             return "";
         }
     }
-    property string basis: "current"
+    property string pickedBasis: "current"
+    // Another target can lack the next release.
+    readonly property string basis: page.bases.some(each => each.value === page.pickedBasis) ? page.pickedBasis : "current"
     property string message: ""
     readonly property var bases: {
         const bases = [
@@ -53,8 +56,12 @@ Kirigami.ScrollablePage {
         return bases;
     }
 
+    function load(): void {
+        page.upgrade.load();
+    }
+
     function openOption(name: string): void {
-        page.app.showOption(name, name.startsWith("home-manager.users.") ? page.app.homeModel : null);
+        Helpers.showOptionOf(page.app, name);
     }
 
     title: qsTr("Upgrade Assistant")
@@ -100,7 +107,7 @@ Kirigami.ScrollablePage {
                 currentValue: page.basis
                 purpose: qsTr("Check with")
 
-                onPicked: value => page.basis = value
+                onPicked: value => page.pickedBasis = value
             }
         }
 
@@ -135,11 +142,18 @@ Kirigami.ScrollablePage {
         }
     }
 
+    // Later, since the drop of the old target can still wait in the mailbox of the model.
+    onTargetReadyChanged: {
+        if (!page.targetReady)
+            page.message = "";
+        else if (page.visible)
+            Qt.callLater(page.load);
+    }
     onVisibleChanged: {
         if (page.visible)
-            page.upgrade.load();
+            page.load();
     }
-    Component.onCompleted: page.upgrade.load()
+    Component.onCompleted: page.load()
 
     ListView {
         id: list

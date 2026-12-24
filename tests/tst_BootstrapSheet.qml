@@ -23,6 +23,7 @@ Item {
         property string refusal: ""
         property var calls: []
         property var remembers: []
+        property string rememberRefusal: ""
         property var remembered: ({})
         // Counted in place, so the plan binding does not depend on it.
         readonly property var asked: ({
@@ -109,7 +110,7 @@ Item {
 
         function remember_bootstrap(sheet: var): string {
             fakeFleet.remembers = fakeFleet.remembers.concat([sheet]);
-            return "";
+            return fakeFleet.rememberRefusal;
         }
 
         function reset(): void {
@@ -121,6 +122,7 @@ Item {
             fakeFleet.refusal = "";
             fakeFleet.calls = [];
             fakeFleet.remembers = [];
+            fakeFleet.rememberRefusal = "";
             fakeFleet.remembered = {};
         }
     }
@@ -132,6 +134,12 @@ Item {
             fleet: fakeFleet
             setupModel: null
         }
+    }
+
+    SignalSpy {
+        id: refusedSpy
+
+        signalName: "rememberRefused"
     }
 
     TestCase {
@@ -338,6 +346,28 @@ Item {
             tryCompare(fakeFleet.remembers, "length", 1);
             compare(fakeFleet.remembers[0].options.debug, true);
             compare(fakeFleet.calls.length, 0);
+        }
+
+        function test_optionsThatCannotBeSavedSaySo(): void {
+            fakeFleet.rememberRefusal = "Choose at least one phase.";
+            const sheet = opened("alpha");
+            refusedSpy.target = sheet;
+            refusedSpy.clear();
+
+            child(sheet, "bootstrap_debug").checked = true;
+            child(sheet, "bootstrap_debug").toggled();
+            sheet.close();
+
+            tryCompare(refusedSpy, "count", 1);
+            compare(refusedSpy.signalArguments[0][0], "Choose at least one phase.");
+        }
+
+        function test_eachPathButtonNamesItsPath(): void {
+            const sheet = opened("alpha");
+            const names = ["bootstrapExtraFilesChoose", "bootstrapHardwarePathChoose"].map(name => child(sheet, name)).filter(button => !!button).map(button => button.Accessible.name);
+
+            verify(names.length > 0);
+            verify(names.every(name => name.startsWith("Choose: ") && name.length > 8), names.join());
         }
 
         function test_rememberedOptionsComeBack(): void {

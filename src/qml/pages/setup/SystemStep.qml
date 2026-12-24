@@ -27,11 +27,15 @@ GridLayout {
     required property bool folderExists
     required property bool folderInFlake
     required property bool folderIsFlakeRoot
+    // The saved output file that stays in use until another folder is chosen.
+    required property string keptFile
     required property string folderError
     required property string layoutMode
     required property bool autoCommit
     required property bool watchFlake
     readonly property bool ready: step.targetReady && step.flakeLoaded
+    readonly property string splitEntry: step.keptFile.replace(/.*\//, "") || (step.folderIsFlakeRoot ? "drakeflake.nix" : "default.nix")
+    readonly property string partsFolder: step.splitEntry === "default.nix" ? "" : step.splitEntry.replace(/\.nix$/, "/")
 
     signal flakePathChosen(string path)
     signal browseFlake
@@ -122,6 +126,7 @@ GridLayout {
             Layout.fillWidth: true
             text: step.flakePath
             placeholderText: step.defaultFlake
+            Accessible.name: qsTr("System flake")
 
             onTextEdited: step.flakePathChosen(flakeField.text.trim())
         }
@@ -187,6 +192,7 @@ GridLayout {
     FilterPicker {
         id: hostBox
 
+        objectName: "setupHost"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         visible: step.flakeLoaded && step.hostList.length > 0
         options: step.hostNames.map(name => ({
@@ -196,6 +202,7 @@ GridLayout {
         // With several hosts and none matching this machine, no host is chosen yet, so none is shown as chosen.
         currentValue: step.host
         displayText: hostBox.currentLabel || qsTr("Choose…")
+        purpose: qsTr("Host")
 
         onPicked: value => step.hostChosen(value)
     }
@@ -210,9 +217,12 @@ GridLayout {
         Layout.columnSpan: 2
         Layout.fillWidth: true
         visible: step.ready
+        textFormat: Text.PlainText
         wrapMode: Text.Wrap
         // A default.nix in the flake's own folder would be its entry point, not an importable module.
         text: {
+            if (step.keptFile.length > 0)
+                return qsTr("The settings stay in %1. Choose a folder to write them somewhere else.").arg(step.keptFile);
             if (step.layoutMode === "single")
                 return qsTr("The settings are written to drakeflake.nix in this folder. It must be inside the flake.");
             if (step.folderIsFlakeRoot)
@@ -236,6 +246,7 @@ GridLayout {
             Layout.fillWidth: true
             text: step.folder
             placeholderText: step.flakeRoot
+            Accessible.name: qsTr("Folder for the generated files")
 
             onTextEdited: step.folderEdited(folderField.text)
         }
@@ -290,17 +301,17 @@ GridLayout {
                 {
                     value: "area-module",
                     text: qsTr("Area and module"),
-                    example: "drakeflake.nix + drakeflake/services/openssh.nix, drakeflake/networking/firewall.nix"
+                    example: `${step.splitEntry} + ${step.partsFolder}services/openssh.nix, ${step.partsFolder}networking/firewall.nix`
                 },
                 {
                     value: "area",
                     text: qsTr("By area"),
-                    example: "drakeflake.nix + drakeflake/services.nix, drakeflake/networking.nix"
+                    example: `${step.splitEntry} + ${step.partsFolder}services.nix, ${step.partsFolder}networking.nix`
                 },
                 {
                     value: "single",
                     text: qsTr("Single file"),
-                    example: "drakeflake.nix"
+                    example: step.keptFile.length > 0 ? step.splitEntry : "drakeflake.nix"
                 }
             ]
 
@@ -329,6 +340,7 @@ GridLayout {
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     font.pointSize: Kirigami.Theme.smallFont.pointSize
                     opacity: 0.75
+                    objectName: "layoutExample"
                     textFormat: Text.PlainText
                     text: layoutChoice.modelData.example
                 }

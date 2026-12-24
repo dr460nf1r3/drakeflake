@@ -4,7 +4,7 @@ use drakeflake_store::{Difference, DifferenceKind, DifferentPart};
 use drakeflake_validate::display_value;
 use serde_json::{Value, json};
 
-use crate::hub::comparison::{Comparison, ComparisonError};
+use crate::hub::comparison::{Comparison, ComparisonError, Side};
 use crate::hub::revisions::Revision;
 use crate::models::one_line;
 
@@ -39,6 +39,14 @@ impl Compared {
             Err(error) if error.is_cancelled() => {}
             Err(error) => self.error = error.to_string(),
         }
+    }
+
+    /// A save or an editor may have changed the flake since.
+    pub fn forget_now(&mut self) {
+        self.result = self
+            .result
+            .take()
+            .filter(|found| found.from != Side::Now && found.to != Side::Now);
     }
 
     pub fn start(&mut self, token: CancelToken) {
@@ -85,6 +93,7 @@ impl Compared {
                 "to": found.to.as_str(),
                 "rows": found.found.iter().map(row).collect::<Value>(),
                 "unread": found.unread,
+                "skipped": found.skipped,
             })
         })
     }

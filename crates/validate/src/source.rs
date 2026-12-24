@@ -189,6 +189,8 @@ fn collect_imports(expr: &ast::Expr, paths: &mut Vec<String>) {
         ast::Expr::Lambda(lambda) => lambda.body(),
         ast::Expr::Paren(paren) => paren.expr(),
         ast::Expr::LetIn(let_in) => let_in.body(),
+        ast::Expr::With(with) => with.body(),
+        ast::Expr::Assert(assert) => assert.body(),
         ast::Expr::AttrSet(set) => {
             for entry in set.entries() {
                 if let ast::Entry::AttrpathValue(binding) = entry
@@ -204,7 +206,6 @@ fn collect_imports(expr: &ast::Expr, paths: &mut Vec<String>) {
             None
         }
         ast::Expr::Apply(_)
-        | ast::Expr::Assert(_)
         | ast::Expr::Error(_)
         | ast::Expr::IfElse(_)
         | ast::Expr::Select(_)
@@ -220,7 +221,6 @@ fn collect_imports(expr: &ast::Expr, paths: &mut Vec<String>) {
         | ast::Expr::Root(_)
         | ast::Expr::UnaryOp(_)
         | ast::Expr::Ident(_)
-        | ast::Expr::With(_)
         | ast::Expr::HasAttr(_)
         | ast::Expr::CurPos(_) => None,
     };
@@ -240,38 +240,39 @@ fn list_paths(expr: &ast::Expr, paths: &mut Vec<String>) {
         ast::Expr::PathRel(_) | ast::Expr::PathAbs(_) | ast::Expr::PathHome(_) => {
             paths.push(expr.syntax().text().to_string());
         }
-        ast::Expr::Paren(paren) => {
-            if let Some(inner) = paren.expr() {
-                list_paths(&inner, paths);
-            }
-        }
+        ast::Expr::Paren(paren) => opt_paths(paren.expr(), paths),
         ast::Expr::BinOp(op) => {
             for side in [op.lhs(), op.rhs()].into_iter().flatten() {
                 list_paths(&side, paths);
             }
         }
-        ast::Expr::Apply(apply) => {
-            if let Some(argument) = apply.argument() {
-                list_paths(&argument, paths);
-            }
+        ast::Expr::Apply(apply) => opt_paths(apply.argument(), paths),
+        ast::Expr::With(with) => opt_paths(with.body(), paths),
+        ast::Expr::LetIn(let_in) => opt_paths(let_in.body(), paths),
+        ast::Expr::IfElse(if_else) => {
+            opt_paths(if_else.body(), paths);
+            opt_paths(if_else.else_body(), paths);
         }
         ast::Expr::Assert(_)
         | ast::Expr::Error(_)
-        | ast::Expr::IfElse(_)
         | ast::Expr::Select(_)
         | ast::Expr::Str(_)
         | ast::Expr::PathSearch(_)
         | ast::Expr::Literal(_)
         | ast::Expr::Lambda(_)
         | ast::Expr::LegacyLet(_)
-        | ast::Expr::LetIn(_)
         | ast::Expr::Root(_)
         | ast::Expr::AttrSet(_)
         | ast::Expr::UnaryOp(_)
         | ast::Expr::Ident(_)
-        | ast::Expr::With(_)
         | ast::Expr::HasAttr(_)
         | ast::Expr::CurPos(_) => {}
+    }
+}
+
+fn opt_paths(expr: Option<ast::Expr>, paths: &mut Vec<String>) {
+    if let Some(expr) = expr {
+        list_paths(&expr, paths);
     }
 }
 

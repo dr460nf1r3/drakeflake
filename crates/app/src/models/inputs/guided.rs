@@ -4,7 +4,7 @@ use drakeflake_fleet::{Cut, NotComparable, Review};
 use serde_json::{Value, json};
 
 use crate::hub::guided::{GuidedMsg, LockChange, Step};
-use crate::hub::{FileInGit, Outcome};
+use crate::hub::{CommitResult, Outcome};
 
 #[derive(Debug, Default)]
 enum State {
@@ -12,7 +12,7 @@ enum State {
     Idle,
     Running(Step),
     Ready(Option<Review>),
-    Applied(FileInGit),
+    Applied(CommitResult),
     Stopped(Step, Outcome),
     PutBack,
 }
@@ -21,11 +21,22 @@ enum State {
 pub struct Guided {
     state: State,
     lock: Option<LockChange>,
+    undo_failed: bool,
 }
 
 impl Guided {
     pub fn handle(&mut self, message: GuidedMsg) {
+        let running = matches!(self.state, State::Running(_));
+
         match message {
+            GuidedMsg::At(step @ (Step::Update | Step::Apply)) => {
+                self.state = State::Running(step);
+                self.undo_failed = false;
+            }
+            // The run was started for a host that is not shown anymore.
+            GuidedMsg::At(_) | GuidedMsg::Ready(_) | GuidedMsg::Applied(_) if !running => {
+                log::debug!("dropping a step of a guided update for another host");
+            }
             GuidedMsg::At(step) => self.state = State::Running(step),
             GuidedMsg::Locked(change) => {
                 self.lock = Some(match self.lock.take() {
@@ -44,6 +55,8 @@ impl Guided {
                 }
             }
             GuidedMsg::PutBack(outcome) => {
+                self.undo_failed = outcome == Outcome::Failed;
+
                 if outcome.is_success() {
                     self.state = State::PutBack;
                     self.lock = None;
@@ -55,11 +68,27 @@ impl Guided {
     /// The next update starts with a preview. What the last one did to the lock can still be undone.
     pub fn start_over(&mut self) {
         self.state = State::Idle;
+        self.undo_failed = false;
     }
 
     /// What [`crate::hub::Hub::put_lock_back`] needs. It stays until the lock is put back.
     pub fn lock_change(&self) -> Option<LockChange> {
         self.lock.clone()
+    }
+
+    const fn commit(&self) -> &'static str {
+        match &self.state {
+            State::Applied(CommitResult::Committed) => "committed",
+            State::Applied(CommitResult::Unchanged) => "unchanged",
+            State::Applied(CommitResult::Off) => "off",
+            State::Applied(CommitResult::NoRepository) => "no-repository",
+            State::Applied(CommitResult::Failed) => "failed",
+            State::Idle
+            | State::Running(_)
+            | State::Ready(_)
+            | State::Stopped(_, _)
+            | State::PutBack => "",
+        }
     }
 
     pub fn json(&self) -> Value {
@@ -88,7 +117,8 @@ impl Guided {
             "changes": changes,
             "cut": cut,
             "note": note,
-            "committed": matches!(self.state, State::Applied(FileInGit::Committed)),
+            "commit": self.commit(),
+            "undo_failed": self.undo_failed,
             "can_put_back": self.lock.is_some(),
         })
     }
@@ -109,6 +139,7 @@ fn compared(changes: Option<&Review>) -> (Vec<String>, bool, String) {
         Some(Review::Changes { lines, cut }) => {
             return (lines.clone(), *cut == Cut::AtLimit, String::new());
         }
+        Some(Review::Same) => return (Vec::new(), false, String::new()),
         Some(Review::NotComparable(NotComparable::Nix(error))) => error.clone(),
         Some(
             Review::NotComparable(

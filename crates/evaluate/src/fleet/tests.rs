@@ -46,6 +46,25 @@ fn the_same_fingerprint_reuses_the_stored_list() {
     assert_eq!(runs.get(), 1);
 }
 
+/// NixOS names a machine without `networking.hostName` `nixos`.
+#[test]
+fn a_shared_host_name_is_dropped_also_from_the_cache() {
+    let (_dir, cache) = cache();
+    let unnamed = |name: &str| Node {
+        host_name: Some("nixos".to_owned()),
+        ..node(name)
+    };
+
+    for _ in 0_u8..2 {
+        let found = fleet_nodes(&cache, Some("abc"), NodeCache::Reuse, || {
+            Ok::<_, ()>(vec![unnamed("alpha"), unnamed("beta")])
+        })
+        .unwrap();
+
+        assert_eq!(found, [node("alpha"), node("beta")]);
+    }
+}
+
 #[test]
 fn a_new_fingerprint_evaluates_again() {
     let (_dir, cache) = cache();

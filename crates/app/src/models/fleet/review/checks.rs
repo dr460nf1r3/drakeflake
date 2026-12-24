@@ -32,6 +32,7 @@ fn finding_json(finding: &Finding) -> Value {
 fn units_json(units: &UnitCheck) -> Value {
     match units {
         UnitCheck::NotAsked => json!({ "state": "not_asked" }),
+        UnitCheck::OtherFailed => json!({ "state": "other_failed" }),
         UnitCheck::NoRoom => json!({ "state": "no_room" }),
         UnitCheck::Failed(why) => {
             json!({ "state": "failed", "detail": why.as_deref().unwrap_or_default() })

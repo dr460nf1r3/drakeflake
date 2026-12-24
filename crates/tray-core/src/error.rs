@@ -6,6 +6,8 @@ use drakeflake_flake::{FlakeError, LockError};
 pub enum CheckError {
     NotLocal,
     Lock(LockError),
+    /// No input of the flake answered. Holds the first reason.
+    Unreachable(String),
     Lost,
 }
 
@@ -20,6 +22,7 @@ impl fmt::Display for CheckError {
         match self {
             Self::NotLocal => f.write_str("the configured flake is not a local directory"),
             Self::Lock(error) => error.fmt(f),
+            Self::Unreachable(reason) => f.write_str(reason),
             Self::Lost => f.write_str("the update check stopped without a result"),
         }
     }
@@ -38,7 +41,7 @@ impl core::error::Error for CheckError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Lock(error) => error.source(),
-            Self::NotLocal | Self::Lost => None,
+            Self::NotLocal | Self::Unreachable(_) | Self::Lost => None,
         }
     }
 }

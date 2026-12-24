@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "../main/helpers.js" as Helpers
 import "fleet"
 import "fleet/columns.js" as Columns
 import "fleet/filter.js" as Filter
@@ -28,6 +29,7 @@ Kirigami.Page {
     property string compareError: ""
     // Why the last log or terminal of a node did not start, by node name.
     property var remoteRefusal: ({})
+    readonly property bool checking: page.fleet.checking === true
     readonly property bool comparing: page.fleet.comparing === true
     readonly property bool deploying: page.fleet.deploying === true
     readonly property var rollback: page.fleet.rollback || ({})
@@ -208,6 +210,15 @@ Kirigami.Page {
         }
     ]
 
+    // An older refusal would hide what the new run finds.
+    onCheckingChanged: {
+        if (page.checking)
+            page.checkError = "";
+    }
+    onComparingChanged: {
+        if (page.comparing)
+            page.compareError = "";
+    }
     onFlakeChanged: {
         if (page.flake.length === 0)
             return;
@@ -259,7 +270,7 @@ Kirigami.Page {
             sortDescending: page.sortDescending
             expanded: page.expanded
             selected: page.selected
-            checking: page.fleet.checking === true
+            checking: page.checking
             loading: page.fleet.loading === true
             deploying: page.deploying || page.maintaining
             rollingBack: page.rollingBack
@@ -347,5 +358,7 @@ Kirigami.Page {
 
         fleet: page.fleet
         setupModel: page.app.setupModel
+
+        onRememberRefused: why => page.app.showPassiveNotification(Helpers.richText(qsTr("The changed install options were not saved. %1").arg(why)), "long")
     }
 }

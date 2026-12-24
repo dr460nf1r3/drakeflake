@@ -42,6 +42,9 @@ Item {
         id: fakeChanges
 
         property int count: 0
+        property bool ready: true
+        property int checks_pending: 0
+        property int checks_failed: 0
 
         function clear(): void {
             fakeChanges.count = 0;
@@ -112,6 +115,9 @@ Item {
             fakeSystem.last_result = "";
             fakeSystem.applied = [];
             fakeChanges.count = 0;
+            fakeChanges.ready = true;
+            fakeChanges.checks_pending = 0;
+            fakeChanges.checks_failed = 0;
             fakeStack.depth = 1;
             fakeTargets.calls = [];
             fakeTargets.refusal = "";
@@ -202,7 +208,7 @@ Item {
             tryCompare(guard.dialog, "visible", false);
         }
 
-        function test_discardDropsTheChangesFirst(): void {
+        function test_discardDropsTheChanges(): void {
             asked().discardAndSwitch();
             compare(fakeChanges.count, 0);
             compare(fakeTargets.calls, ["switch Servers"]);
@@ -218,6 +224,38 @@ Item {
             fakeChanges.count = 0;
             compare(fakeTargets.calls, ["switch Servers"]);
             verify(!guard.saving);
+        }
+
+        function test_aRefusedSwitchDiscardsNothing(): void {
+            fakeTargets.refusal = "Another operation is still running";
+            asked().discardAndSwitch();
+            compare(fakeChanges.count, 2);
+        }
+
+        function test_aChangeStagedDuringTheSaveAsksAgain(): void {
+            const guard = asked();
+            guard.saveAndSwitch();
+            tryCompare(guard.dialog, "visible", false);
+            fakeChanges.count = 1;
+            fakeSystem.finish("ok");
+            tryCompare(guard, "saving", false);
+            tryCompare(guard.dialog, "visible", true);
+            fakeChanges.count = 0;
+            compare(fakeTargets.calls, []);
+        }
+
+        function test_onlyCheckedChangesCanBeSaved(): void {
+            const guard = asked();
+            const save = guard.dialog.customFooterActions[0];
+            verify(save.enabled);
+
+            for (const [name, value] of [["checks_failed", 1], ["checks_pending", 1], ["ready", false]]) {
+                const before = fakeChanges[name];
+                fakeChanges[name] = value;
+                verify(!save.enabled, name);
+                verify(guard.dialog.subtitle.includes("The changes can"), guard.dialog.subtitle);
+                fakeChanges[name] = before;
+            }
         }
 
         function test_aFailedSaveStaysAndShowsTheConsole(): void {

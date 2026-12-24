@@ -105,12 +105,15 @@ GridLayout {
     LinkLabel {
         id: definedIn
 
-        readonly property string position: (facts.meta.position || "").replace(/:(\d+)$/, "#L$1")
+        readonly property string position: facts.meta.position || ""
+        readonly property string revision: /^[0-9a-f]{40}$/.test(facts.meta.nixpkgsRev || "") ? facts.meta.nixpkgsRev : "master"
 
+        objectName: "definedIn"
         Layout.fillWidth: true
         visible: definedIn.position.length > 0
-        url: "https://github.com/NixOS/nixpkgs/blob/master/" + definedIn.position
-        text: Helpers.link(definedIn.url, facts.meta.position || "")
+        // An overlay defines its packages outside of nixpkgs.
+        url: definedIn.position.startsWith("/") ? "" : "https://github.com/NixOS/nixpkgs/blob/" + definedIn.revision + "/" + definedIn.position.replace(/:(\d+)$/, "#L$1")
+        text: definedIn.url.length > 0 ? Helpers.link(definedIn.url, definedIn.position) : Helpers.escapeHtml(definedIn.position)
         font.family: Kirigami.Theme.fixedWidthFont.family
 
         onLinkActivated: link => facts.app.openExternal(link)

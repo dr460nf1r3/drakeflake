@@ -89,12 +89,14 @@ fn prepare_environment(
     environment::start_logging(&start, level);
     crash::install_panic_hook();
     environment::allow_debugger_attach();
+
+    // The style and the renderer are chosen by what these paths hold.
+    environment::ensure_qt_paths(&start);
     let style = environment::choose_controls_style(&start);
 
     let renderer = graphics::choose_renderer(&start, &drakeflake_exec::Context::system());
 
     environment::allow_qml_file_reads(&start);
-    environment::ensure_qt_paths(&start);
     macos::add_kirigami_theme(&start);
     start.end();
 

@@ -78,6 +78,32 @@ fn this_machine_matches_name_or_host_name() {
 }
 
 #[test]
+fn a_host_name_that_several_nodes_share_names_no_machine() {
+    let node = |name: &str, host_name: &str| Node {
+        name: name.to_owned(),
+        host_name: Some(host_name.to_owned()),
+        ..Node::default()
+    };
+
+    let here = |mut nodes: Vec<Node>, local: &str| -> Vec<String> {
+        drop_shared_host_names(&mut nodes);
+        nodes
+            .into_iter()
+            .filter(|found| found.is_this_machine(Some(local)))
+            .map(|found| found.name)
+            .collect()
+    };
+
+    let shared = vec![node("alpha", "nixos"), node("beta", "nixos")];
+    let named = vec![node("alpha", "beta"), node("beta", "beta")];
+    let single = vec![node("alpha", "nixos"), node("beta", "beta")];
+
+    assert_eq!(here(shared, "nixos"), Vec::<String>::new());
+    assert_eq!(here(named, "beta"), ["beta"]);
+    assert_eq!(here(single, "nixos"), ["alpha"]);
+}
+
+#[test]
 fn missing_fields_take_defaults() {
     let nodes = parse_nodes(r#"{"delta":{}}"#).unwrap();
 

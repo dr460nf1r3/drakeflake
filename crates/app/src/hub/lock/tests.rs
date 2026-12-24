@@ -1,6 +1,7 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt as _;
 
+use drakeflake_exec::testing::{ScriptedRunner, success};
 use drakeflake_flake::Target;
 
 use super::super::test_support::{console_lines, hub_with, local_target};
@@ -13,6 +14,22 @@ const LOCK: &str = r#"{
       "original": { "type": "github", "owner": "NixOS", "repo": "nixpkgs" }
     },
     "root": { "inputs": { "nixpkgs": "nixpkgs" } }
+  },
+  "root": "root",
+  "version": 7
+}"#;
+
+const TWO_INPUTS: &str = r#"{
+  "nodes": {
+    "alpha": {
+      "locked": { "type": "github", "owner": "alpha", "repo": "alpha", "rev": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "lastModified": 1, "narHash": "sha256-x" },
+      "original": { "type": "github", "owner": "alpha", "repo": "alpha" }
+    },
+    "beta": {
+      "locked": { "type": "github", "owner": "beta", "repo": "beta", "rev": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "lastModified": 1, "narHash": "sha256-x" },
+      "original": { "type": "github", "owner": "beta", "repo": "beta" }
+    },
+    "root": { "inputs": { "alpha": "alpha", "beta": "beta" } }
   },
   "root": "root",
   "version": 7
@@ -124,6 +141,12 @@ fn a_read_only_lock_is_updated_elsewhere() {
     fs::set_permissions(&lock, fs::Permissions::from_mode(0o444)).unwrap();
     assert!(!lock_writable(dir.path()));
 
+    fs::set_permissions(&lock, fs::Permissions::from_mode(0o644)).unwrap();
+    fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o555)).unwrap();
+    let (writable, replaceable) = (lock_writable(dir.path()), lock_replaceable(dir.path()));
+    fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(writable && !replaceable, "a new file has no place in there");
+
     let sealed = tempfile::tempdir().unwrap();
     fs::set_permissions(sealed.path(), fs::Permissions::from_mode(0o555)).unwrap();
     let creatable = lock_writable(sealed.path());
@@ -175,4 +198,45 @@ fn inputs_that_kept_their_old_revision_fail_the_update() {
                 .all(|line| line.starts_with("Not updated: nixpkgs.")),
         "{stale:?}"
     );
+}
+
+#[test]
+fn only_the_wanted_inputs_are_checked() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("flake.lock"), TWO_INPUTS).unwrap();
+
+    let (runner, context) =
+        ScriptedRunner::start(|_| Ok(success(&format!("{}\tHEAD\n", "a".repeat(40)))));
+
+    let run = Exclusive::detached(&Arc::new(Hub::with_context(context)));
+
+    let outcome = run.update_lock(dir.path(), Inputs::Named(&["alpha".to_owned()]));
+
+    assert_eq!(outcome, Outcome::Succeeded);
+    let calls = format!("{:?}", runner.calls());
+    assert!(
+        calls.contains("alpha") && !calls.contains("beta"),
+        "{calls}"
+    );
+}
+
+#[test]
+fn a_changed_lock_is_announced_even_after_a_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let hub = hub_with(None);
+    let run = Exclusive::detached(&hub);
+    fs::write(dir.path().join("flake.lock"), "new").unwrap();
+
+    let announced = |before: &[u8], outcome| {
+        run.announce_update(dir.path(), Some(before), outcome);
+        (
+            hub.mail().inputs.take().len(),
+            hub.mail().system.take().len(),
+        )
+    };
+
+    assert_eq!(announced(b"new", Outcome::Succeeded), (0, 0));
+    assert_eq!(announced(b"old", Outcome::Failed), (1, 0));
+    assert_eq!(console_lines(&hub), Vec::<String>::new());
+    assert_eq!(announced(b"old", Outcome::Succeeded), (1, 1));
 }

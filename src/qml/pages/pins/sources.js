@@ -55,5 +55,5 @@ function keyOf(choice, text) {
 function revision(source) {
     const linked = Helpers.link(source.url, Helpers.shortRev(source.rev));
     const date = Helpers.escapeHtml(Helpers.dateWithAge(source.date));
-    return date.length > 0 ? qsTranslate("PinnedSourceRow", "Pinned at %1 · %2").arg(linked).arg(date) : qsTranslate("PinnedSourceRow", "Pinned at %1").arg(linked);
+    return date.length > 0 ? Helpers.fill(qsTranslate("PinnedSourceRow", "Pinned at %1 · %2"), linked, date) : qsTranslate("PinnedSourceRow", "Pinned at %1").arg(linked);
 }

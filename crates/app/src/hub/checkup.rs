@@ -21,13 +21,19 @@ use drakeflake_render::OptionName;
 use drakeflake_store::ValueSnapshot;
 
 use super::argv::{arg, echo};
+use super::ids::PlanNumber;
 use super::operations::{Exclusive, Outcome, Reporting};
 use super::{Hub, HubError, find_program};
 
 #[derive(Debug)]
 pub enum CheckupMsg {
+    /// Another flake or host is loading.
+    Reset,
     Checked(Result<Checkup, CheckupFailure>),
-    Planned(Result<Vec<FileChange>, CheckupFailure>),
+    Planned {
+        number: PlanNumber,
+        result: Result<Vec<FileChange>, CheckupFailure>,
+    },
     Applied(Outcome),
 }
 
@@ -140,7 +146,9 @@ impl Exclusive {
 }
 
 pub fn check(hub: &Arc<Hub>) -> CancelToken {
-    hub.spawn_cancellable("check-up", |hub, nix| {
+    let epoch = hub.session().target_epoch();
+
+    hub.spawn_cancellable("check-up", move |hub, nix| {
         let _activity = hub.console().activity("check-up", "Checking the flake…");
 
         let result = local_target(hub)
@@ -150,15 +158,19 @@ pub fn check(hub: &Arc<Hub>) -> CancelToken {
             })
             .inspect_err(|error| log::warn!("no check-up: {error}"));
 
-        hub.mail.checkup.post(CheckupMsg::Checked(result));
+        hub.post_about_target(epoch, |mail| mail.checkup.post(CheckupMsg::Checked(result)));
     })
 }
 
-pub fn plan(hub: &Arc<Hub>, fixes: Vec<(String, Fix)>) {
+pub fn plan(hub: &Arc<Hub>, number: PlanNumber, fixes: Vec<(String, Fix)>) {
+    let epoch = hub.session().target_epoch();
+
     hub.spawn_background("plan-fixes", move |hub, nix| {
         let result = local_target(hub).and_then(|(_, dir)| planned(nix.context(), &dir, fixes));
 
-        hub.mail.checkup.post(CheckupMsg::Planned(result));
+        hub.post_about_target(epoch, |mail| {
+            mail.checkup.post(CheckupMsg::Planned { number, result });
+        });
     });
 }
 

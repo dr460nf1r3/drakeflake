@@ -160,7 +160,7 @@ fn collected_output_is_bounded() {
         lines.feed(line.as_bytes());
     }
 
-    assert!(collected.text().len() <= MAX_OUTPUT);
+    assert!(collected.text().len() <= 16 * 1024 * 1024);
     assert_ne!(collected.text(), "");
 }
 

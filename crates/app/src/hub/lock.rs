@@ -7,7 +7,7 @@ use drakeflake_flake::lock::{Inputs, LockedInput, UpdateCheck, UpdatePlan};
 use super::argv::{arg, echo};
 use super::operations::{Exclusive, Logged, Outcome, Reporting};
 use super::rebuild::console_elevation;
-use super::{Hub, HubError, InputsMsg, LockReadError, helper_path};
+use super::{Hub, HubError, InputsMsg, LockReadError, SystemMsg, helper_path};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Upstream {
@@ -97,11 +97,15 @@ impl Exclusive {
     }
 
     fn plan_update(&self, dir: &Path, inputs: Inputs<'_>) -> Result<UpdatePlan, Outcome> {
-        let locked = drakeflake_flake::lock::read_lock(dir).map_err(|error| {
+        let mut locked = drakeflake_flake::lock::read_lock(dir).map_err(|error| {
             self.console()
                 .error(format!("Cannot read flake.lock: {error}"));
             Outcome::Failed
         })?;
+
+        if let Inputs::Named(names) = inputs {
+            locked.retain(|input| names.contains(&input.name));
+        }
 
         let checked = {
             let _activity = self
@@ -146,8 +150,23 @@ impl Exclusive {
         }
     }
 
+    /// Nix can move some inputs and keep others, so a failed update changes the file too.
+    fn announce_update(&self, dir: &Path, before: Option<&[u8]>, outcome: Outcome) {
+        if lock_bytes(dir).as_deref() == before {
+            return;
+        }
+
+        self.mail().inputs.post(InputsMsg::Updated);
+
+        if outcome.is_success() {
+            self.console()
+                .log("flake.lock updated. Rebuild to start using the new versions.");
+            self.mail().system.post(SystemMsg::LockUpdated);
+        }
+    }
+
     pub(super) fn replace_lock(&self, dir: &Path, text: &str) -> std::io::Result<Outcome> {
-        if lock_writable(dir) {
+        if lock_replaceable(dir) {
             drakeflake_fs::atomic_write(&dir.join("flake.lock"), text)?;
             return Ok(Outcome::Succeeded);
         }
@@ -190,7 +209,10 @@ pub fn load(hub: &Arc<Hub>, flake: String, upstream: Upstream) {
             .filter(|_| upstream == Upstream::Check)
             .cloned();
 
-        hub.mail.inputs.post(InputsMsg::Lock(result));
+        hub.mail.inputs.post(InputsMsg::Lock {
+            flake: flake.clone(),
+            result,
+        });
 
         if let Some(inputs) = to_check {
             let checked = {
@@ -201,9 +223,9 @@ pub fn load(hub: &Arc<Hub>, flake: String, upstream: Upstream) {
                 drakeflake_flake::lock::check_updates(nix.context(), &inputs)
             };
 
-            let checks: Vec<(String, UpdateCheck)> = checked
+            let checks: Vec<(LockedInput, UpdateCheck)> = checked
                 .into_iter()
-                .map(|(input, outcome)| (input.name.clone(), outcome))
+                .map(|(input, outcome)| (input.clone(), outcome))
                 .collect();
 
             hub.mail.inputs.post(InputsMsg::Checks { flake, checks });
@@ -228,12 +250,13 @@ pub fn update(hub: &Arc<Hub>, names: Vec<String>) -> Result<(), HubError> {
 
     hub.spawn_exclusive("update-lock", Reporting::Shown, move |run| {
         let inputs = requested(&names);
+        let before = lock_bytes(&dir);
         let outcome = run.update_lock(&dir, inputs);
         if outcome.is_success() {
             log::info!("lock updated: {}", describe_inputs(inputs));
         }
 
-        run.mail().inputs.post(InputsMsg::Updated(outcome));
+        run.announce_update(&dir, before.as_deref(), outcome);
         outcome
     })
 }
@@ -258,6 +281,15 @@ fn read_flake_lock(flake: &str) -> Result<Vec<LockedInput>, LockReadError> {
     let dir = drakeflake_flake::local_flake_dir(flake).ok_or(LockReadError::NotLocal)?;
 
     drakeflake_flake::lock::read_lock(&dir).map_err(LockReadError::Read)
+}
+
+fn lock_bytes(dir: &Path) -> Option<Vec<u8>> {
+    std::fs::read(dir.join("flake.lock")).ok()
+}
+
+/// A replaced file is written next to the old one first, which the folder has to allow.
+fn lock_replaceable(dir: &Path) -> bool {
+    lock_writable(dir) && can_create_in(dir)
 }
 
 fn lock_writable(dir: &Path) -> bool {

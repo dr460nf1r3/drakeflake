@@ -14,6 +14,7 @@ Item {
     QtObject {
         id: fakeUpgrade
 
+        property int loads: 0
         property bool checking: false
         property string next_release: ""
         property string basis: ""
@@ -26,6 +27,7 @@ Item {
         property int cancels: 0
 
         function load(): void {
+            fakeUpgrade.loads++;
         }
 
         function check(basis: string): void {
@@ -61,6 +63,16 @@ Item {
         readonly property var upgradeModel: fakeUpgrade
         readonly property var changeModel: fakeChanges
         readonly property var homeModel: "home"
+        readonly property QtObject systemModel: QtObject {
+            property bool target_ready: true
+            property string target_error: ""
+            property var home_users: ["alice", "bob"]
+            property string selected: ""
+
+            function select_home_user(user: string): void {
+                fakeApp.systemModel.selected = user;
+            }
+        }
         readonly property bool vibrancy: false
         readonly property QtObject optionModel: QtObject {
             function open_in_editor(file: string, line: int): void {
@@ -126,6 +138,25 @@ Item {
             return list.itemAtIndex(0);
         }
 
+        function test_anotherTargetLoadsAgain(): void {
+            wait(0);
+            const system = fakeApp.systemModel;
+            const loads = fakeUpgrade.loads;
+            system.target_ready = false;
+            wait(0);
+            compare(fakeUpgrade.loads, loads);
+            system.target_ready = true;
+            tryCompare(fakeUpgrade, "loads", loads + 1);
+
+            system.target_ready = false;
+            page.visible = false;
+            system.target_ready = true;
+            wait(0);
+            compare(fakeUpgrade.loads, loads + 1);
+            page.visible = true;
+            compare(fakeUpgrade.loads, loads + 2);
+        }
+
         function test_theChosenInputsAreChecked(): void {
             fakeUpgrade.next_release = "26.05";
             const box = findChild(page, "upgradeBasis");
@@ -136,6 +167,16 @@ Item {
             fakeUpgrade.checking = true;
             page.actions[1].trigger();
             compare(fakeUpgrade.cancels, 1);
+        }
+
+        function test_aReleaseTheNewTargetLacksIsNotChecked(): void {
+            fakeUpgrade.next_release = "26.05";
+            const box = findChild(page, "upgradeBasis");
+            box.picked("release");
+            fakeUpgrade.next_release = "";
+            compare(box.currentValue, "current");
+            page.actions[1].trigger();
+            compare(fakeUpgrade.checks, ["current"]);
         }
 
         function test_aRollingBranchHasNoNextRelease(): void {
@@ -173,6 +214,9 @@ Item {
         function test_aHomeOptionOpensWithTheHomeModel(): void {
             page.openOption("home-manager.users.alice.a.new");
             compare(root.opened, ["home-manager.users.alice.a.new", "home"]);
+            compare(fakeApp.systemModel.selected, "alice");
+            page.openOption("home-manager.users.bob.a.new");
+            compare(fakeApp.systemModel.selected, "bob");
         }
 
         function test_anUnknownOptionSaysThatMoreCanFollow(): void {

@@ -128,7 +128,7 @@ Kirigami.Dialog {
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.75
-            text: qsTr("The roll back runs as root on the node and restarts the services that differ. Cancel stops colmena, and a node that was activating at that moment can be left half switched.")
+            text: qsTr("The roll back runs as root on the node and restarts the services that differ. Once it runs, Cancel on the Console page stops colmena, and a node that was activating at that moment can be left half switched.")
         }
     }
 }

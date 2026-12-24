@@ -14,11 +14,14 @@ Controls.ToolBar {
     required property bool canContinue
     required property bool canUseFlake
     required property bool imported
+    // The first start has nothing to go back to.
+    required property bool canCancel
 
     signal back
     signal useFlake
     signal next
     signal finish
+    signal cancel
 
     function activate(): bool {
         for (const button of [useFlakeButton, nextButton, finishButton]) {
@@ -42,6 +45,15 @@ Controls.ToolBar {
 
         Item {
             Layout.fillWidth: true
+        }
+
+        LabelButton {
+            objectName: "setupCancel"
+            visible: footer.canCancel && footer.step < Steps.importing
+            text: qsTr("Cancel")
+            icon.name: "dialog-cancel"
+
+            onClicked: footer.cancel()
         }
 
         Controls.Button {

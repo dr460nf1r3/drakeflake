@@ -11,7 +11,13 @@
   left-aligned `GridLayout` with `FieldLabel`.
 - Never override FINAL properties (`state`, `baseline`, `action`). The component
   then fails to load.
+- Free text (values, branch names, paths, links) goes into a translated text with
+  `Helpers.fill`. Chained `.arg()` calls also fill a `%1` inside of such a text.
 - Models never borrow each other. Cross-model work goes through `hub::Mailbox`.
+- What a model holds about one flake or host is dropped on its `Reset` message,
+  which `hub/load.rs` posts when another target loads. A background answer about
+  the target goes through `Hub::post_about_target`, so it cannot arrive late. The
+  page loads again when `target_ready` becomes true.
 - Structured data is `serde_json::Value`. QML never parses or stringifies model
   data. QML numbers are floats, so pass integers that must stay integers as `i32`.
 - A binding that calls a model slot depends on the model's `revision` through

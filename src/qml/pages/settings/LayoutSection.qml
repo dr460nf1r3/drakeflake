@@ -28,6 +28,9 @@ SettingsSection {
     FilterPicker {
         id: layoutBox
 
+        readonly property string saved: section.settingsModel.layout_mode
+
+        objectName: "settingsLayout"
         options: [
             {
                 value: "area-module",
@@ -44,8 +47,8 @@ SettingsSection {
         ]
         purpose: layoutLabel.text
 
-        // Not bound: the choice stays an unsaved edit until "Save Layout".
-        Component.onCompleted: layoutBox.currentValue = section.settingsModel.layout_mode
+        // Not bound: the choice stays an unsaved edit until "Save Layout" or a layout saved elsewhere.
+        onSavedChanged: layoutBox.currentValue = layoutBox.saved
         onPicked: value => layoutBox.currentValue = value
     }
 
@@ -59,14 +62,18 @@ SettingsSection {
     MultiLineField {
         id: rulesField
 
+        readonly property string saved: section.settingsModel.layout_rules
+
+        objectName: "settingsRules"
+        purpose: rulesLabel.text
         Layout.fillWidth: true
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         font.family: Kirigami.Theme.fixedWidthFont.family
         // drakeflake-lint: allow(no-untranslated-text) Nix sample code, not prose.
         placeholderText: "services.openssh = remote-access.nix\nenvironment.systemPackages = apps.nix"
 
-        // Set once: a binding would overwrite the user's unsaved edits.
-        Component.onCompleted: rulesField.text = section.settingsModel.layout_rules
+        // Not bound: a binding would overwrite the user's unsaved edits.
+        onSavedChanged: rulesField.text = rulesField.saved
     }
 
     Item {

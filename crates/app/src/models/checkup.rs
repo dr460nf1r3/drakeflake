@@ -6,7 +6,7 @@ use qtbridge::qobject;
 use serde_json::{Value, json};
 
 use crate::hub::checkup::{Checkup, CheckupMsg, FileChange};
-use crate::hub::{Hub, Outcome};
+use crate::hub::{Hub, Outcome, PlanNumber};
 use crate::models::vec_model::handle_all;
 
 /// A dialog cannot show more in a useful way.
@@ -18,6 +18,7 @@ pub struct CheckupModel {
     checkup: Option<Checkup>,
     running: Option<CancelToken>,
     planning: bool,
+    plan_number: PlanNumber,
     plan: Vec<FileChange>,
     error: String,
 }
@@ -32,6 +33,12 @@ impl CheckupModel {
 
     fn handle(&mut self, message: CheckupMsg) {
         match message {
+            CheckupMsg::Reset => {
+                self.checkup = None;
+                self.running = None;
+                self.error.clear();
+                self.forget_plan();
+            }
             CheckupMsg::Checked(result) => {
                 self.running = None;
 
@@ -41,7 +48,10 @@ impl CheckupModel {
                     Err(error) => self.error = error.to_string(),
                 }
             }
-            CheckupMsg::Planned(result) => {
+            CheckupMsg::Planned { number, result: _ } if number != self.plan_number => {
+                log::debug!("dropping the fix plan of an older request");
+            }
+            CheckupMsg::Planned { number: _, result } => {
                 self.planning = false;
 
                 match result {
@@ -62,6 +72,12 @@ impl CheckupModel {
             self.error.clear();
             self.running = Some(self.hub.check_flake());
         }
+    }
+
+    fn forget_plan(&mut self) {
+        self.plan.clear();
+        self.planning = false;
+        self.plan_number = self.plan_number.next();
     }
 
     fn findings(&self) -> &[Finding] {
@@ -183,11 +199,11 @@ impl CheckupModel {
             .collect();
 
         self.error.clear();
-        self.plan.clear();
+        self.forget_plan();
         self.planning = !fixes.is_empty();
 
         if self.planning {
-            self.hub.plan_fixes(fixes);
+            self.hub.plan_fixes(self.plan_number, fixes);
         }
 
         self.state_changed();
@@ -206,7 +222,7 @@ impl CheckupModel {
 
     #[qslot]
     pub fn drop_plan(&mut self) {
-        self.plan.clear();
+        self.forget_plan();
         self.state_changed();
     }
 

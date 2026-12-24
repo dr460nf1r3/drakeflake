@@ -1,14 +1,13 @@
 use core::time::Duration;
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::{Arc, Mutex, PoisonError};
 
-use drakeflake_exec::{Context, ExecError, Invocation, LineSink};
+use drakeflake_exec::{Context, ExecError, Invocation};
 
 use super::{Colmena, MAX_OUTPUT, failure};
 use crate::checks::{NodeName, selector};
 use crate::error::FleetError;
-use crate::exec::{Exec, exec_args};
+use crate::exec::{Collected, Exec, exec_args};
 use crate::quote::remote_command;
 use crate::status::{Escalation, NodeStatus, Reach, STATUS_SCRIPT, nodes_in, reach_of};
 
@@ -48,32 +47,6 @@ impl Colmena {
             }
             Err(error) => Err(FleetError::Run(error)),
         }
-    }
-}
-
-/// The stderr of a run that may be killed. A node decides how much it prints, so it is bounded.
-#[derive(Default)]
-struct Collected(Arc<Mutex<String>>);
-
-impl Collected {
-    fn sink(&self) -> LineSink {
-        let shared = Arc::clone(&self.0);
-
-        LineSink::new(move |line| {
-            let mut text = shared.lock().unwrap_or_else(PoisonError::into_inner);
-
-            if text.len() + line.len() < MAX_OUTPUT {
-                text.push_str(line);
-                text.push('\n');
-            }
-        })
-    }
-
-    fn text(&self) -> String {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
     }
 }
 

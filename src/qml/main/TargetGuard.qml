@@ -16,6 +16,14 @@ Item {
     property string wantedSection: ""
     property bool saving: false
     readonly property int unsaved: guard.changes.count
+    readonly property string saveRefusal: {
+        if (!guard.changes.ready || !guard.system.target_ready)
+            return qsTr("The changes cannot be saved before the target is loaded.");
+        if (guard.changes.checks_failed > 0)
+            return qsTr("The changes cannot be saved, since a value does not match its option type.");
+        return guard.changes.checks_pending > 0 ? qsTr("The changes can be saved once their option types are checked.") : "";
+    }
+    readonly property string question: guard.unsaved === 1 ? qsTr("%1 has 1 change that is not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "") : qsTr("%1 has %2 changes that are not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "").arg(guard.unsaved)
     property bool switched: false
     property bool settling: false
     readonly property bool hiveMissing: guard.settling && guard.app.section === "fleet" && guard.system.target_ready && !guard.system.busy && !guard.app.fleetModel.available
@@ -58,13 +66,13 @@ Item {
         guard.app.sectionPages.generations.askSpecialisation(name);
     }
 
-    function switchNow(): void {
+    function switchNow(): bool {
         switchDialog.close();
         const error = guard.app.targetsModel.switch_to(guard.wanted);
 
         if (error !== "") {
             guard.app.showPassiveNotification(error, "long");
-            return;
+            return false;
         }
 
         guard.switched = true;
@@ -75,6 +83,8 @@ Item {
 
         if (guard.wantedSection !== "")
             guard.app.showSection(guard.wantedSection);
+
+        return true;
     }
 
     function saveAndSwitch(): void {
@@ -96,12 +106,23 @@ Item {
         } else if (guard.unsaved === 0) {
             guard.saving = false;
             guard.switchNow();
+        } else {
+            // The saved plan was posted before the result, so what is left after this was staged meanwhile.
+            Qt.callLater(guard.askAgain);
         }
     }
 
+    function askAgain(): void {
+        if (!guard.saving || guard.system.running)
+            return;
+
+        guard.saving = false;
+        switchDialog.open();
+    }
+
     function discardAndSwitch(): void {
-        guard.changes.clear();
-        guard.switchNow();
+        if (guard.switchNow())
+            guard.changes.clear();
     }
 
     // The saved changes leave the list with a later message than the result of the save.
@@ -138,7 +159,7 @@ Item {
         id: switchDialog
 
         title: qsTr("Switch to %1?").arg(guard.wanted)
-        subtitle: guard.unsaved === 1 ? qsTr("%1 has 1 change that is not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "") : qsTr("%1 has %2 changes that are not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "").arg(guard.unsaved)
+        subtitle: guard.question + (guard.saveRefusal.length > 0 ? "\n" + guard.saveRefusal : "")
         standardButtons: Kirigami.Dialog.NoButton
 
         customFooterActions: [
@@ -146,6 +167,7 @@ Item {
                 objectName: "switchSave"
                 text: qsTr("Save and Switch")
                 icon.name: "document-save"
+                enabled: guard.saveRefusal.length === 0
 
                 onTriggered: guard.saveAndSwitch()
             },

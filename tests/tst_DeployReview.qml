@@ -133,6 +133,47 @@ Item {
             compare(texts, ["The container web mounts /srv/<b>web</b>, which does not exist on the node.", "Can cut your connection: sshd.service", "Restarts: nginx.service, sshd.service"]);
         }
 
+        function test_aSmallChangeIsNotCalledNoChange(): void {
+            const sheet = opened(["alpha"]);
+            action(sheet, "deployReview").trigger();
+            fakeFleet.finishReview([
+                {
+                    name: "alpha",
+                    result: "small_changes",
+                    lines: [],
+                    checks: {
+                        units: {
+                            state: "other_failed"
+                        }
+                    }
+                }
+            ]);
+
+            const alpha = findChild(sheet.contentItem, "deployReview_alpha");
+            compare(findChild(alpha, "deployReviewResult").text, "alpha: the system changes, but no package version does");
+            compare(findChild(alpha, "deployReviewCheck").text, "Units: not checked, because the dry activation of another node failed.");
+        }
+
+        // The model sends a new review with every message, also when only a node was checked.
+        function test_anotherMessageKeepsTheListOfChanges(): void {
+            const nodes = detail => [
+                    {
+                        name: "alpha",
+                        result: "changes",
+                        detail: detail,
+                        lines: ["linux: 6.12.7 → 6.12.8"]
+                    }
+                ];
+            const sheet = opened(["alpha"]);
+            action(sheet, "deployReview").trigger();
+            fakeFleet.finishReview(nodes(""));
+            const before = findChild(sheet.contentItem, "deployReviewLines");
+
+            fakeFleet.finishReview(nodes("changed"));
+
+            compare(findChild(sheet.contentItem, "deployReviewLines"), before);
+        }
+
         // The review belongs to the deploy it was made for, so a change of the plan marks it.
         function test_aChangedPlanMarksTheReviewAsStale(): void {
             const sheet = opened(["alpha"]);

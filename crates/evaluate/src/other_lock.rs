@@ -15,6 +15,8 @@ pub enum PreviewError {
     Cancelled,
     Folder(std::io::Error),
     Lock(LockError),
+    /// Nix could not lock the newer inputs, for example without a network.
+    Relock(FlakeError),
     Flake(FlakeError),
 }
 
@@ -23,7 +25,7 @@ impl PreviewError {
     pub const fn is_cancelled(&self) -> bool {
         match self {
             Self::Cancelled => true,
-            Self::Flake(error) => error.is_cancelled(),
+            Self::Relock(error) | Self::Flake(error) => error.is_cancelled(),
             Self::NotLocal | Self::Folder(_) | Self::Lock(_) => false,
         }
     }
@@ -36,7 +38,7 @@ impl fmt::Display for PreviewError {
             Self::Cancelled => f.write_str("The preview was cancelled."),
             Self::Folder(error) => write!(f, "Cannot create a temporary folder: {error}"),
             Self::Lock(error) => error.fmt(f),
-            Self::Flake(error) => error.fmt(f),
+            Self::Relock(error) | Self::Flake(error) => error.fmt(f),
         }
     }
 }
@@ -47,7 +49,7 @@ impl core::error::Error for PreviewError {
             Self::NotLocal | Self::Cancelled => None,
             Self::Folder(error) => Some(error),
             Self::Lock(error) => Some(error),
-            Self::Flake(error) => Some(error),
+            Self::Relock(error) | Self::Flake(error) => Some(error),
         }
     }
 }
@@ -77,7 +79,7 @@ impl OtherLock {
 
         if changed {
             lock::lock_into(nix, target, plan, &folder.path().join(LOCK_NAME))
-                .map_err(PreviewError::Flake)?;
+                .map_err(PreviewError::Relock)?;
         }
 
         Ok(Self { folder, changed })

@@ -99,6 +99,12 @@ function describe(name) {
             quit: qsTr("Quit while nodes are being deployed?"),
             effect: qsTr("The deploy stops. A node that is activating can be left half switched.")
         };
+    case "fleet-upkeep":
+        return {
+            doing: qsTr("Maintaining the nodes of the fleet…"),
+            quit: qsTr("Quit while nodes restart or collect garbage?"),
+            effect: qsTr("The remaining nodes are left alone. A node that is restarting still comes back, and a garbage collection that started can go on.")
+        };
     case "fleet-rollback":
         return {
             doing: qsTr("Rolling back a node…"),

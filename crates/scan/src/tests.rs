@@ -113,7 +113,7 @@ fn mountinfo_mount_points_are_unescaped() {
                 31 22 0:31 / /mnt/my\\040disk rw - ext4 /dev/sdb1 rw\n";
 
     assert_eq!(
-        parse_mountinfo(text),
+        parse_mountinfo(text.as_bytes()),
         vec![
             PathBuf::from("/"),
             PathBuf::from("/var/log"),
@@ -173,8 +173,13 @@ fn mount_points_keep_bytes_that_are_not_utf8() {
     let text = "31 22 0:31 / /mnt/\\377x rw - ext4 /dev/sdb1 rw\n";
 
     assert_eq!(
-        parse_mountinfo(text),
+        parse_mountinfo(text.as_bytes()),
         vec![PathBuf::from(OsString::from_vec(b"/mnt/\xFFx".to_vec()))]
+    );
+    assert_eq!(
+        parse_mountinfo(b"31 22 0:31 / /mnt/\xFFx rw - ext4 /dev/sdb1 rw\n"),
+        vec![PathBuf::from(OsString::from_vec(b"/mnt/\xFFx".to_vec()))],
+        "the kernel leaves such a byte as it is"
     );
 }
 
@@ -185,7 +190,7 @@ fn only_three_octal_digits_are_an_escape() {
                 33 22 0:33 / /mnt/c\\04 rw - ext4 /dev/sdd1 rw\n";
 
     assert_eq!(
-        parse_mountinfo(text),
+        parse_mountinfo(text.as_bytes()),
         vec![
             PathBuf::from("/mnt/a\\+12"),
             PathBuf::from("/mnt/b\\089"),
@@ -382,7 +387,7 @@ fn generated_mount_points_survive_the_kernel_escaping() {
                 );
 
                 assert_eq!(
-                    parse_mountinfo(&line),
+                    parse_mountinfo(line.as_bytes()),
                     [PathBuf::from(format!("/mnt/{name}"))],
                     "{name:?}"
                 );

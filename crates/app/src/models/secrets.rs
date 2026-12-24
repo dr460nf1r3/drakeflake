@@ -32,6 +32,16 @@ impl SecretsModel {
 
     fn handle(&mut self, message: SecretsMsg) {
         match message {
+            SecretsMsg::Reset => {
+                self.target = None;
+                self.files = None;
+                self.declared = None;
+                self.declared_error.clear();
+                self.has_rules = false;
+                self.reading = false;
+                self.error.clear();
+            }
+            SecretsMsg::NoTarget => self.reading = false,
             SecretsMsg::Files {
                 target,
                 files,

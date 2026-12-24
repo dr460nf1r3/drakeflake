@@ -103,11 +103,12 @@ ColumnLayout {
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
+        objectName: "checkMessage"
         visible: changeActions.checkStatus.length > 0
         type: changeActions.checkStatus === Kinds.checkOk ? Kirigami.MessageType.Positive : changeActions.checkStatus === Kinds.checkInvalid || changeActions.checkStatus === Kinds.checkFailed ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
         text: {
-            const [message, detail] = changeActions.checkMessage.split("\n");
-            return detail === undefined ? Helpers.richText(message) : "%1<br><small><tt>%2</tt></small>".arg(Helpers.richText(message)).arg(Helpers.escapeHtml(detail));
+            const [message, ...details] = changeActions.checkMessage.split("\n");
+            return details.length === 0 ? Helpers.richText(message) : Helpers.richText(message) + "<br><small><tt>" + details.map(Helpers.escapeHtml).join("<br>") + "</tt></small>";
         }
     }
 }

@@ -69,6 +69,14 @@ Item {
             fakeSystem.operation = "";
         }
 
+        function test_fleetMaintenanceHasItsOwnQuestion(): void {
+            fakeSystem.running = true;
+            fakeSystem.operation = "fleet-upkeep";
+            const guard = createTemporaryObject(guardComponent, root);
+            compare(guard.dialog.title, "Quit while nodes restart or collect garbage?");
+            fakeSystem.operation = "";
+        }
+
         function test_busyCloseIsRefusedAndAsks(): void {
             fakeSystem.running = true;
             const guard = createTemporaryObject(guardComponent, root);
@@ -111,6 +119,18 @@ Item {
             tryCompare(guard.dialog, "visible", true);
             guard.keepRunning();
             tryCompare(guard.dialog, "visible", false);
+            compare(fakeSystem.cancels, 0);
+        }
+
+        function test_quitClosesAtOnceWhenTheOperationHasEnded(): void {
+            fakeSystem.running = true;
+            const guard = createTemporaryObject(guardComponent, root);
+            guard.intercept({
+                accepted: true
+            });
+            fakeSystem.running = false;
+            guard.quit();
+            compare(fakeApp.closes, 1);
             compare(fakeSystem.cancels, 0);
         }
 

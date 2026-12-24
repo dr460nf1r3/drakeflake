@@ -19,6 +19,11 @@ const LOCK: &str = r#"{
   "version": 7
 }"#;
 
+const TRAY: Task = Task {
+    ask: Ask::WhenDue,
+    news: News::Take,
+};
+
 fn arrival(number: u32) -> Arrival {
     Arrival {
         pull: format!("nixpkgs #{number}"),
@@ -68,7 +73,7 @@ fn without_tracked_pull_requests_nothing_runs() {
         &exec,
         &target,
         &settings,
-        Ask::WhenDue,
+        TRAY,
     )
     .unwrap();
 
@@ -86,7 +91,7 @@ fn a_round_reports_what_an_update_brings_once() {
     let (runner, exec) =
         ScriptedRunner::start(|_: &Call| Ok(success("{\"status\":\"ahead\"}\n200 9 1")));
 
-    let first = round_in(store.clone(), &exec, &target, &settings, Ask::WhenDue).unwrap();
+    let first = round_in(store.clone(), &exec, &target, &settings, TRAY).unwrap();
 
     assert!(first.asked);
     assert_eq!(first.news.len(), 1);
@@ -103,11 +108,35 @@ fn a_round_reports_what_an_update_brings_once() {
     let asked = requests();
     assert!(asked > 0);
 
-    let second = round_in(store, &exec, &target, &settings, Ask::WhenDue).unwrap();
+    let second = round_in(store, &exec, &target, &settings, TRAY).unwrap();
 
     assert!(!second.asked && second.news.is_empty());
     assert_eq!(second.state, first.state);
     assert_eq!(requests(), asked);
+}
+
+#[test]
+fn a_one_off_check_leaves_the_news_to_the_tray() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = target(dir.path());
+    let settings = PullRequests::default();
+    let store = Store::at(dir.path().join("pulls.json"));
+    track(&store, &target);
+
+    let (_, exec) =
+        ScriptedRunner::start(|_: &Call| Ok(success("{\"status\":\"ahead\"}\n200 9 1")));
+
+    let once = Task {
+        news: News::Leave,
+        ..TRAY
+    };
+
+    let first = round_in(store.clone(), &exec, &target, &settings, once).unwrap();
+    assert_eq!(first.news, []);
+    assert_eq!(first.state.waiting.len(), 1);
+
+    let tray = round_in(store, &exec, &target, &settings, TRAY).unwrap();
+    assert_eq!(tray.news.len(), 1);
 }
 
 #[test]

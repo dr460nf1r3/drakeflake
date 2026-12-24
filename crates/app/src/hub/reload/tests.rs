@@ -210,6 +210,43 @@ fn unselected_users_cached_home_values_are_dropped() {
 }
 
 #[test]
+fn values_of_a_user_who_was_left_during_the_evaluation_are_not_shown() {
+    let (dir, cache) = temp_cache();
+    let alice = UserName::from("alice");
+    let files = HomeFiles::of(&alice);
+    cache.write(&files.values, "{}").unwrap();
+
+    let chosen: Arc<std::sync::OnceLock<Arc<Hub>>> = Arc::default();
+    let switching = Arc::clone(&chosen);
+    let (_runner, exec) = ScriptedRunner::start(move |_| {
+        if let Some(hub) = switching.get() {
+            hub.session().choose_home_user("bob".into());
+        }
+
+        Ok(success("{}"))
+    });
+
+    let hub = Arc::new(Hub::with_context(exec));
+    hub.session().choose_home_user(alice.clone());
+    assert!(chosen.set(Arc::clone(&hub)).is_ok());
+
+    let homes = [(alice, vec![OptionName::from("home-manager.users.alice.a")])].into();
+    let target = local_target(dir.path());
+
+    assert!(
+        Loader::new(
+            hub.services(),
+            &hub.nix(),
+            LoadGeneration::default(),
+            &target
+        )
+        .refresh_home_selected(&cache, &homes)
+    );
+    assert_eq!(hub.session().home_user(), Some("bob".into()));
+    assert_eq!(hub.mail.home.take().len(), 0);
+}
+
+#[test]
 fn only_a_home_manager_change_drops_the_cached_user_list() {
     let (dir, cache) = temp_cache();
     let (_runner, exec) = ScriptedRunner::start(|_| Ok(success("[]")));

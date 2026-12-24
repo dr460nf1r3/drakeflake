@@ -14,7 +14,8 @@ Item {
             changes: [],
             cut: false,
             note: "",
-            committed: false,
+            commit: "",
+            undo_failed: false,
             can_put_back: false
         };
     }
@@ -56,6 +57,7 @@ Item {
         readonly property var inputsModel: fakeInputs
         readonly property QtObject systemModel: QtObject {
             property bool running: false
+            property bool target_ready: true
             property var capabilities: ({
                     rebuild: ["build", "guard", "switch"]
                 })
@@ -121,8 +123,81 @@ Item {
             action("guidedStart").trigger();
             compare(fakeInputs.calls, ["start"]);
 
-            fakeInputs.preview = preview(0);
+            const nothing = preview(0);
+            nothing.moved = [];
+            fakeInputs.preview = nothing;
             verify(!action("guidedStart").enabled);
+        }
+
+        function test_an_undone_update_can_run_again(): void {
+            fakeInputs.preview = preview(0);
+            verify(action("guidedStart").enabled);
+        }
+
+        function test_a_built_system_that_was_not_applied_can_be_reached_again(): void {
+            const nothing = preview(0);
+            nothing.moved = [];
+            const idle = root.stateOf("idle", "");
+            idle.can_put_back = true;
+            fakeInputs.guided = idle;
+            fakeInputs.preview = nothing;
+            verify(action("guidedStart").enabled);
+            verify(findChild(testCase.page, "previewSummary").text.includes("already built"));
+        }
+
+        function test_a_cancelled_switch_does_not_promise_the_old_system(): void {
+            const stopped = findChild(testCase.page, "guidedStopped");
+            fakeInputs.guided = root.stateOf("cancelled", "build");
+            verify(stopped.text.includes("running system is the old one"));
+
+            fakeInputs.guided = root.stateOf("cancelled", "apply");
+            verify(stopped.text.includes("can still run"), stopped.text);
+        }
+
+        function test_a_failed_undo_says_so(): void {
+            const ready = root.stateOf("ready", "apply");
+            ready.can_put_back = true;
+            fakeInputs.guided = ready;
+            const stopped = findChild(testCase.page, "guidedStopped");
+            verify(!stopped.visible);
+
+            const failed = Object.assign({}, ready);
+            failed.undo_failed = true;
+            fakeInputs.guided = failed;
+            verify(stopped.visible);
+            verify(stopped.text.includes("not put back"), stopped.text);
+        }
+
+        function test_the_reason_for_no_commit_data(): var {
+            return [
+                {
+                    tag: "committed",
+                    text: "is committed"
+                },
+                {
+                    tag: "unchanged",
+                    text: "no changes to commit"
+                },
+                {
+                    tag: "off",
+                    text: "automatic commits are off"
+                },
+                {
+                    tag: "no-repository",
+                    text: "not in a git repository"
+                },
+                {
+                    tag: "failed",
+                    text: "could not be committed"
+                }
+            ];
+        }
+
+        function test_the_reason_for_no_commit(data: var): void {
+            const applied = root.stateOf("applied", "");
+            applied.commit = data.tag;
+            fakeInputs.guided = applied;
+            verify(findChild(testCase.page, "guidedDone").text.includes(data.text));
         }
 
         function test_nothing_is_applied_before_the_comparison(): void {

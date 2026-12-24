@@ -3,7 +3,8 @@ use std::collections::BTreeSet;
 use drakeflake_scan::{EntryKind, Kept, ScanNode};
 use serde_json::json;
 
-use super::super::tree;
+use super::super::{PersistenceModel, tree};
+use crate::hub::persistence::Scan;
 
 fn dir(name: &str, children: Vec<ScanNode>) -> ScanNode {
     ScanNode {
@@ -78,6 +79,25 @@ fn kept_paths_leave_the_tree_and_its_sizes() {
         ]
     );
     assert_eq!(json!(rows)[3]["kind"], "file");
+}
+
+#[test]
+fn entries_the_scan_left_out_are_counted_at_the_top_too() {
+    let mut model = PersistenceModel {
+        scan: Some(Scan {
+            tree: ScanNode {
+                hidden: 7,
+                ..scanned()
+            },
+            file_system: None,
+            snapshot: false,
+        }),
+        ..PersistenceModel::default()
+    };
+
+    model.rebuild();
+
+    assert_eq!(model.ephemeral_total()["hidden"], 7_i32);
 }
 
 #[test]

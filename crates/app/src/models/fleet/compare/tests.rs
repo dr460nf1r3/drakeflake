@@ -120,6 +120,23 @@ fn a_new_node_list_or_load_drops_the_systems() {
     assert!(model.expected.is_empty());
 }
 
+/// The answer was about the commits of the old list.
+#[test]
+fn a_new_node_list_drops_the_answers_about_the_commits() {
+    let mut model = model();
+    model.verdicts.insert(
+        "alpha".to_owned(),
+        Verdict {
+            commit: "4f2c1d0".to_owned(),
+            effect: Effect::Same,
+        },
+    );
+
+    ready(&mut model);
+
+    assert!(model.verdicts.is_empty());
+}
+
 #[test]
 fn a_comparison_needs_a_ready_node_list() {
     let mut model = FleetModel::default();

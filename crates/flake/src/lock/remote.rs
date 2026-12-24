@@ -5,6 +5,7 @@ use drakeflake_exec::{Captured, Context, ExecError, Invocation, redact_urls};
 use crate::error::LockError;
 
 const REMOTE_TIMEOUT: Duration = Duration::from_secs(30);
+const UNREADABLE_REMOTE: &str = "fatal: Could not read from remote repository.";
 
 pub fn remote_rev(
     exec: &Context,
@@ -30,18 +31,26 @@ fn ls_remote_rev(captured: &Captured, reference: Option<&str>) -> Result<String,
 
     if !captured.success() {
         return Err(LockError::Git(
-            captured
-                .stderr()
-                .lines()
-                .last()
-                .map(str::trim)
-                .filter(|message| !message.is_empty())
-                .map_or_else(|| "git ls-remote failed".to_owned(), str::to_owned),
+            git_failure(captured.stderr())
+                .unwrap_or("git ls-remote failed")
+                .to_owned(),
         ));
     }
 
     pick_rev(captured.stdout(), reference)
         .ok_or_else(|| LockError::NotFoundUpstream(pattern.to_owned()))
+}
+
+/// Over ssh, git ends with general advice, and the cause is what the server or ssh printed before.
+fn git_failure(stderr: &str) -> Option<&str> {
+    match stderr.split_once(UNREADABLE_REMOTE) {
+        Some((before, _)) => last_line(before).or(Some(UNREADABLE_REMOTE)),
+        None => last_line(stderr),
+    }
+}
+
+fn last_line(text: &str) -> Option<&str> {
+    text.lines().map(str::trim).rfind(|line| !line.is_empty())
 }
 
 pub fn pick_rev(output: &str, reference: Option<&str>) -> Option<String> {
@@ -79,6 +88,7 @@ pub fn immutable_link(exec: &Context, url: &str) -> Result<Option<String>, LockE
     let max_time = REMOTE_TIMEOUT.as_secs().to_string();
     let args = [
         "-sSIL",
+        "--fail",
         "--max-time",
         &max_time,
         "--proto",
@@ -184,23 +194,19 @@ pub fn percent_decode(text: &str) -> String {
     let mut chars = text.chars();
 
     while let Some(ch) = chars.next() {
-        match ch {
-            '%' => {
-                let hex: String = chars.by_ref().take(2).collect();
-                let exact = hex.len() == 2 && hex.bytes().all(|byte| byte.is_ascii_hexdigit());
+        if ch == '%' {
+            let hex: String = chars.by_ref().take(2).collect();
+            let exact = hex.len() == 2 && hex.bytes().all(|byte| byte.is_ascii_hexdigit());
 
-                if let Some(byte) = exact.then(|| u8::from_str_radix(&hex, 16).ok()).flatten() {
-                    out.push(byte);
-                } else {
-                    out.push(b'%');
-                    out.extend_from_slice(hex.as_bytes());
-                }
+            if let Some(byte) = exact.then(|| u8::from_str_radix(&hex, 16).ok()).flatten() {
+                out.push(byte);
+            } else {
+                out.push(b'%');
+                out.extend_from_slice(hex.as_bytes());
             }
-            '+' => out.push(b' '),
-            _ => {
-                let mut buffer = [0_u8; 4];
-                out.extend_from_slice(ch.encode_utf8(&mut buffer).as_bytes());
-            }
+        } else {
+            let mut buffer = [0_u8; 4];
+            out.extend_from_slice(ch.encode_utf8(&mut buffer).as_bytes());
         }
     }
 

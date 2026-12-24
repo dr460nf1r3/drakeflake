@@ -11,11 +11,13 @@ Rectangle {
     property alias text: edit.text
     property alias font: edit.font
     property string placeholderText: ""
+    property string purpose: ""
     readonly property bool editing: edit.activeFocus
+    readonly property bool focused: edit.focus
 
     signal textEdited(string text)
 
-    implicitHeight: Math.max(Kirigami.Units.gridUnit * 5, edit.implicitHeight + Kirigami.Units.smallSpacing * 2)
+    implicitHeight: Math.max(Kirigami.Units.gridUnit * 5, edit.implicitHeight + Kirigami.Units.smallSpacing * 4)
     radius: Kirigami.Units.cornerRadius
     color: enabled ? Kirigami.Theme.backgroundColor : Qt.darker(Kirigami.Theme.backgroundColor, 1.3)
     border.width: 1
@@ -33,6 +35,7 @@ Rectangle {
                 next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
         }
 
+        objectName: "input"
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing * 2
         wrapMode: TextEdit.Wrap
@@ -43,6 +46,9 @@ Rectangle {
         selectedTextColor: Kirigami.Theme.highlightedTextColor
         font.family: Kirigami.Theme.defaultFont.family
         activeFocusOnTab: true
+        Accessible.role: Accessible.EditableText
+        Accessible.name: field.purpose.replace(/:$/, "")
+        Accessible.multiLine: true
 
         // TextEdit has no textEdited signal. activeFocus filters out programmatic changes.
         onTextChanged: if (edit.activeFocus)

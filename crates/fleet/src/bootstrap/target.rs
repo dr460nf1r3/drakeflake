@@ -8,6 +8,15 @@ use crate::target::{bare, valid_host, valid_user};
 pub const DEFAULT_SSH_PORT: u16 = 22;
 const LOCAL_NAMES: [&str; 3] = ["localhost", "localhost.localdomain", "ip6-localhost"];
 
+/// What this machine's network says, so tests need none.
+#[derive(Clone, Copy)]
+pub struct Network<'a> {
+    /// Nothing for a name it cannot resolve.
+    pub resolve: &'a dyn Fn(&str) -> Vec<IpAddr>,
+    /// NixOS resolves its own host name to 127.0.0.2 only, so the name does not give every address.
+    pub has_address: &'a dyn Fn(IpAddr) -> bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BootstrapTarget {
     host: String,
@@ -47,12 +56,10 @@ impl BootstrapTarget {
 }
 
 /// Whether `host` is this machine: a local name, a loopback address, or an address that the
-/// local host name resolves to as well. `resolve` returns nothing for a name it cannot resolve.
-pub fn is_local_target(
-    host: &str,
-    local_host: Option<&str>,
-    resolve: &dyn Fn(&str) -> Vec<IpAddr>,
-) -> bool {
+/// local host name resolves to as well or that `network` finds on an interface.
+#[must_use = "only compares addresses"]
+pub fn is_local_target(host: &str, local_host: Option<&str>, network: &Network<'_>) -> bool {
+    let resolve = network.resolve;
     let host = bare(host);
     let local_host = local_host.filter(|local| !local.is_empty());
 
@@ -77,5 +84,10 @@ pub fn is_local_target(
     }
 
     let ours = local_host.map(resolve).unwrap_or_default();
-    found.iter().any(|address| ours.contains(address))
+    found
+        .iter()
+        .any(|address| ours.contains(address) || (network.has_address)(*address))
 }
+
+#[cfg(test)]
+mod tests;

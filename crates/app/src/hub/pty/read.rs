@@ -23,7 +23,7 @@ const POLL_FAILED_PAUSE: Duration = Duration::from_millis(100);
 
 /// The emulator decodes UTF-8 split across chunks itself.
 /// The sender is dropped once the terminal closes or the stop flag is set.
-pub(super) fn read_output(mut master: File, sender: mpsc::Sender<Vec<u8>>) -> Arc<AtomicBool> {
+pub(super) fn read_output(mut master: File, sender: mpsc::SyncSender<Vec<u8>>) -> Arc<AtomicBool> {
     let stop = Arc::new(AtomicBool::new(false));
     let stopped = Arc::clone(&stop);
 

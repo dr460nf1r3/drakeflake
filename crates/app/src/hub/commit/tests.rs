@@ -1,8 +1,12 @@
 use std::process::Command;
 use std::sync::Arc;
 
+use drakeflake_exec::testing::{ScriptedRunner, success};
+use drakeflake_exec::{Context, LONG_TIMEOUT};
+
 use super::*;
 use crate::hub::Hub;
+use crate::hub::test_support::hub_with;
 
 const HARDWARE: &str = "facter.json";
 
@@ -139,6 +143,131 @@ fn an_updated_lock_is_committed_alone() {
     let run = Exclusive::detached(&Arc::new(Hub::default()));
     run.session().set_auto_commit(true);
 
-    assert_eq!(commit_lock(&run, path), FileInGit::Committed);
+    assert_eq!(commit_lock(&run, path), CommitResult::Committed);
     assert_eq!(git(path, &["status", "--porcelain"]), " M drakeflake.nix\n");
+    assert_eq!(commit_lock(&run, path), CommitResult::Unchanged);
+}
+
+#[test]
+fn a_lock_that_is_not_committed_has_a_reason() {
+    let dir = repository();
+    let path = dir.path();
+    let run = Exclusive::detached(&Arc::new(Hub::default()));
+    std::fs::write(path.join("flake.lock"), "{ }\n").unwrap();
+
+    run.session().set_auto_commit(false);
+    assert_eq!(commit_lock(&run, path), CommitResult::Off);
+
+    run.session().set_auto_commit(true);
+    std::fs::write(path.join(".git/index.lock"), "").unwrap();
+    assert_eq!(commit_lock(&run, path), CommitResult::Failed);
+
+    let plain = tempfile::tempdir().unwrap();
+    assert_eq!(commit_lock(&run, plain.path()), CommitResult::NoRepository);
+}
+
+fn generated(files: &str) -> String {
+    format!(
+        "{}# drakeflake-files: {files}\n{{ }}\n",
+        drakeflake_plan::HEADER
+    )
+}
+
+fn commit_plan(path: &Path, entry: &str) -> String {
+    let run = Exclusive::detached(&hub_with(None));
+    let prepared = Prepared {
+        dir: Some(path.to_path_buf()),
+        created_repository: false,
+        lock: read_lock_bytes(&path.join("flake.lock")),
+    };
+
+    let entry = path.join(entry);
+    let written = WritePlan {
+        entry: entry.clone(),
+        write: [(entry, String::new())].into(),
+        ..WritePlan::default()
+    };
+
+    commit_applied(&run, &prepared, &written, None, &ManagedState::default());
+    git(path, &["status", "--porcelain"])
+}
+
+/// The save that removed the part ended in a failed rebuild, so this save knows nothing of it.
+#[test]
+fn a_part_removed_before_a_failed_rebuild_is_committed_later() {
+    let dir = repository();
+    let path = dir.path();
+    let entry = path.join("drakeflake.nix");
+    std::fs::create_dir_all(path.join("drakeflake")).unwrap();
+    std::fs::write(path.join("drakeflake/old.nix"), "{ }\n").unwrap();
+    std::fs::write(path.join("drakeflake/kept.nix"), "{ }\n").unwrap();
+    std::fs::write(path.join("mine.nix"), "{ }\n").unwrap();
+    std::fs::write(
+        &entry,
+        generated("[\"drakeflake/old.nix\",\"drakeflake/kept.nix\"]"),
+    )
+    .unwrap();
+    git(path, &["add", "-A"]);
+    git(path, &["commit", "-qm", "parts"]);
+
+    std::fs::remove_file(path.join("drakeflake/old.nix")).unwrap();
+    std::fs::remove_file(path.join("mine.nix")).unwrap();
+    std::fs::write(&entry, generated("[\"drakeflake/kept.nix\"]")).unwrap();
+
+    assert_eq!(
+        commit_plan(path, "drakeflake.nix"),
+        " D mine.nix\n",
+        "only the files of the app are committed"
+    );
+}
+
+#[test]
+fn an_entry_replaced_before_a_failed_rebuild_is_committed_later() {
+    let dir = repository();
+    let path = dir.path();
+    std::fs::write(path.join("drakeflake.nix"), generated("[\"old.nix\"]")).unwrap();
+    std::fs::write(path.join("old.nix"), "{ }\n").unwrap();
+    git(path, &["add", "-A"]);
+    git(path, &["commit", "-qm", "single"]);
+
+    std::fs::remove_file(path.join("drakeflake.nix")).unwrap();
+    std::fs::remove_file(path.join("old.nix")).unwrap();
+    std::fs::write(path.join("default.nix"), generated("[]")).unwrap();
+
+    assert_eq!(commit_plan(path, "default.nix"), "");
+}
+
+#[test]
+fn a_part_that_moves_leaves_no_copy_at_its_old_place() {
+    let dir = repository();
+    let path = dir.path();
+    let context = Context::system();
+    let text = "{ services.alpha.enable = true; services.alpha.ports = [ 1 2 3 ]; }\n".repeat(20);
+    let (old, new) = (path.join("services.nix"), path.join("alpha.nix"));
+    std::fs::write(&old, &text).unwrap();
+    git(path, &["add", "-A"]);
+    git(path, &["commit", "-qm", "parts"]);
+    std::fs::rename(&old, &new).unwrap();
+
+    let staged = stage_files(&context, path, &[&new], &[old]).unwrap();
+    commit_staged(&context, path, COMMIT_SUBJECT, "", &staged).unwrap();
+
+    assert_eq!(git(path, &["status", "--porcelain"]), "");
+}
+
+#[test]
+fn a_commit_may_take_as_long_as_a_build() {
+    let (runner, exec) = ScriptedRunner::start(|_| Ok(success("[main 1] done\n")));
+    commit_staged(
+        &exec,
+        Path::new("/f"),
+        COMMIT_SUBJECT,
+        "",
+        &[OsString::from(".")],
+    )
+    .unwrap();
+
+    let calls = runner.calls();
+    let commit = calls.iter().find(|call| call.has_arg("commit")).unwrap();
+    assert_eq!(commit.timeout, LONG_TIMEOUT);
 }

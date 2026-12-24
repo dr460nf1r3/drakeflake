@@ -14,6 +14,7 @@ use drakeflake_sops::Encrypted;
 
 use super::Hub;
 use super::editor::local_copy;
+use super::ids::TargetEpoch;
 use super::terminal::{self, LaunchError, quote};
 use super::try_package::{ToolError, find_or_build};
 
@@ -24,12 +25,16 @@ const MAX_SIZE: u64 = 4 << 20;
 
 #[derive(Debug)]
 pub enum SecretsMsg {
+    /// Another flake or host is loading.
+    Reset,
     Files {
         target: Option<Target>,
         files: Vec<SecretFile>,
         has_rules: bool,
     },
     Declared(Result<Vec<PlacedSecret>, FlakeError>),
+    /// Nothing was read, since no system is loaded yet.
+    NoTarget,
     Failed(SecretsError),
 }
 
@@ -102,12 +107,17 @@ impl core::error::Error for SecretsError {
 }
 
 pub fn load_files(hub: &Arc<Hub>) {
-    hub.spawn_background("secret-files", post_files);
+    let epoch = hub.session().target_epoch();
+
+    hub.spawn_background("secret-files", move |hub, nix| post_files(hub, nix, epoch));
 }
 
 pub fn load_declared(hub: &Arc<Hub>) {
-    hub.spawn_background("secrets", |hub, nix| {
+    let epoch = hub.session().target_epoch();
+
+    hub.spawn_background("secrets", move |hub, nix| {
         let Some(target) = hub.target() else {
+            hub.post_about_target(epoch, |mail| mail.secrets.post(SecretsMsg::NoTarget));
             return;
         };
 
@@ -120,13 +130,17 @@ pub fn load_declared(hub: &Arc<Hub>) {
                 secrets
                     .into_iter()
                     .map(|secret| PlacedSecret {
-                        file: dir.as_deref().and_then(|dir| local_copy(&secret.file, dir)),
+                        file: dir.as_deref().and_then(|dir| {
+                            local_copy(&secret.file, dir).filter(|file| file.starts_with(dir))
+                        }),
                         secret,
                     })
                     .collect()
             });
 
-        hub.mail.secrets.post(SecretsMsg::Declared(declared));
+        hub.post_about_target(epoch, |mail| {
+            mail.secrets.post(SecretsMsg::Declared(declared));
+        });
     });
 }
 
@@ -155,6 +169,8 @@ pub fn create(hub: &Arc<Hub>, name: &str) -> Result<(), SecretsError> {
 }
 
 pub fn add_to_git(hub: &Arc<Hub>, file: PathBuf) {
+    let epoch = hub.session().target_epoch();
+
     hub.spawn_background("track-secret", move |hub, nix| {
         let added = flake_dir(hub)
             .and_then(|dir| inside(&dir, &file))
@@ -163,7 +179,7 @@ pub fn add_to_git(hub: &Arc<Hub>, file: PathBuf) {
             });
 
         report(hub, added);
-        post_files(hub, nix);
+        post_files(hub, nix, epoch);
     });
 }
 
@@ -180,26 +196,29 @@ fn flake_dir(hub: &Hub) -> Result<PathBuf, SecretsError> {
         .ok_or(SecretsError::NotLocal)
 }
 
-fn post_files(hub: &Arc<Hub>, nix: &Nix) {
+fn post_files(hub: &Arc<Hub>, nix: &Nix, epoch: TargetEpoch) {
     let target = hub.target();
     let dir = target.as_ref().and_then(Target::local_dir);
 
-    hub.mail.secrets.post(SecretsMsg::Files {
+    let files = SecretsMsg::Files {
         files: dir
             .as_deref()
             .map(|dir| secret_files(nix.context(), dir))
             .unwrap_or_default(),
         has_rules: dir.is_some_and(|dir| dir.ancestors().any(|dir| dir.join(RULES).is_file())),
         target,
-    });
+    };
+
+    hub.post_about_target(epoch, |mail| mail.secrets.post(files));
 }
 
 fn secret_files(exec: &Context, dir: &Path) -> Vec<SecretFile> {
     drakeflake_file::all_files(exec, dir)
         .into_iter()
         .filter_map(|path| {
-            let is_small = path.metadata().is_ok_and(|meta| meta.len() <= MAX_SIZE);
-            let text = std::fs::read_to_string(&path).ok().filter(|_| is_small)?;
+            path.metadata().ok().filter(|meta| meta.len() <= MAX_SIZE)?;
+
+            let text = std::fs::read_to_string(&path).ok()?;
             let encrypted = Encrypted::parse(&path, &text)?;
 
             Some(SecretFile {

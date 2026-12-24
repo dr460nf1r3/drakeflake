@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use drakeflake_exec::Context;
+use drakeflake_exec::{CancelToken, Context};
 use drakeflake_flake::SystemKind;
 pub use drakeflake_pulls::PullsError;
 use drakeflake_pulls::{
@@ -77,7 +77,12 @@ pub fn check(hub: &Arc<Hub>, closed: Closed, login: LoginUse) {
 }
 
 /// `input` is empty unless the user chose between inputs of the same repository.
-pub fn add(hub: &Arc<Hub>, reference: PullReference, input: String, login: LoginUse) {
+pub fn add(
+    hub: &Arc<Hub>,
+    reference: PullReference,
+    input: String,
+    login: LoginUse,
+) -> CancelToken {
     hub.spawn_persistent("pulls-add", move |hub, nix| {
         let _activity = hub
             .console()
@@ -94,7 +99,7 @@ pub fn add(hub: &Arc<Hub>, reference: PullReference, input: String, login: Login
         });
 
         hub.mail.pulls.post(PullsMsg::Added(result));
-    });
+    })
 }
 
 pub fn remove(hub: &Arc<Hub>, repo: Repo, number: u32) {

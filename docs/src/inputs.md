@@ -75,9 +75,13 @@ The app locks the newest revisions in a temporary file and evaluates the system
 with it. That takes about as long as the start of a rebuild. If your
 configuration does not evaluate with the new versions, the page shows the error,
 so you can wait with the update. The [Upgrade Assistant](upgrade.md) lists the
-options you have to change first.
+options you have to change first. If the preview fails for another reason, for
+example without a network, click **Try Again**.
 
 If no input has an update, the page shows what the next rebuild does.
+
+A preview belongs to one [target](targets.md). After you switch to another one,
+the page is empty and **Preview** starts a new one.
 
 - Versions are only compared for the system this machine runs.
 - A package that is already in the store is not listed, because Nix neither
@@ -100,7 +104,8 @@ click **Apply**.
    [safety timer](applying.md#apply-with-a-safety-timer). If you do not keep it, the previous
    system comes back.
 4. The updated `flake.lock` is committed on its own. This step is skipped when
-   the automatic commit is off or the flake is not in a git repository.
+   the automatic commit is off, the flake is not in a git repository or
+   `flake.lock` has no changes to commit. The page says which one it was.
 
 On a Mac the button is **Switch**, because there is no safety timer. The page
 builds your configuration as it is in the flake. Staged changes are not part of
@@ -110,11 +115,20 @@ If a step fails, the page says so and the **Console** has the output. Then you
 can:
 
 - click **Undo the Update** to put the old `flake.lock` back. The app does that
-  only if the file was not changed again since the update.
+  only if the file was not changed again since the update. Otherwise the page says
+  that the file was not put back.
 - change what the build complains about, then click **Start Over**. **Undo the
   Update** still goes back to the `flake.lock` from before the first try.
 - click **Apply** again if the new system built but was not kept, for example
   because you did not answer in time.
+
+If you cancel while the new system is applied, parts of it can still run. The
+**Console** shows how far it came. A built system that you did not apply can be
+reached again with **Start Over** and **Update and Build**.
+
+Switching to another host starts the guided update over, because the system was
+built for the host before. **Undo the Update** is kept for another host of the
+same flake.
 
 You can leave the page while it works. **Guided Update** shows the current step
 again. Closing the app stops the update.
@@ -150,6 +164,10 @@ start using the new versions." It offers two buttons:
 
 - **Rebuild and Switch** builds the system and switches to it.
 - **Build Only** builds the system without switching to it.
+
+The buttons are gone after the next run, also when the guided update applied the
+new versions. If no input had an update, the page says "There was nothing to
+update. flake.lock is as before." and offers no rebuild.
 
 A rebuild from here uses your configuration as it is. It does not write the
 generated files. For a host of the other platform than this machine, the page
@@ -224,6 +242,10 @@ When updates are available, it changes its icon and shows a desktop
 notification ("Flake updates available") naming the inputs. It notifies again
 only when the list of updatable inputs changes. Only one tray runs per session.
 
+If some inputs cannot be asked, for example because a server is down, the
+updates found for them earlier stay in the list. The check fails when no input
+answers, for example because the machine is offline.
+
 On Linux the icon stays passive, so your tray may tuck it into its overflow
 area. It asks for attention only when there is something to update or one of
 the [reports about this machine](#reports-about-this-machine) needs you. To open
@@ -233,13 +255,13 @@ the app, click the icon.
 
 The tray sums up the last check in one line:
 
-| Summary                                 | When                                    |
-| --------------------------------------- | --------------------------------------- |
-| "Checking for updates…"                 | A check is running.                     |
-| "Could not check for updates: …"        | The check failed. The reason follows.   |
-| "Updates available: …"                  | Inputs can be updated. They are named.  |
-| "Your flake inputs are up to date."     | The last check found nothing to update. |
-| "Checks your flake inputs for updates." | No check has run yet.                   |
+| Summary                                 | When                                                                       |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| "Checking for updates…"                 | A check is running.                                                        |
+| "Could not check for updates: …"        | The check failed. The reason follows.                                      |
+| "Updates available: …"                  | Inputs can be updated. They are named.                                     |
+| "Your flake inputs are up to date."     | The last check found nothing to update.                                    |
+| "Checks your flake inputs for updates." | No check has run since the tray started or since the check was turned off. |
 
 On Linux the tooltip shows this summary followed by the reports about this
 machine. On a Mac the tooltip shows "DrakeFlake: " and the summary.
@@ -398,7 +420,8 @@ It is off by default.
 
 With it on, the tray watches the folder of the flake. When files change and
 stay quiet for 30 seconds, it compares the flake's content hash with the last
-evaluation. Only a changed hash starts an evaluation. The evaluation writes the
+evaluation. Only a changed hash starts an evaluation. If the app evaluates the
+flake at that moment, the tray waits until it is done. The evaluation writes the
 same cache the app reads, so the app opens with current data.
 
 On Linux the evaluation runs at the lowest CPU priority, so other programs get
@@ -439,11 +462,11 @@ To test the check from a terminal, run `drakeflake-tray --check-once` (on a Mac
 `drakeflake-tray-macos --check-once`). It runs one check without starting the
 tray, prints the result and exits:
 
-| Output                 | Exit code | Meaning                               |
-| ---------------------- | --------- | ------------------------------------- |
-| `up to date`           | 0         | Nothing to update.                    |
-| `updates available: …` | 0         | The named inputs can be updated.      |
-| `error: …`             | 1         | The check failed. The reason follows. |
+| Output                 | Exit code | Meaning                                        |
+| ---------------------- | --------- | ---------------------------------------------- |
+| `up to date`           | 0         | Nothing to update.                             |
+| `updates available: …` | 0         | The named inputs can be updated.               |
+| `error: …`             | 1         | No input could be checked. The reason follows. |
 
 The [reports about this machine](#reports-about-this-machine) follow on their
 own lines.

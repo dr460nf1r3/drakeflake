@@ -169,7 +169,7 @@ impl Emulator {
 
     fn line_is_blank(&self, line: usize) -> bool {
         self.cells(screen_line(line))
-            .all(|cell| cell.c == ' ' || cell.c == '\0')
+            .all(|cell| matches!(cell.c, ' ' | '\0' | '\t'))
     }
 
     fn render(&self, line: usize) -> Row {
@@ -186,7 +186,14 @@ impl Emulator {
                 continue;
             }
 
-            out.push(Style::from(cell), cell.c);
+            // The first cell of a tab holds the tab itself, and the others are blank.
+            let shown = if cell.c == '\t' { ' ' } else { cell.c };
+            let style = Style::from(cell);
+            out.push(style, shown);
+
+            for mark in cell.zerowidth().unwrap_or_default() {
+                out.push(style, *mark);
+            }
         }
 
         out.trim_end();

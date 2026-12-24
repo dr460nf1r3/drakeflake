@@ -57,6 +57,9 @@ Use this when you know a program's name but not its package.
 3. Read the result. It lists the packages that provide the program, or says
    **No package has a program named …**.
 
+With a package set or **Installed only** chosen, only packages of that set or
+installed packages are listed.
+
 This search uses the nix-index database. If you do not have one in
 `~/.cache/nix-index`, the page offers to **Download** it:
 
@@ -67,7 +70,8 @@ This search uses the nix-index database. If you do not have one in
   and its CPU architecture).
 - The app keeps its copy in `~/.cache/drakeflake/nix-index`.
 
-The page shows **Downloading the command index…** while it downloads.
+The page shows **Downloading the command index…** while it downloads. If the
+download fails, the page shows the error and offers **Download** again.
 
 ## Browse apps
 
@@ -201,15 +205,15 @@ The details page shows the tag "from …" for such a package. To go back, click
 
 Click a package to see its details. The **About** section shows:
 
-| Field            | What it shows                       |
-| ---------------- | ----------------------------------- |
-| description      | What the package is                 |
-| **Program:**     | The program it runs                 |
-| **License:**     | Its license                         |
-| **Homepage:**    | The project's website               |
-| **Maintainers:** | The nixpkgs maintainers             |
-| **Outputs:**     | The package's outputs               |
-| **Defined in:**  | The file in nixpkgs that defines it |
+| Field            | What it shows                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| description      | What the package is                                                                   |
+| **Program:**     | The program it runs                                                                   |
+| **License:**     | Its license                                                                           |
+| **Homepage:**    | The project's website                                                                 |
+| **Maintainers:** | The nixpkgs maintainers                                                               |
+| **Outputs:**     | The package's outputs                                                                 |
+| **Defined in:**  | The file that defines it, with a link to GitHub unless the file is outside of nixpkgs |
 
 Tags show whether it is **unfree** or **marked broken**. **Homepage** at the top
 opens the project's website. **Close** closes the details.

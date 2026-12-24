@@ -94,3 +94,25 @@ fn only_entries_that_are_neither_seen_nor_hidden_are_news() {
         BTreeSet::from([hidden("curl")])
     );
 }
+
+#[test]
+fn entries_hidden_at_the_same_time_are_all_kept() {
+    const COUNT: usize = 16;
+
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::at(dir.path().join("vulnix"), dir.path());
+
+    std::thread::scope(|scope| {
+        for number in 0..COUNT {
+            let shared = &store;
+
+            scope.spawn(move || {
+                shared
+                    .edit_hidden(|all| all.extend([hidden(&number.to_string())]))
+                    .unwrap();
+            });
+        }
+    });
+
+    assert_eq!(store.hidden().unwrap().len(), COUNT);
+}

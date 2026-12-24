@@ -2,7 +2,7 @@ use core::fmt;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use crate::tracked::Tracked;
 
@@ -63,7 +63,12 @@ impl Store {
         let _lock = self.lock()?;
         let (mut flakes, _) = self.read()?;
         let mut pulls = flakes.remove(flake).unwrap_or_default();
+        let before = pulls.clone();
         edit(&mut pulls);
+
+        if pulls == before {
+            return Ok(pulls);
+        }
 
         if !pulls.is_empty() {
             flakes.insert(flake.to_owned(), pulls.clone());
@@ -115,23 +120,8 @@ impl Store {
         }
     }
 
-    /// Held until the returned file is dropped.
     fn lock(&self) -> Result<File, StoreError> {
-        let lock = || {
-            if let Some(parent) = self.path.parent() {
-                std::fs::create_dir_all(parent)?;
-            }
-
-            let file = File::options()
-                .create(true)
-                .append(true)
-                .open(lock_path(&self.path))?;
-
-            file.lock()?;
-            Ok(file)
-        };
-
-        lock().map_err(|error| self.io(error))
+        drakeflake_fs::lock_beside(&self.path).map_err(|error| self.io(error))
     }
 
     fn io(&self, error: io::Error) -> StoreError {
@@ -155,10 +145,6 @@ impl core::error::Error for StoreError {
             Self::Json(error) => Some(error),
         }
     }
-}
-
-fn lock_path(path: &Path) -> PathBuf {
-    path.with_extension("lock")
 }
 
 #[cfg(test)]

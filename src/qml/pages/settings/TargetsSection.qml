@@ -12,6 +12,7 @@ SettingsSection {
 
     required property var targets
     required property var setupModel
+    required property string defaultFlake
     readonly property real labelWidth: savedLabel.implicitWidth
     readonly property alias sheet: targetSheet
     readonly property alias removeDialog: removeDialog
@@ -88,6 +89,7 @@ SettingsSection {
 
         targets: section.targets
         setupModel: section.setupModel
+        defaultFlake: section.defaultFlake
     }
 
     Kirigami.PromptDialog {

@@ -47,6 +47,7 @@ impl SystemModel {
                 self.home_check = HomeCheck::from(error);
             }
             SystemMsg::GuardWaits(until) => self.run.wait_for_answer(until),
+            SystemMsg::LockUpdated => self.run.lock_was_updated(),
             SystemMsg::CheckUi => self.check_ui(),
         }
     }

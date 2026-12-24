@@ -24,7 +24,7 @@ use crate::models::generations::dev_shells;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 66;
+const API_VERSION: i32 = 67;
 
 #[derive(Default)]
 pub struct SystemModel {
@@ -236,9 +236,10 @@ impl SystemModel {
     }
 
     #[qslot]
-    pub fn retarget(&mut self, flake: String, host: String, managed: String) {
-        self.switch_target(flake.trim(), host.trim(), managed.trim());
+    pub fn retarget(&mut self, flake: String, host: String, managed: String) -> String {
+        let refusal = self.choose_target(flake.trim(), host.trim(), managed.trim());
         self.state_changed();
+        refusal
     }
 
     #[qslot]

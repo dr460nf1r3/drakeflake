@@ -42,7 +42,8 @@ pub enum CommandSearch {
     Searching,
     Downloading,
     Found(Vec<PackageAttr>),
-    MissingIndex,
+    /// With the reason when a download failed.
+    MissingIndex(String),
     Error(String),
 }
 
@@ -52,7 +53,7 @@ impl fmt::Display for CommandSearch {
             Self::Off | Self::Idle | Self::Found(_) => "",
             Self::Searching => "searching",
             Self::Downloading => "downloading",
-            Self::MissingIndex => "missing-index",
+            Self::MissingIndex(_) => "missing-index",
             Self::Error(_) => "error",
         })
     }
@@ -67,13 +68,8 @@ impl CommandSearch {
     #[must_use = "the message is only read"]
     pub fn error(&self) -> &str {
         match self {
-            Self::Error(message) => message,
-            Self::Off
-            | Self::Idle
-            | Self::Searching
-            | Self::Downloading
-            | Self::Found(_)
-            | Self::MissingIndex => "",
+            Self::Error(message) | Self::MissingIndex(message) => message,
+            Self::Off | Self::Idle | Self::Searching | Self::Downloading | Self::Found(_) => "",
         }
     }
 }
@@ -123,26 +119,28 @@ impl PackageModel {
         let index = self.active();
         let started = std::time::Instant::now();
 
-        self.matches = if let CommandSearch::Found(attrs) = &self.command {
-            attrs
+        let mut matches = match &self.command {
+            CommandSearch::Off => index.search(&self.query),
+            CommandSearch::Found(attrs) => attrs
                 .iter()
                 .filter_map(|attr| index.position(attr))
-                .collect()
-        } else if self.command.is_on() {
-            Vec::new()
-        } else if self.only_installed {
-            index
-                .search(&self.query)
-                .into_iter()
-                .filter(|hit| {
-                    index
-                        .entry(*hit)
-                        .is_some_and(|info| self.installed.contains(&info.attr))
-                })
-                .collect()
-        } else {
-            index.search(&self.query)
+                .collect(),
+            CommandSearch::Idle
+            | CommandSearch::Searching
+            | CommandSearch::Downloading
+            | CommandSearch::MissingIndex(_)
+            | CommandSearch::Error(_) => Vec::new(),
         };
+
+        if self.only_installed {
+            matches.retain(|hit| {
+                index
+                    .entry(*hit)
+                    .is_some_and(|info| self.installed.contains(&info.attr))
+            });
+        }
+
+        self.matches = matches;
 
         log::debug!(
             "packages{}: {:?} matched {} of {} in {:?}",
@@ -215,8 +213,19 @@ impl PackageModel {
                 Refresh::Nothing
             }
             PackagesMsg::Commands { command, result } => self.on_commands(&command, result),
-            PackagesMsg::CommandIndexReady => {
-                self.lookup_command();
+            PackagesMsg::CommandIndex(result) => {
+                match result {
+                    Ok(()) => self.lookup_command(),
+                    Err(error) => {
+                        if matches!(
+                            self.command,
+                            CommandSearch::Downloading | CommandSearch::MissingIndex(_)
+                        ) {
+                            self.command = CommandSearch::MissingIndex(error);
+                        }
+                    }
+                }
+
                 Refresh::Nothing
             }
             PackagesMsg::SetIndex { set, result } => self.on_set_index(set, result),
@@ -276,7 +285,7 @@ impl PackageModel {
             Err(error) => {
                 log::debug!("command lookup of {command:?} failed: {error:?}");
                 self.command = match error {
-                    CommandLookupError::MissingIndex => CommandSearch::MissingIndex,
+                    CommandLookupError::MissingIndex => CommandSearch::MissingIndex(String::new()),
                     CommandLookupError::Failed(message) => CommandSearch::Error(message),
                     other @ (CommandLookupError::NotAProgramName | CommandLookupError::Run(_)) => {
                         CommandSearch::Error(other.to_string())

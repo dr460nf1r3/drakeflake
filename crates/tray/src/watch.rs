@@ -48,6 +48,11 @@ impl Tree {
             Ok(wd) => wd,
             // The folder vanished between its listing and the watch.
             Err(Errno::NOENT) => return Ok(()),
+            // Such as a folder with keys of root. The rest of the flake is still watched.
+            Err(Errno::ACCESS) => {
+                drakeflake_log::warn!("{} is not watched: no permission", dir.display());
+                return Ok(());
+            }
             Err(error) => {
                 return Err(WatchError::Folder {
                     path: dir.to_owned(),

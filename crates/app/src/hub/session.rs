@@ -1,17 +1,17 @@
 //! One lock so a reader never sees a new target next to the old fingerprint.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use drakeflake_config::{Fleet, LayoutConfig, LayoutMode};
+use drakeflake_config::{Fleet, LayoutConfig, LayoutMode, Nix};
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::Target;
-use drakeflake_plan::ManagedState;
+use drakeflake_plan::{ManagedState, StateError};
 use drakeflake_render::UserName;
 
 use super::error::HubError;
 use super::fleet::Reload;
-use super::ids::{HomeEpoch, LoadGeneration};
+use super::ids::{HomeEpoch, LoadGeneration, OutputEpoch, TargetEpoch};
 use super::lock;
 
 #[derive(Debug, Clone, Default)]
@@ -21,6 +21,11 @@ pub struct SessionState {
     pub last_target: Option<Target>,
     pub home_user: Option<UserName>,
     pub managed_setting: Option<String>,
+    pub output_epoch: OutputEpoch,
+    /// Every saved flake, so a save never removes the entry of another one.
+    pub saved_targets: Vec<Nix>,
+    /// The entry that Nix finds imported although the source scan does not.
+    pub evaluated_import: Option<PathBuf>,
     pub layout: LayoutConfig,
     pub written_layout: Option<LayoutConfig>,
     pub fresh: Option<String>,
@@ -28,6 +33,7 @@ pub struct SessionState {
     pub package_version: Option<String>,
     pub home_epoch: HomeEpoch,
     pub generation: LoadGeneration,
+    pub target_epoch: TargetEpoch,
     pub auto_commit: bool,
     pub fleet: Fleet,
     /// The staged changes merged into the managed file, kept current by the changes model.
@@ -40,7 +46,6 @@ pub struct SessionState {
 #[derive(Debug)]
 pub struct LoadStart {
     pub generation: LoadGeneration,
-    pub same_system: bool,
     pub reload: Reload,
     pub token: CancelToken,
 }
@@ -165,6 +170,25 @@ impl Session {
         true
     }
 
+    pub fn target_epoch(&self) -> TargetEpoch {
+        lock(&self.state).target_epoch
+    }
+
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the epoch stays locked while posting"
+    )]
+    pub fn post_if_same_target(&self, epoch: TargetEpoch, post: impl FnOnce()) -> bool {
+        let state = lock(&self.state);
+
+        if state.target_epoch != epoch {
+            return false;
+        }
+
+        post();
+        true
+    }
+
     pub fn mark_fresh(&self, generation: LoadGeneration, fingerprint: Option<&str>) -> bool {
         self.change_if_current(generation, |state| {
             state.fresh = fingerprint.map(str::to_owned);
@@ -206,7 +230,39 @@ impl Session {
     }
 
     pub fn set_managed_setting(&self, setting: Option<String>) {
-        lock(&self.state).managed_setting = non_blank(setting);
+        let mut state = lock(&self.state);
+        state.managed_setting = non_blank(setting);
+        state.output_epoch = state.output_epoch.next();
+    }
+
+    /// Two quick changes of the output file run on two threads, and the older answer may be ready last.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the output file stays locked while posting"
+    )]
+    pub fn post_if_output_is(
+        &self,
+        generation: LoadGeneration,
+        epoch: OutputEpoch,
+        post: impl FnOnce(),
+    ) -> bool {
+        let state = lock(&self.state);
+
+        if (state.generation, state.output_epoch) != (generation, epoch) {
+            return false;
+        }
+
+        post();
+        true
+    }
+
+    pub fn set_saved_targets(&self, targets: Vec<Nix>) {
+        lock(&self.state).saved_targets = targets;
+    }
+
+    pub fn set_evaluated_import(&self, generation: LoadGeneration, entry: Option<PathBuf>) -> bool {
+        self.change_if_current(generation, |state| state.evaluated_import = entry)
+            .is_some()
     }
 
     pub fn begin_load(
@@ -219,7 +275,6 @@ impl Session {
         state.generation = state.generation.next();
         let token = CancelToken::new();
         core::mem::replace(&mut state.load, token.clone()).cancel();
-        let same_system = is_same_system(state.target.as_ref());
 
         if let Some(target) = state.target.take() {
             state.last_target = Some(target);
@@ -228,6 +283,8 @@ impl Session {
         let reload = if is_same_system(state.last_target.as_ref()) {
             Reload::SameFlake
         } else {
+            state.target_epoch = state.target_epoch.next();
+            state.evaluated_import = None;
             Reload::OtherFlake
         };
 
@@ -237,7 +294,6 @@ impl Session {
 
         LoadStart {
             generation: state.generation,
-            same_system,
             reload,
             token,
         }
@@ -292,6 +348,22 @@ impl Session {
 
         drop(state);
         resolve_managed(&flake, managed.as_deref(), mode)
+    }
+
+    /// The entry of every saved target with a local flake, under the current layout.
+    pub fn saved_entries(&self) -> Vec<PathBuf> {
+        let (targets, mode) = self.read(|state| (state.saved_targets.clone(), state.layout.mode));
+
+        targets
+            .iter()
+            .filter_map(|nix| {
+                resolve_managed(&nix.flake_path, nix.managed_path.as_deref(), mode).ok()
+            })
+            .collect()
+    }
+
+    pub fn load_managed(&self, entry: &Path) -> Result<ManagedState, StateError> {
+        drakeflake_file::load_current_state(entry, &self.saved_entries())
     }
 
     pub fn generated_paths_of(&self, flake: &str) -> Vec<PathBuf> {

@@ -1,3 +1,4 @@
+use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{ScriptedRunner, success};
 
 use super::*;
@@ -67,4 +68,23 @@ fn deadnix_answers_with_one_line_per_file() {
 #[test]
 fn an_answer_that_is_no_json_is_an_error() {
     run(Tool::Statix, "no json").unwrap_err();
+}
+
+#[test]
+fn settings_statix_cannot_read_are_an_error() {
+    let (_runner, exec) = ScriptedRunner::start(|_| {
+        Ok(Captured::new(
+            Some(0_i32),
+            Vec::new(),
+            "config error: unable to parse config file\n  |\nunclosed array\n".to_owned(),
+        ))
+    });
+
+    let error = run_tool(&exec, Tool::Statix, Path::new("/flake"), &files()).unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "statix: config error: unable to parse config file"
+    );
+    assert_eq!(run(Tool::Statix, "").unwrap(), []);
 }

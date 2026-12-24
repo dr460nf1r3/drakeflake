@@ -23,7 +23,8 @@ pub struct RecordFile {
 pub enum RecordError {
     /// The file exists but does not parse. Writing would drop the records of every other node.
     Unreadable(PathBuf, serde_json::Error),
-    Io(PathBuf, io::Error),
+    Read(PathBuf, io::Error),
+    Write(PathBuf, io::Error),
 }
 
 impl RecordFile {
@@ -56,7 +57,7 @@ impl RecordFile {
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 return Ok(RollbackRecords::default());
             }
-            Err(error) => return Err(RecordError::Io(self.path.clone(), error)),
+            Err(error) => return Err(RecordError::Read(self.path.clone(), error)),
         };
 
         RollbackRecords::from_json(&text)
@@ -76,13 +77,13 @@ impl RecordFile {
             .to_json()
             .map_err(|error| RecordError::Unreadable(self.path.clone(), error))?;
 
-        let io_error = |error| RecordError::Io(self.path.clone(), error);
+        let write_error = |error| RecordError::Write(self.path.clone(), error);
 
         if let Some(parent) = self.path.parent() {
-            std::fs::create_dir_all(parent).map_err(io_error)?;
+            std::fs::create_dir_all(parent).map_err(write_error)?;
         }
 
-        drakeflake_fs::atomic_write(&self.path, &text).map_err(io_error)?;
+        drakeflake_fs::atomic_write(&self.path, &text).map_err(write_error)?;
 
         Ok(records.of_flake(flake))
     }
@@ -104,7 +105,8 @@ impl fmt::Display for RecordError {
                 "The roll back records in {} cannot be read: {error}. Move the file away to deploy again.",
                 path.display()
             ),
-            Self::Io(path, error) => write!(f, "Cannot write {}: {error}", path.display()),
+            Self::Read(path, error) => write!(f, "Cannot read {}: {error}", path.display()),
+            Self::Write(path, error) => write!(f, "Cannot write {}: {error}", path.display()),
         }
     }
 }
@@ -113,7 +115,7 @@ impl core::error::Error for RecordError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Unreadable(_, error) => Some(error),
-            Self::Io(_, error) => Some(error),
+            Self::Read(_, error) | Self::Write(_, error) => Some(error),
         }
     }
 }
@@ -121,4 +123,17 @@ impl core::error::Error for RecordError {
 /// The records are keyed by the folder colmena runs in.
 pub fn flake_key(dir: &Path) -> String {
     dir.to_string_lossy().into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_that_cannot_be_read_is_not_named_as_a_failed_write() {
+        let dir = tempfile::tempdir().unwrap();
+        let error = RecordFile::at(dir.path().to_owned()).read().unwrap_err();
+
+        assert!(error.to_string().starts_with("Cannot read "), "{error}");
+    }
 }

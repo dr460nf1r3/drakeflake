@@ -60,6 +60,11 @@ fn the_status_line_names_the_problem() {
     ));
     assert!(matches!(error("429  "), GithubError::LimitReached(None)));
     assert!(matches!(error("403 12 1"), GithubError::Status(403)));
+    assert!(matches!(error("403 12 1 "), GithubError::Status(403)));
+    assert!(matches!(
+        error("403 12 1 60"),
+        GithubError::LimitReached(None)
+    ));
     assert!(matches!(error("404 12 1"), GithubError::NotFound));
     assert!(matches!(error("301 12 1"), GithubError::Moved));
     assert!(matches!(error("200 12 1"), GithubError::BadAnswer(_)));
@@ -177,4 +182,15 @@ fn the_changed_files_are_read_from_one_page() {
         runner.calls()[0]
             .has_arg("https://api.github.com/repos/NixOS/nixpkgs/pulls/7/files?per_page=100")
     );
+}
+
+#[test]
+fn a_comparison_with_a_lost_commit_does_not_blame_the_pull_request() {
+    let (_, exec) = ScriptedRunner::answering(vec![Ok(success("{}\n404 59 1 "))]);
+
+    let error = Github::new(&exec, &Login::anonymous())
+        .contains(&Repo::nixpkgs(), &commit(TIP), &commit(MERGE))
+        .unwrap_err();
+
+    assert!(matches!(error, GithubError::CommitsGone));
 }

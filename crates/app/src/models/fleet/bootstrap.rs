@@ -70,6 +70,14 @@ impl<'a> From<&'a Value> for BootstrapSheet<'a> {
     }
 }
 
+impl BootstrapSheet<'_> {
+    fn options(&self) -> Result<BootstrapOptions, String> {
+        Option::<BootstrapOptions>::deserialize(&whole_numbers(self.options))
+            .map_err(|error| format!("These bootstrap options cannot be used: {error}."))
+            .map(Option::unwrap_or_default)
+    }
+}
+
 impl FleetModel {
     pub(super) const fn bootstrap_running(&self) -> bool {
         self.bootstrap.running
@@ -160,10 +168,7 @@ impl FleetModel {
             "The host, user or port cannot be passed to ssh safely. A host has letters, digits, dots, dashes, colons and brackets. A user starts with a lowercase letter.".to_owned()
         })?;
 
-        let options = Option::<BootstrapOptions>::deserialize(&whole_numbers(sheet.options))
-            .map_err(|error| format!("These bootstrap options cannot be used: {error}."))?
-            .unwrap_or_default();
-
+        let options = sheet.options()?;
         let run = Option::<PerRun>::deserialize(sheet.run)
             .map_err(|error| format!("These paths or options cannot be used: {error}."))?
             .unwrap_or_default();
@@ -237,7 +242,7 @@ impl FleetModel {
             return format!("There is no node {} in the hive.", sheet.node);
         };
 
-        self.save_bootstrap(&checked);
+        self.save_bootstrap(sheet.node, &checked.options, &checked.run.hardware_path);
 
         let request = BootstrapRequest {
             node,
@@ -262,34 +267,45 @@ impl FleetModel {
         }
     }
 
-    /// Saves the options of the sheet without a run, as when it is closed after a change.
+    /// Saves the options of the sheet without a run, as when it is closed after a change. The
+    /// target and the other paths are not saved, so they can still be incomplete.
     pub(super) fn remember_bootstrap_sheet(&self, sheet: &BootstrapSheet<'_>) -> String {
-        match self.runnable(sheet) {
-            Ok(checked) => {
-                self.save_bootstrap(&checked);
-                String::new()
-            }
-            Err(refusal) => refusal,
-        }
+        self.save_sheet(sheet).err().unwrap_or_default()
+    }
+
+    fn save_sheet(&self, sheet: &BootstrapSheet<'_>) -> Result<(), String> {
+        self.hive_node(sheet.node)
+            .ok_or_else(|| format!("There is no node {} in the hive.", sheet.node))?;
+
+        let options = sheet.options()?;
+        let path = sheet.run.get("hardware_path").and_then(Value::as_str);
+        let run = PerRun {
+            hardware_path: path.unwrap_or_default().to_owned(),
+            ..PerRun::default()
+        };
+
+        options
+            .check(self.flake_dir.as_ref(), &run)
+            .map_err(|refusal| refusal.to_string())?;
+
+        self.save_bootstrap(sheet.node, &options, &run.hardware_path);
+        Ok(())
     }
 
     /// Only what differs from `[fleet.bootstrap]` is saved, under this flake folder and node.
-    fn save_bootstrap(&self, checked: &SheetValues) {
+    fn save_bootstrap(&self, name: &str, options: &BootstrapOptions, hardware_path: &str) {
         if self.flake_dir.is_empty() {
             return;
         }
 
-        let options = serde_json::to_value(&checked.options).unwrap_or_default();
+        let options = serde_json::to_value(options).unwrap_or_default();
         let own = NodeBootstrap::deserialize(&changed(&options, &self.bootstrap_defaults()))
             .map(|own| NodeBootstrap {
-                hardware_path: Some(checked.run.hardware_path.clone())
-                    .filter(|path| !path.is_empty()),
+                hardware_path: Some(hardware_path.to_owned()).filter(|path| !path.is_empty()),
                 ..own
             })
             .inspect_err(|error| log::warn!("not remembering the bootstrap options: {error}"))
             .unwrap_or_default();
-
-        let name = checked.name.as_str().to_owned();
 
         log::info!(
             "remembering the bootstrap options of {name} in {}",
@@ -301,9 +317,9 @@ impl FleetModel {
             let saved = nodes.entry(self.flake_dir.clone()).or_default();
 
             if own == NodeBootstrap::default() {
-                saved.remove(&name);
+                saved.remove(name);
             } else {
-                saved.insert(name, own);
+                saved.insert(name.to_owned(), own);
             }
 
             if saved.is_empty() {

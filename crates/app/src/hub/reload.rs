@@ -25,7 +25,7 @@ use serde_json::{Map, Value};
 use super::home::{HomeCache, HomeFiles};
 use super::load::{Loader, forget_skips};
 use super::services::Services;
-use super::{Hub, OptionsMsg, steps, target};
+use super::{Hub, OptionsMsg, import, steps, target};
 
 impl Loader<'_> {
     fn reload_everything(&self, cache: &Cache) -> bool {
@@ -158,7 +158,7 @@ impl Loader<'_> {
 
             match merge_into(cache, &files.values, &fresh, names) {
                 Ok(snapshot) => {
-                    self.post(|mail| mail.post_home(OptionsMsg::Snapshot(Arc::new(snapshot))));
+                    self.post_home_for(user, vec![OptionsMsg::Snapshot(Arc::new(snapshot))]);
                 }
                 Err(error) => {
                     self.warn(format!(
@@ -200,7 +200,9 @@ pub(super) fn state_before_write(
     );
 
     let fingerprint = fresh?;
-    drakeflake_file::load_state(path)
+    services
+        .session
+        .load_managed(path)
         .inspect_err(|error| log::debug!("previous settings unknown: {error}"))
         .ok()
         .map(|written| BeforeWrite {
@@ -273,6 +275,8 @@ pub(super) fn reload_after_write(
 
             adopt_if_unchanged(&loader, refresh, basis, before.as_deref());
         }
+
+        import::confirm(hub.services(), job_nix, generation, &target);
 
         log::info!(
             "values updated after the write in {:.1?} (complete {complete})",

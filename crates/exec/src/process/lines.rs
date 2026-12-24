@@ -15,6 +15,10 @@ impl LineSink {
     pub fn new(sink: impl Fn(&str) + Send + Sync + 'static) -> Self {
         Self(Arc::new(sink))
     }
+
+    pub fn send(&self, line: &str) {
+        (self.0)(line);
+    }
 }
 
 impl fmt::Debug for LineSink {
@@ -63,7 +67,7 @@ impl Lines {
 
     fn send(&self, line: &[u8]) {
         let text = String::from_utf8_lossy(line);
-        (self.sink.0)(&redact_output(text.trim_end_matches('\r')));
+        self.sink.send(&redact_output(text.trim_end_matches('\r')));
     }
 }
 

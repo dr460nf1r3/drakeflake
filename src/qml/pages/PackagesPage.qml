@@ -115,6 +115,7 @@ Kirigami.ScrollablePage {
             visible: list.count === 0 && page.app.systemModel.target_error.length === 0
             packages: page.packages
             query: page.app.packageQuery
+            onlyInstalled: page.app.packageOnlyInstalled
         }
     }
 }

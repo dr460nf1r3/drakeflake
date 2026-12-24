@@ -255,3 +255,28 @@ fn the_overview_lookup_ignores_failures() {
     model.on_commands("rg", Err(CommandLookupError::MissingIndex));
     assert_eq!(model.overview_commands, Vec::<PackageAttr>::new());
 }
+
+#[test]
+fn a_failed_download_of_the_index_offers_it_again() {
+    let failed = || PackagesMsg::CommandIndex(Err("offline".to_owned()));
+    let mut model = PackageModel {
+        command: CommandSearch::Downloading,
+        ..PackageModel::default()
+    };
+
+    assert_eq!(model.handle(failed()), Refresh::Nothing);
+    assert_eq!(model.command_state(), "missing-index");
+    assert_eq!(model.command_error(), "offline");
+
+    model.set_command_mode(false);
+    model.handle(failed());
+    assert!(!model.command_mode());
+}
+
+#[test]
+fn a_command_search_can_show_installed_packages_alone() {
+    let mut model = with_index();
+    model.command = CommandSearch::Found(vec!["ripgrep".into(), "git".into()]);
+    model.set_only_installed(true);
+    assert_eq!(shown(&model), [("git".to_owned(), true)]);
+}

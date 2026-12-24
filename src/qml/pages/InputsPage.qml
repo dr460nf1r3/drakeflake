@@ -19,6 +19,7 @@ Kirigami.ScrollablePage {
     property bool updating: false
     readonly property bool updated: page.system.lock_updated
     property string message: ""
+    property bool nothingUpdated: false
     property var expanded: ({})
 
     function toggle(name: string): void {
@@ -28,38 +29,42 @@ Kirigami.ScrollablePage {
     }
 
     function update(names: var): void {
+        page.nothingUpdated = false;
         page.message = page.system.update_lock(names);
         page.updating = page.message.length === 0;
     }
 
     function rebuild(mode: string): void {
+        page.nothingUpdated = false;
         page.message = page.system.rebuild(mode);
 
         if (page.message.length === 0)
             page.app.showSection("log");
     }
 
-    function showPreview(): void {
+    function openBeside(component: Component): void {
         const stack = page.app.pageStack;
 
+        if (stack.depth > 1)
+            stack.pop(page);
+
+        stack.push(page.app.createPage(component));
+    }
+
+    function showPreview(): void {
         if (!page.inputsModel.previewing)
             page.inputsModel.preview_update();
 
-        if (stack.items[stack.depth - 1] === page)
-            stack.push(page.app.createPage(previewPage));
+        page.openBeside(previewPage);
     }
 
     function showGuided(): void {
-        const stack = page.app.pageStack;
         const state = page.inputsModel.guided.state;
 
         if (["idle", "applied", "put-back"].includes(state))
             page.inputsModel.guided_start_over();
 
-        if (stack.depth > 1)
-            stack.pop(page);
-
-        stack.push(page.app.createPage(guidedPage));
+        page.openBeside(guidedPage);
     }
 
     title: qsTr("Inputs")
@@ -139,7 +144,9 @@ Kirigami.ScrollablePage {
             if (page.updating && !page.system.running) {
                 page.updating = false;
 
-                if (page.system.last_result !== Kinds.outcomeOk)
+                if (page.system.last_result === Kinds.outcomeOk)
+                    page.nothingUpdated = !page.system.lock_updated;
+                else if (page.system.last_result !== Kinds.outcomeCancelled)
                     page.message = qsTr("The update failed. See the Console for details.");
             }
         }
@@ -156,9 +163,9 @@ Kirigami.ScrollablePage {
         header: InputsHeader {
             width: ListView.view ? ListView.view.width : 0
             app: page.app
-            error: page.inputsModel.error
             message: page.message
             updated: page.updated
+            nothingUpdated: page.nothingUpdated
             busy: page.system.running
             checking: page.inputsModel.checking
             inputCount: page.inputs.length
@@ -166,6 +173,7 @@ Kirigami.ScrollablePage {
 
             onRebuildRequested: mode => page.rebuild(mode)
             onMessageDismissed: page.message = ""
+            onNothingUpdatedDismissed: page.nothingUpdated = false
         }
         footer: PinnedSources {
             width: ListView.view ? ListView.view.width : 0

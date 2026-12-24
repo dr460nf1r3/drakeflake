@@ -4,7 +4,7 @@ use std::path::Path;
 
 use rustix::fs::{Gid, Mode, Uid};
 
-use crate::secure::owner::{Owner, check_folder};
+use crate::secure::owner::{Owner, check_folder, hand_over_new_folder};
 use crate::secure::{self, Trusted};
 
 fn checked(dir: &Path, trusted: Trusted) -> std::io::Result<()> {
@@ -68,4 +68,18 @@ fn a_write_into_a_foreign_folder_creates_nothing() {
 
     assert_eq!(error.kind(), ErrorKind::PermissionDenied, "{error}");
     assert!(!root.join("new").exists());
+}
+
+#[test]
+fn a_folder_swapped_in_for_the_new_one_is_not_handed_over() {
+    let dir = tempfile::tempdir().unwrap();
+    let me = Trusted::RootAnd(rustix::process::getuid());
+    let open = || rustix::fs::open(dir.path(), rustix::fs::OFlags::DIRECTORY, Mode::empty());
+    let owner = Owner::from(&rustix::fs::stat(dir.path()).unwrap());
+
+    hand_over_new_folder(open().unwrap(), dir.path(), owner, me).unwrap();
+
+    std::fs::write(dir.path().join("private"), "root's").unwrap();
+    let refused = hand_over_new_folder(open().unwrap(), dir.path(), owner, me).unwrap_err();
+    assert_eq!(refused.kind(), ErrorKind::PermissionDenied, "{refused}");
 }

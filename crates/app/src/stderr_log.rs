@@ -34,7 +34,7 @@ pub fn capture() {
         }
     };
 
-    let (reader, writer) = match rustix::pipe::pipe() {
+    let (reader, writer) = match private_pipe() {
         Ok(pipe) => pipe,
         Err(error) => {
             log::warn!("stderr not captured: no pipe: {error}");
@@ -67,6 +67,14 @@ pub fn capture() {
         log::warn!("stderr not captured: no copying thread ({error}). Discarding it");
         restore_unowned();
     }
+}
+
+/// The programs the app starts must not hold the reading end. `pipe_with` does not exist on macOS.
+fn private_pipe() -> std::io::Result<(OwnedFd, OwnedFd)> {
+    let (reader, writer) = rustix::pipe::pipe()?;
+    rustix::io::fcntl_setfd(&reader, rustix::io::FdFlags::CLOEXEC)?;
+
+    Ok((reader, writer))
 }
 
 /// A pipe nobody reads would block writers, so stderr goes to /dev/null instead.

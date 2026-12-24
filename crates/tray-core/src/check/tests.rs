@@ -77,71 +77,145 @@ fn input_labels_show_the_lock_age() {
 
 #[test]
 fn updates_link_to_the_changes_or_the_repository() {
-    let input = |web_url: Option<&str>| LockedInput {
-        name: "nixpkgs".to_owned(),
-        last_modified: Some(5),
-        web_url: web_url.map(str::to_owned),
-        ..LockedInput::default()
-    };
+    let link = |web_url: Option<&str>, compare_url: Option<&str>| {
+        let input = LockedInput {
+            web_url: web_url.map(str::to_owned),
+            ..input("nixpkgs")
+        };
 
-    let available = |compare_url: Option<&str>| UpdateCheck::Available {
-        rev: "new".to_owned(),
-        compare_url: compare_url.map(str::to_owned),
-        lock_url: None,
+        InputUpdate::new(None, &input, compare_url.map(str::to_owned)).link
     };
-
-    let compared = InputUpdate::new(
-        None,
-        &input(Some("https://repo")),
-        available(Some("https://cmp")),
-    );
 
     assert_eq!(
-        compared.and_then(|update| update.link).as_deref(),
+        link(Some("https://repo"), Some("https://cmp")).as_deref(),
         Some("https://cmp")
     );
-    let repo_only = InputUpdate::new(None, &input(Some("https://repo")), available(None));
     assert_eq!(
-        repo_only.and_then(|update| update.link).as_deref(),
+        link(Some("https://repo"), None).as_deref(),
         Some("https://repo")
-    );
-    assert_eq!(
-        InputUpdate::new(None, &input(None), UpdateCheck::UpToDate),
-        None
     );
 }
 
 #[test]
 fn an_update_names_its_flake_when_there_are_several() {
-    let input = LockedInput {
-        name: "nixpkgs".to_owned(),
-        ..LockedInput::default()
-    };
-
-    let check = UpdateCheck::Available {
-        rev: "new".to_owned(),
-        compare_url: None,
-        lock_url: None,
-    };
-
     let target = "Servers".parse().unwrap();
 
-    let found = InputUpdate::new(Some(&target), &input, check).unwrap();
+    let found = InputUpdate::new(Some(&target), &input("nixpkgs"), None);
 
     assert_eq!(found.name, "Servers: nixpkgs");
 }
 
+fn input(name: &str) -> LockedInput {
+    LockedInput {
+        name: name.to_owned(),
+        ..LockedInput::default()
+    }
+}
+
+fn available() -> UpdateCheck {
+    UpdateCheck::Available {
+        rev: "new".to_owned(),
+        compare_url: None,
+        lock_url: None,
+    }
+}
+
+fn failed(error: &str) -> UpdateCheck {
+    UpdateCheck::Failed {
+        error: error.to_owned(),
+    }
+}
+
+#[test]
+fn an_input_that_cannot_be_asked_keeps_its_known_update() {
+    let inputs = ["alpha", "beta", "gamma"].map(input);
+    let known = [update("alpha"), update("gamma")];
+    let [alpha, beta, gamma] = &inputs;
+
+    let found = updates_of(
+        None,
+        vec![
+            (alpha, failed("no route")),
+            (beta, failed("no route")),
+            (gamma, UpdateCheck::UpToDate),
+        ],
+        &known,
+    );
+
+    assert_eq!(found.unwrap(), [update("alpha")]);
+}
+
+#[test]
+fn an_input_locked_anew_loses_its_known_update() {
+    let updated = LockedInput {
+        last_modified: Some(5),
+        ..input("alpha")
+    };
+
+    let beta = input("beta");
+
+    let found = updates_of(
+        None,
+        vec![(&updated, failed("no route")), (&beta, available())],
+        &[update("alpha")],
+    );
+
+    assert_eq!(found.unwrap(), [update("beta")]);
+}
+
+#[test]
+fn a_check_without_any_answer_is_an_error() {
+    let (alpha, beta) = (input("alpha"), input("beta"));
+
+    let offline = updates_of(
+        None,
+        vec![
+            (&alpha, failed("cannot resolve github.com")),
+            (
+                &beta,
+                UpdateCheck::NotCheckable {
+                    reason: "local path",
+                },
+            ),
+        ],
+        &[],
+    );
+
+    assert_eq!(
+        offline.unwrap_err().to_string(),
+        "cannot resolve github.com"
+    );
+
+    let local = UpdateCheck::NotCheckable {
+        reason: "local path",
+    };
+
+    assert_eq!(
+        updates_of(None, vec![(&alpha, local)], &[]).unwrap(),
+        [],
+        "nothing had to be asked"
+    );
+}
+
 #[test]
 fn a_flake_that_cannot_be_checked_does_not_hide_the_others() {
-    let found = joined(vec![
-        Err(CheckError::NotLocal),
-        Ok(vec![update("nixpkgs")]),
-        Ok(Vec::new()),
-    ]);
+    let (lab, servers) = ("Lab".parse().unwrap(), "Servers".parse().unwrap());
+    let known = [update("Lab: nixpkgs"), update("Servers: nixpkgs")];
 
-    assert_eq!(found.unwrap(), [update("nixpkgs")]);
+    let found = joined(
+        vec![
+            (Some(&lab), Err(CheckError::NotLocal)),
+            (Some(&servers), Ok(vec![update("Servers: nur")])),
+        ],
+        &known,
+    );
 
-    let failed = joined(vec![Err(CheckError::NotLocal)]);
+    assert_eq!(
+        found.unwrap(),
+        [update("Lab: nixpkgs"), update("Servers: nur")]
+    );
+
+    let failed = joined(vec![(None, Err(CheckError::NotLocal))], &[]);
     assert!(matches!(failed, Err(CheckError::NotLocal)));
-    assert_eq!(joined(Vec::new()).unwrap(), []);
+    assert_eq!(joined(Vec::new(), &[]).unwrap(), []);
 }

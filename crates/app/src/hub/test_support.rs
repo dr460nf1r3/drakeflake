@@ -1,6 +1,7 @@
 use core::time::Duration;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -13,6 +14,7 @@ use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
 
 use super::fleet::FleetMsg;
+use super::operations::{Outcome, Reporting};
 use super::{ConsoleMsg, Hub, SystemMsg, lock};
 
 /// What a run told the Fleet page.
@@ -50,8 +52,26 @@ pub fn bool_state(entries: &[(&str, &str)]) -> ManagedState {
 
 pub fn hub_with(target: Option<Target>) -> Arc<Hub> {
     let hub = Arc::new(Hub::default());
-    hub.session().update(|state| state.target = target);
+    set_target(&hub, target);
     hub
+}
+
+/// A hub whose operation slot is taken until the sender is dropped.
+pub fn occupied_hub() -> (Arc<Hub>, Sender<()>) {
+    let hub = Arc::new(Hub::default());
+    let (release, released) = channel::<()>();
+
+    hub.spawn_exclusive("occupied", Reporting::Hidden, move |_| {
+        _ = released.recv();
+        Outcome::Succeeded
+    })
+    .unwrap();
+
+    (hub, release)
+}
+
+pub fn set_target(hub: &Hub, target: Option<Target>) {
+    hub.session().update(|state| state.target = target);
 }
 
 pub fn local_target(dir: &Path) -> Target {
@@ -107,6 +127,33 @@ pub fn system_until_finished(hub: &Hub) -> Vec<SystemMsg> {
         assert!(Instant::now() < deadline, "the operation never finished");
         std::thread::sleep(Duration::from_millis(5));
     }
+}
+
+/// Whether this process has a state folder of its own. If not, it runs `test` again in one that has,
+/// since backups of a test do not belong in the state folder of the user.
+pub fn has_own_state(test: &str) -> bool {
+    const MARKER: &str = "DRAKEFLAKE_TEST_OWN_STATE";
+
+    if std::env::var_os(MARKER).is_some() {
+        return true;
+    }
+
+    let state = tempfile::tempdir().unwrap();
+    let (_, name) = test.split_once("::").unwrap();
+    let run = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([name, "--exact", "--nocapture"])
+        .env(MARKER, "1")
+        .env("XDG_STATE_HOME", state.path())
+        .output()
+        .unwrap();
+
+    let shown = String::from_utf8_lossy(&run.stdout);
+    let errors = String::from_utf8_lossy(&run.stderr);
+    assert!(
+        run.status.success() && shown.contains("1 passed"),
+        "{name}:\n{shown}\n{errors}"
+    );
+    false
 }
 
 /// A hub whose programs come from the flake inputs, and where every program ends as cancelled.

@@ -8,6 +8,7 @@ Item {
 
     property var staged: []
     property string removed: ""
+    property var leaving: []
 
     width: 800
     height: 600
@@ -45,6 +46,8 @@ Item {
         property int revision: 0
 
         function package_state(attr: string): string {
+            if (root.leaving.includes(attr))
+                return "remove";
             return root.staged.includes(attr) ? "add" : "";
         }
 
@@ -107,6 +110,26 @@ Item {
             compare(root.removed, "tool");
             verify(findChild(page, "byHandError").visible);
             verify(findChild(page, "byHandError").text.includes("&lt;now&gt;"));
+        }
+
+        function test_aStagedRemovalIsNamed(): void {
+            root.staged = [];
+            root.leaving = ["hello"];
+            const page = createTemporaryObject(pageComponent, root);
+            const list = findChild(page, "byHandList");
+            tryVerify(() => list.itemAtIndex(0) !== null);
+            const tag = findChild(list.itemAtIndex(0), "byHandState");
+            verify(tag.visible);
+            compare(tag.text, "staged for removal");
+            root.leaving = [];
+        }
+
+        // Last, since it empties the list.
+        function test_zNothingIsExplainedForAnEmptyList(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            verify(findChild(page, "byHandIntro").visible);
+            fakeInstalled.by_hand = [];
+            verify(!findChild(page, "byHandIntro").visible);
         }
 
         name: "ByHandPage"

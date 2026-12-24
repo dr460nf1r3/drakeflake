@@ -16,6 +16,7 @@ Kirigami.Page {
     readonly property var system: page.app.systemModel
     readonly property var changes: page.app.changeModel
     readonly property var model: page.app.persistenceModel
+    readonly property bool targetReady: page.system.target_ready
     readonly property var userList: page.system.home_users
     property string message: ""
     property string scopeUser: ""
@@ -34,6 +35,11 @@ Kirigami.Page {
             page.changes.stage_reset(change.name);
         else
             page.message = page.changes.stage_setting(change.name, change.type, change.input, null);
+    }
+
+    function loadOnce(): void {
+        if (page.targetReady && !page.model.loading && (!page.model.loaded || page.model.error.length > 0))
+            page.model.load();
     }
 
     function syncScope(user: string): void {
@@ -156,23 +162,38 @@ Kirigami.Page {
         if (page.scopeUser !== "" && !page.userList.includes(page.scopeUser))
             page.syncScope("");
     }
-    Component.onCompleted: {
-        if (!page.model.loaded && !page.model.loading)
-            page.model.load();
+    // Later, since the drop of the old target can still wait in the mailbox of the model.
+    onTargetReadyChanged: {
+        if (!page.targetReady)
+            page.message = "";
+        else if (page.visible)
+            Qt.callLater(page.loadOnce);
     }
+    onVisibleChanged: {
+        if (page.visible)
+            page.loadOnce();
+    }
+    Component.onCompleted: page.loadOnce()
 
     LoadingMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: page.model.loading && !page.model.loaded
+        visible: !page.model.loaded && page.system.target_error.length === 0
         text: qsTr("Reading the persisted folders and files…")
+    }
+
+    NoSystemMessage {
+        anchors.centerIn: parent
+        width: parent.width - Kirigami.Units.gridUnit * 4
+        visible: !page.model.available && page.system.target_error.length > 0
+        app: page.app
     }
 
     Kirigami.PlaceholderMessage {
         objectName: "impermanenceMissing"
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: page.model.loaded && !page.model.available
+        visible: page.model.loaded && !page.model.available && page.system.target_error.length === 0
         icon.name: "edit-clear-history"
         text: page.model.error.length > 0 ? qsTr("The persisted folders could not be read") : qsTr("This host does not use impermanence")
         explanation: page.model.error.length > 0 ? Helpers.richText(page.model.error) : qsTr("Import the impermanence module (nixosModules.impermanence) in your flake. This page then lists what your host keeps and what a reboot removes.")

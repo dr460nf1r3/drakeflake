@@ -1,13 +1,15 @@
 //! Packages that the configuration lists twice.
 
 use core::ops::Range;
+use std::collections::BTreeSet;
 
 use drakeflake_validate::{attr_name, site_at};
-use rnix::ast;
+use rnix::{SyntaxKind, SyntaxNode, ast};
 use rowan::ast::AstNode as _;
 
 use crate::finding::{Finding, Fix, Kind, Replacement};
 use crate::inputs::SourceFile;
+use crate::scope::{argument_of, is_bound};
 
 const SYSTEM: &str = "environment.systemPackages";
 
@@ -15,11 +17,19 @@ struct Entry<'a> {
     file: &'a SourceFile,
     option: String,
     package: String,
-    range: Range<usize>,
-    /// Where the list starts that holds the entry.
-    list: usize,
+    place: Place,
     /// Under no condition and in no function call that may leave it out.
     always: bool,
+}
+
+struct Place {
+    /// Where the function starts that `pkgs` is an argument of.
+    module: usize,
+    /// Where the list starts that holds the entry.
+    list: usize,
+    start: usize,
+    /// What a fix removes.
+    gone: Range<usize>,
 }
 
 /// `used` are the files that set the system packages of the loaded host.
@@ -32,12 +42,13 @@ pub fn package_findings(
     let mut sorted: Vec<&SourceFile> = files.iter().collect();
     sorted.sort_by_key(|file| !generated(file));
 
+    let used = used_names(files, used);
     let mut seen: Vec<Entry<'_>> = Vec::new();
     let mut findings = Vec::new();
 
     for file in sorted {
         for entry in entries(file) {
-            match seen.iter().find(|other| repeats(other, &entry, used)) {
+            match seen.iter().find(|other| repeats(other, &entry, &used)) {
                 Some(first) if !generated(file) => findings.push(finding(first, &entry)),
                 Some(_) => {}
                 None => seen.push(entry),
@@ -48,7 +59,23 @@ pub fn package_findings(
     findings
 }
 
-fn repeats(first: &Entry<'_>, next: &Entry<'_>, used: &[String]) -> bool {
+/// The path of `hosts/beta/a.nix` also ends with the name `a.nix`, so the longest name counts.
+fn used_names<'a>(files: &'a [SourceFile], used: &[String]) -> BTreeSet<&'a str> {
+    used.iter()
+        .filter_map(|path| {
+            files
+                .iter()
+                .map(|file| file.name.as_str())
+                .filter(|name| {
+                    path.strip_suffix(name)
+                        .is_some_and(|folder| folder.ends_with('/'))
+                })
+                .max_by_key(|name| name.len())
+        })
+        .collect()
+}
+
+fn repeats(first: &Entry<'_>, next: &Entry<'_>, used: &BTreeSet<&str>) -> bool {
     if first.package != next.package || first.option != next.option {
         return false;
     }
@@ -56,19 +83,19 @@ fn repeats(first: &Entry<'_>, next: &Entry<'_>, used: &[String]) -> bool {
     let always = first.always && next.always;
 
     if first.file.name == next.file.name {
-        return always || first.list == next.list;
+        return first.place.module == next.place.module
+            && (always || first.place.list == next.place.list);
     }
 
-    let is_used = |file: &SourceFile| {
-        let end = format!("/{}", file.name);
-        used.iter().any(|path| path.ends_with(&end))
-    };
-
-    always && next.option == SYSTEM && is_used(first.file) && is_used(next.file)
+    always
+        && next.option == SYSTEM
+        && [first, next]
+            .iter()
+            .all(|entry| used.contains(entry.file.name.as_str()))
 }
 
 fn finding(first: &Entry<'_>, next: &Entry<'_>) -> Finding {
-    let place = site_at(&first.file.text, first.range.start);
+    let place = site_at(&first.file.text, first.place.start);
 
     Finding {
         kind: Kind::RepeatedPackage {
@@ -76,26 +103,52 @@ fn finding(first: &Entry<'_>, next: &Entry<'_>) -> Finding {
             line: place.line,
         },
         file: next.file.name.clone(),
-        site: site_at(&next.file.text, next.range.start),
+        site: site_at(&next.file.text, next.place.start),
         text: next.package.clone(),
         // Another host may import only one of two files.
         fix: (first.file.name == next.file.name)
-            .then(|| removal(&next.file.text, next.range.clone()))
+            .then(|| removal(&next.file.text, next.place.gone.clone()))
             .flatten()
             .map(Fix::Replace),
     }
 }
 
-/// The entry with the space before it.
 fn removal(text: &str, range: Range<usize>) -> Option<Replacement> {
-    let start = text.get(..range.start)?.trim_end().len();
-    let range = start..range.end;
-
     Some(Replacement {
         old: text.get(range.clone())?.to_owned(),
         range,
         new: String::new(),
     })
+}
+
+/// The whole line when the entry is alone on it. A line break before the entry stays otherwise,
+/// since it can end a comment.
+fn gone(item: &SyntaxNode) -> Range<usize> {
+    let own: Range<usize> = item.text_range().into();
+
+    let space = |side: Option<rnix::SyntaxElement>| {
+        side.and_then(rnix::SyntaxElement::into_token)
+            .filter(|token| token.kind() == SyntaxKind::TOKEN_WHITESPACE)
+    };
+
+    let before = space(item.prev_sibling_or_token());
+    let after = space(item.next_sibling_or_token());
+
+    let line_start = before
+        .as_ref()
+        .and_then(|token| Some(token.text().rfind('\n')? + 1));
+
+    let line_end = after
+        .as_ref()
+        .and_then(|token| Some(token.text().find('\n')? + 1));
+
+    let start = before.map_or(own.start, |token| token.text_range().start().into());
+
+    match (line_start, line_end) {
+        (Some(from), Some(to)) => start + from..own.end + to,
+        (Some(_), None) => own.start..own.end + after.map_or(0, |token| token.text().len()),
+        (None, _) => start..own.end,
+    }
 }
 
 fn entries(file: &SourceFile) -> Vec<Entry<'_>> {
@@ -112,12 +165,11 @@ fn entries(file: &SourceFile) -> Vec<Entry<'_>> {
             let mut found = Vec::new();
             packages(&value, false, &mut found);
 
-            found.into_iter().map(move |(package, range, list)| Entry {
+            found.into_iter().map(move |(package, place)| Entry {
                 file,
                 option: option.clone(),
                 package,
-                range,
-                list,
+                place,
                 always,
             })
         })
@@ -163,13 +215,17 @@ fn names(binding: &ast::AttrpathValue) -> Option<Vec<String>> {
 }
 
 /// The entries of the lists that `expr` always holds. `with_pkgs` is true below `with pkgs;`.
-fn packages(expr: &ast::Expr, with_pkgs: bool, found: &mut Vec<(String, Range<usize>, usize)>) {
+fn packages(expr: &ast::Expr, with_pkgs: bool, found: &mut Vec<(String, Place)>) {
     if let ast::Expr::List(list) = expr {
-        let start = usize::from(list.syntax().text_range().start());
-
         found.extend(list.items().filter_map(|item| {
-            let range = item.syntax().text_range().into();
-            Some((package(&item, with_pkgs)?, range, start))
+            let place = Place {
+                module: argument_of(item.syntax(), "pkgs")?,
+                list: list.syntax().text_range().start().into(),
+                start: item.syntax().text_range().start().into(),
+                gone: gone(item.syntax()),
+            };
+
+            Some((package(&item, with_pkgs)?, place))
         }));
 
         return;
@@ -192,7 +248,8 @@ fn parts(expr: &ast::Expr, with_pkgs: bool) -> ([Option<ast::Expr>; 2], bool) {
             .namespace()
             .is_some_and(|scope| scope.syntax().text() == "pkgs");
 
-        return ([with.body(), None], with_pkgs || of_pkgs);
+        // The innermost scope wins, so below another one a bare name may be another package.
+        return ([with.body(), None], of_pkgs);
     }
 
     if let ast::Expr::BinOp(op) = expr
@@ -204,7 +261,7 @@ fn parts(expr: &ast::Expr, with_pkgs: bool) -> ([Option<ast::Expr>; 2], bool) {
     ([None, None], with_pkgs)
 }
 
-/// `pkgs.git` and, below `with pkgs;`, `git` are the same package.
+/// `pkgs.git` and, below `with pkgs;`, `git` are the same package, unless the file itself binds `git`.
 fn package(item: &ast::Expr, with_pkgs: bool) -> Option<String> {
     let text = item.syntax().text().to_string();
 
@@ -214,7 +271,10 @@ fn package(item: &ast::Expr, with_pkgs: bool) -> Option<String> {
 
     match text.strip_prefix("pkgs.") {
         Some(name) if plain => Some(name.to_owned()),
-        None if plain && with_pkgs => Some(text),
+        None if plain && with_pkgs => {
+            let name = text.split('.').next()?;
+            (!is_bound(item.syntax(), name)).then_some(text)
+        }
         Some(_) | None => None,
     }
 }

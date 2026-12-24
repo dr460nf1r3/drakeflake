@@ -173,8 +173,16 @@ Item {
             const now = Date.now() / 1000;
             compare(Helpers.dateWithAge(0), "");
             verify(Helpers.dateWithAge(now).endsWith("(today)"));
-            verify(Helpers.dateWithAge(now - 86400 - 60).endsWith("(yesterday)"));
-            verify(Helpers.dateWithAge(now - 5 * 86400 - 60).endsWith("(5 days ago)"));
+
+            const midnight = new Date().setHours(0, 0, 0, 0) / 1000;
+            verify(Helpers.dateWithAge(midnight).endsWith("(today)"));
+            verify(Helpers.dateWithAge(midnight - 1).endsWith("(yesterday)"));
+            verify(Helpers.dateWithAge(midnight - 5 * 86400 + 43200).endsWith("(5 days ago)"));
+        }
+
+        function test_fillLeavesInsertedTextAlone(): void {
+            compare(Helpers.fill("%1 has %3 of %2, %1", "%2", "%1 $&", 4), "%2 has 4 of %1 $&, %2");
+            compare(Helpers.fill("%1% and %2", "a"), "a% and %2");
         }
 
         function test_canEditTextFollowsTheField(): void {

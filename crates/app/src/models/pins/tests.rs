@@ -81,3 +81,37 @@ fn a_check_names_each_source_that_failed() {
     assert_eq!(model.newest()["channel:nixos-unstable"], REV);
     assert_eq!(model.error(), "nixpkgs #7: No system is loaded.");
 }
+
+#[test]
+fn an_updated_source_has_nothing_newer() {
+    let origin = Origin::Pull(7);
+    let mut model = PinsModel::default();
+    let check = || PinsMsg::Checked(vec![(Origin::Pull(7), Ok(REV.parse().unwrap()))]);
+
+    model.handle(check());
+    model.handle(PinsMsg::Updated(origin.clone(), Err(PinsError::NoSystem)));
+    assert_eq!(model.newest()["pull:7"], REV);
+
+    for update in [Update::Staged, Update::Current] {
+        model.handle(check());
+        model.handle(PinsMsg::Updated(origin.clone(), Ok(update)));
+        assert_eq!(model.newest(), json!({}));
+    }
+}
+
+#[test]
+fn the_dialog_only_drops_its_own_error() {
+    let mut model = PinsModel::default();
+    model.handle(PinsMsg::Checked(vec![(
+        Origin::Pull(7),
+        Err(PinsError::NoSystem),
+    )]));
+
+    model.forget();
+    assert_ne!(model.error(), "");
+
+    model.look_up("$(id)".to_owned(), "pull:7".to_owned());
+    assert_eq!(model.failed(), "look-up");
+    model.forget();
+    assert_eq!(model.error(), "");
+}

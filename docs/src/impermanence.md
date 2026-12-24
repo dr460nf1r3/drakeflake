@@ -55,7 +55,8 @@ readable for your user. It skips:
 - everything the left list keeps, staged entries included.
 
 Large trees are shortened: deep levels and the smallest entries of a big
-folder are not listed one by one. They still count in the size of their
+folder are not listed one by one. The size of the folder then says how many are
+missing, for example "300 entries not listed". They still count in the size of their
 folder, and you can move the folder as a whole.
 
 To list the root file system again, click **Scan Again**. If the scan fails,
@@ -65,7 +66,7 @@ see [The scan of the root file system fails](troubleshooting.md#the-scan-of-the-
 
 The header of the list names the file system of `/`:
 
-- `tmpfs`: everything on it is gone after a reboot. The list is complete.
+- `tmpfs`: everything on it is gone after a reboot.
   The **Blank snapshot (btrfs):** field is hidden.
 - `btrfs` with a rollback: the boot restores a blank snapshot. Files in that
   snapshot come back. The **Blank snapshot (btrfs):** field appears only on a

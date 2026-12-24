@@ -4,7 +4,7 @@ fn holder(link: &str) -> Holder {
     Holder::of(
         link,
         &Places {
-            tried: "/home/user/.cache/drakeflake/try".into(),
+            tried: Some("/home/user/.cache/drakeflake/try".into()),
             pins: "/home/user/.local/state/drakeflake/pins".into(),
         },
     )
@@ -78,4 +78,17 @@ fn old_and_new_nix_name_a_link_differently() {
         Some((r#"/work/a "b" -> c\d"#.to_owned(), store))
     );
     assert_eq!(parse("finding garbage collector roots..."), None);
+}
+
+#[test]
+fn without_a_cache_folder_no_link_is_a_tried_package() {
+    let places = Places {
+        tried: None,
+        pins: "/pins".into(),
+    };
+
+    assert_eq!(
+        Holder::of("/work/site/result", &places),
+        Holder::Result("/work/site/result".into())
+    );
 }

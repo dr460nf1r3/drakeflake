@@ -1,6 +1,9 @@
+use core::sync::atomic::{AtomicBool, Ordering};
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
+use std::sync::Arc;
 
+use drakeflake_exec::LineSink;
 use drakeflake_file::Elevation;
 use drakeflake_flake::Target;
 
@@ -14,10 +17,9 @@ use crate::hub::{Mode, find_program, find_root_program, in_store};
 
 pub(super) const DARWIN_SYSTEM_PROFILE: &str = "/nix/var/nix/profiles/system";
 
-pub(super) const DARWIN_SWITCH_SCRIPT: &str = "export HOME=/var/root; nix=\"$1\"; system=\"$2\"; profile=\"$3\"; \"$nix\" build --no-link --profile \"$profile\" \"$system\" && \"$system/sw/bin/darwin-rebuild\" activate";
+pub(super) const DARWIN_SWITCH_SCRIPT: &str = "export HOME=/var/root; nix=\"$1\"; system=\"$2\"; profile=\"$3\"; \"$nix\" --extra-experimental-features nix-command build --no-link --profile \"$profile\" \"$system\" && \"$system/sw/bin/darwin-rebuild\" activate";
 
-const DARWIN_CONFIRM_SCRIPT: &str =
-    "printf 'Apply the config?'; read -r answer; [ \"$answer\" = y ] || [ \"$answer\" = Y ]";
+const DARWIN_CONFIRM_SCRIPT: &str = "printf 'Apply the config?'; read -r answer; case \"$answer\" in [yY]) echo 'Applying.' ;; *) echo 'Not applying.' ;; esac";
 
 fn ensure_switch(run: &Exclusive, mode: Mode) -> bool {
     let only_switch = mode == Mode::Switch;
@@ -93,18 +95,37 @@ pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -
         }
     }
 
-    let confirmed = run.stream_pty(
-        OsStr::new("sh"),
-        &[arg("-c"), arg(DARWIN_CONFIRM_SCRIPT)],
-        dir,
-    );
+    let confirmed = confirm(run, dir);
 
     if !confirmed.is_success() {
-        run.console().log("Not applying.");
         return confirmed;
     }
 
     activate(run, &built, dir)
+}
+
+/// The script exits 0 for a no too, because a failed program is reported as an error.
+pub(super) fn confirm(run: &Exclusive, dir: &Path) -> Outcome {
+    let agreed = Arc::new(AtomicBool::new(false));
+    let answer = Arc::clone(&agreed);
+    let tap = LineSink::new(move |line| {
+        if line == "Applying." {
+            answer.store(true, Ordering::Relaxed);
+        }
+    });
+
+    let asked = run.stream_pty_lines(
+        OsStr::new("sh"),
+        &[arg("-c"), arg(DARWIN_CONFIRM_SCRIPT)],
+        dir,
+        tap,
+    );
+
+    if asked.is_success() && !agreed.load(Ordering::Relaxed) {
+        return Outcome::Cancelled;
+    }
+
+    asked
 }
 
 pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode: Mode) -> Outcome {

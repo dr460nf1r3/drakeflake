@@ -41,6 +41,21 @@ counter!(
     next
 );
 counter!(
+    TargetEpoch,
+    "Changes of the flake or host: answers about a target that was left are dropped.",
+    next
+);
+counter!(
+    PlanNumber,
+    "One request for a fix plan: the plan of an older request is dropped.",
+    next
+);
+counter!(
+    OutputEpoch,
+    "Changes of the output file: an answer for an older one is dropped.",
+    next
+);
+counter!(
     HomeEpoch,
     "Home Manager user selections: answers for a previous user are dropped.",
     next
@@ -71,6 +86,12 @@ counter!(
 counter!(
     TreeNumber,
     "One option tree build of a view: an older build is dropped.",
+    next
+);
+
+counter!(
+    PreviewNumber,
+    "One preview of an update: the answer of an older one is dropped.",
     next
 );
 

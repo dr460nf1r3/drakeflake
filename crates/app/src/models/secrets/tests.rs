@@ -117,3 +117,60 @@ fn another_host_starts_without_the_secrets_of_the_last_one() {
     model.handle(shown("beta"));
     assert!(model.declared.is_none());
 }
+
+#[test]
+fn a_secret_of_an_env_or_ini_file_is_the_whole_file() {
+    for (name, format, declared) in [
+        ("app.env", Format::Dotenv, "dotenv"),
+        ("app.ini", Format::Ini, "ini"),
+    ] {
+        let files = [file(name, format, &["DB_PASSWORD"])];
+        let mut placed = secret("app", "app", Some(name));
+        declared.clone_into(&mut placed.secret.format);
+
+        let found = rows::search(&files, Some(&[placed]), "");
+
+        assert_eq!(found["rows"][0]["missing"], 0_i32, "{name}");
+        assert_eq!(found["rows"][0]["unused"], serde_json::json!([]), "{name}");
+    }
+}
+
+#[test]
+fn another_target_ends_the_reading_and_drops_the_files() {
+    let mut model = SecretsModel::default();
+    model.load();
+    model.handle(SecretsMsg::Files {
+        target: Some(Target::default()),
+        files: Vec::new(),
+        has_rules: true,
+    });
+
+    model.handle(SecretsMsg::Reset);
+
+    assert!(!model.ready());
+    assert!(!model.reading());
+    assert!(!model.has_rules());
+}
+
+#[test]
+fn reading_ends_when_no_system_is_loaded_yet() {
+    let mut model = SecretsModel::default();
+    model.load();
+    assert!(model.reading());
+
+    while model.reading() {
+        let messages = model
+            .hub
+            .mail()
+            .secrets
+            .wait_take(core::time::Duration::from_secs(10));
+
+        assert!(!messages.is_empty(), "the reading never ended");
+
+        for message in messages {
+            model.handle(message);
+        }
+    }
+
+    assert!(model.declared.is_none());
+}

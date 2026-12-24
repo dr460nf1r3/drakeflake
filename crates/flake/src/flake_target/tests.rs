@@ -1,5 +1,7 @@
 use super::*;
 
+mod references;
+
 #[test]
 fn host_and_flake_validation() {
     validate_host("dragons-strix").unwrap();

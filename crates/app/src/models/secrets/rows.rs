@@ -94,7 +94,10 @@ fn row(file: &SecretFile, secrets: &[&PlacedSecret], is_known: bool) -> Value {
 fn takes_file(file: &SecretFile, placed: &PlacedSecret) -> bool {
     let secret = &placed.secret;
 
-    file.encrypted.format == Format::Binary || secret.format == "binary" || secret.key.is_empty()
+    // sops-nix writes these formats as they are and ignores the key.
+    matches!(secret.format.as_str(), "binary" | "dotenv" | "ini")
+        || file.encrypted.format == Format::Binary
+        || secret.key.is_empty()
 }
 
 fn is_missing(file: &SecretFile, placed: &PlacedSecret) -> bool {

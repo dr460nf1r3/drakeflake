@@ -59,3 +59,14 @@ fn pattern_matches_the_parser() {
 
     assert_eq!(split_tag(&rendered), (Some(Level::Info), "hello"));
 }
+
+#[test]
+fn started_programs_do_not_inherit_the_reading_end() {
+    let (reader, _writer) = private_pipe().unwrap();
+
+    assert!(
+        rustix::io::fcntl_getfd(&reader)
+            .unwrap()
+            .contains(rustix::io::FdFlags::CLOEXEC)
+    );
+}

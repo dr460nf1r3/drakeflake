@@ -9,14 +9,16 @@ use drakeflake_exec::{Context, LineSink};
 
 use crate::checks::{NodeName, StorePath, selector};
 use crate::colmena::Colmena;
-use crate::exec::{Exec, FAILED, SUCCEEDED, exec_args, node_lines};
+use crate::exec::{Collected, Exec, FAILED, SUCCEEDED, exec_args, node_lines};
 use crate::quote::remote_command;
-use crate::status::clean;
+use crate::status::{clean, labelled};
 
 const GUARD_SCRIPT: &str = include_str!("script/guard.sh");
 /// `$0` of the script, which `sh -c` needs before the arguments.
 const SCRIPT_NAME: &str = "drakeflake";
 const MAX_OUTPUT: usize = 4 * 1024 * 1024;
+/// `nix-collect-garbage` prints one such line per store path.
+const PER_PATH: &str = "deleting '";
 /// The limit of the script for the boot loader of a system that stays.
 const KEEP_LIMIT: Duration = Duration::from_secs(150);
 const SSH_LIMIT: Duration = Duration::from_secs(30);
@@ -122,11 +124,9 @@ impl Colmena {
             max_output: MAX_OUTPUT,
         };
 
-        let invocation = self.exec(&args, &exec);
-        let ran = context.run(match script.output {
-            Some(sink) => invocation.stderr_lines(sink.clone()),
-            None => invocation,
-        });
+        let collected = Collected::default();
+        let sink = answers_and_output(collected.sink(), script.output.cloned());
+        let ran = context.run(self.exec(&args, &exec).stderr_lines(sink));
 
         request
             .nodes
@@ -134,7 +134,9 @@ impl Colmena {
             .map(|name| {
                 let answer = match &ran {
                     Ok(captured) => answer_of(name.as_str(), captured.stderr()),
-                    Err(error) => GuardAnswer::Refused(Some(error.to_string())),
+                    // One node that hangs or prints too much must not take the answers of the others.
+                    Err(error) => ended(name.as_str(), &collected.text())
+                        .unwrap_or_else(|| GuardAnswer::Refused(Some(error.to_string()))),
                 };
 
                 (name.as_str().to_owned(), answer)
@@ -143,11 +145,34 @@ impl Colmena {
     }
 }
 
+fn answers_and_output(answers: LineSink, output: Option<LineSink>) -> LineSink {
+    LineSink::new(move |line| {
+        if !labelled(line).is_some_and(|(_, text)| text.starts_with(PER_PATH)) {
+            answers.send(line);
+        }
+
+        if let Some(output) = &output {
+            output.send(line);
+        }
+    })
+}
+
+/// The answer of a node that colmena finished before the run was lost.
+fn ended(node: &str, output: &str) -> Option<GuardAnswer> {
+    node_lines(node, output.lines())
+        .any(is_end)
+        .then(|| answer_of(node, output))
+}
+
+fn is_end(line: &str) -> bool {
+    line.trim() == SUCCEEDED || line.starts_with(FAILED)
+}
+
 /// Only colmena's own end line counts as success, since a cut run says nothing.
 fn answer_of(node: &str, output: &str) -> GuardAnswer {
     let (ends, said): (Vec<&str>, Vec<&str>) = node_lines(node, output.lines())
         .filter(|line| !line.trim().is_empty())
-        .partition(|line| line.trim() == SUCCEEDED || line.starts_with(FAILED));
+        .partition(|line| is_end(line));
 
     if ends.iter().any(|line| line.trim() == SUCCEEDED) {
         GuardAnswer::Done(said.into_iter().filter_map(clean).collect())

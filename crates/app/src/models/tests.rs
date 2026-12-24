@@ -23,6 +23,16 @@ fn an_empty_folder_is_not_opened() {
 }
 
 #[test]
+fn the_opener_gets_only_an_absolute_folder() {
+    let [_, folder] = opener_command(Path::new("-images"));
+    assert!(Path::new(&folder).is_absolute(), "{folder:?}");
+    assert!(Path::new(&folder).ends_with("-images"));
+
+    let [_, unchanged] = opener_command(Path::new("/tmp/logs"));
+    assert_eq!(unchanged, "/tmp/logs");
+}
+
+#[test]
 fn one_line_never_exceeds_its_limit() {
     let mut seed = 3_u64;
     let mut pick = |below: usize| test_rng::pick(&mut seed, below);

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use drakeflake_flake::{SystemKind, Target};
-use drakeflake_fleet::{Expected, Node, Verdict};
+use drakeflake_fleet::{Expected, Node, Verdict, drop_shared_host_names};
 pub use problem::FleetProblem;
 use serde::{Deserialize, Serialize};
 pub use ssh::write_ssh_config;
@@ -78,7 +78,7 @@ pub fn fleet_nodes<E>(
         && let Some(nodes) = fingerprint.and_then(|fingerprint| cached(cache, fingerprint))
     {
         log::debug!("node list from the cache ({} nodes)", nodes.len());
-        return Ok(nodes);
+        return Ok(identified(nodes));
     }
 
     let nodes = evaluate()?;
@@ -87,7 +87,12 @@ pub fn fleet_nodes<E>(
         store(cache, fingerprint, &nodes);
     }
 
-    Ok(nodes)
+    Ok(identified(nodes))
+}
+
+fn identified(mut nodes: Vec<Node>) -> Vec<Node> {
+    drop_shared_host_names(&mut nodes);
+    nodes
 }
 
 fn cached(cache: &Cache, fingerprint: &str) -> Option<Vec<Node>> {

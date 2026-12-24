@@ -116,24 +116,24 @@ fn nix_locate(services: Services<'_>, nix: &Nix) -> Result<PathBuf, LocatorError
 }
 
 pub fn download_command_index(owner: &Arc<Hub>) {
-    owner.spawn_background("command-index", |hub, nix| {
+    owner.spawn_persistent("command-index", |hub, nix| {
         let result = {
             let _activity = hub
                 .console()
                 .activity("command-index", "Downloading the command index…");
 
-            download_database(nix.context())
+            own_database_dir()
+                .map_err(DownloadError::NoCache)
+                .and_then(|dir| download_database(nix.context(), &dir))
+                .map_err(|error| format!("Could not download the command index: {error}"))
         };
 
-        match result {
-            Ok(()) => {
-                hub.log("Command index downloaded.");
-                hub.mail.packages.post(PackagesMsg::CommandIndexReady);
-            }
-            Err(error) => {
-                hub.log_error(format!("Could not download the command index: {error}"));
-            }
+        match &result {
+            Ok(()) => hub.log("Command index downloaded."),
+            Err(error) => hub.log_error(error.clone()),
         }
+
+        hub.mail.packages.post(PackagesMsg::CommandIndex(result));
     });
 }
 
@@ -167,17 +167,16 @@ fn database_dir() -> Option<PathBuf> {
         .find(|dir| dir.join("files").is_file())
 }
 
-fn download_database(exec: &Context) -> Result<(), DownloadError> {
-    let dir = own_database_dir().map_err(DownloadError::NoCache)?;
-    std::fs::create_dir_all(&dir).map_err(|source| DownloadError::CreateDir {
-        dir: dir.clone(),
+fn download_database(exec: &Context, dir: &Path) -> Result<(), DownloadError> {
+    std::fs::create_dir_all(dir).map_err(|source| DownloadError::CreateDir {
+        dir: dir.to_owned(),
         source,
     })?;
     let partial = dir.join("files.part");
     let url = database_url();
     log::debug!("downloading {url} to {}", dir.display());
 
-    let captured = exec
+    let downloaded = exec
         .command(
             "curl",
             [
@@ -195,16 +194,23 @@ fn download_database(exec: &Context) -> Result<(), DownloadError> {
             ],
             DOWNLOAD_TIMEOUT,
         )
-        .map_err(DownloadError::Run)?;
+        .map_err(DownloadError::Run)
+        .and_then(|captured| {
+            if captured.success() {
+                Ok(())
+            } else {
+                Err(DownloadError::Failed(captured.stderr().trim().to_owned()))
+            }
+        });
 
-    if !captured.success() {
+    if downloaded.is_err() {
         if let Err(err) = std::fs::remove_file(&partial)
             && err.kind() != ErrorKind::NotFound
         {
             log::warn!("cannot remove {}: {err}", partial.display());
         }
 
-        return Err(DownloadError::Failed(captured.stderr().trim().to_owned()));
+        return downloaded;
     }
 
     let database = dir.join("files");
@@ -222,7 +228,8 @@ fn attributes(listing: &str) -> Vec<String> {
     listing
         .lines()
         .map(str::trim)
-        .filter(|line| !line.is_empty())
+        // In brackets is a package that only depends on the one with the program.
+        .filter(|line| !line.is_empty() && !line.starts_with('('))
         .map(|line| match line.rsplit_once('.') {
             Some((attr, output)) if OUTPUTS.contains(&output) => attr,
             _ => line,

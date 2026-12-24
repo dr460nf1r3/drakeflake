@@ -43,7 +43,7 @@ function keySteps(test, ended) {
             until: ended,
             then: () => {
                 test.check(fleet().deploy_result === "succeeded", "keys only " + fleet().deploy_result);
-                test.check(Fleet.text(test, "alpha", "nodeDeploy") === "deployed", "alpha progress " + Fleet.text(test, "alpha", "nodeDeploy"));
+                test.check(Fleet.text(test, "alpha", "nodeDeploy") === "keys uploaded", "alpha progress " + Fleet.text(test, "alpha", "nodeDeploy"));
                 test.check(!Fleet.visible(test, "alpha", "nodeHealth"), "keys only got a health mark");
                 test.check(test.app.consoleModel.log_text().indexOf(" apply --verbose --on alpha upload-keys") >= 0, "the Console has no keys only run");
             }

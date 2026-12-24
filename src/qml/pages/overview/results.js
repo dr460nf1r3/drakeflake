@@ -29,7 +29,7 @@ function group(key, title, items, total, more, moreOpen) {
         key: key,
         title: title,
         total: total,
-        more: total > items.length && more ? more : "",
+        more: total > Math.min(items.length, PER_GROUP) && more ? more : "",
         moreOpen: moreOpen || null,
         items: items.slice(0, PER_GROUP)
     };
@@ -249,7 +249,7 @@ function selectable(row) {
 }
 
 function rowKey(row) {
-    return JSON.stringify(row.header ? ["group", row.group.key] : ["item", row.item.open]);
+    return JSON.stringify(row.header ? ["group", row.group.key] : ["item", row.item.open, row.item.title]);
 }
 
 // Results stream in while the user moves through them, so the selection stays on its row.

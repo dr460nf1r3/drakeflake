@@ -8,7 +8,7 @@ use drakeflake_flake::{SystemKind, Target};
 use drakeflake_plan::guard::WAITING;
 
 use super::darwin::{
-    DARWIN_SWITCH_SCRIPT, DARWIN_SYSTEM_PROFILE, activation_command as darwin_activation,
+    DARWIN_SWITCH_SCRIPT, DARWIN_SYSTEM_PROFILE, activation_command as darwin_activation, confirm,
     switch_generation_command,
 };
 use super::nixos::{
@@ -19,7 +19,7 @@ use super::*;
 use crate::hub::argv::arg;
 use crate::hub::fleet::now;
 use crate::hub::test_support::{console_lines, texts};
-use crate::hub::{Answer, Hub, SystemMsg};
+use crate::hub::{Answer, ConsoleMsg, Hub, SystemMsg};
 
 fn modern(program: Option<&str>) -> NhElevation<'_> {
     NhElevation {
@@ -305,6 +305,62 @@ fn guarded(answer: Answer) -> Outcome {
 fn the_safety_timer_passes_the_answer_on() {
     assert_eq!(guarded(Answer::Yes), Outcome::Succeeded);
     assert_eq!(guarded(Answer::No), Outcome::Failed);
+}
+
+#[test]
+fn a_no_to_the_darwin_review_is_a_cancel_and_no_error() {
+    for (answer, outcome, said) in [
+        (Answer::Yes, Outcome::Succeeded, "Applying."),
+        (Answer::No, Outcome::Cancelled, "Not applying."),
+    ] {
+        let hub = Arc::new(Hub::default());
+
+        let (asked, mut messages) = std::thread::scope(|scope| {
+            let run = scope.spawn(|| confirm(&Exclusive::detached(&hub), Path::new("/")));
+            let deadline = Instant::now() + Duration::from_secs(20);
+            let mut messages = Vec::new();
+
+            while Instant::now() < deadline && !run.is_finished() {
+                for message in hub.mail().console.take() {
+                    if matches!(message, ConsoleMsg::Prompt(Some(_))) {
+                        hub.answer(answer);
+                    }
+
+                    messages.push(message);
+                }
+
+                std::thread::sleep(Duration::from_millis(10));
+            }
+
+            (run.join().unwrap(), messages)
+        });
+
+        messages.extend(hub.mail().console.take());
+        let shown = format!("{messages:?}");
+        assert_eq!(asked, outcome);
+        assert!(shown.contains(said) && !shown.contains("Failed"), "{shown}");
+    }
+}
+
+#[test]
+fn the_darwin_switch_turns_on_the_command_it_needs() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let dir = tempfile::tempdir().unwrap();
+    let nix = dir.path().join("nix");
+    std::fs::write(&nix, "#!/bin/sh\nprintf '%s ' \"$@\"\nexit 1\n").unwrap();
+    std::fs::set_permissions(&nix, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let output = std::process::Command::new("/bin/sh")
+        .args(["-c", DARWIN_SWITCH_SCRIPT, "sh"])
+        .args([&nix, Path::new("/nix/store/abc"), Path::new("/profile")])
+        .output()
+        .unwrap();
+
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "--extra-experimental-features nix-command build --no-link --profile /profile /nix/store/abc "
+    );
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use drakeflake_config::TargetName;
+use drakeflake_exec::redact_urls;
 use drakeflake_flake::Nix;
 use drakeflake_flake::lock::{LockedInput, UpdateCheck};
 
@@ -16,25 +17,12 @@ pub struct InputUpdate {
 }
 
 impl InputUpdate {
-    /// `target` tells the flakes apart when several are saved.
-    fn new(target: Option<&TargetName>, input: &LockedInput, check: UpdateCheck) -> Option<Self> {
-        let UpdateCheck::Available {
-            compare_url,
-            rev: _,
-            lock_url: _,
-        } = check
-        else {
-            return None;
-        };
-
-        Some(Self {
-            name: target.map_or_else(
-                || input.name.clone(),
-                |target| format!("{target}: {}", input.name),
-            ),
+    fn new(target: Option<&TargetName>, input: &LockedInput, compare_url: Option<String>) -> Self {
+        Self {
+            name: format!("{}{}", prefix(target), input.name),
             locked_at: input.last_modified,
             link: compare_url.or_else(|| input.web_url.clone()),
-        })
+        }
     }
 
     #[must_use = "this only formats the label"]
@@ -98,24 +86,25 @@ impl Notified {
     }
 }
 
-pub fn check(nix: &Nix) -> CheckResult {
+/// `known` holds the updates of the last check, which stay for what cannot be asked now.
+pub fn check(nix: &Nix, known: &[InputUpdate]) -> CheckResult {
     let config = drakeflake_config::load().config;
     let results = config
         .targets
         .for_tray()
-        .map(|(name, target)| check_flake(nix, name, &target.nix.flake_path))
+        .map(|(name, target)| (name, check_flake(nix, name, &target.nix.flake_path, known)))
         .collect();
 
-    joined(results)
+    joined(results, known)
 }
 
 /// A flake that cannot be checked does not hide the updates of the others.
-fn joined(results: Vec<CheckResult>) -> CheckResult {
+fn joined(results: Vec<(Option<&TargetName>, CheckResult)>, known: &[InputUpdate]) -> CheckResult {
     let mut updates = Vec::new();
     let mut checked = false;
     let mut failure = None;
 
-    for result in results {
+    for (target, result) in results {
         match result {
             Ok(found) => {
                 checked = true;
@@ -124,6 +113,14 @@ fn joined(results: Vec<CheckResult>) -> CheckResult {
             Err(error) => {
                 drakeflake_log::warn!("a flake was not checked: {error}");
                 failure = Some(error);
+
+                let of_target = prefix(target);
+                updates.extend(
+                    known
+                        .iter()
+                        .filter(|update| update.name.starts_with(&of_target))
+                        .cloned(),
+                );
             }
         }
     }
@@ -134,7 +131,12 @@ fn joined(results: Vec<CheckResult>) -> CheckResult {
     }
 }
 
-fn check_flake(nix: &Nix, name: Option<&TargetName>, flake: &str) -> CheckResult {
+fn check_flake(
+    nix: &Nix,
+    name: Option<&TargetName>,
+    flake: &str,
+    known: &[InputUpdate],
+) -> CheckResult {
     let dir = drakeflake_flake::local_flake_dir(flake).ok_or_else(|| {
         drakeflake_log::debug!("{flake} is not a local flake");
         CheckError::NotLocal
@@ -144,10 +146,56 @@ fn check_flake(nix: &Nix, name: Option<&TargetName>, flake: &str) -> CheckResult
     let inputs = drakeflake_flake::lock::read_lock(&dir)?;
     let checked = drakeflake_flake::lock::check_updates(nix.context(), &inputs);
 
-    Ok(checked
-        .into_iter()
-        .filter_map(|(input, check)| InputUpdate::new(name, input, check))
-        .collect())
+    updates_of(name, checked, known)
+}
+
+fn updates_of(
+    target: Option<&TargetName>,
+    checked: Vec<(&LockedInput, UpdateCheck)>,
+    known: &[InputUpdate],
+) -> CheckResult {
+    let mut updates = Vec::new();
+    let mut answered = false;
+    let mut failure = None;
+
+    for (input, check) in checked {
+        match check {
+            UpdateCheck::Available {
+                compare_url,
+                rev: _,
+                lock_url: _,
+            } => {
+                answered = true;
+                updates.push(InputUpdate::new(target, input, compare_url));
+            }
+            UpdateCheck::UpToDate => answered = true,
+            UpdateCheck::Failed { error } => {
+                failure.get_or_insert(error);
+
+                // An input that was locked anew since then may have its update already.
+                let unchanged = InputUpdate::new(target, input, None);
+                updates.extend(
+                    known
+                        .iter()
+                        .find(|update| {
+                            update.name == unchanged.name && update.locked_at == unchanged.locked_at
+                        })
+                        .cloned(),
+                );
+            }
+            UpdateCheck::NotCheckable { reason: _ } | UpdateCheck::Cancelled => {}
+        }
+    }
+
+    match failure {
+        Some(error) if !answered => Err(CheckError::Unreachable(redact_urls(&error))),
+        Some(_) | None => Ok(updates),
+    }
+}
+
+/// Tells the flakes apart when several are saved.
+fn prefix(target: Option<&TargetName>) -> String {
+    target.map_or_else(String::new, |target| format!("{target}: "))
 }
 
 #[must_use = "this only joins the names"]

@@ -77,7 +77,7 @@ Kirigami.ScrollablePage {
             objectName: "packageHistoryHint"
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
+            visible: list.count === 0 && (page.loading || page.generations.timeline_error.length === 0)
             busy: page.loading
             icon.name: busy ? "" : "search"
             text: {

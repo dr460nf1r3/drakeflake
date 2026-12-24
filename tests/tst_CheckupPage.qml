@@ -15,6 +15,7 @@ Item {
     QtObject {
         id: fakeModel
 
+        property int loads: 0
         property bool checking: false
         property bool checked: true
         property bool planning: false
@@ -69,6 +70,7 @@ Item {
         ]
 
         function load(): void {
+            fakeModel.loads++;
         }
 
         function check(): void {
@@ -115,6 +117,7 @@ Item {
         readonly property string highlightTheme: ""
         property QtObject systemModel: QtObject {
             property bool running: false
+            property bool target_ready: true
         }
         readonly property QtObject optionModel: QtObject {
             function open_in_editor(file: string, line: int): void {
@@ -184,6 +187,25 @@ Item {
             compare(place.text, "flake.nix, line 3");
             place.clicked();
             compare(root.places, ["/flake/flake.nix", 3]);
+        }
+
+        function test_anotherTargetLoadsAgain(): void {
+            wait(0);
+            const system = fakeApp.systemModel;
+            const loads = fakeModel.loads;
+            system.target_ready = false;
+            wait(0);
+            compare(fakeModel.loads, loads);
+            system.target_ready = true;
+            tryCompare(fakeModel, "loads", loads + 1);
+
+            system.target_ready = false;
+            testCase.page.visible = false;
+            system.target_ready = true;
+            wait(0);
+            compare(fakeModel.loads, loads + 1);
+            testCase.page.visible = true;
+            compare(fakeModel.loads, loads + 2);
         }
 
         function test_an_input_name_stays_text(): void {

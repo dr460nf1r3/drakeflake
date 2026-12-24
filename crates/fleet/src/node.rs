@@ -80,5 +80,26 @@ pub fn parse_nodes(json: &str) -> Result<Vec<Node>, FleetError> {
         .collect())
 }
 
+/// Drops each `host_name` that several nodes share or that is the name of another node, as with the
+/// NixOS default `nixos`. It does not say which of them a machine is.
+pub fn drop_shared_host_names(nodes: &mut [Node]) {
+    let mut uses: BTreeMap<String, usize> = BTreeMap::new();
+
+    for node in nodes.iter() {
+        let host_name = node.host_name.as_ref().filter(|host| **host != node.name);
+
+        for name in [Some(&node.name), host_name].into_iter().flatten() {
+            *uses.entry(name.clone()).or_default() += 1;
+        }
+    }
+
+    for node in nodes {
+        node.host_name = node
+            .host_name
+            .take()
+            .filter(|host| uses.get(host) == Some(&1));
+    }
+}
+
 #[cfg(test)]
 mod tests;

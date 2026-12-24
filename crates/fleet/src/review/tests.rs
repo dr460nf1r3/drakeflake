@@ -67,13 +67,7 @@ fn a_node_that_runs_the_built_system_has_no_changes_and_runs_nothing() {
 
     let found = review(&context, Path::new("/srv/hive"), &systems);
 
-    assert_eq!(
-        found,
-        Review::Changes {
-            lines: Vec::new(),
-            cut: Cut::Whole
-        }
-    );
+    assert_eq!(found, Review::Same);
     assert!(runner.calls().is_empty());
 }
 

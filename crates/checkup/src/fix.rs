@@ -13,6 +13,8 @@ const TIMEOUT: Duration = Duration::from_mins(1);
 
 /// The text of `file` with the `fixes`. Two that overlap are not both applied, so the next check
 /// finds the other one again.
+///
+/// Nix refuses to follow an input that another fix removes, so that follow is left out as well.
 pub fn fixed(
     exec: &Context,
     file: &str,
@@ -28,8 +30,16 @@ pub fn fixed(
                 parent,
                 child,
                 target,
-            } => follow(&done, parent, child, target),
-            Fix::DeadCode | Fix::Replace(_) => None,
+            } if !fixes.contains(&Fix::RemoveInput(target.clone())) => {
+                follow(&done, parent, child, target)
+            }
+            Fix::Follow {
+                parent: _,
+                child: _,
+                target: _,
+            }
+            | Fix::DeadCode
+            | Fix::Replace(_) => None,
         };
 
         if let Some(next) = next {

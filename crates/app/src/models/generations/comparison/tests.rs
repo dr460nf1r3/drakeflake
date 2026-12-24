@@ -1,7 +1,6 @@
 use std::collections::BTreeSet;
 
 use super::*;
-use crate::hub::comparison::Side;
 
 fn target(host: &str) -> Target {
     Target {
@@ -33,6 +32,7 @@ fn compared() -> Compared {
             ],
         }],
         unread: BTreeSet::from(["bob".into()]),
+        skipped: 2,
     }));
     compared
 }
@@ -50,6 +50,25 @@ fn each_part_says_what_went_and_what_came() {
         value["rows"][0]["lines"],
         json!(["hosts.a: 80 → 81", "+ «derivation git-2»", "old: − true"])
     );
+}
+
+#[test]
+fn only_a_comparison_with_now_goes_out_of_date() {
+    let mut compared = compared();
+    assert_eq!(compared.value()["skipped"], 2_i32);
+
+    compared.forget_now();
+    assert!(compared.value().is_null());
+
+    compared.arrived(Ok(Comparison {
+        from: Side::Commit("4f2c".to_owned()),
+        to: Side::Commit("5a1b".to_owned()),
+        found: Vec::new(),
+        unread: BTreeSet::new(),
+        skipped: 0,
+    }));
+    compared.forget_now();
+    assert!(!compared.value().is_null());
 }
 
 #[test]

@@ -12,6 +12,7 @@ Kirigami.Dialog {
 
     required property var targets
     required property var setupModel
+    required property string defaultFlake
     // Empty while a new target is added.
     property string editing: ""
     property bool loaded: false
@@ -117,7 +118,7 @@ Kirigami.Dialog {
                     objectName: "targetFlake"
                     Layout.fillWidth: true
                     enabled: !sheet.loaded
-                    placeholderText: "/etc/nixos"
+                    placeholderText: sheet.defaultFlake
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     Accessible.name: qsTr("System flake")
 

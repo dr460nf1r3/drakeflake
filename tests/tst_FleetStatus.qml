@@ -78,11 +78,33 @@ TestCase {
     function test_deployStatesHaveTextAndTone(): void {
         compare(Status.deployText(""), "");
         compare(Status.deployText("pushing"), "copying to the node");
-        compare(Status.deployText("done"), "deployed");
+        compare(Status.deployText("done", "switch"), "deployed");
+        compare(Status.deployText("done", "build"), "built");
+        compare(Status.deployText("done", "push"), "copied to the node");
+        compare(Status.deployText("done", "dry_activate"), "dry activation done");
+        compare(Status.deployText("done", "upload_keys"), "keys uploaded");
         compare(Status.deployTone("done"), "positive");
         compare(Status.deployTone("failed"), "negative");
         compare(Status.deployTone("stopped"), "warning");
         compare(Status.deployTone("building"), "info");
+    }
+
+    // The column width and the details come from these texts.
+    function test_theStateTextsHoldWhatTheCellShows(): void {
+        const row = {
+            reach: "online",
+            state: "running",
+            health: "",
+            upkeep_chore: "collect",
+            upkeep: "running"
+        };
+        compare(Status.stateTexts(row), ["collecting garbage", "running"]);
+
+        row.health = "healthy";
+        compare(Status.stateTexts(row), ["collecting garbage"]);
+
+        row.upkeep = "";
+        compare(Status.stateTexts(row), ["healthy after the deploy"]);
     }
 
     name: "FleetStatus"

@@ -17,9 +17,11 @@ Kirigami.ScrollablePage {
     readonly property int packageCount: page.app.packageModel.size
     property string query: ""
     property string category: ""
+    // `state` shares its change signal with the messages, and a new array scrolls to the top.
+    readonly property bool ready: page.catalog.state === Kinds.appsReady
     readonly property var rows: {
         void page.catalog.revision;
-        return page.catalog.state === Kinds.appsReady ? page.catalog.search(page.query, page.category) : [];
+        return page.ready ? page.catalog.search(page.query, page.category) : [];
     }
 
     function load(): void {
@@ -43,7 +45,7 @@ Kirigami.ScrollablePage {
     ]
     header: SearchHeader {
         clear: page.app.vibrancy
-        visible: page.catalog.state === Kinds.appsReady
+        visible: page.ready
 
         DebouncedSearchField {
             id: searchField

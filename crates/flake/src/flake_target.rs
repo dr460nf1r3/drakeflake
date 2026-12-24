@@ -1,4 +1,5 @@
 use core::fmt;
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 use drakeflake_config::{DEFAULT_DARWIN_FLAKE_PATH, DEFAULT_FLAKE_PATH};
@@ -7,6 +8,9 @@ use drakeflake_render::HostName;
 
 use crate::error::{FlakeError, FlakeProblem, HostProblem};
 use crate::lock::{percent_decode, query_param};
+
+const PATH: &str = "path:";
+const GIT_FILE: &str = "git+file://";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -86,7 +90,32 @@ impl Target {
 /// `flake` as `getFlake` takes it.
 #[must_use = "the reference is only computed"]
 pub fn flake_ref(flake: &str) -> String {
-    local_flake_dir(flake).map_or_else(|| flake.trim().to_owned(), |dir| folder_ref(&dir))
+    let flake = expand_home(flake.trim());
+
+    // Its query can name a branch or submodules, which the folder alone would lose.
+    if flake.starts_with(GIT_FILE) {
+        return flake.into_owned();
+    }
+
+    local_flake_dir(&flake).map_or_else(|| flake.into_owned(), |dir| folder_ref(&dir))
+}
+
+/// Nix takes `~` for a folder of that name.
+fn expand_home(flake: &str) -> Cow<'_, str> {
+    let expanded = ["", PATH, GIT_FILE].iter().find_map(|scheme| {
+        let rest = flake.strip_prefix(scheme)?.strip_prefix("~/")?;
+        let home = drakeflake_fs::home_dir()?;
+
+        let home = if scheme.is_empty() {
+            reference_text(&home)
+        } else {
+            percent_encode(&home)
+        };
+
+        Some(format!("{scheme}{home}/{rest}"))
+    });
+
+    expanded.map_or(Cow::Borrowed(flake), Cow::Owned)
 }
 
 /// A local folder as `getFlake` takes it. Nix looks for git only on its command line, so a plain
@@ -104,7 +133,7 @@ fn canonical(dir: &Path) -> PathBuf {
 
 /// The reference Nix itself makes of a folder in a git work tree, `None` outside of one.
 fn git_ref(dir: &Path) -> Option<String> {
-    let root = dir.ancestors().find(|dir| dir.join(".git").exists())?;
+    let root = git_root(dir)?;
     let inside = dir.strip_prefix(root).ok()?;
     let mut query = Vec::new();
 
@@ -123,6 +152,32 @@ fn git_ref(dir: &Path) -> Option<String> {
     } else {
         format!("git+file://{root}?{}", query.join("&"))
     })
+}
+
+pub fn git_root(dir: &Path) -> Option<&Path> {
+    dir.ancestors().find(|dir| dir.join(".git").exists())
+}
+
+/// Where the flake folder `dir` lies in its store copy, which holds the whole git repository.
+#[must_use = "the path is only computed"]
+pub fn source_prefix(dir: &Path) -> PathBuf {
+    let dir = canonical(dir);
+
+    git_root(&dir)
+        .and_then(|root| dir.strip_prefix(root).ok())
+        .map(Path::to_path_buf)
+        .unwrap_or_default()
+}
+
+/// The local file behind `relative`, a path in the store copy of the flake folder `dir`.
+#[must_use = "the path is only computed"]
+pub fn source_file(dir: &Path, relative: &Path) -> PathBuf {
+    if let Ok(below) = relative.strip_prefix(source_prefix(dir)) {
+        return dir.join(below);
+    }
+
+    let dir = canonical(dir);
+    git_root(&dir).unwrap_or(&dir).join(relative)
 }
 
 fn percent_encode(path: &Path) -> String {
@@ -163,23 +218,23 @@ pub fn same_flake(loaded: &str, next: &str) -> bool {
 /// With `path:` it copies ignored files to the store, where every user can read them.
 #[must_use = "the input is not changed in place"]
 pub fn normalize_flake(flake: &str) -> String {
-    let trimmed = flake.trim();
+    let flake = expand_home(flake.trim());
 
-    let Some(dir) = local_flake_dir(trimmed) else {
-        return trimmed.to_owned();
+    let Some(dir) = local_flake_dir(&flake) else {
+        return flake.into_owned();
     };
 
     if dir.join("flake.nix").is_file() {
-        return if trimmed.starts_with("path:") && git_ref(&canonical(&dir)).is_some() {
+        return if flake.starts_with(PATH) && git_root(&canonical(&dir)).is_some() {
             reference_text(&dir)
         } else {
-            trimmed.to_owned()
+            flake.into_owned()
         };
     }
 
     let Some(root) = find_flake_root(&dir) else {
         log::debug!("{} has no flake.nix and no enclosing flake", dir.display());
-        return trimmed.to_owned();
+        return flake.into_owned();
     };
 
     log::info!(
@@ -195,8 +250,8 @@ pub fn local_flake_dir(flake: &str) -> Option<PathBuf> {
     let trimmed = flake.trim();
     let reference = trimmed.split('#').next().unwrap_or(trimmed);
     let path = reference
-        .strip_prefix("path:")
-        .or_else(|| reference.strip_prefix("git+file://"))
+        .strip_prefix(PATH)
+        .or_else(|| reference.strip_prefix(GIT_FILE))
         .unwrap_or(reference);
 
     let path = path.split('?').next().unwrap_or(path);
@@ -252,7 +307,7 @@ pub fn validate_flake(flake: &str) -> Result<(), FlakeError> {
 }
 
 fn is_relative_local(flake: &str) -> bool {
-    for prefix in ["path:", "git+file://"] {
+    for prefix in [PATH, GIT_FILE] {
         if let Some(path) = flake.strip_prefix(prefix) {
             let path = path.split(['?', '#']).next().unwrap_or(path);
             return !(path.starts_with('/') || path.starts_with("~/"));

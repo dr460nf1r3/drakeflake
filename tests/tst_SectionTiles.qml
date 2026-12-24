@@ -45,6 +45,7 @@ Item {
         }
         property QtObject homeModel: QtObject {
             property int size: 0
+            property string error: ""
         }
         property QtObject functionModel: QtObject {
             property string state: "loading"
@@ -108,6 +109,18 @@ Item {
             compare(tiles.noteFor("options"), Number(1200).toLocaleString(Qt.locale(), "f", 0) + " options");
             verify(!tiles.busyFor("options"));
             verify(tiles.accentFor("changes"));
+        }
+
+        function test_aFailedHomeManagerReadStopsTheSpinner(): void {
+            const tiles = createTemporaryObject(tilesComponent, root);
+            fakeApp.systemModel.home_state = "available";
+            fakeApp.systemModel.home_user = "alice";
+            compare(tiles.noteFor("home"), "Loading alice…");
+            fakeApp.homeModel.error = "broken";
+            compare(tiles.noteFor("home"), "Could not load");
+            verify(!tiles.busyFor("home"));
+            fakeApp.homeModel.error = "";
+            fakeApp.systemModel.home_state = "none";
         }
 
         function test_vibrancyMakesTheCardsTranslucent(): void {

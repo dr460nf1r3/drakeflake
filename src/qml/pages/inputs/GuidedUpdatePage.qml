@@ -57,7 +57,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Update and Build")
             icon.name: "system-upgrade"
             visible: page.guided.state === "idle" && preview.ready
-            enabled: !page.busy && !preview.nothing
+            enabled: !page.busy && (!preview.nothing || page.guided.can_put_back)
             tooltip: qsTr("Update every input and build the system. The running system stays as it is.")
 
             onTriggered: page.message = page.inputsModel.guided_start()
@@ -169,17 +169,20 @@ Kirigami.ScrollablePage {
             objectName: "guidedStopped"
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.smallSpacing
-            visible: page.stopped || page.message.length > 0
-            type: page.guided.state === "cancelled" && page.message.length === 0 ? Kirigami.MessageType.Information : Kirigami.MessageType.Error
+            visible: page.stopped || page.message.length > 0 || page.guided.undo_failed
+            type: page.guided.state === "cancelled" && page.message.length === 0 && !page.guided.undo_failed ? Kirigami.MessageType.Information : Kirigami.MessageType.Error
             text: {
                 if (page.message.length > 0)
                     return Helpers.richText(page.message);
 
-                if (page.guided.state === "cancelled")
-                    return qsTr("The update was cancelled. The running system is the old one.");
+                if (page.guided.undo_failed)
+                    return qsTr("flake.lock was not put back. See the Console for details.");
 
                 if (page.guided.step === "apply")
-                    return qsTr("The new system does not run, or it was not kept. See the Console for details.");
+                    return page.guided.state === "cancelled" ? qsTr("The switch was cancelled. Parts of the new system can still run. See the Console for details.") : qsTr("The new system does not run, or it was not kept. See the Console for details.");
+
+                if (page.guided.state === "cancelled")
+                    return qsTr("The update was cancelled. The running system is the old one.");
 
                 return qsTr("The update stopped at this step. The running system is the old one. See the Console for details.");
             }
@@ -199,12 +202,23 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.smallSpacing
             visible: page.guided.state === "applied" || page.guided.state === "put-back"
-            type: Kirigami.MessageType.Positive
+            type: page.guided.commit === "failed" ? Kirigami.MessageType.Warning : Kirigami.MessageType.Positive
             text: {
                 if (page.guided.state === "put-back")
                     return qsTr("flake.lock is as before the update.");
 
-                return page.guided.committed ? qsTr("The new system runs, and flake.lock is committed.") : qsTr("The new system runs. flake.lock is not committed, because automatic commits are off or git is not used.");
+                switch (page.guided.commit) {
+                case "committed":
+                    return qsTr("The new system runs, and flake.lock is committed.");
+                case "unchanged":
+                    return qsTr("The new system runs. flake.lock has no changes to commit.");
+                case "off":
+                    return qsTr("The new system runs. flake.lock is not committed, because automatic commits are off.");
+                case "no-repository":
+                    return qsTr("The new system runs. flake.lock is not committed, because the flake is not in a git repository.");
+                default:
+                    return qsTr("The new system runs, but flake.lock could not be committed. See the Console for details.");
+                }
             }
         }
 
@@ -239,6 +253,7 @@ Kirigami.ScrollablePage {
             Layout.topMargin: Kirigami.Units.largeSpacing
             visible: page.guided.state === "idle"
             app: page.app
+            waiting: page.guided.can_put_back
         }
     }
 }

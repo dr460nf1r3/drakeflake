@@ -29,6 +29,10 @@ Item {
 
     function quit(): void {
         quitDialog.close();
+        if (!guard.busy) {
+            guard.finish();
+            return;
+        }
         guard.quitting = true;
         guard.app.systemModel.cancel();
 

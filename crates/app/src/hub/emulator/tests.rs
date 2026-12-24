@@ -319,3 +319,25 @@ fn all_rows_of_a_run_nobody_watched_are_there_at_the_end() {
     let rows: Vec<String> = terminal.rows().map(|row| row.text()).collect();
     assert_eq!(rows, ["a", "b", "c"]);
 }
+
+#[test]
+fn a_tab_keeps_its_columns() {
+    let mut emulator = emulator();
+    emulator.feed(b"1234567\tok\r\n\tmodified:\r\n\t");
+
+    assert_eq!(
+        shown(&mut emulator),
+        [
+            "1234567 ok".to_owned(),
+            format!("{}modified:", " ".repeat(8))
+        ]
+    );
+}
+
+#[test]
+fn combining_marks_stay_with_their_character() {
+    let mut emulator = emulator();
+    emulator.feed("e\u{301}te\u{301}".as_bytes());
+
+    assert_eq!(shown(&mut emulator), ["e\u{301}te\u{301}"]);
+}

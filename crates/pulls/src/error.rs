@@ -25,6 +25,8 @@ pub enum GithubError {
     /// Seconds since the epoch when GitHub answers again, if it said so.
     LimitReached(Option<i64>),
     NotFound,
+    /// One of the two commits of a comparison is gone.
+    CommitsGone,
     /// Only with a token.
     TokenRefused,
     /// The repository has another name now, and the answer points there.
@@ -41,6 +43,7 @@ impl GithubError {
             Self::Unreachable(_)
             | Self::LimitReached(_)
             | Self::NotFound
+            | Self::CommitsGone
             | Self::TokenRefused
             | Self::Moved
             | Self::Status(_)
@@ -55,7 +58,11 @@ impl GithubError {
             Self::Run(_) | Self::Unreachable(_) | Self::LimitReached(_) | Self::TokenRefused => {
                 true
             }
-            Self::NotFound | Self::Moved | Self::Status(_) | Self::BadAnswer(_) => false,
+            Self::NotFound
+            | Self::CommitsGone
+            | Self::Moved
+            | Self::Status(_)
+            | Self::BadAnswer(_) => false,
         }
     }
 }
@@ -67,6 +74,9 @@ impl fmt::Display for GithubError {
             Self::Unreachable(line) => write!(f, "GitHub cannot be reached: {line}"),
             Self::LimitReached(_) => f.write_str("GitHub's request limit is reached."),
             Self::NotFound => f.write_str("GitHub does not know this pull request."),
+            Self::CommitsGone => {
+                f.write_str("GitHub no longer has the commits to compare. Update the flake input.")
+            }
             Self::TokenRefused => f.write_str(
                 "GitHub refuses the token of the GitHub CLI. Log in again with gh auth login.",
             ),
@@ -86,6 +96,7 @@ impl core::error::Error for GithubError {
             Self::Unreachable(_)
             | Self::LimitReached(_)
             | Self::NotFound
+            | Self::CommitsGone
             | Self::TokenRefused
             | Self::Moved
             | Self::Status(_)
@@ -97,6 +108,13 @@ impl core::error::Error for GithubError {
 impl From<ExecError> for GithubError {
     fn from(error: ExecError) -> Self {
         Self::Run(error)
+    }
+}
+
+impl PullsError {
+    #[must_use = "only inspects the error"]
+    pub const fn is_cancelled(&self) -> bool {
+        matches!(self, Self::Github(error) if error.is_cancelled())
     }
 }
 

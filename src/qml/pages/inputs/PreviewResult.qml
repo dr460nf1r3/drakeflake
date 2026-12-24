@@ -12,6 +12,8 @@ ColumnLayout {
     id: result
 
     required property var app
+    // The last guided update changed flake.lock, and its system was not applied.
+    property bool waiting: false
     readonly property var inputsModel: result.app.inputsModel
     readonly property var preview: result.inputsModel.preview
     readonly property bool failed: !!result.preview && result.preview.error.length > 0
@@ -19,7 +21,8 @@ ColumnLayout {
     readonly property var moved: result.ready ? result.preview.moved : []
     readonly property var changes: result.ready && result.preview.changes ? result.preview.changes : []
     readonly property var built: result.ready ? result.preview.built : []
-    readonly property bool nothing: result.ready && result.preview.fetched === 0 && result.built.length === 0 && result.preview.generated === 0
+    readonly property bool nothingToBuild: result.ready && result.preview.fetched === 0 && result.built.length === 0 && result.preview.generated === 0
+    readonly property bool nothing: result.nothingToBuild && result.moved.length === 0
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -32,6 +35,23 @@ ColumnLayout {
         explanation: qsTr("This takes about as long as the start of a rebuild. Your flake is not changed.")
     }
 
+    Kirigami.PlaceholderMessage {
+        objectName: "previewMissing"
+        Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.gridUnit * 2
+        visible: !result.preview && !result.inputsModel.previewing
+        icon.name: "document-preview"
+        text: qsTr("No preview of this target yet")
+
+        helpfulAction: Kirigami.Action {
+            text: qsTr("Preview")
+            icon.name: "document-preview"
+            enabled: result.app.systemModel.target_ready
+
+            onTriggered: result.inputsModel.preview_update()
+        }
+    }
+
     Kirigami.InlineMessage {
         objectName: "previewError"
         Layout.fillWidth: true
@@ -41,7 +61,15 @@ ColumnLayout {
 
         actions: [
             Kirigami.Action {
+                objectName: "previewAgain"
+                text: qsTr("Try Again")
+                icon.name: "view-refresh"
+
+                onTriggered: result.inputsModel.preview_update()
+            },
+            Kirigami.Action {
                 objectName: "previewAssistant"
+                visible: result.failed && result.preview.config_fails
                 text: qsTr("Upgrade Assistant")
                 icon.name: "arrow-up-double"
                 tooltip: qsTr("Find the options you have to change first")
@@ -61,12 +89,20 @@ ColumnLayout {
             if (!result.ready)
                 return "";
 
+            if (result.nothing && result.waiting)
+                return qsTr("The inputs are up to date and the new system is already built. Update and Build compares it again, so that you can apply it.");
+
             if (result.nothing)
                 return qsTr("Everything is up to date. A rebuild has nothing to download or build.");
 
+            if (result.nothingToBuild)
+                return qsTr("The inputs have updates, but a rebuild has nothing to download or build.");
+
             const parts = [];
 
-            if (result.preview.fetched > 0)
+            if (result.preview.fetched === 1)
+                parts.push(qsTr("Downloads %1 (%2 unpacked) in 1 store path.").arg(result.preview.download).arg(result.preview.unpacked));
+            else if (result.preview.fetched > 1)
                 parts.push(qsTr("Downloads %1 (%2 unpacked) in %3 store paths.").arg(result.preview.download).arg(result.preview.unpacked).arg(Helpers.count(result.preview.fetched)));
 
             parts.push(qsTr("Packages to build here: %1. Configuration files to generate: %2.").arg(Helpers.count(result.built.length)).arg(Helpers.count(result.preview.generated)));

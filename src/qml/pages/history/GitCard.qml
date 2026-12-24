@@ -31,15 +31,15 @@ Kirigami.AbstractCard {
         case "local":
             return qsTr("%1 follows no remote branch. Set one in a terminal with git branch --set-upstream-to.").arg(status.branch);
         case "unfetched":
-            return qsTr("%1 follows %2, which was not fetched yet.").arg(status.branch).arg(status.upstream);
+            return Helpers.fill(qsTr("%1 follows %2, which was not fetched yet."), status.branch, status.upstream);
         case "same":
-            return qsTr("%1 has every commit of %2.").arg(status.branch).arg(status.upstream);
+            return Helpers.fill(qsTr("%1 has every commit of %2."), status.branch, status.upstream);
         case "ahead":
-            return status.ahead === 1 ? qsTr("%1 has 1 commit that %2 does not have.").arg(status.branch).arg(status.upstream) : qsTr("%1 has %3 commits that %2 does not have.").arg(status.branch).arg(status.upstream).arg(status.ahead);
+            return status.ahead === 1 ? Helpers.fill(qsTr("%1 has 1 commit that %2 does not have."), status.branch, status.upstream) : Helpers.fill(qsTr("%1 has %3 commits that %2 does not have."), status.branch, status.upstream, status.ahead);
         case "behind":
-            return status.behind === 1 ? qsTr("%1 has 1 commit that is not here yet.").arg(status.upstream) : qsTr("%1 has %2 commits that are not here yet.").arg(status.upstream).arg(status.behind);
+            return status.behind === 1 ? qsTr("%1 has 1 commit that is not here yet.").arg(status.upstream) : Helpers.fill(qsTr("%1 has %2 commits that are not here yet."), status.upstream, status.behind);
         case "diverged":
-            return qsTr("%1 and %2 have diverged: commits only here: %3, only on the remote: %4. Merge or rebase in a terminal.").arg(status.branch).arg(status.upstream).arg(status.ahead).arg(status.behind);
+            return Helpers.fill(qsTr("%1 and %2 have diverged: commits only here: %3, only on the remote: %4. Merge or rebase in a terminal."), status.branch, status.upstream, status.ahead, status.behind);
         default:
             return qsTr("Reading the git repository…");
         }

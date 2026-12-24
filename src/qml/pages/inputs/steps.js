@@ -12,7 +12,7 @@ function current(previewing, preview, guided) {
 
 function stateOf(name, previewing, preview, guided) {
     if (guided.state === "applied")
-        return name === "commit" && !guided.committed ? "skipped" : "done";
+        return name === "commit" && guided.commit !== "committed" ? "skipped" : "done";
 
     if (guided.state === "put-back")
         return name === "preview" ? "done" : "waiting";

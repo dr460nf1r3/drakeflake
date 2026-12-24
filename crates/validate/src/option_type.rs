@@ -38,6 +38,16 @@ pub enum Editor {
     Raw,
 }
 
+impl Editor {
+    /// Items that never hold a space share one line of the list editor.
+    pub(crate) const fn splits_on_whitespace(&self) -> bool {
+        matches!(
+            self,
+            Self::Int { min: _, max: _ } | Self::Float | Self::Bool | Self::Package
+        )
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct OptionType {
     pub nullable: bool,
@@ -204,7 +214,7 @@ fn parse_editor(text: &str, depth: usize) -> Editor {
         return parse_choices(choices).map_or(Editor::Raw, Editor::Enum);
     }
 
-    if let Some(inner) = lower.strip_prefix("non-empty (") {
+    if let Some(inner) = text.strip_prefix("non-empty (") {
         let inner = inner.strip_suffix(')').unwrap_or(inner);
         return parse_editor(inner, depth + 1);
     }
@@ -233,6 +243,10 @@ fn parse_editor(text: &str, depth: usize) -> Editor {
 
     if lower.starts_with("strings concatenated with") || lower == "lines" {
         return Editor::Lines;
+    }
+
+    if value_shape(text) != ValueShape::Scalar || lower.starts_with("function that evaluates to") {
+        return Editor::Raw;
     }
 
     if lower.contains("integer") {
@@ -319,15 +333,16 @@ fn parse_choices(text: &str) -> Option<Vec<NixValue>> {
     (!choices.is_empty()).then_some(choices)
 }
 
+/// `lib.types.enum` escapes nothing, so only a quote before a comma or the end closes the choice.
 fn quoted_choice(chars: &mut Peekable<Chars<'_>>) -> Option<String> {
     let mut value = String::new();
 
     while let Some(ch) = chars.next() {
-        match ch {
-            '\\' => value.extend(chars.next()),
-            '"' => return Some(value),
-            _ => value.push(ch),
+        if ch == '"' && matches!(chars.peek(), None | Some(',')) {
+            return Some(value);
         }
+
+        value.push(ch);
     }
 
     None

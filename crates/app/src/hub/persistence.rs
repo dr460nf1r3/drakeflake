@@ -19,6 +19,8 @@ const MAX_SCAN_JSON: usize = 32 * 1024 * 1024;
 
 #[derive(Debug)]
 pub enum PersistenceMsg {
+    /// Another flake or host is loading.
+    Reset,
     Loaded(Result<Option<Persistence>, PersistenceError>),
     Scanned(Result<Scan, PersistenceError>),
     /// The managed file as saved and with the staged changes merged in.
@@ -74,7 +76,9 @@ impl TestRoot {
 }
 
 pub fn load_persistence(owner: &Arc<Hub>) {
-    owner.spawn_background("persistence", |hub, nix| {
+    let epoch = owner.session().target_epoch();
+
+    owner.spawn_background("persistence", move |hub, nix| {
         let result = hub
             .target()
             .ok_or(PersistenceError::NoTarget)
@@ -91,7 +95,9 @@ pub fn load_persistence(owner: &Arc<Hub>) {
             log::warn!("persisted entries: {error}");
         }
 
-        hub.mail.persistence.post(PersistenceMsg::Loaded(result));
+        hub.post_about_target(epoch, |mail| {
+            mail.persistence.post(PersistenceMsg::Loaded(result));
+        });
     });
 }
 

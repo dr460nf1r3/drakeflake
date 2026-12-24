@@ -113,6 +113,37 @@ fn saved_options_come_back_for_the_same_flake_only() {
     );
 }
 
+/// A remembered switch or reboot would restart services now.
+#[test]
+fn a_deploy_for_the_next_boot_takes_no_remembered_activation_and_is_not_remembered() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = model_of(dir.path(), "/flake");
+    save_nodes(
+        &model,
+        &[(
+            "alpha",
+            NodeDeploy {
+                goal: Some(DeployGoal::Switch),
+                reboot: Some(true),
+                gzip: Some(false),
+                ..NodeDeploy::default()
+            },
+        )],
+    );
+
+    let before = config(dir.path());
+    let options = json!({ "goal": "boot", "reboot": false, "next_boot": true });
+    let plan = model.deploy_plan(json!([]), options.clone(), json!({}));
+
+    assert_eq!(plan["error"], "");
+    assert_eq!(options_of(&plan, "alpha")["options"]["goal"], "boot");
+    assert_eq!(options_of(&plan, "alpha")["options"]["reboot"], false);
+    assert_eq!(options_of(&plan, "alpha")["options"]["gzip"], false);
+
+    assert_eq!(model.remember_deploy(json!([]), options, json!({})), "");
+    assert_eq!(config(dir.path()), before);
+}
+
 #[test]
 fn a_reset_node_loses_its_entry_and_other_nodes_keep_theirs() {
     let dir = tempfile::tempdir().unwrap();

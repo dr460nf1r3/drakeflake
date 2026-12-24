@@ -77,7 +77,7 @@ fn history_entries(hub: &Hub) -> Vec<history::HistoryEntry> {
         }
     };
 
-    match drakeflake_file::load_state(&entry) {
+    match hub.session().load_managed(&entry) {
         Ok(current) => history::list_history(&entry, &current),
         Err(error) => {
             hub.log_warn(format!("History is not shown: {}", state_failure(&error)));

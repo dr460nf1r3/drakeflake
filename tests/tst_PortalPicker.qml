@@ -181,6 +181,20 @@ Item {
             compare(pickedSpy.count, 0);
         }
 
+        function test_theFallbackSuggestsTheName(): void {
+            const [stub, picker] = pickerWithStub(false);
+            stub.picked = {
+                serial: 4,
+                purpose: "import",
+                error: "no portal"
+            };
+            stub.state_changed();
+            const dialog = Array.from(picker.resources).find(each => each.objectName === "fileFallback");
+            tryCompare(dialog, "visible", true);
+            compare(dialog.selectedFile.toString(), "file:///tmp/drakeflake.nix");
+            dialog.close();
+        }
+
         name: "PortalPickerTests"
         when: windowShown
     }

@@ -32,6 +32,8 @@ function unitLines(units) {
     switch (units.state) {
     case "no_room":
         return [line("", qsTr("Units: not checked, because the system does not fit."))];
+    case "other_failed":
+        return [line("neutral", qsTr("Units: not checked, because the dry activation of another node failed."))];
     case "failed":
         return [line("negative", qsTr("Units: the dry activation failed. %1").arg(units.detail || ""))];
     case "changes":

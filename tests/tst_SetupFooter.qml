@@ -18,6 +18,7 @@ Item {
             canContinue: false
             canUseFlake: false
             imported: false
+            canCancel: false
         }
     }
 
@@ -63,6 +64,19 @@ Item {
             verify(pressed(footerAt(2, {
                 imported: true
             }), "finish"));
+        }
+
+        function test_cancelNeedsASystemToGoBackTo(): void {
+            verify(!findChild(footerAt(0), "setupCancel").visible);
+            const footer = footerAt(1, {
+                canCancel: true
+            });
+            spy.target = footer;
+            spy.signalName = "cancel";
+            spy.clear();
+            verify(findChild(footer, "setupCancel").visible);
+            findChild(footer, "setupCancel").clicked();
+            compare(spy.count, 1);
         }
 
         name: "SetupFooterTests"

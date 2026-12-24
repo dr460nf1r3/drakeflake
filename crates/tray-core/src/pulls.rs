@@ -16,6 +16,19 @@ pub enum Ask {
     Never,
 }
 
+/// Whether a round marks what it found as told. Only the tray sends notifications.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum News {
+    Take,
+    Leave,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Task {
+    pub ask: Ask,
+    pub news: News,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PullsState {
     /// What the next update brings.
@@ -82,7 +95,7 @@ pub fn report_pulls(news: &[Arrival], notify: impl Fn(&str, &str)) {
 }
 
 /// Nothing is read or sent for a flake without tracked pull requests.
-pub fn check_round(exec: &Context, config: &Config, ask: Ask) -> Result<Round, PullsError> {
+pub fn check_round(exec: &Context, config: &Config, task: Task) -> Result<Round, PullsError> {
     let store = Store::user().map_err(PullsError::NoState)?;
 
     let mut all = Round::default();
@@ -90,7 +103,7 @@ pub fn check_round(exec: &Context, config: &Config, ask: Ask) -> Result<Round, P
     let mut read = false;
 
     for (name, target) in config.targets.for_tray() {
-        match round_in(store.clone(), exec, target, &config.pull_requests, ask) {
+        match round_in(store.clone(), exec, target, &config.pull_requests, task) {
             Ok(round) => {
                 read = true;
                 all.add(name, round);
@@ -116,7 +129,7 @@ fn round_in(
     exec: &Context,
     target: &SavedTarget,
     settings: &PullRequests,
-    ask: Ask,
+    task: Task,
 ) -> Result<Round, PullsError> {
     let flake = &target.nix.flake_path;
     let dir = drakeflake_flake::local_flake_dir(flake).ok_or(PullsError::NotLocal)?;
@@ -140,7 +153,7 @@ fn round_in(
     let board = Board::open(store, flake, host, exec)?;
     let mut round = Round::default();
 
-    if ask == Ask::WhenDue && is_due(&board, settings)? {
+    if task.ask == Ask::WhenDue && is_due(&board, settings)? {
         let login = login(exec, settings);
         let (checked, _) = board.check(Github::new(exec, &login), Closed::Skip, now())?;
 
@@ -156,7 +169,10 @@ fn round_in(
         }
     }
 
-    round.news = board.announce()?;
+    if task.news == News::Take {
+        round.news = board.announce()?;
+    }
+
     round.state.waiting = board
         .load()?
         .pulls

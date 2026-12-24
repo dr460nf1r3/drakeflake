@@ -87,6 +87,7 @@ GridLayout {
             id: expressionField
 
             objectName: "expressionField"
+            purpose: qsTr("Nix expression")
             visible: editor.expressionMode
             Layout.fillWidth: true
             font.family: Kirigami.Theme.fixedWidthFont.family

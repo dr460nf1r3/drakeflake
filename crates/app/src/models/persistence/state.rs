@@ -28,6 +28,13 @@ enum ListEdit<'a> {
 impl PersistenceModel {
     pub(super) fn handle(&mut self, message: PersistenceMsg) {
         match message {
+            PersistenceMsg::Reset => {
+                self.load = Load::Idle;
+                self.error.clear();
+                self.data = None;
+                self.storage.clear();
+                self.expanded.clear();
+            }
             PersistenceMsg::Loaded(result) => {
                 self.load = Load::Done;
 
@@ -96,6 +103,7 @@ impl PersistenceModel {
 
         self.ephemeral_size = filtered.as_ref().map_or(0, |(node, _)| node.size);
         self.ephemeral_files = filtered.as_ref().map_or(0, |(node, _)| node.files);
+        self.ephemeral_hidden = filtered.as_ref().map_or(0, |(node, _)| node.hidden);
         self.ephemeral = filtered
             .map(|(node, at)| tree::rows(&node, at, &self.expanded))
             .unwrap_or_default();

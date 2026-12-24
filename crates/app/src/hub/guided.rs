@@ -8,7 +8,7 @@ use drakeflake_flake::Target;
 use drakeflake_flake::lock::Inputs;
 use drakeflake_fleet::{BuiltOn, Review, ReviewSystems, StorePath, review};
 
-use super::commit::{FileInGit, commit_lock};
+use super::commit::{CommitResult, commit_lock};
 use super::generations::CURRENT_SYSTEM;
 use super::operations::{Exclusive, Outcome, Reporting};
 use super::preview::is_this_machine;
@@ -52,7 +52,7 @@ pub enum GuidedMsg {
     Locked(LockChange),
     /// Built. `None` for a host that is not this machine.
     Ready(Option<Review>),
-    Applied(FileInGit),
+    Applied(CommitResult),
     Stopped(Outcome),
     PutBack(Outcome),
 }

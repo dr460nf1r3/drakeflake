@@ -30,6 +30,13 @@ impl UpgradeModel {
 
     fn handle(&mut self, message: UpgradeMsg) {
         match message {
+            UpgradeMsg::Reset => {
+                self.target = None;
+                self.next_release = None;
+                self.report = None;
+                self.running = None;
+                self.error.clear();
+            }
             UpgradeMsg::Shown {
                 target,
                 next_release,

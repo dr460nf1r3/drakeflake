@@ -6,6 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
+use drakeflake_exec::CancelToken;
 use drakeflake_pulls::{Checked, Closed, GithubError, PullReference, Repo, Sources, Tracked};
 use drakeflake_render::PackageAttr;
 use qtbridge::qobject;
@@ -31,6 +32,7 @@ pub struct PullsModel {
     limited_until: i64,
     checking: bool,
     adding: bool,
+    add_token: Option<CancelToken>,
     /// The last check, also when it failed. A changed lock file or system allows the next at once.
     tried: Option<Instant>,
     /// Packages the last asked pull request may change, `None` until the answer is there.
@@ -68,8 +70,10 @@ impl PullsModel {
             }
             PullsMsg::Added(result) => {
                 self.adding = false;
+                self.add_token = None;
                 match result {
                     Ok(checked) => self.report(&checked),
+                    Err(error) if error.is_cancelled() => {}
                     Err(error) => self.refuse(&error),
                 }
             }
@@ -290,12 +294,20 @@ impl PullsModel {
         match text.parse::<PullReference>() {
             Ok(reference) => {
                 self.adding = true;
-                self.hub.add_pull(reference, input, self.login_use());
+                self.add_token = Some(self.hub.add_pull(reference, input, self.login_use()));
             }
             Err(error) => self.add_error = error.to_string(),
         }
 
         self.state_changed();
+    }
+
+    /// `adding` stays until the job has ended, so no second one overlaps it.
+    #[qslot]
+    pub fn cancel_add(&self) {
+        if let Some(token) = &self.add_token {
+            token.cancel();
+        }
     }
 
     #[qslot]

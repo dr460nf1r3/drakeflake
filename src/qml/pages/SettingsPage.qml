@@ -82,6 +82,7 @@ Kirigami.ScrollablePage {
             labelColumnWidth: page.labelWidth
             targets: page.app.targetsModel
             setupModel: page.setupModel
+            defaultFlake: page.system.capabilities.default_flake
 
             onSwitchRequested: name => page.app.targetGuard.request(name)
         }

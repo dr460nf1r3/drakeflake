@@ -54,6 +54,22 @@ ListView {
     signal terminalRequested(string name)
     signal bootstrapRequested(string name)
 
+    // A new count resets the list, so the row at the top is put back in its place.
+    function takeCount(): void {
+        if (table.count === table.rows.length)
+            return;
+        const edge = table.contentY + (table.headerItem?.height || 0);
+        const index = table.indexAt(0, edge);
+        const top = table.itemAtIndex(index);
+        const offset = top ? edge - top.y : 0;
+        table.model = table.rows.length;
+        if (index <= 0 && offset === 0)
+            return;
+        table.positionViewAtIndex(Math.min(index, table.count - 1), ListView.Beginning);
+        table.contentY += offset;
+        table.returnToBounds();
+    }
+
     // A header never elides, so its column holds the bold title and the sort arrow.
     function headerWidth(title: string): real {
         return Math.ceil(headerMetrics.advanceWidth(title)) + Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2;
@@ -86,7 +102,7 @@ ListView {
     }
 
     objectName: "fleetTable"
-    model: table.rows
+    model: 0
     clip: true
     // The columns that do not fit are hidden, so the table never scrolls sideways.
     contentWidth: table.width
@@ -111,9 +127,16 @@ ListView {
 
         onSortRequested: column => table.sortRequested(column)
     }
+    // The model is only the count, so a new array of rows keeps the delegates, their focus and the place.
     delegate: NodeTableRow {
         id: nodeRow
 
+        required property int index
+
+        modelData: table.rows[nodeRow.index] || ({
+                name: "",
+                target: ""
+            })
         width: table.rowWidth
         tableWidth: table.rowWidth
         widths: table.widths
@@ -142,6 +165,9 @@ ListView {
         onTerminalRequested: name => table.terminalRequested(name)
         onBootstrapRequested: name => table.bootstrapRequested(name)
     }
+
+    onRowsChanged: table.takeCount()
+    Component.onCompleted: table.takeCount()
 
     FontMetrics {
         id: metrics

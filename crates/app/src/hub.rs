@@ -28,6 +28,7 @@ mod home;
 mod host_list;
 mod ids;
 mod images;
+mod import;
 pub mod installed;
 #[cfg(test)]
 mod integration;
@@ -80,14 +81,14 @@ use cache_root::CacheRoot;
 pub use cache_root::CacheUse;
 pub use capabilities::Capabilities;
 pub use commands::commands_ready;
-pub use commit::FileInGit;
+pub use commit::CommitResult;
 use console::Console;
 use drakeflake_exec::{CancelToken, Context};
 use drakeflake_flake::Nix;
 pub use error::HubError;
 use evaluation::Evaluation;
 pub use flake_search::FlakeHit;
-pub use ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
+pub use ids::{ConsoleSession, HomeEpoch, LoadGeneration, PlanNumber, PreviewNumber, TreeNumber};
 pub use installed::InstalledMsg;
 pub use load::LoadRequest;
 pub use lock::Upstream;
@@ -334,9 +335,11 @@ impl Hub {
         self: &Arc<Self>,
         name: &str,
         job: impl FnOnce(&Arc<Self>, &Nix) + Send + 'static,
-    ) {
-        let nix = self.nix_with(self.background.child());
+    ) -> CancelToken {
+        let token = self.background.child();
+        let nix = self.nix_with(token.clone());
         launch(self, name, move |hub| job(hub, &nix));
+        token
     }
 
     fn spawn_exclusive(

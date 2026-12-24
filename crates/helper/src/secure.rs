@@ -88,7 +88,7 @@ fn open_dir(dir: &Path, missing: Missing, trusted: Trusted) -> io::Result<Folder
             Err(Errno::NOENT) if missing == Missing::Create => {
                 rustix::fs::mkdirat(&fd, name, DIR_MODE)?;
                 let made = rustix::fs::openat(&fd, name, DIR_FLAGS, Mode::empty())?;
-                owner::hand_over(&made, owner, trusted)?;
+                owner::hand_over_new_folder(&made, &walked, owner, trusted)?;
                 made
             }
             other => other?,

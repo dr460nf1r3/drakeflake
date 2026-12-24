@@ -26,6 +26,8 @@ Item {
         property string managed_path: "/etc/nixos/drakeflake.nix"
         property string managed_setting: ""
         property string target_error: ""
+        property bool running: false
+        property string refusal: ""
         property int retargets: 0
         property var capabilities: ({
                 default_flake: "/etc/nixos"
@@ -33,8 +35,9 @@ Item {
 
         signal state_changed
 
-        function retarget(flake: string, host: string, managed: string): void {
+        function retarget(flake: string, host: string, managed: string): string {
             fakeSystem.retargets += 1;
+            return fakeSystem.refusal;
         }
 
         function reload(): void {
@@ -70,7 +73,19 @@ Item {
 
     TestCase {
         function init(): void {
+            fakeSystem.flake = "/etc/nixos";
             fakeSystem.host = "alpha";
+            fakeSystem.managed_setting = "";
+            fakeSystem.running = false;
+            fakeSystem.refusal = "";
+            fakeSystem.retargets = 0;
+        }
+
+        function type(field: var, text: string): void {
+            field.forceActiveFocus();
+            field.selectAll();
+            for (const letter of text)
+                keyClick(letter);
         }
 
         function hostField(section: var): var {
@@ -88,12 +103,64 @@ Item {
             compare(hostField(section).text, "beta");
         }
 
-        function test_keepsTypingOnAnUnrelatedNotify(): void {
+        function test_keepsTypingOnAnUnrelatedNotify_data(): var {
+            return [
+                {
+                    tag: "settingsFlake"
+                },
+                {
+                    tag: "settingsHost"
+                },
+                {
+                    tag: "settingsOutput"
+                }
+            ];
+        }
+
+        function test_keepsTypingOnAnUnrelatedNotify(data: var): void {
             const section = createTemporaryObject(sectionComponent, root);
-            const box = hostField(section);
-            box.text = "gamma";
+            const box = findChild(section, data.tag);
+            type(box, "gamma");
+            // The three share one notify signal in the model, so it fires for unchanged values too.
+            fakeSystem.flakeChanged();
+            fakeSystem.hostChanged();
+            fakeSystem.managed_settingChanged();
             fakeSystem.state_changed();
             compare(box.text, "gamma");
+        }
+
+        function test_anotherTargetReplacesEveryField(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            section.setFlake("/srv/alpha");
+            section.setOutput("/srv/alpha/modules/");
+            type(findChild(section, "settingsOutput"), "x");
+            fakeSystem.managed_setting = "/srv/beta/modules/";
+            fakeSystem.flake = "/srv/beta";
+            fakeSystem.moveTo("beta");
+            compare(findChild(section, "settingsFlake").text, "/srv/beta");
+            compare(hostField(section).text, "beta");
+            compare(findChild(section, "settingsOutput").text, "/srv/beta/modules/");
+        }
+
+        function test_aRefusalIsShownAndTheTypedTextStays(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            const output = findChild(section, "settingsOutput");
+            type(output, "relative.nix");
+            fakeSystem.refusal = "must be absolute";
+            output.accepted();
+            verify(findChild(section, "settingsRefusal").visible);
+            verify(findChild(section, "settingsRefusal").text.includes("must be absolute"));
+            compare(output.text, "relative.nix");
+            fakeSystem.moveTo("beta");
+            verify(!findChild(section, "settingsRefusal").visible);
+        }
+
+        function test_nothingSwitchesDuringAnApply(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            fakeSystem.running = true;
+            verify(!section.canUse);
+            hostField(section).accepted();
+            compare(fakeSystem.retargets, 0);
         }
 
         function test_aPickedHostIsWrittenIntoTheField(): void {

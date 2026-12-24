@@ -78,6 +78,7 @@ fn a_finished_review_names_each_result() {
                     cut: Cut::Whole,
                 },
             ),
+            ("lab".to_owned(), Review::Same),
         ]),
         checks: BTreeMap::new(),
     }));
@@ -94,7 +95,13 @@ fn a_finished_review_names_each_result() {
     assert_eq!(review["command"], "colmena apply --on alpha switch");
     assert_eq!(
         results,
-        ["changes", "build_failed", "not_comparable", "same"]
+        [
+            "changes",
+            "build_failed",
+            "not_comparable",
+            "small_changes",
+            "same"
+        ]
     );
     assert_eq!(nodes[0]["lines"], json!(["<b>nginx</b>: 1.26.2 → 1.27.3"]));
     assert_eq!(nodes[0]["cut"], true);

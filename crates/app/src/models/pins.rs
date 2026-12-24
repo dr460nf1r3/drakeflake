@@ -107,7 +107,14 @@ impl PinsModel {
                 self.error = problems.join("\n");
             }
             PinsMsg::Updated(origin, result) => {
-                if self.end(result) == Some(Update::Current) {
+                let update = self.end(result);
+
+                // The branch may have moved on since the check.
+                if update.is_some() {
+                    self.newest.remove(&origin);
+                }
+
+                if update == Some(Update::Current) {
                     self.current = origin.label();
                 }
             }
@@ -243,8 +250,11 @@ impl PinsModel {
             self.cancel();
         }
 
+        if self.failed == Job::LookUp {
+            self.error.clear();
+        }
+
         self.found = None;
-        self.error.clear();
         self.state_changed();
     }
 

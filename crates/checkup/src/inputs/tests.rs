@@ -105,3 +105,24 @@ fn the_place_is_the_line_of_the_input() {
     assert_eq!((spare.site.line, spare.site.column), (6, 5));
     assert_eq!(spare.fix, Some(Fix::RemoveInput("spare".to_owned())));
 }
+
+#[test]
+fn an_input_a_second_copy_could_follow_is_not_unused() {
+    let files = [SourceFile {
+        name: FLAKE_FILE.to_owned(),
+        text: FLAKE
+            .replace("self, nixpkgs, spare", "self, spare")
+            .replace("nixpkgs.lib.nixosSystem", "spare.lib.nixosSystem"),
+    }];
+
+    let texts: Vec<(Kind, String)> = input_findings(&files, &parse_lock(LOCK).unwrap())
+        .into_iter()
+        .map(|finding| (finding.kind, finding.text))
+        .collect();
+
+    assert!(
+        !texts.contains(&(Kind::UnusedInput, "nixpkgs".to_owned())),
+        "{texts:?}"
+    );
+    assert!(texts.contains(&(Kind::SecondCopy, "home/nixpkgs".to_owned())));
+}

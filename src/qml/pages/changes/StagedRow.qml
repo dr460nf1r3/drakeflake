@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 
 Controls.ItemDelegate {
     id: row
@@ -84,13 +85,13 @@ Controls.ItemDelegate {
                             return qsTr("Remove the import from nixos-hardware");
                         return row.before.length > 0 ? qsTr("Remove package from %1").arg(row.before) : qsTr("Remove package");
                     case "take":
-                        return row.note.length > 0 ? qsTr("Take package from %1: %2").arg(row.after).arg(row.note) : qsTr("Take package from %1").arg(row.after);
+                        return row.note.length > 0 ? Helpers.fill(qsTr("Take package from %1: %2"), row.after, row.note) : qsTr("Take package from %1").arg(row.after);
                     case "update":
-                        return qsTr("Update from %1 to %2").arg(row.before).arg(row.after);
+                        return Helpers.fill(qsTr("Update from %1 to %2"), row.before, row.after);
                     case "reset":
                         return qsTr("Remove from DrakeFlake file (was %1)").arg(row.before);
                     default:
-                        return row.before.length > 0 ? qsTr("%1  →  %2").arg(row.before).arg(row.after) : qsTr("Set to %1").arg(row.after);
+                        return row.before.length > 0 ? Helpers.fill(qsTr("%1  →  %2"), row.before, row.after) : qsTr("Set to %1").arg(row.after);
                     }
                 }
             }

@@ -68,7 +68,8 @@ checks the import.
 3. Optionally set **Output file:**.
 4. Click **Use This System**, or press Enter in one of the two text fields (see
    [Keyboard](introduction.md#keyboard)). The button stays disabled while the
-   flake field is empty.
+   flake field is empty and while the app applies, updates or cleans up. If the
+   app refuses the output file, the reason is shown below the buttons.
 
 The app then loads the new system. The status bar shows what it is doing, for
 example "Reading hosts from the flake…". When loading fails, an error message
@@ -78,9 +79,10 @@ appears at the top of the System section. See
 > **Note:** Changing the output file does not move or delete the files the app
 > wrote before. If your configuration does not import the new file yet, the
 > Console warns "Your configuration does not import … yet". Change your import
-> as it says, or applied changes have no effect. At the next save the app
-> removes the other entry file in the same folder (`drakeflake.nix` or
-> `default.nix`).
+> as it says, or applied changes have no effect. The exception is a change
+> between `drakeflake.nix` and `default.nix` in the same folder. The app then
+> takes over the settings of the old entry file, and the next save backs up that
+> file and removes it. An output file of another target is never removed.
 
 ### Reload or rebuild the data
 
@@ -127,6 +129,8 @@ to the output file.
 - Rules win over the layout.
 - When several rules match, the one with the longest prefix applies.
 - Use `environment.systemPackages` as the prefix to move the package list.
+- In an output folder with a split layout, `default.nix` is the entry file, so a
+  rule for `default.nix` puts the settings there.
 - A `#` starts a comment, also after a rule.
 - File names may use letters, digits, `.`, `_`, `-` and `/`. `.nix` is added
   when missing.
@@ -148,9 +152,12 @@ If a rule is wrong, a red message below the rules names the line, for example
 "line 2: expected `prefix = file.nix`". Nothing is saved until you fix it.
 
 > **Note:** If the change renames the entry file (`drakeflake.nix` and
-> `default.nix` in an output folder), the next save removes the old generated
-> entry file and its parts. The Console then says "Change your import to …".
-> Until you change the import, your flake does not load the generated files.
+> `default.nix` in an output folder), your settings are kept. The next save
+> writes them to the new entry file, backs up the old generated entry file and
+> removes it together with its parts. The Console then says "Change your import
+> to …". Until you change the import, your flake does not load the generated
+> files. The [History](applying.md#history-and-restoring) page lists the
+> backup.
 
 ## Applying
 
@@ -474,7 +481,7 @@ for one run. Blank values count as unset, and the saved settings stay unchanged:
 | `DRAKEFLAKE_SETUP=1`              | Open the setup assistant on start.                                                                                            |
 | `DRAKEFLAKE_BLUR`                 | Blur behind the window for one run: `auto`, `on` or `off` (overrides the saved choice).                                       |
 | `DRAKEFLAKE_SOFTWARE_RENDERING=1` | Draw the window with the software renderer.                                                                                   |
-| `DRAKEFLAKE_EVAL_JOBS`            | How many evaluations run at once (normally chosen by CPU count and free memory).                                              |
+| `DRAKEFLAKE_EVAL_JOBS`            | How many evaluations run at once (normally chosen by CPU count and free memory, at most 2 on macOS).                          |
 | `DRAKEFLAKE_FUNCTION_INDEX`       | Read the index of the Nix functions page from this file instead of the package's.                                             |
 | `DRAKEFLAKE_COLMENA`              | Run this colmena program for the [Fleet](fleet.md) page, whatever **colmena:** says.                                          |
 | `DRAKEFLAKE_NIXOS_ANYWHERE`       | Run this nixos-anywhere program to install a node, whatever **nixos-anywhere:** says.                                         |

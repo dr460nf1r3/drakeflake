@@ -50,6 +50,18 @@ fn a_check_neither_brings_back_nor_overwrites_newer_entries() {
 }
 
 #[test]
+fn an_edit_without_a_change_writes_nothing() {
+    let (_dir, store) = store();
+    store.update("/a", |pulls| pulls.push(pull(1, 1))).unwrap();
+    let spaced = format!("{}\n\n", std::fs::read_to_string(&store.path).unwrap());
+    std::fs::write(&store.path, &spaced).unwrap();
+
+    assert_eq!(store.update("/a", |_| {}).unwrap(), [pull(1, 1)]);
+
+    assert_eq!(std::fs::read_to_string(&store.path).unwrap(), spaced);
+}
+
+#[test]
 fn an_unreadable_file_is_set_aside() {
     let (_dir, store) = store();
     store.update("/a", |pulls| pulls.push(pull(1, 1))).unwrap();

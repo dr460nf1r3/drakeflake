@@ -292,6 +292,9 @@ settings that your configuration does not have. Until then the section says
   processor, when the selected host is this machine,
 - updating nixpkgs when it is old.
 
+On a host with `nix.enable = false`, the app does not suggest
+`nix.optimise.automatic` or `nix.gc.automatic`, because both require it.
+
 Each suggestion has one button:
 
 | Button                | What it does                                                                                  |

@@ -143,11 +143,15 @@ fn open_folder(folder: &Path) -> Result<(), OpenFolderError> {
         return Err(OpenFolderError::NoFolder);
     }
 
-    // `--` so a folder named `-something` is not read as a flag of the opener.
-    crate::hub::terminal::spawn_detached(&[
+    crate::hub::terminal::spawn_detached(&opener_command(folder)).map_err(OpenFolderError::Opener)
+}
+
+/// Absolute, so a folder named `-something` is not read as a flag. `xdg-open` knows no `--`.
+fn opener_command(folder: &Path) -> [OsString; 2] {
+    let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf());
+
+    [
         OsString::from(crate::hub::terminal::OPENER),
-        OsString::from("--"),
-        folder.as_os_str().to_owned(),
-    ])
-    .map_err(OpenFolderError::Opener)
+        folder.into_os_string(),
+    ]
 }

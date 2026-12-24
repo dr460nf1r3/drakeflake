@@ -2,8 +2,9 @@
 
 use core::time::Duration;
 use std::path::Path;
+use std::sync::{Arc, Mutex, PoisonError};
 
-use drakeflake_exec::Invocation;
+use drakeflake_exec::{Invocation, LineSink};
 
 use crate::colmena::Colmena;
 use crate::ssh::SSH_CONFIG_ENV;
@@ -15,6 +16,34 @@ pub const SUCCEEDED: &str = "Succeeded";
 pub const UNREACHABLE: &str = "Failed: Child process exited with error code: 255";
 /// colmena evaluates the hive and runs `nix flake metadata` before it reaches any node.
 const EVALUATION_ALLOWANCE: Duration = Duration::from_mins(2);
+
+const MAX_COLLECTED: usize = 16 * 1024 * 1024;
+
+/// The stderr of a run whose reply can be lost. A node decides how much it prints, so it is bounded.
+#[derive(Default)]
+pub struct Collected(Arc<Mutex<String>>);
+
+impl Collected {
+    pub fn sink(&self) -> LineSink {
+        let shared = Arc::clone(&self.0);
+
+        LineSink::new(move |line| {
+            let mut text = shared.lock().unwrap_or_else(PoisonError::into_inner);
+
+            if text.len() + line.len() < MAX_COLLECTED {
+                text.push_str(line);
+                text.push('\n');
+            }
+        })
+    }
+
+    pub fn text(&self) -> String {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
 
 /// Where a `colmena exec` runs and how long the command itself may take.
 #[derive(Debug, Clone, Copy)]

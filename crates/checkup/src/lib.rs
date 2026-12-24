@@ -7,6 +7,7 @@ mod finding;
 mod fix;
 mod inputs;
 mod packages;
+mod scope;
 mod tools;
 
 pub use error::CheckupError;

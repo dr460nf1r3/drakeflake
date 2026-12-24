@@ -1,7 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use drakeflake_file::{GitState, WriteMethod};
+use drakeflake_file::{GitState, Superseded, WriteMethod};
+use drakeflake_plan::WritePlan;
 
 use super::super::helper_path;
 use super::super::operations::{Exclusive, Logged, Outcome};
@@ -11,24 +12,8 @@ impl Exclusive {
         &self,
         path: &Path,
         rendered: drakeflake_file::Rendered,
-    ) -> Result<drakeflake_plan::WritePlan, Outcome> {
-        let previous = fs::read_to_string(path)
-            .inspect_err(|err| {
-                if err.kind() != std::io::ErrorKind::NotFound {
-                    log::warn!("cannot read {}: {err}", path.display());
-                }
-            })
-            .ok();
-
-        let parts = drakeflake_file::settings_folder(path).map(PathBuf::from);
-        let mut plan =
-            drakeflake_file::write_plan(path, rendered, previous.as_deref(), parts.as_deref())
-                .map_err(|error| {
-                    self.console().error(format!("Not writing: {error}"));
-                    Outcome::Failed
-                })?;
-
-        self.drop_superseded_entry(path, &mut plan);
+    ) -> Result<WritePlan, Outcome> {
+        let (plan, superseded) = self.plan_save(path, rendered)?;
 
         let unchanged = plan.remove.is_empty()
             && plan.write.iter().all(|(file, text)| {
@@ -42,7 +27,13 @@ impl Exclusive {
             return Ok(plan);
         }
 
-        let backup = self.back_up(path)?;
+        // The history of the new entry then starts with the settings of the old one.
+        let replaced = match &superseded {
+            Some(old) => self.back_up(old, path)?,
+            None => None,
+        };
+
+        let backup = self.back_up(path, path)?.or(replaced);
 
         let method =
             drakeflake_file::write_files(self.nix().context(), &plan, helper_path().as_deref())
@@ -71,14 +62,61 @@ impl Exclusive {
         self.console()
             .log(format!("Saved {} file(s){how}{removed}", plan.write.len()));
 
-        if let Some(saved) = backup {
-            self.record_backup(saved);
+        if superseded.is_some() {
+            self.tell_new_import(path);
+        }
+
+        if let Some(copy) = backup {
+            self.record_backup(copy);
         }
 
         Ok(plan)
     }
 
-    pub(in crate::hub) fn track_written(&self, plan: &drakeflake_plan::WritePlan) {
+    /// The plan, and the entry of another layout that it removes.
+    fn plan_save(
+        &self,
+        path: &Path,
+        rendered: drakeflake_file::Rendered,
+    ) -> Result<(WritePlan, Option<PathBuf>), Logged> {
+        let previous = fs::read_to_string(path)
+            .inspect_err(|err| {
+                if err.kind() != std::io::ErrorKind::NotFound {
+                    log::warn!("cannot read {}: {err}", path.display());
+                }
+            })
+            .ok();
+
+        let parts = drakeflake_file::settings_folder(path).map(PathBuf::from);
+        let mut plan =
+            drakeflake_file::write_plan(path, rendered, previous.as_deref(), parts.as_deref())
+                .map_err(|error| {
+                    self.console().error(format!("Not writing: {error}"));
+                    Logged
+                })?;
+
+        let saved = self.session().saved_entries();
+        let taken = plan
+            .write
+            .keys()
+            .find(|file| *file != path && drakeflake_file::is_among(file, &saved));
+
+        if let Some(file) = taken {
+            self.console().error(format!(
+                "Not writing: {} is the output file of another target. Choose another output file or layout rule in Settings.",
+                file.display()
+            ));
+            return Err(Logged);
+        }
+
+        let superseded = self.replace_superseded(&mut plan, &saved);
+        plan.remove
+            .retain(|file| !drakeflake_file::is_among(file, &saved));
+
+        Ok((plan, superseded))
+    }
+
+    pub(in crate::hub) fn track_written(&self, plan: &WritePlan) {
         for file in plan.write.keys() {
             if drakeflake_file::git_state(self.nix().context(), file) != GitState::Untracked {
                 continue;
@@ -97,11 +135,12 @@ impl Exclusive {
         }
     }
 
-    fn back_up(&self, path: &Path) -> Result<Option<PathBuf>, Logged> {
-        let backup = drakeflake_file::backup_dir_for(path)
+    /// Copies `file` into the history of `entry`.
+    fn back_up(&self, file: &Path, entry: &Path) -> Result<Option<PathBuf>, Logged> {
+        let backup = drakeflake_file::backup_dir_for(entry)
             .map_err(|error| error.to_string())
             .and_then(|dir| {
-                drakeflake_file::backup_to(path, &dir).map_err(|error| error.to_string())
+                drakeflake_file::backup_to(file, &dir).map_err(|error| error.to_string())
             })
             .map_err(|error| {
                 self.console()
@@ -119,39 +158,46 @@ impl Exclusive {
         Ok(backup)
     }
 
-    pub(in crate::hub) fn drop_superseded_entry(
+    /// Plans the removal of the entry another layout left in the same folder, and of its parts.
+    pub(in crate::hub) fn replace_superseded(
         &self,
-        entry: &Path,
-        plan: &mut drakeflake_plan::WritePlan,
-    ) {
-        let superseded = match drakeflake_file::superseded_files(entry) {
-            Ok(superseded) if !superseded.is_empty() => superseded,
-            Ok(_) => return,
-            Err(error) => {
+        plan: &mut WritePlan,
+        saved: &[PathBuf],
+    ) -> Option<PathBuf> {
+        let Superseded { entry, parts } = drakeflake_file::superseded(&plan.entry, saved)
+            .inspect_err(|error| {
                 self.console().warn(format!(
                     "Cannot tell whether an old entry file is still imported: {error}"
                 ));
-                return;
-            }
-        };
+            })
+            .ok()??;
 
+        // A layout rule can give a part this name.
+        if plan.write.contains_key(&entry) || plan.remove.contains(&entry) {
+            return None;
+        }
+
+        for file in parts.into_iter().chain([entry.clone()]) {
+            if !plan.write.contains_key(&file) && !plan.remove.contains(&file) {
+                plan.remove.push(file);
+            }
+        }
+
+        Some(entry)
+    }
+
+    fn tell_new_import(&self, entry: &Path) {
         let import = entry
             .file_name()
             .is_some_and(|name| name == drakeflake_file::FOLDER_ENTRY)
-            .then(|| entry.parent().map(Path::to_path_buf))
+            .then(|| entry.parent())
             .flatten()
-            .unwrap_or_else(|| entry.to_path_buf());
+            .unwrap_or(entry);
 
         self.console().warn(format!(
             "The settings now start at {}. The old entry file is removed. Change your import to {}.",
             entry.display(),
             import.display()
         ));
-
-        for file in superseded {
-            if !plan.write.contains_key(&file) && !plan.remove.contains(&file) {
-                plan.remove.push(file);
-            }
-        }
     }
 }

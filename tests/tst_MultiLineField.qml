@@ -153,6 +153,22 @@ Item {
             compare(textEditedSpy.signalArguments[1][0], "from the menu");
         }
 
+        function test_theLastLineKeepsItsMargin(): void {
+            const field = createTemporaryObject(multiLineFieldComponent, root, {
+                text: "a\n".repeat(20)
+            });
+            field.height = field.implicitHeight;
+            const edit = findChild(field, "input");
+            verify(edit.height >= edit.implicitHeight, edit.height + " of " + edit.implicitHeight);
+        }
+
+        function test_aScreenReaderGetsThePurpose(): void {
+            const field = createTemporaryObject(multiLineFieldComponent, root, {
+                purpose: "Custom rules:"
+            });
+            compare(findChild(field, "input").Accessible.name, "Custom rules");
+        }
+
         name: "MultiLineFieldTests"
         when: windowShown
     }

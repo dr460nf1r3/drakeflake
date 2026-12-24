@@ -7,7 +7,13 @@ pub fn json_of(preview: &Result<UpdatePreview, PreviewError>) -> Value {
     let found = match preview {
         Ok(found) => found,
         Err(error) => {
-            return json!({ "error": error.to_string(), "moved": [], "changes": null, "built": [] });
+            return json!({
+                "error": error.to_string(),
+                "config_fails": config_fails(error),
+                "moved": [],
+                "changes": null,
+                "built": [],
+            });
         }
     };
 
@@ -59,6 +65,18 @@ pub fn json_of(preview: &Result<UpdatePreview, PreviewError>) -> Value {
         "download": download,
         "unpacked": unpacked,
     })
+}
+
+/// Whether the configuration does not evaluate, which the Upgrade Assistant can help with.
+const fn config_fails(error: &PreviewError) -> bool {
+    match error {
+        PreviewError::Flake(error) => !error.is_cancelled() && !error.is_timeout(),
+        PreviewError::NotLocal
+        | PreviewError::Cancelled
+        | PreviewError::Folder(_)
+        | PreviewError::Lock(_)
+        | PreviewError::Relock(_) => false,
+    }
 }
 
 /// The system, its initrd and folders such as `dbus-1` look like packages with a version.

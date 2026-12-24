@@ -1,5 +1,6 @@
 mod cache;
 mod fleet;
+mod reset;
 
 use core::str::FromStr as _;
 use core::sync::atomic::{AtomicBool, Ordering};
@@ -26,11 +27,12 @@ fn target(flake: &str, host: &str) -> Target {
     }
 }
 
+/// The host of an automatic choice is known only once the hosts are listed.
 #[test]
 fn staged_edits_survive_only_a_reload_of_the_same_system() {
     let current = target("/etc/nixos", "box");
     let cases = [
-        (Some(&current), "/etc/nixos", None, true),
+        (Some(&current), "/etc/nixos", None, false),
         (Some(&current), " /etc/nixos ", Some("box"), true),
         (Some(&current), "/etc/nixos", Some("other"), false),
         (Some(&current), "/srv/flake", None, false),

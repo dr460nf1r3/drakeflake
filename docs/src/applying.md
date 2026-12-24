@@ -137,7 +137,8 @@ the network, the firewall, SSH or the graphics driver.
 
 The previous system comes back when you click **Go Back Now**, when the time is
 up, when you cancel, and when the app or your session ends. A reboot during the
-countdown starts the previous system too.
+countdown starts the previous system too. If the new system cannot be activated
+at all, the app does not ask and goes back at once.
 
 The changed files stay. Take the change back on this page before the next
 rebuild. What a service of the new system wrote, such as a migrated database, is
@@ -255,9 +256,9 @@ dialog and then fails with `Connection timed out`. The build is kept, so
 
 When a program asks something itself, a bar with the question appears at the top
 of the window, on every page. For a yes or no question, click **Yes** or **No**.
-For a password:
+For a password, the passphrase of an SSH key or a PIN:
 
-1. Type your password.
+1. Type it.
 2. Click **Send** or press <kbd>Enter</kbd>.
 
 The bar stays until you answer or cancel the command. If you are typing in
@@ -289,7 +290,10 @@ rebuild changed it. Your other changes in the flake folder stay uncommitted:
 - Without a git name and email, the author is
   `DrakeFlake <drakeflake@your-hostname>`.
 
-Nothing is committed when the rebuild fails, and nothing is ever pushed. If git
+Nothing is committed when the rebuild fails. The next successful apply then
+commits the generated files that were written or removed in the meantime. Git
+hooks and a passphrase prompt for signing have 15 minutes to finish. Nothing is
+ever pushed. If git
 refuses (for example in a root-owned `/etc/nixos`), the console shows a
 warning. To commit yourself, switch it off in [Settings](settings.md#applying)
 under **Applying**.
@@ -311,8 +315,8 @@ The card only knows what was fetched before. To get new commits:
    again.
 4. Rebuild to use the new configuration.
 
-Git runs in the [Console](#the-console), so it can ask there for a passphrase or
-a touch of your security key. While another operation runs, both buttons are
+Git runs in the [Console](#the-console), so it can ask there for a passphrase,
+a touch of your security key, or whether you trust a new host key. While another operation runs, both buttons are
 off.
 
 **Pull** never merges, rebases or stashes, and nothing is pushed. In these cases
@@ -384,7 +388,10 @@ part of the value that differs. In a list, a line with **+** came and a line wit
   that only moves defaults or package versions shows nothing. Use the comparison
   on the [Generations](maintenance.md#generations) page for packages.
 - Home Manager settings are included. A user whose settings do not evaluate on
-  one side is left out, and a message says so.
+  one side is left out, and a message says so. Another message says how many
+  options are left out because they do not evaluate on one side.
+- A comparison with **Now** is forgotten when you save or open the page again,
+  because the flake can have changed.
 - A commit is evaluated the first time, which takes about as long as loading
   your configuration. The results of the last six commits are kept.
 - An old commit may no longer evaluate, for example when an input is gone. The

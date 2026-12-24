@@ -6,7 +6,7 @@ use drakeflake_flake::{Nix, Target};
 use super::apply::render_plan;
 use super::error::state_failure;
 use super::operations::{Exclusive, Outcome, Reporting};
-use super::{Hub, HubError, SetupMsg, reload};
+use super::{Hub, HubError, LoadGeneration, SetupMsg, reload};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImportCheck {
@@ -18,6 +18,8 @@ pub enum ImportCheck {
 struct Checked {
     target: Target,
     relative: PathBuf,
+    entry: PathBuf,
+    generation: LoadGeneration,
 }
 
 impl Exclusive {
@@ -51,7 +53,9 @@ impl Exclusive {
             )));
         };
 
-        let state = drakeflake_file::load_state(&path)
+        let state = self
+            .session()
+            .load_managed(&path)
             .map_err(|error| ImportCheck::Failed(state_failure(&error)))?;
 
         let keeps_values = fingerprint.as_deref().filter(|fresh| {
@@ -81,7 +85,12 @@ impl Exclusive {
             );
         }
 
-        Ok(Checked { target, relative })
+        Ok(Checked {
+            target,
+            relative: drakeflake_flake::source_prefix(&flake_dir).join(relative),
+            entry,
+            generation,
+        })
     }
 }
 
@@ -115,6 +124,11 @@ pub fn check_import(owner: &Arc<Hub>) {
                         evaluate_import(nix, &checked.target, &checked.relative)
                     };
 
+                    if import == ImportCheck::Imported {
+                        hub.session()
+                            .set_evaluated_import(checked.generation, Some(checked.entry));
+                    }
+
                     let unread = import == ImportCheck::Imported
                         && hub.session().read(|state| state.fresh.is_none());
 
@@ -144,7 +158,8 @@ pub fn check_import(owner: &Arc<Hub>) {
     }
 }
 
-fn evaluate_import(nix: &Nix, target: &Target, relative: &Path) -> ImportCheck {
+/// `relative` is the path in the store copy, which holds the whole repository.
+pub(super) fn evaluate_import(nix: &Nix, target: &Target, relative: &Path) -> ImportCheck {
     match drakeflake_flake::module_arg_files(nix, target) {
         Ok(files) if drakeflake_flake::lists_file(&files, relative) => {
             log::info!(
@@ -172,7 +187,7 @@ fn evaluate_import(nix: &Nix, target: &Target, relative: &Path) -> ImportCheck {
     }
 }
 
-fn relative_to(path: &Path, dir: &Path) -> Option<PathBuf> {
+pub(super) fn relative_to(path: &Path, dir: &Path) -> Option<PathBuf> {
     let parent = path.parent()?;
     let name = path.file_name()?;
 
@@ -195,7 +210,10 @@ pub fn import_line(entry: &Path, flake_dir: &Path) -> Option<String> {
         .file_name()
         .is_some_and(|name| name == drakeflake_file::FOLDER_ENTRY)
     {
-        relative.parent().map(Path::to_path_buf).unwrap_or_default()
+        relative
+            .parent()
+            .filter(|folder| !folder.as_os_str().is_empty())
+            .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
     } else {
         relative
     };

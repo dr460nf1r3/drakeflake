@@ -162,6 +162,46 @@ fn a_refused_pull_request_leaves_no_entry() {
 }
 
 #[test]
+fn a_pull_request_cancelled_while_it_is_added_is_not_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let (asked, requests) = std::sync::mpsc::channel();
+
+    // GitHub answers although the request was cancelled meanwhile.
+    let (_, hub) = hub(dir.path(), move |call| {
+        asked.send(()).unwrap();
+
+        while !call.is_cancelled() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+
+        Ok(open_pull())
+    });
+
+    let token = add(
+        &hub,
+        "605218".parse().unwrap(),
+        String::new(),
+        LoginUse::Anonymous,
+    );
+
+    requests.recv_timeout(WAIT).unwrap();
+    token.cancel();
+
+    let messages = answers(&hub, |message| matches!(message, PullsMsg::Added(_)));
+
+    assert!(matches!(
+        messages.as_slice(),
+        [PullsMsg::Added(Err(error))] if error.is_cancelled()
+    ));
+
+    let kept = store(hub.caches())
+        .unwrap()
+        .load(&dir.path().to_string_lossy());
+
+    assert_eq!(kept.unwrap().pulls, []);
+}
+
+#[test]
 fn the_same_pull_request_is_added_once() {
     let dir = tempfile::tempdir().unwrap();
     let (_, hub) = hub(dir.path(), |_| Ok(open_pull()));

@@ -39,6 +39,7 @@ ListView {
         background: SelectionBackground {
             selected: hit.ListView.isCurrentItem
             hovered: hit.hovered
+            focused: hit.activeFocus
         }
         contentItem: ColumnLayout {
             spacing: 0

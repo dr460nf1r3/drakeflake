@@ -16,6 +16,8 @@ Kirigami.ScrollablePage {
     property double saved: 0
     property string pickedFrom: ""
     property string to: "now"
+    // The last failure belongs to the commits that were compared.
+    property bool repicked: false
     readonly property var generations: page.app.generationsModel
     readonly property var revisions: page.generations.revisions
     readonly property var commits: page.revisions.commits
@@ -27,6 +29,9 @@ Kirigami.ScrollablePage {
             }))
     readonly property var comparison: page.generations.comparison
     readonly property bool compared: !!page.comparison && page.comparison.from === page.from && page.comparison.to === page.to
+    readonly property bool complete: page.compared && page.comparison.unread.length === 0 && page.comparison.skipped === 0
+    // A save changes what "now" is.
+    readonly property bool running: page.app.systemModel.running
     readonly property var rows: page.compared ? page.comparison.rows : []
 
     function startCommit(commits: var, saved: double): string {
@@ -55,8 +60,10 @@ Kirigami.ScrollablePage {
             onTriggered: {
                 if (page.generations.comparing)
                     page.generations.cancel_comparison();
-                else
+                else {
+                    page.repicked = false;
                     page.generations.compare(page.from, page.to);
+                }
             }
         },
         Kirigami.Action {
@@ -88,7 +95,10 @@ Kirigami.ScrollablePage {
                 currentValue: page.from
                 purpose: qsTr("From:")
 
-                onPicked: value => page.pickedFrom = value
+                onPicked: value => {
+                    page.pickedFrom = value;
+                    page.repicked = true;
+                }
             }
 
             Controls.Label {
@@ -108,7 +118,10 @@ Kirigami.ScrollablePage {
                 currentValue: page.to
                 purpose: qsTr("To:")
 
-                onPicked: value => page.to = value
+                onPicked: value => {
+                    page.to = value;
+                    page.repicked = true;
+                }
             }
         }
 
@@ -131,14 +144,26 @@ Kirigami.ScrollablePage {
         }
 
         Kirigami.InlineMessage {
+            objectName: "compareSkipped"
+            Layout.fillWidth: true
+            visible: page.compared && page.comparison.skipped > 0
+            type: Kirigami.MessageType.Warning
+            text: page.compared && page.comparison.skipped === 1 ? qsTr("1 option is left out, because it does not evaluate on one side.") : qsTr("%1 options are left out, because they do not evaluate on one side.").arg(page.compared ? page.comparison.skipped : 0)
+        }
+
+        Kirigami.InlineMessage {
             objectName: "compareError"
             Layout.fillWidth: true
-            visible: page.generations.comparison_error.length > 0
+            visible: page.generations.comparison_error.length > 0 && !page.repicked
             type: Kirigami.MessageType.Error
             text: Helpers.richText(page.generations.comparison_error)
         }
     }
 
+    onRunningChanged: {
+        if (!page.running)
+            page.generations.load_revisions();
+    }
     Component.onCompleted: page.generations.load_revisions()
 
     ListView {
@@ -149,7 +174,7 @@ Kirigami.ScrollablePage {
         currentIndex: -1
 
         delegate: DifferenceRow {
-            onOptionRequested: page.app.showOption(modelData.name, modelData.name.startsWith("home-manager.users.") ? page.app.homeModel : null)
+            onOptionRequested: Helpers.showOptionOf(page.app, modelData.name)
         }
 
         ClearSelection {
@@ -173,6 +198,9 @@ Kirigami.ScrollablePage {
                 if (page.commits.length === 0)
                     return qsTr("No commits to compare");
 
+                if (page.compared && !page.complete)
+                    return qsTr("Every compared option has the same value");
+
                 return page.compared ? qsTr("Every option has the same value") : qsTr("Nothing compared yet");
             }
             explanation: {
@@ -180,7 +208,7 @@ Kirigami.ScrollablePage {
                     return "";
 
                 if (page.commits.length === 0)
-                    return qsTr("The flake needs a git repository with at least one commit.");
+                    return qsTr("The flake needs a git repository with at least one commit, and git must be able to read it.");
 
                 return page.compared ? "" : qsTr("A commit is evaluated the first time you compare it. That takes about as long as loading your configuration.");
             }

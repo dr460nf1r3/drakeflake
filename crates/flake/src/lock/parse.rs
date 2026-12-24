@@ -102,11 +102,11 @@ pub fn parse_lock(text: &str) -> Result<Vec<LockedInput>, LockError> {
     // Separate pass: nested inputs are compared with every direct input.
     let nested = root
         .inputs
-        .values()
-        .map(|target| match target {
+        .iter()
+        .map(|(name, target)| match target {
             InputRef::Node(key) => nodes.get(key).map_or_else(
                 || Ok(Vec::new()),
-                |node| nested_inputs(node, &nodes, &root.inputs, &described),
+                |node| nested_inputs((name, node), &nodes, &root.inputs, &described),
             ),
             InputRef::Follows(_) => Ok(Vec::new()),
         })
@@ -131,7 +131,7 @@ fn node_of<'a>(
 }
 
 fn nested_inputs(
-    node: &Node,
+    (parent, node): (&str, &Node),
     nodes: &BTreeMap<String, Node>,
     roots: &BTreeMap<String, InputRef>,
     described: &[LockedInput],
@@ -155,10 +155,7 @@ fn nested_inputs(
                 let could_follow = if same_as.is_some() {
                     None
                 } else {
-                    described
-                        .iter()
-                        .find(|root| root.kind.follows().is_none() && same_repository(root, &child))
-                        .map(|root| root.name.clone())
+                    follow_target(parent, &child, described)
                 };
 
                 Ok(NestedInput {
@@ -173,6 +170,20 @@ fn nested_inputs(
             }
         })
         .collect()
+}
+
+/// An input on the same branch comes first, as a flake can have a stable and an unstable nixpkgs.
+fn follow_target(parent: &str, child: &LockedInput, described: &[LockedInput]) -> Option<String> {
+    let candidates = || {
+        described.iter().filter(|root| {
+            root.name != parent && root.kind.follows().is_none() && same_repository(root, child)
+        })
+    };
+
+    candidates()
+        .find(|root| root.reference == child.reference)
+        .or_else(|| candidates().next())
+        .map(|root| root.name.clone())
 }
 
 fn same_repository(left: &LockedInput, right: &LockedInput) -> bool {
@@ -191,9 +202,16 @@ fn describe(name: &str, node: &Node) -> LockedInput {
     let empty = Attrs::default();
     let locked = node.locked.as_ref().unwrap_or(&empty);
     let original = node.original.as_ref().unwrap_or(&empty);
-    let kind = locked.kind.clone().unwrap_or_default();
+    let fetched = locked.kind.clone().unwrap_or_default();
+    let mut urls = Urls::for_node(&fetched, locked, original);
 
-    let urls = Urls::for_node(&kind, locked, original);
+    // Nix locks a registry entry as what it resolves to, but an update asks the registry again.
+    let kind = if original.kind == Some(InputKind::Indirect) {
+        urls.remote = None;
+        InputKind::Indirect
+    } else {
+        fetched
+    };
 
     LockedInput {
         name: name.to_owned(),
@@ -249,7 +267,14 @@ fn source_text(kind: &InputKind, original: &Attrs) -> String {
             }
         }
         InputKind::Path => original.path.clone().unwrap_or_default(),
-        InputKind::Indirect => format!("flake:{}", original.id.as_deref().unwrap_or_default()),
+        InputKind::Indirect => {
+            let id = original.id.as_deref().unwrap_or_default();
+
+            reference.map_or_else(
+                || format!("flake:{id}"),
+                |reference| format!("flake:{id}/{reference}"),
+            )
+        }
         InputKind::Git
         | InputKind::Tarball
         | InputKind::File

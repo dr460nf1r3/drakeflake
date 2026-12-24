@@ -55,6 +55,7 @@ pub struct PersistenceModel {
     ephemeral: Vec<EphemeralRow>,
     ephemeral_size: u64,
     ephemeral_files: u64,
+    ephemeral_hidden: u64,
     snapshot_offered: bool,
 }
 
@@ -226,7 +227,11 @@ impl PersistenceModel {
     }
 
     pub fn ephemeral_total(&self) -> Value {
-        json!({ "size": self.ephemeral_size, "files": self.ephemeral_files })
+        json!({
+            "size": self.ephemeral_size,
+            "files": self.ephemeral_files,
+            "hidden": self.ephemeral_hidden,
+        })
     }
 
     #[qsignal]

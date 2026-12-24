@@ -53,7 +53,9 @@ these files.
 A repeated package is only fixed when both entries are in the same file. If the
 other one is in another file, the entry names it and has no **Fix** button,
 because a host that imports only one of the files would lose the package. Lists
-under a condition, such as `lib.mkIf` or `lib.optionals`, are not compared.
+under a condition, such as `lib.mkIf` or `lib.optionals`, are not compared. The
+same goes for names below a `with` other than `with pkgs;`, and for names that the
+file binds itself, for example in a `let`.
 
 An entry without a **Fix** button has to be changed by hand. Click the file name
 to open the place in your editor.
@@ -63,6 +65,8 @@ to open the place in your editor.
 - An input counts as unused when no file mentions its name. A module that passes
   all of `inputs` on, for example to `builtins.attrValues`, uses it without
   saying so. Rebuild before you commit.
+- An input that a second copy could follow is not listed as unused. If you do not
+  want the `follows` line, remove the input by hand.
 - A second copy can be there on purpose. With its own `nixpkgs`, an input gets
   the versions it was tested with and can use its binary cache. With `follows`,
   you download and build less twice, but its packages may have to be built on your

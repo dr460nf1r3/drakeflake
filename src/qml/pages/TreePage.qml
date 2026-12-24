@@ -18,10 +18,12 @@ Kirigami.Page {
     readonly property var system: page.app.systemModel
     readonly property bool hasHome: page.app.homeModel.size > 0 || page.system.home_users.length > 0
     property string scope: "system"
+    // The choice waits while the users load, or for a target that has some.
+    readonly property string shownScope: page.hasHome ? page.scope : "system"
     property string query: ""
     readonly property int searchLimit: 30
-    readonly property var options: page.scope === "home" ? page.app.homeModel : page.app.optionModel
-    readonly property var treeModel: page.scope === "home" ? page.app.homeTreeModel : page.app.treeModel
+    readonly property var options: page.shownScope === "home" ? page.app.homeModel : page.app.optionModel
+    readonly property var treeModel: page.shownScope === "home" ? page.app.homeTreeModel : page.app.treeModel
     readonly property string homePrefix: "home-manager.users." + page.system.home_user + "."
     readonly property var found: {
         if (page.query === "")
@@ -75,7 +77,7 @@ Kirigami.Page {
             Layout.fillWidth: true
             placeholderText: qsTr("Search options")
 
-            onQueryEdited: query => page.query = query
+            onQueryCommitted: query => page.query = query
         }
 
         RowLayout {
@@ -332,7 +334,7 @@ Kirigami.Page {
             clip: true
             app: page.app
             options: page.options
-            scope: page.scope
+            scope: page.shownScope
             homePrefix: page.homePrefix
             model: page.found ? page.found.rows : []
         }

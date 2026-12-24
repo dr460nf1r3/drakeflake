@@ -7,7 +7,7 @@ use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt as _;
 use std::path::{Path, PathBuf};
 
-use drakeflake_exec::{Captured, Context, ExecError, Invocation};
+use drakeflake_exec::{Captured, Context, ExecError, Invocation, LONG_TIMEOUT};
 use drakeflake_file::{GitState, outside_work_tree, resolve_existing};
 use drakeflake_flake::lock::{LockedInput, parse_lock, read_lock};
 
@@ -175,7 +175,15 @@ fn staged_names(exec: &Context, dir: &Path, paths: &[OsString]) -> Result<Vec<Os
         exec,
         &git_paths(
             dir,
-            &["diff", "--cached", "--name-only", "-z", "--relative"],
+            &[
+                "diff",
+                "--cached",
+                "--name-only",
+                // Else a removed part and its new place count as one file, and the old one stays at HEAD.
+                "--no-renames",
+                "-z",
+                "--relative",
+            ],
             paths,
         ),
     )?;
@@ -189,9 +197,15 @@ fn staged_names(exec: &Context, dir: &Path, paths: &[OsString]) -> Result<Vec<Os
 }
 
 fn run_git(exec: &Context, args: &[OsString]) -> Result<Captured, GitError> {
-    let captured = exec
-        .command("git", args, GIT_TIMEOUT)
-        .map_err(GitError::Run)?;
+    run_git_within(exec, args, GIT_TIMEOUT)
+}
+
+fn run_git_within(
+    exec: &Context,
+    args: &[OsString],
+    timeout: Duration,
+) -> Result<Captured, GitError> {
+    let captured = exec.command("git", args, timeout).map_err(GitError::Run)?;
 
     if captured.success() {
         Ok(captured)
@@ -223,7 +237,8 @@ pub fn commit_staged(
     args.extend(["commit", "-m", subject, "-m", body, "--"].map(arg));
     args.extend(paths.iter().cloned());
 
-    let stdout = run_git(exec, &args)?.into_stdout();
+    // Hooks may build the flake, and signing may ask for a passphrase.
+    let stdout = run_git_within(exec, &args, LONG_TIMEOUT)?.into_stdout();
 
     Ok(stdout.lines().next().unwrap_or_default().trim().to_owned())
 }
@@ -258,25 +273,32 @@ fn fallback_identity(has_name: bool, has_email: bool, host: Option<&str>) -> Vec
     options
 }
 
-#[must_use = "only reads the committed lock, nothing is changed"]
-pub fn head_lock(exec: &Context, dir: &Path) -> Option<Vec<LockedInput>> {
-    let shown = match exec.probe(
-        "git",
-        git_in(dir, &["show", "HEAD:./flake.lock"]),
-        GIT_TIMEOUT,
-    ) {
-        Ok(shown) if shown.success() => shown,
+/// The committed text of `file`, `None` when it is not in the last commit.
+#[must_use = "only reads the committed file, nothing is changed"]
+pub fn head_text(exec: &Context, dir: &Path, file: &Path) -> Option<String> {
+    let relative = relative_inside(dir, core::iter::once(file)).pop()?;
+    let mut object = arg("HEAD:./");
+    object.push(relative);
+
+    let mut args = git_in(dir, &["show"]);
+    args.push(object);
+
+    match exec.probe("git", args, GIT_TIMEOUT) {
+        Ok(shown) if shown.success() => Some(shown.into_stdout()),
         Ok(shown) => {
-            log::debug!("no flake.lock at HEAD: {}", shown.stderr().trim());
-            return None;
+            log::debug!("no {} at HEAD: {}", file.display(), shown.stderr().trim());
+            None
         }
         Err(error) => {
-            log::warn!("cannot read flake.lock at HEAD: {error}");
-            return None;
+            log::warn!("cannot read {} at HEAD: {error}", file.display());
+            None
         }
-    };
+    }
+}
 
-    parse_lock(shown.stdout())
+#[must_use = "only reads the committed lock, nothing is changed"]
+pub fn head_lock(exec: &Context, dir: &Path) -> Option<Vec<LockedInput>> {
+    parse_lock(&head_text(exec, dir, &dir.join("flake.lock"))?)
         .inspect_err(|error| log::warn!("flake.lock at HEAD is not readable: {error}"))
         .ok()
 }

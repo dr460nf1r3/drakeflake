@@ -55,3 +55,18 @@ fn an_unknown_key_in_an_old_nix_table_is_not_lost() {
     assert!(message.contains("nix.flak_path"), "{message}");
     assert!(!message.contains("nix.host"), "{message}");
 }
+
+#[test]
+fn an_empty_list_or_table_is_nothing_to_lose() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    std::fs::write(
+        &path,
+        "[fleet]\ntray_checks = []\n[fleet.deploy.flakes]\n[fleet.bootstrap.nodes]\n",
+    )
+    .unwrap();
+
+    let config = crate::load_from(&path).unwrap();
+
+    save_to(&config, &path).unwrap();
+}

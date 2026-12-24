@@ -64,6 +64,33 @@ Item {
             tryCompare(sheet, "opened", false);
         }
 
+        // A button takes no focus on macOS, so the click does not end the editing.
+        function test_aTypedNumberCountsWithoutEnter(): void {
+            const sheet = open("collect", [
+                {
+                    name: "alpha"
+                }
+            ]);
+            const days = findChild(sheet.contentItem, "upkeepKeepDays").contentItem;
+            days.forceActiveFocus();
+            days.selectAll();
+            keyClick(Qt.Key_9);
+            keyClick(Qt.Key_0);
+
+            sheet.customFooterActions[0].trigger();
+            compare(fakeFleet.asked, ["alpha", "collect", 90]);
+        }
+
+        function test_aNodeNameIsNoMarkup(): void {
+            const sheet = open("restart", [
+                {
+                    name: "alpha<b>",
+                    test_live: "yes"
+                }
+            ]);
+            verify(findChild(sheet.contentItem, "upkeepTesting").text.includes("alpha&lt;b&gt;"));
+        }
+
         function test_aRefusalKeepsTheSheetOpen(): void {
             fakeFleet.refusal = "busy";
             const sheet = open("collect", [

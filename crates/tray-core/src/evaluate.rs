@@ -1,4 +1,5 @@
 use core::sync::atomic::{AtomicBool, Ordering};
+use core::time::Duration;
 
 use drakeflake_config::{LayoutMode, Nix as Saved};
 use drakeflake_evaluate::{Cache, Refreshed};
@@ -8,6 +9,9 @@ use drakeflake_flake::{
 
 use crate::error::EvaluationError;
 
+/// How long to leave another evaluation of the same flake alone.
+const BUSY_PAUSE: Duration = Duration::from_secs(30);
+
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
 #[must_use = "a change is lost unless a start that did not happen is tried again"]
@@ -16,6 +20,12 @@ pub enum Spawned {
     Started,
     AlreadyRunning,
     Failed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Attempt {
+    Done,
+    Busy,
 }
 
 struct Running;
@@ -43,7 +53,7 @@ pub fn spawn(nix: Nix, saved: Saved, layout: LayoutMode) -> Spawned {
             let _running = running;
             lower_priority();
 
-            if let Err(error) = run(&nix, &saved, layout) {
+            if let Err(error) = until_done(BUSY_PAUSE, || run(&nix, &saved, layout)) {
                 drakeflake_log::warn!("background evaluation failed: {error}");
             }
         });
@@ -73,14 +83,26 @@ pub fn lower_priority() {
 #[cfg(not(target_os = "linux"))]
 pub const fn lower_priority() {}
 
-fn run(nix: &Nix, saved: &Saved, layout: LayoutMode) -> Result<(), EvaluationError> {
+/// The other evaluation may have read the files before the change that started this one.
+fn until_done(
+    pause: Duration,
+    mut attempt: impl FnMut() -> Result<Attempt, EvaluationError>,
+) -> Result<(), EvaluationError> {
+    while attempt()? == Attempt::Busy {
+        std::thread::sleep(pause);
+    }
+
+    Ok(())
+}
+
+fn run(nix: &Nix, saved: &Saved, layout: LayoutMode) -> Result<Attempt, EvaluationError> {
     let target = resolve_target(nix, saved)?;
     let content_hash = drakeflake_flake::content_hash(nix, &target)?;
     let fingerprint = drakeflake_flake::fingerprint_from(nix, &target, &content_hash)?;
 
     if Cache::for_target(&target).is_current(Some(fingerprint.as_str())) {
         drakeflake_log::info!("the flake is unchanged since the last evaluation");
-        return Ok(());
+        return Ok(Attempt::Done);
     }
 
     drakeflake_log::info!(
@@ -101,11 +123,11 @@ fn run(nix: &Nix, saved: &Saved, layout: LayoutMode) -> Result<(), EvaluationErr
     {
         Refreshed::Complete => {
             drakeflake_log::info!("background evaluation finished");
-            Ok(())
+            Ok(Attempt::Done)
         }
         Refreshed::Busy => {
-            drakeflake_log::info!("another evaluation of this flake is running, skipping");
-            Ok(())
+            drakeflake_log::info!("another evaluation of this flake is running, waiting for it");
+            Ok(Attempt::Busy)
         }
         Refreshed::Incomplete => Err(EvaluationError::Incomplete),
     }
@@ -127,3 +149,6 @@ pub fn resolve_target(nix: &Nix, saved: &Saved) -> Result<Target, FlakeError> {
         kind: host.kind,
     })
 }
+
+#[cfg(test)]
+mod tests;

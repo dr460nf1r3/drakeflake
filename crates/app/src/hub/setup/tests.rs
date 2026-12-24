@@ -1,7 +1,9 @@
 use drakeflake_exec::Context;
 use drakeflake_exec::testing::clone_in;
+use drakeflake_file::ManagedStateExt as _;
 
 use super::*;
+use crate::hub::test_support::{bool_state, has_own_state};
 
 fn hub_for(flake: &str, output: Option<String>) -> Arc<Hub> {
     let hub = Arc::new(Hub::default());
@@ -73,9 +75,15 @@ fn the_file_of_an_import_check_is_visible_to_nix() {
     let dir = tempfile::tempdir().unwrap();
     let (_, flake) = clone_in(dir.path());
 
-    Exclusive::detached(&hub_for(&flake.to_string_lossy(), None))
+    let checked = Exclusive::detached(&hub_for(&flake.to_string_lossy(), None))
         .write_for_import_check()
         .expect("the check stopped");
+
+    assert_eq!(
+        checked.relative,
+        Path::new("nix/drakeflake.nix"),
+        "the store copy holds the whole repository"
+    );
 
     assert_eq!(
         drakeflake_file::git_state(&Context::system(), &flake.join("drakeflake.nix")),
@@ -103,6 +111,11 @@ fn import_line_is_relative_to_the_flake() {
         "a folder written on the first save"
     );
     assert_eq!(
+        import_line(&flake.path().join("default.nix"), flake.path()).as_deref(),
+        Some("imports = [ ./. ];"),
+        "Nix refuses a path that ends in a slash"
+    );
+    assert_eq!(
         import_line(Path::new("/etc/drakeflake.nix"), flake.path()),
         None
     );
@@ -128,4 +141,33 @@ fn an_unreadable_state_stops_the_import_check_without_writing() {
 
     assert!(message.contains("corrupt state line"), "{message}");
     assert_eq!(std::fs::read_to_string(&managed).unwrap(), broken);
+}
+
+#[test]
+fn the_check_keeps_the_settings_of_the_entry_it_replaces() {
+    if !has_own_state(concat!(
+        module_path!(),
+        "::the_check_keeps_the_settings_of_the_entry_it_replaces"
+    )) {
+        return;
+    }
+
+    let flake = tempfile::tempdir().unwrap();
+    let state = bool_state(&[("services.alpha.enable", "true")]);
+    let old = flake.path().join("drakeflake.nix");
+    std::fs::write(&old, state.render().unwrap()).unwrap();
+
+    // The default layout keeps its entry in the `default.nix` of an output folder.
+    let hub = hub_for(
+        &flake.path().to_string_lossy(),
+        Some(format!("{}/", flake.path().display())),
+    );
+
+    Exclusive::detached(&hub)
+        .write_for_import_check()
+        .expect("the check stopped");
+
+    let entry = flake.path().join("default.nix");
+    assert_eq!(drakeflake_file::load_state(&entry).unwrap(), state);
+    assert!(!old.exists());
 }

@@ -20,14 +20,18 @@ ColumnLayout {
     property int current: -1
     property string shownQuery: ""
     property bool picked: false
+    // Results that arrive late must not reopen a list the user closed.
+    property bool dismissed: false
     property string message: ""
     // The function index may arrive after the query was typed.
     readonly property bool functionsReady: search.app.functionModel.state === Kinds.functionsReady
     readonly property bool typing: field.activeFocus
+    readonly property alias popup: dropdown
 
     function refresh(): void {
         search.query = field.text.trim();
         search.message = "";
+        search.dismissed = false;
         search.app.packageModel.find_overview_command(search.query);
         search.app.searchModel.search_flake(search.query);
         search.update();
@@ -57,13 +61,19 @@ ColumnLayout {
         search.current = Results.keptIndex(before, search.current, search.rows);
         search.shownQuery = search.query;
 
-        if (search.rows.length > 0)
-            dropdown.open();
-        else
+        if (search.rows.length === 0)
             dropdown.close();
+        else if (!search.dismissed)
+            dropdown.open();
     }
 
     function move(step: int): void {
+        if (!dropdown.visible) {
+            if (search.rows.length > 0)
+                dropdown.open();
+            return;
+        }
+
         let next = search.current;
 
         do
@@ -258,6 +268,9 @@ ColumnLayout {
                     filterMouseEvents: true
                 }
             }
+
+            onAboutToShow: search.dismissed = false
+            onAboutToHide: search.dismissed = search.rows.length > 0
         }
     }
 

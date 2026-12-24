@@ -12,6 +12,7 @@ Item {
     QtObject {
         id: fakeSecrets
 
+        property int loads: 0
         property bool ready: true
         property bool reading: false
         property bool has_rules: true
@@ -25,6 +26,7 @@ Item {
         property var rows: []
 
         function load(): void {
+            fakeSecrets.loads++;
         }
 
         function refresh_files(): void {
@@ -63,6 +65,10 @@ Item {
         id: fakeApp
 
         readonly property var secretsModel: fakeSecrets
+        readonly property QtObject systemModel: QtObject {
+            property bool target_ready: true
+            property string target_error: ""
+        }
         readonly property bool vibrancy: false
     }
 
@@ -145,10 +151,39 @@ Item {
             verify(findChild(rowAt(1), "missingKey").visible);
         }
 
+        function test_anotherTargetLoadsAgain(): void {
+            wait(0);
+            const system = fakeApp.systemModel;
+            const loads = fakeSecrets.loads;
+            system.target_ready = false;
+            wait(0);
+            compare(fakeSecrets.loads, loads);
+            system.target_ready = true;
+            tryCompare(fakeSecrets, "loads", loads + 1);
+
+            system.target_ready = false;
+            page.visible = false;
+            system.target_ready = true;
+            wait(0);
+            compare(fakeSecrets.loads, loads + 1);
+            page.visible = true;
+            compare(fakeSecrets.loads, loads + 2);
+        }
+
         function test_aNewFileNeedsRules(): void {
             verify(page.actions[1].enabled);
             fakeSecrets.has_rules = false;
             verify(!page.actions[1].enabled);
+        }
+
+        function test_newRecipientsNeedRules(): void {
+            page.openFile = "/flake/a.yaml";
+            tryVerify(() => findChild(rowAt(0), "updateKeys") !== null);
+            verify(findChild(rowAt(0), "updateKeys").enabled);
+            verify(!findChild(rowAt(0), "rulesMissing").visible);
+            fakeSecrets.has_rules = false;
+            verify(!findChild(rowAt(0), "updateKeys").enabled);
+            verify(findChild(rowAt(0), "rulesMissing").visible);
         }
 
         function test_aRefusedNameKeepsTheDialogOpen(): void {

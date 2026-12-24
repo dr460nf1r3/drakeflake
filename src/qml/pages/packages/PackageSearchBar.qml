@@ -74,6 +74,7 @@ Controls.Control {
         }
 
         Kirigami.InlineMessage {
+            objectName: "commandDownload"
             Layout.fillWidth: true
             visible: bar.packages.command_mode && bar.packages.command_state === Kinds.commandMissingIndex
             type: Kirigami.MessageType.Information
@@ -90,8 +91,9 @@ Controls.Control {
         }
 
         Kirigami.InlineMessage {
+            objectName: "commandError"
             Layout.fillWidth: true
-            visible: bar.packages.command_mode && bar.packages.command_state === Kinds.commandError
+            visible: bar.packages.command_mode && bar.packages.command_error.length > 0
             type: Kirigami.MessageType.Warning
             text: Helpers.richText(bar.packages.command_error)
         }

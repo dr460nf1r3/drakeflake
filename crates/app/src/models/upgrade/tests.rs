@@ -103,3 +103,14 @@ fn a_failed_look_for_new_options_keeps_the_rest_of_the_report() {
     assert_eq!(model.error(), "");
     assert_eq!(model.basis(), "newest");
 }
+
+#[test]
+fn another_target_drops_the_report() {
+    let mut model = model_with_report();
+    model.running = Some(CancelToken::new());
+
+    model.handle(UpgradeMsg::Reset);
+
+    assert_eq!((model.basis(), model.next_release()), Default::default());
+    assert!(!model.checking());
+}

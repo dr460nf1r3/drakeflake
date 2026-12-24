@@ -44,6 +44,12 @@ Item {
         return path.length > 0 ? "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/") : "";
     }
 
+    function askForFile(): void {
+        if (!picker.existing && picker.suggestedName.length > 0)
+            fileFallback.selectedFile = fileFallback.currentFolder + "/" + encodeURIComponent(picker.suggestedName);
+        fileFallback.open();
+    }
+
     function take(): void {
         const reply = picker.answer();
 
@@ -52,8 +58,10 @@ Item {
 
         picker.lastSerial = reply.serial;
 
-        if (reply.error)
-            (picker.folder ? folderFallback : fileFallback).open();
+        if (reply.error && picker.folder)
+            folderFallback.open();
+        else if (reply.error)
+            picker.askForFile();
         else if (reply.path)
             picker.picked(reply.path);
     }
@@ -84,6 +92,7 @@ Item {
     Dialogs.FileDialog {
         id: fileFallback
 
+        objectName: "fileFallback"
         title: picker.title
         fileMode: picker.existing ? Dialogs.FileDialog.OpenFile : Dialogs.FileDialog.SaveFile
         nameFilters: picker.nameFilters

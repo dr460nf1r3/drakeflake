@@ -25,9 +25,17 @@ pub(super) fn local_path(path: &str, option: &'static str) -> Result<String, Boo
 }
 
 pub(super) fn remote_path(path: &str) -> Result<String, BootstrapRefusal> {
-    if path.starts_with('/') && path.len() > 1 && !path.chars().any(char::is_control) {
+    // nixos-anywhere puts the path into a shell command of the new machine without quotes.
+    let plain = path
+        .chars()
+        .all(|ch| ch.is_alphanumeric() || "/._-+=@%".contains(ch));
+
+    if path.starts_with('/') && path.len() > 1 && plain {
         Ok(path.to_owned())
     } else {
         Err(BootstrapRefusal::RemotePath)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -57,9 +57,12 @@ the system.
 | **Not used by this system** | No secret of this host uses the key. Another host still can               |
 | **Can be decrypted by**     | The public keys the file is encrypted for                                 |
 
+sops-nix ignores the key of a secret with the format `dotenv`, `ini` or `binary`
+and places the whole file, so the first two marks do not appear for it.
+
 **Update Recipients** encrypts the file again for the keys that `.sops.yaml`
 lists now, for example after you added a host. sops shows the difference and
-asks before it writes.
+asks before it writes. The button is disabled when there is no `.sops.yaml`.
 
 The page does not declare secrets. Add them to your configuration under
 `sops.secrets`.

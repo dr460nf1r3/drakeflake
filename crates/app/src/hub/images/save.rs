@@ -1,4 +1,6 @@
 use core::fmt;
+use std::ffi::OsString;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -33,7 +35,7 @@ pub fn save_image(owner: &Arc<Hub>, file: PathBuf, destination: PathBuf) {
 }
 
 fn copy_image(file: &Path, destination: &Path) -> Result<(), CopyError> {
-    let bytes = std::fs::copy(file, destination).map_err(|source| {
+    let bytes = replace_with_copy(file, destination).map_err(|source| {
         let error = CopyError {
             destination: destination.to_path_buf(),
             source,
@@ -43,18 +45,36 @@ fn copy_image(file: &Path, destination: &Path) -> Result<(), CopyError> {
         error
     })?;
 
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        if let Err(err) =
-            std::fs::set_permissions(destination, std::fs::Permissions::from_mode(0o644))
-        {
-            log::warn!("cannot make {} writable: {err}", destination.display());
-        }
-    }
-
     log::info!("image saved: {} ({bytes} bytes)", destination.display());
     Ok(())
+}
+
+/// Copied next to the target first, so a full disk or a quit leaves an older image as it was.
+fn replace_with_copy(file: &Path, destination: &Path) -> std::io::Result<u64> {
+    // A rename would replace a link instead of the image it names.
+    let target = destination
+        .canonicalize()
+        .unwrap_or_else(|_| destination.to_path_buf());
+
+    let mut name = OsString::from(".");
+    name.push(target.file_name().unwrap_or_default());
+    name.push(".drakeflake-part");
+    let part = target.with_file_name(name);
+
+    // A copy cut short by a quit is read-only, like the image it came from.
+    std::fs::remove_file(&part).ok();
+
+    let copied = std::fs::copy(file, &part).and_then(|bytes| {
+        std::fs::set_permissions(&part, std::fs::Permissions::from_mode(0o644))?;
+        std::fs::rename(&part, &target)?;
+        Ok(bytes)
+    });
+
+    if copied.is_err() {
+        std::fs::remove_file(&part).ok();
+    }
+
+    copied
 }
 
 #[cfg(test)]

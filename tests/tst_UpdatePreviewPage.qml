@@ -16,6 +16,11 @@ Item {
 
         property bool previewing: false
         property var preview: null
+        property int previews: 0
+
+        function preview_update(): void {
+            fakeModel.previews += 1;
+        }
     }
 
     QtObject {
@@ -23,6 +28,9 @@ Item {
 
         readonly property var inputsModel: fakeModel
         readonly property var pageStack: null
+        readonly property QtObject systemModel: QtObject {
+            property bool target_ready: true
+        }
 
         function showSection(name: string): void {
             root.section = name;
@@ -114,14 +122,64 @@ Item {
             verify(!findChild(page, "previewNoInputs").visible);
         }
 
+        function test_movedInputsAreAnUpdateWithNothingToBuild(): void {
+            const page = show(preview({
+                changes: [],
+                built: [],
+                generated: 0,
+                fetched: 0
+            }));
+            const summary = findChild(page, "previewSummary").text;
+            verify(summary.includes("have updates"), summary);
+        }
+
+        function test_onePathIsNoPlural(): void {
+            const page = show(preview({
+                fetched: 1
+            }));
+            const summary = findChild(page, "previewSummary").text;
+            verify(summary.includes("in 1 store path."), summary);
+        }
+
+        function test_aDroppedPreviewCanBeStarted(): void {
+            const page = show(preview({}));
+            verify(!findChild(page, "previewMissing").visible);
+
+            fakeModel.preview = null;
+            const missing = findChild(page, "previewMissing");
+            verify(missing.visible);
+            fakeModel.previews = 0;
+            missing.helpfulAction.trigger();
+            compare(fakeModel.previews, 1);
+
+            fakeApp.systemModel.target_ready = false;
+            verify(!missing.helpfulAction.enabled);
+            fakeApp.systemModel.target_ready = true;
+        }
+
+        function test_aFailedPreviewCanBeRepeated(): void {
+            const page = show({
+                error: "offline",
+                config_fails: false
+            });
+            const actions = findChild(page, "previewError").actions;
+            verify(!actions.find(action => action.objectName === "previewAssistant").visible);
+            fakeModel.previews = 0;
+            actions.find(action => action.objectName === "previewAgain").trigger();
+            compare(fakeModel.previews, 1);
+        }
+
         function test_anErrorIsEscaped(): void {
             const page = show({
-                error: "attribute <b> missing"
+                error: "attribute <b> missing",
+                config_fails: true
             });
             verify(findChild(page, "previewError").visible);
             verify(findChild(page, "previewError").text.includes("&lt;b&gt;"));
             verify(!findChild(page, "previewSummary").visible);
-            findChild(page, "previewError").actions[0].trigger();
+            const assistant = findChild(page, "previewError").actions.find(action => action.objectName === "previewAssistant");
+            verify(assistant.visible);
+            assistant.trigger();
             compare(root.section, "upgrade");
         }
 

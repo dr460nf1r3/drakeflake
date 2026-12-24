@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 
 // The node names come from the hive, so every label is plain text.
 Kirigami.Dialog {
@@ -94,6 +95,8 @@ Kirigami.Dialog {
                 to: 3650
                 value: 30
                 editable: true
+                // A click on a button does not end the editing on macOS.
+                live: true
                 Accessible.name: qsTr("Days of generations to keep")
             }
         }
@@ -114,6 +117,7 @@ Kirigami.Dialog {
                 to: 99
                 value: 1
                 editable: true
+                live: true
                 Accessible.name: qsTr("Nodes to restart at once")
             }
         }
@@ -123,7 +127,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             visible: sheet.restarting && sheet.testing.length > 0
             type: Kirigami.MessageType.Warning
-            text: qsTr("A test deploy is live on %1. After the restart the boot default runs again.").arg(sheet.testing.join(", "))
+            text: Helpers.richText(qsTr("A test deploy is live on %1. After the restart the boot default runs again.").arg(sheet.testing.join(", ")))
         }
 
         ErrorMessage {

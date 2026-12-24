@@ -23,16 +23,24 @@ Kirigami.ScrollablePage {
     readonly property bool scanning: page.setupModel.flake_scanning
     readonly property var hostList: page.system.hosts
     readonly property string defaultFlake: page.system.capabilities.default_flake
-    property string flakePath: page.candidates.length > 0 ? page.candidates[0] : ""
+    // Opened again from Settings, the assistant starts with the loaded system.
+    readonly property string systemRoot: page.setupModel.needs_setup || page.system.flake.length === 0 ? "" : page.setupModel.flake_root(page.system.flake)
+    property string flakePath: page.systemRoot || (page.candidates.length > 0 ? page.candidates[0] : "")
     readonly property string flakeRoot: page.flakePath.length > 0 ? page.setupModel.flake_root(page.flakePath) : ""
     property string loadedFlake: ""
     readonly property bool loading: page.loadedFlake.length > 0 && !page.system.target_ready && page.system.target_error.length === 0
-    property string folder: ""
+    // The folder field starts with the folder of the saved output file, and an untouched field keeps that file.
+    property bool folderChosen: false
+    property string chosenFolder: ""
+    readonly property string savedOutput: page.system.managed_setting
+    readonly property string savedFile: page.savedOutput.length > 0 ? page.system.managed_path : ""
+    readonly property string folder: page.folderChosen ? page.chosenFolder : page.savedFile.replace(/\/[^/]*$/, "")
     readonly property string effectiveFolder: page.setupModel.effective_folder(page.folder, page.flakeRoot)
     property int folderRevision: 0
     readonly property bool folderExists: page.folderRevision >= 0 && page.effectiveFolder.length > 0 && page.setupModel.folder_exists(page.effectiveFolder)
     readonly property bool folderInFlake: page.folderRevision >= 0 && page.flakeRoot.length > 0 && page.setupModel.folder_in_flake(page.effectiveFolder, page.flakeRoot)
     readonly property bool flakeCurrent: page.loadedFlake.length > 0 && page.flakeRoot === page.loadedFlake
+    readonly property bool canUseFlake: page.flakeRoot.length > 0 && (page.flakeRoot !== page.loadedFlake || page.system.target_error.length > 0)
     readonly property bool canContinue: page.system.target_ready && page.flakeCurrent && page.folderInFlake && page.folderExists
     property string folderError: ""
     property string layoutMode: page.settingsModel.layout_mode
@@ -40,17 +48,28 @@ Kirigami.ScrollablePage {
     property bool watchFlake: page.settingsModel.tray_settings.watch_flake === true
 
     signal finished
+    signal cancelled
 
     function loadFlake(): void {
-        if (page.flakeRoot.length === 0 || page.flakeRoot === page.loadedFlake)
+        if (!page.canUseFlake)
             return;
 
+        const same = page.setupModel.flake_root(page.system.flake) === page.flakeRoot;
         page.loadedFlake = page.flakeRoot;
 
-        if (page.system.target_ready && page.setupModel.flake_root(page.system.flake) === page.flakeRoot)
+        if (page.system.target_ready && same)
             return;
 
-        page.system.retarget(page.flakeRoot, "", "");
+        if (!same)
+            page.folderChosen = false;
+
+        page.system.retarget(page.flakeRoot, same ? page.system.host : "", same ? page.savedOutput : "");
+    }
+
+    function chooseFolder(path: string): void {
+        page.chosenFolder = path;
+        page.folderChosen = true;
+        page.folderError = "";
     }
 
     function createFolder(): void {
@@ -59,7 +78,7 @@ Kirigami.ScrollablePage {
     }
 
     function useSystem(): void {
-        const output = page.effectiveFolder === page.flakeRoot ? "" : Helpers.trimSlash(page.effectiveFolder) + "/";
+        const chosen = page.effectiveFolder === page.flakeRoot ? "" : Helpers.trimSlash(page.effectiveFolder) + "/";
         page.folderError = page.settingsModel.set_layout(page.layoutMode, page.settingsModel.layout_rules);
 
         if (page.folderError.length > 0)
@@ -67,7 +86,11 @@ Kirigami.ScrollablePage {
 
         page.settingsModel.set_auto_commit(page.autoCommit);
         page.settingsModel.set_tray_report("watch_flake", page.watchFlake);
-        page.system.retarget(page.flakeRoot, page.system.host, output);
+        page.folderError = page.system.retarget(page.flakeRoot, page.system.host, page.folderChosen ? chosen : page.savedOutput);
+
+        if (page.folderError.length > 0)
+            return;
+
         page.step = Steps.importing;
     }
 
@@ -91,7 +114,8 @@ Kirigami.ScrollablePage {
 
         step: page.step
         canContinue: page.canContinue
-        canUseFlake: page.flakeRoot.length > 0 && page.flakeRoot !== page.loadedFlake
+        canUseFlake: page.canUseFlake
+        canCancel: !page.setupModel.needs_setup
         imported: page.setupModel.import_status === Kinds.importImported
 
         onBack: page.step--
@@ -103,6 +127,7 @@ Kirigami.ScrollablePage {
                 page.useSystem();
         }
         onFinish: page.finished()
+        onCancel: page.cancelled()
     }
 
     Keys.onReturnPressed: event => {
@@ -176,6 +201,7 @@ Kirigami.ScrollablePage {
                 folderExists: page.folderExists
                 folderInFlake: page.folderInFlake
                 folderIsFlakeRoot: page.effectiveFolder === page.flakeRoot
+                keptFile: !page.folderChosen && page.savedOutput.endsWith(".nix") ? page.savedFile : ""
                 folderError: page.folderError
                 layoutMode: page.layoutMode
                 autoCommit: page.autoCommit
@@ -183,11 +209,8 @@ Kirigami.ScrollablePage {
 
                 onFlakePathChosen: path => page.flakePath = path
                 onBrowseFlake: flakePicker.open()
-                onHostChosen: host => page.system.retarget(page.flakeRoot, host, "")
-                onFolderEdited: text => {
-                    page.folder = text;
-                    page.folderError = "";
-                }
+                onHostChosen: host => page.folderError = page.system.retarget(page.flakeRoot, host, page.savedOutput)
+                onFolderEdited: text => page.chooseFolder(text)
                 onBrowseFolder: folderPicker.open()
                 onCreateFolder: page.createFolder()
                 onLayoutChosen: mode => page.layoutMode = mode
@@ -224,8 +247,7 @@ Kirigami.ScrollablePage {
         startFolder: page.effectiveFolder || page.flakeRoot
 
         onPicked: path => {
-            page.folder = path;
-            page.folderError = "";
+            page.chooseFolder(path);
             page.folderRevision++;
         }
     }

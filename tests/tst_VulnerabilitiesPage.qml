@@ -142,6 +142,20 @@ Item {
             compare(fakeModel.hiding, ["openssl", "CVE-2026-0001", true]);
         }
 
+        function test_enterOnAButtonKeepsTheRowOpen(): void {
+            fakeModel.scanned_at = 7;
+            tryCompare(list(), "count", 2);
+            list().forceActiveFocus();
+            list().currentIndex = 0;
+            keyClick(Qt.Key_Return);
+            compare(page.openKey, "openssl 1.0");
+            const row = list().itemAtIndex(0);
+            tryVerify(() => findChild(row, "findingHide") !== null);
+            findChild(row, "findingHide").forceActiveFocus();
+            keyClick(Qt.Key_Return);
+            compare(page.openKey, "openssl 1.0");
+        }
+
         function test_theHighFilterReachesTheModel(): void {
             fakeModel.scanned_at = 7;
             tryCompare(list(), "count", 2);

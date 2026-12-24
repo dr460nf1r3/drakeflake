@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use super::SystemModel;
 use super::home::HomeCheck;
-use crate::hub::{CacheUse, Capabilities, InputsMsg, LoadRequest, SetupMsg, TargetInfo};
+use crate::hub::{CacheUse, Capabilities, HubError, InputsMsg, LoadRequest, SetupMsg, TargetInfo};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 enum TargetStatus {
@@ -189,11 +189,19 @@ impl SystemModel {
         self.load(cache);
     }
 
-    pub(super) fn switch_target(&mut self, flake: &str, host: &str, managed: &str) {
-        if let Err(error) = check_target(flake, host, managed) {
-            self.hub.log_warn(error.to_string());
-            return;
+    /// A running operation reads the target again at its end, so it must still be the same one.
+    pub(super) fn choose_target(&mut self, flake: &str, host: &str, managed: &str) -> String {
+        if self.hub.is_busy() {
+            let reason = HubError::Busy.to_string();
+            self.hub.log_warn(reason.as_str());
+            return reason;
         }
+
+        self.try_switch(flake, host, managed)
+    }
+
+    fn switch_target(&mut self, flake: &str, host: &str, managed: &str) -> Result<(), TargetError> {
+        check_target(flake, host, managed)?;
 
         log::info!("target changed: flake {flake}, host {host:?}, managed file {managed:?}");
         self.hub.mail().setup.post(SetupMsg::TargetChanged);
@@ -207,17 +215,27 @@ impl SystemModel {
                 self.target.managed_setting.clone(),
                 self.target.hosts.clone(),
             );
-            return;
+            return Ok(());
         }
 
         self.set_flake(flake.to_owned());
-        self.target.host = host;
+        self.set_host(host);
         self.target.managed_setting = managed;
         self.target.status = TargetStatus::Loading;
         self.home_check = HomeCheck::Unknown;
         self.run.forget();
         self.save_target();
         self.load(CacheUse::Reuse);
+        Ok(())
+    }
+
+    /// The reason when the target is refused.
+    fn try_switch(&mut self, flake: &str, host: &str, managed: &str) -> String {
+        self.switch_target(flake, host, managed)
+            .map_err(|error| error.to_string())
+            .inspect_err(|reason| self.hub.log_warn(reason.as_str()))
+            .err()
+            .unwrap_or_default()
     }
 
     pub(super) fn load_selected(&mut self) {
@@ -229,7 +247,7 @@ impl SystemModel {
             .config
             .read(|config| config.targets.active().nix.clone());
 
-        self.switch_target(
+        self.try_switch(
             flake_path.trim(),
             host.as_ref().map_or("", HostName::as_str),
             managed_path.as_deref().unwrap_or_default(),
@@ -247,7 +265,7 @@ impl SystemModel {
             self.target.hosts.len(),
             info.managed_path
         );
-        self.target.host = Some(info.host).filter(|host| !host.as_str().is_empty());
+        self.set_host(Some(info.host).filter(|host| !host.as_str().is_empty()));
         self.target.status = TargetStatus::Ready {
             kind: info.kind,
             managed_path: info.managed_path,
@@ -273,6 +291,14 @@ impl SystemModel {
         }
 
         self.target.flake = flake;
+    }
+
+    fn set_host(&mut self, host: Option<HostName>) {
+        if host != self.target.host {
+            self.hub.mail().inputs.post(InputsMsg::Host);
+        }
+
+        self.target.host = host;
     }
 
     fn save_target(&self) {

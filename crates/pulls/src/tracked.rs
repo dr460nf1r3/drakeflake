@@ -20,6 +20,9 @@ pub enum PullState {
 /// Whether `revision` had the merge commit, and since when that is known.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Answer {
+    /// The branch `revision` was the tip of. The input can follow another one since then.
+    #[serde(default)]
+    pub branch: Option<String>,
     pub revision: Commit,
     pub contained: bool,
     /// Seconds since the epoch.
@@ -104,7 +107,9 @@ impl Tracked {
 
         match target {
             Target::Merge => self.merge_commit().is_some(),
-            Target::Branch(_) => answer().is_some(),
+            Target::Branch(name) => {
+                answer().is_some_and(|it| it.branch.as_deref() == Some(name.as_str()))
+            }
             Target::Commit(revision) => answer().is_some_and(|it| it.revision == *revision),
         }
     }

@@ -29,6 +29,7 @@ SettingsSection {
     }
 
     FilterPicker {
+        purpose: themeLabel.text
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         options: [
             {

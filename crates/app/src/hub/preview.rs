@@ -9,7 +9,7 @@ use drakeflake_evaluate::{OtherLock, newest_plan, read_local_lock};
 use drakeflake_flake::lock::{self, LockedInput};
 use drakeflake_flake::{Nix, SystemKind, Target};
 
-use super::{Hub, InputsMsg};
+use super::{Hub, InputsMsg, PreviewNumber};
 
 #[derive(Debug)]
 pub struct UpdatePreview {
@@ -27,8 +27,8 @@ pub struct Moved {
     pub to: Option<String>,
 }
 
-pub fn start(hub: &Arc<Hub>) {
-    hub.spawn_background("update-preview", |hub, nix| {
+pub fn start(hub: &Arc<Hub>, number: PreviewNumber) {
+    hub.spawn_background("update-preview", move |hub, nix| {
         let _activity = hub
             .console()
             .activity("update-preview", "Previewing the update…");
@@ -39,7 +39,7 @@ pub fn start(hub: &Arc<Hub>) {
             .and_then(|target| preview(nix, &target))
             .inspect_err(|error| log::warn!("no update preview: {error}"));
 
-        hub.mail.inputs.post(InputsMsg::Preview(result));
+        hub.mail.inputs.post(InputsMsg::Preview(number, result));
     });
 }
 

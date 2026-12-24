@@ -15,6 +15,14 @@ fn editor_text_follows_the_editor_of_the_type() {
         (r#"one of "a", 3"#, json!("a"), Some("a")),
         ("list of absolute path", json!(["/a", "/b"]), Some("/a\n/b")),
         ("list of boolean", json!([true, "no"]), None),
+        ("list of string", json!(["", "a"]), None),
+        ("list of string", json!(["a\nb"]), None),
+        ("list of string", json!([]), Some("")),
+        (
+            r#"list of (one of "a", "b c")"#,
+            json!(["a", "b c"]),
+            Some("a\nb c"),
+        ),
         ("package", json!({"_drakeflakeDrv": "hello-2.12"}), None),
         ("boolean", json!("true"), None),
     ];
@@ -79,6 +87,10 @@ fn parse_input_reads_back_every_value_to_input() {
         ("list of string", json!(["a", "b c", "${d}"])),
         ("list of signed integer", json!([1_i64, -2_i64, 3_i64])),
         ("list of boolean", json!([true, false])),
+        (
+            r#"list of (one of "a", "b c", 3)"#,
+            json!(["b c", 3_i32, "a"]),
+        ),
         ("null or string", json!(null)),
         ("null or string", json!("text")),
     ];

@@ -98,7 +98,7 @@ function nixpkgs(row) {
 }
 
 // The state of a node in the running or the last deploy. Empty when the node was not deployed.
-function deployText(state) {
+function deployText(state, goal) {
     switch (state) {
     case "waiting":
         return qsTr("deploy waiting");
@@ -115,7 +115,7 @@ function deployText(state) {
     case "rebooting":
         return qsTr("rebooting");
     case "done":
-        return qsTr("deployed");
+        return deployedText(goal);
     case "failed":
         return qsTr("deploy failed");
     case "stopped":
@@ -124,6 +124,22 @@ function deployText(state) {
         return qsTr("not started");
     default:
         return "";
+    }
+}
+
+// What a finished deploy did to the node, as some goals leave its system as it was.
+function deployedText(goal) {
+    switch (goal) {
+    case "build":
+        return qsTr("built");
+    case "push":
+        return qsTr("copied to the node");
+    case "dry_activate":
+        return qsTr("dry activation done");
+    case "upload_keys":
+        return qsTr("keys uploaded");
+    default:
+        return qsTr("deployed");
     }
 }
 
@@ -302,5 +318,7 @@ function brokenText(row) {
 
 // Every text the State cell shows, in its order.
 function stateTexts(row) {
-    return [brokenText(row), deployText(row.deploy || ""), healthText(row.health || ""), nodeState(row)].filter(text => text.length > 0);
+    const upkeep = upkeepText(row.upkeep_chore, row.upkeep || "", row.upkeep_detail || "");
+    const health = upkeep.length > 0 ? "" : healthText(row.health || "");
+    return [brokenText(row), deployText(row.deploy || "", row.deploy_goal || ""), upkeep, health, nodeState(row)].filter(text => text.length > 0);
 }

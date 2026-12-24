@@ -204,7 +204,7 @@ fn wait_for_formats(
 ) -> Option<Result<Vec<String>, super::images::ImageError>> {
     poll(timeout, || {
         hub.mail.images.take().into_iter().find_map(|message| {
-            if let ImagesMsg::Formats(result) = message {
+            if let ImagesMsg::Formats { host: _, result } = message {
                 Some(result)
             } else {
                 None

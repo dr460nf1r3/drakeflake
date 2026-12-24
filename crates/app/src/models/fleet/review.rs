@@ -134,7 +134,8 @@ fn node_json(
     };
 
     let (result, lines, cut, reason, detail): (&str, &[String], Cut, &str, &str) = match review {
-        Review::Changes { lines, cut } if lines.is_empty() => ("same", &[], *cut, "", ""),
+        Review::Same => ("same", &[], Cut::Whole, "", ""),
+        Review::Changes { lines, cut } if lines.is_empty() => ("small_changes", &[], *cut, "", ""),
         Review::Changes { lines, cut } => ("changes", lines, *cut, "", ""),
         Review::NotComparable(why) => {
             let detail = match why {

@@ -103,6 +103,14 @@ Item {
             verify(row.settings.includes("gaming"), row.settings);
         }
 
+        function test_aMarkerInAValueStays(): void {
+            const row = createTemporaryObject(rowComponent, root, {
+                before: "\"%1 min\"",
+                after: "\"%1 h\""
+            });
+            compare(findChild(row, "stagedChangeValue").text, "\"%1 min\"  →  \"%1 h\"");
+        }
+
         name: "StagedRow"
         when: windowShown
     }

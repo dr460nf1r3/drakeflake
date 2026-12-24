@@ -79,7 +79,7 @@ fn the_managed_file_follows_target_setting_and_layout() {
 }
 
 #[test]
-fn generated_paths_are_the_entry_and_its_parts_folder() {
+fn generated_paths_are_the_entry_and_its_listed_parts() {
     let flake = tempfile::tempdir().unwrap();
     let out = tempfile::tempdir().unwrap();
     let hub = hub_with(None);
@@ -87,19 +87,30 @@ fn generated_paths_are_the_entry_and_its_parts_folder() {
 
     assert_eq!(
         hub.session().generated_paths_of(&flake_ref),
-        vec![flake.path().join(FILE), flake.path().join("drakeflake")]
+        vec![flake.path().join(FILE)],
+        "nothing is saved yet"
     );
 
     hub.session().update(|state| {
         state.managed_setting = Some(format!("{}/", out.path().display()));
     });
-    let paths = hub.session().generated_paths_of(&flake_ref);
-    assert_eq!(paths.first(), Some(&out.path().join("default.nix")));
+
+    // A hand-written module beside the entry stays part of the option index key.
+    fs::write(out.path().join("mine.nix"), "{ }").unwrap();
+    fs::write(
+        out.path().join("default.nix"),
+        format!(
+            "{}# drakeflake-files: [\"services/alpha.nix\"]\n{{ }}\n",
+            drakeflake_plan::HEADER
+        ),
+    )
+    .unwrap();
     assert_eq!(
-        paths
-            .get(1)
-            .map(|folder| folder.components().collect::<PathBuf>()),
-        Some(out.path().to_path_buf())
+        hub.session().generated_paths_of(&flake_ref),
+        vec![
+            out.path().join("default.nix"),
+            out.path().join("services/alpha.nix")
+        ]
     );
 
     assert_eq!(
@@ -167,6 +178,7 @@ fn warning_ids(hub: &Hub, target: &Target) -> Vec<WarningId> {
                 error: _,
             }
             | SystemMsg::GuardWaits(_)
+            | SystemMsg::LockUpdated
             | SystemMsg::CheckUi => Vec::new(),
         })
         .map(|warning| warning.id)
@@ -232,4 +244,21 @@ fn a_superseded_check_posts_no_warnings() {
 
     check(hub.services(), &hub.nix(), stale, &target);
     assert!(hub.mail.system.take().is_empty());
+}
+
+/// Two changes of the output file run on two threads, and either may finish last.
+#[test]
+fn an_answer_for_an_older_output_file_is_dropped() {
+    let hub = hub_with(None);
+    let session = hub.session();
+    let generation = session.generation();
+    let older = session.snapshot().output_epoch;
+    session.set_managed_setting(Some("/etc/nixos/beta.nix".to_owned()));
+    let newer = session.snapshot().output_epoch;
+
+    let mut posted = Vec::new();
+    assert!(session.post_if_output_is(generation, newer, || posted.push("newer")));
+    assert!(!session.post_if_output_is(generation, older, || posted.push("older")));
+    assert!(!session.post_if_output_is(generation.next(), newer, || posted.push("next load")));
+    assert_eq!(posted, ["newer"]);
 }

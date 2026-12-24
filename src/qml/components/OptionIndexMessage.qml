@@ -12,7 +12,7 @@ LoadingMessage {
     visible: message.options.size === 0 && message.app.systemModel.target_error.length === 0
     busy: message.options.error.length === 0
     icon.name: message.busy ? "" : "data-error"
-    text: message.busy ? qsTr("Loading NixOS options…") : qsTr("Could not load NixOS options")
+    text: message.busy ? qsTr("Loading options…") : qsTr("Could not load the options")
     explanation: message.busy ? qsTr("The option index is built from your system flake. The first run can take a minute.") : Helpers.richText(message.options.error)
 
     helpfulAction: Kirigami.Action {

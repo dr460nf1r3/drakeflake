@@ -17,6 +17,18 @@ Rectangle {
     property alias hintExplanation: placeholder.explanation
     property bool hintShown: list.count === 0
 
+    // A new array starts at the top without a current row, so a changed list takes both over.
+    function show(rows: var): void {
+        const top = list.contentY - list.originY;
+        const current = list.model?.[list.currentIndex]?.path;
+
+        list.model = rows;
+        list.forceLayout();
+        list.currentIndex = rows.findIndex(row => row.path === current);
+        list.contentY = list.originY + top;
+        list.returnToBounds();
+    }
+
     radius: Kirigami.Units.cornerRadius
     color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.6)
     border.width: 1

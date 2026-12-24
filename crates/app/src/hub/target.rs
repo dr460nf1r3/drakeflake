@@ -7,7 +7,9 @@ use super::console::Console;
 use super::host_list::hosts_of;
 use super::ids::LoadGeneration;
 use super::services::Services;
-use super::{CacheUse, ChangesMsg, Hub, ManagedError, SystemMsg, TargetInfo, Warning, WarningId};
+use super::{
+    CacheUse, ChangesMsg, Hub, ManagedError, SystemMsg, TargetInfo, Warning, WarningId, import,
+};
 
 #[derive(Debug, Clone, Copy)]
 pub struct Requested<'a> {
@@ -30,16 +32,18 @@ pub(super) fn resolve(
 
     let flake = drakeflake_flake::normalize_flake(requested);
 
-    if flake != requested.trim() {
-        if drakeflake_flake::same_flake(requested, &flake) {
-            services.console.log(format!(
-                "{requested} is in a git repository. It is opened as {flake}, so files that git does not know stay out of the Nix store."
-            ));
-        } else {
-            services.console.warn(format!(
-                "{requested} contains no flake.nix. Using the enclosing flake {flake}"
-            ));
-        }
+    let is_same = drakeflake_flake::same_flake(requested, &flake);
+
+    if !is_same {
+        services.console.warn(format!(
+            "{requested} contains no flake.nix. Using the enclosing flake {flake}"
+        ));
+    }
+
+    if is_same && requested.trim().starts_with("path:") && !flake.starts_with("path:") {
+        services.console.log(format!(
+            "{requested} is in a git repository. It is opened as {flake}, so files that git does not know stay out of the Nix store."
+        ));
     }
 
     if flake.starts_with('/') && !std::path::Path::new(&flake).exists() {
@@ -121,6 +125,7 @@ pub(super) fn set_managed(
 
         if let Some(target) = target {
             announce(hub.services(), nix, generation, &target, hosts);
+            import::confirm(hub.services(), nix, generation, &target);
         } else {
             log::warn!("output path changed while no system is loaded");
         }
@@ -134,6 +139,7 @@ fn announce(
     target: &Target,
     hosts: Vec<drakeflake_flake::Host>,
 ) {
+    let epoch = services.session.read(|state| state.output_epoch);
     let managed = services.session.managed_file();
     match &managed {
         Ok(path) => log::info!(
@@ -158,11 +164,14 @@ fn announce(
         managed_path: managed.as_ref().ok().cloned(),
     };
 
-    let state = managed
-        .map_err(ManagedError::File)
-        .and_then(|path| drakeflake_file::load_state(&path).map_err(ManagedError::State));
+    let state = managed.map_err(ManagedError::File).and_then(|path| {
+        services
+            .session
+            .load_managed(&path)
+            .map_err(ManagedError::State)
+    });
 
-    services.session.post_if_current(generation, || {
+    services.session.post_if_output_is(generation, epoch, || {
         services.mail.system.post(SystemMsg::Target(info));
         services.mail.changes.post(ChangesMsg::Managed(state));
     });
@@ -207,6 +216,7 @@ pub(super) fn check(
     target: &Target,
 ) {
     let mut warnings = Vec::new();
+    let epoch = services.session.read(|state| state.output_epoch);
     let managed = services.session.managed_file();
 
     match (target.local_dir(), &managed) {
@@ -229,7 +239,7 @@ pub(super) fn check(
             );
 
             if drakeflake_file::is_inside(&dir, file) {
-                if !drakeflake_file::is_imported(&dir, file) {
+                if !import::known(services.session, &dir, file) {
                     warnings.push(Warning {
                         id: WarningId::NotImported,
                         text: format!(
@@ -259,7 +269,7 @@ pub(super) fn check(
         }
     }
 
-    services.session.post_if_current(generation, || {
+    services.session.post_if_output_is(generation, epoch, || {
         services.mail.system.post(SystemMsg::Warnings(warnings));
     });
 }

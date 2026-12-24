@@ -1,3 +1,4 @@
+mod drafts;
 mod sources;
 mod staging;
 
@@ -7,12 +8,16 @@ use drakeflake_plan::ManagedOption;
 use drakeflake_render::OptionName;
 use serde_json::Value;
 
-use super::ChangeModel;
 use super::check::{Check, CheckState};
+use super::{ChangeModel, ManagedRead};
 use crate::hub::persistence::PersistenceMsg;
 
 fn model_with_managed() -> ChangeModel {
-    let mut model = ChangeModel::default();
+    let mut model = ChangeModel {
+        managed_read: ManagedRead::Done,
+        ..ChangeModel::default()
+    };
+
     model
         .managed
         .options

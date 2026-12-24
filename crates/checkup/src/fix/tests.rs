@@ -68,3 +68,24 @@ fn the_diff_names_no_temporary_file() {
         "@@ -1,4 +1,4 @@\n {\n   a = a;\n-  b = (1);\n+  b = 1;\n }\n"
     );
 }
+
+#[test]
+fn nothing_follows_an_input_that_is_removed() {
+    let text =
+        "{\n  inputs.a.url = \"a\";\n  inputs.b.url = \"b\";\n  outputs = { ... }: { };\n}\n";
+
+    let remove = Fix::RemoveInput("b".to_owned());
+
+    let follow = Fix::Follow {
+        parent: "a".to_owned(),
+        child: "c".to_owned(),
+        target: "b".to_owned(),
+    };
+
+    for fixes in [[remove.clone(), follow.clone()], [follow, remove]] {
+        assert_eq!(
+            apply(text, &fixes).unwrap(),
+            "{\n  inputs.a.url = \"a\";\n  outputs = { ... }: { };\n}\n"
+        );
+    }
+}

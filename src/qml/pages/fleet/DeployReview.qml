@@ -63,6 +63,8 @@ ColumnLayout {
             return review.progressText(node.progress || "");
         case "same":
             return qsTr("no change, the node already runs this system");
+        case "small_changes":
+            return qsTr("the system changes, but no package version does");
         case "changes":
             return node.lines.length === 1 ? qsTr("1 change") : qsTr("%1 changes").arg(node.lines.length);
         case "not_comparable":
@@ -102,12 +104,14 @@ ColumnLayout {
     }
 
     Repeater {
-        model: review.found.nodes || []
+        // Only the count, so a message of the fleet keeps the place in a long list of changes.
+        model: (review.found.nodes || []).length
 
         delegate: ColumnLayout {
             id: entry
 
-            required property var modelData
+            required property int index
+            readonly property var modelData: (review.found.nodes || [])[entry.index] || ({})
             readonly property var lines: entry.modelData.lines || []
 
             objectName: "deployReview_" + entry.modelData.name

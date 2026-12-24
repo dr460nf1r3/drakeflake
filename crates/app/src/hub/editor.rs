@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_exec::Context;
+use drakeflake_flake::{source_file, source_prefix};
 use drakeflake_render::OptionName;
 use drakeflake_store::ValueSnapshot;
 use serde::Serialize;
@@ -16,6 +17,7 @@ use super::reload::HOME_PREFIX;
 use super::{Hub, find_program, terminal};
 
 const MIME_QUERY_TIMEOUT: Duration = Duration::from_secs(2);
+const FLAKE_FILE: &str = "flake.nix";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Location {
@@ -113,16 +115,48 @@ pub fn locate_all(
 
 pub(super) fn local_copy(file: &str, flake_dir: &Path) -> Option<PathBuf> {
     let rest = file.strip_prefix(NIX_STORE)?.strip_prefix('/')?;
-    let (_, relative) = rest.split_once('/')?;
-    let candidate = flake_dir.join(relative);
+    let (name, relative) = rest.split_once('/')?;
 
-    let local = if candidate.is_dir() {
-        candidate.join("default.nix")
-    } else {
-        candidate
+    own_copy(
+        &Path::new(NIX_STORE).join(name),
+        Path::new(relative),
+        flake_dir,
+    )
+}
+
+fn own_copy(source: &Path, relative: &Path, flake_dir: &Path) -> Option<PathBuf> {
+    let own_flake = flake_dir.join(FLAKE_FILE);
+
+    // `nixosSystem` gives modules written in the user's flake.nix the name of its own flake.nix.
+    if relative == Path::new(FLAKE_FILE) && source.join("nixos/lib/eval-config.nix").is_file() {
+        return own_flake.is_file().then_some(own_flake);
+    }
+
+    let module = |path: PathBuf| {
+        if path.is_dir() {
+            path.join("default.nix")
+        } else {
+            path
+        }
     };
 
-    local.is_file().then_some(local)
+    let local = module(source_file(flake_dir, relative));
+    let stored_flake = source.join(source_prefix(flake_dir)).join(FLAKE_FILE);
+
+    // Another input can have a file of the same path. An older copy of this flake still counts,
+    // since values keep their store paths until they are evaluated again.
+    let is_own = !source.is_dir()
+        || same_content(&stored_flake, &own_flake)
+        || same_content(&module(source.join(relative)), &local);
+
+    (local.is_file() && is_own).then_some(local)
+}
+
+fn same_content(stored: &Path, local: &Path) -> bool {
+    match (std::fs::read(stored), std::fs::read(local)) {
+        (Ok(stored), Ok(local)) => stored == local,
+        (Err(_), _) | (_, Err(_)) => false,
+    }
 }
 
 fn find_line(text: &str, option: &str) -> usize {

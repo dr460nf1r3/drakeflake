@@ -276,6 +276,7 @@ fn the_worktree_state_follows_the_content_of_tracked_edits() {
         let calls = runner.calls();
         assert!(calls[0].has_arg("diff") && calls[0].has_arg("HEAD"));
         assert!(!calls[0].has_arg("status"), "untracked files would count");
+        assert!(calls[0].has_arg("--no-textconv"), "a filter could decrypt");
         state
     };
 

@@ -7,11 +7,11 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use drakeflake_flake::Target;
-use drakeflake_plan::{ManagedState, WritePlan};
+use drakeflake_plan::{ManagedState, WritePlan, has_generated_header};
 use message::{COMMIT_SUBJECT, commit_body};
 use repo::{
-    Repository, commit_staged, ensure_repository, head_lock, in_repository, is_tracked, stage_all,
-    stage_files, worktree_lock,
+    Repository, commit_staged, ensure_repository, head_lock, head_text, in_repository, is_tracked,
+    stage_all, stage_files, worktree_lock,
 };
 
 use super::operations::{Exclusive, Logged};
@@ -30,6 +30,16 @@ pub enum FileInGit {
     /// Tracked or staged, but not committed by this run.
     Known,
     Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommitResult {
+    Committed,
+    Unchanged,
+    /// Automatic commits are off.
+    Off,
+    NoRepository,
+    Failed,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -129,7 +139,10 @@ pub fn commit_applied(
                 old_lock.clone()
             };
 
-            (stage_files(context, dir, &files, &applied.remove), new_lock)
+            let mut removed = applied.remove.clone();
+            removed.extend(uncommitted_removals(run, dir, &applied.entry));
+
+            (stage_files(context, dir, &files, &removed), new_lock)
         }
     };
 
@@ -165,6 +178,24 @@ pub fn commit_applied(
     _ = commit_logged(run, dir, &body, &paths);
 }
 
+/// Generated files that a save removed before its rebuild failed. Only the entry at HEAD still names them.
+fn uncommitted_removals(run: &Exclusive, dir: &Path, entry: &Path) -> Vec<PathBuf> {
+    let old = drakeflake_file::superseded_entry(entry, &run.session().saved_entries());
+
+    core::iter::once(entry.to_path_buf())
+        .chain(old)
+        .filter_map(|entry| {
+            let text = head_text(run.nix().context(), dir, &entry)?;
+            has_generated_header(&text).then(|| {
+                let parts = drakeflake_file::listed_parts(&entry, &text).unwrap_or_default();
+                parts.into_iter().chain([entry])
+            })
+        })
+        .flatten()
+        .filter(|file| matches!(file.try_exists(), Ok(false)))
+        .collect()
+}
+
 fn commit_logged(
     run: &Exclusive,
     dir: &Path,
@@ -187,34 +218,46 @@ fn commit_logged(
 /// Commits one file another program wrote into the flake, as the automatic commit of a save does.
 /// Never creates a repository.
 pub fn commit_written(run: &Exclusive, dir: &Path, file: &Path, body: &str) -> FileInGit {
+    match commit_file(run, dir, file, body) {
+        CommitResult::Committed => FileInGit::Committed,
+        CommitResult::NoRepository => FileInGit::Unknown,
+        CommitResult::Unchanged | CommitResult::Off | CommitResult::Failed => {
+            if is_tracked(run.nix().context(), dir, file) {
+                FileInGit::Known
+            } else {
+                FileInGit::Unknown
+            }
+        }
+    }
+}
+
+fn commit_file(run: &Exclusive, dir: &Path, file: &Path, body: &str) -> CommitResult {
     let context = run.nix().context();
 
     if !in_repository(context, dir) {
-        return FileInGit::Unknown;
+        return CommitResult::NoRepository;
     }
 
-    if run.session().auto_commit() {
-        match stage_files(context, dir, &[file], &[]) {
-            Ok(staged) => {
-                if !staged.is_empty() && commit_logged(run, dir, body, &staged).is_ok() {
-                    return FileInGit::Committed;
-                }
-            }
-            Err(error) => run
-                .console()
-                .warn(format!("Automatic commit skipped, cannot stage: {error}")),
+    if !run.session().auto_commit() {
+        return CommitResult::Off;
+    }
+
+    match stage_files(context, dir, &[file], &[]) {
+        Ok(staged) if staged.is_empty() => CommitResult::Unchanged,
+        Ok(staged) => match commit_logged(run, dir, body, &staged) {
+            Ok(()) => CommitResult::Committed,
+            Err(Logged) => CommitResult::Failed,
+        },
+        Err(error) => {
+            run.console()
+                .warn(format!("Automatic commit skipped, cannot stage: {error}"));
+            CommitResult::Failed
         }
-    }
-
-    if is_tracked(context, dir, file) {
-        FileInGit::Known
-    } else {
-        FileInGit::Unknown
     }
 }
 
 /// Commits an updated flake.lock on its own, as [`commit_written`] does.
-pub fn commit_lock(run: &Exclusive, dir: &Path) -> FileInGit {
+pub fn commit_lock(run: &Exclusive, dir: &Path) -> CommitResult {
     let body = commit_body(
         None,
         &ManagedState::default(),
@@ -222,7 +265,7 @@ pub fn commit_lock(run: &Exclusive, dir: &Path) -> FileInGit {
         worktree_lock(dir).as_deref(),
     );
 
-    commit_written(run, dir, &dir.join("flake.lock"), &body)
+    commit_file(run, dir, &dir.join("flake.lock"), &body)
 }
 
 /// A missing lock is normal. Any other read error is logged, since the lock then stays unstaged.

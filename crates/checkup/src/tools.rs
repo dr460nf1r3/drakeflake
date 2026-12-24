@@ -130,6 +130,16 @@ pub fn run_tool(
         });
     }
 
+    // statix ends with the code 0 when it cannot read its settings.
+    if answer.stdout().trim().is_empty()
+        && let Some(first) = answer.stderr().trim().lines().next()
+    {
+        return Err(CheckupError::Tool {
+            tool,
+            message: first.to_owned(),
+        });
+    }
+
     match tool {
         Tool::Deadnix => dead_code(answer.stdout()),
         Tool::Statix => lints(answer.stdout(), files),

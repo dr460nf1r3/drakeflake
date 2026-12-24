@@ -57,9 +57,9 @@ Controls.Control {
 
             Tag {
                 objectName: "byHandState"
-                visible: row.pkgState === "add" || row.pkgState === "managed"
-                tone: row.pkgState === "managed" ? "positive" : "info"
-                text: row.pkgState === "managed" ? qsTr("in the configuration") : qsTr("staged")
+                visible: row.pkgState !== ""
+                tone: row.pkgState === "managed" ? "positive" : row.pkgState === "remove" ? "warning" : "info"
+                text: row.pkgState === "managed" ? qsTr("in the configuration") : row.pkgState === "remove" ? qsTr("staged for removal") : qsTr("staged")
             }
         }
 

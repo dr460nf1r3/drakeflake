@@ -223,3 +223,73 @@ fn reading_a_lock_file_names_the_file_on_failure() {
     .unwrap();
     assert_eq!(read_lock(dir.path()).unwrap()[0].name, "a");
 }
+
+#[test]
+fn a_registry_entry_is_not_taken_for_what_it_resolved_to() {
+    let locked = |original: &str| {
+        only(&lock(
+            &format!(
+                r#""x":{{"locked":{{"type":"github","owner":"NixOS","repo":"nixpkgs","rev":"1"}},"original":{original}}},"#
+            ),
+            r#""x":"x""#,
+        ))
+    };
+
+    let input = locked(r#"{"type":"indirect","id":"nixpkgs"}"#);
+    assert_eq!(input.kind, InputKind::Indirect);
+    assert_eq!(input.source, "flake:nixpkgs");
+    assert_eq!(input.remote, None);
+    assert_eq!(input.pin_base, None);
+    assert_eq!(
+        input.web_url.as_deref(),
+        Some("https://github.com/NixOS/nixpkgs")
+    );
+
+    let branch = locked(r#"{"type":"indirect","id":"nixpkgs","ref":"nixos-25.05"}"#);
+    assert_eq!(branch.source, "flake:nixpkgs/nixos-25.05");
+}
+
+#[test]
+fn a_nested_input_follows_the_input_on_its_branch_and_never_its_parent() {
+    let node = |name: &str, repo: &str, branch: &str, inputs: &str| {
+        format!(
+            r#""{name}":{{"inputs":{{{inputs}}},"locked":{{"type":"github","owner":"o","repo":"{repo}","rev":"1"}},"original":{{"type":"github","owner":"o","repo":"{repo}","ref":"{branch}"}}}},"#
+        )
+    };
+
+    let nodes = [
+        node("nixpkgs", "nixpkgs", "unstable", ""),
+        node("nixpkgs-stable", "nixpkgs", "stable", ""),
+        node("child", "nixpkgs", "stable", ""),
+        node("other", "nixpkgs", "old", ""),
+        node("alpha_2", "alpha", "main", ""),
+        node(
+            "alpha",
+            "alpha",
+            "main",
+            r#""self":"alpha_2","pkgs":"child","other":"other""#,
+        ),
+    ]
+    .concat();
+
+    let inputs = parse_lock(&lock(
+        &nodes,
+        r#""alpha":"alpha","nixpkgs":"nixpkgs","nixpkgs-stable":"nixpkgs-stable""#,
+    ))
+    .unwrap();
+
+    let targets: Vec<_> = inputs[0]
+        .nested
+        .iter()
+        .map(|nested| (nested.name.as_str(), nested.could_follow.as_deref()))
+        .collect();
+
+    assert_eq!(
+        targets,
+        [
+            ("other", Some("nixpkgs")),
+            ("pkgs", Some("nixpkgs-stable")),
+            ("self", None)
+        ]
+    );
+}

@@ -14,7 +14,8 @@ pub use render_error::RenderError;
 
 use super::operations::{Exclusive, Outcome, Reporting};
 use super::session::Session;
-use super::{ChangesMsg, Hub, HubError, Mode, reload, target};
+use super::setup::ImportCheck;
+use super::{ChangesMsg, Hub, HubError, Mode, import, reload, target};
 
 impl Exclusive {
     pub(super) fn save_and_rebuild(
@@ -99,20 +100,43 @@ impl Exclusive {
             }
         }
 
-        let imported = target.local_dir().is_some_and(|dir| {
-            drakeflake_file::is_inside(&dir, &path) && drakeflake_file::is_imported(&dir, &path)
-        });
-
-        if !imported && mode != Mode::Save {
-            self.console().error(format!(
-                "Not rebuilding: the flake does not import {}. Add it to the imports of host \"{}\" first (Save Only still works).",
-                path.display(),
-                target.host
-            ));
+        if mode != Mode::Save && !self.is_imported(target, &path) {
             return None;
         }
 
         Some((path, rendered))
+    }
+
+    fn is_imported(&self, target: &Target, path: &Path) -> bool {
+        let inside = target
+            .local_dir()
+            .filter(|dir| drakeflake_file::is_inside(dir, path));
+
+        let found = match inside {
+            Some(dir) if drakeflake_file::is_imported(&dir, path) => ImportCheck::Imported,
+            Some(_) => import::ask_nix(self.console(), self.nix(), target, path),
+            None => ImportCheck::Missing,
+        };
+
+        match found {
+            ImportCheck::Imported => {
+                let session = self.session();
+                session.set_evaluated_import(session.generation(), Some(path.to_path_buf()));
+                return true;
+            }
+            ImportCheck::Missing => self.console().error(format!(
+                "Not rebuilding: the flake does not import {}. Add it to the imports of host \"{}\" first (Save Only still works).",
+                path.display(),
+                target.host
+            )),
+            ImportCheck::Failed(error) => self.console().error(format!(
+                "Not rebuilding: no file of the flake names {} in its imports, and Nix cannot tell whether host \"{}\" uses it (Save Only still works):\n{error}",
+                path.display(),
+                target.host
+            )),
+        }
+
+        false
     }
 
     fn run_restore(&self, backup: &Path) -> Outcome {
@@ -182,10 +206,8 @@ pub fn track_in_git(hub: &Arc<Hub>) -> Result<(), HubError> {
 
         let outcome = match drakeflake_file::git_track(run.nix().context(), &path) {
             Ok(()) => {
-                run.console().log(format!(
-                    "{} is now tracked by git.",
-                    drakeflake_plan::FILE_NAME
-                ));
+                run.console()
+                    .log(format!("{} is now tracked by git.", path.display()));
                 Outcome::Succeeded
             }
             Err(error) => {

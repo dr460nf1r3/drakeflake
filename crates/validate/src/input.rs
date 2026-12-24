@@ -102,12 +102,7 @@ pub fn parse_package(text: &str) -> Result<String, InputError> {
 }
 
 fn parse_list(element: &Editor, text: &str) -> Result<NixValue, InputError> {
-    let splits_on_commas = matches!(
-        element,
-        Editor::Int { min: _, max: _ } | Editor::Float | Editor::Bool | Editor::Package
-    );
-
-    let items: Vec<&str> = if splits_on_commas {
+    let items: Vec<&str> = if element.splits_on_whitespace() {
         text.split(|ch: char| ch == ',' || ch.is_whitespace())
             .filter(|item| !item.is_empty())
             .collect()

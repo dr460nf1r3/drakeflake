@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 
 import "../src/qml/pages/pins"
+import "../src/qml/pages/pins/sources.js" as Sources
 
 Item {
     id: root
@@ -130,6 +131,13 @@ Item {
             verify(!message.visible);
             fakePins.failed = "update";
             verify(message.visible);
+        }
+
+        function test_anEscapedAddressStays(): void {
+            const text = Sources.revision(Object.assign(source("alpha", [], []), {
+                url: "https://example.org/a%2Bb"
+            }));
+            verify(text.includes("https://example.org/a%2Bb"), text);
         }
 
         name: "PinnedSources"

@@ -6,11 +6,11 @@ mod tests;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use drakeflake_plan::{Refusal, WritePlan, has_generated_header};
+use drakeflake_plan::{Refusal, WritePlan};
 use log::debug;
 pub use stale::generated_parts;
 
-use crate::file_list::generated_files;
+use crate::file_list::listed_parts;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderedFile {
@@ -40,15 +40,12 @@ pub fn write_plan(
 
     write.insert(entry.to_path_buf(), rendered.entry);
 
-    // A file list in a hand-written file is not ours to act on.
-    let listed = previous_entry
-        .filter(|text| has_generated_header(text))
-        .and_then(generated_files);
+    let listed = previous_entry.and_then(|text| listed_parts(entry, text));
 
     // Without a file list, stale parts are found on disk so they do not stay imported.
     // Beside a folder entry they share the folder with other hosts' files, so nothing is guessed.
     let candidates = match (listed, parts) {
-        (Some(list), _) => list.into_iter().map(|path| dir.join(path)).collect(),
+        (Some(list), _) => list,
         (None, Some(parts)) => generated_parts(&dir.join(parts))?,
         (None, None) => Vec::new(),
     };

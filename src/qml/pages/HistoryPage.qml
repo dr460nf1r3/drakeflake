@@ -98,6 +98,18 @@ Kirigami.ScrollablePage {
                 opacity: 0.75
                 text: qsTr("Each save keeps the settings it replaced. Restoring writes them back (and keeps the current ones here). Rebuild afterwards to use them.")
             }
+
+            // In the header, since the git card can fill a low window.
+            LoadingMessage {
+                objectName: "historyPlaceholder"
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.gridUnit * 2
+                visible: list.count === 0
+                busy: page.generationsModel.history_loading
+                icon.name: busy ? "" : "view-history"
+                text: page.generationsModel.history_loading ? qsTr("Reading earlier settings…") : qsTr("No earlier settings yet")
+                explanation: page.generationsModel.history_loading ? "" : qsTr("Every save keeps the previous settings here.")
+            }
         }
         delegate: Controls.Control {
             id: row
@@ -170,6 +182,7 @@ Kirigami.ScrollablePage {
 
                 LabelButton {
                     objectName: "compareEntry"
+                    visible: row.modelData.saved > 0
                     text: qsTr("Compare…")
                     icon.name: "vcs-diff"
                     Controls.ToolTip.visible: hovered
@@ -190,16 +203,6 @@ Kirigami.ScrollablePage {
                     }
                 }
             }
-        }
-
-        LoadingMessage {
-            anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
-            busy: page.generationsModel.history_loading
-            icon.name: busy ? "" : "view-history"
-            text: page.generationsModel.history_loading ? qsTr("Reading earlier settings…") : qsTr("No earlier settings yet")
-            explanation: page.generationsModel.history_loading ? "" : qsTr("Every save keeps the previous settings here.")
         }
     }
 }

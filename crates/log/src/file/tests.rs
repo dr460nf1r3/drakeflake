@@ -145,3 +145,35 @@ fn panic_and_stderr_records_stay_off_the_terminal() {
     assert!(!echoes(STDERR_TARGET));
     assert!(echoes("drakeflake::hub"));
 }
+
+#[test]
+fn a_deleted_log_comes_back_and_its_history_stays() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("app.log");
+    let history = dir.path().join("app.log.1");
+    fs::write(&history, "older\n").unwrap();
+
+    let logger = FileLogger::open_with_limit(path.clone(), 10);
+    logger.write_line("0123456789\n");
+    fs::remove_file(&path).unwrap();
+    logger.write_line("after\n");
+
+    assert_eq!(fs::read_to_string(&path).unwrap(), "after\n");
+    assert_eq!(fs::read_to_string(&history).unwrap(), "older\n");
+}
+
+#[test]
+fn a_log_moved_away_is_replaced_at_the_next_rotation() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("app.log");
+    let history = dir.path().join("app.log.1");
+    fs::write(&history, "older\n").unwrap();
+
+    let logger = FileLogger::open_with_limit(path.clone(), 10);
+    logger.write_line("0123456789\n");
+    fs::rename(&path, dir.path().join("kept.log")).unwrap();
+    logger.write_line("after\n");
+
+    assert_eq!(fs::read_to_string(&path).unwrap(), "after\n");
+    assert_eq!(fs::read_to_string(&history).unwrap(), "older\n");
+}

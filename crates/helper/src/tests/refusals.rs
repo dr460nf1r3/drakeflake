@@ -83,8 +83,24 @@ fn malformed_plans_are_refused() {
             &plan_json(&[(Path::new("relative.nix"), HEADER)], &[]),
             ANYONE
         ),
-        Err(HelperError::ApplyPlan(_))
+        Err(HelperError::Refused(_))
     ));
+}
+
+#[test]
+fn a_parent_reference_is_refused_even_when_its_folder_exists() {
+    let (_dir, flake) = flake();
+    std::fs::create_dir_all(flake.join("sub")).unwrap();
+
+    let result = apply_json(
+        &plan_json(&[(&flake.join("sub/../x.nix"), HEADER)], &[]),
+        ANYONE,
+    );
+
+    let refused = result.unwrap_err();
+    assert!(refused.to_string().contains("'..'"), "{refused}");
+    assert!(matches!(refused, HelperError::Refused(_)));
+    assert!(!flake.join("x.nix").exists());
 }
 
 #[test]

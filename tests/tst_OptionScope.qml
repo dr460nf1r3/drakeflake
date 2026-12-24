@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtTest
 
+import "../src/qml/main/helpers.js" as Helpers
 import "../src/qml/pages"
 
 Item {
@@ -54,7 +55,13 @@ Item {
         readonly property var pageStack: null
         readonly property bool vibrancy: false
         readonly property string highlightTheme: ""
-        property var unstagedDrafts: ({})
+        property var targetDrafts: ({})
+        property string draftTarget: "/flake#alpha"
+        readonly property var unstagedDrafts: fakeApp.targetDrafts[fakeApp.draftTarget] ?? {}
+
+        function storeDraft(key: string, draft: var): void {
+            fakeApp.targetDrafts = Helpers.withDraft(fakeApp.targetDrafts, fakeApp.draftTarget, key, draft);
+        }
 
         function docText(text: string): string {
             return text;
@@ -72,8 +79,10 @@ Item {
 
     TestCase {
         function init(): void {
-            fakeApp.unstagedDrafts = {};
+            fakeApp.targetDrafts = {};
+            fakeApp.draftTarget = "/flake#alpha";
             fakeChanges.calls = [];
+            fakeChanges.scoped = {};
         }
 
         function opened(): var {
@@ -103,16 +112,81 @@ Item {
             page.edit("maybe");
             page.chooseScope("travel", "");
             compare(page.editText, "maybe");
-            compare(fakeApp.unstagedDrafts["a.enable"].specialisation, "travel");
+            compare(Object.keys(fakeApp.unstagedDrafts), ["specialisation:travel:option:a.enable"]);
 
             page.stage();
             compare(fakeChanges.calls, [["a.enable", "maybe", "travel", ""]]);
+        }
+
+        function test_typedTextStaysWithItsTarget(): void {
+            const page = opened();
+            page.edit("maybe");
+
+            fakeApp.draftTarget = "/flake#beta";
+            page.show("a.enable", "");
+            compare(page.editText, "false");
+            compare(fakeApp.unstagedDrafts, {});
+
+            fakeApp.draftTarget = "/flake#alpha";
+            page.show("a.enable", "");
+            compare(page.editText, "maybe");
+
+            page.revert();
+            compare(page.editText, "false");
+            compare(fakeApp.unstagedDrafts, {});
+        }
+
+        function test_aDraftDoesNotReplaceTheScopeThatWasAskedFor(): void {
+            const page = opened();
+            page.edit("maybe");
+            page.show("a.enable", "gaming");
+            compare(page.specialisation, "gaming");
+            compare(page.editText, "true");
+            verify(!page.dirty);
+        }
+
+        function test_aScopeWithADraftOfItsOwnKeepsIt(): void {
+            const page = opened();
+            page.edit("general");
+            page.show("a.enable", "gaming");
+            page.edit("inner");
+            page.chooseScope("", "");
+            compare(page.editText, "general");
+            page.chooseScope("gaming", "");
+            compare(page.editText, "inner");
         }
 
         function test_aListKeepsItsPriority(): void {
             const page = opened();
             page.show("a.names", "gaming");
             verify(findChild(page, "priorityBox").visible);
+        }
+
+        function test_anotherOptionDoesNotKeepThePriorityAndHost(): void {
+            const page = opened();
+            fakeChanges.scoped = {
+                "a.forced": {
+                    mode: "expression",
+                    priority: "force",
+                    host: "alpha"
+                }
+            };
+            page.show("a.forced", "");
+            compare([page.inputMode, page.priority, page.scopeHost], ["expression", "force", "alpha"]);
+            page.show("a.enable", "");
+            compare([page.inputMode, page.priority, page.scopeHost], ["typed", "", ""]);
+            page.show("a.forced", "");
+            compare([page.inputMode, page.priority, page.scopeHost], ["expression", "force", "alpha"]);
+        }
+
+        function test_aDraftSurvivesAVisitToAnotherOption(): void {
+            const page = opened();
+            page.edit("maybe");
+            page.show("a.names", "");
+            verify(!page.dirty);
+            page.show("a.enable", "");
+            compare(page.editText, "maybe");
+            verify(page.dirty);
         }
 
         function test_theSameOptionOpensInAnotherScope(): void {

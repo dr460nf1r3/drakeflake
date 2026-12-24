@@ -1,15 +1,44 @@
 .pragma library
 .import QtQml as QtQml
+.import "markdown.js" as Markdown
 .import "sections.js" as Sections
+
+// For free text in place of chained arg() calls, which also fill a "%1" inside of a value that was just inserted.
+// `arguments`, because qmlformat drops the comma before a rest parameter.
+function fill(text) {
+    return text.replace(/%([1-9])/g, (marker, number) => number < arguments.length ? arguments[number] : marker);
+}
+
+function checksClear(changes) {
+    return changes.checks_pending === 0 && changes.checks_failed === 0;
+}
+
+function canApply(app) {
+    return app.changeModel.ready && app.systemModel.target_ready && !app.systemModel.running && checksClear(app.changeModel);
+}
 
 function changeKey(kind, name, specialisation) {
     const key = kind + ":" + name;
     return specialisation ? "specialisation:" + specialisation + ":" + key : key;
 }
 
+// Without `draft` the one of `key` is dropped.
+function withDraft(all, target, key, draft) {
+    const drafts = Object.assign({}, all[target]);
+
+    if (draft)
+        drafts[key] = draft;
+    else
+        delete drafts[key];
+
+    return Object.assign({}, all, {
+        [target]: drafts
+    });
+}
+
 // NixOS docs use MyST roles ({option}`x`) that Qt's Markdown does not know.
 function docText(markdown) {
-    return escapeRawHtml(guideText(markdown));
+    return Markdown.escapeRawHtml(guideText(markdown));
 }
 
 // The app's own guide is trusted, so its inline HTML (<kbd>, <em>) is rendered. Flake text goes through docText.
@@ -19,29 +48,6 @@ function guideText(markdown) {
 
     // Qt would fetch a remote image of any flake input's documentation as soon as it is shown.
     return markdown.replace(/!\[([^\]]*)\](\([^)]*\)|\[[^\]]*\])?/g, "$1").replace(/\{(option|var|env|command|file|manpage|code)\}`([^`]*)`/g, "`$2`").replace(/\[\]\(#(?:opt-)?([^)\s]+)\)/g, "`$1`").replace(/:::\s*\{\.(\w+)\}/g, "**$1:**").replace(/^:::\s*$/gm, "");
-}
-
-// Qt's Markdown renders inline HTML: <img> loads its source and <a> links any
-// scheme, and so do <https://...> autolinks and entities, which only yield text.
-function escapeRawHtml(markdown) {
-    let fence = "";
-    return markdown.split("\n").map(line => {
-        const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line);
-        if (fence) {
-            if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length)
-                fence = "";
-            return line;
-        }
-        if (marker) {
-            fence = marker[1];
-            return line;
-        }
-        return line.split(/(`+[^`]+?`+)/).map((part, index) => index % 2 === 1 ? part : escapeOutsideCode(part)).join("");
-    }).join("\n");
-}
-
-function escapeOutsideCode(text) {
-    return text.split(/(<https?:\/\/[^\s<>]+>)/i).map((part, index) => index % 2 === 1 ? part : part.replace(/&(?!(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);)/gi, "&amp;").replace(/</g, "&lt;")).join("");
 }
 
 // StyledText hands back an href with the escaping of `link()` still in it.
@@ -94,12 +100,19 @@ function ageInDays(seconds) {
     return Math.floor((Date.now() / 1000 - seconds) / SECONDS_PER_DAY);
 }
 
+// Rounded, because a day with a clock change has 23 or 25 hours.
+function calendarDays(from, to) {
+    const midnight = date => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    return Math.round((midnight(to) - midnight(from)) / 1000 / SECONDS_PER_DAY);
+}
+
 function dateWithAge(seconds) {
     if (!seconds)
         return "";
 
-    const days = ageInDays(seconds);
-    const date = new Date(seconds * 1000).toLocaleDateString(Qt.locale(), QtQml.Locale.ShortFormat);
+    const then = new Date(seconds * 1000);
+    const days = calendarDays(then, new Date());
+    const date = then.toLocaleDateString(Qt.locale(), QtQml.Locale.ShortFormat);
 
     if (days < 1)
         return qsTr("%1 (today)").arg(date);
@@ -121,6 +134,17 @@ function guideLink(link, currentFile) {
         file: match[1] || currentFile,
         anchor: match[2] || ""
     };
+}
+
+// The Home Manager pages hold the options of one user at a time.
+function showOptionOf(app, name) {
+    const home = name.startsWith("home-manager.users.");
+    const user = home ? app.systemModel.home_users.find(each => name.startsWith("home-manager.users." + each + ".")) : undefined;
+
+    if (user !== undefined)
+        app.systemModel.select_home_user(user);
+
+    app.showOption(name, home ? app.homeModel : null);
 }
 
 function showDetails(app, section, flag, component, properties) {

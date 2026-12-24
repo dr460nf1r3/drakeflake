@@ -11,7 +11,8 @@ channel, in your `flake.lock` and in the running system.
    another input, paste the address, for example
    `https://github.com/nix-community/home-manager/pull/8123`. The short form
    `nix-community/home-manager#8123` works as well.
-3. Click **Add**.
+3. Click **Add**. If you close the sheet before GitHub has answered, the pull
+   request is not added.
 
 Only repositories that your flake locks as an input from GitHub can be tracked.
 The sheet lists them. For any other repository it says "No input of this flake
@@ -40,7 +41,7 @@ The line below the steps says what is missing:
 
 - "Merged. Waiting for nixos-unstable." The channel has not moved past the
   change yet. nixpkgs channels advance when their tests pass, which can take
-  days.
+  days. If the input follows another channel later, this step is checked again.
 - "Your next update of nixpkgs brings it." **Update nixpkgs** in the row runs the
   same update as the [Inputs](inputs.md#update-your-inputs) page. It changes
   only `flake.lock`.

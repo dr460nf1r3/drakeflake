@@ -37,6 +37,7 @@ RowLayout {
         objectName: field.objectName + "Choose"
         text: qsTr("Choose…")
         icon.name: "document-open-folder"
+        Accessible.name: field.label.length > 0 ? qsTr("Choose: %1").arg(field.label) : text
 
         onClicked: field.chooseRequested()
     }

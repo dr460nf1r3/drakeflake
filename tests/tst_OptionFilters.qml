@@ -169,6 +169,23 @@ Item {
             tryCompare(filters, "loadedSize", 3);
         }
 
+        function test_anAreaTheNewTargetLacksIsLeft(): void {
+            const [stub, filters] = filtersWithStub();
+            areaSpy.target = filters;
+            areaSpy.clear();
+            filters.area = "b";
+            stub.size = 3;
+            stub.state_changed();
+            tryCompare(filters, "loadedSize", 3);
+            compare(areaSpy.count, 0);
+
+            filters.area = "gone";
+            stub.size = 4;
+            stub.state_changed();
+            tryCompare(areaSpy, "count", 1);
+            compare(areaSpy.signalArguments[0][0], "");
+        }
+
         function test_userBoxDisabledUntilValuesReady(): void {
             let created = filtersWithStub();
             let stub = created[0];

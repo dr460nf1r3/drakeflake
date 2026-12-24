@@ -100,6 +100,17 @@ Item {
             compare(chosen.signalArguments[0][0], "Servers");
         }
 
+        function test_anAmpersandInTheNameStays(): void {
+            const button = createTemporaryObject(buttonComponent, root, {
+                targets: {
+                    targets: [],
+                    active: "R&D"
+                }
+            });
+            compare(button.text, "R&&D");
+            compare(button.Accessible.name, "Target: R&D");
+        }
+
         name: "TargetButton"
         when: windowShown
     }

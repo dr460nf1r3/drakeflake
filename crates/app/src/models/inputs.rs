@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::hub::guided::GuidedMsg;
-use crate::hub::{Hub, HubError, InputsMsg, LockReadError, Mode, Outcome, Upstream};
+use crate::hub::{Hub, HubError, InputsMsg, LockReadError, Mode, PreviewNumber, Upstream};
 use crate::models::relay::{Relay, SystemNote};
 use crate::models::vec_model::handle_all;
 
@@ -34,6 +34,7 @@ pub struct InputsModel {
     checking: bool,
     preview: Value,
     previewing: bool,
+    preview_number: PreviewNumber,
     guided: Guided,
 }
 
@@ -60,29 +61,63 @@ impl InputsModel {
     fn handle(&mut self, message: InputsMsg) {
         match message {
             InputsMsg::Flake(flake) => {
-                self.checking = false;
-                self.preview = Value::Null;
-                self.previewing = false;
+                self.forget_preview();
                 self.guided = Guided::default();
                 self.flake = flake;
+                self.read_new_flake();
             }
-            InputsMsg::Lock(result) => self.on_lock(result),
+            InputsMsg::Host => {
+                self.forget_preview();
+                self.guided.start_over();
+            }
+            InputsMsg::Lock { flake, result } if flake == self.flake => self.on_lock(result),
+            InputsMsg::Lock { flake, result: _ } => {
+                log::debug!("dropping the flake.lock of {flake}: another flake is shown");
+            }
             InputsMsg::Checks { flake, checks } if flake == self.flake => {
-                self.checks = checks.into_iter().collect();
+                // An older check can end after a newer one, and knows the lock from before.
+                self.checks.extend(
+                    checks
+                        .into_iter()
+                        .filter(|(input, _)| self.inputs.contains(input))
+                        .map(|(input, check)| (input.name, check)),
+                );
                 self.checking = false;
                 log::debug!("upstream checks of {} inputs done", self.checks.len());
             }
             InputsMsg::Checks { flake, checks: _ } => {
                 log::debug!("dropping the upstream checks of {flake}: another flake is shown");
             }
-            InputsMsg::Updated(outcome) => self.on_updated(outcome),
-            InputsMsg::Preview(result) if self.previewing => {
+            InputsMsg::Updated => self.read_again(),
+            InputsMsg::Preview(number, result)
+                if self.previewing && number == self.preview_number =>
+            {
                 self.previewing = false;
                 self.preview = preview::json_of(&result);
             }
-            InputsMsg::Preview(_) => log::debug!("dropping the preview of another flake"),
+            InputsMsg::Preview(_, _) => log::debug!("dropping the preview of another target"),
             InputsMsg::Guided(message) => self.on_guided(message),
         }
+    }
+
+    fn forget_preview(&mut self) {
+        self.preview = Value::Null;
+        self.previewing = false;
+    }
+
+    fn read_new_flake(&mut self) {
+        self.checking |= !self.checks.is_empty();
+        self.inputs.clear();
+        self.checks.clear();
+        self.error.clear();
+
+        let upstream = if self.checking {
+            Upstream::Check
+        } else {
+            Upstream::Skip
+        };
+
+        self.hub.load_lock(self.flake.clone(), upstream);
     }
 
     fn on_lock(&mut self, result: Result<Vec<LockedInput>, LockReadError>) {
@@ -113,20 +148,11 @@ impl InputsModel {
         self.guided.handle(message);
 
         if read_again {
-            self.checking = true;
-            self.hub.load_lock(self.flake.clone(), Upstream::Check);
-            self.relay.system.post(SystemNote::Reload);
+            self.read_again();
         }
     }
 
-    fn on_updated(&mut self, outcome: Outcome) {
-        if !outcome.is_success() {
-            log::debug!("flake.lock update failed. Keeping the old view");
-            return;
-        }
-
-        self.hub
-            .log("flake.lock updated. Rebuild to start using the new versions.");
+    fn read_again(&mut self) {
         self.checking = true;
         self.hub.load_lock(self.flake.clone(), Upstream::Check);
         self.relay.system.post(SystemNote::Reload);
@@ -197,7 +223,8 @@ impl InputsModel {
         if !self.previewing {
             self.previewing = true;
             self.preview = Value::Null;
-            self.hub.preview_update();
+            self.preview_number = self.preview_number.next();
+            self.hub.preview_update(self.preview_number);
             self.state_changed();
         }
     }

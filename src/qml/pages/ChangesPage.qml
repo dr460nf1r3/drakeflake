@@ -21,12 +21,12 @@ Kirigami.ScrollablePage {
 
         return page.changes.managed_list();
     }
-    readonly property bool checksClear: page.changes.checks_pending === 0 && page.changes.checks_failed === 0
-    readonly property bool canApply: page.changes.ready && page.system.target_ready && !page.system.running && page.checksClear
+    readonly property bool checksClear: Helpers.checksClear(page.changes)
+    readonly property bool canApply: Helpers.canApply(page.app)
     readonly property var can: page.system.capabilities
     readonly property bool canRebuild: page.can.rebuild.includes("switch")
     property string actionError: ""
-    readonly property var drafts: Object.keys(page.app.unstagedDrafts).sort()
+    readonly property var drafts: Object.values(page.app.unstagedDrafts).sort((first, second) => first.name.localeCompare(second.name))
 
     function applyPrimary(): void {
         if (!page.canApply)
@@ -67,7 +67,7 @@ Kirigami.ScrollablePage {
             icon.name: "dialog-ok-apply"
             enabled: page.canApply
             visible: page.can.apply.includes("switch")
-            tooltip: qsTr("Save drakeflake.nix and switch to the new configuration")
+            tooltip: qsTr("Save the generated file and switch to the new configuration")
 
             onTriggered: page.app.startApply("switch")
         },
@@ -96,7 +96,7 @@ Kirigami.ScrollablePage {
             icon.name: "document-save"
             enabled: page.canApply
             displayHint: page.can.native ? Kirigami.DisplayHint.AlwaysHide : Kirigami.DisplayHint.NoPreference
-            tooltip: qsTr("Write drakeflake.nix without rebuilding")
+            tooltip: qsTr("Write the generated file without rebuilding")
 
             onTriggered: page.app.startApply("save")
         },
@@ -245,13 +245,13 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.drafts.length > 0
             type: Kirigami.MessageType.Information
-            text: Helpers.richText(qsTr("Typed but not staged, so an apply leaves it out: %1").arg(page.drafts.join(", ")))
+            text: Helpers.richText(qsTr("Typed but not staged, so an apply leaves it out: %1").arg(page.drafts.map(draft => draft.specialisation.length > 0 ? qsTr("%1 in specialisation %2").arg(draft.name).arg(draft.specialisation) : draft.name).join(", ")))
 
             actions: Kirigami.Action {
-                text: qsTr("Open %1").arg((page.drafts[0] || "").split(".").pop())
+                text: qsTr("Open %1").arg((page.drafts[0]?.name ?? "").split(".").pop())
                 icon.name: "document-edit"
 
-                onTriggered: page.app.showOption(page.drafts[0])
+                onTriggered: page.app.showOption(page.drafts[0].name, null, page.drafts[0].specialisation)
             }
         }
 
@@ -303,7 +303,7 @@ Kirigami.ScrollablePage {
             wrapMode: Text.Wrap
             opacity: 0.75
             font: Kirigami.Theme.smallFont
-            text: qsTr("Already saved in drakeflake.nix. Removing an entry hands the setting back to the rest of your configuration.")
+            text: qsTr("Already saved in the generated file. Removing an entry hands the setting back to the rest of your configuration.")
         }
 
         Kirigami.InlineMessage {

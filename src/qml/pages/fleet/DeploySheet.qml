@@ -22,6 +22,8 @@ Kirigami.Dialog {
     property var nodeOptions: ({})
     // Whether the options differ from the ones the sheet opened with, so closing it remembers them.
     property bool edited: false
+    // The model then leaves out what a node remembers about its activation, and remembers nothing.
+    property bool nextBoot: false
     // Asked only while the sheet is open, so a closed sheet costs nothing.
     readonly property var plan: {
         // Every model property shares one notify signal, so this asks again after any change of the model.
@@ -46,18 +48,27 @@ Kirigami.Dialog {
         sheet.nodeOptions = {};
         nodeList.editing = {};
         sheet.edited = false;
+        sheet.nextBoot = false;
         options.value = sheet.fleet.deploy_defaults();
-        sheet.draft = options.sent();
+        sheet.draft = sheet.sent();
         sheet.fleet.clear_review();
         sheet.open();
     }
 
     function showForNextBoot(names: var): void {
         sheet.show(names);
+        sheet.nextBoot = true;
+        options.set("reboot", false);
         options.set("goal", "boot");
 
         // The user changed nothing yet, so closing the sheet remembers nothing.
         sheet.edited = false;
+    }
+
+    function sent(): var {
+        return Object.assign(options.sent(), {
+            next_boot: sheet.nextBoot
+        });
     }
 
     function review(): void {
@@ -65,7 +76,7 @@ Kirigami.Dialog {
             sheet.fleet.cancel_review();
             return;
         }
-        sheet.refusal = sheet.fleet.review_deploy(sheet.names, options.sent(), sheet.nodeOptions, unitsBox.checked);
+        sheet.refusal = sheet.fleet.review_deploy(sheet.names, sheet.sent(), sheet.nodeOptions, unitsBox.checked);
     }
 
     function reason(word: string): string {
@@ -92,7 +103,7 @@ Kirigami.Dialog {
     }
 
     function confirm(): void {
-        sheet.refusal = sheet.fleet.deploy(sheet.names, options.sent(), sheet.nodeOptions);
+        sheet.refusal = sheet.fleet.deploy(sheet.names, sheet.sent(), sheet.nodeOptions);
         if (sheet.refusal.length === 0) {
             // A started deploy has remembered the options already.
             sheet.edited = false;
@@ -121,7 +132,8 @@ Kirigami.Dialog {
             objectName: "deployReview"
             text: sheet.reviewing ? qsTr("Stop the Review") : qsTr("Review Changes")
             icon.name: sheet.reviewing ? "process-stop" : "document-preview"
-            enabled: sheet.reviewing || sheet.ready
+            // Uploading keys builds nothing to review.
+            enabled: sheet.reviewing || (sheet.ready && sheet.nodeEntries.some(entry => !Goals.keysOnly(entry.options.goal)))
             tooltip: qsTr("Build the nodes without deploying, list what the deploy would change and check the space on each")
 
             onTriggered: sheet.review()
@@ -139,7 +151,7 @@ Kirigami.Dialog {
         // A review belongs to the sheet that asked for it.
         sheet.fleet.cancel_review();
         if (sheet.edited)
-            sheet.fleet.remember_deploy(sheet.names, options.sent(), sheet.nodeOptions);
+            sheet.fleet.remember_deploy(sheet.names, sheet.sent(), sheet.nodeOptions);
         sheet.edited = false;
     }
 
@@ -187,7 +199,7 @@ Kirigami.Dialog {
             onEdited: {
                 sheet.refusal = "";
                 sheet.edited = true;
-                sheet.draft = options.sent();
+                sheet.draft = sheet.sent();
             }
         }
 
@@ -290,7 +302,7 @@ Kirigami.Dialog {
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.75
-            text: qsTr("Cancel stops colmena. A node that was activating at that moment can be left half switched. Before a switch, boot or test, DrakeFlake records what each node runs, and Roll Back on its row returns it to that system.")
+            text: qsTr("Once it runs, Cancel on the Console page stops colmena. A node that was activating at that moment can be left half switched. Before a switch, boot or test, DrakeFlake records what each node runs, and Roll Back on its row returns it to that system.")
         }
     }
 }

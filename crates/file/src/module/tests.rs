@@ -59,18 +59,41 @@ fn nesting_is_recursive_and_quotes_names() {
 }
 
 #[test]
-fn a_setting_and_its_parent_stay_flat() {
-    let text = lines(&[
-        setting("a.b", "{ }"),
+fn a_path_set_twice_or_below_an_expression_gets_a_set_of_its_own() {
+    let settings = vec![
         setting("a.b.c", "1"),
         setting("x.y", "2"),
-    ]);
+        setting("a.b", "lib.mkForce { }"),
+        setting("x.y", "3"),
+    ];
 
-    assert_eq!(text, "a = {\n  b = { };\n  b.c = 1;\n};\nx.y = 2;");
+    let shared = Body {
+        shared: settings.clone(),
+        ..Body::default()
+    };
+
     assert_eq!(
-        lines(&[setting("a", "{ }"), setting("a.c", "1")]),
-        "a = { };\na.c = 1;"
+        module_text("", &shared),
+        "{ config, lib, pkgs, ... }:\n{\n  \
+           config = lib.mkMerge [\n    \
+             {\n      \
+               a.b = lib.mkForce { };\n      \
+               x.y = 2;\n    \
+             }\n    \
+             {\n      \
+               a.b.c = 1;\n      \
+               x.y = 3;\n    \
+             }\n  \
+           ];\n\
+         }\n"
     );
+
+    let host = Body {
+        hosts: BTreeMap::from([("alpha".into(), settings)]),
+        ..Body::default()
+    };
+
+    assert_eq!(module_text("", &host).matches("lib.mkIf").count(), 2);
 }
 
 #[test]

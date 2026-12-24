@@ -118,6 +118,22 @@ fn nothing_is_asked_twice_about_the_same_revision() {
 }
 
 #[test]
+fn an_answer_of_another_branch_is_replaced_without_a_request() {
+    let (_, exec) = github(&[TIP]);
+    let mut pulls = [pull(1, merged())];
+    check(&exec, &mut pulls, LOCKED, 7);
+    pulls[0].answers.get_mut(&Step::Channel).unwrap().branch = Some("nixos-26.11".to_owned());
+
+    let (runner, again) = github(&[TIP]);
+    check(&again, &mut pulls, LOCKED, 8);
+
+    let channel = &pulls[0].answers[&Step::Channel];
+    assert_eq!(channel.branch.as_deref(), Some("nixos-unstable"));
+    assert!(channel.contained);
+    assert_eq!(runner.calls().len(), 1, "only the tip is read");
+}
+
+#[test]
 fn a_closed_pull_request_and_a_lost_input_cost_nothing() {
     let (runner, exec) = github(&[]);
     let mut lost = pull(2, PullState::Open);

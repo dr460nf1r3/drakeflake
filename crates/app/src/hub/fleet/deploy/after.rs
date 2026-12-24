@@ -4,7 +4,9 @@ use core::time::Duration;
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use drakeflake_fleet::{Colmena, Escalation, Health, NodeOptions, NodeProgress, Reach, health};
+use drakeflake_fleet::{
+    Activation, Colmena, Escalation, Health, NodeOptions, NodeProgress, Reach, health,
+};
 
 use super::super::check::NodeCheck;
 use super::before::Before;
@@ -72,6 +74,12 @@ impl Ran<'_> {
 }
 
 impl Deploy<'_> {
+    fn has_timer(&self) -> bool {
+        self.runs
+            .iter()
+            .any(|run| run.activation != Activation::Colmena)
+    }
+
     /// The nodes colmena deployed with a goal that runs the new system, and how long to wait.
     pub(super) fn to_check(&self, applied: &Applied) -> (Vec<String>, Wait) {
         let options = |name: &str| self.options_of(name);
@@ -126,10 +134,20 @@ impl Exclusive {
 
         let timeout = wait.timeout(self.session().fleet_settings().health_timeout());
         let deadline = Instant::now() + timeout;
+
+        // A node with a safety timer goes back without a verdict, so a new load must not end its check.
+        let until_load;
+        let nix = if deploy.has_timer() {
+            self.nix()
+        } else {
+            until_load = self.hub().nix_with(self.session().scoped_token());
+            &until_load
+        };
+
         let check = NodeCheck {
             colmena,
             dir: deploy.dir,
-            nix: &self.hub().nix_with(self.session().scoped_token()),
+            nix,
             when: "after the deploy",
         };
 

@@ -92,6 +92,7 @@ Kirigami.ScrollablePage {
 
         objectName: "docsContents"
         model: page.filtered
+        currentIndex: -1
 
         delegate: Column {
             id: row
@@ -146,13 +147,21 @@ Kirigami.ScrollablePage {
                 width: row.width
                 leftPadding: page.textInset
                 text: row.modelData.title
-                highlighted: row.modelData.file === page.currentFile
+                // The keyboard moves the mark away from the open chapter.
+                highlighted: list.activeFocus && list.currentIndex >= 0 ? row.ListView.isCurrentItem : row.modelData.file === page.currentFile
 
-                onClicked: page.app.showDoc(row.modelData.file, "")
+                onClicked: {
+                    list.currentIndex = row.index;
+                    page.app.showDoc(row.modelData.file, "");
+                }
             }
         }
 
         Keys.onReturnPressed: page.openCurrent()
         Keys.onEnterPressed: page.openCurrent()
+
+        ClearSelection {
+            view: list
+        }
     }
 }

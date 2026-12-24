@@ -1,11 +1,11 @@
 //! The generated files only assign values, so the option index key leaves them out.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use drakeflake_config::LayoutMode;
 use drakeflake_file::FileError;
 
-#[must_use = "the paths are only named, nothing is read"]
+#[must_use = "the paths are only read from the entry"]
 pub fn generated_paths(
     flake: &str,
     managed_setting: Option<&str>,
@@ -26,9 +26,11 @@ pub fn generated_paths(
         }
     };
 
-    let dir = entry.parent().map_or_else(PathBuf::new, Path::to_path_buf);
-    let folder = drakeflake_file::settings_folder(&entry)
-        .map_or_else(|| dir.clone(), |folder| dir.join(folder));
+    // Hand-written files may lie beside the parts, so the folder itself is never left out.
+    let parts = std::fs::read_to_string(&entry)
+        .ok()
+        .and_then(|text| drakeflake_file::listed_parts(&entry, &text))
+        .unwrap_or_default();
 
-    vec![entry, folder]
+    core::iter::once(entry).chain(parts).collect()
 }

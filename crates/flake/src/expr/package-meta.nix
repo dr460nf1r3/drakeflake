@@ -23,6 +23,7 @@ in
     mainProgram = guard (str (meta.mainProgram or null));
     maintainers = guard (map (m: str (m.name or m.github or null)) (meta.maintainers or [ ]));
     position = guard (if meta ? position then lib.removePrefix (toString pkgs.path + "/") (str meta.position) else null);
+    nixpkgsRev = guard (str (sys.config.system.nixos.revision or null));
     broken = guard (meta.broken or false);
     outputs = guard (p.outputs or null);
   }

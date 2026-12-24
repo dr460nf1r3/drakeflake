@@ -21,7 +21,10 @@ const NIX_FEATURES: [&str; 2] = ["--extra-experimental-features", "nix-command"]
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Review {
-    /// The lines of `diff-closures`. No lines means the same system.
+    /// The node already runs the built system.
+    Same,
+    /// The lines of `diff-closures`. It leaves out a package whose version stays and whose size
+    /// hardly changes, so no lines does not mean the same system.
     Changes {
         lines: Vec<String>,
         cut: Cut,
@@ -79,12 +82,7 @@ impl NotComparable {
 pub fn review(context: &Context, flake_dir: &Path, systems: &Systems<'_>) -> Review {
     let running = match comparable(systems) {
         Ok(Some(running)) => running,
-        Ok(None) => {
-            return Review::Changes {
-                lines: Vec::new(),
-                cut: Cut::Whole,
-            };
-        }
+        Ok(None) => return Review::Same,
         Err(why) => return Review::NotComparable(why),
     };
 

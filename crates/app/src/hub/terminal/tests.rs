@@ -16,7 +16,33 @@ fn quoting() {
 fn terminal_app_quoting() {
     let script = terminal_app_script(r#"echo "hi" \ it's"#);
     assert!(script.starts_with("tell application \"Terminal\""));
-    assert!(script.contains(r#"do script "sh -c 'echo \"hi\" \\ it'\\''s'""#));
+    assert!(script.contains(r#"do script "sh -c 'echo \"hi\" '\\\\' it'\\''s'""#));
+}
+
+#[test]
+fn no_backslash_is_left_inside_the_quotes_of_the_login_shell() {
+    let script = command_line(&[arg("printf"), arg("%s"), arg(r"it's \'a\\b")]);
+    let shown = terminal_app_script(&script);
+    let (_, rest) = shown.split_once("do script \"").unwrap();
+    let (line, _) = rest.split_once("\"\nend tell").unwrap();
+    let line = line.replace("\\\"", "\"").replace("\\\\", "\\");
+
+    let mut chars = line.chars();
+    let mut quoted = false;
+
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\'' => quoted = !quoted,
+            '\\' if quoted => panic!("fish reads an escape here: {line}"),
+            '\\' => {
+                chars.next();
+            }
+            _ => {}
+        }
+    }
+
+    let output = Command::new("sh").args(["-c", &line]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&output.stdout), r"it's \'a\\b");
 }
 
 #[test]
@@ -41,7 +67,7 @@ fn an_empty_command_is_not_started() {
 fn detached_children_are_reaped() {
     let child = Command::new("true").spawn().unwrap();
     let pid = rustix::process::Pid::from_raw(i32::try_from(child.id()).unwrap()).unwrap();
-    reap(child).unwrap().join().unwrap();
+    reap(child, "true".to_owned()).unwrap().join().unwrap();
     assert!(rustix::process::test_kill_process(pid).is_err());
 }
 

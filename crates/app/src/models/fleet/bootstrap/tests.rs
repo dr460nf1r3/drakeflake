@@ -150,21 +150,42 @@ fn a_bad_target_or_option_is_refused_and_saves_nothing() {
     let mut bad_host = sheet("alpha", json!({}), json!({}));
     bad_host["target"]["host"] = json!("-oProxyCommand=x");
 
+    assert_ne!(model.bootstrap_plan(bad_host)["error"], "");
+
     for refused in [
-        bad_host,
         sheet("alpha", json!({ "wipe": true }), json!({})),
         sheet(
             "alpha",
-            json!({}),
-            json!({ "ssh_options": ["-oProxyCommand=x"] }),
+            json!({ "hardware_config": "nixos_facter" }),
+            json!({ "hardware_path": "/srv/other/facter.json" }),
         ),
-        json!({ "node": "alpha" }),
+        sheet("missing", json!({ "debug": true }), json!({})),
     ] {
         assert_ne!(model.bootstrap_plan(refused.clone())["error"], "");
         assert_ne!(model.remember_bootstrap(refused), "");
     }
 
     assert!(!dir.path().join("config.toml").exists());
+}
+
+/// The sheet is closed long before the target is complete.
+#[test]
+fn options_are_remembered_with_an_unfinished_target_or_key_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = model_in(dir.path(), FLAKE);
+    let mut unfinished = sheet(
+        "alpha",
+        json!({ "debug": true }),
+        json!({ "extra_files": "relative" }),
+    );
+
+    unfinished["target"]["host"] = json!("");
+
+    assert_ne!(model.bootstrap_plan(unfinished.clone())["error"], "");
+    assert_eq!(model.remember_bootstrap(unfinished), "");
+
+    let stored = &config(dir.path()).fleet.bootstrap.nodes[FLAKE]["alpha"];
+    assert_eq!(stored.debug, Some(true));
 }
 
 /// The owner keeps more than one flake, so options are saved per flake folder and node.

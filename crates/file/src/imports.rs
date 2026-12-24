@@ -57,15 +57,15 @@ fn lexically_normal(path: &Path) -> PathBuf {
     })
 }
 
-/// A cheap filter before parsing, since a folder's default.nix is imported by the folder's name.
-fn wanted_names(managed: &Path) -> Vec<String> {
+/// A cheap filter before parsing. A folder's default.nix can be imported as `./.`, which names neither.
+fn needle(managed: &Path) -> String {
     let name = file_name_of(managed);
-    let folder = (name == FOLDER_ENTRY)
-        .then(|| managed.parent().and_then(Path::file_name))
-        .flatten()
-        .map(|folder| folder.to_string_lossy().into_owned());
 
-    core::iter::once(name).chain(folder).collect()
+    if name == FOLDER_ENTRY {
+        "imports".to_owned()
+    } else {
+        name
+    }
 }
 
 /// A link is followed for files only, never for folders (loops).
@@ -81,10 +81,10 @@ fn is_regular(path: &Path, kind: fs::FileType) -> bool {
     }
 }
 
-/// The cheap name check runs first, so most files are never parsed.
+/// The cheap text check runs first, so most files are never parsed.
 fn file_imports(
     path: &Path,
-    wanted: &[String],
+    needle: &str,
     dir: &Path,
     managed: &Path,
     home: Option<&Path>,
@@ -93,13 +93,12 @@ fn file_imports(
         return false;
     };
 
-    wanted.iter().any(|needle| text.contains(needle.as_str()))
-        && imports_file(&text, dir, managed, home)
+    text.contains(needle) && imports_file(&text, dir, managed, home)
 }
 
 #[must_use = "only checks the imports, nothing is changed"]
 pub fn is_imported(flake_dir: &Path, managed: &Path) -> bool {
-    let wanted = wanted_names(managed);
+    let needle = needle(managed);
     let managed = &resolved(managed);
     let home = drakeflake_fs::home_dir();
 
@@ -153,7 +152,7 @@ pub fn is_imported(flake_dir: &Path, managed: &Path) -> bool {
                 && path.extension().is_some_and(|ext| ext == "nix")
                 && path != *managed;
 
-            if nix_file && file_imports(&path, &wanted, &file_dir, managed, home.as_deref()) {
+            if nix_file && file_imports(&path, &needle, &file_dir, managed, home.as_deref()) {
                 debug!("{} imports {}", path.display(), managed.display());
                 return true;
             }

@@ -1,5 +1,8 @@
+mod imported;
+mod layout_change;
+
 use drakeflake_config::{LayoutConfig, LayoutMode};
-use drakeflake_plan::{HEADER, WritePlan};
+use drakeflake_plan::HEADER;
 
 use super::super::test_support::{console_lines, hub_with, local_target};
 use super::*;
@@ -51,47 +54,6 @@ fn unchanged_files_are_neither_backed_up_nor_written() {
         console_lines(&hub),
         vec![format!("{} is already up to date.", path.display())]
     );
-}
-
-#[test]
-fn a_new_entry_removes_the_one_it_supersedes() {
-    let dir = tempfile::tempdir().unwrap();
-    let old_entry = dir.path().join(drakeflake_plan::FILE_NAME);
-    fs::write(
-        &old_entry,
-        format!("{HEADER}# drakeflake-files: [\"services.nix\",\"boot.nix\"]\n{{ }}\n"),
-    )
-    .unwrap();
-    let entry = dir.path().join(drakeflake_file::FOLDER_ENTRY);
-    let services = dir.path().join("services.nix");
-    let boot = dir.path().join("boot.nix");
-
-    let hub = hub_with(None);
-    let run = Exclusive::detached(&hub);
-    let mut plan = WritePlan::default();
-    plan.write.insert(entry.clone(), String::new());
-    plan.write.insert(boot, String::new());
-    plan.remove.push(services.clone());
-    run.drop_superseded_entry(&entry, &mut plan);
-
-    assert_eq!(plan.remove, vec![services, old_entry]);
-    let lines = console_lines(&hub);
-    assert_eq!(lines.len(), 1);
-    assert!(
-        lines
-            .iter()
-            .all(|line| line.ends_with(&format!("Change your import to {}.", dir.path().display()))),
-        "the folder is imported, not its default.nix: {lines:?}"
-    );
-
-    let empty = tempfile::tempdir().unwrap();
-    let mut untouched = WritePlan::default();
-    run.drop_superseded_entry(
-        &empty.path().join(drakeflake_file::FOLDER_ENTRY),
-        &mut untouched,
-    );
-    assert_eq!(untouched, WritePlan::default());
-    assert_eq!(console_lines(&hub), Vec::<String>::new());
 }
 
 #[test]

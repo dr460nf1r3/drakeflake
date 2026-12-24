@@ -10,7 +10,9 @@ use std::time::Instant;
 use log::{debug, warn};
 
 pub const SYNTAX_CHECK_TIMEOUT: Duration = Duration::from_secs(30);
-const POLL_INTERVAL: Duration = Duration::from_millis(50);
+/// A small file parses in a few milliseconds, and a plan may hold a thousand of them.
+const MIN_POLL: Duration = Duration::from_millis(1);
+const MAX_POLL: Duration = Duration::from_millis(50);
 /// A finished parser closes stderr at once. This only guards against a hang.
 const PIPE_GRACE: Duration = Duration::from_secs(5);
 pub const PARSER: &str = "nix-instantiate";
@@ -172,6 +174,7 @@ fn run_with_timeout(
     });
 
     let started = Instant::now();
+    let mut pause = MIN_POLL;
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break status,
@@ -193,7 +196,8 @@ fn run_with_timeout(
             });
         }
 
-        std::thread::sleep(POLL_INTERVAL);
+        std::thread::sleep(pause);
+        pause = (pause * 2).min(MAX_POLL);
     };
 
     Ok(SyntaxRun {

@@ -1,6 +1,8 @@
+use std::fs::Permissions;
 use std::os::fd::AsFd as _;
+use std::os::unix::fs::PermissionsExt as _;
 
-use drakeflake_tray_core::watch::Event;
+use drakeflake_tray_core::watch::{Event, WatchError};
 use rustix::fs::inotify::{self, CreateFlags, ReadFlags};
 
 use super::{Tree, needs_new_tree, open};
@@ -64,4 +66,21 @@ fn changes_to_skipped_names_are_no_change() {
 
     std::fs::write(root.path().join("flake.nix"), "{ }").unwrap();
     assert!(matches!(drained(), Event::Changed));
+}
+
+#[test]
+fn a_folder_without_permission_does_not_end_the_watch() {
+    let root = tempfile::tempdir().unwrap();
+    let keys = root.path().join("keys");
+    std::fs::create_dir_all(&keys).unwrap();
+    std::fs::create_dir_all(root.path().join("modules")).unwrap();
+    let lock = |mode| std::fs::set_permissions(&keys, Permissions::from_mode(mode)).unwrap();
+    lock(0o000);
+
+    let watched = open(root.path()).map(|watch| watch.tree.folders.len());
+    let refused = open(&keys).map(|_| ());
+    lock(0o700);
+
+    assert_eq!(watched, Ok(2));
+    assert_eq!(refused, Err(WatchError::Missing(keys)));
 }

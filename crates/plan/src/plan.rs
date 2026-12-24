@@ -55,7 +55,7 @@ impl WritePlan {
     }
 
     /// Resolved as the helper resolves, so two spellings of one file are refused by both writers.
-    fn resolved(self) -> Result<Self, Refusal> {
+    pub fn resolved(self) -> Result<Self, Refusal> {
         let resolve = |path: &Path| {
             check_path_shape(path)
                 .and_then(|()| {
