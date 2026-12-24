@@ -81,7 +81,7 @@ fn moved_inputs(before: &[LockedInput], after: &[LockedInput]) -> Vec<Moved> {
         .collect()
 }
 
-fn is_this_machine(nix: &Nix, target: &Target) -> bool {
+pub fn is_this_machine(nix: &Nix, target: &Target) -> bool {
     target.kind == SystemKind::native()
         && drakeflake_flake::local_hostname(nix.context()).as_deref() == Some(target.host.as_str())
 }

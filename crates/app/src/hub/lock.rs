@@ -16,7 +16,7 @@ pub enum Upstream {
 }
 
 impl Exclusive {
-    fn update_lock(&self, dir: &Path, inputs: Inputs<'_>) -> Outcome {
+    pub(super) fn update_lock(&self, dir: &Path, inputs: Inputs<'_>) -> Outcome {
         self.console().log(format!(
             "Updating {} in {}",
             describe_inputs(inputs),
@@ -144,6 +144,18 @@ impl Exclusive {
             ));
             Outcome::Failed
         }
+    }
+
+    pub(super) fn replace_lock(&self, dir: &Path, text: &str) -> std::io::Result<Outcome> {
+        if lock_writable(dir) {
+            drakeflake_fs::atomic_write(&dir.join("flake.lock"), text)?;
+            return Ok(Outcome::Succeeded);
+        }
+
+        let folder = tempfile::tempdir()?;
+        let copy = folder.path().join("flake.lock");
+        std::fs::write(&copy, text)?;
+        Ok(self.install_lock(dir, &copy))
     }
 
     fn install_lock(&self, dir: &Path, new_lock: &Path) -> Outcome {

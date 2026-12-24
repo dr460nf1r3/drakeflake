@@ -110,6 +110,14 @@ cp "$repo/tests/fixtures/github/gh" "$dir/bin/gh"
 } >"$dir/bin/nix-store"
 cp "$repo/tests/fixtures/store/paths.json" "$dir/bin/paths.json"
 sh "$repo/tests/fixtures/store/links.sh" "$dir/links"
+if [ "$kind" = plain ]; then
+	{
+		echo '#!/bin/sh'
+		echo "real='$(command -v nh || true)'"
+		cat "$repo/tests/fixtures/store/nh"
+	} >"$dir/bin/nh"
+	chmod +x "$dir/bin/nh"
+fi
 cp "$repo/tests/fixtures/vulnix/vulnix" "$dir/bin/vulnix"
 cp "$repo/tests/fixtures/sops/sops" "$dir/bin/sops"
 cp "$repo/tests/fixtures/checkup/deadnix" "$repo/tests/fixtures/checkup/statix" "$dir/bin/"

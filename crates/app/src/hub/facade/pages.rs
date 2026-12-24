@@ -6,7 +6,7 @@ use drakeflake_closure::Store;
 use drakeflake_exec::CancelToken;
 
 use crate::hub::{
-    Hub, HubError, checkup, comparison, installed, keepers, pulls, secrets, upgrade,
+    Hub, HubError, Mode, checkup, comparison, guided, installed, keepers, pulls, secrets, upgrade,
     vulnerabilities,
 };
 
@@ -57,6 +57,18 @@ impl Hub {
         to: comparison::Side,
     ) -> CancelToken {
         comparison::start(self, from, to)
+    }
+
+    pub fn guided_start(self: &Arc<Self>) -> Result<(), HubError> {
+        guided::prepare(self)
+    }
+
+    pub fn guided_apply(self: &Arc<Self>, mode: Mode) -> Result<(), HubError> {
+        guided::apply(self, mode)
+    }
+
+    pub fn put_lock_back(self: &Arc<Self>, change: guided::LockChange) -> Result<(), HubError> {
+        guided::put_back(self, change)
     }
 
     pub fn check_flake(self: &Arc<Self>) -> CancelToken {

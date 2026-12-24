@@ -1,0 +1,244 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../../components"
+import "../../main/helpers.js" as Helpers
+import "steps.js" as Steps
+
+Kirigami.ScrollablePage {
+    id: page
+
+    required property var app
+    readonly property var inputsModel: page.app.inputsModel
+    readonly property var guided: page.inputsModel.guided
+    readonly property bool busy: page.app.systemModel.running
+    readonly property bool running: page.guided.state === "running"
+    readonly property bool stopped: page.guided.state === "failed" || page.guided.state === "cancelled"
+    readonly property var modes: page.app.systemModel.capabilities.rebuild
+    readonly property bool timer: page.modes.includes("guard")
+    readonly property bool canApply: page.guided.state === "ready" || (page.stopped && page.guided.step === "apply")
+    property string message: ""
+    readonly property var steps: [
+        {
+            name: "preview",
+            text: qsTr("Preview the update")
+        },
+        {
+            name: "update",
+            text: qsTr("Update flake.lock")
+        },
+        {
+            name: "build",
+            text: qsTr("Build the new system")
+        },
+        {
+            name: "compare",
+            text: qsTr("Compare it with the running system")
+        },
+        {
+            name: "apply",
+            text: page.timer ? qsTr("Apply it with the safety timer") : qsTr("Switch to it")
+        },
+        {
+            name: "commit",
+            text: qsTr("Commit flake.lock")
+        }
+    ]
+
+    title: qsTr("Guided Update")
+
+    actions: [
+        Kirigami.Action {
+            objectName: "guidedStart"
+            text: qsTr("Update and Build")
+            icon.name: "system-upgrade"
+            visible: page.guided.state === "idle" && preview.ready
+            enabled: !page.busy && !preview.nothing
+            tooltip: qsTr("Update every input and build the system. The running system stays as it is.")
+
+            onTriggered: page.message = page.inputsModel.guided_start()
+        },
+        Kirigami.Action {
+            objectName: "guidedApply"
+            text: page.timer ? qsTr("Apply") : qsTr("Switch")
+            icon.name: "run-build-install"
+            visible: page.canApply
+            enabled: !page.busy
+
+            onTriggered: page.message = page.inputsModel.guided_apply(page.timer ? "guard" : "switch")
+        },
+        Kirigami.Action {
+            objectName: "guidedAgain"
+            text: qsTr("Start Over")
+            icon.name: "view-refresh"
+            visible: page.stopped
+            enabled: !page.busy
+
+            onTriggered: {
+                page.message = "";
+                page.inputsModel.guided_start_over();
+            }
+        },
+        Kirigami.Action {
+            objectName: "guidedPutBack"
+            text: qsTr("Undo the Update")
+            icon.name: "edit-undo"
+            visible: !page.running && page.guided.can_put_back
+            enabled: !page.busy
+            tooltip: qsTr("Put the flake.lock from before the update back")
+
+            onTriggered: page.message = page.inputsModel.guided_put_back()
+        },
+        Kirigami.Action {
+            objectName: "guidedCancel"
+            text: qsTr("Cancel")
+            icon.name: "process-stop"
+            visible: page.running
+
+            onTriggered: page.app.systemModel.cancel()
+        },
+        Kirigami.Action {
+            text: qsTr("Close")
+            icon.name: "dialog-close"
+            displayHint: Kirigami.DisplayHint.IconOnly
+
+            onTriggered: page.app.pageStack.removePage(page)
+        }
+    ]
+
+    ColumnLayout {
+        spacing: Kirigami.Units.smallSpacing
+
+        Repeater {
+            model: page.steps
+
+            delegate: RowLayout {
+                id: step
+
+                required property var modelData
+                readonly property string progress: Steps.stateOf(step.modelData.name, page.inputsModel.previewing, page.inputsModel.preview, page.guided)
+
+                objectName: "guidedStep"
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.largeSpacing
+
+                Item {
+                    implicitWidth: Kirigami.Units.iconSizes.small
+                    implicitHeight: implicitWidth
+
+                    Controls.BusyIndicator {
+                        anchors.fill: parent
+                        padding: 0
+                        visible: step.progress === "running"
+                        running: visible
+                    }
+
+                    Kirigami.Icon {
+                        anchors.fill: parent
+                        visible: step.progress !== "running"
+                        opacity: step.progress === "waiting" || step.progress === "skipped" ? 0.4 : 1
+                        source: {
+                            switch (step.progress) {
+                            case "done":
+                                return "dialog-ok-apply";
+                            case "failed":
+                                return "data-error";
+                            default:
+                                return "chronometer";
+                            }
+                        }
+                    }
+                }
+
+                Controls.Label {
+                    objectName: "guidedStepText"
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font.bold: step.progress === "running"
+                    opacity: step.progress === "waiting" || step.progress === "skipped" ? 0.75 : 1
+                    text: step.progress === "skipped" ? qsTr("%1 (skipped)").arg(step.modelData.text) : step.modelData.text
+                }
+            }
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "guidedStopped"
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            visible: page.stopped || page.message.length > 0
+            type: page.guided.state === "cancelled" && page.message.length === 0 ? Kirigami.MessageType.Information : Kirigami.MessageType.Error
+            text: {
+                if (page.message.length > 0)
+                    return Helpers.richText(page.message);
+
+                if (page.guided.state === "cancelled")
+                    return qsTr("The update was cancelled. The running system is the old one.");
+
+                if (page.guided.step === "apply")
+                    return qsTr("The new system does not run, or it was not kept. See the Console for details.");
+
+                return qsTr("The update stopped at this step. The running system is the old one. See the Console for details.");
+            }
+
+            actions: [
+                Kirigami.Action {
+                    text: qsTr("Console")
+                    icon.name: "dialog-scripts"
+
+                    onTriggered: page.app.showSection("log")
+                }
+            ]
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "guidedDone"
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            visible: page.guided.state === "applied" || page.guided.state === "put-back"
+            type: Kirigami.MessageType.Positive
+            text: {
+                if (page.guided.state === "put-back")
+                    return qsTr("flake.lock is as before the update.");
+
+                return page.guided.committed ? qsTr("The new system runs, and flake.lock is committed.") : qsTr("The new system runs. flake.lock is not committed, because automatic commits are off or git is not used.");
+            }
+        }
+
+        SectionHeading {
+            visible: page.guided.state === "ready"
+            text: qsTr("Changes to the Running System")
+        }
+
+        Controls.Label {
+            objectName: "guidedNote"
+            Layout.fillWidth: true
+            visible: page.guided.state === "ready" && text.length > 0
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: page.guided.note.length > 0 ? page.guided.note : page.guided.changes.length === 0 ? qsTr("No package changes its version or its size much.") : ""
+        }
+
+        Controls.Label {
+            objectName: "guidedChanges"
+            Layout.fillWidth: true
+            visible: page.guided.changes.length > 0
+            textFormat: Text.PlainText
+            wrapMode: Text.WrapAnywhere
+            font.family: Kirigami.Theme.fixedWidthFont.family
+            text: page.guided.changes.join("\n") + (page.guided.cut ? "\n…" : "")
+        }
+
+        PreviewResult {
+            id: preview
+
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            visible: page.guided.state === "idle"
+            app: page.app
+        }
+    }
+}

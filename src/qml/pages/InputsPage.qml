@@ -48,6 +48,19 @@ Kirigami.ScrollablePage {
             stack.push(page.app.createPage(previewPage));
     }
 
+    function showGuided(): void {
+        const stack = page.app.pageStack;
+        const state = page.inputsModel.guided.state;
+
+        if (["idle", "applied", "put-back"].includes(state))
+            page.inputsModel.guided_start_over();
+
+        if (stack.depth > 1)
+            stack.pop(page);
+
+        stack.push(page.app.createPage(guidedPage));
+    }
+
     title: qsTr("Inputs")
 
     actions: [
@@ -77,6 +90,16 @@ Kirigami.ScrollablePage {
             onTriggered: page.showPreview()
         },
         Kirigami.Action {
+            objectName: "guidedAction"
+            text: qsTr("Guided Update")
+            icon.name: "tools-wizard"
+            visible: page.system.capabilities.rebuild.includes("switch")
+            enabled: page.inputs.length > 0
+            tooltip: qsTr("Update, build, compare, apply and commit, one step after the other")
+
+            onTriggered: page.showGuided()
+        },
+        Kirigami.Action {
             text: page.updatable.length > 0 ? qsTr("Update All (%1)").arg(page.updatable.length) : qsTr("Update All")
             icon.name: "system-upgrade"
             enabled: !page.system.running && page.inputs.length > 0
@@ -99,6 +122,14 @@ Kirigami.ScrollablePage {
                 page.app.pageStack.pop(page);
                 page.update([]);
             }
+        }
+    }
+
+    Component {
+        id: guidedPage
+
+        GuidedUpdatePage {
+            app: page.app
         }
     }
 

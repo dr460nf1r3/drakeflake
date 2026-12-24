@@ -1,6 +1,9 @@
 .pragma library
 .import "../main/kinds.js" as Kinds
 
+function guidedAction(test, name) {
+    return test.app.pageStack.items[1].actions.find(action => action.objectName === name);
+}
 
 function steps(test) {
     return [
@@ -69,6 +72,51 @@ function steps(test) {
         {
             name: "close the update preview",
             skip: () => test.offline,
+            run: () => test.app.pageStack.pop(test.app.pageStack.items[0]),
+            delay: 500
+        },
+        {
+            name: "guided update starts with the preview",
+            skip: () => !test.isPlain || test.offline,
+            run: () => test.app.pageStack.items[0].showGuided(),
+            timeout: 300000,
+            until: () => !test.app.inputsModel.previewing && test.app.inputsModel.preview !== null,
+            then: () => {
+                const guided = test.app.pageStack.items[1];
+                test.check(guided.steps.length === 6, "steps: " + guided.steps.length);
+                test.check(guidedAction(test, "guidedStart").visible, "the update cannot start: " + JSON.stringify(test.app.inputsModel.preview));
+                test.check(!guidedAction(test, "guidedApply").visible, "a system can be applied before it is built");
+            },
+            delay: 500
+        },
+        {
+            name: "screenshot guided update",
+            skip: () => !test.isPlain || test.offline,
+            run: () => test.shot("09e-inputs-guided")
+        },
+        {
+            name: "guided update builds and waits",
+            skip: () => !test.isPlain || test.offline,
+            run: () => guidedAction(test, "guidedStart").trigger(),
+            timeout: 120000,
+            until: () => !test.app.systemModel.running && ["ready", "failed", "cancelled"].includes(test.app.inputsModel.guided.state),
+            then: () => {
+                const guided = test.app.inputsModel.guided;
+                test.check(guided.state === "ready", "the update stopped: " + JSON.stringify(guided));
+                test.check(guided.note !== "", "another host is compared with this machine");
+                test.check(!guided.can_put_back, "a lock that stayed can be put back");
+                test.check(guidedAction(test, "guidedApply").visible, "the built system cannot be applied");
+            },
+            delay: 500
+        },
+        {
+            name: "screenshot guided update built",
+            skip: () => !test.isPlain || test.offline,
+            run: () => test.shot("09e-inputs-guided-built")
+        },
+        {
+            name: "close the guided update",
+            skip: () => !test.isPlain || test.offline,
             run: () => test.app.pageStack.pop(test.app.pageStack.items[0]),
             delay: 500
         },

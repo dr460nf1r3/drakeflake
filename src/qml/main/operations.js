@@ -45,6 +45,24 @@ function describe(name) {
             quit: qsTr("Quit while files of the flake are being changed?"),
             effect: qsTr("Nix may not have brought flake.lock in line yet. The next rebuild does.")
         };
+    case "guided-update":
+        return {
+            doing: qsTr("Updating and building the system…"),
+            quit: qsTr("Quit while the system is being updated?"),
+            effect: qsTr("The build stops. flake.lock can already have the new versions. The running system stays as it is.")
+        };
+    case "guided-apply":
+        return {
+            doing: qsTr("Applying the update…"),
+            quit: qsTr("Quit while the update is being applied?"),
+            effect: qsTr("A system that waits for your answer goes back to the previous one. A switch that already started can leave some services on the old version.")
+        };
+    case "undo-update":
+        return {
+            doing: qsTr("Undoing the update…"),
+            quit: qsTr("Quit while the update is being undone?"),
+            effect: qsTr("flake.lock keeps the new versions if it was not put back yet.")
+        };
     case "image":
         return {
             doing: qsTr("Building the image…"),

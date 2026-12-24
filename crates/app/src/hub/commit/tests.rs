@@ -128,3 +128,17 @@ fn a_file_git_already_knows_needs_no_add() {
         (FileInGit::Known, " M facter.json\n".to_owned())
     );
 }
+
+#[test]
+fn an_updated_lock_is_committed_alone() {
+    let dir = repository();
+    let path = dir.path();
+    std::fs::write(path.join("flake.lock"), "{ }\n").unwrap();
+    std::fs::write(path.join("drakeflake.nix"), "{ a = 1; }\n").unwrap();
+
+    let run = Exclusive::detached(&Arc::new(Hub::default()));
+    run.session().set_auto_commit(true);
+
+    assert_eq!(commit_lock(&run, path), FileInGit::Committed);
+    assert_eq!(git(path, &["status", "--porcelain"]), " M drakeflake.nix\n");
+}

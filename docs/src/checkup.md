@@ -22,8 +22,7 @@ the missing ones, and its buttons open them in [Packages](packages.md). statix
 follows the `statix.toml` of your flake.
 
 Files that DrakeFlake generates are not listed, because the next change would
-write them again. Only files that git knows are checked if the flake is a git
-repository.
+write them again. Files that git ignores are left out.
 
 ## Fix an entry
 

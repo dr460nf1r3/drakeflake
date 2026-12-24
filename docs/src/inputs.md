@@ -84,6 +84,40 @@ If no input has an update, the page shows what the next rebuild does.
 - Packages that go away are not listed. Nix only knows them after the build.
   **Generations → Compare** shows them afterwards.
 
+## Update step by step
+
+**Guided Update** at the top takes you from the preview to the new system. It
+stops at the first problem, and nothing touches the running system before you
+click **Apply**.
+
+![The steps of a guided update after the preview](images/inputs-guided.png)
+
+1. The page previews the update, as **Preview** does.
+2. Click **Update and Build**. This updates `flake.lock`, builds the new system
+   and lists what it changes compared with the running one.
+3. Click **Apply**. The new system starts with the
+   [safety timer](applying.md#apply-with-a-safety-timer). If you do not keep it, the previous
+   system comes back.
+4. The updated `flake.lock` is committed on its own. This step is skipped when
+   the automatic commit is off or the flake is not in a git repository.
+
+On a Mac the button is **Switch**, because there is no safety timer. The page
+builds your configuration as it is in the flake. Staged changes are not part of
+it, so apply them first or afterwards.
+
+If a step fails, the page says so and the **Console** has the output. Then you
+can:
+
+- click **Undo the Update** to put the old `flake.lock` back. The app does that
+  only if the file was not changed again since the update.
+- change what the build complains about, then click **Start Over**. **Undo the
+  Update** still goes back to the `flake.lock` from before the first try.
+- click **Apply** again if the new system built but was not kept, for example
+  because you did not answer in time.
+
+You can leave the page while it works. **Guided Update** shows the current step
+again. Closing the app stops the update.
+
 ## Update your inputs
 
 - To update one input, click **Update** in its row. Pinned inputs and inputs

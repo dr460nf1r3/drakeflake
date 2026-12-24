@@ -1,14 +1,17 @@
+mod guided;
 mod preview;
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use drakeflake_flake::lock::{LockedInput, UpdateCheck};
+use guided::Guided;
 use qtbridge::qobject;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::hub::{Hub, InputsMsg, LockReadError, Outcome, Upstream};
+use crate::hub::guided::GuidedMsg;
+use crate::hub::{Hub, HubError, InputsMsg, LockReadError, Mode, Outcome, Upstream};
 use crate::models::relay::{Relay, SystemNote};
 use crate::models::vec_model::handle_all;
 
@@ -31,6 +34,7 @@ pub struct InputsModel {
     checking: bool,
     preview: Value,
     previewing: bool,
+    guided: Guided,
 }
 
 impl InputsModel {
@@ -59,6 +63,7 @@ impl InputsModel {
                 self.checking = false;
                 self.preview = Value::Null;
                 self.previewing = false;
+                self.guided = Guided::default();
                 self.flake = flake;
             }
             InputsMsg::Lock(result) => self.on_lock(result),
@@ -76,6 +81,7 @@ impl InputsModel {
                 self.preview = preview::json_of(&result);
             }
             InputsMsg::Preview(_) => log::debug!("dropping the preview of another flake"),
+            InputsMsg::Guided(message) => self.on_guided(message),
         }
     }
 
@@ -95,6 +101,22 @@ impl InputsModel {
         }
 
         self.checks.clear();
+    }
+
+    fn on_guided(&mut self, message: GuidedMsg) {
+        let read_again = match &message {
+            GuidedMsg::Ready(_) | GuidedMsg::Applied(_) | GuidedMsg::Stopped(_) => true,
+            GuidedMsg::PutBack(outcome) => outcome.is_success(),
+            GuidedMsg::At(_) | GuidedMsg::Locked(_) => false,
+        };
+
+        self.guided.handle(message);
+
+        if read_again {
+            self.checking = true;
+            self.hub.load_lock(self.flake.clone(), Upstream::Check);
+            self.relay.system.post(SystemNote::Reload);
+        }
     }
 
     fn on_updated(&mut self, outcome: Outcome) {
@@ -118,6 +140,7 @@ impl InputsModel {
     qproperty!("checking", Read = checking, Notify = state_changed);
     qproperty!("preview", Read = preview, Notify = state_changed);
     qproperty!("previewing", Read = previewing, Notify = state_changed);
+    qproperty!("guided", Read = guided, Notify = state_changed);
 
     pub fn inputs(&self) -> Value {
         json!(self.rows())
@@ -137,6 +160,10 @@ impl InputsModel {
 
     pub const fn previewing(&self) -> bool {
         self.previewing
+    }
+
+    pub fn guided(&self) -> Value {
+        self.guided.json()
     }
 
     #[qsignal]
@@ -174,6 +201,41 @@ impl InputsModel {
             self.state_changed();
         }
     }
+
+    #[qslot]
+    pub fn guided_start(&self) -> String {
+        message_of(self.hub.guided_start())
+    }
+
+    #[qslot]
+    pub fn guided_apply(&self, mode: String) -> String {
+        mode.parse::<Mode>().map_or_else(
+            |_unknown| format!("\"{mode}\" cannot be applied."),
+            |mode| message_of(self.hub.guided_apply(mode)),
+        )
+    }
+
+    #[qslot]
+    pub fn guided_put_back(&self) -> String {
+        self.guided
+            .lock_change()
+            .map(|change| message_of(self.hub.put_lock_back(change)))
+            .unwrap_or_default()
+    }
+
+    #[qslot]
+    pub fn guided_start_over(&mut self) {
+        self.guided.start_over();
+        self.preview_update();
+        self.state_changed();
+    }
+}
+
+fn message_of(started: Result<(), HubError>) -> String {
+    started
+        .err()
+        .map(|error| error.to_string())
+        .unwrap_or_default()
 }
 
 #[cfg(test)]

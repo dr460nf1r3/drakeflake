@@ -217,6 +217,7 @@ pub enum InputsMsg {
     },
     Updated(Outcome),
     Preview(Result<super::UpdatePreview, super::PreviewError>),
+    Guided(super::guided::GuidedMsg),
 }
 
 #[derive(Debug)]

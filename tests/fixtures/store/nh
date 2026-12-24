@@ -1,0 +1,10 @@
+# Stand-in for nh in the self-test. A build takes no time and gives some folder as the system.
+if [ "$1 $2" = "os build" ]; then
+	for word; do
+		[ "$last" != --out-link ] || ln -sfn "${0%/*}" "$word"
+		last=$word
+	done
+	exit 0
+fi
+[ -n "$real" ] || exit 127
+exec "$real" "$@"

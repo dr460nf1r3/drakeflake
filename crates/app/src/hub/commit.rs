@@ -213,6 +213,18 @@ pub fn commit_written(run: &Exclusive, dir: &Path, file: &Path, body: &str) -> F
     }
 }
 
+/// Commits an updated flake.lock on its own, as [`commit_written`] does.
+pub fn commit_lock(run: &Exclusive, dir: &Path) -> FileInGit {
+    let body = commit_body(
+        None,
+        &ManagedState::default(),
+        head_lock(run.nix().context(), dir).as_deref(),
+        worktree_lock(dir).as_deref(),
+    );
+
+    commit_written(run, dir, &dir.join("flake.lock"), &body)
+}
+
 /// A missing lock is normal. Any other read error is logged, since the lock then stays unstaged.
 fn read_lock_bytes(lock: &Path) -> Option<Vec<u8>> {
     std::fs::read(lock)
