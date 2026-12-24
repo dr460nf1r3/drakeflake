@@ -9,7 +9,8 @@ use serde_json::{Map, Value};
 use crate::command::{Query, json_arg};
 use crate::error::FlakeError;
 use crate::expr::{
-    BUILD_CAUSES, INSTALLED, PACKAGE_META, PACKAGE_SET, PACKAGE_SETS, PACKAGES, fill,
+    BUILD_CAUSES, INSTALLED, KNOWN_PACKAGES, PACKAGE_META, PACKAGE_SET, PACKAGE_SETS, PACKAGES,
+    fill,
 };
 use crate::flake_target::Target;
 use crate::nix::Nix;
@@ -167,6 +168,22 @@ pub fn build_causes(
         target.eval_json(
             nix,
             &Query::new("reasons for a build", LONG_TIMEOUT).apply(&apply),
+        )
+    })?
+}
+
+/// Those of `attrs` that are packages, for attributes no index lists.
+pub fn known_packages(
+    nix: &Nix,
+    target: &Target,
+    attrs: &[PackageAttr],
+) -> Result<Vec<PackageAttr>, FlakeError> {
+    let apply = format!("({KNOWN_PACKAGES}) {}", json_arg(&attrs)?);
+
+    with_eval_slot(nix, || {
+        target.eval_json(
+            nix,
+            &Query::new("packages of the app catalog", LONG_TIMEOUT).apply(&apply),
         )
     })?
 }

@@ -58,6 +58,7 @@ function steps(test) {
                 test.check(can.apply.length === expected.length && expected.every(mode => can.apply.includes(mode)), "apply modes " + JSON.stringify(can.apply));
                 test.check(can.generations === onMac, "generations offered: " + can.generations);
                 test.check(!can.images, "darwin offers images");
+                test.check(!can.apps, "darwin offers the list of Linux apps");
                 test.check(test.app.systemModel.rebuild("test") !== "", "darwin accepted a test rebuild");
                 test.check(!test.app.systemModel.running, "a refused rebuild started");
                 test.shot("darwin-changes");

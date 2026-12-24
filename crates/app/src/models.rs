@@ -9,6 +9,7 @@
     reason = "qtbridge slots receive owned arguments"
 )]
 
+pub mod catalog;
 pub mod changes;
 pub mod checkup;
 pub mod config;

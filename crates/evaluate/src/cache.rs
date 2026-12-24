@@ -7,6 +7,7 @@ use drakeflake_flake::Target;
 use drakeflake_fs::fnv1a_hex;
 pub use refresh::{PublishedCommit, Refresh, RefreshError, StagedCommit, Wait, WriteLock};
 
+pub(crate) const APP_PACKAGES_FILE: &str = "app-packages.json";
 pub const FINGERPRINT_FILE: &str = "fingerprint";
 pub(crate) const FLEET_FILE: &str = "fleet.json";
 pub const HOME_FILE_PREFIX: &str = "hm-";

@@ -1,0 +1,50 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import org.kde.kirigami as Kirigami
+
+import "../../components"
+import "../../main/helpers.js" as Helpers
+import "../../main/kinds.js" as Kinds
+
+LoadingMessage {
+    id: placeholder
+
+    required property var catalog
+    required property var packages
+    readonly property string step: placeholder.catalog.state
+    readonly property bool unindexed: placeholder.step === Kinds.appsWaiting && placeholder.packages.error.length > 0
+    readonly property bool downloadable: !placeholder.catalog.downloading && (placeholder.step === Kinds.appsAbsent || placeholder.step === Kinds.appsFailed)
+    readonly property bool failed: placeholder.unindexed || placeholder.downloadable && placeholder.catalog.error.length > 0
+
+    busy: placeholder.catalog.downloading || placeholder.step === Kinds.appsLoading || placeholder.step === Kinds.appsWaiting && !placeholder.unindexed
+    icon.name: placeholder.busy ? "" : placeholder.failed ? "data-error" : placeholder.downloadable ? "download" : "search"
+    text: {
+        if (placeholder.catalog.downloading)
+            return qsTr("Downloading the list of apps…");
+        if (placeholder.unindexed)
+            return qsTr("Could not index packages");
+        if (placeholder.step === Kinds.appsWaiting)
+            return qsTr("Indexing packages…");
+        if (placeholder.step === Kinds.appsLoading)
+            return qsTr("Reading the list of apps…");
+        if (placeholder.failed)
+            return qsTr("Could not get the list of apps");
+        return placeholder.downloadable ? qsTr("Browse apps with icons and descriptions") : qsTr("No matching apps");
+    }
+    explanation: {
+        if (placeholder.unindexed)
+            return Helpers.richText(placeholder.packages.error);
+        if (placeholder.failed)
+            return Helpers.richText(placeholder.catalog.error);
+        return placeholder.downloadable ? qsTr("nixpkgs has no such list, so it comes from the project nixos-appstream-data of Snowfall on GitHub. The download is about 12 MB and stays on this computer.") : "";
+    }
+
+    helpfulAction: Kirigami.Action {
+        enabled: placeholder.downloadable
+        text: qsTr("Download")
+        icon.name: "download"
+
+        onTriggered: placeholder.catalog.download()
+    }
+}

@@ -1,0 +1,91 @@
+import QtQuick
+import QtTest
+
+import "../src/qml/pages"
+
+Item {
+    id: root
+
+    width: 600
+    height: 600
+
+    QtObject {
+        id: fakeApp
+
+        readonly property QtObject catalogModel: QtObject {
+            function app(attr: string, id: string): var {
+                return id === "org.kde.kate" ? {
+                    name: "Kate",
+                    summary: "Text <b>editor",
+                    icon: "",
+                    description: "For <i>programmers",
+                    homepage: "https://example.org"
+                } : null;
+            }
+        }
+        readonly property QtObject packageModel: QtObject {
+            readonly property int revision: 0
+
+            function details(attr: string): var {
+                return {
+                    state: "ready",
+                    installed: false,
+                    meta: {
+                        longDescription: "From nixpkgs"
+                    }
+                };
+            }
+
+            function request_details(attr: string): void {
+            }
+        }
+        readonly property QtObject changeModel: QtObject {
+            readonly property int revision: 0
+
+            function package_state(attr: string): string {
+                return "";
+            }
+        }
+
+        function docText(text: string): string {
+            return text;
+        }
+    }
+
+    Component {
+        id: pageComponent
+
+        PackageDetailsPage {
+            width: root.width
+            height: root.height
+            app: fakeApp
+            attr: "kdePackages.kate"
+        }
+    }
+
+    TestCase {
+        function test_anAppShowsItsOwnTextsPlain(): void {
+            const page = createTemporaryObject(pageComponent, root, {
+                appId: "org.kde.kate"
+            });
+            const description = findChild(page, "appDescription");
+            compare(page.title, "Kate");
+            compare(findChild(page, "appHeading").text, "Kate");
+            compare(description.text, "For <i>programmers");
+            compare(description.textFormat, Text.PlainText);
+            compare(page.homepage, "https://example.org");
+            verify(!findChild(page, "packageSetNote").visible);
+        }
+
+        function test_aPackageOutsideOfTheListStaysAsItWas(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            compare(page.title, "kdePackages.kate");
+            verify(!findChild(page, "appHeading").visible);
+            verify(!findChild(page, "appDescription").visible);
+            verify(findChild(page, "packageSetNote").visible);
+        }
+
+        name: "AppDetails"
+        when: windowShown
+    }
+}

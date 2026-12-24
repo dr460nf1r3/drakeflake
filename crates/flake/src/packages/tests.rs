@@ -96,3 +96,33 @@ fn the_reasons_for_a_build_are_asked_for_all_packages_at_once() {
         runner.calls()[0]
     );
 }
+
+#[test]
+fn names_of_a_foreign_list_reach_nix_as_text_only() {
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(r#"["kdePackages.kate"]"#))]);
+
+    let target = Target {
+        flake: "github:owner/flake".to_owned(),
+        host: "box".into(),
+        ..Target::default()
+    };
+
+    let attrs = ["kdePackages.kate", r#"x" (builtins.exec "${y}")"#].map(PackageAttr::from);
+    let known = known_packages(&Nix::new(exec), &target, &attrs).unwrap();
+
+    assert_eq!(known, [PackageAttr::from("kdePackages.kate")]);
+
+    let calls = runner.calls();
+
+    let apply = calls
+        .iter()
+        .flat_map(|call| &call.args)
+        .filter_map(|arg| arg.to_str())
+        .find(|arg| arg.contains("fromJSON"))
+        .unwrap();
+
+    assert!(
+        apply.ends_with(r#""[\"kdePackages.kate\",\"x\\\" (builtins.exec \\\"\${y}\\\")\"]")"#),
+        "{apply}"
+    );
+}

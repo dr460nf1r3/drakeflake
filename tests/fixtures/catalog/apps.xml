@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<components version="1.0" origin="nixos-unstable" time="2026-02-19T09:15:59Z">
+  <component type="desktop-application">
+    <id>org.kde.kate.desktop</id>
+    <name>Kate</name>
+    <summary>Advanced text editor</summary>
+    <pkgname>kdePackages.kate</pkgname>
+    <icon type="cached" width="64" height="64">kate.png</icon>
+    <description>
+      <p>Kate is a text editor for several documents at once.</p>
+      <ul>
+        <li>Split views</li>
+        <li>Projects &amp; sessions</li>
+      </ul>
+      <p>&lt;b&gt;This is not bold&lt;/b&gt;</p>
+    </description>
+    <url type="homepage">https://kate-editor.org</url>
+    <categories><category>Qt</category><category>Utility</category><category>Development</category></categories>
+  </component>
+  <component type="desktop-application">
+    <id>firefox.desktop</id>
+    <name>Firefox</name>
+    <summary>Browse the web</summary>
+    <pkgname>firefox</pkgname>
+    <icon type="cached" width="64" height="64">firefox.png</icon>
+    <description><p>A web browser.</p></description>
+    <categories><category>Network</category></categories>
+  </component>
+  <component type="desktop-application">
+    <id>org.inkscape.Inkscape</id>
+    <name>Inkscape</name>
+    <summary>Draw vector graphics for icons, logos, diagrams, maps and pages that are printed in any size</summary>
+    <pkgname>inkscape</pkgname>
+    <icon type="cached" width="64" height="64">inkscape.png</icon>
+    <categories><category>Graphics</category></categories>
+  </component>
+  <component type="console-application">
+    <id>hello.desktop</id>
+    <name>Hello</name>
+    <summary>An app without an icon</summary>
+    <pkgname>hello</pkgname>
+    <categories><category>Utility</category></categories>
+  </component>
+  <component type="desktop-application">
+    <id>org.example.Gone</id>
+    <name>Gone</name>
+    <summary>An app whose package was removed</summary>
+    <pkgname>no-such-app</pkgname>
+    <categories><category>Utility</category></categories>
+  </component>
+</components>

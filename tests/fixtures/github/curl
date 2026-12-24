@@ -1,8 +1,18 @@
-# Answers like api.github.com. The last argument is the address.
+# Answers like GitHub. The last argument is the address.
 for url in "$@"; do :; done
 
 pull() {
 	printf '{"title":"%s","state":"%s","merged":%s,"merge_commit_sha":"eb563106a6308e107a5880bbaea2d52af6327e20","base":{"ref":"master","repo":{"default_branch":"master"}}}\n200 50 4102444800' "$1" "$2" "$3"
+}
+
+# Writes the file of the list of apps to the path after -o, like curl.
+apps() {
+	out=/dev/null
+	while [ $# -gt 0 ]; do
+		[ "$1" = -o ] && out=$2
+		shift
+	done
+	cat "${0%/*}/apps/${url##*/}" >"$out" && printf '200 "selftest"'
 }
 
 signed_in() {
@@ -28,5 +38,6 @@ https://api.github.com/repos/*/pulls/600001) pull 'hello: an idea that was dropp
 https://api.github.com/repos/*/pulls/429) printf '{}\n403 0 4102444800' ;;
 https://api.github.com/repos/*/pulls/*) printf '{}\n404 50 4102444800' ;;
 https://api.github.com/repos/*/compare/*) printf '{"status":"ahead"}\n200 50 4102444800' ;;
+https://raw.githubusercontent.com/snowfallorg/nixos-appstream-data/*) apps "$@" ;;
 *) exec "$real" "$@" ;;
 esac

@@ -43,8 +43,8 @@ pub use options::{
     wanted_options_doc,
 };
 pub use packages::{
-    BuildCause, Packages, build_causes, installed_packages, package_index, package_meta,
-    package_set_index, package_sets,
+    BuildCause, Packages, build_causes, installed_packages, known_packages, package_index,
+    package_meta, package_set_index, package_sets,
 };
 pub use persistence::{
     NewPlace, Owner, PersistEntry, PersistKind, PersistPlace, PersistScope, PersistSource,

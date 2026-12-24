@@ -34,6 +34,8 @@ pub const PACKAGE_SETS: &str = include_str!("expr/package-sets.nix");
 
 pub const PACKAGE_SET: &str = include_str!("expr/package-set.nix");
 
+pub const KNOWN_PACKAGES: &str = include_str!("expr/known-packages.nix");
+
 pub const PACKAGE_META: &str = include_str!("expr/package-meta.nix");
 
 pub const BUILD_CAUSES: &str = include_str!("expr/build-causes.nix");

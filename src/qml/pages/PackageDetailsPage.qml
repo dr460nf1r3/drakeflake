@@ -17,6 +17,10 @@ Kirigami.ScrollablePage {
     readonly property var changes: page.app.changeModel
     readonly property bool isPackageDetails: true
     property string attr: ""
+    // Set when the page shows an app of the catalog.
+    property string appId: ""
+    readonly property var appInfo: page.appId.length > 0 && page.app.catalogModel.app(page.attr, page.appId) || {}
+    readonly property string homepage: page.meta.homepage || page.appInfo.homepage || ""
     property string stageError: ""
     property bool trying: false
     readonly property var info: {
@@ -39,15 +43,15 @@ Kirigami.ScrollablePage {
             page.packages.request_details(page.attr);
     }
 
-    title: page.attr
+    title: page.appInfo.name || page.attr
 
     actions: [
         Kirigami.Action {
             text: qsTr("Homepage")
             icon.name: "internet-services"
-            visible: !!page.meta.homepage
+            visible: page.homepage.length > 0
 
-            onTriggered: page.app.openExternal(page.meta.homepage)
+            onTriggered: page.app.openExternal(page.homepage)
         },
         Kirigami.Action {
             text: qsTr("Close")
@@ -73,15 +77,23 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            Kirigami.Icon {
-                source: "package"
-                Layout.preferredWidth: Kirigami.Units.iconSizes.large
-                Layout.preferredHeight: Kirigami.Units.iconSizes.large
+            AppIcon {
+                source: page.appInfo.icon || ""
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
+
+                Kirigami.Heading {
+                    objectName: "appHeading"
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    level: 2
+                    text: page.appInfo.name || ""
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                }
 
                 Controls.Label {
                     Layout.fillWidth: true
@@ -106,33 +118,11 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Flow {
+        PackageTags {
             Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-
-            Tag {
-                visible: page.info.installed === true
-                text: qsTr("installed")
-                tone: "positive"
-            }
-
-            Tag {
-                visible: page.pkgState === "managed"
-                text: qsTr("added by DrakeFlake")
-                tone: "positive"
-            }
-
-            Tag {
-                visible: page.pkgState === "add"
-                text: qsTr("will be added")
-                tone: "warning"
-            }
-
-            Tag {
-                visible: page.pkgState === "remove"
-                text: qsTr("will be removed")
-                tone: "negative"
-            }
+            visible: true
+            installed: page.info.installed === true
+            pkgState: page.pkgState
 
             Tag {
                 visible: page.meta.unfree === true
@@ -149,7 +139,7 @@ Kirigami.ScrollablePage {
 
         Controls.Label {
             Layout.fillWidth: true
-            text: page.meta.description || (page.info.summary ? page.info.summary.description : "")
+            text: page.appInfo.summary || page.meta.description || (page.info.summary ? page.info.summary.description : "")
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
         }
@@ -238,7 +228,8 @@ Kirigami.ScrollablePage {
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
-            visible: page.attr.indexOf(".") >= 0 && page.pkgState === ""
+            objectName: "packageSetNote"
+            visible: page.appId === "" && page.attr.indexOf(".") >= 0 && page.pkgState === ""
             type: Kirigami.MessageType.Information
             text: Helpers.richText(qsTr("This comes from the package set %1. Libraries from sets usually go into an environment (for example python3.withPackages) rather than directly into the system packages.").arg(page.attr.split(".")[0]))
         }
@@ -276,13 +267,26 @@ Kirigami.ScrollablePage {
         }
 
         SectionHeading {
-            visible: !!page.meta.longDescription
+            visible: appDescription.visible || longDescription.visible
             text: qsTr("About")
         }
 
         Controls.Label {
+            id: appDescription
+
+            objectName: "appDescription"
             Layout.fillWidth: true
-            visible: !!page.meta.longDescription
+            visible: appDescription.text.length > 0
+            text: page.appInfo.description || ""
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+        }
+
+        Controls.Label {
+            id: longDescription
+
+            Layout.fillWidth: true
+            visible: !!page.meta.longDescription && !appDescription.visible
             text: page.app.docText(page.meta.longDescription || "")
             textFormat: Text.MarkdownText
             wrapMode: Text.Wrap

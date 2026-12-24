@@ -6,6 +6,7 @@ members = [
     "crates/plan",
     "crates/scan",
     "crates/validate",
+    "crates/catalog",
     "crates/checkup",
     "crates/flake",
     "crates/store",
@@ -38,6 +39,7 @@ rust-version = "1.91"
 publish = false
 
 [workspace.dependencies]
+drakeflake-catalog = { path = "crates/catalog" }
 drakeflake-checkup = { path = "crates/checkup" }
 drakeflake-closure = { path = "crates/closure" }
 drakeflake-config = { path = "crates/config" }
@@ -64,6 +66,7 @@ anyhow = "1"
 alacritty_terminal = { version = "0.26", default-features = false }
 cc = "1"
 dispatch2 = "0.3"
+flate2 = "1"
 ksni = { version = "0.3", features = ["blocking"] }
 log = "0.4"
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
@@ -72,6 +75,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 petgraph = { version = "0.8", default-features = false, features = ["std"] }
 png = "0.18"
 qtbridge = { version = "0.3", features = ["serde_json"] }
+quick-xml = "0.41"
 regex = "1"
 rnix = "0.14"
 rowan = "0.16"
@@ -79,6 +83,7 @@ rustix = "1"
 saphyr = { version = "0.4.1", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tar = { version = "0.4", default-features = false }
 tempfile = "3"
 toml = "1"
 tray-icon = { version = "0.26", default-features = false }

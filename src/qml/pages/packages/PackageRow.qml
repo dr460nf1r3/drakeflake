@@ -90,37 +90,11 @@ Controls.ItemDelegate {
                 maximumLineCount: 2
             }
 
-            Flow {
-                id: tags
-
+            PackageTags {
                 Layout.fillWidth: true
-                Layout.topMargin: tags.visible ? Kirigami.Units.smallSpacing : 0
-                visible: row.installed || row.pkgState !== ""
-                spacing: Kirigami.Units.smallSpacing
-
-                Tag {
-                    visible: row.installed
-                    text: qsTr("installed")
-                    tone: "positive"
-                }
-
-                Tag {
-                    visible: row.pkgState === Kinds.stagedManaged
-                    text: qsTr("added by DrakeFlake")
-                    tone: "positive"
-                }
-
-                Tag {
-                    visible: row.pkgState === Kinds.stagedAdd
-                    text: qsTr("will be added")
-                    tone: "warning"
-                }
-
-                Tag {
-                    visible: row.pkgState === Kinds.stagedRemove
-                    text: qsTr("will be removed")
-                    tone: "negative"
-                }
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                installed: row.installed
+                pkgState: row.pkgState
             }
         }
 

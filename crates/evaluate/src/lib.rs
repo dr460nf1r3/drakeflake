@@ -1,3 +1,4 @@
+mod apps;
 pub mod cache;
 mod error;
 mod evaluate;
@@ -10,6 +11,7 @@ mod skipped;
 mod store;
 mod upgrade_record;
 
+pub use apps::known_packages_current;
 pub use cache::Cache;
 pub use error::EvaluateError;
 pub use evaluate::{

@@ -96,6 +96,10 @@ mkdir -p "$dir/bin"
 	cat "$repo/tests/fixtures/github/curl"
 } >"$dir/bin/curl"
 cp "$repo/tests/fixtures/github/gh" "$dir/bin/gh"
+# The list of apps has the names of the downloaded files.
+mkdir -p "$dir/bin/apps"
+gzip -c "$repo/tests/fixtures/catalog/apps.xml" >"$dir/bin/apps/Components-x86_64-linux.xml.gz"
+tar -czf "$dir/bin/apps/icons-64x64.tar.gz" -C "$repo/tests/fixtures/catalog/icons" .
 # The Cleanup page gets recorded links and sizes, so its pictures show nothing of this machine.
 {
 	echo '#!/bin/sh'

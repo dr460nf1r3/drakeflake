@@ -58,6 +58,11 @@ fn only_nixos_builds_images_and_tests_without_switching() {
         let case = format!("{kind:?} on {native:?}");
 
         assert_eq!(caps.images, full_nixos, "{case}");
+        assert_eq!(
+            Value::from(caps)["apps"],
+            json!(kind == SystemKind::NixOs),
+            "{case}"
+        );
         assert_eq!(caps.apply.contains(&Mode::Test), full_nixos, "{case}");
         assert_eq!(caps.apply.contains(&Mode::Boot), full_nixos, "{case}");
     }

@@ -1,13 +1,14 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use drakeflake_catalog::Languages;
 use drakeflake_checkup::Fix;
 use drakeflake_closure::{Closure, Store};
 use drakeflake_exec::CancelToken;
 
 use crate::hub::{
-    Hub, HubError, Mode, checkup, comparison, guided, installed, keepers, pulls, secrets, upgrade,
-    vulnerabilities,
+    Hub, HubError, Mode, catalog, checkup, comparison, guided, installed, keepers, pulls, secrets,
+    upgrade, vulnerabilities,
 };
 
 impl Hub {
@@ -88,6 +89,18 @@ impl Hub {
 
     pub fn put_lock_back(self: &Arc<Self>, change: guided::LockChange) -> Result<(), HubError> {
         guided::put_back(self, change)
+    }
+
+    pub fn load_catalog(self: &Arc<Self>, languages: Languages) {
+        catalog::load(self, languages);
+    }
+
+    pub fn download_catalog(self: &Arc<Self>, languages: Languages) {
+        catalog::download(self, languages);
+    }
+
+    pub fn look_for_newer_catalog(self: &Arc<Self>) {
+        catalog::look_for_newer(self);
     }
 
     pub fn check_flake(self: &Arc<Self>) -> CancelToken {

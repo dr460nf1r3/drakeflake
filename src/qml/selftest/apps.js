@@ -1,0 +1,106 @@
+.pragma library
+.import "../main/kinds.js" as Kinds
+
+
+function steps(test) {
+    const catalog = () => test.app.catalogModel;
+    const page = () => test.app.pageStack.items[1];
+    const placeholder = () => test.findChild(page().flickable, "appsPlaceholder");
+    const names = () => page().rows.map(app => app.name).join(", ");
+    const kate = "kdePackages.kate";
+
+    return [
+        {
+            name: "browse apps downloads nothing by itself",
+            run: () => {
+                test.app.showSection("packages");
+                const browse = test.app.sectionPages.packages.actions.find(action => action.objectName === "browseApps");
+                test.check(browse.visible, "Browse Apps hidden");
+                browse.trigger();
+            },
+            until: () => catalog().state === Kinds.appsAbsent,
+            then: () => {
+                test.check(!catalog().downloading, "download started without a click");
+                test.check(placeholder().visible && placeholder().helpfulAction.enabled, "no download offered");
+            },
+            delay: 800
+        },
+        {
+            name: "screenshot apps before the download",
+            run: () => test.shot("08d-apps-download"),
+            delay: 500
+        },
+        {
+            name: "download the list of apps",
+            skip: () => test.offline,
+            run: () => placeholder().helpfulAction.trigger(),
+            timeout: 300000,
+            until: () => catalog().state === Kinds.appsReady || catalog().error !== "",
+            then: () => {
+                test.check(catalog().error === "", "download failed: " + catalog().error);
+                test.check(names() === "Firefox, Hello, Inkscape, Kate", "apps listed: " + names());
+            },
+            delay: 1000
+        },
+        {
+            name: "screenshot apps",
+            skip: () => test.offline,
+            run: () => test.shot("08e-apps"),
+            delay: 500
+        },
+        {
+            name: "apps by category and search",
+            skip: () => test.offline,
+            run: () => {
+                page().category = "utilities";
+                test.check(names() === "Hello, Kate", "utilities: " + names());
+                page().query = "editor";
+                test.check(names() === "Kate", "editor: " + names());
+                page().query = "no such app";
+                test.check(page().rows.length === 0 && placeholder().visible, "no message without matches");
+                test.check(!placeholder().helpfulAction.enabled, "download offered for a search without matches");
+                page().query = "";
+                page().category = "";
+            },
+            delay: 300
+        },
+        {
+            name: "open an app",
+            skip: () => test.offline,
+            run: () => page().flickable.itemAtIndex(3).clicked(),
+            timeout: 120000,
+            until: () => test.app.packageModel.details(kate).state === "ready",
+            then: () => {
+                const details = test.app.pageStack.items[2];
+                const description = test.findChild(details.flickable, "appDescription");
+                test.check(details.attr === kate, "opened " + details.attr);
+                test.check(test.findChild(details.flickable, "appHeading").text === "Kate", "app name missing");
+                test.check(test.shownAsPlainText(description) && description.text.includes("<b>This is not bold</b>"), "description: " + description.text);
+            },
+            delay: 800
+        },
+        {
+            name: "screenshot app details",
+            skip: () => test.offline,
+            run: () => test.shot("08f-app-details"),
+            delay: 500
+        },
+        {
+            name: "add an app and undo",
+            skip: () => test.offline,
+            run: () => {
+                const changes = test.app.changeModel;
+                const before = changes.count;
+                test.app.pageStack.items[2].stage(true);
+                test.check(changes.package_state(kate) === Kinds.stagedAdd, "app not staged");
+                changes.unstage("package:" + kate);
+                test.check(changes.count === before, "app still staged");
+            }
+        },
+        {
+            name: "back from the apps",
+            run: () => test.app.pageStack.pop(test.app.sectionPages.packages),
+            delay: 300
+        }
+    ];
+}

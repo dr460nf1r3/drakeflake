@@ -6,6 +6,7 @@ use super::session::Session;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Capabilities {
+    pub kind: SystemKind,
     pub platform: SystemKind,
     pub native: bool,
     pub apply: &'static [Mode],
@@ -30,6 +31,8 @@ impl From<Capabilities> for Value {
             "generations": capabilities.generations,
             "generation_modes": names(capabilities.generation_modes),
             "images": capabilities.images,
+            // The list of apps names Linux packages.
+            "apps": capabilities.kind == SystemKind::NixOs,
         })
     }
 }
@@ -39,6 +42,7 @@ impl Capabilities {
     pub const fn of(kind: SystemKind, native: SystemKind) -> Self {
         match (kind, native) {
             (SystemKind::NixOs, SystemKind::NixOs) => Self {
+                kind,
                 platform: native,
                 native: true,
                 apply: &[
@@ -64,6 +68,7 @@ impl Capabilities {
                 images: true,
             },
             (SystemKind::Darwin, SystemKind::Darwin) => Self {
+                kind,
                 platform: native,
                 native: true,
                 apply: &[Mode::Save, Mode::Build, Mode::Switch],
@@ -74,6 +79,7 @@ impl Capabilities {
                 images: false,
             },
             (SystemKind::NixOs | SystemKind::Darwin, _) => Self {
+                kind,
                 platform: native,
                 native: false,
                 apply: &[Mode::Save],

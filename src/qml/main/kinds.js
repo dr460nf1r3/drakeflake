@@ -51,6 +51,12 @@ const inputNotCheckable = "not-checkable";
 const inputFailed = "failed";
 const inputCancelled = "cancelled";
 
+const appsLoading = "loading";
+const appsAbsent = "absent";
+const appsWaiting = "waiting";
+const appsReady = "ready";
+const appsFailed = "failed";
+
 const functionsLoading = "loading";
 const functionsReady = "ready";
 const functionsMissing = "missing";

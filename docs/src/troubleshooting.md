@@ -482,18 +482,18 @@ or keep more generations with `nix.gc.options`.
 
 ## Where things are
 
-| What                                                               | Where                                                         |
-| ------------------------------------------------------------------ | ------------------------------------------------------------- |
-| Settings                                                           | `~/.config/drakeflake/config.toml`                            |
-| Log files                                                          | `~/.local/state/drakeflake/*.log`                             |
-| Backups of the generated settings                                  | `~/.local/state/drakeflake/backups/`                          |
-| Staged changes                                                     | `~/.local/state/drakeflake/staged/`                           |
-| Fleet roll back records                                            | `~/.local/state/drakeflake/fleet/rollback.json`               |
-| Tracked pull requests                                              | `~/.local/state/drakeflake/pulls/pull-requests.json`          |
-| Caches (option and package indexes, tried packages, command index) | `~/.cache/drakeflake/`                                        |
-| Crash report of the last crash                                     | `~/.cache/drakeflake/crash.log`                               |
-| Tray autostart entry (Linux)                                       | `~/.config/autostart/drakeflake-tray.desktop`                 |
-| Tray launch agent (macOS)                                          | `~/Library/LaunchAgents/org.dr460nf1r3.drakeflake.tray.plist` |
+| What                                                                             | Where                                                         |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Settings                                                                         | `~/.config/drakeflake/config.toml`                            |
+| Log files                                                                        | `~/.local/state/drakeflake/*.log`                             |
+| Backups of the generated settings                                                | `~/.local/state/drakeflake/backups/`                          |
+| Staged changes                                                                   | `~/.local/state/drakeflake/staged/`                           |
+| Fleet roll back records                                                          | `~/.local/state/drakeflake/fleet/rollback.json`               |
+| Tracked pull requests                                                            | `~/.local/state/drakeflake/pulls/pull-requests.json`          |
+| Caches (option and package indexes, tried packages, command index, list of apps) | `~/.cache/drakeflake/`                                        |
+| Crash report of the last crash                                                   | `~/.cache/drakeflake/crash.log`                               |
+| Tray autostart entry (Linux)                                                     | `~/.config/autostart/drakeflake-tray.desktop`                 |
+| Tray launch agent (macOS)                                                        | `~/Library/LaunchAgents/org.dr460nf1r3.drakeflake.tray.plist` |
 
 ## The log file
 

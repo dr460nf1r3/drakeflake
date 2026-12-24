@@ -29,6 +29,20 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Packages")
 
+    actions: [
+        Kirigami.Action {
+            objectName: "browseApps"
+            text: qsTr("Browse Apps")
+            icon.name: "package"
+            tooltip: qsTr("Desktop apps with icons, sorted into categories")
+            visible: page.app.systemModel.capabilities.apps
+
+            onTriggered: {
+                page.app.pageStack.pop(page);
+                page.app.pageStack.push(page.app.createPage(appsPage, {}));
+            }
+        }
+    ]
     header: PackageSearchBar {
         id: searchBar
 
@@ -45,6 +59,14 @@ Kirigami.ScrollablePage {
             page.packages.set_only_installed(checked);
         }
         onStageErrorDismissed: page.stageError = ""
+    }
+
+    Component {
+        id: appsPage
+
+        AppsPage {
+            app: page.app
+        }
     }
 
     ListView {

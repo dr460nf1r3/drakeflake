@@ -69,6 +69,38 @@ This search uses the nix-index database. If you do not have one in
 
 The page shows **Downloading the command index…** while it downloads.
 
+## Browse apps
+
+**Browse Apps** at the top of the **Packages** page lists desktop apps with their
+icon, name and a short description. It is offered for NixOS systems only.
+
+nixpkgs has no such list, so it comes from the nixos-appstream-data project of
+Snowfall on GitHub. The first time you open the page, it offers to **Download**
+the list, which is about 12 MB. The app keeps it in
+`~/.cache/drakeflake/app-catalog`.
+
+1. Open **Packages** and click **Browse Apps**.
+2. If the page asks for it, click **Download**.
+3. Type into the search field, or choose a category instead of
+   **All categories**.
+4. Click an app. The details page of its package opens, with the name, the icon
+   and the description of the app. Add it or try it like any other package.
+
+The tags are the same as in the list of packages. Names and descriptions are
+shown in the language of your desktop if the list has them, otherwise in
+English.
+
+The line next to the categories shows how old the list is. Apps that were added
+to nixpkgs after that date are missing. Search for them on the **Packages** page
+instead. Apps whose package your nixpkgs does not have are left out.
+
+If the project has published a newer list, the page offers **Refresh**. The app
+never replaces the list by itself. If a download fails, the page keeps the list
+it has and shows the error.
+
+> **Note:** Packages inside of a package set, for example `kdePackages.kate`,
+> have no **installed** tag, even if your system has them.
+
 ## Add a package
 
 1. Click **Add** in the package's row, or **Add to System** on its details
@@ -110,7 +142,8 @@ The layout is chosen in the setup assistant (see
 
 Packages from a package set are mostly libraries. They usually belong in an
 environment, for example `python3.withPackages`, rather than directly in the
-system packages. The details page shows a note about this.
+system packages. The details page shows a note about this, unless you opened it
+from **Browse Apps**.
 
 ## Read a package's details
 

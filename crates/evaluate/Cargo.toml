@@ -13,6 +13,7 @@ drakeflake-fs.workspace = true
 drakeflake-file.workspace = true
 drakeflake-flake.workspace = true
 drakeflake-fleet.workspace = true
+drakeflake-render.workspace = true
 drakeflake-store.workspace = true
 log.workspace = true
 serde.workspace = true
