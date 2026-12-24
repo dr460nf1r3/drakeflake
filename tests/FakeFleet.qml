@@ -97,6 +97,8 @@ QtObject {
             nodes: nodes,
             node_options: entries,
             runs: lines.length,
+            waves: fake.wavesOf(nodes, options),
+            guarded: options.safety_timer === true ? entries.filter(entry => entry.options.goal === "switch").map(entry => entry.name) : [],
             left_out: [
                 {
                     name: "gamma",
@@ -107,6 +109,16 @@ QtObject {
             error: bad ? "These deploy options cannot be used" : "",
             unsaved: fake.unsaved
         };
+    }
+
+    function wavesOf(nodes: var, options: var): var {
+        const canary = options.canary || [];
+        const others = nodes.filter(name => !canary.includes(name));
+        const size = options.wave_size || nodes.length;
+        const waves = [nodes.filter(name => canary.includes(name))];
+        for (let at = 0; at < others.length; at += size)
+            waves.push(others.slice(at, at + size));
+        return waves.filter(wave => wave.length > 0);
     }
 
     function deploy(names: var, options: var, edited: var): string {

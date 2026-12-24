@@ -124,6 +124,34 @@ EOF
 		} >&2
 		exit 0
 		;;
+	*/run/drakeflake-guard*)
+		# The safety timer ends with its arguments: 'drakeflake' '<step>' '<system>' '<seconds>'.
+		# With a marks folder alpha runs the new system until it goes back. Without one the
+		# activation changes nothing, so alpha turns out unhealthy.
+		last=$(printf '%s\n' "$2" | tail -n 1)
+		step=$(printf '%s\n' "$last" | sed -n "s|.*'drakeflake' '\([a-z]*\)' '[^']*' '[0-9]*'\$|\1|p")
+		system=$(printf '%s\n' "$last" | sed -n "s|.*'drakeflake' '[a-z]*' '\([^']*\)' '[0-9]*'\$|\1|p")
+		case $step in
+		start)
+			[ ! -d "$marks" ] || printf '%s\n' "$system" >"$marks/alpha-system"
+			echo "alpha | DrakeFlake: activating $system with a safety timer" >&2
+			;;
+		await)
+			echo "alpha | activating the configuration..." >&2
+			echo "alpha | setting up /etc..." >&2
+			;;
+		keep)
+			rm -f "$marks/alpha-keys" "$marks/alpha-offline"
+			echo "alpha | DrakeFlake: the new system stays" >&2
+			;;
+		back)
+			[ ! -d "$marks" ] || rm -f "$marks/alpha-system"
+			echo "alpha | DrakeFlake: the previous system runs again" >&2
+			;;
+		esac
+		echo "alpha | Succeeded" >&2
+		exit 0
+		;;
 	*switch-to-configuration*)
 		last=$(printf '%s\n' "$2" | tail -n 1)
 		system=$(printf '%s\n' "$last" | sed -n "s|.*'drakeflake' '\(/nix/store/[^']*\)' '[a-z]*'\$|\1|p")
@@ -168,9 +196,10 @@ EOF
 		fi
 		case $answer in
 		alpha)
+			current=/nix/store/0c3hbbxrbyj0azqsyvmzrfhm4pjk2gil-nixos-system-alpha-test
+			[ ! -f "$marks/alpha-system" ] || current=$(cat "$marks/alpha-system")
+			printf 'alpha | @@drakeflake current\nalpha | %s\n' "$current" >&2
 			sed 's/^/alpha | /' >&2 <<'EOF'
-@@drakeflake current
-/nix/store/0c3hbbxrbyj0azqsyvmzrfhm4pjk2gil-nixos-system-alpha-test
 @@drakeflake profile
 /nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha
 @@drakeflake booted-kernel

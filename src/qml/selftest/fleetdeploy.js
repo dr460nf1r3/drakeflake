@@ -231,9 +231,90 @@ function reviewSteps(test) {
     ];
 }
 
+function toggle(test, objectName) {
+    const box = inSheet(test, objectName);
+    box.toggle();
+    box.toggled();
+}
+
+// beta is offline and goes first, so alpha's wave never starts.
+function waveSteps(test, ended) {
+    return [
+        {
+            name: "fleet waves sheet",
+            run: () => {
+                Fleet.select(test, "alpha", true);
+                Fleet.select(test, "beta", true);
+                Fleet.trigger(test, "fleetDeploy");
+            },
+            timeout: 10000,
+            until: () => Fleet.sheet(test).opened && inSheet(test, "deployFirst_beta") !== null,
+            then: () => {
+                toggle(test, "deployFirst_beta");
+                test.check(inSheet(test, "deployWaves").text.startsWith("Waves: beta → alpha."), "waves " + inSheet(test, "deployWaves").text);
+                test.check(Fleet.command(test).split("\n").length === 2, "waves command " + Fleet.command(test));
+            }
+        },
+        {
+            name: "fleet waves sheet picture",
+            timeout: 10000,
+            until: () => inSheet(test, "deployWaves").visible,
+            then: () => test.shot("fleet-waves-sheet"),
+            delay: 500
+        },
+        {
+            name: "fleet failed wave stops the deploy",
+            run: () => Fleet.confirm(test),
+            timeout: 60000,
+            until: ended,
+            then: () => {
+                test.check(test.app.fleetModel.deploy_result === "failed", "waves " + test.app.fleetModel.deploy_result);
+                test.check(Fleet.text(test, "alpha", "nodeDeploy") === "not started", "alpha progress " + Fleet.text(test, "alpha", "nodeDeploy"));
+            }
+        }
+    ];
+}
+
+// The stub's alpha runs the new system once the timer activated it, so it is healthy and keeps it.
+function timerSteps(test, ended) {
+    return [
+        {
+            name: "fleet safety timer sheet",
+            run: () => deployAlpha(test),
+            timeout: 10000,
+            until: () => Fleet.sheet(test).opened,
+            then: () => {
+                toggle(test, "deploy_safety_timer");
+                test.check(inSheet(test, "deployGuarded").text.startsWith("Safety timer: alpha."), "guarded " + inSheet(test, "deployGuarded").text);
+                test.check(Fleet.command(test) === "colmena --color never apply --verbose --no-keys --on alpha dry-activate\ncolmena --color never apply --verbose --on alpha upload-keys", "timer command " + Fleet.command(test));
+            }
+        },
+        {
+            name: "fleet safety timer sheet picture",
+            timeout: 10000,
+            until: () => inSheet(test, "deployGuarded").visible,
+            then: () => test.shot("fleet-timer-sheet"),
+            delay: 500
+        },
+        {
+            name: "fleet safety timer keeps a healthy node",
+            run: () => Fleet.confirm(test),
+            timeout: 60000,
+            until: ended,
+            then: () => {
+                const log = test.app.consoleModel.log_text();
+                test.check(test.app.fleetModel.deploy_result === "succeeded", "timer deploy " + test.app.fleetModel.deploy_result);
+                test.check(log.indexOf("activating alpha with a safety timer") >= 0, "the Console has no safety timer");
+                test.check(Fleet.text(test, "alpha", "nodeHealth") === "healthy after the deploy", "alpha health " + Fleet.text(test, "alpha", "nodeHealth"));
+            }
+        },
+        Shots.withBanner(test, "fleet-timer", "fleetDeployResult")
+    ];
+}
+
 function steps(test) {
     const fleet = () => test.app.fleetModel;
     const ended = () => Fleet.sheet(test).refusal !== "" || (!fleet().deploying && fleet().deploy_result !== "" && !fleet().comparing);
 
-    return keySteps(test, ended).concat(rebootSteps(test, ended), reviewSteps(test));
+    return keySteps(test, ended).concat(rebootSteps(test, ended), reviewSteps(test), waveSteps(test, ended), timerSteps(test, ended));
 }

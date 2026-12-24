@@ -240,7 +240,7 @@ pub(super) fn as_review(report: &Report) -> Report {
 pub fn review_deploy(owner: &Arc<Hub>, request: ReviewRequest) -> Result<(), HubError> {
     let dir = deploy_dir(owner)?;
     let nodes = build_only(&request.deploy.nodes);
-    let runs = apply_runs(&nodes, &request.deploy.options)
+    let runs = apply_runs(&nodes, &request.deploy.options.all_at_once())
         .map_err(|error| HubError::invalid(error.to_string()))?;
 
     let names: Vec<NodeName> = runs.iter().flat_map(|run| run.nodes.clone()).collect();

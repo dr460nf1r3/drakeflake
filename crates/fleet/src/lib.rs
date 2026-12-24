@@ -8,6 +8,7 @@ mod deploy;
 mod error;
 mod exec;
 mod expected;
+mod guard;
 mod health;
 mod journal;
 mod node;
@@ -36,6 +37,7 @@ pub use colmena::{COLMENA_ENV, Colmena, StatusRequest, local_status};
 pub use deploy::{BuildOnTarget, DeployOptions, Goal};
 pub use error::FleetError;
 pub use expected::{Expected, InSync};
+pub use guard::{GuardAnswer, GuardRequest, GuardStep};
 pub use health::{Health, Unhealthy, health};
 pub use journal::{Cut, Journal, JournalRequest};
 pub use node::{Broken, Node, parse_nodes};
@@ -47,7 +49,7 @@ pub use rollback::{
     rollback_end,
 };
 pub use room::{BuiltSystem, Finding, NodeRoom, RoomRequest, Space, findings};
-pub use runs::{ApplyRun, NodeOptions, apply_runs};
+pub use runs::{Activation, ApplyRun, NodeOptions, apply_runs};
 pub use ssh::{SSH_CONFIG_ENV, ssh_config, usable_config_path};
 pub use status::{Escalation, NodeStatus, Reach, Reboot, TestLive};
 pub use target::SshTarget;

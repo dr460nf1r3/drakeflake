@@ -74,6 +74,24 @@ fn the_plan_names_only_the_checked_nodes_and_the_options() {
 }
 
 #[test]
+fn the_plan_names_the_waves_and_the_nodes_with_a_safety_timer() {
+    let options = json!({ "canary": ["beta"], "safety_timer": true });
+    let own = json!({ "alpha": { "goal": "boot" } });
+
+    let plan = model().deploy_plan(json!([]), options, own);
+
+    assert_eq!(plan["error"], "");
+    assert_eq!(plan["waves"], json!([["beta"], ["alpha"]]));
+    assert_eq!(plan["guarded"], json!(["beta"]));
+    assert_eq!(
+        plan["command"],
+        "colmena --color never apply --verbose --no-keys --on beta dry-activate\n\
+         colmena --color never apply --verbose --on beta upload-keys\n\
+         colmena --color never apply --verbose --on alpha boot"
+    );
+}
+
+#[test]
 fn a_bad_option_has_no_command_and_says_why() {
     let options = json!({ "nix_options": [{ "name": "-x", "value": "1" }] });
 

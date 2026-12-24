@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use drakeflake_fleet::{
-    ApplyRun, DeployOptions, Node, NodeName, NodeOptions, NodeProgress, Skipped, apply_runs,
-    shell_quote,
+    Activation, ApplyRun, DeployOptions, Node, NodeName, NodeOptions, NodeProgress, Skipped,
+    apply_runs, shell_quote,
 };
 use serde::Deserialize as _;
 use serde_json::{Map, Value, json};
@@ -157,6 +157,8 @@ impl FleetModel {
             "nodes": plan.nodes.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>(),
             "node_options": node_options,
             "runs": runs.len(),
+            "waves": waves(&runs),
+            "guarded": guarded(&runs),
             "left_out": left_out,
             "command": commands(&runs),
             "error": plan.options.as_ref().err().cloned().unwrap_or_default(),
@@ -261,6 +263,8 @@ impl FleetModel {
 
         let skipped = match progress {
             Some(NodeProgress::NotStarted(Skipped::EarlierRunFailed)) => "earlier_run_failed",
+            Some(NodeProgress::NotStarted(Skipped::UnhealthyWave)) => "unhealthy_wave",
+            Some(NodeProgress::NotStarted(Skipped::NotActivated)) => "not_activated",
             Some(NodeProgress::NotStarted(Skipped::Cancelled)) => "cancelled",
             Some(_) | None => "",
         };
@@ -288,9 +292,38 @@ pub(super) const fn outcome_word(outcome: Outcome) -> &'static str {
 /// One line per colmena run. A review keeps the text to see that the sheet changed since.
 pub(super) fn commands(runs: &[ApplyRun]) -> String {
     runs.iter()
-        .map(|run| command_line(PROGRAM, &run.args))
+        .flat_map(|run| {
+            let keys = match &run.activation {
+                Activation::SafetyTimer { keys } => keys.as_ref(),
+                Activation::Colmena => None,
+            };
+
+            core::iter::once(&run.args).chain(keys)
+        })
+        .map(|args| command_line(PROGRAM, args))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// The node names of each wave, in the order the waves start.
+fn waves(runs: &[ApplyRun]) -> Vec<Vec<&str>> {
+    runs.chunk_by(|left, right| left.wave == right.wave)
+        .map(names)
+        .collect()
+}
+
+/// The nodes that go back by themselves unless they are healthy.
+fn guarded(runs: &[ApplyRun]) -> Vec<&str> {
+    runs.iter()
+        .filter(|run| run.activation != Activation::Colmena)
+        .flat_map(|run| names(core::slice::from_ref(run)))
+        .collect()
+}
+
+fn names(runs: &[ApplyRun]) -> Vec<&str> {
+    runs.iter()
+        .flat_map(|run| run.nodes.iter().map(NodeName::as_str))
+        .collect()
 }
 
 /// The argv as one line the user could paste into a shell.

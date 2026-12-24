@@ -14,8 +14,10 @@ GridLayout {
     // Set once by the owner. Edits replace it here, and the owner reads `sent()` after `edited`.
     property var value: ({})
     property real labelWidth: 0
+    // The nodes to pick the first wave from. The defaults in Settings belong to no hive, so they have none.
+    property var nodeNames: []
     // An owner may pass a wider column to line up with its other fields, never a narrower one.
-    readonly property real labelColumnWidth: Math.max(form.labelWidth, goalLabel.implicitWidth, parallelLabel.implicitWidth, buildLabel.implicitWidth, evaluatorLabel.implicitWidth, optionsLabel.implicitWidth, nixLabel.implicitWidth)
+    readonly property real labelColumnWidth: Math.max(form.labelWidth, goalLabel.implicitWidth, parallelLabel.implicitWidth, waveLabel.implicitWidth, firstLabel.visible ? firstLabel.implicitWidth : 0, buildLabel.implicitWidth, evaluatorLabel.implicitWidth, optionsLabel.implicitWidth, nixLabel.implicitWidth)
     readonly property var nixOptions: form.value.nix_options || []
 
     signal edited
@@ -105,6 +107,61 @@ GridLayout {
     }
 
     FieldLabel {
+        id: waveLabel
+
+        Layout.minimumWidth: form.labelColumnWidth
+        text: qsTr("Nodes per wave:")
+    }
+
+    Controls.SpinBox {
+        id: waveBox
+
+        objectName: "deployWaveSize"
+        from: 0
+        to: 999
+        value: form.value.wave_size ?? 0
+        editable: true
+        textFromValue: (count, locale) => count === 0 ? qsTr("all nodes") : String(count)
+        valueFromText: (text, locale) => {
+            const digits = text.match(/\d+/);
+            return digits ? parseInt(digits[0], 10) : 0;
+        }
+        Accessible.name: qsTr("Nodes per wave")
+
+        onValueModified: form.set("wave_size", waveBox.value)
+    }
+
+    FieldLabel {
+        id: firstLabel
+
+        Layout.minimumWidth: form.labelColumnWidth
+        visible: form.nodeNames.length > 1
+        text: qsTr("Deploy first:")
+    }
+
+    Flow {
+        Layout.fillWidth: true
+        visible: firstLabel.visible
+        spacing: Kirigami.Units.largeSpacing
+
+        Repeater {
+            model: form.nodeNames
+
+            delegate: Controls.CheckBox {
+                id: first
+
+                required property string modelData
+
+                objectName: "deployFirst_" + first.modelData
+                text: first.modelData
+                checked: (form.value.canary || []).includes(first.modelData)
+
+                onToggled: form.set("canary", Goals.withName(form.value.canary || [], first.modelData, first.checked))
+            }
+        }
+    }
+
+    FieldLabel {
         id: buildLabel
 
         Layout.minimumWidth: form.labelColumnWidth
@@ -181,6 +238,11 @@ GridLayout {
                 {
                     key: "reboot",
                     text: qsTr("Reboot after the deploy"),
+                    fallback: false
+                },
+                {
+                    key: "safety_timer",
+                    text: qsTr("Safety timer"),
                     fallback: false
                 },
                 {

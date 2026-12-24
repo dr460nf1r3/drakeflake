@@ -73,7 +73,7 @@ impl Ran<'_> {
 
 impl Deploy<'_> {
     /// The nodes colmena deployed with a goal that runs the new system, and how long to wait.
-    fn to_check(&self, applied: &Applied) -> (Vec<String>, Wait) {
+    pub(super) fn to_check(&self, applied: &Applied) -> (Vec<String>, Wait) {
         let options = |name: &str| self.options_of(name);
 
         let pending: Vec<String> = applied
@@ -172,21 +172,30 @@ impl Exclusive {
 
     /// Sleeps until the next check.
     fn wait_for_retry(&self, deadline: Instant) -> Retry {
-        let wake = Instant::now() + RETRY_EVERY;
+        if self.is_cancelled() {
+            Retry::Cancelled
+        } else if Instant::now() + RETRY_EVERY >= deadline {
+            Retry::TimedOut
+        } else if self.pause(RETRY_EVERY) {
+            Retry::Now
+        } else {
+            Retry::Cancelled
+        }
+    }
+
+    /// `false` when a cancel ended the sleep.
+    pub(super) fn pause(&self, time: Duration) -> bool {
+        let wake = Instant::now() + time;
 
         while Instant::now() < wake {
             if self.is_cancelled() {
-                return Retry::Cancelled;
-            }
-
-            if wake >= deadline {
-                return Retry::TimedOut;
+                return false;
             }
 
             std::thread::sleep(CANCEL_POLL);
         }
 
-        Retry::Now
+        true
     }
 
     /// The nodes still waited for get no verdict, since nothing read them to the end.

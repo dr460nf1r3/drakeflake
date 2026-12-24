@@ -26,6 +26,20 @@ pub struct ApplyRun {
     pub options: NodeOptions,
     pub nodes: Vec<NodeName>,
     pub args: Vec<String>,
+    /// Counts from 0. A wave starts only once the one before it is healthy.
+    pub wave: usize,
+    pub activation: Activation,
+}
+
+/// Who activates the new system of a run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Activation {
+    Colmena,
+    /// `args` only copy the system and test it dry. The keys go up next, then the safety timer
+    /// activates it.
+    SafetyTimer {
+        keys: Option<Vec<String>>,
+    },
 }
 
 impl From<&DeployOptions> for NodeOptions {
@@ -81,8 +95,10 @@ impl NodeOptions {
     }
 }
 
-/// The runs of a deploy in the order they start: the runs built on this machine first, then by
-/// the name of their first node. The per-node fields of `run_wide` are replaced per run.
+/// The runs of a deploy in the order they start.
+///
+/// Wave by wave, and in each wave the runs built on this machine first, then by the name of their
+/// first node. The per-node fields of `run_wide` are replaced per run.
 pub fn apply_runs(
     nodes: &[(NodeName, NodeOptions)],
     run_wide: &DeployOptions,
@@ -91,6 +107,38 @@ pub fn apply_runs(
         return Err(NoNodes);
     }
 
+    waves(nodes, run_wide)
+        .into_iter()
+        .enumerate()
+        .flat_map(|(wave, nodes)| {
+            grouped(nodes)
+                .into_iter()
+                .map(move |(options, names)| apply_run(options, names, wave, run_wide))
+        })
+        .collect()
+}
+
+/// The canary nodes, then the others in their order, `wave_size` at a time.
+fn waves<'a>(
+    nodes: &'a [(NodeName, NodeOptions)],
+    run_wide: &DeployOptions,
+) -> Vec<Vec<&'a (NodeName, NodeOptions)>> {
+    let (canary, others): (Vec<_>, Vec<_>) = nodes
+        .iter()
+        .partition(|(name, _)| run_wide.canary.iter().any(|first| first == name.as_str()));
+
+    let size = usize::try_from(run_wide.wave_size)
+        .ok()
+        .filter(|size| *size > 0)
+        .unwrap_or(nodes.len());
+
+    core::iter::once(canary)
+        .chain(others.chunks(size).map(<[_]>::to_vec))
+        .filter(|wave| !wave.is_empty())
+        .collect()
+}
+
+fn grouped(nodes: Vec<&(NodeName, NodeOptions)>) -> Vec<(NodeOptions, Vec<NodeName>)> {
     let mut groups: Vec<(NodeOptions, Vec<NodeName>)> = Vec::new();
 
     for (name, options) in nodes {
@@ -112,15 +160,46 @@ pub fn apply_runs(
     });
 
     groups
-        .into_iter()
-        .map(|(options, names)| {
-            Ok(ApplyRun {
-                args: apply_args(&names, &options.over(run_wide))?,
-                options,
-                nodes: names,
-            })
-        })
-        .collect()
+}
+
+fn apply_run(
+    options: NodeOptions,
+    nodes: Vec<NodeName>,
+    wave: usize,
+    run_wide: &DeployOptions,
+) -> Result<ApplyRun, NoNodes> {
+    let whole = options.over(run_wide);
+    let guarded = run_wide.safety_timer && options.goal == Goal::Switch && !options.reboot;
+
+    let (args, activation) = if guarded {
+        let copy = DeployOptions {
+            goal: Goal::DryActivate,
+            upload_keys: false,
+            ..whole.clone()
+        };
+
+        let upload = DeployOptions {
+            goal: Goal::UploadKeys,
+            ..whole
+        };
+
+        let keys = options
+            .upload_keys
+            .then(|| apply_args(&nodes, &upload))
+            .transpose()?;
+
+        (apply_args(&nodes, &copy)?, Activation::SafetyTimer { keys })
+    } else {
+        (apply_args(&nodes, &whole)?, Activation::Colmena)
+    };
+
+    Ok(ApplyRun {
+        options,
+        nodes,
+        args,
+        wave,
+        activation,
+    })
 }
 
 #[cfg(test)]

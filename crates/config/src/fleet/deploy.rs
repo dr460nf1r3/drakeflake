@@ -67,6 +67,10 @@ pub struct FleetDeploy {
     pub gzip: bool,
     pub force_replace_unknown_profiles: bool,
     pub evaluator: Evaluator,
+    /// `0` deploys every node at once.
+    pub wave_size: u32,
+    pub canary: Vec<String>,
+    pub safety_timer: bool,
     pub show_trace: bool,
     pub impure: bool,
     /// After the plain keys, since TOML writes an array of tables after them.
@@ -93,6 +97,9 @@ impl Default for FleetDeploy {
             gzip: true,
             force_replace_unknown_profiles: false,
             evaluator: Evaluator::default(),
+            wave_size: 0,
+            canary: Vec::new(),
+            safety_timer: false,
             show_trace: false,
             impure: false,
             nix_options: Vec::new(),

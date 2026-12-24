@@ -2,6 +2,8 @@ mod after;
 mod before;
 mod checks;
 mod review;
+mod timer;
+mod waves;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
@@ -66,12 +68,31 @@ impl Deploy<'_> {
 }
 
 /// What the runs of `colmena apply` did: the outcome, each node's last state and the systems built.
+#[derive(Debug)]
 struct Applied {
     outcome: Outcome,
     states: NodeStates,
     built: BTreeMap<String, StorePath>,
     /// What a dry activation says about the units of each node.
     units: BTreeMap<String, UnitChanges>,
+}
+
+impl Applied {
+    fn waiting(nodes: &[NodeName]) -> Self {
+        Self {
+            outcome: Outcome::Succeeded,
+            states: Progress::new(nodes).nodes().clone(),
+            built: BTreeMap::new(),
+            units: BTreeMap::new(),
+        }
+    }
+
+    fn skip<'a>(&mut self, nodes: impl IntoIterator<Item = &'a NodeName>, why: Skipped) {
+        for name in nodes {
+            self.states
+                .insert(name.as_str().to_owned(), NodeProgress::NotStarted(why));
+        }
+    }
 }
 
 impl Exclusive {
@@ -104,17 +125,11 @@ impl Exclusive {
             return self.deploy_refused(deploy, CANCELLED, report);
         }
 
-        let applied = self.apply(colmena, deploy, report);
-        let ran = after::Ran {
-            before: &before,
-            applied: &applied,
-        };
-
-        let health = self.check_after(colmena, deploy, &ran, report);
+        let (outcome, health) = self.deploy_waves(colmena, deploy, &before, report);
 
         report(FleetMsg::Health(health));
-        report(FleetMsg::Deployed(applied.outcome));
-        applied.outcome
+        report(FleetMsg::Deployed(outcome));
+        outcome
     }
 
     fn deploy_refused(&self, deploy: &Deploy<'_>, why: &str, report: &Report) -> Outcome {
@@ -140,12 +155,7 @@ impl Exclusive {
 
     /// The runs go one after the other. One that fails or is cancelled leaves the later ones unstarted.
     fn apply(&self, colmena: &Colmena, deploy: &Deploy<'_>, report: &Report) -> Applied {
-        let mut applied = Applied {
-            outcome: Outcome::Succeeded,
-            states: Progress::new(deploy.nodes).nodes().clone(),
-            built: BTreeMap::new(),
-            units: BTreeMap::new(),
-        };
+        let mut applied = Applied::waiting(deploy.nodes);
 
         for run in deploy.runs {
             let skipped = match applied.outcome {
@@ -156,11 +166,7 @@ impl Exclusive {
             };
 
             if let Some(why) = skipped {
-                for name in &run.nodes {
-                    applied
-                        .states
-                        .insert(name.as_str().to_owned(), NodeProgress::NotStarted(why));
-                }
+                applied.skip(&run.nodes, why);
 
                 if why == Skipped::Cancelled {
                     applied.outcome = Outcome::Cancelled;

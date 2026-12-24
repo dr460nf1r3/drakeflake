@@ -32,6 +32,12 @@ pub struct FlakeDeploy {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub evaluator: Option<Evaluator>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub wave_size: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub canary: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub safety_timer: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub show_trace: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub impure: Option<bool>,

@@ -70,6 +70,10 @@ pub enum NodeProgress {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Skipped {
     EarlierRunFailed,
+    /// A node of the wave before is not healthy.
+    UnhealthyWave,
+    /// The system is on the node, but another node failed before the safety timer started.
+    NotActivated,
     Cancelled,
 }
 

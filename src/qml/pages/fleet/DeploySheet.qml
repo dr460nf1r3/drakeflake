@@ -32,6 +32,8 @@ Kirigami.Dialog {
     readonly property var leftOut: sheet.plan.left_out || []
     readonly property var nodeEntries: sheet.plan.node_options || []
     readonly property int runs: sheet.plan.runs || 0
+    readonly property var waves: sheet.plan.waves || []
+    readonly property var guarded: sheet.plan.guarded || []
     readonly property int unsaved: sheet.plan.unsaved || 0
     readonly property var rebooting: sheet.nodeEntries.filter(entry => entry.options.reboot === true && Goals.survivesReboot(entry.options.goal)).map(entry => entry.name)
     readonly property string problem: sheet.refusal.length > 0 ? sheet.refusal : sheet.plan.error || ""
@@ -172,6 +174,7 @@ Kirigami.Dialog {
             id: options
 
             Layout.fillWidth: true
+            nodeNames: sheet.nodes
 
             onEdited: {
                 sheet.refusal = "";
@@ -200,11 +203,29 @@ Kirigami.Dialog {
         }
 
         Controls.Label {
+            objectName: "deployWaves"
+            Layout.fillWidth: true
+            visible: sheet.waves.length > 1
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: qsTr("Waves: %1. A wave starts only when every node of the one before is healthy.").arg(sheet.waves.map(wave => wave.join(", ")).join(" → "))
+        }
+
+        Controls.Label {
+            objectName: "deployGuarded"
+            Layout.fillWidth: true
+            visible: sheet.draft.safety_timer === true && sheet.nodes.length > 0
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: sheet.guarded.length > 0 ? qsTr("Safety timer: %1. DrakeFlake activates the new system itself after the commands below, and a node that is not healthy or not reachable afterwards goes back to its previous system by itself.").arg(sheet.guarded.join(", ")) : qsTr("The safety timer works only with the goal Switch and without a reboot, so no node uses it.")
+        }
+
+        Controls.Label {
             objectName: "deployRuns"
             Layout.fillWidth: true
-            visible: sheet.runs > 1
+            visible: sheet.runs > Math.max(1, sheet.waves.length)
             wrapMode: Text.Wrap
-            text: qsTr("Runs colmena %1 times, once for each set of node options. When a run fails, the later runs do not start.").arg(sheet.runs)
+            text: sheet.waves.length > 1 ? qsTr("Runs colmena %1 times, once for each wave and set of node options. When a run fails, the later runs do not start.").arg(sheet.runs) : qsTr("Runs colmena %1 times, once for each set of node options. When a run fails, the later runs do not start.").arg(sheet.runs)
         }
 
         Kirigami.InlineMessage {

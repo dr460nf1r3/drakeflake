@@ -231,7 +231,7 @@ These settings apply to the [Fleet](fleet.md) page of every hive.
   `DRAKEFLAKE_COLMENA` wins over this setting.
 
 - **Deploy defaults:** the goal and options the deploy sheet starts with for
-  every flake. Each maps to one `colmena apply` flag, see
+  every flake. Most map to one `colmena apply` flag, see
   [Deploy options](fleet.md#deploy-options). The sheet remembers the options
   last used for each flake and the options of each node apart, and an option
   saved there wins over these defaults. See
@@ -399,6 +399,8 @@ parallel = 10              # 0 means no limit
 eval_node_limit = 0        # 0 means automatic
 build_on_target = "hive"   # hive, always or never
 evaluator = "chunked"      # chunked or streaming
+wave_size = 0              # nodes per wave, 0 means all at once
+safety_timer = false       # only with the goal switch and without a reboot
 upload_keys = true
 substitute = true
 gzip = true
@@ -416,6 +418,7 @@ value = "4"
 [fleet.deploy.flakes."/home/user/hive"]
 goal = "boot"
 parallel = 4
+canary = ["alpha"]         # the nodes of the first wave
 
 [fleet.deploy.nodes."/home/user/hive".alpha]
 build_on_target = "always" # hive, always or never

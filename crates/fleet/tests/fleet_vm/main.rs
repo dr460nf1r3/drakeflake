@@ -6,11 +6,13 @@
 
 mod deployer;
 
+use core::time::Duration;
 use std::collections::BTreeMap;
 
 use drakeflake_fleet::{
-    Cut, Expected, Goal, InSync, Journal, JournalRequest, NodeProgress, NodeStatus, Reach, Reboot,
-    RemoteDiff, Review, RollbackEnd, RollbackGoal, RollbackRecord, TestLive,
+    Cut, Expected, Goal, GuardAnswer, GuardRequest, GuardStep, InSync, Journal, JournalRequest,
+    NodeProgress, NodeStatus, Reach, Reboot, RemoteDiff, Review, RollbackEnd, RollbackGoal,
+    RollbackRecord, StorePath, TestLive,
 };
 
 use self::deployer::{Deployer, TIMEOUT, name};
@@ -23,6 +25,43 @@ fn online(deployer: &Deployer, node: &str) -> NodeStatus {
         Some(Reach::Online(status)) => *status,
         other => panic!("{node} is not online: {other:?}"),
     }
+}
+
+fn guard(deployer: &Deployer, step: GuardStep<'_>) -> GuardAnswer {
+    deployer
+        .colmena
+        .guard(
+            &deployer.context,
+            &GuardRequest {
+                flake_dir: &deployer.hive,
+                nodes: &[name("alpha")],
+                ssh_config: Some(&deployer.ssh_config),
+            },
+            step,
+        )
+        .remove("alpha")
+        .expect("an answer of alpha")
+}
+
+/// Copies alpha's system with a dry activation and starts it with a safety timer.
+fn activate_guarded(deployer: &Deployer, wait: Duration) -> StorePath {
+    let applied = deployer.apply(&["alpha"], Goal::DryActivate);
+    assert!(applied.succeeded, "{}", applied.output);
+
+    let built = applied.progress.built().get("alpha").expect("a built path");
+    let started = guard(
+        deployer,
+        GuardStep::Start {
+            system: built,
+            wait,
+        },
+    );
+
+    assert!(matches!(started, GuardAnswer::Done(_)), "{started:?}");
+
+    let activated = guard(deployer, GuardStep::Await(TIMEOUT));
+    assert!(matches!(activated, GuardAnswer::Done(_)), "{activated:?}");
+    built.clone()
 }
 
 fn journal_of(deployer: &Deployer, node: &str) -> Journal {
@@ -280,4 +319,35 @@ fn fleet_lifecycle_step7_review_on_the_node() {
         lines.iter().any(|line| line.starts_with("hello: ")),
         "{lines:?}"
     );
+}
+
+#[test]
+#[ignore = "needs the deployer of nix/vm-fleet-test.nix"]
+fn fleet_lifecycle_step8_a_node_without_an_answer_goes_back() {
+    let deployer = Deployer::new();
+    let before = online(&deployer, "alpha");
+
+    let built = activate_guarded(&deployer, Duration::from_secs(1));
+    let returned = guard(&deployer, GuardStep::Back(TIMEOUT));
+    let after = online(&deployer, "alpha");
+
+    assert!(matches!(returned, GuardAnswer::Done(_)), "{returned:?}");
+    assert_ne!(before.current.as_ref(), Some(&built));
+    assert_eq!(after.current, before.current);
+    assert_eq!(after.profile, before.profile);
+}
+
+#[test]
+#[ignore = "needs the deployer of nix/vm-fleet-test.nix"]
+fn fleet_lifecycle_step9_a_healthy_node_keeps_the_new_system() {
+    let deployer = Deployer::new();
+    let built = activate_guarded(&deployer, Duration::from_mins(20));
+
+    let live = online(&deployer, "alpha");
+    assert_eq!(live.current.as_ref(), Some(&built));
+    assert_eq!(live.test_live(), TestLive::Live);
+
+    let kept = guard(&deployer, GuardStep::Keep);
+    assert!(matches!(kept, GuardAnswer::Done(_)), "{kept:?}");
+    assert_eq!(online(&deployer, "alpha").profile.as_ref(), Some(&built));
 }

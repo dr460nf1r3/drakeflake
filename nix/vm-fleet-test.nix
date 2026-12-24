@@ -167,5 +167,12 @@ pkgs.testers.runNixOSTest {
 
       step("fleet_lifecycle_step7_review_on_the_node")
       beta.fail("test -e /etc/fleet-vm-deployed")
+
+      step("fleet_lifecycle_step8_a_node_without_an_answer_goes_back")
+      alpha.fail("test -e /etc/fleet-vm-deployed")
+      assert alpha.succeed("readlink /run/current-system").strip() == before
+
+      step("fleet_lifecycle_step9_a_healthy_node_keeps_the_new_system")
+      alpha.succeed("test -e /etc/fleet-vm-deployed")
     '';
 }

@@ -78,9 +78,28 @@ pub struct DeployOptions {
     pub gzip: bool,
     pub force_replace_unknown_profiles: bool,
     pub evaluator: Evaluator,
+    /// Nodes of one wave. `0` deploys every node at once.
+    pub wave_size: u32,
+    /// The nodes of a wave before all others. Names the deploy does not hold are left out.
+    pub canary: Vec<String>,
+    /// A node that switches goes back by itself unless it turns out healthy.
+    pub safety_timer: bool,
     pub show_trace: bool,
     pub impure: bool,
     pub nix_options: Vec<NixOption>,
+}
+
+impl DeployOptions {
+    /// The same options without a rollout and a timer, for runs that change no node.
+    #[must_use = "the options are only built"]
+    pub fn all_at_once(&self) -> Self {
+        Self {
+            wave_size: 0,
+            canary: Vec::new(),
+            safety_timer: false,
+            ..self.clone()
+        }
+    }
 }
 
 impl Goal {
@@ -171,6 +190,9 @@ impl Default for DeployOptions {
             gzip: true,
             force_replace_unknown_profiles: false,
             evaluator: Evaluator::default(),
+            wave_size: 0,
+            canary: Vec::new(),
+            safety_timer: false,
             show_trace: false,
             impure: false,
             nix_options: Vec::new(),

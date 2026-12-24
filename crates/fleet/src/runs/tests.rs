@@ -186,3 +186,68 @@ fn only_goals_that_run_the_new_system_get_a_health_check() {
         assert_eq!(options.runs_new_system(), expected, "{options:?}");
     }
 }
+
+#[test]
+fn the_canary_goes_first_and_the_rest_follows_in_waves() {
+    let nodes = ["alpha", "beta", "gamma", "delta"].map(|name| node(name, |_| {}));
+    let options = DeployOptions {
+        wave_size: 2,
+        canary: vec!["gamma".to_owned(), "gone".to_owned()],
+        ..DeployOptions::default()
+    };
+
+    let runs = apply_runs(&nodes, &options).unwrap();
+    let waves: Vec<(usize, Vec<&str>)> = runs
+        .iter()
+        .map(|run| (run.wave, run.nodes.iter().map(NodeName::as_str).collect()))
+        .collect();
+
+    assert_eq!(
+        waves,
+        [
+            (0, vec!["gamma"]),
+            (1, vec!["alpha", "beta"]),
+            (2, vec!["delta"])
+        ]
+    );
+}
+
+#[test]
+fn a_safety_timer_replaces_only_the_activation_of_a_switch() {
+    let nodes = [
+        node("alpha", |_| {}),
+        node("beta", |opts| opts.goal = Goal::Boot),
+        node("gamma", |opts| opts.upload_keys = false),
+    ];
+
+    let options = DeployOptions {
+        safety_timer: true,
+        ..DeployOptions::default()
+    };
+
+    let runs = apply_runs(&nodes, &options).unwrap();
+
+    let shown: Vec<(String, Option<String>)> = runs
+        .iter()
+        .map(|run| {
+            let keys = match &run.activation {
+                Activation::SafetyTimer { keys } => keys.as_ref().map(|keys| keys.join(" ")),
+                Activation::Colmena => Some("colmena".to_owned()),
+            };
+
+            (run.args.join(" "), keys)
+        })
+        .collect();
+
+    assert_eq!(
+        shown,
+        [
+            (
+                format!("{HEAD} --no-keys --on alpha dry-activate"),
+                Some(format!("{HEAD} --on alpha upload-keys"))
+            ),
+            (format!("{HEAD} --on beta boot"), Some("colmena".to_owned())),
+            (format!("{HEAD} --no-keys --on gamma dry-activate"), None),
+        ]
+    );
+}

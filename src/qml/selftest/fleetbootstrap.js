@@ -43,7 +43,7 @@ function sheetSteps(test) {
                 test.check(!Fleet.visible(test, "gamma", "nodeBootstrap"), "gamma without disks offers an install");
                 test.check(!Fleet.visible(test, "delta", "nodeBootstrap"), "broken delta offers an install");
                 test.check(Fleet.visible(test, "alpha", "nodeRollback"), "alpha has no roll back record before the install");
-                test.check(Fleet.text(test, "alpha", "nodeHealth") === "not healthy after the deploy", "alpha health before the install " + Fleet.text(test, "alpha", "nodeHealth"));
+                test.check(Fleet.text(test, "alpha", "nodeHealth") === "healthy after the deploy", "alpha health before the install " + Fleet.text(test, "alpha", "nodeHealth"));
             }
         },
         {

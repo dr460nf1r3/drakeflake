@@ -143,6 +143,54 @@ Item {
             });
         }
 
+        function test_theFirstNodesMakeAWaveOfTheirOwn(): void {
+            const sheet = opened([]);
+            const waves = findChild(sheet.contentItem, "deployWaves");
+            const beta = findChild(sheet.contentItem, "deployFirst_beta");
+            verify(!waves.visible);
+
+            beta.toggle();
+            beta.toggled();
+            compare(waves.text, "Waves: beta → alpha. A wave starts only when every node of the one before is healthy.");
+            verify(waves.visible);
+
+            beta.toggle();
+            beta.toggled();
+            verify(!waves.visible);
+            compare(sheet.draft.canary, []);
+        }
+
+        function test_theWaveSizeSplitsTheNodes(): void {
+            const sheet = opened([]);
+            const size = findChild(sheet.contentItem, "deployWaveSize");
+            compare(size.displayText, "all nodes");
+
+            size.increase();
+            size.valueModified();
+            compare(sheet.draft.wave_size, 1);
+            verify(findChild(sheet.contentItem, "deployWaves").text.startsWith("Waves: alpha → beta."));
+        }
+
+        function test_oneNodeHasNoFirstWaveToPick(): void {
+            const sheet = opened(["alpha"]);
+            verify(!findChild(sheet.contentItem, "deployFirst_alpha").visible);
+        }
+
+        function test_theSafetyTimerSaysWhichNodesItCovers(): void {
+            const sheet = opened(["alpha"]);
+            const timer = findChild(sheet.contentItem, "deploy_safety_timer");
+            const covered = findChild(sheet.contentItem, "deployGuarded");
+            verify(!covered.visible);
+
+            timer.toggle();
+            timer.toggled();
+            verify(covered.visible);
+            verify(covered.text.startsWith("Safety timer: alpha."));
+
+            findChild(sheet.contentItem, "deployGoal").picked("boot");
+            verify(covered.text.endsWith("so no node uses it."));
+        }
+
         function test_resetReturnsANodeToTheRunWideOptions(): void {
             fakeFleet.remembered = {
                 alpha: {

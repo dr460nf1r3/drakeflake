@@ -58,6 +58,11 @@ function withChoice(options, key, value) {
     return next;
 }
 
+function withName(names, name, on) {
+    const others = names.filter(each => each !== name);
+    return on ? others.concat([name]) : others;
+}
+
 // Keys only builds nothing and always uploads the keys, so the other per-node choices do not apply.
 function keysOnly(goal) {
     return goal === "upload_keys";

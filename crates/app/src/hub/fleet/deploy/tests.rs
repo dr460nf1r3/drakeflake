@@ -3,6 +3,7 @@ mod goals;
 mod health;
 mod review;
 mod runs;
+mod waves;
 
 use drakeflake_fleet::Goal;
 

@@ -578,7 +578,7 @@ deploy, the later runs do not start and their nodes show "not started".
 
 To stop a deploy, click **Cancel** on the Console page. A node that was activating
 at that moment can be left half switched: some services run the new
-configuration, others the old one. Check it with **Check Pull Requests**, then deploy it
+configuration, others the old one. Check its status, then deploy it
 again or [roll it back](#roll-back).
 
 Before colmena starts, a deploy with the goal **Switch**, **Boot** or **Test**
@@ -597,6 +597,9 @@ sync tags show the new state.
 | --------------------------- | --------------------------------------------- | -------------------- |
 | Goal                        | the last word of the command                  | Switch               |
 | Nodes at once               | `--parallel <n>`                              | 10. 0 means no limit |
+| Nodes per wave              | none, see [Waves](#waves)                     | all nodes            |
+| Deploy first                | none, see [Waves](#waves)                     | no node              |
+| Safety timer                | none, see [Safety timer](#safety-timer)       | off                  |
 | Evaluate at once            | `--eval-node-limit <n>`                       | automatic            |
 | Build on                    | `--build-on-target` or `--no-build-on-target` | as each node sets it |
 | Evaluation                  | `--evaluator streaming`                       | in chunks            |
@@ -632,6 +635,63 @@ The goals:
 helps when this machine cannot build for the node's system. **This machine**
 overrides `deployment.buildOnTarget` of every node. To build only some nodes
 elsewhere, see [Options per node](#options-per-node).
+
+### Waves
+
+By default colmena deploys every node in one run. **Nodes per wave** splits the
+deploy into groups of that size, in the order of the node list. The nodes
+checked under **Deploy first** make a wave of their own before all others. The
+sheet lists the waves, for example `alpha → beta, gamma`.
+
+After each wave the app runs the [health check](#health-check) on its nodes. The
+next wave starts only when all of them are healthy. Otherwise the deploy fails,
+and the nodes of the later waves show "not started". They keep the system they
+run. The nodes of the finished waves keep the new one, and each can be
+[rolled back](#roll-back).
+
+The goals **Build**, **Push**, **Dry activate**, **Upload keys** and **Boot**
+without a reboot have no health check. With them, only a failed colmena run stops
+the later waves. **Review Changes** builds all nodes at once.
+
+colmena evaluates the hive again for each wave, so a deploy in many waves takes
+longer. **Nodes at once** still limits how many nodes of a wave colmena deploys at
+the same time.
+
+### Safety timer
+
+With **Safety timer**, a node goes back to its previous system by itself when the
+new one breaks its network, SSH or services. It works with the goal **Switch** and
+without a reboot. The sheet names the nodes it covers.
+
+The deploy of a wave then has these steps:
+
+1. `colmena apply dry-activate` builds the system, copies it to the node and runs
+   the pre-switch checks of NixOS. If a node of the wave fails here, no node with a
+   safety timer in this wave is activated.
+2. `colmena apply upload-keys` uploads the keys. Keys with
+   `uploadAt = "post-activation"` arrive before the activation too, because
+   colmena uploads all keys in one step.
+3. A script starts the unit `drakeflake-guard.service` on the node. It activates
+   the system like the goal **Test**, so the boot default stays the old one.
+4. The app runs the [health check](#health-check) over a new SSH connection.
+5. A healthy node gets the answer to keep the system. Only then does it become the
+   boot default. Any other node activates its previous system again, and its row
+   shows "deploy failed" with the reason.
+
+A node that gets no answer goes back by itself. It waits for the time of
+[Wait after a deploy](settings.md#fleet) plus two minutes, and two minutes more when
+the wave has several nodes with a timer. The time counts from the end of the
+activation, so a node that has lost its network is back after about four minutes
+with the default settings. The same happens when you cancel the deploy, close the
+app or lose the connection yourself. A node that hangs or restarts boots the
+old system, because the boot default never changed.
+
+An activation may take up to 10 minutes. The script needs root on the node, see
+[Nodes with another user](#nodes-with-another-user). Going back restores the
+system, not the data: a database that a new version has migrated stays migrated.
+
+To read what the unit did, open `/run/drakeflake-guard` on the node. It holds the
+output of the activation in `activated.log` and of the way back in `returned.log`.
 
 ### Reboot after the deploy
 
@@ -723,8 +783,8 @@ A node it still waited for then gets no result, and the Console names it.
 
 The row shows **healthy after the deploy** or **not healthy after the
 deploy** with each reason below it, and the banner above the list counts the
-nodes that are not healthy. The health check only reads. It never rolls a node
-back by itself.
+nodes that are not healthy. The health check only reads. A node goes back by
+itself only with the [safety timer](#safety-timer).
 
 ## Roll back
 

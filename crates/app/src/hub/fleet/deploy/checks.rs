@@ -98,7 +98,7 @@ impl Exclusive {
             .collect();
 
         let dry_nodes = asked.dry_runs(applied, &full);
-        let runs = apply_runs(&dry_nodes, asked.options).unwrap_or_default();
+        let runs = apply_runs(&dry_nodes, &asked.options.all_at_once()).unwrap_or_default();
         let names: Vec<NodeName> = dry_nodes.into_iter().map(|(name, _)| name).collect();
 
         let dry = self.apply(

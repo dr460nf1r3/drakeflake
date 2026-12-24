@@ -113,6 +113,10 @@ function skippedText(reason) {
     switch (reason) {
     case "earlier_run_failed":
         return qsTr("An earlier colmena run of this deploy failed, so the run of this node did not start.");
+    case "unhealthy_wave":
+        return qsTr("A node of the wave before is not healthy, so the wave of this node did not start.");
+    case "not_activated":
+        return qsTr("Another node of this wave failed before the safety timer started. The new system was copied here but not activated.");
     case "cancelled":
         return qsTr("The deploy was cancelled before the run of this node started.");
     default:
