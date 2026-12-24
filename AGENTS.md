@@ -26,8 +26,10 @@ Read the matching note in `docs/agents/` before changing its area:
     `imagesModel`, `generationsModel`, `settingsModel`, `docsModel`,
     `persistenceModel`, `optionModel` (with `configuredModel`, `homeModel` and
     the tree models, which are `OptionModel`s fed the same messages),
-    `packageModel`, `changeModel`, `functionModel`, `fleetModel` and
-    `searchModel`.
+    `packageModel`, `changeModel`, `functionModel`, `fleetModel`,
+    `searchModel`, `pullsModel`, `installedModel`, `vulnerabilityModel`,
+    `upgradeModel`, `secretsModel`, `targetsModel`, `checkupModel`,
+    `catalogModel` and `pinsModel`.
   - qtbridge allows one `#[qobject]` impl per type, so a model's slots stay in
     one file and helpers go to child modules.
   - Each model drains its own hub mailbox. `crates/app/src/models/relay.rs` carries notes from
@@ -36,8 +38,8 @@ Read the matching note in `docs/agents/` before changing its area:
   `Session` (what is loaded, read as a snapshot), `Operations` (the one running
   operation and its cancel token), `Evaluation` (value, check and source-search
   workers) and `Console` (Console lines and status activities).
-  - `facade.rs` is what the models call. `impl Hub` lives only in `hub.rs` and
-    `facade.rs`.
+  - `facade.rs` is what the models call. `impl Hub` lives only in `hub.rs`,
+    `facade.rs` and `facade/pages.rs`.
   - `Hub::spawn_background` runs read-only work. `Hub::spawn_exclusive` runs an
     operation that holds the slot and ends in an `Outcome`.
   - Writing files, running a program in the pty and committing are methods of
@@ -56,6 +58,21 @@ Read the matching note in `docs/agents/` before changing its area:
 - `crates/fleet`: colmena and nixos-anywhere for the Fleet page: argv, output
   parsing, node status and roll back records. It runs nothing by itself, except
   through a `Context`.
+- `crates/pulls`: follows pull requests of the flake's GitHub inputs until they
+  reach the running system. It also holds the GitHub client that `pins` uses.
+- `crates/pins`: packages from another nixpkgs and modules of nixos-hardware. It
+  finds, downloads and suggests them.
+- `crates/closure`: what the running system is made of, the size of each part
+  and what brings it in.
+- `crates/checkup`: leftovers in a flake (unused and duplicate inputs, packages
+  listed twice, dead code, lints), each with the text of the fixed file.
+- `crates/catalog`: names, descriptions and icons of apps, from the list
+  Snowfall makes of nixpkgs.
+- `crates/vulnix`: runs vulnix and keeps its last report and what the user has
+  hidden.
+- `crates/sops`: names and recipients of a sops file. Nothing in it decrypts.
+- `crates/open`: the message and the socket with which the tray asks the open
+  window for a page or a saved target.
 - `crates/file`: generated files, write plans (`direct`, `elevated`, `backup`),
   and the staged changes. It does not depend on `flake`. The automatic commit
   lives in `crates/app/src/hub/commit/`.
@@ -85,7 +102,9 @@ Read the matching note in `docs/agents/` before changing its area:
   `selftest/*.js`, one file per area, in a fixed order.
 - `tests/fixtures/*`: throwaway flakes. `testflake` and `hmflake` for the
   self-test, `darwinflake` for the darwin self-test, `hiveflake` for the hive
-  self-test, `lifecycleflake` and `fleetvmflake` for the VM tests.
+  self-test, `lifecycleflake` and `fleetvmflake` for the VM tests. `catalog`,
+  `checkup`, `github`, `hardware`, `sops`, `store` and `vulnix` hold stand-in
+  programs and data for the self-test, set up by `scripts/selftest.sh`.
 
 ## Names and icons
 
