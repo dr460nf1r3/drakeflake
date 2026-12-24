@@ -1,5 +1,6 @@
 mod pinned;
 mod settings;
+mod specialisations;
 
 use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
@@ -244,7 +245,7 @@ fn restored_edits_never_replace_current_ones() {
     assert_eq!(
         checks
             .iter()
-            .map(|(name, _)| name.as_str())
+            .map(|(name, _)| name.option.as_str())
             .collect::<Vec<_>>(),
         ["c.port"],
         "only the entry that was added needs a check"

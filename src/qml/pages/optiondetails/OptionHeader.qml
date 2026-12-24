@@ -16,6 +16,7 @@ ColumnLayout {
     required property var info
     required property string stagedState
     required property var stagedSettings
+    required property string specialisation
 
     function copyName(): void {
         nameField.selectAll();
@@ -89,7 +90,7 @@ ColumnLayout {
             id: settingsTag
 
             visible: settingsTag.text.length > 0
-            text: header.stagedSettings.mode ? settingText.summary(header.stagedSettings.priority, header.stagedSettings.mode, header.stagedSettings.host) : ""
+            text: header.stagedSettings.mode ? settingText.summary(header.stagedSettings.priority, header.stagedSettings.mode, header.stagedSettings.host, header.specialisation) : ""
             tone: "info"
         }
 

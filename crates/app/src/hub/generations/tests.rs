@@ -106,7 +106,7 @@ fn generations_of_another_platform_are_not_touched() {
     for action in [GenerationAction::Compare, GenerationAction::Switch] {
         assert!(
             matches!(
-                hub.generation_action(1, action),
+                hub.generation_action(1, action.clone()),
                 Err(HubError::Invalid(reason)) if reason == "This machine's generations are not this host's."
             ),
             "{action:?}"
@@ -196,6 +196,28 @@ fn version_from_nixos_or_darwin() {
 fn only_activations_have_a_mode() {
     assert_eq!(GenerationAction::Compare.mode(), None);
     assert_eq!(GenerationAction::Boot.mode(), Some(Mode::Boot));
+    assert_eq!(
+        GenerationAction::Specialisation("gaming".to_owned()).mode(),
+        Some(Mode::Test),
+        "switch would make it the default at boot"
+    );
+}
+
+#[test]
+fn only_a_specialisation_of_the_generation_is_activated() {
+    let dir = tempfile::tempdir().unwrap();
+    let (profiles, _, _) = profiles(dir.path());
+    let generation = generation_by_id(&profiles, 1).unwrap();
+    let refused = |action: &str| refusal(&generation, &action.parse().unwrap());
+
+    assert_eq!(refused("specialisation:gaming"), None);
+
+    for name in ["", "travel", "../../store", "gaming/../gaming"] {
+        assert_eq!(
+            refused(&format!("specialisation:{name}")),
+            Some(format!("Generation 1 has no specialisation \"{name}\"."))
+        );
+    }
 }
 
 #[test]

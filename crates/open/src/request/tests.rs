@@ -14,10 +14,11 @@ fn a_request_carries_nothing_but_the_known_fields() {
     let request = OpenRequest {
         section: Some(Section::Fleet),
         target: Some("Servers".to_owned()),
-        token: None,
+        ..OpenRequest::default()
     };
 
     let text = serde_json::to_string(&request).unwrap();
+    assert!(!text.contains("specialisation"), "{text}");
     assert_eq!(serde_json::from_str::<OpenRequest>(&text).unwrap(), request);
 
     for refused in [

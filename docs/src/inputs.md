@@ -278,6 +278,10 @@ Below follow:
 - "Go To": opens Changes, Inputs, Generations, Cleanup or the Console, and Fleet
   when the tray checks a hive
 - "Open Target": the saved targets, when there is more than one
+- "Specialisation": "Normal" and the
+  [specialisations](maintenance.md#switch-to-a-specialisation) of the running
+  system, when it has some (NixOS). Choosing one opens the dialog that asks
+  before it switches
 - "Check for Updates Now"
 - "Quit"
 

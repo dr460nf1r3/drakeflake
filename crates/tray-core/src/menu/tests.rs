@@ -62,10 +62,16 @@ fn drawn(state: &State) -> Vec<String> {
             Some(Action::Open(OpenRequest {
                 section,
                 target,
+                specialisation,
                 token,
             })) => {
                 assert_eq!(token, None);
                 let section = section.map_or("window", Section::as_str);
+
+                if let Some(name) = specialisation {
+                    return format!("{indent}{} -> {section} offers {name:?}", item.label);
+                }
+
                 target.map_or_else(
                     || section.to_owned(),
                     |target| format!("{section} of {target}"),
@@ -209,6 +215,40 @@ fn long_lists_become_submenus_with_a_count() {
             "  nixpkgs -> https://cmp",
             "  local -> inputs",
             "---",
+        ]
+    );
+}
+
+#[test]
+fn specialisations_open_their_dialog_and_the_running_one_does_nothing() {
+    let shown = |running: &str| {
+        let state = State {
+            specialisations: Specialisations {
+                names: vec!["gaming".to_owned(), "on-battery".to_owned()],
+                running: running.to_owned(),
+            },
+            ..State::default()
+        };
+
+        let lines = drawn(&state);
+        let from = lines.iter().position(|line| line == "Specialisation");
+
+        lines[from.unwrap()..][1..4].to_vec()
+    };
+
+    assert_eq!(
+        shown(""),
+        [
+            "  Normal (running) -> nothing",
+            "  gaming -> window offers \"gaming\"",
+            "  on-battery -> window offers \"on-battery\"",
+        ]
+    );
+    assert_eq!(
+        shown("gaming")[..2],
+        [
+            "  Normal -> window offers \"\"",
+            "  gaming (running) -> nothing",
         ]
     );
 }

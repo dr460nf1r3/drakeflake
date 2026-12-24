@@ -41,6 +41,11 @@ Item {
             compare(Helpers.duration(5400), "1 h 30 min");
         }
 
+        function test_changeKeyNamesTheSpecialisation(): void {
+            compare(Helpers.changeKey("option", "a.b", ""), "option:a.b");
+            compare(Helpers.changeKey("package", "git", "gaming"), "specialisation:gaming:package:git");
+        }
+
         function test_trimSlashKeepsTheRootJoinable(): void {
             compare(Helpers.trimSlash("/") + "/", "/");
             compare(Helpers.trimSlash("/etc/nixos/") + "/", "/etc/nixos/");

@@ -191,6 +191,9 @@ depend on the option.
 | **Add last**    | Added after the other items (`lib.mkAfter`)                     |
 | **Replace**     | Replaces what your configuration defines (`lib.mkForce`)        |
 
+In a [specialisation](#specialisations) the priority is only offered for lists
+and attribute sets. **Replace** is written as `lib.mkOverride 40` there.
+
 If you do not choose one, the app picks:
 
 - **Add (merge)** for lists and attribute sets
@@ -219,6 +222,46 @@ becomes available a moment after the page opens. It is not offered for
 `networking.hostName` itself.
 
 ![A setting limited to one host with the Force priority](images/option-host-scope.png)
+
+### Specialisations
+
+A specialisation is a named variant of a NixOS system. It has all normal
+settings plus its own, is built together with the system, and you switch to it
+without a rebuild. For example, `on-battery` can turn off services that a laptop
+does not need on the road.
+
+To set an option only in a specialisation:
+
+1. Open **Applies to:** and choose **Specialisation …**, or
+   **New Specialisation…** for the first one.
+2. For a new one, type a name such as `gaming` and click **Use Name**. A name
+   starts with a letter. The rest is letters, digits, `-` and `_`.
+3. Enter the value and click **Stage Change**.
+
+The setting is written as `specialisation.gaming.configuration`. With a split
+layout it goes into `specialisation.nix`. The option can have a normal value and
+one per specialisation, and the page lists the others under "Also set in: …".
+
+- A single value of the specialisation always wins, also over a normal value
+  with **Force**.
+- Items of a list or an attribute set are added to the normal ones. If the normal
+  value is set with **Replace** in DrakeFlake, the items are added to that value.
+- If an attribute set has the same key in both places with different values, the
+  build fails with a conflict. Choose **Replace** in the specialisation and enter
+  the whole set.
+- A Nix expression reads `config` of the normal system, not of the
+  specialisation.
+- A specialisation applies to every host that imports the file. It cannot be
+  limited to one host in the app.
+- If your own files already have a specialisation with that name, the settings
+  are added to it.
+
+A specialisation exists as long as it has a setting or a package. When you
+remove the last one, it is gone from the next generation.
+
+After you apply, switch to it on the **Generations** page (see
+[Switch to a specialisation](maintenance.md#switch-to-a-specialisation)).
+nix-darwin has no specialisations, so they are not offered there.
 
 ### Stage, revert or remove
 

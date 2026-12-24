@@ -1,7 +1,16 @@
 use drakeflake_file::{ManagedOptionExt as _, parse_mode, priority_choices};
 use drakeflake_plan::{InputMode, ManagedOption};
-use drakeflake_render::HostName;
+use drakeflake_render::{HostName, InvalidSpecialisation, SpecialisationName};
 use serde_json::{Value, json};
+
+/// QML sends an empty name for the configuration itself.
+pub fn specialisation(name: &str) -> Result<Option<SpecialisationName>, InvalidSpecialisation> {
+    if name.is_empty() {
+        Ok(None)
+    } else {
+        name.parse().map(Some)
+    }
+}
 
 pub fn settings_value(option: &ManagedOption) -> Value {
     json!({

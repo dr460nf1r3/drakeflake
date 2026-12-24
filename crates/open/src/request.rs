@@ -26,6 +26,10 @@ pub struct OpenRequest {
     pub section: Option<Section>,
     /// The name of a saved flake.
     pub target: Option<String>,
+    /// What the window offers to switch to, empty for the system without a specialisation.
+    /// Left out when unset, because a window of an older version refuses unknown fields.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub specialisation: Option<String>,
     /// Lets a Wayland window take the focus.
     pub token: Option<String>,
 }

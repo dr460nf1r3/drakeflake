@@ -1,0 +1,65 @@
+import QtQuick
+
+// The change model as the scope pickers see it, with one value per scope.
+QtObject {
+    id: fake
+
+    property int revision: 0
+    property var names: ["gaming"]
+    property var values: ({
+            "": "false",
+            gaming: "true"
+        })
+    property var calls: []
+
+    function specialisations(): var {
+        return fake.names;
+    }
+
+    function check_specialisation(name: string): string {
+        return /^[A-Za-z][A-Za-z0-9_-]*$/.test(name) ? "" : "refused <b>" + name;
+    }
+
+    function setting(name: string, specialisation: string): var {
+        const input = fake.values[specialisation];
+        return {
+            state: input === undefined ? "" : "managed",
+            input: input ?? "",
+            settings: input === undefined ? {} : {
+                mode: "typed",
+                priority: "",
+                host: ""
+            },
+            check: "",
+            checkMessage: "",
+            elsewhere: fake.names.filter(other => other !== specialisation)
+        };
+    }
+
+    function stage_setting(name: string, type: string, input: string, settings: var): string {
+        fake.calls = fake.calls.concat([[name, input, settings.specialisation, settings.priority]]);
+        return "";
+    }
+
+    function stage_reset_in(name: string, specialisation: string): void {
+        fake.calls = fake.calls.concat([["reset", name, specialisation]]);
+    }
+
+    function validate(type: string, input: string): string {
+        return "";
+    }
+
+    function priority_choices(type: string, input: string, mode: string): var {
+        return type.startsWith("list") ? {
+            choices: ["merge", "replace"],
+            implicit: "merge"
+        } : {
+            choices: ["override", "force"],
+            implicit: "override"
+        };
+    }
+
+    function host_scope_allowed(name: string): bool {
+        return true;
+    }
+}

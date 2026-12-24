@@ -9,6 +9,7 @@ use std::path::Path;
 
 use drakeflake_exec::Context;
 use drakeflake_flake::{SystemKind, Target};
+pub use nixos::activate_specialisation;
 
 use super::Mode;
 use super::argv::arg;

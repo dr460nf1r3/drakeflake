@@ -1,6 +1,6 @@
 //! Requests between models go through a mailbox here, so no model ever borrows another.
 
-use drakeflake_open::{OpenRequest, Section};
+use drakeflake_open::OpenRequest;
 
 use crate::hub::Mailbox;
 
@@ -20,7 +20,7 @@ impl Relay {
 /// What the window shows next.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OpenNote {
-    AtStart(Section),
+    AtStart(OpenRequest),
     FromTray(OpenRequest),
 }
 

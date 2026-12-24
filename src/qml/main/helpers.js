@@ -2,6 +2,11 @@
 .import QtQml as QtQml
 .import "sections.js" as Sections
 
+function changeKey(kind, name, specialisation) {
+    const key = kind + ":" + name;
+    return specialisation ? "specialisation:" + specialisation + ":" + key : key;
+}
+
 // NixOS docs use MyST roles ({option}`x`) that Qt's Markdown does not know.
 function docText(markdown) {
     return escapeRawHtml(guideText(markdown));

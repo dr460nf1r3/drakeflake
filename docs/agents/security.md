@@ -22,6 +22,9 @@ User-facing text is in `docs/src/security.md`.
 - `crates/open` holds the message, the socket and both of its ends. The message
   is one JSON object of at most 4096 bytes with a `Section`, a target name and an
   activation token. Never add a path, an option name or a command to it.
+- It can also hold the name of a specialisation. The name only preselects an entry
+  of the dialog on the Generations page. `refusal` in `hub/generations.rs`
+  accepts it only when the generation has it, before it becomes part of a path.
 - The file lock `drakeflake-window.lock` decides which window listens, so a socket
   found under that lock is stale and is replaced.
 - A self-test run neither listens nor starts the tray. Its steps emit

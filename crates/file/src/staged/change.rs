@@ -2,7 +2,7 @@ use core::fmt;
 use core::str::FromStr;
 
 use drakeflake_plan::{ManagedOption, ModulePath, Origin, PinnedPackage};
-use drakeflake_render::{OptionName, PackageAttr};
+use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
 use serde::{Deserialize, Serialize};
 
 /// The variant names are those of the saved files, so staged changes from before still load.
@@ -26,13 +26,40 @@ pub enum ModuleChange {
     Remove,
 }
 
-/// Names one row of the changes list, as `option:<name>`, `package:<attr>`, `module:<path>` or `source:<origin>` in QML.
+/// Names one row of the changes list, as `option:<name>`, `package:<attr>`, `module:<path>`,
+/// `source:<origin>` or `specialisation:<name>:` in front of an option or package in QML.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ChangeKey {
     Option(OptionName),
     Package(PackageAttr),
     Module(ModulePath),
     Source(Origin),
+    In(SpecialisationName, Box<Self>),
+}
+
+/// The same option can be set in the configuration and in each specialisation.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct SettingName {
+    pub specialisation: Option<SpecialisationName>,
+    pub option: OptionName,
+}
+
+impl From<OptionName> for SettingName {
+    fn from(option: OptionName) -> Self {
+        Self {
+            specialisation: None,
+            option,
+        }
+    }
+}
+
+impl fmt::Display for SettingName {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.specialisation {
+            Some(name) => f.write_str(&name.option_path(self.option.as_str())),
+            None => self.option.fmt(f),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,14 +77,24 @@ impl FromStr for ChangeKey {
     type Err = UnknownChangeKey;
 
     fn from_str(key: &str) -> Result<Self, Self::Err> {
+        let unknown = || UnknownChangeKey(key.to_owned());
+
         match key.split_once(':') {
-            Some(("option", name)) => Some(Self::Option(OptionName::from(name))),
-            Some(("package", attr)) => Some(Self::Package(PackageAttr::from(attr))),
-            Some(("module", path)) => path.parse().ok().map(Self::Module),
-            Some(("source", origin)) => origin.parse().ok().map(Self::Source),
-            _ => None,
+            Some(("option", name)) => Ok(Self::Option(name.into())),
+            Some(("package", attr)) => Ok(Self::Package(attr.into())),
+            Some(("module", path)) => path.parse().map(Self::Module).map_err(|_invalid| unknown()),
+            Some(("source", origin)) => origin
+                .parse()
+                .map(Self::Source)
+                .map_err(|_invalid| unknown()),
+            Some(("specialisation", inner)) => {
+                let (name, inner) = inner.split_once(':').ok_or_else(unknown)?;
+                let name = name.parse().map_err(|_invalid| unknown())?;
+
+                Ok(Self::In(name, Box::new(inner.parse()?)))
+            }
+            Some(_) | None => Err(unknown()),
         }
-        .ok_or_else(|| UnknownChangeKey(key.to_owned()))
     }
 }
 
@@ -68,6 +105,7 @@ impl fmt::Display for ChangeKey {
             Self::Package(attr) => write!(f, "package:{attr}"),
             Self::Module(path) => write!(f, "module:{path}"),
             Self::Source(origin) => write!(f, "source:{origin}"),
+            Self::In(name, inner) => write!(f, "specialisation:{name}:{inner}"),
         }
     }
 }

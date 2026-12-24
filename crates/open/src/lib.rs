@@ -10,3 +10,5 @@ pub use socket::{Listener, listen, send};
 pub const SECTION_VAR: &str = "DRAKEFLAKE_SECTION";
 /// Names the saved target a started app loads.
 pub const TARGET_VAR: &str = "DRAKEFLAKE_TARGET";
+/// Names the specialisation a started app offers to switch to.
+pub const SPECIALISATION_VAR: &str = "DRAKEFLAKE_SPECIALISATION";

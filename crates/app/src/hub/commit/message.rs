@@ -1,10 +1,12 @@
 #[cfg(test)]
 mod tests;
 
+use std::collections::BTreeSet;
+
 use drakeflake_file::PACKAGES_PATH;
 use drakeflake_flake::lock::LockedInput;
 use drakeflake_plan::ManagedState;
-use drakeflake_render::OptionName;
+use drakeflake_render::{OptionName, SpecialisationName};
 
 use crate::hub::pins;
 
@@ -19,16 +21,32 @@ pub fn commit_body(
     old_lock: Option<&[LockedInput]>,
     new_lock: Option<&[LockedInput]>,
 ) -> String {
-    let mut bullets = option_bullets(previous, plan);
+    let mut bullets = previous.map_or_else(Vec::new, |before| cap(state_bullets(before, plan)));
     bullets.extend(lock_bullets(old_lock, new_lock));
     bullets.join("\n")
 }
 
-fn option_bullets(previous: Option<&ManagedState>, plan: &ManagedState) -> Vec<String> {
-    let Some(before) = previous else {
-        return Vec::new();
-    };
+fn state_bullets(before: &ManagedState, plan: &ManagedState) -> Vec<String> {
+    let names: BTreeSet<&SpecialisationName> = before
+        .specialisations
+        .keys()
+        .chain(plan.specialisations.keys())
+        .collect();
 
+    let inner = names.into_iter().flat_map(|name| {
+        option_bullets(before.of(Some(name)), plan.of(Some(name)))
+            .into_iter()
+            .map(move |change| format!("- specialisation {name}: {change}"))
+    });
+
+    option_bullets(before, plan)
+        .into_iter()
+        .map(|change| format!("- {change}"))
+        .chain(inner)
+        .collect()
+}
+
+fn option_bullets(before: &ManagedState, plan: &ManagedState) -> Vec<String> {
     let mut names: Vec<&OptionName> = before.options.keys().chain(plan.options.keys()).collect();
     names.sort();
     names.dedup();
@@ -40,10 +58,10 @@ fn option_bullets(previous: Option<&ManagedState>, plan: &ManagedState) -> Vec<S
                 before.options.contains_key(name),
                 plan.options.contains_key(name),
             ) {
-                (true, false) => Some(format!("- {name} removed")),
-                (false, true) => Some(format!("- {name} added")),
+                (true, false) => Some(format!("{name} removed")),
+                (false, true) => Some(format!("{name} added")),
                 (true, true) if before.options.get(name) != plan.options.get(name) => {
-                    Some(format!("- {name} changed"))
+                    Some(format!("{name} changed"))
                 }
                 _ => None,
             }
@@ -59,18 +77,18 @@ fn option_bullets(previous: Option<&ManagedState>, plan: &ManagedState) -> Vec<S
             "changed"
         };
 
-        bullets.push(format!("- {PACKAGES_PATH} {change}"));
+        bullets.push(format!("{PACKAGES_PATH} {change}"));
     }
 
     let (old, new) = (pins::taken(before), pins::taken(plan));
-    bullets.extend(old.difference(&new).map(|name| format!("- {name} removed")));
-    bullets.extend(new.difference(&old).map(|name| format!("- {name} added")));
+    bullets.extend(old.difference(&new).map(|name| format!("{name} removed")));
+    bullets.extend(new.difference(&old).map(|name| format!("{name} added")));
     bullets.extend(
-        pins::moved(before, plan).map(|(label, from, to)| format!("- {label}: {from} -> {to}")),
+        pins::moved(before, plan).map(|(label, from, to)| format!("{label}: {from} -> {to}")),
     );
     bullets.sort();
 
-    cap(bullets)
+    bullets
 }
 
 fn locked(input: &LockedInput) -> (Option<&str>, Option<&str>) {

@@ -2,7 +2,7 @@
 mod tests;
 
 use drakeflake_config::{Config, Nix};
-use drakeflake_open::{SECTION_VAR, Section, TARGET_VAR};
+use drakeflake_open::{OpenRequest, SECTION_VAR, SPECIALISATION_VAR, Section, TARGET_VAR};
 use drakeflake_render::HostName;
 
 const FLAKE_VAR: &str = "DRAKEFLAKE_FLAKE";
@@ -22,6 +22,7 @@ pub struct Startup {
     overrides: Overrides,
     launch: Launch,
     section: Option<Section>,
+    specialisation: Option<String>,
     warning: Option<String>,
 }
 
@@ -81,9 +82,13 @@ impl Startup {
         self.launch
     }
 
-    /// The page to open instead of the Overview.
-    pub const fn section(&self) -> Option<Section> {
-        self.section
+    /// What to open instead of the Overview.
+    pub fn opens(&self) -> Option<OpenRequest> {
+        (self.section.is_some() || self.specialisation.is_some()).then(|| OpenRequest {
+            section: self.section,
+            specialisation: self.specialisation.clone(),
+            ..OpenRequest::default()
+        })
     }
 
     /// Why the target named by the environment is not loaded.
@@ -117,6 +122,7 @@ impl Startup {
             overrides,
             launch,
             section: section(variable(SECTION_VAR)),
+            specialisation: variable(SPECIALISATION_VAR),
             warning,
         }
     }

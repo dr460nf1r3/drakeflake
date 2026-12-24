@@ -4,6 +4,7 @@ use std::path::Path;
 
 use serde::de::value::StrDeserializer;
 use serde::de::{DeserializeOwned, IntoDeserializer as _};
+use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
 
 use super::StagedChanges;
@@ -15,20 +16,25 @@ impl From<&Value> for StagedChanges {
             packages: parse_field(saved, "packages"),
             modules: parse_field(saved, "modules"),
             sources: parse_field(saved, "sources"),
+            specialisations: parse_field(saved, "specialisations"),
         }
+    }
+}
+
+/// Skips invalid entries, as the outer map does.
+impl<'de> Deserialize<'de> for StagedChanges {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Value::deserialize(deserializer).map(|saved| Self::from(&saved))
     }
 }
 
 impl StagedChanges {
     #[must_use = "only builds the text"]
     pub fn to_json(&self) -> String {
-        json!({
-            "options": self.options,
-            "packages": self.packages,
-            "modules": self.modules,
-            "sources": self.sources,
-        })
-        .to_string()
+        json!(self).to_string()
     }
 
     pub fn load(path: &Path) -> io::Result<Option<Self>> {

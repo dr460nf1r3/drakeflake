@@ -80,8 +80,8 @@ impl ChangeModel {
     }
 
     pub(super) fn merge_staged(&mut self, restored: StagedChanges) {
-        for (name, needed) in self.changes.merge(restored, &self.managed) {
-            self.request_check(&name, needed.key, needed.nix_value);
+        for (setting, needed) in self.changes.merge(restored, &self.managed) {
+            self.request_check(setting, needed);
         }
     }
 
@@ -126,10 +126,10 @@ impl ChangeModel {
             }
             ChangesMsg::Pinned(change) => self.stage_from_source(change),
             ChangesMsg::Checked {
-                name,
+                setting,
                 input,
                 result,
-            } => self.on_checked(name, input, result.map_err(|error| error.to_string())),
+            } => self.on_checked(setting, input, result.map_err(|error| error.to_string())),
         }
     }
 

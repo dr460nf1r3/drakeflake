@@ -43,7 +43,7 @@ Kirigami.ApplicationWindow {
     property var pinsModel: null
     property var catalogModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 65
+    readonly property int expectedApi: 66
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -147,7 +147,7 @@ Kirigami.ApplicationWindow {
             root.pageStack.replace(page);
     }
 
-    function showOption(name: string, source: var): void {
+    function showOption(name: string, source: var, specialisation: var): void {
         const model = source || root.optionModel;
 
         if (!Sections.showsOptions(root.section))
@@ -157,12 +157,13 @@ Kirigami.ApplicationWindow {
 
         if (top && top.isOptionDetails) {
             top.options = model;
-            top.optionName = name;
+            top.show(name, specialisation || "");
             root.pageStack.currentIndex = root.pageStack.depth - 1;
         } else {
             root.pageStack.push(root.createPage(pages.optionDetails, {
                 options: model,
-                optionName: name
+                optionName: name,
+                specialisation: specialisation || ""
             }));
         }
     }

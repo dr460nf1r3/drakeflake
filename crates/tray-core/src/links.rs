@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use drakeflake_open::{OpenRequest, SECTION_VAR, Section, TARGET_VAR};
+use drakeflake_open::{OpenRequest, SECTION_VAR, SPECIALISATION_VAR, Section, TARGET_VAR};
 
 const MANAGER: &str = "drakeflake";
 /// Qt and the other toolkits read it when the first window opens.
@@ -61,6 +61,7 @@ fn variables(request: &OpenRequest) -> impl Iterator<Item = (&'static str, &str)
     [
         (SECTION_VAR, request.section.map(Section::as_str)),
         (TARGET_VAR, request.target.as_deref()),
+        (SPECIALISATION_VAR, request.specialisation.as_deref()),
         (TOKEN_VAR, request.token.as_deref()),
     ]
     .into_iter()

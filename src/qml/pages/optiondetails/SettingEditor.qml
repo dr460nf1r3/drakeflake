@@ -17,6 +17,12 @@ GridLayout {
     required property string priority
     required property var priorityInfo
     required property string shownPriority
+    required property var changes
+    required property string specialisation
+    required property bool specialisationsAllowed
+    required property var elsewhere
+    // A single value of a specialisation always wins, so there is nothing to choose.
+    readonly property bool priorityShown: editor.specialisation.length === 0 || editor.priorityInfo.choices.includes("merge")
     required property bool hostScopeAllowed
     required property string scopeHost
     required property string currentHost
@@ -24,7 +30,8 @@ GridLayout {
     readonly property bool expressionMode: editor.inputMode === "expression"
 
     signal edited(string text)
-    signal settingsEdited(string mode, string priority, string host)
+    signal settingsEdited(string mode, string priority)
+    signal scopePicked(string specialisation, string host)
 
     columns: 2
     columnSpacing: Kirigami.Units.largeSpacing
@@ -50,7 +57,7 @@ GridLayout {
         currentValue: editor.expressionMode ? "expression" : "typed"
         purpose: qsTr("Enter as")
 
-        onPicked: value => editor.settingsEdited(value, editor.priority, editor.scopeHost)
+        onPicked: value => editor.settingsEdited(value, editor.priority)
     }
 
     FieldLabel {
@@ -100,16 +107,18 @@ GridLayout {
     }
 
     FieldLabel {
+        visible: editor.priorityShown
         text: qsTr("Priority:")
     }
 
     PriorityPicker {
         Layout.fillWidth: true
+        visible: editor.priorityShown
         choices: editor.priorityInfo.choices
         implicitChoice: editor.priorityInfo.implicit
         shownPriority: editor.shownPriority
 
-        onPicked: priority => editor.settingsEdited(editor.inputMode, priority, editor.scopeHost)
+        onPicked: priority => editor.settingsEdited(editor.inputMode, priority)
     }
 
     FieldLabel {
@@ -120,10 +129,14 @@ GridLayout {
     HostScopePicker {
         Layout.fillWidth: true
         visible: editor.hostScopeAllowed
+        changes: editor.changes
+        specialisation: editor.specialisation
+        specialisationsAllowed: editor.specialisationsAllowed
+        elsewhere: editor.elsewhere
         scopeHost: editor.scopeHost
         currentHost: editor.currentHost
         hostState: editor.hostState
 
-        onPicked: host => editor.settingsEdited(editor.inputMode, editor.priority, host)
+        onPicked: (specialisation, host) => editor.scopePicked(specialisation, host)
     }
 }

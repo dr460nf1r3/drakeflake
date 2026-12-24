@@ -12,7 +12,7 @@ use super::listing::{list, readable};
 use super::operations::{Exclusive, Outcome, Reporting};
 use super::programs::find_root_program;
 use super::rebuild::console_elevation;
-use super::system::System;
+use super::system::{System, activate_specialisation};
 use super::{GenerationsMsg, Hub, HubError, Mode, find_program};
 
 pub(super) const PROFILES: &str = "/nix/var/nix/profiles";
@@ -41,21 +41,23 @@ impl Generation {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GenerationAction {
     Compare,
     Switch,
     Test,
     Boot,
     Delete,
+    /// Until the next reboot, because `switch` would make it the default at boot.
+    Specialisation(String),
 }
 
 impl GenerationAction {
-    pub const fn mode(self) -> Option<Mode> {
+    pub const fn mode(&self) -> Option<Mode> {
         match self {
             Self::Compare | Self::Delete => None,
             Self::Switch => Some(Mode::Switch),
-            Self::Test => Some(Mode::Test),
+            Self::Test | Self::Specialisation(_) => Some(Mode::Test),
             Self::Boot => Some(Mode::Boot),
         }
     }
@@ -82,7 +84,10 @@ impl FromStr for GenerationAction {
             "test" => Ok(Self::Test),
             "boot" => Ok(Self::Boot),
             "delete" => Ok(Self::Delete),
-            _ => Err(UnknownAction(text.to_owned())),
+            _ => text
+                .strip_prefix("specialisation:")
+                .map(|name| Self::Specialisation(name.to_owned()))
+                .ok_or_else(|| UnknownAction(text.to_owned())),
         }
     }
 }
@@ -194,10 +199,8 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
         generation.path.display()
     );
 
-    if action == GenerationAction::Delete && generation.is_in_use() {
-        return Err(HubError::invalid(format!(
-            "Generation {id} is running, booted or the default at boot, so it stays."
-        )));
+    if let Some(reason) = refusal(&generation, &action) {
+        return Err(HubError::invalid(reason));
     }
 
     hub.spawn_exclusive("generation", Reporting::Shown, move |run| {
@@ -209,8 +212,34 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
             GenerationAction::Switch => activate(Mode::Switch),
             GenerationAction::Test => activate(Mode::Test),
             GenerationAction::Boot => activate(Mode::Boot),
+            GenerationAction::Specialisation(name) => {
+                activate_specialisation(run, &generation, &name)
+            }
         }
     })
+}
+
+fn refusal(generation: &Generation, action: &GenerationAction) -> Option<String> {
+    match action {
+        GenerationAction::Delete => generation.is_in_use().then(|| {
+            format!(
+                "Generation {} is running, booted or the default at boot, so it stays.",
+                generation.id
+            )
+        }),
+        // The name becomes part of a path, so it has to be one that was found there.
+        GenerationAction::Specialisation(name) => (!generation.specialisations.contains(name))
+            .then(|| {
+                format!(
+                    "Generation {} has no specialisation \"{name}\".",
+                    generation.id
+                )
+            }),
+        GenerationAction::Compare
+        | GenerationAction::Switch
+        | GenerationAction::Test
+        | GenerationAction::Boot => None,
+    }
 }
 
 fn system_version(target: &Path) -> Option<String> {

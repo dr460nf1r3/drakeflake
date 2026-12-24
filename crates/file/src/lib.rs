@@ -46,8 +46,9 @@ pub use rendered::{Rendered, RenderedFile, write_plan};
 pub use source_files::{all_files, nix_files};
 pub use staged::{
     ChangeKey, CheckNeeded, ModuleChange, OptionChange, OptionState, PackageChange, PackageState,
-    PriorityChoices, StageError, StagedChanges, StagedSource, StoredStaged, UnknownChangeKey,
-    check_key, parse_mode, priority_choices, read_staged, remove_migrated, staged_file, staged_key,
+    PriorityChoices, SettingName, StageError, StagedChanges, StagedSource, StoredStaged,
+    UnknownChangeKey, check_key, parse_mode, priority_choices, read_staged, remove_migrated,
+    staged_file, staged_key,
 };
 pub use state::load_state;
 pub use string_list::{LIST_TYPE, list_input, listed};

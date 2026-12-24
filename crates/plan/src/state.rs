@@ -3,12 +3,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::PathBuf;
 
-use drakeflake_render::{OptionName, PackageAttr};
+use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
 use serde::{Deserialize, Serialize};
 
 use crate::header::{FILE_NAME, state_line};
 use crate::option::ManagedOption;
 use crate::source::{ModulePath, Origin, Pin, PinnedPackage};
+
+static NOTHING: ManagedState = ManagedState {
+    options: BTreeMap::new(),
+    packages: BTreeSet::new(),
+    pinned: BTreeMap::new(),
+    modules: BTreeSet::new(),
+    sources: BTreeMap::new(),
+    specialisations: BTreeMap::new(),
+};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ManagedState {
@@ -23,6 +32,9 @@ pub struct ManagedState {
     pub modules: BTreeSet<ModulePath>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub sources: BTreeMap<Origin, Pin>,
+    /// NixOS ignores a specialisation inside another one, so these states have none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub specialisations: BTreeMap<SpecialisationName, Self>,
 }
 
 #[derive(Debug)]
@@ -40,7 +52,7 @@ impl ManagedState {
 
     #[must_use = "only counts the entries"]
     pub fn len(&self) -> usize {
-        self.options.len() + self.packages.len() + self.pinned.len() + self.modules.len()
+        self.option_count() + self.package_count() + self.modules.len()
     }
 
     #[must_use = "only compares the origins"]
@@ -51,6 +63,26 @@ impl ManagedState {
                 self.pinned.values().any(|package| package.from == *origin)
             }
         }
+    }
+
+    /// `None` is the configuration itself.
+    #[must_use = "only reads the state"]
+    pub fn of(&self, specialisation: Option<&SpecialisationName>) -> &Self {
+        specialisation.map_or(self, |name| {
+            self.specialisations.get(name).unwrap_or(&NOTHING)
+        })
+    }
+
+    #[must_use = "only counts"]
+    pub fn option_count(&self) -> usize {
+        let inner: usize = self.specialisations.values().map(Self::option_count).sum();
+        self.options.len() + inner
+    }
+
+    #[must_use = "only counts"]
+    pub fn package_count(&self) -> usize {
+        let inner: usize = self.specialisations.values().map(Self::package_count).sum();
+        self.packages.len() + self.pinned.len() + inner
     }
 
     #[must_use = "the parsed state is the only result"]

@@ -62,38 +62,43 @@ Item {
         function test_summaryPriorityOnly(): void {
             let settingText = createTemporaryObject(settingTextComponent, root);
             verify(!!settingText, "Component exists");
-            compare(settingText.summary("override", "", ""), qsTr("Override"));
+            compare(settingText.summary("override", "", "", ""), qsTr("Override"));
         }
 
         function test_summaryExpressionOnly(): void {
             let settingText = createTemporaryObject(settingTextComponent, root);
             verify(!!settingText, "Component exists");
-            compare(settingText.summary("", "expression", ""), qsTr("Nix expression"));
+            compare(settingText.summary("", "expression", "", ""), qsTr("Nix expression"));
         }
 
         function test_summaryHostOnly(): void {
             let settingText = createTemporaryObject(settingTextComponent, root);
             verify(!!settingText, "Component exists");
-            compare(settingText.summary("", "", "nixos"), qsTr("only on %1").arg("nixos"));
+            compare(settingText.summary("", "", "nixos", ""), qsTr("only on %1").arg("nixos"));
         }
 
         function test_summaryCombined(): void {
             let settingText = createTemporaryObject(settingTextComponent, root);
             verify(!!settingText, "Component exists");
             let expected = qsTr("Override") + " · " + qsTr("Nix expression") + " · " + qsTr("only on %1").arg("nixos");
-            compare(settingText.summary("override", "expression", "nixos"), expected);
+            compare(settingText.summary("override", "expression", "nixos", ""), expected);
+        }
+
+        function test_summaryNamesTheSpecialisationFirst(): void {
+            let settingText = createTemporaryObject(settingTextComponent, root);
+            compare(settingText.summary("replace", "", "", "gaming"), qsTr("in specialisation %1").arg("gaming") + " · " + qsTr("Replace"));
         }
 
         function test_summaryEmpty(): void {
             let settingText = createTemporaryObject(settingTextComponent, root);
             verify(!!settingText, "Component exists");
-            compare(settingText.summary("", "", ""), "");
+            compare(settingText.summary("", "", "", ""), "");
         }
 
         function test_summaryUnknownPriorityPassesThrough(): void {
             let settingText = createTemporaryObject(settingTextComponent, root);
             verify(!!settingText, "Component exists");
-            compare(settingText.summary("custom", "", ""), "custom");
+            compare(settingText.summary("custom", "", "", ""), "custom");
         }
 
         name: "SettingTextTests"

@@ -29,11 +29,15 @@ fn staged_edits_are_counted_over_all_systems() {
         r#"{"options":{"x":"Reset","y":"Reset"},"packages":{"hello":"Add"}}"#,
     )
     .unwrap();
-    std::fs::write(dir.path().join("b.json"), r#"{"options":{"z":"Reset"}}"#).unwrap();
+    std::fs::write(
+        dir.path().join("b.json"),
+        r#"{"options":{"z":"Reset"},"specialisations":{"gaming":{"packages":{"hello":"Add"}}}}"#,
+    )
+    .unwrap();
     std::fs::write(dir.path().join("broken.json"), "{").unwrap();
     std::fs::write(dir.path().join("notes.txt"), r#"{"options":{"n":{}}}"#).unwrap();
 
-    assert_eq!(staged_edits(dir.path()), 4);
+    assert_eq!(staged_edits(dir.path()), 5);
     assert_eq!(staged_edits(&dir.path().join("missing")), 0);
 }
 

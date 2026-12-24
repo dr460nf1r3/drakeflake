@@ -3,6 +3,7 @@ mod json;
 mod persist;
 mod preview;
 mod rows;
+mod scope;
 mod sources;
 #[cfg(test)]
 mod tests;
@@ -11,9 +12,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use check::{Check, CheckState};
-use drakeflake_file::{ChangeKey, PackageChange, StagedChanges};
+use drakeflake_file::{ChangeKey, SettingName, StagedChanges};
 use drakeflake_plan::{ManagedOption, ManagedState};
-use drakeflake_render::OptionName;
+use drakeflake_render::{OptionName, SpecialisationName};
 use drakeflake_validate::{OptionType, parse_input};
 use qtbridge::qobject;
 use rows::ChangeRow;
@@ -40,7 +41,7 @@ pub struct ChangeModel {
     saved: StagedChanges,
     /// What the last `clear` dropped, for its undo.
     cleared: Option<StagedChanges>,
-    checks: HashMap<OptionName, Check>,
+    checks: HashMap<SettingName, Check>,
     rows: Vec<ChangeRow>,
     /// Saving before the saved edits are restored would overwrite them.
     restored: bool,
@@ -65,9 +66,10 @@ impl ChangeModel {
         self.changes.normalize(&self.managed);
 
         let changes = &self.changes;
-        self.checks.retain(|name, check| {
+        self.checks.retain(|setting, check| {
             changes
-                .staged_option(name)
+                .of(setting.specialisation.as_ref())
+                .staged_option(&setting.option)
                 .is_some_and(|option| drakeflake_file::check_key(option) == check.input)
         });
     }
@@ -149,44 +151,24 @@ impl ChangeModel {
         input: String,
         settings: Value,
     ) -> String {
-        let name = OptionName::from(name);
-        let staged = self.changes.stage_option(
-            &name,
+        self.stage(
+            name.into(),
             ManagedOption::typed(type_name, input),
             &settings,
-            &self.managed,
-        );
-
-        match staged {
-            Ok(needed) => {
-                self.normalize();
-
-                if let Some(needed) = needed
-                    && self
-                        .checks
-                        .get(&name)
-                        .is_none_or(|check| check.input != needed.key)
-                {
-                    self.request_check(&name, needed.key, needed.nix_value);
-                }
-
-                self.refresh();
-                String::new()
-            }
-            Err(error) => {
-                log::debug!("not staging {name}: {error}");
-                error.to_string()
-            }
-        }
+        )
     }
 
     #[qslot]
     pub fn stage_reset(&mut self, name: String) {
-        log::debug!("staging reset of {name}");
+        self.reset_in(name.into(), None);
+    }
 
-        self.changes.stage_reset(name.into(), &self.managed);
-        self.normalize();
-        self.refresh();
+    #[qslot]
+    pub fn stage_reset_in(&mut self, name: String, specialisation: String) {
+        self.scoped(&specialisation, |model, scope| {
+            model.reset_in(name.into(), scope);
+            String::new()
+        });
     }
 
     /// Moves a generated option to its new name, with the same value, priority and host.
@@ -213,27 +195,14 @@ impl ChangeModel {
 
     #[qslot]
     pub fn stage_package(&mut self, attr: String, add: bool) -> String {
-        log::debug!(
-            "staging {} of package {attr}",
-            if add { "add" } else { "remove" }
-        );
+        self.package_in(&attr, add, None)
+    }
 
-        let change = if add {
-            PackageChange::Add
-        } else {
-            PackageChange::Remove
-        };
-
-        match self.changes.stage_package(&attr, change, &self.managed) {
-            Ok(()) => {
-                self.refresh();
-                String::new()
-            }
-            Err(error) => {
-                log::debug!("not staging package {attr:?}: {error}");
-                error.to_string()
-            }
-        }
+    #[qslot]
+    pub fn stage_package_in(&mut self, attr: String, add: bool, specialisation: String) -> String {
+        self.scoped(&specialisation, |model, scope| {
+            model.package_in(&attr, add, scope)
+        })
     }
 
     #[qslot]
@@ -273,14 +242,14 @@ impl ChangeModel {
 
     #[qslot]
     pub fn check_status(&self, name: String) -> String {
-        self.check_of(&name.into())
+        self.check_of(&OptionName::from(name).into())
             .map(ToString::to_string)
             .unwrap_or_default()
     }
 
     #[qslot]
     pub fn check_message(&self, name: String) -> String {
-        self.check_of(&name.into())
+        self.check_of(&OptionName::from(name).into())
             .map(CheckState::message)
             .unwrap_or_default()
     }
@@ -334,6 +303,32 @@ impl ChangeModel {
             .package_state(&attr.into(), &self.managed)
             .as_str()
             .to_owned()
+    }
+
+    /// What the configuration, or the named specialisation, holds for one option.
+    #[qslot]
+    pub fn setting(&self, name: String, specialisation: String) -> Value {
+        self.setting_value(name.into(), &specialisation)
+    }
+
+    /// Each specialisation with the state of this package in it.
+    #[qslot]
+    pub fn package_states(&self, attr: String) -> Value {
+        self.package_scopes(&attr.into())
+    }
+
+    #[qslot]
+    pub fn specialisations(&self) -> Value {
+        json!(self.known_specialisations())
+    }
+
+    /// Empty for a name NixOS and the file accept, otherwise the reason.
+    #[qslot]
+    #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
+    pub fn check_specialisation(&self, name: String) -> String {
+        name.parse::<SpecialisationName>()
+            .err()
+            .map_or_else(String::new, |error| error.to_string())
     }
 
     #[qslot]

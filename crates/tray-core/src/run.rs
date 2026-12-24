@@ -143,7 +143,9 @@ pub fn run(
         if SystemTime::now() >= next_health {
             schedule.last_health = Some(SystemTime::now());
 
-            if read_health(nix, settings, &mut current.health, &notify) {
+            let health = read_health(nix, settings, &mut current.health, &notify);
+
+            if current.specialisations.refresh() || health {
                 show(&current);
             }
         }

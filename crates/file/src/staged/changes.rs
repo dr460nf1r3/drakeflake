@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
-use std::collections::btree_map::Entry;
 
 use drakeflake_plan::{ManagedOption, ManagedState, ModulePath, Origin, Pin, PinnedPackage};
-use drakeflake_render::{OptionName, PackageAttr};
+use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
+use serde::Serialize;
 use serde_json::Value;
 
 use super::change::{
@@ -11,6 +11,14 @@ use super::change::{
 use super::settings::{SettingsInput, StageError};
 use crate::ManagedOptionExt as _;
 
+static NOTHING: StagedChanges = StagedChanges {
+    options: BTreeMap::new(),
+    packages: BTreeMap::new(),
+    modules: BTreeMap::new(),
+    sources: BTreeMap::new(),
+    specialisations: BTreeMap::new(),
+};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckNeeded {
     pub key: String,
@@ -18,12 +26,16 @@ pub struct CheckNeeded {
     pub nix_value: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct StagedChanges {
     pub(super) options: BTreeMap<OptionName, OptionChange>,
     pub(super) packages: BTreeMap<PackageAttr, PackageChange>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(super) modules: BTreeMap<ModulePath, ModuleChange>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(super) sources: BTreeMap<Origin, Pin>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) specialisations: BTreeMap<SpecialisationName, Self>,
 }
 
 impl StagedChanges {
@@ -53,6 +65,33 @@ impl StagedChanges {
             && self.packages.is_empty()
             && self.modules.is_empty()
             && self.sources.is_empty()
+            && self.specialisations.values().all(Self::is_empty)
+    }
+
+    #[must_use = "only counts"]
+    pub fn len(&self) -> usize {
+        let inner: usize = self.specialisations.values().map(Self::len).sum();
+        self.options.len() + self.packages.len() + self.modules.len() + inner
+    }
+
+    #[must_use = "only reads the state"]
+    pub const fn specialisations(&self) -> &BTreeMap<SpecialisationName, Self> {
+        &self.specialisations
+    }
+
+    /// `None` is the configuration itself.
+    #[must_use = "only reads the state"]
+    pub fn of(&self, specialisation: Option<&SpecialisationName>) -> &Self {
+        specialisation.map_or(self, |name| {
+            self.specialisations.get(name).unwrap_or(&NOTHING)
+        })
+    }
+
+    pub fn of_mut(&mut self, specialisation: Option<&SpecialisationName>) -> &mut Self {
+        match specialisation {
+            Some(name) => self.specialisations.entry(name.clone()).or_default(),
+            None => self,
+        }
     }
 
     #[must_use = "only reads the state"]
@@ -175,6 +214,11 @@ impl StagedChanges {
             ChangeKey::Source(origin) => {
                 self.sources.remove(origin);
             }
+            ChangeKey::In(name, inner) => {
+                if let Some(changes) = self.specialisations.get_mut(name) {
+                    changes.unstage(inner);
+                }
+            }
         }
     }
 
@@ -183,128 +227,7 @@ impl StagedChanges {
         self.packages.clear();
         self.modules.clear();
         self.sources.clear();
-    }
-
-    #[must_use = "only builds the planned state"]
-    pub fn plan(&self, managed: &ManagedState) -> ManagedState {
-        let mut plan = managed.clone();
-
-        for (name, staged) in &self.options {
-            match staged {
-                OptionChange::Set(option) => {
-                    plan.options.insert(name.clone(), option.clone());
-                }
-                OptionChange::Reset => {
-                    plan.options.remove(name);
-                }
-            }
-        }
-
-        for (attr, staged) in &self.packages {
-            match staged {
-                PackageChange::Add => {
-                    plan.pinned.remove(attr);
-                    plan.packages.insert(attr.clone());
-                }
-                PackageChange::Remove => {
-                    plan.pinned.remove(attr);
-                    plan.packages.remove(attr);
-                }
-                PackageChange::Take(package) => {
-                    plan.packages.remove(attr);
-                    plan.pinned.insert(attr.clone(), package.clone());
-                }
-            }
-        }
-
-        for (path, staged) in &self.modules {
-            match staged {
-                ModuleChange::Add => plan.modules.insert(path.clone()),
-                ModuleChange::Remove => plan.modules.remove(path),
-            };
-        }
-
-        let mut sources = core::mem::take(&mut plan.sources);
-        sources.extend(self.sources.clone());
-        sources.retain(|origin, _| plan.uses(origin));
-        plan.sources = sources;
-
-        plan
-    }
-
-    pub fn normalize(&mut self, managed: &ManagedState) {
-        self.options.retain(|name, staged| match staged {
-            OptionChange::Set(option) => managed.options.get(name) != Some(option),
-            OptionChange::Reset => managed.options.contains_key(name),
-        });
-
-        self.packages.retain(|attr, staged| match staged {
-            PackageChange::Add => !managed.packages.contains(attr),
-            PackageChange::Remove => {
-                managed.packages.contains(attr) || managed.pinned.contains_key(attr)
-            }
-            PackageChange::Take(package) => managed.pinned.get(attr) != Some(package),
-        });
-
-        self.modules.retain(|path, staged| match staged {
-            ModuleChange::Add => !managed.modules.contains(path),
-            ModuleChange::Remove => managed.modules.contains(path),
-        });
-
-        let planned = self.plan(managed).sources;
-        self.sources.retain(|origin, pin| {
-            planned.contains_key(origin) && managed.sources.get(origin) != Some(pin)
-        });
-    }
-
-    pub fn merge(
-        &mut self,
-        restored: Self,
-        managed: &ManagedState,
-    ) -> Vec<(OptionName, CheckNeeded)> {
-        let mut checks = Vec::new();
-
-        for (name, staged) in restored.options {
-            let Entry::Vacant(slot) = self.options.entry(name.clone()) else {
-                continue;
-            };
-
-            if let OptionChange::Set(option) = &staged {
-                let nix_value = option
-                    .check_source()
-                    .inspect_err(|error| {
-                        log::warn!("restored value of {name} cannot be rendered: {error}");
-                    })
-                    .ok();
-
-                checks.push((
-                    name,
-                    CheckNeeded {
-                        key: check_key(option),
-                        nix_value,
-                    },
-                ));
-            }
-
-            slot.insert(staged);
-        }
-
-        for (attr, staged) in restored.packages {
-            self.packages.entry(attr).or_insert(staged);
-        }
-
-        for (path, staged) in restored.modules {
-            self.modules.entry(path).or_insert(staged);
-        }
-
-        for (origin, pin) in restored.sources {
-            self.sources.entry(origin).or_insert(pin);
-        }
-
-        // Restored values may equal what the file holds now after an external edit or a reload.
-        self.normalize(managed);
-
-        checks
+        self.specialisations.clear();
     }
 
     #[must_use = "only reads the state"]

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_config::LayoutConfig;
 use drakeflake_exec::Context;
-use drakeflake_plan::{HEADER, ManagedOption, ManagedState, STATE_PREFIX};
+use drakeflake_plan::{HEADER, ManagedOption, ManagedState, Priority, STATE_PREFIX};
 
 use super::{featured, option, require_nix_instantiate, sample};
 use crate::file_list::generated_files;
@@ -234,6 +234,95 @@ fn host_scope_is_refused_for_the_host_name() {
     );
 
     assert_eq!(state.render().unwrap_err().len(), 1);
+}
+
+/// The output was evaluated with `lib.evalModules`: every value of the specialisation wins.
+#[test]
+fn a_specialisation_wins_over_the_inherited_settings() {
+    let ports = "list of 16 bit unsigned integer; between 0 and 65535 (both inclusive)";
+    let with = |type_name: &str, input: &str, priority: Option<Priority>| ManagedOption {
+        priority,
+        ..option(type_name, input)
+    };
+
+    let gaming = ManagedState {
+        options: [
+            ("a.enable", with("boolean", "true", None)),
+            (
+                "a.level",
+                with("signed integer", "-1", Some(Priority::Default)),
+            ),
+            ("a.ports", with(ports, "80", Some(Priority::Before))),
+            ("a.names", with("list of string", "two", None)),
+        ]
+        .map(|(name, option)| (name.into(), option))
+        .into(),
+        packages: ["mangohud".into()].into(),
+        ..ManagedState::default()
+    };
+
+    let state = ManagedState {
+        options: [
+            ("a.enable", with("boolean", "false", Some(Priority::Force))),
+            ("a.level", with("signed integer", "3", None)),
+            ("a.ports", with(ports, "22", Some(Priority::Replace))),
+            ("a.names", with("list of string", "one", None)),
+        ]
+        .map(|(name, option)| (name.into(), option))
+        .into(),
+        packages: ["git".into()].into(),
+        specialisations: [("gaming".parse().unwrap(), gaming)].into(),
+        ..ManagedState::default()
+    };
+
+    let rendered = state.render().unwrap();
+    let (_, inner) = rendered.split_once("  specialisation.gaming").unwrap();
+
+    assert_eq!(
+        inner,
+        ".configuration = {\n    \
+             a = {\n      \
+               enable = lib.mkOverride 40 true;\n      \
+               level = lib.mkOverride 40 (-1);\n      \
+               names = [ \"two\" ];\n      \
+               ports = lib.mkForce (lib.mkBefore [ 80 ]);\n    \
+             };\n    \
+             environment.systemPackages = [ pkgs.mangohud ];\n  \
+           };\n\
+         }\n"
+    );
+    assert_eq!(ManagedState::parse(&rendered).unwrap(), Some(state.clone()));
+
+    let split = state
+        .render_layout(&LayoutConfig::default(), Some("drakeflake"))
+        .unwrap();
+
+    assert!(split.parts.iter().any(|part| {
+        part.path == Path::new("drakeflake/specialisation/gaming.nix")
+            && part
+                .text
+                .contains("  specialisation.gaming.configuration = {")
+    }));
+}
+
+#[test]
+fn a_bad_value_names_its_specialisation() {
+    let mut state = ManagedState::default();
+    let inner = ManagedState {
+        options: [("a.level".into(), option("signed integer", "many"))].into(),
+        ..ManagedState::default()
+    };
+
+    state
+        .specialisations
+        .insert("gaming".parse().unwrap(), inner);
+
+    let errors = state.render().unwrap_err();
+    let error = errors.first().unwrap().to_string();
+    assert!(
+        error.contains("specialisation.gaming.configuration.a.level"),
+        "{error}"
+    );
 }
 
 #[test]

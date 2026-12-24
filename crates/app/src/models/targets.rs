@@ -170,16 +170,25 @@ impl TargetsModel {
     #[qsignal]
     fn open_requested(&mut self, section: String, target: String);
 
+    /// Empty for the running system without a specialisation.
+    #[qsignal]
+    fn specialisation_requested(&mut self, name: String);
+
     #[qslot]
     pub fn drain(&mut self) {
         for note in self.relay.open.take() {
-            let request = match note {
-                OpenNote::AtStart(section) => section.into(),
+            let mut request = match note {
+                OpenNote::AtStart(request) => request,
                 OpenNote::FromTray(mut request) => {
                     raise_window(request.token.take());
                     request
                 }
             };
+
+            if let Some(name) = request.specialisation.take() {
+                self.specialisation_requested(name);
+                continue;
+            }
 
             if let Some((section, target)) = self.wanted(request) {
                 self.open_requested(section, target);

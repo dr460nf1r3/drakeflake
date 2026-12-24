@@ -41,15 +41,15 @@ Kirigami.ScrollablePage {
         page.app.showPassiveNotification(count === 1 ? qsTr("1 change discarded") : qsTr("%1 changes discarded").arg(count), "long", qsTr("Undo"), () => page.changes.restore_cleared());
     }
 
-    function removeManaged(kind: string, name: string): void {
+    function removeManaged(kind: string, name: string, specialisation: string): void {
         page.actionError = "";
 
         if (kind === "package")
-            page.actionError = page.changes.stage_package(name, false);
+            page.actionError = page.changes.stage_package_in(name, false, specialisation);
         else if (kind === "module")
             page.changes.stage_module_removal(name);
         else
-            page.changes.stage_reset(name);
+            page.changes.stage_reset_in(name, specialisation);
     }
 
     title: qsTr("Changes")
@@ -288,7 +288,7 @@ Kirigami.ScrollablePage {
                 id: staged
 
                 onUnstageRequested: page.changes.unstage(staged.key)
-                onOptionOpened: page.app.showOption(staged.name)
+                onOptionOpened: page.app.showOption(staged.name, null, staged.specialisation)
             }
         }
 
@@ -350,6 +350,12 @@ Kirigami.ScrollablePage {
                     elide: Text.ElideRight
                 }
 
+                Tag {
+                    visible: entry.modelData.specialisation.length > 0
+                    text: qsTr("in specialisation %1").arg(entry.modelData.specialisation)
+                    tone: "info"
+                }
+
                 Controls.ToolButton {
                     id: removeButton
 
@@ -359,7 +365,7 @@ Kirigami.ScrollablePage {
                     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                     Controls.ToolTip.text: qsTr("Stage removal")
 
-                    onClicked: page.removeManaged(entry.modelData.kind, entry.modelData.name)
+                    onClicked: page.removeManaged(entry.modelData.kind, entry.modelData.name, entry.modelData.specialisation)
 
                     icon {
                         name: "edit-delete"

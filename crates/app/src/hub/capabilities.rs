@@ -6,8 +6,8 @@ use super::session::Session;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Capabilities {
-    pub kind: SystemKind,
     pub platform: SystemKind,
+    pub kind: SystemKind,
     pub native: bool,
     pub apply: &'static [Mode],
     pub review: &'static [Mode],
@@ -33,6 +33,7 @@ impl From<Capabilities> for Value {
             "images": capabilities.images,
             // The list of apps names Linux packages.
             "apps": capabilities.kind == SystemKind::NixOs,
+            "specialisations": capabilities.specialisations(),
         })
     }
 }
@@ -42,8 +43,8 @@ impl Capabilities {
     pub const fn of(kind: SystemKind, native: SystemKind) -> Self {
         match (kind, native) {
             (SystemKind::NixOs, SystemKind::NixOs) => Self {
-                kind,
                 platform: native,
+                kind,
                 native: true,
                 apply: &[
                     Mode::Save,
@@ -68,8 +69,8 @@ impl Capabilities {
                 images: true,
             },
             (SystemKind::Darwin, SystemKind::Darwin) => Self {
-                kind,
                 platform: native,
+                kind,
                 native: true,
                 apply: &[Mode::Save, Mode::Build, Mode::Switch],
                 review: &[Mode::Switch],
@@ -79,8 +80,8 @@ impl Capabilities {
                 images: false,
             },
             (SystemKind::NixOs | SystemKind::Darwin, _) => Self {
-                kind,
                 platform: native,
+                kind,
                 native: false,
                 apply: &[Mode::Save],
                 review: &[],
@@ -90,6 +91,12 @@ impl Capabilities {
                 images: false,
             },
         }
+    }
+
+    /// Any NixOS host can be edited, also where it cannot be switched.
+    #[must_use = "only describes what the host allows"]
+    pub const fn specialisations(self) -> bool {
+        matches!(self.kind, SystemKind::NixOs)
     }
 
     #[must_use = "only describes what the host allows"]

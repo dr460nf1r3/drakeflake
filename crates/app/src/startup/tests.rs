@@ -2,7 +2,7 @@ use drakeflake_config::{Config, Nix, Targets};
 use drakeflake_open::Section;
 use drakeflake_render::HostName;
 
-use super::{Overrides, section, select_target};
+use super::{Launch, Overrides, Startup, section, select_target};
 
 fn saved() -> Nix {
     Nix {
@@ -80,6 +80,22 @@ fn the_environment_picks_only_a_saved_target() {
     let refused = select_target(&mut config, Some("Gone".to_owned())).unwrap();
     assert!(refused.contains("no target named \"Gone\""), "{refused}");
     assert_eq!(active(&config), "Servers");
+}
+
+#[test]
+fn a_specialisation_alone_opens_something() {
+    let startup = |specialisation: Option<&str>| Startup {
+        config: Config::default(),
+        overrides: Overrides::default(),
+        launch: Launch::Load,
+        section: None,
+        specialisation: specialisation.map(ToOwned::to_owned),
+        warning: None,
+    };
+
+    assert_eq!(startup(None).opens(), None);
+    let normal = startup(Some("")).opens().unwrap();
+    assert_eq!(normal.specialisation.as_deref(), Some(""));
 }
 
 #[test]

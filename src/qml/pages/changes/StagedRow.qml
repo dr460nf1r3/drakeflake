@@ -22,7 +22,8 @@ Controls.ItemDelegate {
     required property string mode
     required property string host
     required property string note
-    readonly property string settings: settingText.summary(row.priority, row.mode, row.host)
+    required property string specialisation
+    readonly property string settings: settingText.summary(row.priority, row.mode, row.host, row.specialisation)
 
     signal unstageRequested
     signal optionOpened

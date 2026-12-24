@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use drakeflake_config::{LayoutConfig, LayoutMode};
-use drakeflake_plan::{HEADER, ManagedState, STATE_PREFIX};
-use drakeflake_render::{HostName, NixValue, render_list, split_option_name};
+use drakeflake_plan::{HEADER, ManagedState, Priority, STATE_PREFIX};
+use drakeflake_render::{HostName, NixValue, SpecialisationName, render_list, split_option_name};
 use drakeflake_validate::parse_package;
 use log::debug;
 use sources::{hardware_modules, package_sources, pinned_packages};
@@ -15,7 +15,7 @@ use crate::file_list::FILES_PREFIX;
 use crate::layout::{PACKAGES_PATH, file_for, packages_file};
 use crate::marker::{IMPORT_MARKER, IMPORT_MARKER_COMMENT};
 use crate::module::{self, Body, Setting};
-use crate::option::{Lines, ManagedOptionExt as _, RenderedValue};
+use crate::option::{Lines, ManagedOptionExt, RenderedValue, apply_over};
 use crate::paths::{DEFAULT_FOLDER, FOLDER_ENTRY};
 use crate::rendered::{Rendered, RenderedFile};
 
@@ -28,6 +28,30 @@ struct Placed {
     setting: Setting,
     /// Definitions the setting refers to.
     bindings: Vec<String>,
+}
+
+#[derive(Clone, Copy)]
+struct Scope<'a> {
+    state: &'a ManagedState,
+    specialisation: Option<Inherits<'a>>,
+}
+
+#[derive(Clone, Copy)]
+struct Inherits<'a> {
+    name: &'a SpecialisationName,
+    base: &'a ManagedState,
+}
+
+impl<'a> Scope<'a> {
+    fn path(self, option: &str) -> String {
+        self.specialisation
+            .map_or_else(|| option.to_owned(), |inner| inner.name.option_path(option))
+    }
+
+    /// Only the configuration itself holds other sources.
+    fn normal(self) -> Option<&'a ManagedState> {
+        self.specialisation.is_none().then_some(self.state)
+    }
 }
 
 pub trait ManagedStateExt {
@@ -111,11 +135,11 @@ impl ManagedStateExt for ManagedState {
     }
 }
 
-fn packages_setting(state: &ManagedState, layout: &LayoutConfig) -> Result<Placed, Vec<FileError>> {
-    let mut packages = Vec::with_capacity(state.packages.len());
+fn packages_setting(scope: Scope<'_>, layout: &LayoutConfig) -> Result<Placed, Vec<FileError>> {
+    let mut packages = Vec::with_capacity(scope.state.packages.len());
     let mut errors = Vec::new();
 
-    for attr in &state.packages {
+    for attr in &scope.state.packages {
         match parse_package(attr.as_str()) {
             Ok(expr) => packages.push(NixValue::Raw(expr)),
             Err(source) => errors.push(FileError::Package {
@@ -125,7 +149,7 @@ fn packages_setting(state: &ManagedState, layout: &LayoutConfig) -> Result<Place
         }
     }
 
-    for pinned in pinned_packages(state) {
+    for pinned in scope.normal().map(pinned_packages).unwrap_or_default() {
         match pinned {
             Ok(package) => packages.push(package),
             Err(error) => errors.push(error),
@@ -136,46 +160,90 @@ fn packages_setting(state: &ManagedState, layout: &LayoutConfig) -> Result<Place
         return Err(errors);
     }
 
+    let path = scope.path(PACKAGES_PATH);
+    let list = render_list(&packages);
+
+    let (file, text) = scope.specialisation.map_or_else(
+        || (packages_file(layout), list.clone()),
+        |Inherits { name: _, base }| {
+            let base = base
+                .options
+                .get(PACKAGES_PATH)
+                .map(ManagedOptionExt::effective_priority);
+
+            (
+                file_for(layout, &path),
+                apply_over(Priority::Merge, base, list.clone()),
+            )
+        },
+    );
+
     Ok(Placed {
-        file: packages_file(layout),
+        file,
         host: None,
         setting: Setting {
-            path: split_option_name(PACKAGES_PATH),
+            path: split_option_name(&path),
             value: RenderedValue {
-                text: render_list(&packages),
+                text,
                 lines: Lines::Indented,
             },
         },
-        bindings: package_sources(state),
+        bindings: scope.normal().map(package_sources).unwrap_or_default(),
     })
 }
 
 fn assignments(state: &ManagedState, layout: &LayoutConfig) -> Result<Vec<Placed>, Vec<FileError>> {
-    let mut out = Vec::with_capacity(state.options.len() + 1);
+    let inner = state.specialisations.iter().map(|(name, inner)| Scope {
+        state: inner,
+        specialisation: Some(Inherits { name, base: state }),
+    });
+
+    let scopes = core::iter::once(Scope {
+        state,
+        specialisation: None,
+    })
+    .chain(inner);
+
+    let mut out = Vec::with_capacity(state.option_count() + 1);
     let mut errors = Vec::new();
 
-    if !state.packages.is_empty() || !state.pinned.is_empty() {
-        match packages_setting(state, layout) {
-            Ok(placed) => out.push(placed),
-            Err(mut failed) => errors.append(&mut failed),
-        }
-    }
+    for scope in scopes {
+        let pinned = scope
+            .normal()
+            .is_some_and(|normal| !normal.pinned.is_empty());
 
-    for (name, option) in &state.options {
-        match option.render(name.as_str()) {
-            Ok(value) => out.push(Placed {
-                file: file_for(layout, name.as_str()),
-                host: option.host.clone(),
-                setting: Setting {
-                    path: split_option_name(name.as_str()),
-                    value,
-                },
-                bindings: Vec::new(),
-            }),
-            Err(source) => errors.push(FileError::Option {
-                name: name.clone(),
-                source: Box::new(source),
-            }),
+        if !scope.state.packages.is_empty() || pinned {
+            match packages_setting(scope, layout) {
+                Ok(placed) => out.push(placed),
+                Err(mut failed) => errors.append(&mut failed),
+            }
+        }
+
+        for (name, option) in &scope.state.options {
+            let path = scope.path(name.as_str());
+
+            let rendered = match scope.specialisation {
+                Some(Inherits { name: _, base }) => {
+                    option.render_over(base.options.get(name), name.as_str())
+                }
+                None => option.render(name.as_str()),
+            };
+
+            match rendered {
+                Ok(value) => out.push(Placed {
+                    file: file_for(layout, &path),
+                    host: option.host.clone(),
+                    setting: Setting {
+                        path: split_option_name(&path),
+                        value,
+                    },
+                    bindings: Vec::new(),
+                }),
+                Err(source) => errors.push(FileError::Option {
+                    name: path.into(),
+                    source: Box::new(source),
+                }),
+            }
         }
     }
 

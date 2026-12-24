@@ -54,6 +54,26 @@ fn differences_read_as_what_restoring_does() {
 }
 
 #[test]
+fn differences_name_their_specialisation() {
+    let with = |name: &str, inner: ManagedState| ManagedState {
+        specialisations: [(name.parse().unwrap(), inner)].into(),
+        ..state(&[("a", "1")], &[])
+    };
+
+    assert_eq!(
+        differences(
+            &with("gaming", state(&[("a", "2")], &["hello"])),
+            &with("travel", state(&[("a", "3")], &[]))
+        ),
+        vec![
+            "specialisation gaming: a: no longer set",
+            "specialisation gaming: − package hello",
+            "specialisation travel: a = 3",
+        ]
+    );
+}
+
+#[test]
 fn backup_names_carry_the_save_time() {
     for (name, seconds) in [
         ("/x/drakeflake.nix.1790822859.3.bak", Some(1_790_822_859)),

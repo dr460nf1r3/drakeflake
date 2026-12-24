@@ -45,7 +45,27 @@ Item {
             function package_state(attr: string): string {
                 return "";
             }
+
+            function package_states(attr: string): var {
+                return [];
+            }
+
+            function specialisations(): var {
+                return [];
+            }
+
+            function source_list(): var {
+                return [];
+            }
         }
+        readonly property FakePins pinsModel: FakePins {
+        }
+        readonly property var systemModel: ({
+                kind: "nixos",
+                capabilities: {
+                    specialisations: true
+                }
+            })
 
         function docText(text: string): string {
             return text;

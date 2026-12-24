@@ -1,13 +1,14 @@
 mod change;
 mod changes;
 mod persist;
+mod planning;
 mod settings;
 mod stored;
 #[cfg(test)]
 mod tests;
 
 pub use self::change::{
-    ChangeKey, ModuleChange, OptionChange, OptionState, PackageChange, PackageState,
+    ChangeKey, ModuleChange, OptionChange, OptionState, PackageChange, PackageState, SettingName,
     UnknownChangeKey,
 };
 pub use self::changes::{CheckNeeded, StagedChanges, check_key};

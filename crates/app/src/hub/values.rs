@@ -28,7 +28,7 @@ pub fn request_check(owner: &Arc<Hub>, request: CheckRequest) {
             let nix = &job_nix.with_cancel(hub.session().scoped_token());
             let pending = core::iter::once(first).chain(receiver.try_iter());
 
-            for job in newest_by_key(pending, |job| &job.request.name) {
+            for job in newest_by_key(pending, |job| &job.request.setting) {
                 let CheckJob {
                     generation: queued_generation,
                     request: queued,
@@ -40,7 +40,7 @@ pub fn request_check(owner: &Arc<Hub>, request: CheckRequest) {
 
                 if let Some(error) = expression_syntax_error(nix.context(), &queued.input) {
                     hub.mail.changes.post(ChangesMsg::Checked {
-                        name: queued.name,
+                        setting: queued.setting,
                         input: queued.input,
                         result: Ok(TypeCheck::Failed(error)),
                     });
@@ -49,20 +49,20 @@ pub fn request_check(owner: &Arc<Hub>, request: CheckRequest) {
 
                 let Some(target) = hub.target() else {
                     hub.mail.changes.post(ChangesMsg::Checked {
-                        name: queued.name,
+                        setting: queued.setting,
                         input: queued.input,
                         result: Err(EvalError::NoTarget),
                     });
                     continue;
                 };
 
-                log::debug!("type-checking {}", queued.name);
-                let result =
-                    drakeflake_flake::check_value(nix, &target, &queued.name, &queued.nix_value);
+                log::debug!("type-checking {}", queued.setting);
+                let option = &queued.setting.option;
+                let result = drakeflake_flake::check_value(nix, &target, option, &queued.nix_value);
 
                 if hub.is_current(queued_generation) {
                     hub.mail.changes.post(ChangesMsg::Checked {
-                        name: queued.name,
+                        setting: queued.setting,
                         input: queued.input,
                         result: result.map_err(EvalError::from),
                     });

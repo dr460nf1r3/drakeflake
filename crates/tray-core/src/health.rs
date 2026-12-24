@@ -10,7 +10,8 @@ use drakeflake_config::Systems;
 use drakeflake_exec::Context;
 use drakeflake_file::StagedChanges;
 use drakeflake_open::Section;
-use generations::{PROFILES, old_generations};
+pub use generations::PROFILES;
+use generations::old_generations;
 
 const GIB: u64 = 1024 * 1024 * 1024;
 const LOW_SPACE: u64 = 5 * GIB;
@@ -210,7 +211,7 @@ pub fn staged_edits(dir: &Path) -> usize {
                 .ok()
                 .flatten()
         })
-        .map(|changes| changes.options().len() + changes.packages().len())
+        .map(|changes| changes.len())
         .sum()
 }
 

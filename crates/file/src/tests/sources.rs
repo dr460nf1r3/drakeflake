@@ -101,3 +101,28 @@ fn a_state_line_without_or_with_broken_sources_is_told_apart() {
     let broken = "# drakeflake-state: {\"sources\":{\"pull:1\":{\"rev\":\"x\",\"hash\":\"y\",\"date\":1}}}\n";
     ManagedState::parse(broken).unwrap_err();
 }
+
+#[test]
+fn a_specialisation_has_its_own_packages_and_no_sources() {
+    let mut state = pinned();
+    let plain = state.render().unwrap();
+
+    // The state line of an edited file could claim one.
+    let mut gaming = pinned();
+    gaming.packages = ["mangohud".into()].into();
+    state
+        .specialisations
+        .insert("gaming".parse().unwrap(), gaming);
+
+    let text = state.render().unwrap();
+    let (_, inner) = text.split_once("  specialisation.gaming").unwrap();
+    assert!(inner.contains("environment.systemPackages = [ pkgs.mangohud ];"));
+    assert!(!inner.contains("pinned"), "{inner}");
+    assert_eq!(
+        text.matches("fetchTarball").count(),
+        plain.matches("fetchTarball").count()
+    );
+
+    require_nix_instantiate();
+    check_syntax(&Context::system(), &text).unwrap();
+}

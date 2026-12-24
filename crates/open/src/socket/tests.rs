@@ -34,6 +34,7 @@ fn the_open_window_gets_the_request() {
         section: Some(Section::Fleet),
         target: Some("Servers".to_owned()),
         token: Some("token".to_owned()),
+        ..OpenRequest::default()
     };
 
     send_in(dir.path(), &request).unwrap();

@@ -226,6 +226,31 @@ function steps(test) {
             delay: 400
         },
         {
+            name: "switching the specialisation asks first",
+            run: () => test.app.pageStack.currentItem.specialisationSheet.show({
+                    id: 41,
+                    specialisations: ["gaming", "on-battery"],
+                    running_specialisation: "gaming"
+                }, "on-battery"),
+            until: () => test.app.pageStack.currentItem.specialisationSheet.opened,
+            then: () => test.shot("09g-specialisation-dialog"),
+            delay: 600
+        },
+        {
+            name: "a specialisation that is gone is refused",
+            run: () => {
+                test.app.pageStack.currentItem.specialisationSheet.close();
+                test.app.pageStack.currentItem.askSpecialisation("no-such-name");
+            },
+            timeout: 60000,
+            until: () => test.app.pageStack.currentItem.wanted === null && !test.app.generationsModel.generations_loading,
+            then: () => {
+                test.check(!test.app.pageStack.currentItem.specialisationSheet.opened, "a dialog for an unknown specialisation");
+                test.check(!test.app.systemModel.running, "the dialog alone switched the specialisation");
+            },
+            delay: 400
+        },
+        {
             name: "deleting a generation asks first",
             run: () => test.app.pageStack.currentItem.deleteSheet.show({
                     id: 41,

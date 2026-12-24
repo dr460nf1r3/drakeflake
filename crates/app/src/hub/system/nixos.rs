@@ -175,6 +175,17 @@ pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode
         return rollback(run, &nh, generation);
     }
 
+    let what = format!("generation {}", generation.id);
+    activate(run, &what, mode, &generation.path)
+}
+
+pub fn activate_specialisation(run: &Exclusive, generation: &Generation, name: &str) -> Outcome {
+    let system = generation.path.join("specialisation").join(name);
+
+    activate(run, &format!("specialisation {name}"), Mode::Test, &system)
+}
+
+fn activate(run: &Exclusive, what: &str, mode: Mode, system: &Path) -> Outcome {
     let Some(helper) = helper_path() else {
         run.console()
             .error("The privileged helper is not available. Install the packaged app.");
@@ -186,12 +197,8 @@ pub(super) fn activate_generation(run: &Exclusive, generation: &Generation, mode
     };
 
     log::debug!("activating through {}", helper.display());
-    let announce = format!(
-        "Activating generation {} (asks for administrator rights)…",
-        generation.id
-    );
-
-    let command = activation_command(&elevation, &helper, mode, &generation.path);
+    let announce = format!("Activating {what} (asks for administrator rights)…");
+    let command = activation_command(&elevation, &helper, mode, system);
 
     run.in_work_dir(|dir| run.stream_quiet(&announce, &command, dir))
 }

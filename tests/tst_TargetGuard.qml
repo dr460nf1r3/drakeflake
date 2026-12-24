@@ -19,6 +19,9 @@ Item {
         property string operation: ""
         property string last_result: ""
         property var applied: []
+        property var capabilities: ({
+                specialisations: true
+            })
 
         signal state_changed
 
@@ -72,6 +75,14 @@ Item {
         property string section: "options"
         property bool setupOpen: false
         property var notes: []
+        property var asked: []
+        readonly property var sectionPages: ({
+                generations: {
+                    askSpecialisation: name => {
+                        fakeApp.asked = fakeApp.asked.concat([name]);
+                    }
+                }
+            })
 
         function showPassiveNotification(text: string): void {
             fakeApp.notes = fakeApp.notes.concat([text]);
@@ -107,6 +118,10 @@ Item {
             fakeApp.fleetModel.available = true;
             fakeApp.section = "options";
             fakeApp.notes = [];
+            fakeApp.asked = [];
+            fakeSystem.capabilities = {
+                specialisations: true
+            };
         }
 
         function opened(): var {
@@ -135,6 +150,20 @@ Item {
             fakeStack.depth = 2;
             opened().request("Servers");
             compare(fakeStack.depth, 2);
+        }
+
+        function test_theTrayOpensTheDialogOfASpecialisation(): void {
+            const guard = opened();
+            fakeTargets.specialisation_requested("gaming");
+            tryCompare(fakeApp, "section", "generations");
+            compare(fakeApp.asked, ["gaming"]);
+            compare(fakeTargets.calls, []);
+
+            fakeSystem.capabilities = {
+                specialisations: false
+            };
+            guard.askSpecialisation("gaming");
+            compare(fakeApp.asked, ["gaming"]);
         }
 
         function test_theLoadedTargetIsNotLoadedAgain(): void {

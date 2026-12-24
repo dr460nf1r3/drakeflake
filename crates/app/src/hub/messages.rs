@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_closure::{ClosureError, Keepers, Reach, Timeline};
+use drakeflake_file::SettingName;
 use drakeflake_flake::Target;
 use drakeflake_functions::FunctionIndex;
 use drakeflake_plan::ManagedState;
@@ -92,7 +93,7 @@ pub enum ChangesMsg {
     Saved(ManagedState),
     Pinned(super::pins::Pinned),
     Checked {
-        name: OptionName,
+        setting: SettingName,
         input: String,
         result: Result<drakeflake_flake::TypeCheck, EvalError>,
     },
@@ -100,7 +101,7 @@ pub enum ChangesMsg {
 
 #[derive(Debug)]
 pub struct CheckRequest {
-    pub name: OptionName,
+    pub setting: SettingName,
     pub input: String,
     pub nix_value: String,
 }

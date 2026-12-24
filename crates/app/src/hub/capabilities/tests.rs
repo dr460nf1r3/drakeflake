@@ -63,6 +63,7 @@ fn only_nixos_builds_images_and_tests_without_switching() {
             json!(kind == SystemKind::NixOs),
             "{case}"
         );
+        assert_eq!(caps.specialisations(), kind == SystemKind::NixOs, "{case}");
         assert_eq!(caps.apply.contains(&Mode::Test), full_nixos, "{case}");
         assert_eq!(caps.apply.contains(&Mode::Boot), full_nixos, "{case}");
     }

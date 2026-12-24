@@ -131,3 +131,27 @@ fn modules_are_staged_with_their_source_and_kept_on_disk() {
     let hostile = json!({"modules": {"../../etc": "Add"}});
     assert!(StagedChanges::from(&hostile).is_empty());
 }
+
+#[test]
+fn a_specialisation_leaves_the_sources_alone() {
+    let managed = pinned();
+    let gaming = "gaming".parse().unwrap();
+    let mut changes = StagedChanges::default();
+    changes
+        .of_mut(Some(&gaming))
+        .stage_package("git", PackageChange::Add, managed.of(Some(&gaming)))
+        .unwrap();
+    changes.normalize(&managed);
+
+    let plan = changes.plan(&managed);
+    assert_eq!(
+        (&plan.pinned, &plan.sources),
+        (&managed.pinned, &managed.sources)
+    );
+    let inner = &plan.specialisations[&gaming];
+    assert!(inner.packages.contains("git"));
+    assert!(inner.pinned.is_empty() && inner.sources.is_empty());
+
+    let restored = StagedChanges::from(&serde_json::from_str(&changes.to_json()).unwrap());
+    assert_eq!(restored, changes);
+}

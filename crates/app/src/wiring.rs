@@ -68,8 +68,8 @@ impl Models {
     pub fn new(hub: &Arc<Hub>, relay: &Arc<Relay>, startup: Startup) -> Self {
         let launch = startup.launch();
 
-        if let Some(section) = startup.section() {
-            relay.open.post(OpenNote::AtStart(section));
+        if let Some(request) = startup.opens() {
+            relay.open.post(OpenNote::AtStart(request));
         }
 
         let (config, overrides) = startup.into_parts();

@@ -51,6 +51,27 @@ After you activate a system with **Test**, the page notes that the running
 system is not one of the listed generations. The default generation replaces
 that system at the next boot.
 
+### Switch to a specialisation
+
+A specialisation is a named variant of the system, see
+[Specialisations](options.md#specialisations). If the running generation has
+some, its row has the button **Switch Specialisation…**.
+
+1. Click **Switch Specialisation…**.
+2. Choose the specialisation in **Switch to:**. "Normal" is the generation
+   without one, and "(running)" marks what runs now.
+3. Click **Switch** and enter your password.
+
+It lasts until the next reboot, because the default at boot stays the same.
+Services that differ restart. The boot menu of NixOS also lists the
+specialisations, so you can start one from there.
+
+> **Warning:** This changes the running system. To undo, switch to **Normal** the
+> same way, or reboot.
+
+The tray opens the same dialog from its "Specialisation" menu, see
+[The tray menu](inputs.md#the-tray-menu).
+
 ### Delete a generation
 
 **Delete…** removes one generation, for example a broken one. The running

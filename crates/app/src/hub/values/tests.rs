@@ -4,10 +4,15 @@ use crate::hub::ids::HomeEpoch;
 
 fn request(name: &str, input: &str) -> CheckRequest {
     CheckRequest {
-        name: name.into(),
+        setting: OptionName::from(name).into(),
         input: input.to_owned(),
         nix_value: input.to_owned(),
     }
+}
+
+fn in_gaming(mut request: CheckRequest) -> CheckRequest {
+    request.setting.specialisation = Some("gaming".parse().unwrap());
+    request
 }
 
 /// The worker runs on its own thread and posts nothing to wait on, so this polls for at most five seconds.
@@ -32,12 +37,13 @@ fn only_the_newest_check_per_option_runs() {
         (LoadGeneration::from(1), request("b", "b")),
         (LoadGeneration::from(2), request("a", "new a")),
         (LoadGeneration::from(2), request("c", "c")),
+        (LoadGeneration::from(2), in_gaming(request("a", "gaming a"))),
     ];
 
     let kept: Vec<(LoadGeneration, OptionName, String)> =
-        newest_by_key(pending, |(_, request)| &request.name)
+        newest_by_key(pending, |(_, request)| &request.setting)
             .into_iter()
-            .map(|(generation, request)| (generation, request.name, request.input))
+            .map(|(generation, request)| (generation, request.setting.option, request.input))
             .collect();
 
     assert_eq!(
@@ -46,6 +52,7 @@ fn only_the_newest_check_per_option_runs() {
             (LoadGeneration::from(1), "b".into(), "b".to_owned()),
             (LoadGeneration::from(2), "a".into(), "new a".to_owned()),
             (LoadGeneration::from(2), "c".into(), "c".to_owned()),
+            (LoadGeneration::from(2), "a".into(), "gaming a".to_owned()),
         ]
     );
     assert_eq!(newest_by_key(Vec::<u32>::new(), |item| item).len(), 0);
@@ -85,7 +92,7 @@ fn a_check_without_a_system_fails_instead_of_staying_pending() {
 
     let [
         ChangesMsg::Checked {
-            name,
+            setting,
             input,
             result,
         },
@@ -94,7 +101,7 @@ fn a_check_without_a_system_fails_instead_of_staying_pending() {
         panic!("expected one finished check, got {} messages", posted.len());
     };
 
-    assert_eq!((name.as_str(), input.as_str()), ("a.b", "1"));
+    assert_eq!((setting.option.as_str(), input.as_str()), ("a.b", "1"));
     assert!(matches!(result, Err(EvalError::NoTarget)), "{result:?}");
 }
 

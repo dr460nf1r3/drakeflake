@@ -31,18 +31,26 @@ Kirigami.ScrollablePage {
         return page.packages.details(page.attr);
     }
     readonly property var meta: page.info.meta || {}
+    property string specialisation: ""
+    readonly property var scopes: {
+        void page.changes.revision;
+        return page.changes.package_states(page.attr).filter(scope => scope.state.length > 0);
+    }
     readonly property string pkgState: {
         void page.changes.revision;
+        if (page.specialisation.length > 0)
+            return page.scopes.find(scope => scope.name === page.specialisation)?.state ?? "";
         return page.changes.package_state(page.attr);
     }
+    // Only the configuration itself takes packages from another source.
     readonly property string source: {
         void page.changes.revision;
-        return Sources.labelOf(page.changes.source_list(), page.attr);
+        return page.specialisation.length > 0 ? "" : Sources.labelOf(page.changes.source_list(), page.attr);
     }
     readonly property alias pinSheet: pinSheet
 
     function stage(add: bool): void {
-        page.stageError = page.changes.stage_package(page.attr, add);
+        page.stageError = page.changes.stage_package_in(page.attr, add, page.specialisation);
     }
 
     function requestDetails(): void {
@@ -73,6 +81,7 @@ Kirigami.ScrollablePage {
     onAttrChanged: {
         page.stageError = "";
         page.trying = false;
+        page.specialisation = "";
         Qt.callLater(page.requestDetails);
     }
     Component.onCompleted: Qt.callLater(page.requestDetails)
@@ -145,6 +154,18 @@ Kirigami.ScrollablePage {
                 tone: "warning"
             }
 
+            Repeater {
+                model: page.scopes.filter(scope => scope.name !== page.specialisation)
+
+                delegate: Tag {
+                    required property var modelData
+
+                    objectName: "packageScope"
+                    text: modelData.state === "remove" ? qsTr("will leave specialisation %1").arg(modelData.name) : qsTr("in specialisation %1").arg(modelData.name)
+                    tone: "info"
+                }
+            }
+
             Tag {
                 visible: page.meta.unfree === true
                 text: qsTr("unfree")
@@ -165,13 +186,23 @@ Kirigami.ScrollablePage {
             wrapMode: Text.Wrap
         }
 
+        PackageScope {
+            Layout.fillWidth: true
+            visible: page.app.systemModel.capabilities.specialisations
+            changes: page.changes
+            specialisation: page.specialisation
+
+            onPicked: specialisation => page.specialisation = specialisation
+        }
+
         Flow {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
             LabelButton {
+                objectName: "addPackage"
                 visible: page.pkgState === "" && page.info.installed !== true
-                text: qsTr("Add to System")
+                text: page.specialisation.length > 0 ? qsTr("Add to Specialisation") : qsTr("Add to System")
                 icon.name: "list-add"
                 highlighted: true
 
@@ -180,7 +211,7 @@ Kirigami.ScrollablePage {
 
             LabelButton {
                 visible: page.pkgState === "managed"
-                text: qsTr("Remove from System")
+                text: page.specialisation.length > 0 ? qsTr("Remove from Specialisation") : qsTr("Remove from System")
                 icon.name: "list-remove"
 
                 onClicked: page.stage(false)
@@ -191,7 +222,7 @@ Kirigami.ScrollablePage {
                 text: qsTr("Undo")
                 icon.name: "edit-undo"
 
-                onClicked: page.changes.unstage("package:" + page.attr)
+                onClicked: page.changes.unstage(Helpers.changeKey("package", page.attr, page.specialisation))
             }
 
             LabelButton {
@@ -205,6 +236,7 @@ Kirigami.ScrollablePage {
 
             LabelButton {
                 objectName: "otherChannel"
+                enabled: page.specialisation.length === 0
                 text: qsTr("Take From Another Channel…")
                 icon.name: "vcs-merge-request"
 

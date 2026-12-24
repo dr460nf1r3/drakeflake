@@ -105,6 +105,63 @@ function steps(test) {
             delay: 800
         },
         {
+            name: "settings: the same option in a specialisation",
+            run: () => {
+                const page = test.app.pageStack.currentItem;
+                const c = test.app.changeModel;
+                test.check(c.check_specialisation("on-battery") === "" && c.check_specialisation("1 bad") !== "", "a specialisation name is judged wrong");
+                page.chooseScope("gaming", "");
+                page.edit("true");
+                page.stage();
+                test.check(page.stageError === "", "not staged in the specialisation: " + page.stageError);
+                test.check(!test.findChild(page, "priorityBox").visible, "a single value in a specialisation offers a priority");
+                test.check(c.setting("services.openssh.enable", "").input === "false", "the normal value changed with the specialisation");
+                test.check(c.stage_package_in("hello", true, "gaming") === "", "package not staged in the specialisation");
+            },
+            timeout: 300000,
+            until: () => test.app.changeModel.setting("services.openssh.enable", "gaming").check !== Kinds.checkPending,
+            then: () => test.check(test.app.changeModel.setting("services.openssh.enable", "gaming").check === Kinds.checkOk, "the value of the specialisation does not type-check"),
+            delay: 800
+        },
+        {
+            name: "screenshot specialisation scope",
+            run: () => {
+                const box = test.findChild(test.app.pageStack.currentItem, "scopeBox");
+                test.check(box.currentValue === "specialisation:gaming", "scope box shows " + box.displayText);
+                test.shot("09f-details-specialisation");
+                box.dialog.show();
+            },
+            delay: 800
+        },
+        {
+            name: "screenshot new specialisation",
+            run: () => {
+                const box = test.findChild(test.app.pageStack.currentItem, "scopeBox");
+                test.shot("09f-new-specialisation");
+                box.dialog.close();
+            },
+            delay: 400
+        },
+        {
+            name: "a package page names its specialisation",
+            run: () => {
+                test.app.showPackage("hello");
+                test.app.pageStack.currentItem.specialisation = "gaming";
+            },
+            timeout: 120000,
+            until: () => test.app.packageModel.details("hello").state === "ready",
+            then: () => {
+                const page = test.app.pageStack.currentItem;
+                test.check(page.pkgState === "add", "the package is not staged in the specialisation");
+                test.check(!test.findChild(page, "otherChannel").enabled, "another channel is offered for a specialisation");
+            },
+            delay: 800
+        },
+        {
+            name: "screenshot package in a specialisation",
+            run: () => test.shot("09f-package-specialisation")
+        },
+        {
             name: "settings: changes page",
             run: () => test.app.showSection("changes"),
             delay: 800
@@ -118,6 +175,8 @@ function steps(test) {
                 test.log("settings preview:\n" + text);
                 for (const expected of ["services.openssh = {", "ports = lib.mkBefore [ 2222 ];", "authorizedKeysFiles = ([ \"/etc/ssh/keys/${config.networking.hostName}\" ]);", "(lib.mkIf (config.networking.hostName == \"" + host + "\") {", "services.openssh.enable = lib.mkForce false;"])
                     test.check(text.indexOf(expected) >= 0, "preview misses: " + expected);
+                for (const expected of ["specialisation.gaming.configuration = {", "services.openssh.enable = lib.mkOverride 40 true;", "environment.systemPackages = [ pkgs.hello ];"])
+                    test.check(text.indexOf(expected) >= 0, "preview misses in the specialisation: " + expected);
             },
             delay: 800
         },
@@ -137,7 +196,10 @@ function steps(test) {
                 const c = test.app.changeModel;
                 c.unstage("option:services.openssh.ports");
                 c.unstage("option:services.openssh.authorizedKeysFiles");
+                c.unstage("specialisation:gaming:option:services.openssh.enable");
+                c.unstage("specialisation:gaming:package:hello");
                 test.check(c.option_state("services.openssh.ports") === "", "ports still staged");
+                test.check(c.specialisations().length === 0, "an empty specialisation stayed");
                 test.app.showSection("options");
             },
             delay: 500

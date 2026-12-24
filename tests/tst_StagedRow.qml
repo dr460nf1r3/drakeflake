@@ -26,6 +26,7 @@ Item {
             mode: ""
             host: ""
             note: ""
+            specialisation: ""
         }
     }
 
@@ -93,6 +94,13 @@ Item {
                 note: "fixes a crash"
             });
             compare(findChild(row, "stagedChangeValue").text, data.text);
+        }
+
+        function test_itNamesTheSpecialisation(): void {
+            const row = createTemporaryObject(rowComponent, root);
+            compare(row.settings, "");
+            row.specialisation = "gaming";
+            verify(row.settings.includes("gaming"), row.settings);
         }
 
         name: "StagedRow"

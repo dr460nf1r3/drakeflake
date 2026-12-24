@@ -5,6 +5,9 @@ use drakeflake_validate::ValueShape;
 
 use super::OVERRIDE_PRIORITY;
 
+/// Below `lib.mkForce` (50), because a specialisation inherits every definition of the configuration.
+const SPECIALISATION_PRIORITY: u32 = 40;
+
 pub const fn choices(shape: ValueShape) -> &'static [Priority] {
     match shape {
         ValueShape::Scalar => &[
@@ -26,9 +29,46 @@ pub const fn choices(shape: ValueShape) -> &'static [Priority] {
 pub fn apply(priority: Priority, value: String) -> String {
     match wrapper(priority) {
         None => value,
-        // `f -1` is a subtraction in Nix.
-        Some(function) if value.starts_with('-') => format!("{function} ({value})"),
-        Some(function) => format!("{function} {value}"),
+        Some(function) => wrap(&function, &value),
+    }
+}
+
+/// `base` is the priority of the inherited definition of the same option.
+pub fn apply_over(priority: Priority, base: Option<Priority>, value: String) -> String {
+    let win = format!("lib.mkOverride {SPECIALISATION_PRIORITY}");
+
+    match priority {
+        Priority::Default
+        | Priority::Normal
+        | Priority::Override
+        | Priority::Force
+        | Priority::Replace => wrap(&win, &value),
+        Priority::Merge | Priority::Before | Priority::After => {
+            let ordered = apply(priority, value);
+
+            match base {
+                // Only definitions of the same priority merge.
+                Some(Priority::Replace) => wrap("lib.mkForce", &ordered),
+                Some(Priority::Override | Priority::Force) => wrap(&win, &ordered),
+                Some(
+                    Priority::Default
+                    | Priority::Normal
+                    | Priority::Merge
+                    | Priority::Before
+                    | Priority::After,
+                )
+                | None => ordered,
+            }
+        }
+    }
+}
+
+fn wrap(function: &str, value: &str) -> String {
+    // `f -1` is a subtraction in Nix, and `f g x` calls `f` with two arguments.
+    if value.starts_with('-') || value.starts_with("lib.") {
+        format!("{function} ({value})")
+    } else {
+        format!("{function} {value}")
     }
 }
 

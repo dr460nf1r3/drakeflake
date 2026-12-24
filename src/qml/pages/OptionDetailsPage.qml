@@ -17,6 +17,7 @@ Kirigami.ScrollablePage {
     readonly property var changes: page.app.changeModel
     readonly property bool isOptionDetails: true
     property string optionName: ""
+    property string specialisation: ""
     readonly property var info: {
         void page.options.revision;
         void page.changes.revision;
@@ -25,30 +26,14 @@ Kirigami.ScrollablePage {
     }
     readonly property bool known: page.info.name !== undefined
     readonly property bool editable: page.known && !page.info.readOnly && !page.info.templated
-    readonly property string stagedState: {
+    readonly property var setting: {
         void page.changes.revision;
-        return page.changes.option_state(page.optionName);
+        return page.changes.setting(page.optionName, page.specialisation);
     }
-    readonly property string savedInput: {
-        void page.changes.revision;
-
-        const staged = page.changes.staged_input(page.optionName);
-        if (page.stagedState !== "" && page.stagedState !== "reset")
-            return staged;
-        return page.info.valueInput !== undefined && page.info.valueInput !== null ? page.info.valueInput : "";
-    }
-    readonly property var stagedSettings: {
-        void page.changes.revision;
-        return page.stagedState === "set" || page.stagedState === "managed" ? page.changes.staged_settings(page.optionName) : {};
-    }
-    readonly property string checkStatus: {
-        void page.changes.revision;
-        return page.stagedState === "set" ? page.changes.check_status(page.optionName) : "";
-    }
-    readonly property string checkMessage: {
-        void page.changes.revision;
-        return page.changes.check_message(page.optionName);
-    }
+    readonly property string stagedState: page.setting.state
+    readonly property bool stored: page.stagedState === "set" || page.stagedState === "managed"
+    readonly property string savedInput: page.stored ? page.setting.input : page.info.valueInput ?? ""
+    readonly property string checkStatus: page.stagedState === "set" ? page.setting.check : ""
     property string editText: ""
     property bool dirty: false
     property string stageError: ""
@@ -95,8 +80,17 @@ Kirigami.ScrollablePage {
             text: page.editText,
             mode: page.inputMode,
             priority: page.priority,
-            host: page.scopeHost
+            host: page.scopeHost,
+            specialisation: page.specialisation
         });
+    }
+
+    function show(name: string, specialisation: string): void {
+        const same = name === page.optionName;
+        page.specialisation = specialisation;
+        page.optionName = name;
+        if (same)
+            page.openEditor();
     }
 
     function openEditor(): void {
@@ -107,6 +101,7 @@ Kirigami.ScrollablePage {
             return;
         }
 
+        page.specialisation = draft.specialisation;
         page.editText = draft.text;
         page.inputMode = draft.mode;
         page.priority = draft.priority;
@@ -120,7 +115,7 @@ Kirigami.ScrollablePage {
             page.storeDraft(null);
 
         page.editText = page.savedInput;
-        const settings = page.stagedState === "set" || page.stagedState === "managed" ? page.changes.staged_settings(page.optionName) : {};
+        const settings = page.setting.settings;
         page.inputMode = settings.mode || "typed";
         page.priority = settings.priority || "";
         page.scopeHost = settings.host || "";
@@ -128,11 +123,21 @@ Kirigami.ScrollablePage {
         page.stageError = "";
     }
 
-    function editSettings(mode: string, priority: string, host: string): void {
+    function editSettings(mode: string, priority: string): void {
         page.inputMode = mode;
         page.priority = priority;
-        page.scopeHost = host;
         page.keepDraft();
+    }
+
+    // Typed text moves along. Without any, the page shows what the scope holds.
+    function chooseScope(specialisation: string, host: string): void {
+        page.specialisation = specialisation;
+        if (!page.dirty)
+            page.resetEditor();
+        if (page.dirty || page.scopeHost !== host) {
+            page.scopeHost = host;
+            page.keepDraft();
+        }
     }
 
     function requestHost(): void {
@@ -148,8 +153,9 @@ Kirigami.ScrollablePage {
     function stage(): void {
         const settings = {
             mode: page.inputMode,
-            priority: page.priority,
-            host: page.scopeHost
+            priority: editor.priorityShown ? page.priority : "",
+            host: page.scopeHost,
+            specialisation: page.specialisation
         };
         page.stageError = page.changes.stage_setting(page.info.name, page.info.type, page.editText, settings);
         if (page.stageError === "") {
@@ -233,7 +239,8 @@ Kirigami.ScrollablePage {
             optionName: page.optionName
             info: page.info
             stagedState: page.stagedState
-            stagedSettings: page.stagedSettings
+            stagedSettings: page.setting.settings
+            specialisation: page.specialisation
         }
 
         CurrentValueSection {
@@ -260,6 +267,8 @@ Kirigami.ScrollablePage {
         }
 
         SettingEditor {
+            id: editor
+
             Layout.fillWidth: true
             visible: page.editable
             optionName: page.optionName
@@ -270,13 +279,18 @@ Kirigami.ScrollablePage {
             priority: page.priority
             priorityInfo: page.priorityInfo
             shownPriority: page.shownPriority
+            changes: page.changes
+            specialisation: page.specialisation
+            specialisationsAllowed: page.app.systemModel.capabilities.specialisations
+            elsewhere: page.setting.elsewhere
             hostScopeAllowed: page.hostScopeAllowed
             scopeHost: page.scopeHost
             currentHost: page.currentHost
             hostState: page.hostInfo.valueState || ""
 
             onEdited: text => page.edit(text)
-            onSettingsEdited: (mode, priority, host) => page.editSettings(mode, priority, host)
+            onSettingsEdited: (mode, priority) => page.editSettings(mode, priority)
+            onScopePicked: (specialisation, host) => page.chooseScope(specialisation, host)
         }
 
         ChangeActions {
@@ -289,15 +303,15 @@ Kirigami.ScrollablePage {
             dirty: page.dirty
             stagedState: page.stagedState
             checkStatus: page.checkStatus
-            checkMessage: page.checkMessage
+            checkMessage: page.setting.checkMessage
 
             onStageRequested: page.stage()
             onRevertRequested: page.resetEditor()
             onUnstageRequested: {
-                page.changes.unstage("option:" + page.optionName);
+                page.changes.unstage(Helpers.changeKey("option", page.optionName, page.specialisation));
                 page.resetEditor();
             }
-            onRemoveRequested: page.changes.stage_reset(page.optionName)
+            onRemoveRequested: page.changes.stage_reset_in(page.optionName, page.specialisation)
         }
 
         ReferenceSection {

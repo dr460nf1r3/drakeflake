@@ -7,6 +7,7 @@ use crate::fleet::FleetState;
 use crate::health::Health;
 use crate::pulls::PullsState;
 use crate::remote::{Behind, Remote};
+use crate::specialisations::Specialisations;
 use crate::upgrade::{Outdated, Upgrade};
 use crate::vulnerabilities::Vulnerabilities;
 
@@ -36,6 +37,7 @@ pub struct State {
     pub vulnerabilities: Vulnerabilities,
     pub upgrade: Upgrade,
     pub targets: Vec<SavedFlake>,
+    pub specialisations: Specialisations,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

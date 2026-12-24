@@ -26,6 +26,7 @@ QtObject {
     ]
 
     signal open_requested(section: string, target: string)
+    signal specialisation_requested(name: string)
 
     function record(call: var): string {
         fake.calls = fake.calls.concat([call]);

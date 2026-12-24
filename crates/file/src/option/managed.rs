@@ -55,6 +55,9 @@ pub trait ManagedOptionExt {
 
     fn render(&self, name: &str) -> Result<RenderedValue, FileError>;
 
+    /// The same for a specialisation, which inherits `base`.
+    fn render_over(&self, base: Option<&Self>, name: &str) -> Result<RenderedValue, FileError>;
+
     fn check_source(&self) -> Result<String, FileError>;
 }
 
@@ -142,6 +145,17 @@ impl ManagedOptionExt for ManagedOption {
 
         Ok(RenderedValue {
             text: priority::apply(self.effective_priority(), value.text),
+            lines: value.lines,
+        })
+    }
+
+    fn render_over(&self, base: Option<&Self>, name: &str) -> Result<RenderedValue, FileError> {
+        self.check_settings(name)?;
+        let value = self.value()?;
+        let base = base.map(Self::effective_priority);
+
+        Ok(RenderedValue {
+            text: priority::apply_over(self.effective_priority(), base, value.text),
             lines: value.lines,
         })
     }

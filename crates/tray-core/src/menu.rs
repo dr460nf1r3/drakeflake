@@ -5,7 +5,10 @@ use std::time::SystemTime;
 use drakeflake_open::{OpenRequest, Section};
 
 use crate::fleet::{flake_name, shown};
+use crate::specialisations::Specialisations;
 use crate::state::{Request, State};
+
+const SWITCH_ICON: &str = "system-switch-user";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuEntry {
@@ -98,6 +101,7 @@ pub fn menu(state: &State) -> Vec<MenuEntry> {
     )));
     entries.push(go_to(state));
     entries.extend(targets(state));
+    entries.extend(specialisations(&state.specialisations));
     entries.extend([
         MenuEntry::Item(MenuItem {
             label: "Check for Updates Now".to_owned(),
@@ -156,7 +160,7 @@ fn fleet_of(state: &State, folder: &str) -> OpenRequest {
     OpenRequest {
         section: target.is_some().then_some(Section::Fleet),
         target,
-        token: None,
+        ..OpenRequest::default()
     }
 }
 
@@ -288,6 +292,33 @@ fn targets(state: &State) -> Option<MenuEntry> {
                     },
                 )
             })
+            .collect(),
+    })
+}
+
+fn specialisations(found: &Specialisations) -> Option<MenuEntry> {
+    let entry = |label: &str, name: &str| {
+        let request = OpenRequest {
+            specialisation: Some(name.to_owned()),
+            ..OpenRequest::default()
+        };
+
+        if found.running == name {
+            MenuItem {
+                label: format!("{label} (running)"),
+                icon: SWITCH_ICON,
+                action: None,
+            }
+        } else {
+            MenuItem::new(label, SWITCH_ICON, Action::Open(request))
+        }
+    };
+
+    (!found.names.is_empty()).then(|| MenuEntry::Submenu {
+        label: "Specialisation".to_owned(),
+        icon: SWITCH_ICON,
+        items: core::iter::once(entry("Normal", ""))
+            .chain(found.names.iter().map(|name| entry(name, name)))
             .collect(),
     })
 }

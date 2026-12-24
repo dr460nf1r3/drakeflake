@@ -31,10 +31,10 @@ host) and the generated entry file (**File:**).
   or a pull request, and a new revision of such a source,
 - a setting to remove from the generated file.
 
-Under each option you see its priority, input mode and host scope when they are
-not the defaults, and the result of the type check. While the app checks the
-values, a message says "Checking staged values against your configuration's
-option types…".
+Under each option you see its [specialisation](options.md#specialisations),
+priority, input mode and host scope when they are not the defaults, and the
+result of the type check. While the app checks the values, a message says
+"Checking staged values against your configuration's option types…".
 
 - To see an option's details, click it.
 - To unstage a change, click **Unstage** (the undo button) at the end of its

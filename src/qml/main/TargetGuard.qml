@@ -50,6 +50,14 @@ Item {
             guard.switchNow();
     }
 
+    function askSpecialisation(name: string): void {
+        if (guard.saving || guard.app.setupOpen || !guard.system.capabilities.specialisations)
+            return;
+
+        guard.app.showSection("generations");
+        guard.app.sectionPages.generations.askSpecialisation(name);
+    }
+
     function switchNow(): void {
         switchDialog.close();
         const error = guard.app.targetsModel.switch_to(guard.wanted);
@@ -107,6 +115,10 @@ Item {
         // Later, since the model that sends the signal is still busy with it.
         function onOpen_requested(section: string, target: string): void {
             Qt.callLater(guard.open, target, section);
+        }
+
+        function onSpecialisation_requested(name: string): void {
+            Qt.callLater(guard.askSpecialisation, name);
         }
 
         target: guard.app.targetsModel

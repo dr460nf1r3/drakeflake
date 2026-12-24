@@ -25,6 +25,38 @@ fn added_removed_and_changed_options_become_bullets() {
 }
 
 #[test]
+fn bullets_name_their_specialisation() {
+    let with = |inner: ManagedState| ManagedState {
+        specialisations: [("gaming".parse().unwrap(), inner)].into(),
+        ..bool_state(&[("a.kept", "true")])
+    };
+
+    let mut after = bool_state(&[("a.kept", "false"), ("z.last", "true")]);
+    after.packages.insert("hello".into());
+    after.options.insert("a.new".into(), bool_option("true"));
+
+    let body = commit_body(
+        Some(&with(bool_state(&[("a.kept", "true")]))),
+        &ManagedState {
+            options: bool_state(&[("z.last", "true")]).options,
+            ..with(after)
+        },
+        None,
+        None,
+    );
+
+    assert_eq!(
+        body,
+        "- a.kept removed\n\
+         - z.last added\n\
+         - specialisation gaming: a.kept changed\n\
+         - specialisation gaming: a.new added\n\
+         - specialisation gaming: environment.systemPackages added\n\
+         - specialisation gaming: z.last added"
+    );
+}
+
+#[test]
 fn unknown_previous_settings_claim_nothing() {
     let body = commit_body(
         None,

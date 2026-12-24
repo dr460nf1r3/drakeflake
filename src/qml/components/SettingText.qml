@@ -45,15 +45,17 @@ QtObject {
         case "after":
             return qsTr("Added after the other items (lib.mkAfter)");
         case "replace":
-            return qsTr("Replaces what your configuration defines (lib.mkForce)");
+            return qsTr("Replaces what your configuration defines");
         default:
             return "";
         }
     }
 
-    function summary(priority: string, mode: string, host: string): string {
+    function summary(priority: string, mode: string, host: string, specialisation: string): string {
         const parts = [];
 
+        if (specialisation.length > 0)
+            parts.push(qsTr("in specialisation %1").arg(specialisation));
         if (priority.length > 0)
             parts.push(settingText.priorityLabel(priority));
         if (mode === "expression")

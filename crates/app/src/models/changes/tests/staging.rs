@@ -1,8 +1,9 @@
+use drakeflake_file::SettingName;
 use drakeflake_flake::TypeCheck;
 use drakeflake_plan::ManagedState;
 use serde_json::{Value, json};
 
-use super::model_with_managed;
+use super::{model_with_managed, setting};
 use crate::hub::{ChangesMsg, HubError, ManagedError, Staged};
 use crate::models::changes::ChangeModel;
 
@@ -27,7 +28,11 @@ fn a_staged_value_is_type_checked_once_per_input() {
     assert_eq!(model.option_state("b.port".to_owned()), "set");
     assert_eq!(status(&model, "b.port"), "pending");
 
-    model.on_checked("b.port".into(), "typed:80".to_owned(), Ok(TypeCheck::Valid));
+    model.on_checked(
+        setting("b.port"),
+        "typed:80".to_owned(),
+        Ok(TypeCheck::Valid),
+    );
     assert_eq!(status(&model, "b.port"), "ok");
 
     assert_eq!(
@@ -72,15 +77,19 @@ fn checks_of_older_inputs_are_discarded() {
     stage(&mut model, "b.port", "80", Value::Null);
     stage(&mut model, "c.port", "1", Value::Null);
 
-    model.on_checked("b.port".into(), "typed:79".to_owned(), Ok(TypeCheck::Valid));
-    model.on_checked("gone".into(), "typed:1".to_owned(), Ok(TypeCheck::Valid));
+    model.on_checked(
+        setting("b.port"),
+        "typed:79".to_owned(),
+        Ok(TypeCheck::Valid),
+    );
+    model.on_checked(setting("gone"), "typed:1".to_owned(), Ok(TypeCheck::Valid));
     assert_eq!(
         (model.checks_pending(), model.checks_failed()),
         (2_i32, 0_i32)
     );
 
     model.on_checked(
-        "c.port".into(),
+        setting("c.port"),
         "typed:1".to_owned(),
         Err("eval broke".to_owned()),
     );
@@ -190,7 +199,10 @@ fn restored_edits_never_replace_current_ones() {
     assert_eq!(model.staged_input("c.port".to_owned()), "2");
     assert_eq!(status(&model, "c.port"), "pending");
     assert_eq!(
-        model.checks.get("b.port").map(|check| check.input.as_str()),
+        model
+            .checks
+            .get(&setting("b.port"))
+            .map(|check| check.input.as_str()),
         Some("typed:80"),
         "the restored edit lost, so it must not replace the pending check"
     );
@@ -230,4 +242,115 @@ fn previews_explain_why_they_cannot_render() {
     let model = model_with_managed();
     let no_system = model.preview();
     assert_eq!(no_system, "# Cannot render:\n# No system is selected yet");
+}
+
+#[test]
+fn a_specialisation_has_its_own_value_check_and_row() {
+    let mut model = model_with_managed();
+    let gaming = || json!({ "specialisation": "gaming" });
+    assert_eq!(stage(&mut model, "b.port", "80", Value::Null), "");
+    assert_eq!(stage(&mut model, "b.port", "81", gaming()), "");
+
+    let read =
+        |changes: &ChangeModel, name: &str| changes.setting("b.port".to_owned(), name.to_owned());
+
+    let (normal, inner) = (read(&model, ""), read(&model, "gaming"));
+    assert_eq!(
+        (&normal["input"], &inner["input"]),
+        (&json!("80"), &json!("81"))
+    );
+    assert_eq!(normal["elsewhere"], json!(["gaming"]));
+    assert_eq!(inner["elsewhere"], json!([]));
+    assert_eq!(model.specialisations(), json!(["gaming"]));
+
+    let checked = SettingName {
+        specialisation: Some("gaming".parse().unwrap()),
+        ..setting("b.port")
+    };
+
+    model.on_checked(checked, "typed:81".to_owned(), Ok(TypeCheck::Valid));
+    assert_eq!(read(&model, "gaming")["check"], "ok");
+    assert_eq!(read(&model, "")["check"], "pending");
+
+    let rows: Vec<(String, String)> = model
+        .build_rows()
+        .into_iter()
+        .map(|row| (row.key, row.specialisation))
+        .collect();
+
+    assert_eq!(
+        rows,
+        [
+            ("option:b.port", ""),
+            ("specialisation:gaming:option:b.port", "gaming"),
+        ]
+        .map(|(key, name)| (key.to_owned(), name.to_owned()))
+    );
+
+    model.unstage("specialisation:gaming:option:b.port".to_owned());
+    assert_eq!(model.specialisations(), json!([]));
+    assert_eq!(model.staged_input("b.port".to_owned()), "80");
+}
+
+#[test]
+fn a_staged_reset_shows_no_value() {
+    let mut model = model_with_managed();
+    let read = |changes: &ChangeModel| changes.setting("a.enable".to_owned(), String::new());
+    assert_eq!(read(&model)["state"], "managed");
+
+    model.stage_reset("a.enable".to_owned());
+    let reset = read(&model);
+    assert_eq!(reset["state"], "reset");
+    assert_eq!(
+        (&reset["input"], &reset["settings"]),
+        (&json!(""), &json!({}))
+    );
+}
+
+#[test]
+fn a_refused_name_or_value_creates_no_specialisation() {
+    let mut model = model_with_managed();
+
+    let named = stage(
+        &mut model,
+        "b.port",
+        "1",
+        json!({ "specialisation": "a b" }),
+    );
+
+    assert_eq!(named, model.check_specialisation("a b".to_owned()));
+    assert!(named.contains("Start with a letter"), "{named}");
+
+    assert_ne!(
+        stage(
+            &mut model,
+            "b.port",
+            "x",
+            json!({ "specialisation": "gaming" })
+        ),
+        ""
+    );
+    assert_eq!(model.specialisations(), json!([]));
+    assert!(model.changes.is_empty());
+}
+
+#[test]
+fn packages_go_into_a_specialisation() {
+    let mut model = model_with_managed();
+    let add = |changes: &mut ChangeModel, add: bool| {
+        changes.stage_package_in("git".to_owned(), add, "gaming".to_owned())
+    };
+
+    assert_eq!(add(&mut model, true), "");
+    assert_eq!(model.package_state("git".to_owned()), "managed");
+    assert_eq!(
+        model.package_states("git".to_owned()),
+        json!([{ "name": "gaming", "state": "add" }])
+    );
+
+    model.managed = model.plan();
+    model.normalize();
+    assert_eq!(add(&mut model, false), "");
+    model.stage_reset_in("none".to_owned(), "gaming".to_owned());
+    assert!(model.plan().specialisations.is_empty());
 }

@@ -127,7 +127,7 @@ fn a_request_opens_only_saved_targets() {
         model.wanted(OpenRequest {
             section: Some(Section::Fleet),
             target: target.map(str::to_owned),
-            token: None,
+            ..OpenRequest::default()
         })
     };
 

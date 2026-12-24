@@ -1,8 +1,10 @@
 mod sources;
 mod staging;
 
+use drakeflake_file::SettingName;
 use drakeflake_flake::TypeCheck;
 use drakeflake_plan::ManagedOption;
+use drakeflake_render::OptionName;
 use serde_json::Value;
 
 use super::ChangeModel;
@@ -17,6 +19,10 @@ fn model_with_managed() -> ChangeModel {
         .insert("a.enable".into(), ManagedOption::typed("boolean", "true"));
     model.managed.packages.insert("git".into());
     model
+}
+
+fn setting(option: &str) -> SettingName {
+    OptionName::from(option).into()
 }
 
 fn check(input: &str) -> Check {
@@ -117,8 +123,8 @@ fn stale_checks_are_dropped_by_normalize() {
         "80".into(),
         Value::Null,
     );
-    model.checks.insert("b.port".into(), check("70"));
-    model.checks.insert("gone".into(), check("1"));
+    model.checks.insert(setting("b.port"), check("70"));
+    model.checks.insert(setting("gone"), check("1"));
 
     model.normalize();
 
@@ -126,19 +132,28 @@ fn stale_checks_are_dropped_by_normalize() {
 }
 
 #[test]
-fn managed_rows_keep_their_json_shape() {
-    let model = model_with_managed();
-    let rows = model.managed_list();
-
-    let options = model.managed.options.iter().map(|(name, option)| {
-        serde_json::json!({ "kind": "option", "name": name, "value": crate::models::one_line(&option.input, 80) })
-    });
-
-    let packages = model
+fn managed_rows_name_their_specialisation() {
+    let mut model = model_with_managed();
+    let inner = model.managed.clone();
+    model
         .managed
-        .packages
-        .iter()
-        .map(|attr| serde_json::json!({ "kind": "package", "name": attr, "value": "" }));
+        .specialisations
+        .insert("gaming".parse().unwrap(), inner);
 
-    assert_eq!(rows, Value::Array(options.chain(packages).collect()));
+    let rows = |specialisation: &str| {
+        [("option", "a.enable", "true"), ("package", "git", "")].map(|(kind, name, value)| {
+            serde_json::json!({
+                "kind": kind,
+                "name": name,
+                "value": value,
+                "specialisation": specialisation,
+            })
+        })
+    };
+
+    assert_eq!(
+        model.managed_list(),
+        Value::from([rows(""), rows("gaming")].concat())
+    );
+    assert_eq!(model.managed_count(), 4_i32);
 }

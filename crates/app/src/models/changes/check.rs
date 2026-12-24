@@ -1,8 +1,7 @@
 use core::fmt;
 
-use drakeflake_file::check_key;
+use drakeflake_file::{CheckNeeded, SettingName, check_key};
 use drakeflake_flake::TypeCheck;
-use drakeflake_render::OptionName;
 
 use super::ChangeModel;
 use crate::hub::CheckRequest;
@@ -59,8 +58,8 @@ impl CheckState {
 }
 
 impl ChangeModel {
-    pub(super) fn check_of(&self, name: &OptionName) -> Option<&CheckState> {
-        self.checks.get(name).map(|check| &check.state)
+    pub(super) fn check_of(&self, setting: &SettingName) -> Option<&CheckState> {
+        self.checks.get(setting).map(|check| &check.state)
     }
 
     pub(super) fn count_pending(&self) -> usize {
@@ -77,27 +76,27 @@ impl ChangeModel {
             .count()
     }
 
-    pub(super) fn request_check(
-        &mut self,
-        name: &OptionName,
-        input: String,
-        nix_value: Option<String>,
-    ) {
+    pub(super) fn request_check(&mut self, setting: SettingName, needed: CheckNeeded) {
+        let CheckNeeded {
+            key: input,
+            nix_value,
+        } = needed;
+
         let Some(nix_value) = nix_value else {
             let state = CheckState::Error(UNRENDERED.to_owned());
-            self.checks.insert(name.clone(), Check { input, state });
+            self.checks.insert(setting, Check { input, state });
             return;
         };
 
         self.checks.insert(
-            name.clone(),
+            setting.clone(),
             Check {
                 input: input.clone(),
                 state: CheckState::Pending,
             },
         );
         self.hub.request_check(CheckRequest {
-            name: name.clone(),
+            setting,
             input,
             nix_value,
         });
@@ -105,23 +104,24 @@ impl ChangeModel {
 
     pub(super) fn on_checked(
         &mut self,
-        name: OptionName,
+        setting: SettingName,
         input: String,
         result: Result<TypeCheck, String>,
     ) {
         let current = self
             .changes
-            .staged_option(&name)
+            .of(setting.specialisation.as_ref())
+            .staged_option(&setting.option)
             .is_some_and(|option| check_key(option) == input);
 
         if !current {
-            log::debug!("discarding stale type check of {name}");
+            log::debug!("discarding stale type check of {setting}");
             return;
         }
 
         let state = result.map_or_else(CheckState::Error, CheckState::Done);
-        log::debug!("type check of {name}: {state}");
-        self.checks.insert(name, Check { input, state });
+        log::debug!("type check of {setting}: {state}");
+        self.checks.insert(setting, Check { input, state });
     }
 }
 

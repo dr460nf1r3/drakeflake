@@ -21,6 +21,11 @@ Kirigami.ScrollablePage {
     readonly property bool running: page.system.running
     readonly property alias switchSheet: switchSheet
     readonly property alias deleteSheet: deleteSheet
+    readonly property alias specialisationSheet: variantSheet
+    readonly property bool canSpecialise: page.system.capabilities.specialisations && page.modes.includes("test")
+    readonly property bool loading: page.generationsModel.generations_loading
+    // The tray asked for this one, and the list may still be read.
+    property var wanted: null
 
     function reload(): void {
         page.generationsModel.load_generations();
@@ -29,6 +34,25 @@ Kirigami.ScrollablePage {
     function act(id: int, action: string): void {
         page.system.generation_action(id, action);
         page.app.showSection("log");
+    }
+
+    function askSpecialisation(name: string): void {
+        page.wanted = name;
+        page.reload();
+    }
+
+    function openWanted(): void {
+        if (page.wanted === null || page.loading)
+            return;
+
+        const name = page.wanted;
+        page.wanted = null;
+        const generation = page.generations.find(entry => entry.running);
+
+        if (generation && (name === "" || generation.specialisations.includes(name)))
+            variantSheet.show(generation, name);
+        else
+            page.app.showPassiveNotification(qsTr("The running system cannot switch to %1.").arg(name.length > 0 ? name : qsTr("Normal")));
     }
 
     title: qsTr("Generations")
@@ -57,6 +81,7 @@ Kirigami.ScrollablePage {
         if (!page.running)
             page.reload();
     }
+    onLoadingChanged: page.openWanted()
     Component.onCompleted: page.reload()
 
     SwitchSheet {
@@ -65,6 +90,14 @@ Kirigami.ScrollablePage {
         busy: page.system.running
 
         onChosen: (id, action) => page.act(id, action)
+    }
+
+    SpecialisationSheet {
+        id: variantSheet
+
+        busy: page.system.running
+
+        onConfirmed: (id, action) => page.act(id, action)
     }
 
     DeleteSheet {
@@ -187,6 +220,16 @@ Kirigami.ScrollablePage {
                     Layout.maximumWidth: row.wide ? Kirigami.Units.gridUnit * 30 : Number.POSITIVE_INFINITY
                     spacing: Kirigami.Units.smallSpacing
                     layoutDirection: row.wide ? Qt.RightToLeft : Qt.LeftToRight
+
+                    LabelButton {
+                        objectName: "switchSpecialisation"
+                        text: qsTr("Switch Specialisation…")
+                        icon.name: "system-switch-user"
+                        enabled: !page.system.running
+                        visible: row.modelData.running && page.canSpecialise && row.modelData.specialisations.length > 0
+
+                        onClicked: variantSheet.show(row.modelData, row.modelData.running_specialisation || "")
+                    }
 
                     LabelButton {
                         objectName: "switchTo"

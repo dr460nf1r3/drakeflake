@@ -112,6 +112,21 @@ it has and shows the error.
 > **Note:** Adding only stages the change. Nothing is installed until you apply
 > it. Click **Undo** to take it back before that.
 
+### Add a package to a specialisation
+
+On NixOS the details page also has **Applies to:**. Choose a specialisation or
+**New Specialisation…**, then click **Add to Specialisation**. The package is
+then only installed while that specialisation runs. See
+[Specialisations](options.md#specialisations).
+
+A tag names the other specialisations the package is in, for example "in
+specialisation gaming". To take it out again, choose the specialisation and click
+**Remove from Specialisation**.
+
+A package from another channel or a pull request always applies to the whole
+system, so **Take From Another Channel…** is off while a specialisation is
+chosen. Choose "The whole system" first.
+
 ## Remove a package
 
 1. Click **Remove** in the package's row, or **Remove from System** on its
@@ -134,6 +149,10 @@ file:
 - with a split layout, into `packages.nix`
 - with a custom layout rule for `environment.systemPackages`, into the file of
   that rule
+
+Packages of a specialisation are written as `environment.systemPackages` inside
+of `specialisation.<name>.configuration`, with a split layout into
+`specialisation.nix`.
 
 The layout is chosen in the setup assistant (see
 [First start: the setup assistant](setup.md)).

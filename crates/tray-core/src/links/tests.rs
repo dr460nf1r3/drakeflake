@@ -23,6 +23,7 @@ fn a_started_window_gets_the_whole_request() {
     let request = OpenRequest {
         section: Some(Section::Fleet),
         target: Some("Servers".to_owned()),
+        specialisation: Some("gaming".to_owned()),
         token: Some("token".to_owned()),
     };
 
@@ -31,6 +32,7 @@ fn a_started_window_gets_the_whole_request() {
         [
             ("DRAKEFLAKE_SECTION", "fleet"),
             ("DRAKEFLAKE_TARGET", "Servers"),
+            ("DRAKEFLAKE_SPECIALISATION", "gaming"),
             ("XDG_ACTIVATION_TOKEN", "token"),
         ]
     );

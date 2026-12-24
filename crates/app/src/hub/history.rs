@@ -1,7 +1,9 @@
+use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use drakeflake_plan::ManagedState;
+use drakeflake_render::SpecialisationName;
 use serde::Serialize;
 
 use super::listing::readable;
@@ -55,8 +57,8 @@ fn list_backups(dir: &Path, entry: &Path, current: &ManagedState) -> Vec<History
 
             Some(HistoryEntry {
                 saved: saved_at(&path),
-                options: state.options.len(),
-                packages: state.packages.len() + state.pinned.len(),
+                options: state.option_count(),
+                packages: state.package_count(),
                 changes: differences(current, &state),
                 file: path,
             })
@@ -127,6 +129,20 @@ fn differences(current: &ManagedState, earlier: &ManagedState) -> Vec<String> {
     lines.extend(
         pins::moved(current, earlier).map(|(label, now, then)| format!("{label}: {now} → {then}")),
     );
+    let specialisations: BTreeSet<&SpecialisationName> = earlier
+        .specialisations
+        .keys()
+        .chain(current.specialisations.keys())
+        .collect();
+
+    for name in specialisations {
+        let inner = differences(current.of(Some(name)), earlier.of(Some(name)));
+        lines.extend(
+            inner
+                .into_iter()
+                .map(|line| format!("specialisation {name}: {line}")),
+        );
+    }
 
     lines
 }
