@@ -7,6 +7,8 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "cleanup"
+import "cleanup/keepers.js" as Keepers
 
 Kirigami.ScrollablePage {
     id: page
@@ -19,18 +21,57 @@ Kirigami.ScrollablePage {
     // The system model notifies for every property, so only the end of a run rescans.
     readonly property bool running: page.system.running
     readonly property real usedShare: Math.min(1, Math.max(0, ((page.info.total || 0) - (page.info.free || 0)) / (page.info.total || 1)))
+    readonly property alias keepersSection: keepersSection
+    readonly property alias previewSheet: previewSheet
+    readonly property var preview: {
+        void page.generationsModel.keepers;
+        return page.generationsModel.cleanup_preview(keepBox.value, daysBox.value, shellsBox.checked);
+    }
 
     function reload(): void {
         page.generationsModel.load_cleanup_info();
     }
 
+    function cleanUp(): void {
+        page.system.clean_up(keepBox.value, daysBox.value, shellsBox.checked, optimiseBox.checked);
+        page.app.showSection("log");
+    }
+
     title: qsTr("Cleanup")
 
-    onRunningChanged: {
-        if (!page.running)
+    actions: Kirigami.Action {
+        text: qsTr("Refresh")
+        icon.name: "view-refresh"
+        enabled: !page.generationsModel.keepers_loading
+        displayHint: Kirigami.DisplayHint.IconOnly
+        tooltip: qsTr("Read the store again")
+
+        onTriggered: {
             page.reload();
+            page.generationsModel.load_keepers(true);
+        }
     }
-    Component.onCompleted: page.reload()
+
+    onRunningChanged: {
+        if (!page.running) {
+            page.reload();
+            page.generationsModel.load_keepers(false);
+        }
+    }
+    Component.onCompleted: {
+        page.reload();
+        page.generationsModel.load_keepers(false);
+    }
+
+    PreviewSheet {
+        id: previewSheet
+
+        preview: page.preview
+        nh: page.generationsModel.keepers?.nh ?? false
+        busy: page.system.running
+
+        onConfirmed: page.cleanUp()
+    }
 
     GridLayout {
         columns: 2
@@ -128,6 +169,16 @@ Kirigami.ScrollablePage {
         }
 
         Controls.CheckBox {
+            id: shellsBox
+
+            objectName: "cleanupKeepShells"
+            text: qsTr("Keep dev shells of direnv")
+        }
+
+        Item {
+        }
+
+        Controls.CheckBox {
             id: optimiseBox
 
             text: qsTr("Also deduplicate the store (slow, saves space)")
@@ -141,7 +192,22 @@ Kirigami.ScrollablePage {
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.75
-            text: qsTr("Removes older generations, then everything nothing uses any more (nh clean all). It lists what goes and asks before deleting. Old boot menu entries disappear with the next rebuild.")
+            text: qsTr("Removes older generations, then everything nothing uses any more. Old boot menu entries disappear with the next rebuild.")
+        }
+
+        FieldLabel {
+            text: qsTr("Preview:")
+        }
+
+        Controls.Label {
+            objectName: "cleanupSummary"
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: {
+                if (page.preview)
+                    return Keepers.summary(page.preview, Helpers.size(page.preview.freed));
+                return page.generationsModel.keepers_loading ? qsTr("Reading the store…") : qsTr("Not available");
+            }
         }
 
         Item {
@@ -157,10 +223,17 @@ Kirigami.ScrollablePage {
                 highlighted: true
                 enabled: !page.system.running
 
-                onClicked: {
-                    page.system.clean_up(keepBox.value, daysBox.value, optimiseBox.checked);
-                    page.app.showSection("log");
-                }
+                // Without nh nothing asks before it deletes.
+                onClicked: page.generationsModel.keepers?.nh ? page.cleanUp() : previewSheet.open()
+            }
+
+            LabelButton {
+                objectName: "cleanupShowPreview"
+                text: qsTr("Show What Goes…")
+                icon.name: "document-preview"
+                enabled: !!page.preview
+
+                onClicked: previewSheet.open()
             }
 
             LabelButton {
@@ -174,6 +247,14 @@ Kirigami.ScrollablePage {
                     page.app.showSection("log");
                 }
             }
+        }
+
+        KeepersSection {
+            id: keepersSection
+
+            Layout.columnSpan: 2
+            Layout.fillWidth: true
+            generationsModel: page.generationsModel
         }
     }
 }

@@ -116,7 +116,8 @@ system profile and activates it under one administrator dialog, so nh never gets
 `--elevation-strategy` there.
 
 Without nh, **Cleanup** runs `nix-env --delete-generations` on the system
-profile and then `nix-collect-garbage` as root, and **Switch To** goes through
+profile and then `nix-collect-garbage` as root (your own profiles are cleaned
+without root rights), and **Switch To** goes through
 the helper like **Test** and **Boot**.
 
 Applying uses the helper only for a NixOS host, and only when the helper is

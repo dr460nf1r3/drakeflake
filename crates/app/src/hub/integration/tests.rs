@@ -1,12 +1,13 @@
 use core::time::Duration;
 use std::sync::Arc;
 
+use drakeflake_closure::{DevShells, Retention};
 use drakeflake_config::{LayoutConfig, LayoutMode};
 use drakeflake_flake::Nix;
 use drakeflake_plan::ManagedState;
 use drakeflake_render::OptionName;
 
-use super::super::cleanup::{Optimise, Retention};
+use super::super::cleanup::{CleanupRequest, Optimise};
 use super::super::generations::GenerationAction;
 use super::super::{Answer, Hub, Mode, SystemMsg, test_support, try_package};
 use super::{
@@ -330,13 +331,14 @@ fn vm_cleanup_keep_all() {
     let hub = test_support::hub_with(None);
 
     let before = current_generation().expect("no current generation in the VM");
-    hub.clean_up(
-        Retention {
+    hub.clean_up(CleanupRequest {
+        retention: Retention {
             keep: 100,
             days: 36500,
         },
-        Optimise::Skip,
-    )
+        shells: DevShells::Keep,
+        optimise: Optimise::Skip,
+    })
     .unwrap();
     let cleaned =
         wait_for_finish(&hub, Duration::from_mins(30)).expect("the cleanup never finished");

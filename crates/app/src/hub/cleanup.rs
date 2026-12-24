@@ -3,7 +3,9 @@ mod fallback;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use drakeflake_closure::{DevShells, Reach, Retention};
 use serde::ser::SerializeStruct as _;
 use serde::{Serialize, Serializer};
 
@@ -13,7 +15,7 @@ use super::operations::{Exclusive, Outcome, Reporting};
 use super::programs::NIX_STORE;
 use super::rebuild::console_elevation;
 use super::system::{NhElevation, probe_nh};
-use super::{Hub, HubError, find_program, generations};
+use super::{GenerationsMsg, Hub, HubError, find_program, generations};
 
 #[derive(Debug)]
 pub struct Usage {
@@ -23,9 +25,10 @@ pub struct Usage {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Retention {
-    pub keep: u32,
-    pub days: u32,
+pub struct CleanupRequest {
+    pub retention: Retention,
+    pub shells: DevShells,
+    pub optimise: Optimise,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,7 +66,7 @@ enum Confirm {
 }
 
 impl Exclusive {
-    fn clean(&self, retention: Retention, optimise: Optimise) -> Outcome {
+    fn clean(&self, request: CleanupRequest) -> Outcome {
         let elevation = console_elevation(self.console());
 
         let Some(nh) = find_program("nh") else {
@@ -73,7 +76,7 @@ impl Exclusive {
                 return Outcome::Failed;
             };
 
-            return self.clean_without_nh(&elevation, retention);
+            return self.clean_without_nh(&elevation, request.retention);
         };
 
         let program = elevation.as_ref().map(drakeflake_file::Elevation::program);
@@ -89,16 +92,48 @@ impl Exclusive {
             features: probe_nh(self.nix().context(), &nh, &["clean", "all", "--help"]),
         };
 
-        let args = clean_args(retention, optimise, elevation_args, confirm);
+        let args = clean_args(request, elevation_args, confirm);
         self.console().log(echo(OsStr::new("nh"), &args));
         self.in_work_dir(|dir| self.stream_pty(nh.as_os_str(), &args, dir))
     }
 }
 
-pub fn clean_up(hub: &Arc<Hub>, retention: Retention, optimise: Optimise) -> Result<(), HubError> {
+pub fn clean_up(hub: &Arc<Hub>, request: CleanupRequest) -> Result<(), HubError> {
     hub.spawn_exclusive("cleanup", Reporting::Shown, move |run| {
-        run.clean(retention, optimise)
+        let outcome = run.clean(request);
+        run.mail().generations.post(GenerationsMsg::StoreChanged);
+        outcome
     })
+}
+
+/// What a cleanup on this machine can remove.
+pub(super) fn reach() -> Reach {
+    if find_program("nh").is_some() {
+        return Reach::Nh;
+    }
+
+    let system = Path::new(generations::PROFILES);
+
+    let own = std::env::home_dir().map_or_else(Vec::new, |home| {
+        let user = std::env::var("USER").ok();
+        drakeflake_closure::own_profiles(&home, user.as_deref())
+    });
+
+    Reach::Profiles {
+        profiles: core::iter::once(system.join("system")).chain(own).collect(),
+        spared: generations::list_generations(system)
+            .into_iter()
+            .filter(|generation| generation.running || generation.booted)
+            .map(|generation| generation.path.to_string_lossy().into_owned())
+            .collect(),
+    }
+}
+
+/// Seconds since the epoch.
+pub fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |age| age.as_secs())
 }
 
 #[must_use = "only measures the store, nothing is cleaned"]
@@ -122,7 +157,7 @@ fn usage_in(tried: Option<&Path>) -> Usage {
     }
 }
 
-fn tried_dir() -> Option<PathBuf> {
+pub(super) fn tried_dir() -> Option<PathBuf> {
     drakeflake_fs::cache_dir()
         .inspect_err(|err| log::warn!("no cache folder for tried packages: {err}"))
         .ok()
@@ -153,8 +188,11 @@ fn remove_links(dir: &Path) -> usize {
 }
 
 fn clean_args(
-    Retention { keep, days }: Retention,
-    optimise: Optimise,
+    CleanupRequest {
+        retention: Retention { keep, days },
+        shells,
+        optimise,
+    }: CleanupRequest,
     elevation: NhElevation<'_>,
     confirm: Confirm,
 ) -> Vec<OsString> {
@@ -173,6 +211,15 @@ fn clean_args(
 
     if optimise == Optimise::Run {
         args.push(arg("--optimise"));
+    }
+
+    if shells == DevShells::Keep {
+        // An nh without the narrower option can only leave build results alone as well.
+        args.push(arg(if elevation.features.no_direnv {
+            "--no-direnv"
+        } else {
+            "--no-gcroots"
+        }));
     }
 
     args.extend(elevation.args());

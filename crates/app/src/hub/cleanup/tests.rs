@@ -2,11 +2,43 @@ use super::*;
 use crate::hub::system::NhFeatures;
 use crate::hub::test_support::texts;
 
+const fn request(keep: u32, days: u32, optimise: Optimise) -> CleanupRequest {
+    CleanupRequest {
+        retention: Retention { keep, days },
+        shells: DevShells::Clean,
+        optimise,
+    }
+}
+
+#[test]
+fn kept_dev_shells_need_the_option_this_nh_has() {
+    let spare = CleanupRequest {
+        shells: DevShells::Keep,
+        ..request(5, 3, Optimise::Skip)
+    };
+
+    let last = |no_direnv: bool| {
+        let elevation = NhElevation {
+            program: None,
+            features: NhFeatures {
+                no_direnv,
+                ..NhFeatures::default()
+            },
+        };
+
+        texts(&clean_args(spare, elevation, Confirm::Ask)).pop()
+    };
+
+    assert_eq!(last(true).as_deref(), Some("--no-direnv"));
+    assert_eq!(last(false).as_deref(), Some("--no-gcroots"));
+}
+
 #[test]
 fn nh_clean_arguments() {
     let modern = NhFeatures {
         elevation_strategy: true,
         diff: true,
+        no_direnv: true,
     };
 
     let none = NhElevation {
@@ -21,8 +53,7 @@ fn nh_clean_arguments() {
 
     assert_eq!(
         texts(&clean_args(
-            Retention { keep: 0, days: 7 },
-            Optimise::Run,
+            request(0, 7, Optimise::Run),
             none,
             Confirm::Ask
         ))
@@ -31,8 +62,7 @@ fn nh_clean_arguments() {
     );
     assert_eq!(
         texts(&clean_args(
-            Retention { keep: 0, days: 7 },
-            Optimise::Run,
+            request(0, 7, Optimise::Run),
             none,
             Confirm::Skip
         ))
@@ -40,13 +70,8 @@ fn nh_clean_arguments() {
         "clean all --keep 1 --keep-since 7d --optimise"
     );
     assert!(
-        clean_args(
-            Retention { keep: 5, days: 3 },
-            Optimise::Skip,
-            pkexec,
-            Confirm::Ask
-        )
-        .ends_with(&[arg("--elevation-strategy"), arg("/run/wrappers/bin/pkexec")])
+        clean_args(request(5, 3, Optimise::Skip), pkexec, Confirm::Ask)
+            .ends_with(&[arg("--elevation-strategy"), arg("/run/wrappers/bin/pkexec")])
     );
 
     let old_nh = NhElevation {
@@ -55,13 +80,8 @@ fn nh_clean_arguments() {
     };
 
     assert!(
-        !clean_args(
-            Retention { keep: 5, days: 3 },
-            Optimise::Skip,
-            old_nh,
-            Confirm::Ask
-        )
-        .contains(&arg("--elevation-strategy")),
+        !clean_args(request(5, 3, Optimise::Skip), old_nh, Confirm::Ask)
+            .contains(&arg("--elevation-strategy")),
         "an older nh does not know the option"
     );
 }
@@ -99,66 +119,52 @@ fn tried_links_are_removed_and_counted() {
     assert_eq!(remove_links(&dir.path().join("missing")), 0);
 }
 
-fn generation(id: u32, days_old: u64) -> generations::Generation {
-    generations::Generation {
-        id,
-        path: PathBuf::from(format!("/nix/store/{id}-system")),
-        date: Some(100 * fallback::DAY - days_old * fallback::DAY),
-        version: None,
-        kernel: None,
-        specialisations: Vec::new(),
-        current: false,
-        running: false,
-        running_specialisation: None,
-        booted: false,
+fn profile(dir: &Path, name: &str, generations: u32) -> PathBuf {
+    let link = |file: String, target: String| {
+        std::os::unix::fs::symlink(target, dir.join(file)).unwrap();
+    };
+
+    for number in 1..=generations {
+        link(
+            format!("{name}-{number}-link"),
+            format!("/nix/store/{name}-{number}"),
+        );
     }
+
+    link(name.to_owned(), format!("{name}-{generations}-link"));
+
+    dir.join(name)
 }
 
 #[test]
-fn the_fallback_keeps_the_newest_and_the_recent_generations() {
-    let now = 100 * fallback::DAY;
-    let mut listed: Vec<_> = (1..=6)
-        .map(|id| generation(id, 12 - u64::from(id) * 2))
-        .collect();
+fn the_fallback_cleans_every_own_profile_and_spares_a_system_in_use() {
+    let dir = tempfile::tempdir().unwrap();
 
-    listed.reverse();
+    let reach = Reach::Profiles {
+        profiles: vec![
+            profile(dir.path(), "system", 4),
+            profile(dir.path(), "home-manager", 2),
+            profile(dir.path(), "single", 1),
+        ],
+        spared: vec!["/nix/store/system-2".to_owned()],
+    };
+
+    let tomorrow = now() + drakeflake_closure::DAY;
+
+    let retention = Retention { keep: 1, days: 0 };
 
     assert_eq!(
-        fallback::doomed(&listed, Retention { keep: 2, days: 5 }, now),
-        vec![3, 2, 1]
+        fallback::doomed(&reach, retention, tomorrow),
+        vec![
+            (dir.path().join("system"), vec![3, 1]),
+            (dir.path().join("home-manager"), vec![1]),
+        ]
     );
-    assert_eq!(
-        fallback::doomed(&listed, Retention { keep: 0, days: 0 }, now),
-        vec![5, 4, 3, 2, 1],
-        "the newest always stays"
-    );
-    assert_eq!(
-        fallback::doomed(&listed, Retention { keep: 10, days: 0 }, now),
-        Vec::<u32>::new()
-    );
-    assert_eq!(
-        fallback::doomed(&listed, Retention { keep: 1, days: 30 }, now),
-        Vec::<u32>::new()
-    );
+    assert_eq!(fallback::doomed(&Reach::Nh, retention, tomorrow), vec![]);
 }
 
 #[test]
-fn the_fallback_never_deletes_the_running_booted_or_undated_generation() {
-    let now = 100 * fallback::DAY;
-    let mut listed: Vec<_> = (1..=5).map(|id| generation(id, 50)).collect();
-    listed[0].running = true;
-    listed[1].booted = true;
-    listed[2].current = true;
-    listed[3].date = None;
-
-    assert_eq!(
-        fallback::doomed(&listed, Retention { keep: 1, days: 1 }, now),
-        Vec::<u32>::new()
-    );
-}
-
-#[test]
-fn the_fallback_deletes_from_the_system_profile_only() {
+fn the_fallback_names_the_profile_and_its_generations() {
     let command = fallback::delete_command(
         &[arg("/run/wrappers/bin/pkexec")],
         Path::new("/nix/store/abc-nix/bin/nix-env"),

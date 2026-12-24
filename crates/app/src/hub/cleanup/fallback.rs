@@ -1,15 +1,12 @@
-use core::cmp::Reverse;
 use std::ffi::OsString;
-use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::{Path, PathBuf};
+
+use drakeflake_closure::{Reach, Retention, generations_of, number};
 
 use super::super::argv::arg;
 use super::super::find_root_program;
-use super::super::generations::{self, Generation};
 use super::super::operations::{Exclusive, Outcome};
-use super::Retention;
-
-pub(super) const DAY: u64 = 24 * 60 * 60;
+use super::{now, reach};
 
 impl Exclusive {
     pub(super) fn clean_without_nh(
@@ -29,27 +26,26 @@ impl Exclusive {
         };
 
         self.console().warn(
-            "nh is not installed. Only old system generations are deleted, with nix-env and nix-collect-garbage, and the store is not optimised.",
+            "nh is not installed. Old generations of the system and of your own profiles are deleted, with nix-env and nix-collect-garbage. Dev shells and build results stay, and the store is not optimised.",
         );
         let Some(dir) = self.work_dir() else {
             return Outcome::Failed;
         };
 
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |age| age.as_secs());
+        let old = doomed(&reach(), retention, now());
 
-        let profiles = Path::new(generations::PROFILES);
-        let ids = doomed(&generations::list_generations(profiles), retention, now);
+        if old.is_empty() {
+            self.console().log("No generation is old enough to delete.");
+        }
 
-        if ids.is_empty() {
-            self.console()
-                .log("No system generation is old enough to delete.");
-        } else {
-            let outcome = self.stream_command(
-                &delete_command(&elevation.prefix(), &env, &profiles.join("system"), &ids),
-                &dir,
-            );
+        for (profile, ids) in &old {
+            let prefix = if is_system(profile) {
+                elevation.prefix()
+            } else {
+                Vec::new()
+            };
+
+            let outcome = self.stream_command(&delete_command(&prefix, &env, profile, ids), &dir);
 
             if outcome != Outcome::Succeeded {
                 return outcome;
@@ -62,21 +58,31 @@ impl Exclusive {
     }
 }
 
-pub(super) fn doomed(
-    generations: &[Generation],
-    Retention { keep, days }: Retention,
-    now: u64,
-) -> Vec<u32> {
-    let cutoff = now.saturating_sub(u64::from(days).saturating_mul(DAY));
-    let mut newest_first: Vec<&Generation> = generations.iter().collect();
-    newest_first.sort_by_key(|generation| Reverse(generation.id));
+fn is_system(profile: &Path) -> bool {
+    profile == Path::new(super::generations::PROFILES).join("system")
+}
 
-    newest_first
-        .into_iter()
-        .skip(usize::try_from(keep.max(1)).unwrap_or(usize::MAX))
-        .filter(|generation| !(generation.current || generation.running || generation.booted))
-        .filter(|generation| generation.date.is_some_and(|date| date < cutoff))
-        .map(|generation| generation.id)
+/// The generations to delete of each profile that has some.
+pub(super) fn doomed(reach: &Reach, retention: Retention, now: u64) -> Vec<(PathBuf, Vec<u32>)> {
+    let Reach::Profiles { profiles, spared } = reach else {
+        return Vec::new();
+    };
+
+    profiles
+        .iter()
+        .map(|profile| {
+            let links = generations_of(profile);
+
+            let ids = retention
+                .doomed(profile, &links, now)
+                .into_iter()
+                .filter(|link| !spared.contains(&link.target))
+                .filter_map(number)
+                .collect::<Vec<_>>();
+
+            (profile.clone(), ids)
+        })
+        .filter(|(_, ids)| !ids.is_empty())
         .collect()
 }
 

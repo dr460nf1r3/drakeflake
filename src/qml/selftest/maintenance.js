@@ -2,6 +2,8 @@
 
 
 function steps(test) {
+    const keeper = (kind, end) => test.app.generationsModel.keepers.rows.find(row => row.kind === kind && row.path.endsWith(end));
+
     return [
         {
             name: "recommendations",
@@ -127,8 +129,77 @@ function steps(test) {
             delay: 800
         },
         {
+            name: "the cleanup page lists what keeps space in use",
+            until: () => !test.app.generationsModel.keepers_loading,
+            then: () => {
+                const keepers = test.app.generationsModel.keepers;
+                const shell = keeper("shell", "/site");
+                test.check(keepers.error === "", "the store could not be read: " + keepers.error);
+                test.check(shell.freed > 6 * 1024 ** 3 && shell.removable, "the dev shell is wrong: " + JSON.stringify(shell));
+                test.check(keeper("profile", "/profile").count === 2, "the profile lacks a generation");
+                test.check(keepers.rows[0].kind !== "pin", "a kept path has a row of its own");
+            },
+            delay: 400
+        },
+        {
             name: "screenshot cleanup",
             run: () => test.shot("09h-cleanup")
+        },
+        {
+            name: "the cleanup preview follows its settings",
+            run: () => {
+                const page = test.app.pageStack.items[0];
+                const nh = test.app.generationsModel.keepers.nh;
+                const count = kind => page.preview.parts.filter(part => part.kind === kind).length;
+                const summary = test.findChild(page, "cleanupSummary");
+                const all = page.preview.freed;
+                test.check(count("shell") === (nh ? 1 : 0), "only the old dev shell goes with nh, got " + count("shell"));
+                test.check(count("result") === (nh ? 1 : 0), "only the old build result goes with nh, got " + count("result"));
+                test.check(summary.text.indexOf("up to") > 0, "no preview is shown: " + summary.text);
+                test.findChild(page, "cleanupKeepShells").checked = true;
+                test.check(count("shell") === 0, "a dev shell to keep would go");
+                test.check(nh ? page.preview.freed < all : page.preview.freed === all, "keeping the shells frees " + page.preview.freed + " of " + all);
+                test.findChild(page, "cleanupKeepShells").checked = false;
+                page.previewSheet.open();
+            },
+            until: () => test.app.pageStack.items[0].previewSheet.opened,
+            delay: 600
+        },
+        {
+            name: "screenshot cleanup preview",
+            run: () => {
+                test.shot("09h-cleanup-preview");
+                test.check(!test.app.systemModel.running, "the preview alone started a cleanup");
+            }
+        },
+        {
+            name: "a kept build result survives a cleanup",
+            run: () => {
+                test.app.pageStack.items[0].previewSheet.close();
+                test.app.generationsModel.change_keeper(keeper("result", "/site/result").id, "keep");
+            },
+            until: () => !test.app.generationsModel.keepers_loading,
+            then: () => test.check(keeper("result", "/site/result").kept, "the build result is not kept"),
+            delay: 400
+        },
+        {
+            name: "a removed dev shell is gone from the list",
+            run: () => test.app.generationsModel.change_keeper(keeper("shell", "/site").id, "remove"),
+            until: () => !test.app.generationsModel.keepers_loading,
+            then: () => {
+                test.check(keeper("shell", "/site") === undefined, "the dev shell is still listed");
+                test.check(keeper("shell", "/tools") !== undefined, "another dev shell went with it");
+            },
+            delay: 400
+        },
+        {
+            name: "screenshot cleanup keepers",
+            run: () => {
+                const page = test.app.pageStack.items[0];
+                page.flickable.contentY = Math.max(0, page.flickable.contentHeight - page.flickable.height);
+            },
+            then: () => test.shot("09h-cleanup-keepers"),
+            delay: 400
         },
         {
             name: "switching to a generation asks first",

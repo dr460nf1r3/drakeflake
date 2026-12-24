@@ -26,6 +26,7 @@ mod images;
 pub mod installed;
 #[cfg(test)]
 mod integration;
+pub mod keepers;
 mod listing;
 mod load;
 mod lock;

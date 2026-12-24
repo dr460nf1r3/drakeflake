@@ -102,6 +102,8 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("view-sort-ascending", "arrow.up"),
     ("view-sort-descending", "arrow.down"),
     ("view-visible", "eye"),
+    ("window-pin", "pin"),
+    ("window-unpin", "pin.slash"),
 ];
 
 pub const THEME_NAME: &str = "drakeflake-sf";

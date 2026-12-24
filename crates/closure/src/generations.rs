@@ -1,0 +1,112 @@
+use core::cmp::Reverse;
+use std::path::{Path, PathBuf};
+
+use crate::links::Link;
+
+const SYSTEM_PROFILES: &str = "/nix/var/nix/profiles";
+const PER_USER: &str = "/nix/var/nix/profiles/per-user";
+const HOME_PROFILES: &str = ".local/state/nix/profiles";
+pub const DAY: u64 = 24 * 60 * 60;
+
+/// What stays of every profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Retention {
+    pub keep: u32,
+    pub days: u32,
+}
+
+impl Retention {
+    pub(crate) fn is_recent(self, modified: u64, now: u64) -> bool {
+        modified >= now.saturating_sub(u64::from(self.days).saturating_mul(DAY))
+    }
+
+    /// The generations of `profile` that a cleanup deletes, the newest first. One without a date stays.
+    #[must_use = "only picks the generations"]
+    pub fn doomed<'a>(self, profile: &Path, links: &'a [Link], now: u64) -> Vec<&'a Link> {
+        let selected = profile.read_link().ok();
+        let is_selected = |link: &Link| {
+            selected
+                .as_ref()
+                .is_some_and(|selected| selected.file_name() == link.path.file_name())
+        };
+
+        let mut newest_first: Vec<&Link> = links.iter().collect();
+        newest_first.sort_by_key(|link| Reverse(number(link)));
+
+        newest_first
+            .into_iter()
+            .skip(usize::try_from(self.keep.max(1)).unwrap_or(usize::MAX))
+            .filter(|link| !is_selected(link))
+            .filter(|link| {
+                link.modified
+                    .is_some_and(|modified| !self.is_recent(modified, now))
+            })
+            .collect()
+    }
+}
+
+#[must_use = "only reads the name"]
+pub fn number(link: &Link) -> Option<u32> {
+    generation_number(&link.path).map(|(_, number)| number)
+}
+
+/// `system` and 12 of `/nix/var/nix/profiles/system-12-link`.
+pub fn generation_number(link: &Path) -> Option<(&str, u32)> {
+    let name = link.file_name()?.to_str()?;
+    let (profile, number) = name.strip_suffix("-link")?.rsplit_once('-')?;
+    Some((profile, number.parse().ok()?))
+}
+
+/// Only in these folders does a cleanup look for profiles.
+pub fn in_profiles(link: &Path) -> bool {
+    link.parent().is_some_and(|dir| {
+        dir == Path::new(SYSTEM_PROFILES)
+            || dir.parent() == Some(Path::new(PER_USER))
+            || dir.ends_with(HOME_PROFILES)
+    })
+}
+
+#[must_use = "only lists the profile"]
+pub fn generations_of(profile: &Path) -> Vec<Link> {
+    let name = profile.file_name().and_then(|name| name.to_str());
+
+    links_beside(profile)
+        .filter(|link| {
+            generation_number(link).is_some_and(|(of_profile, _)| Some(of_profile) == name)
+        })
+        .filter_map(|link| {
+            let target = link.read_link().ok()?.into_os_string().into_string().ok()?;
+            Some(Link::new(link, target))
+        })
+        .collect()
+}
+
+/// The profiles this user can clean without root rights.
+#[must_use = "only lists the profiles"]
+pub fn own_profiles(home: &Path, user: Option<&str>) -> Vec<PathBuf> {
+    let mut profiles: Vec<PathBuf> = core::iter::once(home.join(HOME_PROFILES))
+        .chain(user.map(|user| Path::new(PER_USER).join(user)))
+        .flat_map(|dir| links_beside(&dir.join("profile")).collect::<Vec<_>>())
+        .filter(|link| {
+            link.read_link()
+                .is_ok_and(|target| generation_number(&target).is_some())
+        })
+        .collect();
+
+    profiles.sort();
+    profiles
+}
+
+fn links_beside(profile: &Path) -> impl Iterator<Item = PathBuf> {
+    profile
+        .parent()
+        .and_then(|dir| dir.read_dir().ok())
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.is_symlink())
+}
+
+#[cfg(test)]
+mod tests;

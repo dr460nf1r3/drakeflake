@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use drakeflake_closure::{ClosureError, Keepers, Reach};
 use drakeflake_functions::FunctionIndex;
 use drakeflake_plan::ManagedState;
 use drakeflake_render::{HostName, OptionName, PackageAttr, UserName};
@@ -195,6 +196,9 @@ pub enum ImagesMsg {
 pub enum GenerationsMsg {
     Generations(Vec<generations::Generation>),
     Usage(cleanup::Usage),
+    Keepers(Result<(Keepers, Reach), ClosureError>),
+    /// A cleanup ran, so sizes read before are wrong.
+    StoreChanged,
     History(Vec<history::HistoryEntry>),
 }
 

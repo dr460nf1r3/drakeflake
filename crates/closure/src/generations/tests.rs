@@ -1,0 +1,85 @@
+use std::os::unix::fs::symlink;
+
+use super::*;
+
+const NOW: u64 = 100 * DAY;
+
+fn links(ages: &[(u32, Option<u64>)]) -> Vec<Link> {
+    ages.iter()
+        .map(|(number, days)| Link {
+            path: format!("/profiles/system-{number}-link").into(),
+            target: format!("/nix/store/{number}-system"),
+            modified: days.map(|days| NOW - days * DAY),
+        })
+        .collect()
+}
+
+fn doomed(links: &[Link], keep: u32, days: u32) -> Vec<Option<u32>> {
+    Retention { keep, days }
+        .doomed(Path::new("/profiles/system"), links, NOW)
+        .into_iter()
+        .map(number)
+        .collect()
+}
+
+#[test]
+fn the_newest_and_the_recent_generations_stay() {
+    let links = links(&[
+        (1, Some(10)),
+        (2, Some(8)),
+        (10, Some(0)),
+        (4, Some(4)),
+        (5, Some(2)),
+    ]);
+
+    assert_eq!(doomed(&links, 2, 5), [Some(2), Some(1)]);
+    assert_eq!(doomed(&links, 0, 0), [Some(5), Some(4), Some(2), Some(1)]);
+    assert_eq!(doomed(&links, 9, 0), []);
+    assert_eq!(doomed(&links, 1, 30), []);
+}
+
+#[test]
+fn a_generation_without_a_date_stays() {
+    assert_eq!(doomed(&links(&[(1, None), (2, Some(1))]), 1, 0), []);
+}
+
+#[test]
+fn the_selected_generation_stays_after_a_roll_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let profile = dir.path().join("system");
+    for number in 1_u32..=3 {
+        symlink(
+            format!("/nix/store/{number}-system"),
+            dir.path().join(format!("system-{number}-link")),
+        )
+        .unwrap();
+    }
+
+    symlink("/nix/store/other", dir.path().join("system-extra-1-link")).unwrap();
+
+    symlink("system-1-link", &profile).unwrap();
+
+    let links = generations_of(&profile);
+    assert_eq!(links.len(), 3, "{links:?}");
+
+    let later = links[0].modified.unwrap() + DAY;
+    let gone: Vec<_> = Retention { keep: 1, days: 0 }
+        .doomed(&profile, &links, later)
+        .into_iter()
+        .map(number)
+        .collect();
+
+    assert_eq!(gone, [Some(2)]);
+}
+
+#[test]
+fn own_profiles_are_the_links_to_a_generation() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join(".local/state/nix/profiles");
+    std::fs::create_dir_all(&dir).unwrap();
+    symlink("home-manager-4-link", dir.join("home-manager")).unwrap();
+    symlink("/nix/store/abc-home", dir.join("home-manager-4-link")).unwrap();
+    symlink("/nix/store/abc-old", dir.join("old")).unwrap();
+
+    assert_eq!(own_profiles(home.path(), None), [dir.join("home-manager")]);
+}

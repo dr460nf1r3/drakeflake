@@ -1,9 +1,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use drakeflake_closure::Store;
 use drakeflake_exec::CancelToken;
 
-use crate::hub::{Hub, installed, pulls, secrets, upgrade, vulnerabilities};
+use crate::hub::{Hub, installed, keepers, pulls, secrets, upgrade, vulnerabilities};
 
 impl Hub {
     pub fn is_busy(&self) -> bool {
@@ -32,6 +33,14 @@ impl Hub {
 
     pub fn load_installed(self: &Arc<Self>, known: Vec<PathBuf>) {
         installed::load(self, known);
+    }
+
+    pub fn load_keepers(self: &Arc<Self>, known: Option<Arc<Store>>) {
+        keepers::load(self, known);
+    }
+
+    pub fn change_links(self: &Arc<Self>, change: keepers::LinkChange, known: Arc<Store>) {
+        keepers::change(self, change, known);
     }
 
     pub fn load_vulnerabilities(self: &Arc<Self>) {

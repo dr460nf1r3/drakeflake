@@ -96,10 +96,24 @@ mkdir -p "$dir/bin"
 	cat "$repo/tests/fixtures/github/curl"
 } >"$dir/bin/curl"
 cp "$repo/tests/fixtures/github/gh" "$dir/bin/gh"
+# The Cleanup page gets recorded links and sizes, so its pictures show nothing of this machine.
+{
+	echo '#!/bin/sh'
+	echo "real='$(command -v nix || true)'"
+	cat "$repo/tests/fixtures/store/nix"
+} >"$dir/bin/nix"
+{
+	echo '#!/bin/sh'
+	echo "real='$(command -v nix-store || true)'"
+	echo "links='$dir/links'"
+	cat "$repo/tests/fixtures/store/nix-store"
+} >"$dir/bin/nix-store"
+cp "$repo/tests/fixtures/store/paths.json" "$dir/bin/paths.json"
+sh "$repo/tests/fixtures/store/links.sh" "$dir/links"
 cp "$repo/tests/fixtures/vulnix/vulnix" "$dir/bin/vulnix"
 cp "$repo/tests/fixtures/sops/sops" "$dir/bin/sops"
 cp "$repo/tests/fixtures/sops/new.yaml" "$dir/bin/sops-new.yaml"
-chmod +x "$dir/bin/curl" "$dir/bin/gh" "$dir/bin/vulnix" "$dir/bin/sops"
+chmod +x "$dir/bin/nix" "$dir/bin/nix-store" "$dir/bin/curl" "$dir/bin/gh" "$dir/bin/vulnix" "$dir/bin/sops"
 export PATH="$dir/bin:$PATH"
 if [ -n "${SELFTEST_OFFLINE:-}" ]; then
 	offline_shim() {

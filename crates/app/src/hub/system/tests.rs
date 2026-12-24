@@ -26,6 +26,7 @@ fn modern(program: Option<&str>) -> NhElevation<'_> {
         features: NhFeatures {
             elevation_strategy: true,
             diff: true,
+            no_direnv: true,
         },
     }
 }
@@ -64,7 +65,8 @@ fn nh_features_come_from_one_help_text() {
         NhFeatures::from_help(help),
         NhFeatures {
             elevation_strategy: true,
-            diff: true
+            diff: true,
+            no_direnv: false,
         }
     );
     assert_eq!(NhFeatures::from_help("--ask"), NhFeatures::default());

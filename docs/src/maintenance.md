@@ -78,30 +78,58 @@ system generations you have (**Generations:**).
 1. Set **Newest generations to keep:** (1 to 100, 5 when the page opens).
 2. Set **Days of recent generations to keep:**. Every generation from that
    many last days stays as well (0 to 365, 7 when the page opens).
-3. To also deduplicate the store, turn on **Also deduplicate the store (slow,
+3. To leave the dev shells of direnv alone, turn on **Keep dev shells of
+   direnv**. nh otherwise removes a shell whose links are older than the days
+   above. It has to be downloaded or built again when you enter the folder.
+4. To also deduplicate the store, turn on **Also deduplicate the store (slow,
    saves space)**.
-4. Click **Clean Up…**. The window switches to the **Console**.
-5. nh lists what it will delete and asks first. Click **Yes** to delete or
+5. Read **Preview:**. It counts what goes and follows the numbers above. **Show
+   What Goes…** lists every generation, dev shell and build result.
+6. Click **Clean Up…**. The window switches to the **Console**.
+7. nh lists what it will delete and asks first. Click **Yes** to delete or
    **No** to stop.
 
-This runs `nh clean all`. It removes older generations, then everything in the
-store that nothing uses any more. Old boot menu entries disappear with the next
-rebuild.
+This runs `nh clean all`. It removes older generations of every profile, `result`
+links of `nix build` and dev shells, then everything in the store that nothing
+uses any more. Old boot menu entries disappear with the next rebuild.
+
+The previewed size is an upper limit. Files that a deduplicated store shares
+with a path that stays do not free any space.
 
 > **Warning:** Removed generations cannot be restored. You can no longer boot
 > or switch to them. Check the numbers before you click **Yes**.
 
 Differences by setup:
 
-- Without nh, the app deletes the old system generations as root with
-  `nix-env --delete-generations`, keeping the newest ones and the recent ones
-  like nh does. It then runs `nix-collect-garbage`. User and Home Manager
-  profiles are left alone, the store is not deduplicated, and there is no
-  **Yes**/**No** question.
+- Without nh, the app runs `nix-env --delete-generations` for the system profile
+  as root and for your own profiles (Home Manager and `nix profile`) as you. It
+  then runs `nix-collect-garbage`. Dev shells, `result` links and the profiles of
+  other users stay, and the store is not deduplicated. **Clean Up…** opens the
+  preview, and its **Clean Up** button is the only question.
 - Without nh and without a way to get root (`pkexec`, `run0` or `sudo`),
   cleanup cannot run and the console says so.
 - On a Mac, nh cannot ask its question in the console. The macOS administrator
   dialog is the only confirmation.
+
+### See what keeps space in use
+
+Nix never deletes a store path that something still needs. **What Keeps Space in
+Use** lists what that is, the largest first: generations, dev shells, build
+results, running programs and other links. The size is what only that entry
+keeps. **Shared** means that something else needs all of it too. The list is read
+when the page opens, which takes a few seconds on a large store.
+
+| Button                     | What it does                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Keep in Every Cleanup**  | The app links the store paths itself, so no cleanup removes them, even when the `result` link or the shell is gone |
+| **Let Cleanups Remove It** | Remove the link of the app                                                                                         |
+| **Remove…**                | Remove the links of a dev shell or a `result` link. The next cleanup frees the space, your files stay              |
+
+A dev shell you keep stays as it is now. When its flake changes, direnv makes a
+new one that is not kept. **Keep dev shells of direnv** covers those as well.
+
+Generations go with a cleanup. Links of other programs (for example rustup or
+pre-commit) are only shown, because those programs break without them.
 
 ### Remove tried packages
 

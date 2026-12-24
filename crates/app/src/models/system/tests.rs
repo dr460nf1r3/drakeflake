@@ -342,7 +342,7 @@ fn apply_takes_the_staged_plan_from_the_hub() {
 #[test]
 fn a_negative_clean_up_is_refused() {
     let mut model = SystemModel::default();
-    model.clean_up(-1, 0, false);
+    model.clean_up(-1, 0, false, false);
 
     assert!(!model.running());
     assert!(

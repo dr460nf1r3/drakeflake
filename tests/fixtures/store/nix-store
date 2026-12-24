@@ -1,0 +1,18 @@
+# Stand-in for nix-store in the self-test. It lists the links of links.sh and keeps recorded paths.
+case "$1" in
+--gc)
+	find "$links" "${XDG_STATE_HOME:-/nonexistent}/drakeflake/pins" -type l 2>/dev/null | while read -r link; do
+		target=$(readlink "$link")
+		case $target in
+		/nix/store/*) printf '"%s" -> %s\n' "$link" "$target" ;;
+		esac
+	done
+	echo '"/proc/1/maps" -> /nix/store/44444444444444444444444444444444-nixos-system-alpha-26.05'
+	;;
+--realise)
+	link=$3
+	shift 3
+	ln -sfn "$1" "$link"
+	;;
+*) exec "$real" "$@" ;;
+esac

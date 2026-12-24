@@ -1,0 +1,84 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../../main/helpers.js" as Helpers
+import "keepers.js" as Keepers
+
+Kirigami.Dialog {
+    id: sheet
+
+    required property var preview
+    required property bool nh
+    property bool busy: false
+    readonly property var parts: sheet.preview?.parts ?? []
+
+    signal confirmed
+
+    objectName: "cleanupPreviewSheet"
+    title: qsTr("What This Cleanup Removes")
+    preferredWidth: Kirigami.Units.gridUnit * 34
+    padding: Kirigami.Units.largeSpacing
+    standardButtons: Kirigami.Dialog.NoButton
+
+    // No button is the default, so Enter never deletes anything.
+    customFooterActions: [
+        Kirigami.Action {
+            objectName: "cleanupConfirm"
+            text: sheet.nh ? qsTr("Clean Up…") : qsTr("Clean Up")
+            icon.name: "edit-clear-all"
+            enabled: !sheet.busy
+
+            onTriggered: {
+                sheet.close();
+                sheet.confirmed();
+            }
+        },
+        Kirigami.Action {
+            objectName: "cleanupCancel"
+            text: qsTr("Cancel")
+            icon.name: "dialog-cancel"
+
+            onTriggered: sheet.close()
+        }
+    ]
+
+    ColumnLayout {
+        spacing: Kirigami.Units.smallSpacing
+
+        Controls.Label {
+            objectName: "cleanupPreviewSummary"
+            Layout.fillWidth: true
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
+            wrapMode: Text.Wrap
+            font.bold: true
+            text: sheet.preview ? Keepers.summary(sheet.preview, Helpers.size(sheet.preview.freed)) : qsTr("The store was not read yet, so what goes is not known.")
+        }
+
+        Repeater {
+            model: sheet.parts
+
+            delegate: Controls.Label {
+                required property var modelData
+
+                objectName: "cleanupPreviewLine"
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                text: Keepers.previewLine(modelData)
+            }
+        }
+
+        Controls.Label {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
+            opacity: 0.75
+            text: sheet.nh ? qsTr("Removed generations cannot be restored. nh lists them again and asks before it deletes. A deduplicated store frees less than the sizes say.") : qsTr("Removed generations cannot be restored. Without nh there is no further question. A deduplicated store frees less than the sizes say.")
+        }
+    }
+}

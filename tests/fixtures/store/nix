@@ -1,0 +1,5 @@
+# Stand-in for nix in the self-test, for the one question about every path in the store.
+case " $* " in
+*" path-info --all "*) exec cat "${0%/*}/paths.json" ;;
+esac
+exec "$real" "$@"

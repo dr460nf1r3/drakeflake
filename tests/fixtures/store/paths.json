@@ -1,0 +1,72 @@
+{
+  "/nix/store/00000000000000000000000000000000-glibc-2.42": {
+    "narSize": 62914560,
+    "references": [],
+    "deriver": null
+  },
+  "/nix/store/11111111111111111111111111111111-nixos-system-alpha-26.05": {
+    "narSize": 3364880384,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/22222222222222222222222222222222-nixos-system-alpha-26.05": {
+    "narSize": 3508535296,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/33333333333333333333333333333333-nixos-system-alpha-26.05": {
+    "narSize": 2578448384,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/44444444444444444444444444444444-nixos-system-alpha-26.05": {
+    "narSize": 4869586944,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/55555555555555555555555555555555-user-environment": {
+    "narSize": 325058560,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/66666666666666666666666666666666-user-environment": {
+    "narSize": 304087040,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/77777777777777777777777777777777-nix-shell-env": {
+    "narSize": 6873415680,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/88888888888888888888888888888888-source": {
+    "narSize": 188743680,
+    "references": [],
+    "deriver": null
+  },
+  "/nix/store/99999999999999999999999999999999-nix-shell-env": {
+    "narSize": 2228224000,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-site-1.4.0": {
+    "narSize": 859832320,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-pre-commit-config.json": {
+    "narSize": 4096,
+    "references": [],
+    "deriver": null
+  },
+  "/nix/store/cccccccccccccccccccccccccccccccc-hello-2.12.2": {
+    "narSize": 3145728,
+    "references": ["/nix/store/00000000000000000000000000000000-glibc-2.42"],
+    "deriver": null
+  },
+  "/nix/store/dddddddddddddddddddddddddddddddd-unused-1.0": {
+    "narSize": 536870912,
+    "references": [],
+    "deriver": null
+  }
+}

@@ -10,7 +10,7 @@ use drakeflake_plan::ManagedState;
 use drakeflake_store::ValueSnapshot;
 
 use super::apply::RenderError;
-use super::cleanup::{Optimise, Retention};
+use super::cleanup::CleanupRequest;
 use super::evaluation::Locations;
 use super::load::LoadRequest;
 use super::{
@@ -212,12 +212,8 @@ impl Hub {
         generations::act(self, id, action)
     }
 
-    pub fn clean_up(
-        self: &Arc<Self>,
-        retention: Retention,
-        optimise: Optimise,
-    ) -> Result<(), HubError> {
-        cleanup::clean_up(self, retention, optimise)
+    pub fn clean_up(self: &Arc<Self>, request: CleanupRequest) -> Result<(), HubError> {
+        cleanup::clean_up(self, request)
     }
 
     pub fn build_image(

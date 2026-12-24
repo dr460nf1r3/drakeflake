@@ -1,5 +1,9 @@
+mod keepers;
+
 use std::sync::Arc;
 
+use keepers::Kept;
+pub use keepers::dev_shells;
 use qtbridge::qobject;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -43,6 +47,7 @@ pub struct GenerationsModel {
     generations: Scanned<Vec<Generation>>,
     usage: Scanned<Usage>,
     history: Scanned<Vec<HistoryEntry>>,
+    kept: Kept,
 }
 
 impl GenerationsModel {
@@ -58,6 +63,8 @@ impl GenerationsModel {
             GenerationsMsg::Generations(found) => self.generations.arrived(found),
             GenerationsMsg::Usage(usage) => self.usage.arrived(usage),
             GenerationsMsg::History(entries) => self.history.arrived(entries),
+            GenerationsMsg::Keepers(found) => self.kept.arrived(found),
+            GenerationsMsg::StoreChanged => self.kept.forget(),
         }
     }
 }
@@ -82,6 +89,21 @@ impl GenerationsModel {
         Read = history_loading,
         Notify = state_changed
     );
+
+    qproperty!("keepers", Read = keepers, Notify = keepers_changed);
+    qproperty!(
+        "keepers_loading",
+        Read = keepers_loading,
+        Notify = state_changed
+    );
+
+    pub fn keepers(&self) -> Value {
+        self.kept.value().clone()
+    }
+
+    pub const fn keepers_loading(&self) -> bool {
+        self.kept.is_loading()
+    }
 
     pub fn generations(&self) -> Value {
         self.generations.value(json!([]))
@@ -110,12 +132,23 @@ impl GenerationsModel {
     #[qsignal]
     fn state_changed(&mut self);
 
+    #[qsignal]
+    fn keepers_changed(&mut self);
+
     #[qslot]
     pub fn drain(&mut self) {
         let messages = self.hub.mail().generations.take();
 
+        let keepers = messages
+            .iter()
+            .any(|message| matches!(message, GenerationsMsg::Keepers(_)));
+
         if handle_all(self, messages, Self::handle) {
             self.state_changed();
+        }
+
+        if keepers {
+            self.keepers_changed();
         }
     }
 
@@ -131,6 +164,31 @@ impl GenerationsModel {
         self.usage.loading = true;
         self.hub.load_usage();
         self.state_changed();
+    }
+
+    /// `again` reads the whole store, which takes some seconds.
+    #[qslot]
+    pub fn load_keepers(&mut self, again: bool) {
+        self.kept.start();
+        let known = self.kept.store().filter(|_| !again);
+        self.hub.load_keepers(known);
+        self.state_changed();
+    }
+
+    /// `keep`, `release` or `remove` for the row with this `id`.
+    #[qslot]
+    pub fn change_keeper(&mut self, id: String, action: String) {
+        if let Some((change, store)) = self.kept.change(&id, &action) {
+            log::info!("{action} {id}");
+            self.kept.start();
+            self.hub.change_links(change, store);
+            self.state_changed();
+        }
+    }
+
+    #[qslot]
+    pub fn cleanup_preview(&self, keep: i32, days: i32, keep_shells: bool) -> Value {
+        self.kept.preview(keep, days, dev_shells(keep_shells))
     }
 
     #[qslot]

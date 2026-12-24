@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use drakeflake_exec::{Captured, Context, Invocation};
+use drakeflake_exec::{Captured, Context, ExecError, Invocation};
 use drakeflake_flake::NIX_FEATURES;
 use serde::{Deserialize, Serialize};
 
@@ -106,32 +106,41 @@ fn keep(file: &Path, roots: &[PathBuf], infos: &BTreeMap<String, PathInfo>) {
 }
 
 fn ask_nix(exec: &Context, roots: &[PathBuf]) -> Result<BTreeMap<String, PathInfo>, ClosureError> {
-    // A newer Nix wants the format named, and an older one does not know the flag.
-    let mut answer = path_info(exec, &["--json", "--json-format", "1"], roots)?;
+    let answer = with_json_format(|format| {
+        let args = NIX_FEATURES
+            .iter()
+            .chain(&["path-info", "--recursive"])
+            .chain(format)
+            .map(OsStr::new)
+            .chain([OsStr::new("--")])
+            .chain(roots.iter().map(|root| root.as_os_str()));
 
-    if !answer.success() && answer.stderr().contains("--json-format") {
-        answer = path_info(exec, &["--json"], roots)?;
-    }
-
-    if !answer.success() {
-        let last = answer.stderr().trim().lines().next_back();
-        return Err(ClosureError::Nix(last.unwrap_or("nix failed").to_owned()));
-    }
+        exec.run(Invocation::new("nix", args, TIMEOUT).failure(log::Level::Debug))
+    })?;
 
     serde_json::from_str(answer.stdout()).map_err(ClosureError::BadAnswer)
 }
 
-fn path_info(exec: &Context, format: &[&str], roots: &[PathBuf]) -> Result<Captured, ClosureError> {
-    let args = NIX_FEATURES
-        .iter()
-        .chain(&["path-info", "--recursive"])
-        .chain(format)
-        .map(OsStr::new)
-        .chain([OsStr::new("--")])
-        .chain(roots.iter().map(|root| root.as_os_str()));
+/// A newer Nix wants the format named, and an older one does not know the flag.
+pub fn with_json_format(
+    ask: impl Fn(&'static [&'static str]) -> Result<Captured, ExecError>,
+) -> Result<Captured, ClosureError> {
+    let mut answer = ask(&["--json", "--json-format", "1"])?;
 
-    exec.run(Invocation::new("nix", args, TIMEOUT).failure(log::Level::Debug))
-        .map_err(ClosureError::Run)
+    if !answer.success() && answer.stderr().contains("--json-format") {
+        answer = ask(&["--json"])?;
+    }
+
+    checked(answer)
+}
+
+pub fn checked(answer: Captured) -> Result<Captured, ClosureError> {
+    if answer.success() {
+        return Ok(answer);
+    }
+
+    let last = answer.stderr().trim().lines().next_back();
+    Err(ClosureError::Nix(last.unwrap_or("nix failed").to_owned()))
 }
 
 #[cfg(test)]

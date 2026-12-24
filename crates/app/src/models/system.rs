@@ -9,6 +9,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use drakeflake_closure::Retention;
 use home::HomeCheck;
 use qtbridge::qobject;
 use runs::RunState;
@@ -16,9 +17,10 @@ use serde_json::{Value, json};
 use target::TargetState;
 pub use target::check_target;
 
-use crate::hub::cleanup::{Optimise, Retention};
+use crate::hub::cleanup::{CleanupRequest, Optimise};
 use crate::hub::{Answer, CacheUse, Hub, Warning};
 use crate::models::config::SavedConfig;
+use crate::models::generations::dev_shells;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
@@ -344,7 +346,7 @@ impl SystemModel {
     }
 
     #[qslot]
-    pub fn clean_up(&mut self, keep: i32, days: i32, optimise: bool) {
+    pub fn clean_up(&mut self, keep: i32, days: i32, keep_shells: bool, optimise: bool) {
         let (Ok(keep), Ok(days)) = (u32::try_from(keep), u32::try_from(days)) else {
             self.hub.log_error(format!(
                 "Cannot clean up: keep {keep} and {days} days must not be negative"
@@ -352,18 +354,20 @@ impl SystemModel {
             return;
         };
 
-        let store = if optimise {
-            Optimise::Run
-        } else {
-            Optimise::Skip
+        let request = CleanupRequest {
+            retention: Retention { keep, days },
+            shells: dev_shells(keep_shells),
+            optimise: if optimise {
+                Optimise::Run
+            } else {
+                Optimise::Skip
+            },
         };
 
         let result = self
             .hub
-            .clean_up(Retention { keep, days }, store)
-            .inspect(|()| {
-                log::info!("clean-up started: keep {keep}, {days} days, optimise {optimise}");
-            });
+            .clean_up(request)
+            .inspect(|()| log::info!("clean-up started: {request:?}"));
 
         self.run_started(result);
         self.state_changed();

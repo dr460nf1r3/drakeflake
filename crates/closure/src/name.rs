@@ -13,7 +13,8 @@ pub struct StoreName {
 }
 
 impl StoreName {
-    pub(crate) fn of(path: &str) -> Self {
+    #[must_use = "only reads the name"]
+    pub fn of(path: &str) -> Self {
         let full = file_name(path);
 
         // The rule of `builtins.parseDrvName`: the version starts after the first dash without a letter.

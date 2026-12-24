@@ -29,6 +29,7 @@ pub enum System {
 pub struct NhFeatures {
     pub elevation_strategy: bool,
     pub diff: bool,
+    pub no_direnv: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -53,6 +54,7 @@ impl NhFeatures {
         Self {
             elevation_strategy: help.contains("--elevation-strategy"),
             diff: help.contains("--diff"),
+            no_direnv: help.contains("--no-direnv"),
         }
     }
 }
