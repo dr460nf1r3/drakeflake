@@ -6,6 +6,7 @@ members = [
     "crates/plan",
     "crates/scan",
     "crates/validate",
+    "crates/checkup",
     "crates/flake",
     "crates/store",
     "crates/file",
@@ -37,6 +38,7 @@ rust-version = "1.91"
 publish = false
 
 [workspace.dependencies]
+drakeflake-checkup = { path = "crates/checkup" }
 drakeflake-closure = { path = "crates/closure" }
 drakeflake-config = { path = "crates/config" }
 drakeflake-evaluate = { path = "crates/evaluate" }

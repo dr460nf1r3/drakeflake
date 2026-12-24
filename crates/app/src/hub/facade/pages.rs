@@ -1,10 +1,14 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use drakeflake_checkup::Fix;
 use drakeflake_closure::Store;
 use drakeflake_exec::CancelToken;
 
-use crate::hub::{Hub, comparison, installed, keepers, pulls, secrets, upgrade, vulnerabilities};
+use crate::hub::{
+    Hub, HubError, checkup, comparison, installed, keepers, pulls, secrets, upgrade,
+    vulnerabilities,
+};
 
 impl Hub {
     pub fn is_busy(&self) -> bool {
@@ -53,6 +57,21 @@ impl Hub {
         to: comparison::Side,
     ) -> CancelToken {
         comparison::start(self, from, to)
+    }
+
+    pub fn check_flake(self: &Arc<Self>) -> CancelToken {
+        checkup::check(self)
+    }
+
+    pub fn plan_fixes(self: &Arc<Self>, fixes: Vec<(String, Fix)>) {
+        checkup::plan(self, fixes);
+    }
+
+    pub fn apply_fixes(
+        self: &Arc<Self>,
+        changes: Vec<checkup::FileChange>,
+    ) -> Result<(), HubError> {
+        checkup::apply(self, changes)
     }
 
     pub fn load_vulnerabilities(self: &Arc<Self>) {

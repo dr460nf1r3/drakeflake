@@ -1,0 +1,229 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../components"
+import "../main/helpers.js" as Helpers
+import "checkup"
+
+Kirigami.ScrollablePage {
+    id: page
+
+    required property var app
+    readonly property var checkup: page.app.checkupModel
+    readonly property bool canFix: !page.app.systemModel.running && !page.checkup.checking
+    property string kind: ""
+    readonly property var rows: page.kind.length > 0 ? page.checkup.rows.filter(row => row.kind === page.kind) : page.checkup.rows
+    readonly property var fixable: page.rows.filter(row => row.fixable).map(row => row.id)
+
+    function countOf(kind: string): int {
+        return page.checkup.rows.filter(row => row.kind === kind).length;
+    }
+
+    function reviewFixes(ids: var): void {
+        page.checkup.plan_fixes(ids);
+        page.app.pageStack.push(page.app.createPage(fixes, {}));
+    }
+
+    title: qsTr("Check-Up")
+
+    actions: [
+        Kirigami.Action {
+            objectName: "checkupFixAll"
+            text: qsTr("Fix All…")
+            icon.name: "tools-wizard"
+            tooltip: qsTr("Show the changes for everything in the list that can be fixed")
+            enabled: page.canFix && page.fixable.length > 0
+
+            onTriggered: page.reviewFixes(page.fixable)
+        },
+        Kirigami.Action {
+            objectName: "checkupCheck"
+            text: page.checkup.checking ? qsTr("Cancel") : qsTr("Check")
+            icon.name: page.checkup.checking ? "process-stop" : "view-refresh"
+
+            onTriggered: {
+                if (page.checkup.checking)
+                    page.checkup.cancel();
+                else
+                    page.checkup.check();
+            }
+        }
+    ]
+    header: SearchHeader {
+        clear: page.app.vibrancy
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            Controls.Label {
+                text: qsTr("Show")
+            }
+
+            FilterPicker {
+                objectName: "checkupKind"
+                Layout.fillWidth: true
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                options: [
+                    {
+                        label: qsTr("Everything (%1)").arg(page.checkup.rows.length),
+                        value: ""
+                    },
+                    {
+                        label: qsTr("Unused Inputs (%1)").arg(page.countOf("unused")),
+                        value: "unused"
+                    },
+                    {
+                        label: qsTr("Second Copies (%1)").arg(page.countOf("copy")),
+                        value: "copy"
+                    },
+                    {
+                        label: qsTr("Dead Code (%1)").arg(page.countOf("dead")),
+                        value: "dead"
+                    },
+                    {
+                        label: qsTr("Improvements (%1)").arg(page.countOf("lint")),
+                        value: "lint"
+                    }
+                ]
+                currentValue: page.kind
+                purpose: qsTr("Show")
+
+                onPicked: value => page.kind = value
+            }
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "checkupMissing"
+            Layout.fillWidth: true
+            visible: page.checkup.missing.length > 0
+            type: Kirigami.MessageType.Information
+            text: {
+                if (page.checkup.missing.length > 1)
+                    return qsTr("deadnix finds dead code and statix finds what can be written better. Neither is installed.");
+
+                return page.checkup.missing.includes("deadnix") ? qsTr("deadnix finds dead code. It is not installed.") : qsTr("statix finds what can be written better. It is not installed.");
+            }
+
+            actions: [
+                Kirigami.Action {
+                    objectName: "showDeadnix"
+                    text: qsTr("Show deadnix")
+                    icon.name: "package"
+                    visible: page.checkup.missing.includes("deadnix")
+
+                    onTriggered: page.app.showPackage("deadnix")
+                },
+                Kirigami.Action {
+                    objectName: "showStatix"
+                    text: qsTr("Show statix")
+                    icon.name: "package"
+                    visible: page.checkup.missing.includes("statix")
+
+                    onTriggered: page.app.showPackage("statix")
+                }
+            ]
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "checkupProblems"
+            Layout.fillWidth: true
+            visible: page.checkup.problems.length > 0
+            type: Kirigami.MessageType.Warning
+            text: Helpers.richText(page.checkup.problems.join("\n"))
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "checkupError"
+            Layout.fillWidth: true
+            visible: page.checkup.checked && page.checkup.error.length > 0
+            type: Kirigami.MessageType.Error
+            text: Helpers.richText(page.checkup.error)
+
+            // The built-in close button writes `visible` and ends its binding.
+            actions: [
+                Kirigami.Action {
+                    text: qsTr("Dismiss")
+                    icon.name: "dialog-close"
+                    displayHint: Kirigami.DisplayHint.IconOnly
+
+                    onTriggered: page.checkup.dismiss_error()
+                }
+            ]
+        }
+    }
+
+    onVisibleChanged: {
+        if (page.visible)
+            page.checkup.load();
+    }
+    Component.onCompleted: page.checkup.load()
+
+    Component {
+        id: fixes
+
+        FixesPage {
+            app: page.app
+        }
+    }
+
+    ListView {
+        id: list
+
+        objectName: "checkupList"
+        model: page.rows
+        currentIndex: -1
+
+        delegate: FindingRow {
+            id: row
+
+            canFix: page.canFix
+
+            onPlaceRequested: page.app.optionModel.open_in_editor(row.modelData.path, row.modelData.line)
+            onFixRequested: page.reviewFixes([row.modelData.id])
+        }
+
+        ClearSelection {
+            view: list
+        }
+
+        LoadingMessage {
+            objectName: "checkupPlaceholder"
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: list.count === 0
+            busy: page.checkup.checking
+            icon.name: {
+                if (page.checkup.checking)
+                    return "";
+
+                if (page.checkup.checked)
+                    return "dialog-ok-apply";
+
+                return page.checkup.error.length > 0 ? "data-error" : "tools-check-spelling";
+            }
+            text: {
+                if (page.checkup.checking)
+                    return qsTr("Checking the flake…");
+
+                if (page.checkup.checked)
+                    return page.checkup.rows.length > 0 ? qsTr("Nothing of this kind") : qsTr("Nothing to tidy up");
+
+                return page.checkup.error.length > 0 ? qsTr("The check failed") : qsTr("Not checked yet");
+            }
+            explanation: {
+                if (page.checkup.checking || page.checkup.checked)
+                    return "";
+
+                if (page.checkup.error.length > 0)
+                    return Helpers.richText(page.checkup.error);
+
+                return qsTr("Finds inputs nothing uses, inputs with their own copy of another one, dead code and what can be written better.");
+            }
+        }
+    }
+}

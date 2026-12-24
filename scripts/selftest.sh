@@ -112,8 +112,11 @@ cp "$repo/tests/fixtures/store/paths.json" "$dir/bin/paths.json"
 sh "$repo/tests/fixtures/store/links.sh" "$dir/links"
 cp "$repo/tests/fixtures/vulnix/vulnix" "$dir/bin/vulnix"
 cp "$repo/tests/fixtures/sops/sops" "$dir/bin/sops"
+cp "$repo/tests/fixtures/checkup/deadnix" "$repo/tests/fixtures/checkup/statix" "$dir/bin/"
+# A new file would make the clean git tree of the hive dirty.
+[ "$kind" = hive ] || cp "$repo/tests/fixtures/checkup/leftovers" "$dir/flake/leftovers.nix"
 cp "$repo/tests/fixtures/sops/new.yaml" "$dir/bin/sops-new.yaml"
-chmod +x "$dir/bin/nix" "$dir/bin/nix-store" "$dir/bin/curl" "$dir/bin/gh" "$dir/bin/vulnix" "$dir/bin/sops"
+chmod +x "$dir/bin/nix" "$dir/bin/nix-store" "$dir/bin/curl" "$dir/bin/gh" "$dir/bin/vulnix" "$dir/bin/sops" "$dir/bin/deadnix" "$dir/bin/statix"
 export PATH="$dir/bin:$PATH"
 if [ -n "${SELFTEST_OFFLINE:-}" ]; then
 	offline_shim() {

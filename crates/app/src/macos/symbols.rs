@@ -87,6 +87,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("system-switch-user", "person.2"),
     ("system-upgrade", "arrow.up.circle"),
     ("text-x-log", "doc.text.magnifyingglass"),
+    ("tools-check-spelling", "text.badge.checkmark"),
     ("tools-report-bug", "ladybug"),
     ("tools-wizard", "wand.and.stars"),
     ("user", "person"),

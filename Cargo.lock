@@ -474,6 +474,7 @@ version = "1.1.0"
 dependencies = [
  "alacritty_terminal",
  "cc",
+ "drakeflake-checkup",
  "drakeflake-closure",
  "drakeflake-config",
  "drakeflake-evaluate",
@@ -503,6 +504,22 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "zbus",
+]
+
+[[package]]
+name = "drakeflake-checkup"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-exec",
+ "drakeflake-flake",
+ "drakeflake-render",
+ "drakeflake-validate",
+ "log",
+ "rnix",
+ "rowan",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

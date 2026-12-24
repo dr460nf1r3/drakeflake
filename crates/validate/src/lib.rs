@@ -14,7 +14,7 @@ pub use expression::parse_expression;
 pub use input::{parse_input, parse_package};
 pub use option_type::{Editor, OptionType, ValueShape, value_shape};
 pub use search::{HitKind, SourceHit, search_source};
-pub use source::{Site, definition_sites, import_paths};
+pub use source::{Site, attr_name, definition_sites, import_paths, site_at};
 pub use value::{ERROR_KEY, display_value, json_to_nix, value_to_input};
 
 #[cfg(test)]

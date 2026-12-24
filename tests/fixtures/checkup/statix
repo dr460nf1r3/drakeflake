@@ -1,0 +1,7 @@
+#!/bin/sh
+# One finding in the format of statix 0.5.8.
+grep -q '== true' leftovers.nix || exit 0
+cat <<'JSON'
+{"file":"./leftovers.nix","report":[{"note":"Unnecessary comparison with boolean","code":1,"severity":"Warn","diagnostics":[{"at":{"from":{"line":3,"column":25},"to":{"line":3,"column":52}},"message":"Comparing `pkgs.stdenv.isLinux` with boolean literal `true`","suggestion":{"at":{"from":{"line":3,"column":25},"to":{"line":3,"column":52}},"fix":"pkgs.stdenv.isLinux"}}]}]}
+JSON
+exit 1

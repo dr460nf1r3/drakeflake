@@ -39,6 +39,12 @@ function describe(name) {
             quit: qsTr("Quit while the inputs are being updated?"),
             effect: qsTr("The update stops.")
         };
+    case "fix-flake":
+        return {
+            doing: qsTr("Changing the files of the flake…"),
+            quit: qsTr("Quit while files of the flake are being changed?"),
+            effect: qsTr("Nix may not have brought flake.lock in line yet. The next rebuild does.")
+        };
     case "image":
         return {
             doing: qsTr("Building the image…"),

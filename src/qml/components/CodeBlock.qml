@@ -8,6 +8,7 @@ Rectangle {
 
     property alias text: content.text
     property bool highlightNix: true
+    property string language: "Nix"
     property string themeName: ""
 
     implicitHeight: content.implicitHeight + Kirigami.Units.smallSpacing * 4
@@ -43,6 +44,7 @@ Rectangle {
 
             objectName: "highlighter"
             textEdit: block.highlightNix ? content : null
+            definition: block.language
             themeName: block.themeName
             dark: Kirigami.ColorUtils.brightnessForColor(block.Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
         }

@@ -24,6 +24,7 @@ drakeflake-plan.workspace = true
 drakeflake-pulls.workspace = true
 drakeflake-scan.workspace = true
 drakeflake-render.workspace = true
+drakeflake-checkup.workspace = true
 drakeflake-closure.workspace = true
 drakeflake-config.workspace = true
 drakeflake-evaluate.workspace = true

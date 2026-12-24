@@ -6,6 +6,7 @@ use qtbridge::{QApp, QmlMethodInvoker, QmlObject};
 
 use crate::hub::Hub;
 use crate::models::changes::ChangeModel;
+use crate::models::checkup::CheckupModel;
 use crate::models::config::{SaveTo, SavedConfig};
 use crate::models::console::ConsoleModel;
 use crate::models::docs::DocsModel;
@@ -56,6 +57,7 @@ pub struct Models {
     upgrade: Rc<RefCell<UpgradeModel>>,
     secrets: Rc<RefCell<SecretsModel>>,
     targets: Rc<RefCell<TargetsModel>>,
+    checkup: Rc<RefCell<CheckupModel>>,
 }
 
 impl Models {
@@ -111,6 +113,7 @@ impl Models {
             vulnerabilities: shared(VulnerabilityModel::new(Arc::clone(hub))),
             upgrade: shared(UpgradeModel::new(Arc::clone(hub))),
             secrets: shared(SecretsModel::new(Arc::clone(hub))),
+            checkup: shared(CheckupModel::new(Arc::clone(hub))),
             pulls: shared(PullsModel::new(Arc::clone(hub), Rc::clone(&config))),
             targets: shared(TargetsModel::new(
                 Arc::clone(hub),
@@ -145,7 +148,8 @@ impl Models {
             .set_initial_object("vulnerabilityModel", Rc::clone(&self.vulnerabilities))
             .set_initial_object("upgradeModel", Rc::clone(&self.upgrade))
             .set_initial_object("secretsModel", Rc::clone(&self.secrets))
-            .set_initial_object("targetsModel", Rc::clone(&self.targets));
+            .set_initial_object("targetsModel", Rc::clone(&self.targets))
+            .set_initial_object("checkupModel", Rc::clone(&self.checkup));
     }
 
     pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
@@ -186,6 +190,7 @@ impl Models {
         connect(invoker(&self.secrets), &|it| mail.secrets.attach(it));
         connect(invoker(&self.pulls), &|it| mail.pulls.attach(it));
         connect(invoker(&self.targets), &|it| mail.targets.attach(it));
+        connect(invoker(&self.checkup), &|it| mail.checkup.attach(it));
         connect(invoker(&self.targets), &|it| relay.open.attach(it));
 
         match launch {

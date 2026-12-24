@@ -1,0 +1,4 @@
+{ pkgs, unused, ... }:
+{
+  programs.git.enable = pkgs.stdenv.isLinux == true;
+}

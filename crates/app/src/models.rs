@@ -10,6 +10,7 @@
 )]
 
 pub mod changes;
+pub mod checkup;
 pub mod config;
 pub mod console;
 pub mod docs;

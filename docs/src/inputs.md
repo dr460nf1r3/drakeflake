@@ -50,7 +50,8 @@ of its own". Each one is tagged:
 | **own copy**      | It brings its own copy of something you do not have.                  |
 
 For a separate copy, the app suggests the `follows` line that avoids the second
-copy, for example `inputs.home-manager.inputs.nixpkgs.follows = "nixpkgs";`.
+copy, for example `inputs.home-manager.inputs.nixpkgs.follows = "nixpkgs";`. The
+[Check-Up](checkup.md) page can add it for you.
 
 ## Preview an update
 

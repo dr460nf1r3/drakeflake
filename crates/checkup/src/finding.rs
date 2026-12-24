@@ -1,0 +1,45 @@
+use core::ops::Range;
+
+use drakeflake_validate::Site;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Kind {
+    UnusedInput,
+    SecondCopy,
+    DeadCode,
+    Lint,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    pub kind: Kind,
+    /// Relative to the flake folder.
+    pub file: String,
+    pub site: Site,
+    /// The input, or the text of the tool.
+    pub text: String,
+    /// `None` when somebody has to change it by hand.
+    pub fix: Option<Fix>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Fix {
+    RemoveInput(String),
+    /// `parent.inputs.child` takes the input `target` of the flake.
+    Follow {
+        parent: String,
+        child: String,
+        target: String,
+    },
+    /// deadnix only fixes whole files.
+    DeadCode,
+    Replace(Replacement),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Replacement {
+    pub range: Range<usize>,
+    /// What the range held, since the file may have changed.
+    pub old: String,
+    pub new: String,
+}

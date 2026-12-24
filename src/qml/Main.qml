@@ -39,6 +39,7 @@ Kirigami.ApplicationWindow {
     property var upgradeModel: null
     property var secretsModel: null
     property var targetsModel: null
+    property var checkupModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
     readonly property int expectedApi: 60
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
@@ -79,10 +80,6 @@ Kirigami.ApplicationWindow {
 
     // Recreating a section page would churn its toolbar action list, so each is created once.
     property var sectionPages: ({})
-
-    // A binding would loop (every role notifies through colorsChanged), so the link roles are set when they differ.
-    property string appliedLink: ""
-    property string appliedVisited: ""
 
     function docText(markdown: var): string {
         return Helpers.docText(markdown);
@@ -219,26 +216,6 @@ Kirigami.ApplicationWindow {
         root.showSection("log");
     }
 
-    // Kirigami's desktop style without Plasma reports Breeze Light link colours on dark schemes too.
-    function syncThemeLinks(): void {
-        if (root.macos)
-            return;
-        const ours = (current, fallback, applied) => Qt.colorEqual(current, fallback) || (applied !== "" && Qt.colorEqual(current, applied));
-        if (!ours(Kirigami.Theme.linkColor, "#2980b9", root.appliedLink) || !ours(Kirigami.Theme.visitedLinkColor, "#7f8c8d", root.appliedVisited))
-            return;
-        const dark = Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark;
-        const link = dark ? "#1d99f3" : "#2980b9";
-        const visited = dark ? "#9b59b6" : "#7f8c8d";
-        if (root.appliedLink !== link) {
-            Kirigami.Theme.linkColor = link;
-            root.appliedLink = link;
-        }
-        if (root.appliedVisited !== visited) {
-            Kirigami.Theme.visitedLinkColor = visited;
-            root.appliedVisited = visited;
-        }
-    }
-
     title: root.programOutdated || root.systemModel.host.length === 0 ? qsTr("DrakeFlake") : qsTr("%1 — DrakeFlake").arg(root.systemModel.host)
     width: 1600
     height: 900
@@ -303,19 +280,15 @@ Kirigami.ApplicationWindow {
     Component.onCompleted: {
         // First, so a model an older program lacks cannot stop the start and hide the rebuild banner.
         root.systemModel.ui_ready();
-        root.syncThemeLinks();
         root.showSection("overview");
         root.setupOpen = root.setupModel !== null && root.setupModel.needs_setup;
         if (!root.programOutdated)
             root.systemModel.set_window_dirty(root.dirty);
     }
 
-    Connections {
-        function onColorsChanged(): void {
-            root.syncThemeLinks();
-        }
-
-        target: Kirigami.Theme
+    ThemeLinks {
+        macos: root.macos
+        theme: root.Kirigami.Theme
     }
 
     Binding {

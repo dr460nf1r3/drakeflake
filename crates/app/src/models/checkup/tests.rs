@@ -1,0 +1,105 @@
+use std::path::PathBuf;
+
+use drakeflake_checkup::CheckupError;
+use drakeflake_exec::ExecError;
+use drakeflake_validate::Site;
+
+use super::*;
+use crate::hub::checkup::CheckupFailure;
+
+fn finding(kind: Kind, fix: Option<Fix>) -> Finding {
+    Finding {
+        kind,
+        file: "sub/a.nix".to_owned(),
+        site: Site { line: 3, column: 1 },
+        text: "text".to_owned(),
+        fix,
+    }
+}
+
+fn checked(findings: Vec<Finding>) -> CheckupModel {
+    let mut model = CheckupModel::default();
+    model.handle(CheckupMsg::Checked(Ok(Checkup {
+        target: drakeflake_flake::Target::default(),
+        dir: PathBuf::from("/flake"),
+        findings,
+        missing: vec![Tool::Statix],
+        problems: vec!["deadnix: no".to_owned()],
+    })));
+    model
+}
+
+#[test]
+fn a_row_says_where_and_whether_it_can_be_fixed() {
+    let model = checked(vec![
+        finding(Kind::DeadCode, Some(Fix::DeadCode)),
+        finding(Kind::SecondCopy, None),
+    ]);
+
+    let rows = model.rows();
+    assert_eq!(rows[0]["kind"], "dead");
+    assert_eq!(rows[0]["path"], "/flake/sub/a.nix");
+    assert_eq!(rows[0]["fixable"], true);
+    assert_eq!(rows[1]["id"], "1");
+    assert_eq!(rows[1]["fixable"], false);
+    assert_eq!(model.missing(), json!(["statix"]));
+    assert_eq!(model.problems(), json!(["deadnix: no"]));
+}
+
+#[test]
+fn a_failed_check_keeps_the_last_findings() {
+    let mut model = checked(vec![finding(Kind::Lint, None)]);
+
+    model.handle(CheckupMsg::Checked(Err(CheckupFailure::NotLocal)));
+
+    assert_eq!(model.rows()[0]["kind"], "lint");
+    assert!(model.error().contains("local folder"));
+}
+
+#[test]
+fn a_cancelled_check_is_no_error() {
+    let mut model = CheckupModel::default();
+
+    model.handle(CheckupMsg::Checked(Err(CheckupError::Run(
+        ExecError::Cancelled(None),
+    )
+    .into())));
+
+    assert_eq!(model.error(), "");
+    assert!(!model.checked());
+}
+
+#[test]
+fn a_long_diff_is_cut() {
+    let mut model = CheckupModel::default();
+
+    model.handle(CheckupMsg::Planned(Ok(vec![FileChange {
+        file: "a.nix".to_owned(),
+        before: String::new(),
+        after: String::new(),
+        diff: "+line\n".repeat(DIFF_LINES + 5),
+    }])));
+
+    let plan = model.plan();
+    assert_eq!(plan[0]["more"], 5_i32);
+    assert_eq!(
+        plan[0]["diff"].as_str().unwrap().lines().count(),
+        DIFF_LINES
+    );
+}
+
+#[test]
+fn nothing_to_plan_does_not_wait() {
+    let mut model = checked(vec![finding(Kind::Lint, None)]);
+    model.plan_fixes(["0", "7", "x"].map(str::to_owned).to_vec());
+    assert!(!model.planning());
+}
+
+#[test]
+fn before_the_first_check_every_list_is_empty() {
+    let model = CheckupModel::default();
+    assert_eq!(model.rows(), json!([]));
+    assert_eq!(model.missing(), json!([]));
+    assert_eq!(model.problems(), json!([]));
+    assert_eq!(model.plan(), json!([]));
+}

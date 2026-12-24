@@ -132,6 +132,14 @@ function all() {
             help: "upgrade.md"
         },
         {
+            name: "checkup",
+            group: 1,
+            title: qsTr("Check-Up"),
+            icon: "tools-check-spelling",
+            tooltip: qsTr("Unused inputs, second copies, dead code and improvements in your flake"),
+            help: "checkup.md"
+        },
+        {
             name: "pulls",
             group: 1,
             title: qsTr("Pull Requests"),

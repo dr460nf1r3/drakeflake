@@ -5,6 +5,7 @@ mod argv;
 mod busy;
 mod cache_root;
 mod capabilities;
+pub mod checkup;
 pub mod cleanup;
 mod commands;
 mod commit;
@@ -132,6 +133,7 @@ pub struct Mailboxes {
     pub upgrade: Mailbox<UpgradeMsg>,
     pub secrets: Mailbox<SecretsMsg>,
     pub targets: Mailbox<TargetsChanged>,
+    pub checkup: Mailbox<checkup::CheckupMsg>,
 }
 
 impl Mailboxes {
@@ -173,6 +175,7 @@ impl Mailboxes {
             upgrade,
             secrets,
             targets,
+            checkup,
         } = self;
 
         options.detach();
@@ -199,6 +202,7 @@ impl Mailboxes {
         upgrade.detach();
         secrets.detach();
         targets.detach();
+        checkup.detach();
     }
 }
 

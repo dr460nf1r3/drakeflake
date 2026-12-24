@@ -248,6 +248,11 @@ Controls.MenuBar {
 
         SectionItem {
             app: appMenu.app
+            section: "checkup"
+        }
+
+        SectionItem {
+            app: appMenu.app
             section: "pulls"
         }
 

@@ -1,0 +1,8 @@
+#!/bin/sh
+# One finding in the format of deadnix 1.3, and the fix for it.
+if [ "$1" = --edit ]; then
+	for file; do :; done
+	sed 's/pkgs, unused, /pkgs, /' "$file" >"$file.new" && mv "$file.new" "$file"
+elif grep -q unused leftovers.nix; then
+	echo '{"file":"leftovers.nix","results":[{"column":9,"endColumn":15,"line":1,"message":"Unused lambda pattern: unused"}]}'
+fi

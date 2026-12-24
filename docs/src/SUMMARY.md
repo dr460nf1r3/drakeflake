@@ -19,6 +19,7 @@
 - [Installed](installed.md)
 - [Vulnerabilities](vulnerabilities.md)
 - [Upgrade Assistant](upgrade.md)
+- [Check-Up](checkup.md)
 - [Pull Requests](pull-requests.md)
 - [Fleet](fleet.md)
 - [Secrets](secrets.md)
