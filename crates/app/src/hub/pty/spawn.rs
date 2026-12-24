@@ -87,6 +87,7 @@ pub(super) fn spawn_in_pty(
     command
         .args(args)
         .env("TERM", "xterm-256color")
+        .env("NIX_PAGER", "cat")
         .stdin(Stdio::from(share(&slave)?))
         .stdout(Stdio::from(share(&slave)?))
         .stderr(Stdio::from(slave))

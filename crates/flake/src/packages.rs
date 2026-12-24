@@ -1,12 +1,16 @@
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use drakeflake_exec::{LONG_TIMEOUT, SHORT_TIMEOUT};
 use drakeflake_render::PackageAttr;
+use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::command::{Query, json_arg};
 use crate::error::FlakeError;
-use crate::expr::{INSTALLED, PACKAGE_META, PACKAGE_SET, PACKAGE_SETS, PACKAGES, fill};
+use crate::expr::{
+    BUILD_CAUSES, INSTALLED, PACKAGE_META, PACKAGE_SET, PACKAGE_SETS, PACKAGES, fill,
+};
 use crate::flake_target::Target;
 use crate::nix::Nix;
 use crate::pool::with_eval_slot;
@@ -17,6 +21,16 @@ pub struct Packages {
     pub index: String,
     /// Attributes that hold more packages, such as `python3Packages`.
     pub sets: Vec<String>,
+}
+
+/// Why no binary cache had a package.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BuildCause {
+    /// It is another derivation without the overlays of the configuration.
+    Overlay,
+    /// The public cache of NixOS has no unfree packages.
+    Unfree,
 }
 
 pub fn package_index(
@@ -139,6 +153,22 @@ pub fn package_meta(nix: &Nix, target: &Target, attr: &PackageAttr) -> Result<Va
         nix,
         &Query::new("package metadata", SHORT_TIMEOUT).apply(&apply),
     )
+}
+
+/// `wanted` maps derivations to package names. Only those the configuration still builds the same way are in the answer.
+pub fn build_causes(
+    nix: &Nix,
+    target: &Target,
+    wanted: &BTreeMap<String, String>,
+) -> Result<BTreeMap<String, BuildCause>, FlakeError> {
+    let apply = format!("({BUILD_CAUSES}) {}", json_arg(wanted)?);
+
+    with_eval_slot(nix, || {
+        target.eval_json(
+            nix,
+            &Query::new("reasons for a build", LONG_TIMEOUT).apply(&apply),
+        )
+    })?
 }
 
 pub fn installed_packages(nix: &Nix, target: &Target) -> Result<Vec<PackageAttr>, FlakeError> {

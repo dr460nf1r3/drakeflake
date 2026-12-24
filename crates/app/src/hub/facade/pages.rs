@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_checkup::Fix;
-use drakeflake_closure::Store;
+use drakeflake_closure::{Closure, Store};
 use drakeflake_exec::CancelToken;
 
 use crate::hub::{
@@ -37,6 +37,14 @@ impl Hub {
 
     pub fn load_installed(self: &Arc<Self>, known: Vec<PathBuf>) {
         installed::load(self, known);
+    }
+
+    pub fn load_builds(self: &Arc<Self>, closure: Arc<Closure>) {
+        installed::load_builds(self, closure);
+    }
+
+    pub fn show_build_log(self: &Arc<Self>, path: &str) -> Result<(), HubError> {
+        installed::show_build_log(self, path)
     }
 
     pub fn load_by_hand(self: &Arc<Self>) {

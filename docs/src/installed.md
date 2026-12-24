@@ -50,6 +50,40 @@ has another name there. Search for it in [Packages](packages.md). In an old
 `nix-env` profile the attribute is guessed from the name, so check **Details**
 before you add it.
 
+## Find out what your machine compiles
+
+**Build Times…** lists the packages of the running system that this machine
+built itself because no binary cache had them, the longest build first. The sum
+of all builds is at the top. Builds that run at the same time are all counted in
+full, so the sum can be longer than the rebuild was.
+
+Each row shows how the package gets into the system. **Show
+environment.systemPackages** opens the option. **Build Log** prints the log of
+the build in the **Console**.
+
+If the cause is certain, the row names it:
+
+- **An overlay of your configuration changes it, or something it is built
+  from.** Without the overlays in `nixpkgs.overlays`, it would be another build. Remove the overlay
+  if you no longer need it.
+- **Its license is unfree, and the public cache of NixOS has no unfree
+  packages.** Another binary cache may have it.
+
+The causes appear a few seconds after the list. They need the configuration of
+this machine to be selected, and packages that still build the same way as in
+the running system. For all other packages no cause is shown, for example for
+one that comes from another flake or was changed with `override`.
+
+- A package that took less than 10 seconds is only counted. Units and
+  configuration files are built on every machine.
+- Downloads are not listed.
+- Nix does not store the duration. It is the time between the creation of the
+  log file in `/nix/var/log/nix/drvs` and the last change of it. If a build
+  failed or was stopped and ran again the next day, that day is included.
+- **time unknown** means that there is no log, for example with
+  `keep-build-log = false`, or that the file system does not record when a file
+  was created.
+
 ## Find what takes space
 
 | Order                    | Sorts by                                                      |

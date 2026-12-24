@@ -21,6 +21,8 @@ pub struct Package {
     pub users: usize,
     /// Another version of it is there too.
     pub several: bool,
+    /// The derivation, when this machine built it. A download with a known hash is no build.
+    pub built_by: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -192,6 +194,7 @@ impl Package {
             freed: info.nar_size,
             users: 0,
             several: false,
+            built_by: info.deriver.clone(),
         }
     }
 }

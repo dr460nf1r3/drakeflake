@@ -1,11 +1,15 @@
 //! What this machine runs, for the Installed page.
 
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_closure::{ByHand, Closure, ClosureError, by_hand, removal};
+use drakeflake_closure::{BUILD_LOGS, Builds, ByHand, Closure, ClosureError, by_hand, removal};
+use drakeflake_flake::{BuildCause, NIX_FEATURES, Nix, build_causes};
 
 use super::operations::Reporting;
+use super::preview::is_this_machine;
 use super::{Hub, HubError};
 
 const CLOSURE_FILE: &str = "closure.json";
@@ -18,6 +22,9 @@ pub enum InstalledMsg {
     Unchanged,
     Failed(ClosureError),
     ByHand(Vec<ByHand>),
+    Builds(Builds),
+    /// By derivation, only where the reason is certain.
+    Causes(BTreeMap<String, BuildCause>),
 }
 
 /// `known` are the roots of what the page already shows.
@@ -45,6 +52,47 @@ pub fn load(hub: &Arc<Hub>, known: Vec<PathBuf>) {
 
         hub.mail.installed.post(message);
     });
+}
+
+pub fn load_builds(hub: &Arc<Hub>, closure: Arc<Closure>) {
+    hub.spawn_background("build-times", move |hub, nix| {
+        let builds = Builds::of(&closure, Path::new(BUILD_LOGS));
+
+        let names = builds
+            .long
+            .iter()
+            .map(|build| (build.deriver.clone(), build.name.name.clone()))
+            .collect();
+
+        hub.mail.installed.post(InstalledMsg::Builds(builds));
+        find_causes(hub, nix, &names);
+    });
+}
+
+fn find_causes(hub: &Hub, nix: &Nix, names: &BTreeMap<String, String>) {
+    let Some(target) = hub
+        .target()
+        .filter(|target| !names.is_empty() && is_this_machine(nix, target))
+    else {
+        return;
+    };
+
+    match build_causes(nix, &target, names) {
+        Ok(causes) => hub.mail.installed.post(InstalledMsg::Causes(causes)),
+        Err(error) => log::warn!("cannot tell why packages were built: {error}"),
+    }
+}
+
+pub fn show_build_log(hub: &Arc<Hub>, path: &str) -> Result<(), HubError> {
+    let command: Vec<OsString> = core::iter::once("nix")
+        .chain(NIX_FEATURES)
+        .chain(["log", "--", path])
+        .map(OsString::from)
+        .collect();
+
+    hub.spawn_exclusive("build-log", Reporting::Shown, move |run| {
+        run.in_work_dir(|dir| run.stream_command(&command, dir))
+    })
 }
 
 pub fn load_by_hand(hub: &Arc<Hub>) {

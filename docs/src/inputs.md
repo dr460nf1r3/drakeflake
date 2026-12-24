@@ -67,8 +67,9 @@ The page shows:
 - the inputs that move, with the old and the new revision,
 - the packages of your running system that come in another version. **built
   here** marks those that are not in a binary cache,
-- the packages this machine builds. A kernel or a browser in this list means a
-  long rebuild.
+- the packages this machine builds, with the time the last build of the same
+  package took, if this machine built the one you run. A kernel or a browser in
+  this list means a long rebuild.
 
 The app locks the newest revisions in a temporary file and evaluates the system
 with it. That takes about as long as the start of a rebuild. If your

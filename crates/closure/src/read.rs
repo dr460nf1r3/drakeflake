@@ -11,6 +11,8 @@ use crate::error::ClosureError;
 use crate::graph::Closure;
 
 const TIMEOUT: Duration = Duration::from_secs(60);
+/// Raised when `PathInfo` keeps more, so that an older file is not taken for a complete one.
+const FORMAT: u32 = 2;
 const SYSTEM: &str = "/run/current-system";
 /// Below the home folder. Home Manager without NixOS installs into the first.
 const PROFILES: [&str; 3] = [
@@ -24,16 +26,26 @@ const PROFILES: [&str; 3] = [
 pub struct PathInfo {
     pub nar_size: u64,
     pub references: Vec<String>,
+    /// Only kept for what this machine built.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deriver: Option<String>,
+    #[serde(default, skip_serializing)]
+    pub ultimate: bool,
+    /// A download has one, a build has none.
+    #[serde(default, skip_serializing)]
+    pub ca: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct Kept {
+    format: u32,
     roots: Vec<PathBuf>,
     infos: BTreeMap<String, PathInfo>,
 }
 
 #[derive(Serialize)]
 struct KeptRef<'a> {
+    format: u32,
     roots: &'a [PathBuf],
     infos: &'a BTreeMap<String, PathInfo>,
 }
@@ -92,13 +104,18 @@ fn kept(file: &Path, roots: &[PathBuf]) -> Option<BTreeMap<String, PathInfo>> {
 
     let present = |path: &String| Path::new(path).symlink_metadata().is_ok();
 
-    (kept.roots == roots && kept.infos.keys().all(present)).then_some(kept.infos)
+    (kept.format == FORMAT && kept.roots == roots && kept.infos.keys().all(present))
+        .then_some(kept.infos)
 }
 
 fn keep(file: &Path, roots: &[PathBuf], infos: &BTreeMap<String, PathInfo>) {
-    let saved = serde_json::to_string(&KeptRef { roots, infos })
-        .map_err(std::io::Error::from)
-        .and_then(|text| drakeflake_fs::atomic_write(file, &text));
+    let saved = serde_json::to_string(&KeptRef {
+        format: FORMAT,
+        roots,
+        infos,
+    })
+    .map_err(std::io::Error::from)
+    .and_then(|text| drakeflake_fs::atomic_write(file, &text));
 
     if let Err(error) = saved {
         log::warn!("cannot write {}: {error}", file.display());
@@ -118,7 +135,16 @@ fn ask_nix(exec: &Context, roots: &[PathBuf]) -> Result<BTreeMap<String, PathInf
         exec.run(Invocation::new("nix", args, TIMEOUT).failure(log::Level::Debug))
     })?;
 
-    serde_json::from_str(answer.stdout()).map_err(ClosureError::BadAnswer)
+    let mut infos: BTreeMap<String, PathInfo> =
+        serde_json::from_str(answer.stdout()).map_err(ClosureError::BadAnswer)?;
+
+    for info in infos.values_mut() {
+        if !info.ultimate || info.ca.is_some() {
+            info.deriver = None;
+        }
+    }
+
+    Ok(infos)
 }
 
 /// A newer Nix wants the format named, and an older one does not know the flag.

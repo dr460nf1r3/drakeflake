@@ -141,7 +141,7 @@ ColumnLayout {
         visible: result.built.length > 0
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
-        text: result.built.join("\n")
+        text: result.built.map(build => build.seconds === null ? build.name : qsTr("%1 (the last build took %2)").arg(build.name).arg(Helpers.duration(build.seconds))).join("\n")
         font.family: Kirigami.Theme.fixedWidthFont.family
     }
 }

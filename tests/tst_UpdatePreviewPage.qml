@@ -66,7 +66,16 @@ Item {
                         built: true
                     }
                 ],
-                built: ["firefox 146.0"],
+                built: [
+                    {
+                        name: "firefox 146.0",
+                        seconds: 5400
+                    },
+                    {
+                        name: "zfs 2.5.0",
+                        seconds: null
+                    }
+                ],
                 generated: 3,
                 fetched: 35,
                 download: "6.9 MiB",
@@ -82,6 +91,7 @@ Item {
             verify(findChild(findChild(page, "changeRow"), "builtTag").visible);
             compare(findChild(findChild(page, "movedRow"), "changeText").text, "aaaaaaaaaaaa → bbbbbbbbbbbb");
             verify(!findChild(page, "previewOtherHost").visible);
+            compare(findChild(page, "previewBuilt").text, "firefox 146.0 (the last build took 1 h 30 min)\nzfs 2.5.0");
         }
 
         function test_anotherHostHasNoOldVersions(): void {

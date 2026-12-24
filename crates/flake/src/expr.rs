@@ -36,6 +36,8 @@ pub const PACKAGE_SET: &str = include_str!("expr/package-set.nix");
 
 pub const PACKAGE_META: &str = include_str!("expr/package-meta.nix");
 
+pub const BUILD_CAUSES: &str = include_str!("expr/build-causes.nix");
+
 pub const HOME_MANAGER_USERS: &str = include_str!("expr/home-manager-users.nix");
 
 pub const PERSISTENCE: &str = include_str!("expr/persistence.nix");

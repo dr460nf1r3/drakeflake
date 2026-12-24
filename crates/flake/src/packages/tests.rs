@@ -67,3 +67,32 @@ fn one_walk_returns_the_packages_and_the_sets() {
     assert_eq!(packages.index, r#"{"hello":{"d":"A greeting","v":"2.12"}}"#);
     assert_eq!(packages.sets, ["xorg"]);
 }
+
+#[test]
+fn the_reasons_for_a_build_are_asked_for_all_packages_at_once() {
+    let answer =
+        r#"{ "/nix/store/a-hello.drv": "overlay", "/nix/store/b-terraform.drv": "unfree" }"#;
+
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(answer))]);
+
+    let target = Target {
+        flake: "github:owner/flake".to_owned(),
+        host: "alpha".into(),
+        ..Target::default()
+    };
+
+    let wanted = BTreeMap::from([
+        ("/nix/store/a-hello.drv".to_owned(), "hello".to_owned()),
+        ("/nix/store/c-${x}.drv".to_owned(), "${x}".to_owned()),
+    ]);
+
+    let causes = build_causes(&Nix::new(exec), &target, &wanted).unwrap();
+
+    assert_eq!(causes["/nix/store/a-hello.drv"], BuildCause::Overlay);
+    assert_eq!(causes["/nix/store/b-terraform.drv"], BuildCause::Unfree);
+    assert!(
+        format!("{:?}", runner.calls()[0]).contains(r"\\${x}"),
+        "a name reaches Nix unescaped: {:?}",
+        runner.calls()[0]
+    );
+}

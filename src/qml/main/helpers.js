@@ -202,6 +202,15 @@ function size(bytes) {
     return Qt.locale().formattedDataSize(bytes, 1);
 }
 
+function duration(seconds) {
+    if (seconds < 60)
+        return qsTr("%1 s").arg(seconds);
+
+    const minutes = Math.round(seconds / 60);
+
+    return minutes < 60 ? qsTr("%1 min").arg(minutes) : qsTr("%1 h %2 min").arg(Math.floor(minutes / 60)).arg(minutes % 60);
+}
+
 function gib(bytes) {
     return qsTr("%1 GiB").arg(((bytes || 0) / BYTES_PER_GIB).toLocaleString(Qt.locale(), "f", 1));
 }

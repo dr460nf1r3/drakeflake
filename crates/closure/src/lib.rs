@@ -1,5 +1,6 @@
 //! What the running system is made of, how much each part takes and what brings it in.
 
+mod builds;
 mod by_hand;
 mod error;
 mod generations;
@@ -13,6 +14,7 @@ mod store;
 mod timeline;
 mod upcoming;
 
+pub use builds::{BUILD_LOGS, Build, Builds, LastBuilds};
 pub use by_hand::{ByHand, by_hand, removal};
 pub use error::ClosureError;
 pub use generations::{DAY, Retention, generations_of, number, own_profiles};

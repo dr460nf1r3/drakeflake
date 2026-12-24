@@ -1,8 +1,9 @@
 //! What updating every input would bring, without changing the flake.
 
+use std::path::Path;
 use std::sync::Arc;
 
-use drakeflake_closure::{Change, Upcoming};
+use drakeflake_closure::{BUILD_LOGS, Change, Closure, LastBuilds, Upcoming};
 pub use drakeflake_evaluate::PreviewError;
 use drakeflake_evaluate::{OtherLock, newest_plan, read_local_lock};
 use drakeflake_flake::lock::{self, LockedInput};
@@ -16,6 +17,7 @@ pub struct UpdatePreview {
     pub upcoming: Upcoming,
     /// Unknown for a host that is not this machine.
     pub changes: Option<Vec<Change>>,
+    pub last_builds: LastBuilds,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -57,11 +59,14 @@ fn preview(nix: &Nix, target: &Target) -> Result<UpdatePreview, PreviewError> {
     let answer = lock::dry_run(nix, target, new_lock.as_deref()).map_err(PreviewError::Flake)?;
     let upcoming = Upcoming::parse(&answer);
 
+    let running = is_this_machine(nix, target).then(|| running(nix)).flatten();
+
     Ok(UpdatePreview {
         moved,
-        changes: is_this_machine(nix, target)
-            .then(|| changes(nix, &upcoming))
-            .flatten(),
+        changes: running.as_ref().map(|running| upcoming.changes(running)),
+        last_builds: running
+            .map(|running| LastBuilds::of(&running, Path::new(BUILD_LOGS)))
+            .unwrap_or_default(),
         upcoming,
     })
 }
@@ -86,13 +91,12 @@ pub fn is_this_machine(nix: &Nix, target: &Target) -> bool {
         && drakeflake_flake::local_hostname(nix.context()).as_deref() == Some(target.host.as_str())
 }
 
-fn changes(nix: &Nix, upcoming: &Upcoming) -> Option<Vec<Change>> {
+fn running(nix: &Nix) -> Option<Closure> {
     let roots = drakeflake_closure::roots(None);
 
     drakeflake_closure::read(nix.context(), &roots, None)
         .inspect_err(|error| log::warn!("no old versions for the preview: {error}"))
         .ok()
-        .map(|running| upcoming.changes(&running))
 }
 
 #[cfg(test)]

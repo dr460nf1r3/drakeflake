@@ -69,6 +69,35 @@ fn another_system_or_a_collected_path_asks_nix_again() {
 }
 
 #[test]
+fn what_was_built_here_survives_the_cache_and_an_older_cache_is_ignored() {
+    let store = Store::new();
+    let hello = store.dir.path().join("b-hello-2.12");
+
+    let answer = serde_json::json!({
+        hello.to_str().unwrap(): { "narSize": 2_u64, "references": [], "ultimate": true, "deriver": "/nix/store/x-hello.drv", "ca": null },
+    })
+    .to_string();
+
+    let roots = [hello];
+
+    let old = serde_json::json!({
+        "roots": roots,
+        "infos": { roots[0].to_str().unwrap(): { "narSize": 2_u64, "references": [] } },
+    });
+
+    std::fs::write(store.file(), old.to_string()).unwrap();
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(&answer))]);
+
+    for _ in ["Nix", "cache"] {
+        let closure = read(&exec, &roots, Some(&store.file())).unwrap();
+        let built = closure.packages().next().unwrap().built_by.as_deref();
+        assert_eq!(built, Some("/nix/store/x-hello.drv"));
+    }
+
+    assert_eq!(runner.calls().len(), 1);
+}
+
+#[test]
 fn a_failed_answer_is_not_kept() {
     let store = Store::new();
     let (_runner, exec) = ScriptedRunner::answering(vec![Ok(failure("error: no such path"))]);

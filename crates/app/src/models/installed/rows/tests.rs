@@ -1,3 +1,6 @@
+use core::time::Duration;
+
+use drakeflake_closure::StoreName;
 use drakeflake_exec::testing::{ScriptedRunner, success};
 
 use super::*;
@@ -62,4 +65,39 @@ fn a_reason_links_to_the_option() {
         reasons["chains"][0]["chain"],
         json!(["nixos-system-alpha", "system-path", "app-1.0", "data-1"])
     );
+}
+
+#[test]
+fn a_build_names_its_time_its_option_and_a_certain_cause() {
+    let build = |name: &str, took| Build {
+        path: "/nix/store/d-app-1.0".to_owned(),
+        deriver: format!("/nix/store/{name}.drv"),
+        name: StoreName::of(name),
+        took,
+        has_log: true,
+        reasons: closure().reasons("/nix/store/d-app-1.0", 1),
+    };
+
+    let found = Builds {
+        long: vec![
+            build("d-app-1.0", Some(Duration::from_secs(90))),
+            build("e-data-1", None),
+        ],
+        short: 3,
+        short_total: Duration::from_secs(4),
+        untimed: 0,
+    };
+
+    let causes = BTreeMap::from([("/nix/store/d-app-1.0.drv".to_owned(), BuildCause::Unfree)]);
+    let answer = builds(&found, &causes);
+
+    assert_eq!(answer["seconds"], 94_i32);
+    assert_eq!(answer["rows"][0]["seconds"], 90_i32);
+    assert_eq!(answer["rows"][0]["cause"], "unfree");
+    assert_eq!(
+        answer["rows"][0]["reason"]["option"],
+        "environment.systemPackages"
+    );
+    assert_eq!(answer["rows"][1]["seconds"], Value::Null);
+    assert_eq!(answer["rows"][1]["cause"], "");
 }

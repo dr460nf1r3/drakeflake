@@ -1,6 +1,8 @@
 use core::cmp::Reverse;
+use std::collections::BTreeMap;
 
-use drakeflake_closure::{ByHand, Closure, Origin, Package};
+use drakeflake_closure::{Build, Builds, ByHand, Closure, Origin, Package};
+use drakeflake_flake::BuildCause;
 use serde_json::{Value, json};
 
 const SHOWN: usize = 300;
@@ -51,17 +53,56 @@ pub fn reasons(closure: &Closure, path: &str) -> Value {
     let chains: Vec<Value> = reasons
         .chains
         .iter()
-        .map(|(origin, chain)| {
-            json!({
-                "origin": origin_kind(origin),
-                "unit": if let Origin::Unit(unit) = origin { unit } else { "" },
-                "option": origin.option().unwrap_or_default(),
-                "chain": chain,
-            })
-        })
+        .map(|(origin, chain)| reason(origin, chain))
         .collect();
 
     json!({ "chains": chains, "more": reasons.more })
+}
+
+fn reason(origin: &Origin, chain: &[String]) -> Value {
+    json!({
+        "origin": origin_kind(origin),
+        "unit": if let Origin::Unit(unit) = origin { unit } else { "" },
+        "option": origin.option().unwrap_or_default(),
+        "chain": chain,
+    })
+}
+
+pub fn builds(builds: &Builds, causes: &BTreeMap<String, BuildCause>) -> Value {
+    let rows: Vec<Value> = builds
+        .long
+        .iter()
+        .map(|build| built(build, causes.get(&build.deriver).copied()))
+        .collect();
+
+    json!({
+        "rows": rows,
+        "seconds": builds.total().as_secs(),
+        "short": builds.short,
+        "short_seconds": builds.short_total.as_secs(),
+        "untimed": builds.untimed,
+    })
+}
+
+fn built(build: &Build, cause: Option<BuildCause>) -> Value {
+    let first = build
+        .reasons
+        .as_ref()
+        .and_then(|reasons| reasons.chains.first());
+
+    json!({
+        "path": build.path,
+        "name": build.name.name,
+        "version": build.name.version,
+        "seconds": build.took.map(|took| took.as_secs()),
+        "has_log": build.has_log,
+        "reason": first.map(|(origin, chain)| reason(origin, chain)),
+        "cause": match cause {
+            Some(BuildCause::Overlay) => "overlay",
+            Some(BuildCause::Unfree) => "unfree",
+            None => "",
+        },
+    })
 }
 
 pub fn by_hand(packages: &[ByHand]) -> Value {

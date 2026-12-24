@@ -38,10 +38,15 @@ pub fn json_of(preview: &Result<UpdatePreview, PreviewError>) -> Value {
         unpacked,
     } = &found.upcoming;
 
-    let packages: Vec<String> = built
+    let packages: Vec<Value> = built
         .iter()
         .filter(|name| is_package(name))
-        .map(full_name)
+        .map(|name| {
+            json!({
+                "name": format!("{} {}", name.name, name.version),
+                "seconds": found.last_builds.took(name).map(|took| took.as_secs()),
+            })
+        })
         .collect();
 
     json!({
@@ -63,8 +68,4 @@ fn is_package(name: &StoreName) -> bool {
         .any(|prefix| name.name.starts_with(prefix));
 
     name.is_versioned() && name.version != "1" && !is_generated
-}
-
-fn full_name(name: &StoreName) -> String {
-    format!("{} {}", name.name, name.version)
 }

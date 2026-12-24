@@ -128,9 +128,13 @@ fn a_preview_lists_packages_and_counts_the_generated_files() {
         moved: Vec::new(),
         upcoming: drakeflake_closure::Upcoming::parse(answer),
         changes: None,
+        last_builds: drakeflake_closure::LastBuilds::default(),
     }));
 
-    assert_eq!(preview["built"], json!(["zfs 2.5.0"]));
+    assert_eq!(
+        preview["built"],
+        json!([{ "name": "zfs 2.5.0", "seconds": null }])
+    );
     assert_eq!(preview["generated"], json!(3_i32));
     assert_eq!(preview["changes"], Value::Null);
 }

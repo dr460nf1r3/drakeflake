@@ -40,6 +40,17 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Installed")
 
+    actions: [
+        Kirigami.Action {
+            objectName: "buildTimes"
+            text: qsTr("Build Times…")
+            icon.name: "chronometer"
+            tooltip: qsTr("What this machine compiled itself")
+            enabled: page.installed.count > 0
+
+            onTriggered: page.app.pageStack.push(page.app.createPage(buildTimesPage, {}))
+        }
+    ]
     header: SearchHeader {
         clear: page.app.vibrancy
 
@@ -139,6 +150,14 @@ Kirigami.ScrollablePage {
         id: byHandPage
 
         ByHandPage {
+            app: page.app
+        }
+    }
+
+    Component {
+        id: buildTimesPage
+
+        BuildTimesPage {
             app: page.app
         }
     }

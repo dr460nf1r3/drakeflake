@@ -34,6 +34,13 @@ Item {
             compare(Helpers.docText("::: {.warning}"), "**warning:**");
         }
 
+        function test_durationPicksTheUnit(): void {
+            compare(Helpers.duration(59), "59 s");
+            compare(Helpers.duration(90), "2 min");
+            compare(Helpers.duration(3599), "1 h 0 min");
+            compare(Helpers.duration(5400), "1 h 30 min");
+        }
+
         function test_trimSlashKeepsTheRootJoinable(): void {
             compare(Helpers.trimSlash("/") + "/", "/");
             compare(Helpers.trimSlash("/etc/nixos/") + "/", "/etc/nixos/");
