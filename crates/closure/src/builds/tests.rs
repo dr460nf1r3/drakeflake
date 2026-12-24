@@ -91,12 +91,6 @@ fn a_package_without_a_time_is_listed_and_a_unit_is_only_counted() {
     let machine = Machine::new();
     machine.built("cc-boost-1.89.0.drv.bz2", 60);
 
-    // A log restored from a backup is younger than its last change.
-    machine
-        .log("ff", "-zfs-2.4.0.drv.bz2")
-        .set_modified(SystemTime::UNIX_EPOCH)
-        .unwrap();
-
     let builds = machine.builds();
 
     assert_eq!(
@@ -106,8 +100,29 @@ fn a_package_without_a_time_is_listed_and_a_unit_is_only_counted() {
             ("/nix/store/f-zfs-2.4.0", None),
         ]
     );
-    assert!(builds.long[1].has_log);
+    assert!(!builds.long[1].has_log);
     assert_eq!(builds.untimed, 2);
+}
+
+/// macOS moves the birth time back together with the last change, so such a log cannot exist there.
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn a_log_restored_from_a_backup_gives_no_time() {
+    let machine = Machine::new();
+    machine
+        .log("ff", "-zfs-2.4.0.drv.bz2")
+        .set_modified(SystemTime::UNIX_EPOCH)
+        .unwrap();
+
+    let builds = machine.builds();
+    let zfs = builds
+        .long
+        .iter()
+        .find(|build| build.path == "/nix/store/f-zfs-2.4.0")
+        .unwrap();
+
+    assert!(zfs.has_log);
+    assert_eq!(zfs.took, None);
 }
 
 #[test]

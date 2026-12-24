@@ -176,7 +176,7 @@ fn a_target_that_is_this_machine_never_starts_the_program() {
 /// Loopback stands in for an address of an interface, and 192.0.2.0/24 belongs to no machine.
 #[test]
 fn only_an_own_address_can_be_bound() {
-    assert!(has_address("127.0.0.2".parse().unwrap()));
+    assert!(has_address("127.0.0.1".parse().unwrap()));
     assert!(!has_address("192.0.2.12".parse().unwrap()));
 }
 

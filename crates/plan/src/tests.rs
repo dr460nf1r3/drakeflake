@@ -344,25 +344,3 @@ fn vm_syntax_real_parser() {
     check_syntax(&Parser::OnPath, "{ owned = 1; }").unwrap();
     assert!(check_syntax(&Parser::OnPath, "{ owned = ").is_err());
 }
-
-#[test]
-fn a_fast_parser_is_not_waited_for() {
-    use std::os::unix::fs::PermissionsExt as _;
-
-    let dir = tempfile::tempdir().unwrap();
-    let program = dir.path().join("parser");
-    fs::write(&program, "#!/bin/sh\nread -r _\n").unwrap();
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-    let parser = Parser::At(program);
-    let started = std::time::Instant::now();
-
-    for _ in 0_u8..20_u8 {
-        check_syntax(&parser, "{ }\n").unwrap();
-    }
-
-    assert!(
-        started.elapsed() < core::time::Duration::from_millis(800),
-        "{:?}",
-        started.elapsed()
-    );
-}

@@ -174,7 +174,7 @@ fn run_with_timeout(
     });
 
     let started = Instant::now();
-    let mut pause = MIN_POLL;
+    let mut pauses = pauses();
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break status,
@@ -196,8 +196,7 @@ fn run_with_timeout(
             });
         }
 
-        std::thread::sleep(pause);
-        pause = (pause * 2).min(MAX_POLL);
+        std::thread::sleep(pauses.next().unwrap_or(MAX_POLL));
     };
 
     Ok(SyntaxRun {
@@ -207,6 +206,10 @@ fn run_with_timeout(
             String::new()
         }),
     })
+}
+
+fn pauses() -> impl Iterator<Item = Duration> {
+    core::iter::successors(Some(MIN_POLL), |pause| Some((*pause * 2).min(MAX_POLL)))
 }
 
 /// The run already failed, so a parser that cannot be stopped or reaped is only worth a log line.
@@ -231,3 +234,6 @@ fn read_stderr(pipe: Option<std::process::ChildStderr>) -> String {
 
     String::from_utf8_lossy(&buffer).into_owned()
 }
+
+#[cfg(test)]
+mod tests;
