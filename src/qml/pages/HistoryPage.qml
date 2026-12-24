@@ -58,6 +58,12 @@ Kirigami.ScrollablePage {
             page.reload();
     }
     onManagedPathChanged: page.reload()
+
+    // Commits can come from a terminal while another page is open.
+    onVisibleChanged: {
+        if (page.visible)
+            page.reload();
+    }
     Component.onCompleted: page.reload()
 
     Component {
@@ -126,7 +132,7 @@ Kirigami.ScrollablePage {
                     Controls.Label {
                         opacity: 0.75
                         textFormat: Text.PlainText
-                        text: qsTr("%1 settings · %2 packages").arg(row.modelData.options).arg(row.modelData.packages)
+                        text: qsTr("%1 · %2").arg(row.modelData.options === 1 ? qsTr("1 setting") : qsTr("%1 settings").arg(row.modelData.options)).arg(row.modelData.packages === 1 ? qsTr("1 package") : qsTr("%1 packages").arg(row.modelData.packages))
                     }
 
                     Controls.Label {

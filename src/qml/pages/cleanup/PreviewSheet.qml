@@ -74,6 +74,7 @@ Kirigami.Dialog {
 
         Controls.Label {
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 34
             Layout.topMargin: Kirigami.Units.smallSpacing
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont

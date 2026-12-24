@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::{
     Build, ProgramError, build_dir_in, find_program, find_root_program, in_store, pick_helper,
+    under_its_name,
 };
 
 #[test]
@@ -34,6 +35,27 @@ fn a_link_is_judged_by_where_it_leads() {
     std::os::unix::fs::symlink(&nix, &link).unwrap();
 
     assert_eq!(in_store(&link).unwrap(), nix);
+}
+
+#[test]
+fn a_link_in_the_store_keeps_its_name() {
+    let root = tempfile::tempdir().unwrap();
+    let store = root.path().canonicalize().unwrap().join("store");
+    let bin = store.join("nix/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::write(bin.join("nix"), "").unwrap();
+    std::os::unix::fs::symlink("nix", bin.join("nix-env")).unwrap();
+
+    let profile = root.path().join("profile");
+    std::os::unix::fs::symlink(&bin, &profile).unwrap();
+    assert_eq!(
+        under_its_name(&profile.join("nix-env"), &store),
+        Some(bin.join("nix-env"))
+    );
+
+    let outside = root.path().join("nix-env");
+    std::os::unix::fs::symlink(bin.join("nix-env"), &outside).unwrap();
+    assert_eq!(under_its_name(&outside, &store), None);
 }
 
 #[test]

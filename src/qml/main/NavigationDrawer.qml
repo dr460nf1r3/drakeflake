@@ -28,6 +28,7 @@ Kirigami.GlobalDrawer {
     property bool switching: false
 
     signal sectionChosen(string name)
+    signal targetsRequested
     signal targetChosen(string name)
 
     function openTargets(): void {
@@ -174,7 +175,7 @@ Kirigami.GlobalDrawer {
                     activeFocusOnTab: !drawer.collapsed
 
                     onChosen: name => drawer.targetChosen(name)
-                    onManageRequested: drawer.sectionChosen("settings")
+                    onManageRequested: drawer.targetsRequested()
                 }
             }
         }

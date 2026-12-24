@@ -86,6 +86,6 @@ Flow {
         visible: filters.packages.size > 0
         opacity: 0.75
         font: Kirigami.Theme.smallFont
-        text: qsTr("%1 matches · %2 installed").arg(Helpers.count(filters.packages.total)).arg(filters.packages.installed_count)
+        text: qsTr("%1 · %2 installed").arg(Helpers.matches(filters.packages.total)).arg(filters.packages.installed_count)
     }
 }

@@ -134,7 +134,7 @@ Kirigami.ScrollablePage {
                 if (page.found.matches > page.found.rows.length)
                     return qsTr("%1 · %2 matches, the first %3 are listed").arg(all).arg(Helpers.count(page.found.matches)).arg(page.found.rows.length);
 
-                return qsTr("%1 · %2 matches").arg(all).arg(Helpers.count(page.found.matches));
+                return qsTr("%1 · %2").arg(all).arg(Helpers.matches(page.found.matches));
             }
         }
     }

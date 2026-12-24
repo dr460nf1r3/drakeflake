@@ -24,6 +24,7 @@ const checkFailed = "failed";
 const checkUnknown = "unknown";
 
 const outcomeOk = "ok";
+const outcomeCancelled = "cancelled";
 
 const importIdle = "";
 const importChecking = "checking";

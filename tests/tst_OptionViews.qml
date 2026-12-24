@@ -34,14 +34,14 @@ Item {
             const marked = [];
             for (const child of views.children) {
                 if (child.highlighted === true)
-                    marked.push(child.modelData.section);
+                    marked.push(child.modelData.name);
             }
             return marked;
         }
 
         function button(views: var, section: string): var {
             for (const child of views.children) {
-                if (child.modelData !== undefined && child.modelData.section === section)
+                if (child.modelData !== undefined && child.modelData.name === section)
                     return child;
             }
             return null;

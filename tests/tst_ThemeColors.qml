@@ -97,6 +97,54 @@ Item {
             compare(parsed.ansi[0], "#eeeeee");
         }
 
+        function test_aRedStringColourIsNotUsedAsGreen_data(): var {
+            return [
+                {
+                    tag: "red strings",
+                    string: "#bf0303",
+                    green: ""
+                },
+                {
+                    tag: "green strings",
+                    string: "#a6e3a1",
+                    green: "#a6e3a1"
+                },
+                {
+                    tag: "grey strings",
+                    string: "#888888",
+                    green: ""
+                }
+            ];
+        }
+
+        function test_aRedStringColourIsNotUsedAsGreen(data): void {
+            const parsed = ThemeCache.parse(JSON.stringify({
+                "editor-colors": {
+                    BackgroundColor: "#ffffff"
+                },
+                "text-styles": {
+                    Normal: {
+                        "text-color": "#1f1c1b"
+                    },
+                    Error: {
+                        "text-color": "#f38ba8"
+                    },
+                    String: {
+                        "text-color": data.string
+                    },
+                    Warning: {
+                        "text-color": "#bf0303"
+                    },
+                    DecVal: {
+                        "text-color": "#b08000"
+                    }
+                }
+            }));
+            compare(parsed.ansi[1], "#f38ba8");
+            compare(parsed.ansi[2], data.green);
+            compare(parsed.ansi[3], "#b08000");
+        }
+
         function test_parseRefusesAThemeWithoutColours(): void {
             compare(ThemeCache.parse("{}"), null);
         }

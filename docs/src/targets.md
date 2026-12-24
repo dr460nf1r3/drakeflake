@@ -7,7 +7,7 @@ you used last loads at the next start.
 
 ## Add a target
 
-1. Open **Settings** → **Targets** and click **Add Target…**.
+1. Open **Settings** → **System** and click **Add Target…**.
 2. Enter the folder of the flake, or pick it with **Browse…**. The name of the
    folder becomes the name of the target. You can type another name (up to 40
    characters). Two targets cannot have the same name.
@@ -50,7 +50,7 @@ When there are changes that are not saved, DrakeFlake asks first:
 
 ## Edit, order and remove
 
-Each target in **Settings** → **Targets** has these controls:
+Each target in **Settings** → **System** has these controls:
 
 - **Tray checks**: the tray checks this flake for updates and tracked pull
   requests. It also watches the files of the flake when **Flake changes:** is

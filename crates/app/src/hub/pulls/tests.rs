@@ -106,6 +106,38 @@ fn an_added_pull_request_is_kept_until_it_is_removed() {
 }
 
 #[test]
+fn the_last_list_of_many_removals_is_empty() {
+    const COUNT: u32 = 40;
+
+    let dir = tempfile::tempdir().unwrap();
+    let (_, hub) = hub(dir.path(), |_| Ok(open_pull()));
+
+    store(hub.caches())
+        .unwrap()
+        .update(&dir.path().to_string_lossy(), |pulls| {
+            pulls.extend(
+                (1..=COUNT)
+                    .map(|number| Tracked::new("nixpkgs".to_owned(), Repo::nixpkgs(), number)),
+            );
+        })
+        .unwrap();
+
+    for number in 1..=COUNT {
+        remove(&hub, Repo::nixpkgs(), number);
+    }
+
+    let mut seen = Vec::new();
+
+    while seen.len() < usize::try_from(COUNT).unwrap() {
+        let arrived = hub.mail.pulls.wait_take(WAIT);
+        assert!(!arrived.is_empty(), "a removal never answered");
+        seen.extend(arrived);
+    }
+
+    assert_eq!(shown(&seen[seen.len() - 1..]).unwrap(), []);
+}
+
+#[test]
 fn a_refused_pull_request_leaves_no_entry() {
     let dir = tempfile::tempdir().unwrap();
     let (runner, hub) = hub(dir.path(), |_| Ok(success("{}\n404 9 1")));

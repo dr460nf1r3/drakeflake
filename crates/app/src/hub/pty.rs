@@ -2,6 +2,7 @@ mod cancel;
 mod handle;
 mod question;
 mod read;
+mod report;
 mod spawn;
 #[cfg(test)]
 mod tests;
@@ -330,34 +331,6 @@ impl Exclusive {
                 text: question,
                 password,
             })));
-        }
-    }
-
-    fn report_exit(&self, exit: Exit) -> Outcome {
-        match exit {
-            Exit::Status(status) if status.success() => {
-                self.console().log("Finished successfully.");
-                Outcome::Succeeded
-            }
-            Exit::Status(status) if self.is_cancelled() => {
-                self.console().warn(format!("Cancelled ({status})."));
-                Outcome::Cancelled
-            }
-            Exit::Status(status) => {
-                self.console().error(format!("Failed ({status})."));
-                Outcome::Failed
-            }
-            Exit::NotStarted if self.is_cancelled() => {
-                self.console().warn("Cancelled.");
-                Outcome::Cancelled
-            }
-            Exit::NotStarted => Outcome::Failed,
-            Exit::Abandoned(pid) => {
-                self.console().error(format!(
-                    "Gave up waiting. The program is still running (pid {pid})."
-                ));
-                Outcome::Failed
-            }
         }
     }
 }

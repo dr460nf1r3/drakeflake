@@ -82,6 +82,12 @@ Kirigami.ScrollablePage {
             page.reload();
     }
     onLoadingChanged: page.openWanted()
+
+    // A rebuild in a terminal changes the list while another page is open.
+    onVisibleChanged: {
+        if (page.visible)
+            page.reload();
+    }
     Component.onCompleted: page.reload()
 
     SwitchSheet {

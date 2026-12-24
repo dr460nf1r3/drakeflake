@@ -148,7 +148,7 @@ function steps(test) {
                 test.check(model(test).set_check_minutes(90) === "", "an interval of 90 minutes was refused");
                 test.check(model(test).set_check("app") === "", "the check choice was refused");
                 test.check(model(test).settings.check === "app" && model(test).settings.check_minutes === 90, "settings: " + JSON.stringify(model(test).settings));
-                test.app.showSection("settings");
+                test.app.showSettings("services");
             },
             delay: 500
         },

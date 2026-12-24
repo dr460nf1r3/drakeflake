@@ -152,7 +152,7 @@ impl SystemModel {
         self.run.last_commit().unwrap_or_default().to_owned()
     }
 
-    pub fn can_restore(&self) -> bool {
+    pub const fn can_restore(&self) -> bool {
         self.run.can_restore()
     }
 

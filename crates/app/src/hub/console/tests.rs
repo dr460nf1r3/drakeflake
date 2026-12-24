@@ -72,6 +72,22 @@ fn a_guard_only_removes_its_own_entry() {
 }
 
 #[test]
+fn the_same_work_twice_is_shown_once() {
+    let (console, mail) = console();
+    let shown = vec!["Reading…".to_owned()];
+
+    let first = console.activity("read", "Reading…");
+    let second = console.activity("read", "Reading…");
+    assert_eq!(posted(&mail).last(), Some(&shown));
+
+    drop(first);
+    assert_eq!(posted(&mail).last(), Some(&shown), "one is still reading");
+
+    drop(second);
+    assert_eq!(posted(&mail).last(), Some(&Vec::new()));
+}
+
+#[test]
 fn a_replaced_loads_guards_remove_nothing_of_the_next_one() {
     let (console, mail) = console();
 
@@ -90,11 +106,11 @@ fn snapshots_arrive_in_the_order_they_were_made() {
     let console = Arc::new(console);
 
     let mut threads = Vec::new();
-    for _ in 0_u8..4 {
+    for thread in 0_u8..4 {
         let console = Arc::clone(&console);
         threads.push(std::thread::spawn(move || {
             for _ in 0_u16..200 {
-                let _activity = console.activity("work", "Working…");
+                let _activity = console.activity("work", format!("Working {thread}…"));
             }
         }));
     }

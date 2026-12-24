@@ -354,7 +354,7 @@ notification for what is new and leaves the icon alone:
 
 ### Choosing what the tray reports
 
-Open **Settings** → **Update Notifications** to decide what the tray does:
+Open **Settings** → **Notifications** to decide what the tray does:
 
 | Setting                                                                                | What it controls                                                                   |
 | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -410,7 +410,7 @@ the result the next time it loads the flake (**Refresh** or a restart).
 
 ### Starting the tray
 
-1. Open **Settings** → **Update Notifications** (**Tray icon:**, on a Mac
+1. Open **Settings** → **Notifications** (**Tray icon:**, on a Mac
    **Menu bar icon:**).
 2. Turn on **Start at login**. This writes an autostart entry
    (`~/.config/autostart/drakeflake-tray.desktop`). Turning it off removes it.

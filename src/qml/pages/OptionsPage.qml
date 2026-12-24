@@ -77,7 +77,7 @@ Kirigami.ScrollablePage {
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: page.options.values_ready ? qsTr("%1 matching options").arg(Helpers.count(page.options.total)) : qsTr("%1 matching options · current values are still being evaluated").arg(Helpers.count(page.options.total))
+            text: page.options.values_ready ? Helpers.matchingOptions(page.options.total) : qsTr("%1 · current values are still being evaluated").arg(Helpers.matchingOptions(page.options.total))
         }
     }
 

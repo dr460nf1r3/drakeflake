@@ -76,7 +76,8 @@ fn restore_is_offered_only_after_a_failed_run_with_a_backup() {
     run.finished(Outcome::Failed, Some(backup.clone()), None);
     assert!(run.can_restore());
 
-    run.finished(Outcome::Failed, None, None);
+    run.finished(Outcome::Cancelled, None, None);
+    assert_eq!(run.last_result(), LastResult::Cancelled);
     assert_eq!(run.last_backup(), Some(backup.as_path()));
     assert!(run.can_restore());
 
@@ -86,6 +87,13 @@ fn restore_is_offered_only_after_a_failed_run_with_a_backup() {
     run.finished(Outcome::Succeeded, None, None);
     assert_eq!(run.last_result(), LastResult::Ok);
     assert!(!run.can_restore());
+
+    run.finished(Outcome::Succeeded, Some(backup), None);
+    run.finished(Outcome::Failed, None, None);
+    assert!(
+        !run.can_restore(),
+        "the apply worked, something else failed"
+    );
 }
 
 #[test]

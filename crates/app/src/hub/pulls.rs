@@ -1,7 +1,7 @@
 //! The pull requests the user follows, for the Pull Requests page.
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use drakeflake_exec::Context;
 use drakeflake_flake::SystemKind;
@@ -12,7 +12,10 @@ use drakeflake_pulls::{
 use drakeflake_render::PackageAttr;
 
 use super::fleet::now;
-use super::{CacheRoot, Hub};
+use super::{CacheRoot, Hub, lock};
+
+/// Held from reading the list to sending it, so the newest list is also the last one to arrive.
+static SHOWING: Mutex<()> = Mutex::new(());
 
 #[derive(Debug)]
 pub enum PullsMsg {
@@ -50,22 +53,10 @@ impl LoginUse {
 
 pub fn load(hub: &Arc<Hub>) {
     hub.spawn_background("pulls-load", |hub, nix| {
-        let loaded = open(hub, nix.context()).and_then(|board| {
-            let loaded = board.load()?;
-            Ok((board, loaded))
-        });
-
-        hub.mail.pulls.post(match loaded {
-            Ok((board, loaded)) => PullsMsg::Shown {
-                sources: board.into_sources(),
-                pulls: loaded.pulls,
-                set_aside: loaded.set_aside,
-            },
-            Err(error) => {
-                log::warn!("cannot show the pull requests: {error}");
-                PullsMsg::Unavailable(error)
-            }
-        });
+        if let Err(error) = open(hub, nix.context()).and_then(|board| show(hub, board)) {
+            log::warn!("cannot show the pull requests: {error}");
+            hub.mail.pulls.post(PullsMsg::Unavailable(error));
+        }
     });
 }
 
@@ -76,8 +67,8 @@ pub fn check(hub: &Arc<Hub>, closed: Closed, login: LoginUse) {
 
         let result = open(hub, exec).and_then(|board| {
             let login = login.login(exec);
-            let (checked, pulls) = board.check(Github::new(exec, &login), closed, now())?;
-            show(hub, board, pulls);
+            let (checked, _) = board.check(Github::new(exec, &login), closed, now())?;
+            show(hub, board)?;
             Ok(checked)
         });
 
@@ -97,8 +88,8 @@ pub fn add(hub: &Arc<Hub>, reference: PullReference, input: String, login: Login
         let result = open(hub, exec).and_then(|board| {
             let login = login.login(exec);
             let github = Github::new(exec, &login);
-            let (checked, pulls) = board.add(github, reference, &input, now())?;
-            show(hub, board, pulls);
+            let (checked, _) = board.add(github, reference, &input, now())?;
+            show(hub, board)?;
             Ok(checked)
         });
 
@@ -121,9 +112,8 @@ pub fn clear_done(hub: &Arc<Hub>) {
 fn edit(hub: &Arc<Hub>, change: impl FnOnce(&mut Vec<Tracked>, &Sources) + Send + 'static) {
     hub.spawn_persistent("pulls-edit", move |hub, nix| {
         let edited = open(hub, nix.context()).and_then(|board| {
-            let pulls = board.edit(|pulls| change(pulls, board.sources()))?;
-            show(hub, board, pulls);
-            Ok(())
+            board.edit(|pulls| change(pulls, board.sources()))?;
+            show(hub, board)
         });
 
         if let Err(error) = edited {
@@ -139,12 +129,17 @@ fn open(hub: &Hub, exec: &Context) -> Result<Board, PullsError> {
     Board::open(store(hub.caches())?, &target.flake, host, exec)
 }
 
-fn show(hub: &Hub, board: Board, pulls: Vec<Tracked>) {
+fn show(hub: &Hub, board: Board) -> Result<(), PullsError> {
+    let _order = lock(&SHOWING);
+    let loaded = board.load()?;
+
     hub.mail.pulls.post(PullsMsg::Shown {
         sources: board.into_sources(),
-        pulls,
-        set_aside: None,
+        pulls: loaded.pulls,
+        set_aside: loaded.set_aside,
     });
+
+    Ok(())
 }
 
 #[cfg(not(test))]

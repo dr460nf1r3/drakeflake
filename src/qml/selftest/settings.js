@@ -13,6 +13,35 @@ function steps(test) {
             run: () => test.shot("10-settings")
         },
         {
+            name: "settings tabs",
+            run: () => {
+                const tabs = test.findChild(test.app.sectionPages.settings, "settingsTabs");
+                test.check(tabs !== null && tabs.views.length === 4, "the settings have no tabs");
+                const page = test.app.sectionPages.settings;
+                test.app.showSettings("system");
+                page.flickable.contentY = 50;
+                tabs.picked("services");
+                test.check(page.tab === "services" && page.flickable.contentY <= 0, "the next tab does not start at the top");
+            },
+            then: () => {
+                const fleet = test.findChild(test.app.sectionPages.settings, "pullsMinutes");
+                const host = test.findChild(test.app.sectionPages.settings, "settingsHost");
+                test.check(fleet !== null && fleet.visible && host !== null && !host.visible, "the services tab shows the wrong sections");
+            },
+            delay: 500
+        },
+        {
+            name: "screenshot settings services",
+            run: () => test.shot("10-settings-services")
+        },
+        {
+            name: "settings opened for a flake show the system tab",
+            run: () => {
+                test.app.showSettings("system");
+                test.check(test.app.sectionPages.settings.tab === "system", "the settings stayed on another tab");
+            }
+        },
+        {
             name: "tray intervals show their unit",
             run: () => {
                 const hours = test.findChild(test.app.sectionPages.settings, "trayHours");
@@ -89,10 +118,7 @@ function steps(test) {
                 test.check(tray().watch_flake === true, "flake watch not switched on");
             },
             then: () => {
-                const page = test.app.sectionPages.settings;
-                const minutes = test.findChild(page, "trayMinutes");
-                const flick = page.flickable;
-                flick.contentY = Math.min(minutes.mapToItem(flick.contentItem, 0, 0).y - 500, flick.contentHeight - flick.height);
+                test.app.showSettings("notifications");
             },
             delay: 800
         },
@@ -131,6 +157,7 @@ function steps(test) {
             run: () => {
                 test.app.settingsModel.set_highlight_theme("Monokai");
                 test.check(test.app.settingsModel.highlight_theme === "Monokai", "highlight theme not stored");
+                test.app.showSettings("app");
             },
             delay: 1000
         },

@@ -11,7 +11,7 @@ The assistant opens on the first start when there are no saved settings and
 there is no flake in `/etc/nixos` (on a Mac `/etc/nix-darwin`). To open it again
 later:
 
-- click **Settings → Setup Assistant…**, or
+- click **Settings → System → Setup Assistant…**, or
 - type "setup" into the search on the [Overview](overview.md) and choose
   **Setup Assistant**.
 

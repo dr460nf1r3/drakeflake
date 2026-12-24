@@ -4,6 +4,16 @@
 const read = {};
 const waiting = {};
 
+// Degrees on the colour wheel. Programs print these three for their meaning.
+const RED = [330, 380];
+const YELLOW = [20, 70];
+const GREEN = [70, 170];
+
+function within(color, hues) {
+    const hue = Qt.color(color).hslHue * 360;
+    return hue >= 0 && ((hue >= hues[0] && hue <= hues[1]) || hue + 360 <= hues[1]);
+}
+
 function parse(text) {
     const theme = JSON.parse(text);
     const styles = theme["text-styles"] || {};
@@ -17,6 +27,9 @@ function parse(text) {
         }
         return "";
     };
+
+    // Strings are red in the Breeze themes. An empty entry leaves the choice to the Console.
+    const signal = (names, hues) => style(names.filter(key => within(style([key]) || "white", hues)));
     const normal = style(["Normal"]);
 
     if (!editor.BackgroundColor || !normal)
@@ -25,7 +38,7 @@ function parse(text) {
     return {
         background: editor.BackgroundColor,
         text: normal,
-        ansi: [style(["Comment"]) || normal, style(["Error", "Alert"]) || normal, style(["String"]) || normal, style(["Warning", "DecVal"]) || normal, style(["Function", "Keyword"]) || normal, style(["ControlFlow", "Keyword"]) || normal, style(["DataType", "Import"]) || normal, normal]
+        ansi: [style(["Comment"]) || normal, signal(["Error", "Alert"], RED), signal(["String"], GREEN), signal(["Warning", "DecVal"], YELLOW), style(["Function", "Keyword"]) || normal, style(["ControlFlow", "Keyword"]) || normal, style(["DataType", "Import"]) || normal, normal]
     };
 }
 

@@ -12,7 +12,8 @@ use super::darwin::{
     switch_generation_command,
 };
 use super::nixos::{
-    activate_guarded, activation_command as nixos_activation, rebuild_tool_command, rollback_args,
+    activate_guarded, activation_command as nixos_activation, asks, rebuild_tool_command,
+    rollback_args,
 };
 use super::*;
 use crate::hub::argv::arg;
@@ -158,6 +159,15 @@ fn nixos_activates_through_the_helper() {
 }
 
 #[test]
+fn only_run0_names_its_time_limit() {
+    let run0 = Elevation::Run0("/bin/run0".into());
+    let pkexec = Elevation::Pkexec("/bin/pkexec".into());
+
+    assert!(asks(Some(&run0)).contains("25 seconds"));
+    assert_eq!(asks(Some(&pkexec)), asks(None));
+}
+
+#[test]
 fn darwin_switch_needs_one_elevation() {
     let elevation = Elevation::MacDialog(PathBuf::from("/app/libexec/drakeflake-elevate"));
 
@@ -266,8 +276,14 @@ fn guarded(answer: Answer) -> Outcome {
     let command = ["sh", "-c", &script].map(arg);
 
     std::thread::scope(|scope| {
-        let run =
-            scope.spawn(|| activate_guarded(&Exclusive::detached(&hub), &command, Path::new("/")));
+        let run = scope.spawn(|| {
+            activate_guarded(
+                &Exclusive::detached(&hub),
+                "Activating…".to_owned(),
+                &command,
+                Path::new("/"),
+            )
+        });
 
         let deadline = Instant::now() + Duration::from_secs(20);
         while Instant::now() < deadline && !run.is_finished() {

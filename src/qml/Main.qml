@@ -116,6 +116,11 @@ Kirigami.ApplicationWindow {
             root.showDoc("introduction.md", "");
     }
 
+    function showSettings(tab: string): void {
+        root.showSection("settings");
+        root.sectionPages.settings.tab = tab;
+    }
+
     function openSection(name: string): void {
         let component = pages.forSection(name);
 
@@ -258,6 +263,7 @@ Kirigami.ApplicationWindow {
         targets: root.targetsModel
 
         onSectionChosen: name => root.showSection(name)
+        onTargetsRequested: root.showSettings("system")
         onTargetChosen: name => switchGuard.request(name)
     }
     header: WindowHeader {

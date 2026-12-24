@@ -54,7 +54,7 @@ hidden** lists the hidden entries again, and the same button brings one back.
 ## Checks from the tray
 
 Turn on **New vulnerabilities, from one scan a day** under **Settings** →
-**Update Notifications**. The tray then scans the running system when the last
+**Notifications**. The tray then scans the running system when the last
 scan is a day old. It reports only entries that this page has not shown yet and
 that are not hidden. Opening the page clears the line in the tray menu.
 

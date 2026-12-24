@@ -45,7 +45,7 @@ impl fmt::Display for FleetError {
             ),
             Self::SchemaMismatch(line) => write!(
                 f,
-                "{line} In Settings → Fleet, set colmena to the flake input, or run a colmena of the version that the hive's makeHive comes from."
+                "{line} In Settings → Services, set colmena to the flake input, or run a colmena of the version that the hive's makeHive comes from."
             ),
             Self::LoadFailed(error) => write!(f, "colmena cannot load the hive: {error}"),
             Self::Failed(tail) => write!(f, "colmena failed:\n{tail}"),

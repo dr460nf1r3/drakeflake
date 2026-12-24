@@ -53,7 +53,7 @@ function steps(test) {
             name: "custom output saved",
             run: () => {
                 test.check(test.app.systemModel.last_result === Kinds.outcomeOk, "save failed:\n" + test.app.consoleModel.log_text());
-                test.app.showSection("settings");
+                test.app.showSettings("system");
             },
             timeout: 10000,
             until: () => test.app.changeModel.managed_count === 1,

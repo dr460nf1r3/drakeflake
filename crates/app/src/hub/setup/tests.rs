@@ -1,3 +1,6 @@
+use drakeflake_exec::Context;
+use drakeflake_exec::testing::clone_in;
+
 use super::*;
 
 fn hub_for(flake: &str, output: Option<String>) -> Arc<Hub> {
@@ -63,6 +66,21 @@ fn import_checks_stop_before_writing_when_the_file_cannot_be_imported() {
         "{message}"
     );
     assert!(!outside.exists(), "nothing was written");
+}
+
+#[test]
+fn the_file_of_an_import_check_is_visible_to_nix() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_, flake) = clone_in(dir.path());
+
+    Exclusive::detached(&hub_for(&flake.to_string_lossy(), None))
+        .write_for_import_check()
+        .expect("the check stopped");
+
+    assert_eq!(
+        drakeflake_file::git_state(&Context::system(), &flake.join("drakeflake.nix")),
+        drakeflake_file::GitState::Tracked
+    );
 }
 
 #[test]

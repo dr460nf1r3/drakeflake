@@ -93,6 +93,13 @@ Item {
             compare(Helpers.shortRev(""), "");
         }
 
+        function test_oneMatchIsSingular(): void {
+            compare(Helpers.matches(1), "1 match");
+            compare(Helpers.matches(0), "0 matches");
+            compare(Helpers.matchingOptions(1), "1 matching option");
+            compare(Helpers.matchingOptions(2), "2 matching options");
+        }
+
         function test_matchingThemePicksLongest(): void {
             let themes = [
                 {

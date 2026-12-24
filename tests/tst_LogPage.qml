@@ -127,6 +127,14 @@ Item {
             tryVerify(() => newestIsAtTheBottom());
         }
 
+        function test_aCancelIsNoFailure(): void {
+            fakeSystem.last_result = "failed";
+            verify(page.resultText().startsWith("Failed."));
+            fakeSystem.last_result = "cancelled";
+            compare(page.resultText(), "Cancelled.");
+            fakeSystem.last_result = "";
+        }
+
         function test_linesReadFurtherUpDoNotMove(): void {
             page.flickable.contentY -= 1500;
             wait(50);

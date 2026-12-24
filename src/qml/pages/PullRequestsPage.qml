@@ -122,6 +122,24 @@ Kirigami.ScrollablePage {
         }
     }
 
+    Kirigami.PlaceholderMessage {
+        objectName: "pullsPlaceholder"
+        parent: page
+        anchors.centerIn: parent
+        width: parent.width - Kirigami.Units.gridUnit * 4
+        visible: page.pullsModel.loaded && page.pulls.length === 0
+        icon.name: page.pullsModel.error.length > 0 ? "data-error" : "vcs-merge-request"
+        text: page.pullsModel.error.length > 0 ? qsTr("Cannot read the flake inputs") : page.usable ? qsTr("No pull requests yet") : qsTr("No GitHub inputs")
+        explanation: page.pullsModel.error.length > 0 ? Helpers.richText(page.pullsModel.error) : page.usable ? qsTr("Add one to see when it reaches your channel, your flake.lock and your system.") : qsTr("This flake has no input from GitHub, so there is nothing to track.")
+
+        helpfulAction: Kirigami.Action {
+            text: page.usable ? qsTr("Add…") : qsTr("Open Inputs")
+            icon.name: page.usable ? "list-add" : "download"
+
+            onTriggered: page.usable ? addSheet.show() : page.app.showSection("inputs")
+        }
+    }
+
     ColumnLayout {
         spacing: 0
 
@@ -192,23 +210,6 @@ Kirigami.ScrollablePage {
         Repeater {
             model: page.done
             delegate: rowDelegate
-        }
-
-        Kirigami.PlaceholderMessage {
-            objectName: "pullsPlaceholder"
-            Layout.fillWidth: true
-            Layout.margins: Kirigami.Units.gridUnit * 2
-            visible: page.pullsModel.loaded && page.pulls.length === 0
-            icon.name: page.pullsModel.error.length > 0 ? "data-error" : "vcs-merge-request"
-            text: page.pullsModel.error.length > 0 ? qsTr("Cannot read the flake inputs") : page.usable ? qsTr("No pull requests yet") : qsTr("No GitHub inputs")
-            explanation: page.pullsModel.error.length > 0 ? Helpers.richText(page.pullsModel.error) : page.usable ? qsTr("Add one to see when it reaches your channel, your flake.lock and your system.") : qsTr("This flake has no input from GitHub, so there is nothing to track.")
-
-            helpfulAction: Kirigami.Action {
-                text: page.usable ? qsTr("Add…") : qsTr("Open Inputs")
-                icon.name: page.usable ? "list-add" : "download"
-
-                onTriggered: page.usable ? addSheet.show() : page.app.showSection("inputs")
-            }
         }
     }
 }

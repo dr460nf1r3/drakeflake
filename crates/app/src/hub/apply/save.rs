@@ -78,7 +78,7 @@ impl Exclusive {
         Ok(plan)
     }
 
-    pub(super) fn track_written(&self, plan: &drakeflake_plan::WritePlan) {
+    pub(in crate::hub) fn track_written(&self, plan: &drakeflake_plan::WritePlan) {
         for file in plan.write.keys() {
             if drakeflake_file::git_state(self.nix().context(), file) != GitState::Untracked {
                 continue;

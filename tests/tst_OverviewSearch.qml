@@ -132,7 +132,7 @@ Item {
         function test_settingsOpenSettingsSection(): void {
             let settings = Entries.settings();
             verify(settings.length > 0);
-            let inSettings = settings.filter(entry => entry.open && entry.open.section === "settings");
+            let inSettings = settings.filter(entry => entry.open.kind === "settings" && ["system", "notifications", "services", "app"].includes(entry.open.tab));
             compare(inSettings.length, settings.length);
         }
 

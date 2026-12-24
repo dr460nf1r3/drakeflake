@@ -97,7 +97,7 @@ expect to build them.
 
 While the app runs, it checks the list every 60 minutes, and right away when
 `flake.lock` or the running system changed. To ask GitHub at any other time,
-click **Check Pull Requests**. **Settings** → **Pull Requests** changes this:
+click **Check Pull Requests**. **Settings** → **Services** changes this:
 
 | Setting                             | What it controls                                                                               |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------- |

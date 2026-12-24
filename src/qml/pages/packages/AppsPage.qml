@@ -132,7 +132,7 @@ Kirigami.ScrollablePage {
                 font: Kirigami.Theme.smallFont
                 textFormat: Text.PlainText
                 text: {
-                    const matches = qsTr("%1 matches").arg(Helpers.count(page.rows.length));
+                    const matches = Helpers.matches(page.rows.length);
                     const age = Helpers.dateWithAge(Date.parse(page.catalog.built) / 1000);
                     return age.length > 0 ? qsTr("%1 · list from %2, newer apps are missing").arg(matches).arg(age) : matches;
                 }

@@ -134,7 +134,15 @@ pub fn find_program(name: &str) -> Option<PathBuf> {
 
 pub fn find_root_program(name: &str) -> Result<PathBuf, ProgramError> {
     let found = find_program(name).ok_or_else(|| ProgramError::NotInstalled(name.to_owned()))?;
-    in_store(&found)
+    let resolved = in_store(&found)?;
+    Ok(under_its_name(&found, Path::new(NIX_STORE)).unwrap_or(resolved))
+}
+
+/// `nix-env` is a link to `nix`, which picks its command by the name it is started with.
+fn under_its_name(found: &Path, store: &Path) -> Option<PathBuf> {
+    let dir = found.parent()?.canonicalize().ok()?;
+    dir.starts_with(store)
+        .then(|| found.file_name().map(|name| dir.join(name)))?
 }
 
 pub fn in_store(path: &Path) -> Result<PathBuf, ProgramError> {

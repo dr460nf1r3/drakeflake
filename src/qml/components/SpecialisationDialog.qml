@@ -59,6 +59,7 @@ Kirigami.Dialog {
 
         Controls.Label {
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 28
             wrapMode: Text.Wrap
             text: qsTr("A specialisation is a named variant of the system. It has all normal settings plus its own, and you switch to it without a rebuild. It exists as soon as something is staged in it.")
         }

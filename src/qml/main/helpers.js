@@ -203,6 +203,14 @@ function count(n) {
     return n.toLocaleString(Qt.locale(), "f", 0);
 }
 
+function matches(n) {
+    return n === 1 ? qsTr("1 match") : qsTr("%1 matches").arg(count(n));
+}
+
+function matchingOptions(n) {
+    return n === 1 ? qsTr("1 matching option") : qsTr("%1 matching options").arg(count(n));
+}
+
 function size(bytes) {
     return Qt.locale().formattedDataSize(bytes, 1);
 }

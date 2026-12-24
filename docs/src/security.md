@@ -219,7 +219,7 @@ On the [Fleet](fleet.md) page, the app runs `colmena exec` with a fixed,
 read-only script that reads facts such as the kernel, the failed units and the
 free space. It never sends anything else to the nodes and writes nothing on
 them. The checks run as your user with your SSH keys, in the background, as
-often as **Settings → Fleet** says.
+often as **Settings → Services** says.
 
 - colmena runs `ssh` with `StrictHostKeyChecking=accept-new`. The first check of
   a node trusts its host key without asking and stores it in

@@ -62,7 +62,7 @@ it. Until then, applied changes have no effect.
 3. Save the file. If your flake is a git repository and the generated file is
    new, make sure git tracks it. The app does this when it writes the file.
    Otherwise click **Track in Git** on the **Changes** page.
-4. Open **Settings → Setup Assistant…** and use **Check Import** on the last
+4. Open **Settings → System → Setup Assistant…** and use **Check Import** on the last
    step to confirm. See [the setup assistant](setup.md#3-import).
 
 **Prevention**
@@ -311,7 +311,7 @@ evaluate. After a change to the flake each of them is tried again. If many optio
 **Solution**
 
 1. Wait for the first start to finish. Later starts use the cache.
-2. If the cache looks wrong, use **Settings → Rebuild Caches**.
+2. If the cache looks wrong, use **Settings → System → Rebuild Caches**.
 3. If the **Actions** page recommends fixing option descriptions, fix them to
    speed up the index.
 
@@ -369,7 +369,7 @@ the output of `colmena`. The message is one of these:
 - "colmena is not installed. Add pkgs.colmena to your packages, or set
   DRAKEFLAKE_COLMENA to its path."
 - "DrakeFlake needs colmena 0.6.0 or newer, found …"
-- "… isn't compatible with this version of Colmena. In Settings → Fleet, set
+- "… isn't compatible with this version of Colmena. In Settings → Services, set
   colmena to the flake input, or run a colmena of the version that the hive's
   makeHive comes from."
 - "The colmena input of the flake does not build: …"
@@ -392,7 +392,7 @@ way it fails in `colmena eval`.
   start the app with `DRAKEFLAKE_COLMENA` set to its path.
 - If the versions do not match, run the colmena from the same input as
   `makeHive`. If the hive uses `colmena.lib.makeHive` from a `colmena` flake
-  input, set **colmena:** in **Settings → Fleet** to **The colmena input of
+  input, set **colmena:** in **Settings → Services** to **The colmena input of
   the flake**. Otherwise set `DRAKEFLAKE_COLMENA` to a matching colmena.
 - If the colmena input does not build, the flake has no `colmena` input with a
   `packages.<system>.colmena` output. Set **colmena:** back to **The colmena
@@ -435,7 +435,7 @@ changed host key and a `sudo` that wants a password all end the check.
 2. For **Connection timed out**, check that the node is up and that
    `deployment.targetHost` and `deployment.targetPort` are right. A node that
    answers slowly may need a longer **Wait per node:** in
-   **Settings → Fleet**.
+   **Settings → Services**.
 3. For **Permission denied**, add your key to the SSH agent (`ssh-add`) before
    you start the app, or name the key for the host in `~/.ssh/config`.
 4. For **Host key verification failed.**, the node's host key changed since
@@ -515,7 +515,7 @@ When a log reaches 5 MiB it is rotated. The older logs are kept as `.1`, `.2`
 and `.3`, and the oldest one is dropped. Started from a terminal, the app also
 prints its log there.
 
-To get more detail, set **Settings → Troubleshooting → Log detail** to one of
+To get more detail, set **Settings → App → Log detail** to one of
 these:
 
 - **Debug: every command run** logs every command the app runs.

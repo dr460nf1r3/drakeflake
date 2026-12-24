@@ -19,7 +19,7 @@ Kirigami.Action {
         targets: targetAction.targets
 
         onChosen: name => targetAction.app.targetGuard.request(name)
-        onManageRequested: targetAction.app.showSection("settings")
+        onManageRequested: targetAction.app.showSettings("system")
     }
 
     onTriggered: targetAction.app.globalDrawer.openTargets()

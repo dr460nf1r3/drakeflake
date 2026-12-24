@@ -5,6 +5,7 @@ use core::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use drakeflake_file::expand_home;
 use qtbridge::qobject;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -174,13 +175,13 @@ impl SetupModel {
     #[qslot]
     #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
     pub fn flake_root(&self, path: String) -> String {
-        let dir = Path::new(path.trim());
+        let dir = expand_home(path.trim());
 
         if !dir.is_absolute() {
             return String::new();
         }
 
-        drakeflake_plan::find_flake_root(dir)
+        drakeflake_plan::find_flake_root(&dir)
             .map(|root| root.canonicalize().unwrap_or(root))
             .map(|root| root.to_string_lossy().into_owned())
             .unwrap_or_default()
@@ -201,11 +202,12 @@ impl SetupModel {
     #[qslot]
     #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
     pub fn folder_in_flake(&self, folder: String, flake: String) -> bool {
-        let (folder, flake) = (Path::new(folder.trim()), Path::new(flake.trim()));
+        let folder = expand_home(folder.trim());
+        let flake = Path::new(flake.trim());
 
         folder.is_absolute()
             && flake.is_absolute()
-            && drakeflake_file::resolve_existing(folder)
+            && drakeflake_file::resolve_existing(&folder)
                 .starts_with(drakeflake_file::resolve_existing(flake))
     }
 
@@ -287,13 +289,13 @@ impl SetupModel {
     #[qslot]
     #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
     pub fn create_folder(&self, path: String) -> String {
-        let dir = Path::new(path.trim());
+        let dir = expand_home(path.trim());
 
         if !dir.is_absolute() {
             return format!("\"{}\" is not an absolute path.", dir.display());
         }
 
-        match std::fs::create_dir_all(dir) {
+        match std::fs::create_dir_all(&dir) {
             Ok(()) => {
                 log::info!("created folder {}", dir.display());
                 String::new()

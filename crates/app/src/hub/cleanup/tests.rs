@@ -191,3 +191,10 @@ fn an_unknown_store_size_reads_as_zero_bytes() {
         serde_json::json!({ "total": 0_u64, "free": 0_u64, "generations": 3_usize, "tried": 1_usize })
     );
 }
+
+#[test]
+fn a_cancelled_cleanup_is_no_success() {
+    assert_eq!(ended(Outcome::Succeeded, true), Outcome::Cancelled);
+    assert_eq!(ended(Outcome::Succeeded, false), Outcome::Succeeded);
+    assert_eq!(ended(Outcome::Failed, true), Outcome::Failed);
+}

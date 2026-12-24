@@ -73,19 +73,6 @@ Kirigami.AbstractCard {
             }
 
             LabelButton {
-                objectName: "gitFetch"
-                visible: (card.status.upstream || "").length > 0
-                enabled: !card.system.running
-                text: qsTr("Fetch")
-                icon.name: "view-refresh"
-                Controls.ToolTip.visible: hovered
-                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-                Controls.ToolTip.text: qsTr("Ask the remote for new commits. No file of the flake changes.")
-
-                onClicked: card.generations.fetch_git()
-            }
-
-            LabelButton {
                 objectName: "gitPull"
                 visible: card.status.state === "behind"
                 enabled: !card.system.running
@@ -96,6 +83,19 @@ Kirigami.AbstractCard {
                 Controls.ToolTip.text: qsTr("Bring the listed commits here and load the flake again")
 
                 onClicked: card.generations.pull_git()
+            }
+
+            LabelButton {
+                objectName: "gitFetch"
+                visible: (card.status.upstream || "").length > 0
+                enabled: !card.system.running
+                text: qsTr("Fetch")
+                icon.name: "view-refresh"
+                Controls.ToolTip.visible: hovered
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                Controls.ToolTip.text: qsTr("Ask the remote for new commits. No file of the flake changes.")
+
+                onClicked: card.generations.fetch_git()
             }
         }
 

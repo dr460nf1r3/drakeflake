@@ -62,12 +62,14 @@ impl Exclusive {
         let (entry, rendered) = render_plan(self.session(), &state)
             .map_err(|errors| ImportCheck::Failed(errors.to_string()))?;
 
-        if self.save_plan(&entry, rendered).is_err() {
+        let Ok(written) = self.save_plan(&entry, rendered) else {
             return Err(ImportCheck::Failed(format!(
                 "Could not write {}. See the console.",
                 entry.display()
             )));
-        }
+        };
+
+        self.track_written(&written);
 
         if let Some(fresh) = keeps_values {
             reload::adopt_fingerprint(
@@ -113,7 +115,15 @@ pub fn check_import(owner: &Arc<Hub>) {
                         evaluate_import(nix, &checked.target, &checked.relative)
                     };
 
+                    let unread = import == ImportCheck::Imported
+                        && hub.session().read(|state| state.fresh.is_none());
+
                     hub.mail.setup.post(SetupMsg::ImportCheck(import));
+
+                    // The running or failed load read the flake without the file.
+                    if unread {
+                        hub.restart_load();
+                    }
                 });
                 Outcome::Succeeded
             }

@@ -22,7 +22,7 @@ fn exits_are_reported_as_success_failure_or_cancel() {
             Exit::Status(success),
             true,
             Outcome::Succeeded,
-            Some("Finished successfully."),
+            Some("The program ended without an error after the cancel."),
         ),
         (
             Exit::Status(failure),

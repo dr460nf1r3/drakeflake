@@ -134,6 +134,7 @@ Kirigami.Dialog {
 
         Controls.Label {
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 34
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.75

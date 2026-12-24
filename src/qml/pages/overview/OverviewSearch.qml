@@ -88,6 +88,9 @@ ColumnLayout {
         case "section":
             app.showSection(target.section);
             break;
+        case "settings":
+            app.showSettings(target.tab);
+            break;
         case "option":
             app.showOption(target.name);
             break;

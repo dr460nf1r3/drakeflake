@@ -32,7 +32,14 @@ function actions() {
 }
 
 function settings() {
-    return [entry(qsTr("System Flake"), qsTr("Settings › System"), qsTr("flake folder path"), section("settings")), entry(qsTr("Host"), qsTr("Settings › System"), qsTr("hostname machine"), section("settings")), entry(qsTr("Output File"), qsTr("Settings › System"), qsTr("generated file drakeflake.nix"), section("settings")), entry(qsTr("Refresh"), qsTr("Settings › System"), qsTr("refresh"), section("settings")), entry(qsTr("Rebuild Caches"), qsTr("Settings › System"), qsTr("cache index"), section("settings")), entry(qsTr("File Layout"), qsTr("Settings › Layout"), qsTr("split files parts rules"), section("settings")), entry(qsTr("Tray Icon"), qsTr("Settings › Tray"), qsTr("notification autostart login"), section("settings")), entry(qsTr("Highlighting Theme"), qsTr("Settings › Highlighting"), qsTr("colours colors dark light"), section("settings")), entry(qsTr("Log Detail"), qsTr("Settings › Logging"), qsTr("debug log level"), section("settings"))];
+    return [entry(qsTr("System Flake"), qsTr("Settings › System"), qsTr("flake folder path"), settingsTab("system")), entry(qsTr("Host"), qsTr("Settings › System"), qsTr("hostname machine"), settingsTab("system")), entry(qsTr("Output File"), qsTr("Settings › System"), qsTr("generated file drakeflake.nix"), settingsTab("system")), entry(qsTr("Refresh"), qsTr("Settings › System"), qsTr("refresh"), settingsTab("system")), entry(qsTr("Rebuild Caches"), qsTr("Settings › System"), qsTr("cache index"), settingsTab("system")), entry(qsTr("File Layout"), qsTr("Settings › System"), qsTr("split files parts rules"), settingsTab("system")), entry(qsTr("Tray Icon"), qsTr("Settings › Notifications"), qsTr("notification autostart login"), settingsTab("notifications")), entry(qsTr("Highlighting Theme"), qsTr("Settings › App"), qsTr("colours colors dark light"), settingsTab("app")), entry(qsTr("Log Detail"), qsTr("Settings › App"), qsTr("debug log level"), settingsTab("app"))];
+}
+
+function settingsTab(tab) {
+    return {
+        kind: "settings",
+        tab: tab
+    };
 }
 
 function imageSection() {

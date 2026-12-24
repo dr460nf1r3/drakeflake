@@ -16,10 +16,47 @@ Kirigami.ScrollablePage {
     readonly property bool macos: page.system.capabilities.platform === "darwin"
     readonly property var settingsModel: page.app.settingsModel
     readonly property var setupModel: page.app.setupModel
+    property string tab: "system"
     readonly property alias targetSheet: targetsSection.sheet
     readonly property real labelWidth: Math.max(systemSection.labelWidth, targetsSection.labelWidth, layoutSection.labelWidth, traySection.labelWidth, fleetSection.labelWidth, pullsSection.labelWidth, highlightSection.labelWidth, appearanceSection.labelWidth, loggingSection.labelWidth, applySection.labelWidth)
 
     title: qsTr("Settings")
+
+    header: SearchHeader {
+        clear: page.app.vibrancy
+
+        ViewTabs {
+            objectName: "settingsTabs"
+            Layout.fillWidth: true
+            current: page.tab
+            views: [
+                {
+                    name: "system",
+                    title: qsTr("System"),
+                    icon: "configure"
+                },
+                {
+                    name: "notifications",
+                    title: qsTr("Notifications"),
+                    icon: "notifications"
+                },
+                {
+                    name: "services",
+                    title: qsTr("Services"),
+                    icon: "network-connect"
+                },
+                {
+                    name: "app",
+                    title: qsTr("App"),
+                    icon: "draw-brush"
+                }
+            ]
+
+            onPicked: name => page.tab = name
+        }
+    }
+
+    onTabChanged: page.flickable.contentY = 0
 
     ColumnLayout {
         spacing: Kirigami.Units.gridUnit
@@ -27,6 +64,7 @@ Kirigami.ScrollablePage {
         SystemSection {
             id: systemSection
 
+            visible: page.tab === "system"
             labelColumnWidth: page.labelWidth
             system: page.system
             setupModel: page.setupModel
@@ -40,6 +78,7 @@ Kirigami.ScrollablePage {
         TargetsSection {
             id: targetsSection
 
+            visible: page.tab === "system"
             labelColumnWidth: page.labelWidth
             targets: page.app.targetsModel
             setupModel: page.setupModel
@@ -50,6 +89,7 @@ Kirigami.ScrollablePage {
         LayoutSection {
             id: layoutSection
 
+            visible: page.tab === "system"
             labelColumnWidth: page.labelWidth
             settingsModel: page.settingsModel
         }
@@ -57,6 +97,7 @@ Kirigami.ScrollablePage {
         ApplySection {
             id: applySection
 
+            visible: page.tab === "system"
             labelColumnWidth: page.labelWidth
             settingsModel: page.settingsModel
         }
@@ -64,6 +105,7 @@ Kirigami.ScrollablePage {
         TraySection {
             id: traySection
 
+            visible: page.tab === "notifications"
             labelColumnWidth: page.labelWidth
             settingsModel: page.settingsModel
             macos: page.macos
@@ -72,6 +114,7 @@ Kirigami.ScrollablePage {
         FleetSection {
             id: fleetSection
 
+            visible: page.tab === "services"
             labelColumnWidth: page.labelWidth
             fleetModel: page.app.fleetModel
         }
@@ -79,6 +122,7 @@ Kirigami.ScrollablePage {
         PullsSection {
             id: pullsSection
 
+            visible: page.tab === "services"
             labelColumnWidth: page.labelWidth
             pullsModel: page.app.pullsModel
         }
@@ -86,6 +130,7 @@ Kirigami.ScrollablePage {
         HighlightSection {
             id: highlightSection
 
+            visible: page.tab === "app"
             labelColumnWidth: page.labelWidth
             settingsModel: page.settingsModel
             desktopHighlightTheme: page.app.desktopHighlightTheme
@@ -95,6 +140,7 @@ Kirigami.ScrollablePage {
         AppearanceSection {
             id: appearanceSection
 
+            visible: page.tab === "app"
             labelColumnWidth: page.labelWidth
             settingsModel: page.settingsModel
             macos: page.macos
@@ -103,6 +149,7 @@ Kirigami.ScrollablePage {
         LoggingSection {
             id: loggingSection
 
+            visible: page.tab === "app"
             labelColumnWidth: page.labelWidth
             settingsModel: page.settingsModel
         }

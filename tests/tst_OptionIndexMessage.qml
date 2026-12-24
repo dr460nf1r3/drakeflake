@@ -13,7 +13,7 @@ Item {
         id: fakeApp
 
         property int reloads: 0
-        property string section: ""
+        property string settingsTab: ""
         property QtObject systemModel: QtObject {
             property string target_error: ""
 
@@ -22,8 +22,8 @@ Item {
             }
         }
 
-        function showSection(name: string): void {
-            fakeApp.section = name;
+        function showSettings(tab: string): void {
+            fakeApp.settingsTab = tab;
         }
     }
 
@@ -81,7 +81,7 @@ Item {
             const message = createTemporaryObject(systemComponent, root);
             verify(message.visible);
             message.helpfulAction.trigger();
-            compare(fakeApp.section, "settings");
+            compare(fakeApp.settingsTab, "system");
         }
 
         name: "OptionIndexMessage"

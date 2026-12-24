@@ -92,7 +92,7 @@ Kirigami.ScrollablePage {
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: qsTr("%1 matching options").arg(Helpers.count(page.configured.total))
+            text: Helpers.matchingOptions(page.configured.total)
         }
     }
 

@@ -2,7 +2,15 @@
 
 The Settings page sets the system the app manages, how it splits its
 generated files, committing, the tray, highlighting, appearance and logging.
-Each section below matches a section of the page.
+Each section below matches a section of the page. The sections are split into
+four tabs:
+
+| Tab               | Sections                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| **System**        | [System](#system), [Targets](#targets), [Generated files](#generated-files), [Applying](#applying)      |
+| **Notifications** | [Update notifications](#update-notifications)                                                           |
+| **Services**      | [Fleet](#fleet), [Pull requests](#pull-requests)                                                        |
+| **App**           | [Code highlighting](#code-highlighting), [Appearance](#appearance), [Troubleshooting](#troubleshooting) |
 
 ## Before you start
 

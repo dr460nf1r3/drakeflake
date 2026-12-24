@@ -135,7 +135,7 @@ Controls.Control {
             visible: bar.functions.browsing
             opacity: 0.75
             font: Kirigami.Theme.smallFont
-            text: qsTr("%1 matches").arg(Helpers.count(bar.functions.total))
+            text: Helpers.matches(bar.functions.total)
         }
     }
 

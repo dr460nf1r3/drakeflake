@@ -135,10 +135,12 @@ TileGrid {
         case "functions":
             return tiles.functionsNote;
         case "generations":
-            return tiles.running ? qsTr("%1 running").arg(tiles.running.id) : "";
+            return tiles.running ? qsTr("Generation %1 is running").arg(tiles.running.id) : "";
         case "inputs":
             if (tiles.updates > 0)
                 return tiles.updates === 1 ? qsTr("1 update available") : qsTr("%1 updates available").arg(tiles.updates);
+            if (tiles.app.inputsModel.inputs.length === 0)
+                return "";
             return tiles.app.inputsModel.inputs.length === 1 ? qsTr("1 input") : qsTr("%1 inputs").arg(tiles.app.inputsModel.inputs.length);
         case "upgrade":
             return tiles.upgradeNote;

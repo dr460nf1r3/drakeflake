@@ -27,6 +27,16 @@ Kirigami.ScrollablePage {
             page.consoleModel.set_terminal_size(page.terminalColumns, page.terminalRows);
     }
 
+    function resultText(): string {
+        if (page.system.running)
+            return qsTr("Working… output appears below.");
+        if (page.system.last_result === Kinds.outcomeOk)
+            return qsTr("Done.");
+        if (page.system.last_result === Kinds.outcomeCancelled)
+            return page.system.can_restore ? qsTr("Cancelled. You can restore the previous file.") : qsTr("Cancelled.");
+        return page.system.can_restore ? qsTr("Failed. Check the output below. You can restore the previous file.") : qsTr("Failed. Check the output below.");
+    }
+
     title: qsTr("Console")
     // ScrollablePage turns this into the list's bottom margin, so a padding would leave room past the newest line.
     bottomPadding: 0
@@ -75,8 +85,8 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header
             visible: page.system.running || page.system.last_result.length > 0
-            type: page.system.running ? Kirigami.MessageType.Information : page.system.last_result === Kinds.outcomeOk ? Kirigami.MessageType.Positive : Kirigami.MessageType.Error
-            text: page.system.running ? qsTr("Working… output appears below.") : page.system.last_result === Kinds.outcomeOk ? qsTr("Done.") : page.system.can_restore ? qsTr("Failed. Check the output below. You can restore the previous file.") : qsTr("Failed. Check the output below.")
+            type: page.system.running ? Kirigami.MessageType.Information : page.system.last_result === Kinds.outcomeOk ? Kirigami.MessageType.Positive : page.system.last_result === Kinds.outcomeCancelled ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
+            text: page.resultText()
 
             actions: [
                 Kirigami.Action {

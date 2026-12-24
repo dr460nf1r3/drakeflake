@@ -65,6 +65,7 @@ fn folder_slots_work_on_absolute_paths_only() {
 
     assert_eq!(model.flake_root(text(&hosts)), text(&root));
     assert_eq!(model.flake_root("relative/dir".to_owned()), "");
+    assert_eq!(model.flake_root(text(&root.join("flake.nix"))), text(&root));
     assert!(model.folder_in_flake(text(&hosts), text(&root)));
     assert!(!model.folder_in_flake("hosts".to_owned(), text(&root)));
 

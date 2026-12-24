@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::SystemModel;
 use crate::hub::generations::GenerationAction;
-use crate::hub::{Capabilities, HubError, Mode};
+use crate::hub::{Capabilities, HubError, Mode, Outcome};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum LastResult {
@@ -15,6 +15,7 @@ pub enum LastResult {
     Unknown,
     Ok,
     Failed,
+    Cancelled,
 }
 
 impl fmt::Display for LastResult {
@@ -23,6 +24,7 @@ impl fmt::Display for LastResult {
             Self::Unknown => "",
             Self::Ok => "ok",
             Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
         })
     }
 }
@@ -102,24 +104,21 @@ impl RunState {
         self.last_result = LastResult::Unknown;
     }
 
-    pub fn can_restore(&self) -> bool {
-        !self.running && self.last_result == LastResult::Failed && self.last_backup.is_some()
+    pub const fn can_restore(&self) -> bool {
+        !self.running
+            && matches!(self.last_result, LastResult::Failed | LastResult::Cancelled)
+            && self.last_backup.is_some()
     }
 
-    pub fn finished(
-        &mut self,
-        outcome: crate::hub::Outcome,
-        backup: Option<PathBuf>,
-        commit: Option<String>,
-    ) {
+    pub fn finished(&mut self, outcome: Outcome, backup: Option<PathBuf>, commit: Option<String>) {
         self.running = false;
         self.operation = "";
         self.guard_until = None;
         self.last_commit = commit;
-        self.last_result = if outcome.is_success() {
-            LastResult::Ok
-        } else {
-            LastResult::Failed
+        self.last_result = match outcome {
+            Outcome::Succeeded => LastResult::Ok,
+            Outcome::Failed => LastResult::Failed,
+            Outcome::Cancelled => LastResult::Cancelled,
         };
 
         match &backup {
@@ -132,7 +131,7 @@ impl RunState {
         }
 
         if backup.is_some() {
-            self.last_backup = backup;
+            self.last_backup = backup.filter(|_| !outcome.is_success());
         }
 
         crate::macos::window::dock_bounce();

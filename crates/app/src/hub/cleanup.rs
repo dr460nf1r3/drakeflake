@@ -103,8 +103,16 @@ pub fn clean_up(hub: &Arc<Hub>, request: CleanupRequest) -> Result<(), HubError>
     hub.spawn_exclusive("cleanup", Reporting::Shown, move |run| {
         let outcome = run.clean(request);
         run.mail().generations.post(GenerationsMsg::StoreChanged);
-        outcome
+        ended(outcome, run.is_cancelled())
     })
+}
+
+// nh exits with 0 when a cancel interrupts the garbage collection.
+const fn ended(outcome: Outcome, cancelled: bool) -> Outcome {
+    match outcome {
+        Outcome::Succeeded if cancelled => Outcome::Cancelled,
+        Outcome::Succeeded | Outcome::Failed | Outcome::Cancelled => outcome,
+    }
 }
 
 /// What a cleanup on this machine can remove.

@@ -118,6 +118,7 @@ Kirigami.Dialog {
 
         Controls.Label {
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 34
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             text: sheet.pull ? qsTr("Only this package comes from the pull request. It stays at the commit of today until you update it on the Inputs page.") : qsTr("Only %1 comes from there. It stays at the commit of today until you update it on the Inputs page.").arg(sheet.attr)

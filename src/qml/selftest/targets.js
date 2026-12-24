@@ -50,7 +50,7 @@ function steps(test) {
         {
             name: "targets: add a second one",
             run: () => {
-                test.app.showSection("settings");
+                test.app.showSettings("system");
                 test.check(targets().add(fields(test, first)) !== "", "a second target took the name of the first");
                 test.check(targets().add(fields(test, "Servers")) === "", "the second target was refused");
             },

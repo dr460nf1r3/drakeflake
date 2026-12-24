@@ -17,6 +17,6 @@ Kirigami.PlaceholderMessage {
         text: qsTr("Open Settings")
         icon.name: "settings-configure"
 
-        onTriggered: message.app.showSection("settings")
+        onTriggered: message.app.showSettings("system")
     }
 }

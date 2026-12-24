@@ -12,7 +12,7 @@ use crate::hub::argv::{arg, echo};
 use crate::hub::fleet::now;
 use crate::hub::generations::Generation;
 use crate::hub::operations::{Exclusive, Outcome};
-use crate::hub::rebuild::{ACTIVATING, Rebuild, console_elevation};
+use crate::hub::rebuild::{Rebuild, console_elevation};
 use crate::hub::{Mode, SystemMsg, find_program, find_root_program, helper_path};
 
 pub(super) fn review(run: &Exclusive, target: &Target, mode: Mode, dir: &Path) -> Outcome {
@@ -64,17 +64,33 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
     };
 
     let command = activation_command(&elevation, &helper, request.mode, &system);
+    let announce = format!("Activating the system ({})…", asks(Some(&elevation)));
 
     run.in_work_dir(|dir| {
         if request.mode == Mode::Guard {
-            activate_guarded(run, &command, dir)
+            activate_guarded(run, announce, &command, dir)
         } else {
-            run.stream_quiet(ACTIVATING, &command, dir)
+            run.stream_quiet(&announce, &command, dir)
         }
     })
 }
 
-pub(super) fn activate_guarded(run: &Exclusive, command: &[OsString], dir: &Path) -> Outcome {
+/// systemd gives polkit 25 seconds to answer, and no setting changes that.
+pub(super) const fn asks(elevation: Option<&Elevation>) -> &'static str {
+    match elevation {
+        Some(Elevation::Run0(_)) => "run0 waits 25 seconds for your password",
+        Some(Elevation::Pkexec(_) | Elevation::Sudo(_) | Elevation::MacDialog(_)) | None => {
+            "asks for administrator rights"
+        }
+    }
+}
+
+pub(super) fn activate_guarded(
+    run: &Exclusive,
+    announce: String,
+    command: &[OsString],
+    dir: &Path,
+) -> Outcome {
     let Some((program, args)) = command.split_first() else {
         return Outcome::Failed;
     };
@@ -87,7 +103,7 @@ pub(super) fn activate_guarded(run: &Exclusive, command: &[OsString], dir: &Path
         }
     });
 
-    run.console().log(ACTIVATING);
+    run.console().log(announce);
     run.stream_pty_lines(program, args, dir, tap)
 }
 
@@ -197,7 +213,7 @@ fn activate(run: &Exclusive, what: &str, mode: Mode, system: &Path) -> Outcome {
     };
 
     log::debug!("activating through {}", helper.display());
-    let announce = format!("Activating {what} (asks for administrator rights)…");
+    let announce = format!("Activating {what} ({})…", asks(Some(&elevation)));
     let command = activation_command(&elevation, &helper, mode, system);
 
     run.in_work_dir(|dir| run.stream_quiet(&announce, &command, dir))
@@ -216,8 +232,9 @@ fn rollback(run: &Exclusive, nh: &Path, generation: &Generation) -> Outcome {
     );
 
     let announce = format!(
-        "Switching to generation {} (asks for administrator rights)…",
-        generation.id
+        "Switching to generation {} ({})…",
+        generation.id,
+        asks(elevation.as_ref())
     );
 
     let mut command = vec![arg(nh)];

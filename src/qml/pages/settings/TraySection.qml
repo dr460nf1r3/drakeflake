@@ -28,6 +28,7 @@ SettingsSection {
 
     SectionHeading {
         Layout.columnSpan: 2
+        Layout.topMargin: 0
         text: qsTr("Update Notifications")
     }
 

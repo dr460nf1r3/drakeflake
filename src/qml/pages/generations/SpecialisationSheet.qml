@@ -61,6 +61,7 @@ Kirigami.Dialog {
 
         Controls.Label {
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 28
             wrapMode: Text.Wrap
             text: qsTr("A specialisation is a named variant of the system that was built with the generation. Normal is the generation without one.")
         }
@@ -89,6 +90,7 @@ Kirigami.Dialog {
 
         Controls.Label {
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 28
             wrapMode: Text.Wrap
             text: qsTr("It runs now and lasts until the next reboot. The default at boot stays the same. Services that differ restart.")
         }

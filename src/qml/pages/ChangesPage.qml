@@ -226,7 +226,7 @@ Kirigami.ScrollablePage {
                     text: qsTr("Settings")
                     icon.name: "settings-configure"
 
-                    onTriggered: page.app.showSection("settings")
+                    onTriggered: page.app.showSettings("system")
                 }
             ]
         }

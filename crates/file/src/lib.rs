@@ -38,8 +38,8 @@ pub use imports::is_imported;
 pub use layout::PACKAGES_PATH;
 pub use option::{Lines, ManagedOptionExt, RenderedValue, host_scope_allowed};
 pub use paths::{
-    FOLDER_ENTRY, is_inside, managed_path, resolve_existing, resolve_managed_path, settings_folder,
-    superseded_files,
+    FOLDER_ENTRY, expand_home, is_inside, managed_path, resolve_existing, resolve_managed_path,
+    settings_folder, superseded_files,
 };
 pub use render::ManagedStateExt;
 pub use rendered::{Rendered, RenderedFile, write_plan};

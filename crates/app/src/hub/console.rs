@@ -95,6 +95,10 @@ impl Console {
         }
     }
 
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "posting under the lock keeps the snapshots in order"
+    )]
     fn set_activity(&self, id: ActivityId, key: &'static str, text: Option<String>) {
         let mut activities = lock(&self.activities);
 
@@ -106,9 +110,15 @@ impl Console {
             activities.shown.remove(&id);
         }
 
-        self.mail.system.post(SystemMsg::Activities(
-            activities.shown.values().cloned().collect(),
-        ));
+        let mut texts: Vec<String> = Vec::with_capacity(activities.shown.len());
+
+        for shown in activities.shown.values() {
+            if !texts.contains(shown) {
+                texts.push(shown.clone());
+            }
+        }
+
+        self.mail.system.post(SystemMsg::Activities(texts));
     }
 
     #[expect(

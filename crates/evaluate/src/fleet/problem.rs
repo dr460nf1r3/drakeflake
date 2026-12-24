@@ -64,7 +64,7 @@ impl fmt::Display for FleetProblem {
             Self::Colmena(error) => error.fmt(f),
             Self::InputBuild(error) => write!(
                 f,
-                "The colmena input of the flake does not build: {error} In Settings → Fleet, set colmena to the one in PATH to use the colmena you installed."
+                "The colmena input of the flake does not build: {error} In Settings → Services, set colmena to the one in PATH to use the colmena you installed."
             ),
         }
     }

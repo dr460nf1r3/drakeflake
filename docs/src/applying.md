@@ -189,6 +189,8 @@ ended. A failed activation shows what it wrote.
 - When it failed, the banner says **Failed. Check the output below.** If the
   generated file can be put back, it adds "You can restore the previous file."
   and the console shows **Restore Previous File**.
+- When you cancelled it, the banner says **Cancelled.** and offers the same
+  restore.
 
 If applying fails, see [Troubleshooting](troubleshooting.md).
 
@@ -247,7 +249,9 @@ only then kills it. Without a running command the window closes at once.
 
 Most password prompts are your desktop's polkit dialog (on a Mac the macOS
 administrator dialog). When there is no setuid `pkexec`, the app uses `run0` or
-`sudo` instead and says so in the console.
+`sudo` instead and says so in the console. `run0` waits 25 seconds for the
+dialog and then fails with `Connection timed out`. The build is kept, so
+**Rebuild and Switch** asks again right away.
 
 When a program asks something itself, a bar with the question appears at the top
 of the window, on every page. For a yes or no question, click **Yes** or **No**.
