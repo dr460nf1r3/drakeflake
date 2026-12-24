@@ -9,10 +9,10 @@ use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
 use drakeflake_fleet::{Escalation, NodeName, Reach, StatusRequest, local_status};
 
+use super::pending::{Pending, git, pending};
 use super::{FleetMsg, FleetProblem, Locate, locate_colmena, supported_version};
 use crate::hub::{Hub, HubError};
 
-const GIT_TIMEOUT: Duration = Duration::from_secs(20);
 const SSH_CONFIG_FILE: &str = "fleet-ssh.conf";
 const REFUSED_NAME: &str =
     "DrakeFlake does not pass this node name to colmena, since --on would read it as a selector.";
@@ -65,6 +65,8 @@ pub struct FleetStatus {
     pub started: Instant,
     pub problem: Option<FleetProblem>,
     pub flake: FlakeRevisions,
+    /// By node, for the ones that recorded a commit of this repository.
+    pub pending: BTreeMap<String, Pending>,
 }
 
 /// Reads the status of `nodes` in the background. Refused while an operation holds the slot,
@@ -170,6 +172,7 @@ fn read_status(check: &Check<'_>, nodes: &[CheckNode]) -> FleetStatus {
         .err();
 
     FleetStatus {
+        pending: pending(check.nix.context(), check.dir, &reach),
         reach,
         checked_at: now(),
         started,
@@ -208,16 +211,7 @@ pub(super) fn write_ssh_config(settings: &Fleet) -> Option<PathBuf> {
 }
 
 fn flake_revisions(context: &Context, dir: &Path) -> FlakeRevisions {
-    let git = |args: &[&str]| {
-        let mut full = vec!["-C", dir.to_str()?];
-        full.extend_from_slice(args);
-
-        context
-            .probe("git", full, GIT_TIMEOUT)
-            .ok()
-            .filter(drakeflake_exec::Captured::success)
-            .map(drakeflake_exec::Captured::into_stdout)
-    };
+    let git = |args: &[&str]| git(context, dir, args);
 
     let commit = git(&["rev-parse", "HEAD"])
         .map(|out| out.trim().to_owned())

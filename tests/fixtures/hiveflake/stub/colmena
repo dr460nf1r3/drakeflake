@@ -3,6 +3,7 @@
 # from colmena 0.7.0-pre on this fixture and never contacts a host.
 
 command=""
+config=""
 expression=""
 on=""
 goal=switch
@@ -16,6 +17,10 @@ while [ $# -gt 0 ]; do
 		;;
 	--color | --parallel | --eval-node-limit | --evaluator)
 		shift
+		;;
+	--config)
+		shift
+		config=$1
 		;;
 	--nix-option)
 		shift 2
@@ -49,6 +54,14 @@ echo " INFO Using flake: path:$(pwd)" >&2
 case $command in
 eval)
 	case $expression in
+	*configurationRevision*)
+		# At the commit alpha runs, its system is another one.
+		case $config in
+		*rev=*) printf '%s\n' '{"alpha":"/nix/store/0c3hbbxrbyj0azqsyvmzrfhm4pjk2gil-nixos-system-alpha-test"}' ;;
+		*) printf '%s\n' '{"alpha":"/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha"}' ;;
+		esac
+		exit 0
+		;;
 	*toplevel*'"delta"')
 		cat >&2 <<'EOF'
 error:
@@ -199,7 +212,9 @@ EOF
 			current=/nix/store/0c3hbbxrbyj0azqsyvmzrfhm4pjk2gil-nixos-system-alpha-test
 			[ ! -f "$marks/alpha-system" ] || current=$(cat "$marks/alpha-system")
 			printf 'alpha | @@drakeflake current\nalpha | %s\n' "$current" >&2
-			sed 's/^/alpha | /' >&2 <<'EOF'
+			commit=""
+			[ ! -f "$marks/alpha-commit" ] || commit="\"configurationRevision\":\"$(cat "$marks/alpha-commit")\","
+			sed "s/^{/{$commit/; s/^/alpha | /" >&2 <<'EOF'
 @@drakeflake profile
 /nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha
 @@drakeflake booted-kernel

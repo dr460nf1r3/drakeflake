@@ -219,6 +219,8 @@ function syncCell(inSync) {
     switch (inSync) {
     case "yes":
         return tagged(qsTr("in sync"), "positive");
+    case "same":
+        return tagged(qsTr("no changes"), "positive");
     case "no":
         return tagged(qsTr("out of sync"), "warning");
     case "not_evaluated":

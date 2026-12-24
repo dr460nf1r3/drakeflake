@@ -77,7 +77,7 @@ fn key(row: &Value, column: &str) -> Value {
         "online" => rank(&row["reach"], &["online", "offline", "failed"]),
         "state" => severity(row).map_or(Value::Null, |found| json!(found.rank())),
         "failed" if online => json!(row["failed_units"].as_array().map_or(0, Vec::len)),
-        "sync" => rank(&row["in_sync"], &["yes", "no", "not_evaluated"]),
+        "sync" => rank(&row["in_sync"], &["yes", "same", "no", "not_evaluated"]),
         "test_live" if online => rank(&row["test_live"], &["no", "yes"]),
         "reboot" if online => rank(&row["reboot"], &["no", "needed"]),
         "commit" if online => rank(

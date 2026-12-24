@@ -94,6 +94,11 @@ Item {
             wrapMode: Text.Wrap
         }
 
+        NodePending {
+            Layout.fillWidth: true
+            pending: details.modelData.pending
+        }
+
         Controls.Label {
             objectName: "nodeFailedUnits"
             Layout.fillWidth: true

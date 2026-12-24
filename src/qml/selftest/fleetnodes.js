@@ -31,6 +31,26 @@ function detailSteps(test) {
 
     return [
         {
+            name: "fleet select out of sync",
+            run: () => Fleet.trigger(test, "fleetSelectPending"),
+            then: () => {
+                const selected = Fleet.page(test).selected;
+                test.check(selected.join() === "alpha", "selected " + selected.join());
+                const pending = Fleet.text(test, "alpha", "nodePending");
+                test.check(pending === "2 commits behind the flake. They change this node.", "alpha pending " + pending);
+            },
+            delay: 300
+        },
+        {
+            name: "screenshot fleet-select-pending",
+            then: () => test.shot("fleet-select-pending"),
+            delay: 300
+        },
+        {
+            name: "fleet selection cleared",
+            then: () => Fleet.page(test).selected = []
+        },
+        {
             name: "fleet row details",
             run: () => Fleet.row(test, "alpha").toggleRequested("alpha"),
             timeout: 10000,

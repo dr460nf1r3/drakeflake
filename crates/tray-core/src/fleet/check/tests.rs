@@ -4,7 +4,7 @@ use std::sync::Arc;
 use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_flake::SystemKind;
-use drakeflake_fleet::Expected;
+use drakeflake_fleet::{Expected, Verdict};
 
 use super::*;
 
@@ -59,7 +59,7 @@ impl Hive {
 /// alpha answers with its system, beta cannot be reached.
 fn status_run() -> Captured {
     let stderr = format!(
-        " INFO Using flake: path:/flake\nalpha | @@drakeflake current\nalpha | {RUNNING}\nalpha | @@drakeflake state\nalpha | running\nalpha | @@drakeflake end\nalpha | Succeeded\n beta | Failed: Child process exited with error code: 255\n"
+        " INFO Using flake: path:/flake\nalpha | @@drakeflake current\nalpha | {RUNNING}\nalpha | @@drakeflake state\nalpha | running\nalpha | @@drakeflake version\nalpha | {{\"configurationRevision\":\"4f2c1d0\"}}\nalpha | @@drakeflake end\nalpha | Succeeded\n beta | Failed: Child process exited with error code: 255\n"
     );
 
     Captured::new(Some(1), Vec::new(), stderr)
@@ -137,6 +137,45 @@ fn a_stored_comparison_marks_a_node_out_of_sync() {
     let checked = hive.check(&nix, "/srv/infra").unwrap();
 
     assert_eq!(lines(&checked)[0], "alpha: out of sync with the flake");
+}
+
+#[test]
+fn a_node_that_newer_commits_do_not_change_is_no_finding() {
+    let hive = Hive::new();
+    let (_runner, nix) = scripted(Ok(NODES));
+    let target = hive.read_by_the_app("/srv/infra", "alpha");
+    let cache = Cache::for_target_in(Some(&hive.root), &target);
+
+    let store = |commit: &str| {
+        let verdict = Verdict {
+            commit: commit.to_owned(),
+            effect: Effect::Same,
+        };
+
+        drakeflake_evaluate::store_systems(
+            &cache,
+            "fingerprint of /srv/infra",
+            &BTreeMap::from([("alpha".to_owned(), Expected::from_path(FLAKE))]),
+        );
+        drakeflake_evaluate::store_verdicts(
+            &cache,
+            "fingerprint of /srv/infra",
+            &BTreeMap::from([("alpha".to_owned(), verdict)]),
+        );
+    };
+
+    store("4f2c1d0");
+    assert_eq!(
+        lines(&hive.check(&nix, "/srv/infra").unwrap()),
+        ["beta: offline", "delta: does not evaluate"]
+    );
+
+    store("aaaaaaa");
+    assert_eq!(
+        lines(&hive.check(&nix, "/srv/infra").unwrap())[0],
+        "alpha: out of sync with the flake",
+        "the verdict is about another commit"
+    );
 }
 
 #[test]

@@ -1,4 +1,4 @@
-use drakeflake_fleet::NodeStatus;
+use drakeflake_fleet::{NodeStatus, Verdict};
 
 use super::super::tests::{ready, status};
 use super::*;
@@ -22,6 +22,7 @@ fn systems(origin: Origin, alpha: Expected) -> FleetMsg {
                 Expected::Broken(Some("gamma has no system yet".to_owned())),
             ),
         ])),
+        verdicts: std::collections::BTreeMap::new(),
         origin,
     })
 }
@@ -98,6 +99,7 @@ fn a_failed_comparison_keeps_the_last_systems_and_names_the_problem() {
 
     model.handle(FleetMsg::Systems(FleetSystems {
         compared: Compared::Failed(FleetProblem::Missing),
+        verdicts: std::collections::BTreeMap::new(),
         origin: Origin::User,
     }));
 
@@ -167,4 +169,40 @@ fn reading_the_hive_again_cancels_the_comparison_and_drops_its_result() {
 
     assert!(!model.comparing());
     assert_eq!(model.nodes()[0]["in_sync"], "");
+}
+
+/// With a recorded commit every commit changes the system, so the paths alone always differ.
+#[test]
+fn a_node_whose_newer_commits_change_nothing_needs_no_deploy() {
+    let mut model = model();
+    let sections = format!(
+        "@@drakeflake current\n{RUNNING}\n@@drakeflake state\nrunning\n@@drakeflake version\n{{\"configurationRevision\":\"4f2c1d0\"}}"
+    );
+
+    let reach = Reach::Online(Box::new(NodeStatus::from_lines(sections.lines()).unwrap()));
+
+    let compared = |commit: &str| {
+        FleetMsg::Systems(FleetSystems {
+            compared: Compared::Done(Systems::from([(
+                "alpha".to_owned(),
+                Expected::from_path(FLAKE),
+            )])),
+            verdicts: std::collections::BTreeMap::from([(
+                "alpha".to_owned(),
+                Verdict {
+                    commit: commit.to_owned(),
+                    effect: Effect::Same,
+                },
+            )]),
+            origin: Origin::User,
+        })
+    };
+
+    model.handle(status(vec![("alpha", reach)], None));
+    model.handle(compared("4f2c1d0"));
+    assert_eq!(model.nodes()[0]["in_sync"], "same");
+    assert_eq!(model.attention_count(), 0_i32);
+
+    model.handle(compared("aaaaaaa"));
+    assert_eq!(model.nodes()[0]["in_sync"], "no");
 }

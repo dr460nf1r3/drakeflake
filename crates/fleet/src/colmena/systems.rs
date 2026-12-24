@@ -5,6 +5,7 @@ use drakeflake_exec::{Context, LONG_TIMEOUT, LineSink};
 use drakeflake_render::render_string;
 
 use super::{Colmena, ERRORS_READ, Eval, failure};
+use crate::checks::{NodeName, StorePath};
 use crate::error::FleetError;
 use crate::expected::Expected;
 use crate::summary::error_summary;
@@ -13,6 +14,7 @@ use crate::summary::error_summary;
 const TIMEOUTS_KEPT: usize = 2;
 const SYSTEM: &str = include_str!("../expr/system.nix");
 const SYSTEMS: &str = include_str!("../expr/systems.nix");
+const BARE_SYSTEMS: &str = include_str!("../expr/bare_systems.nix");
 const NODE_SYSTEM: &str = include_str!("../expr/node_system.nix");
 
 impl Colmena {
@@ -37,6 +39,7 @@ impl Colmena {
             Eval {
                 timeout: LONG_TIMEOUT,
                 output,
+                flake: None,
             },
         )?;
 
@@ -89,6 +92,41 @@ impl Colmena {
             .collect()
     }
 
+    /// The out path of each of `names` without its recorded commit, so two commits can be compared.
+    ///
+    /// `flake` is the reference to read, by default the folder as it is on disk. A node that is
+    /// missing or does not evaluate there is left out.
+    pub fn bare_systems(
+        &self,
+        context: &Context,
+        flake_dir: &Path,
+        flake: Option<&str>,
+        names: &[NodeName],
+    ) -> Result<BTreeMap<String, StorePath>, FleetError> {
+        let captured = self.eval(
+            context,
+            flake_dir,
+            &bare_expression(names),
+            Eval {
+                timeout: LONG_TIMEOUT,
+                output: None,
+                flake,
+            },
+        )?;
+
+        if !captured.success() {
+            return Err(failure(&captured));
+        }
+
+        let found: BTreeMap<String, Option<String>> =
+            serde_json::from_str(captured.stdout()).map_err(FleetError::BadOutput)?;
+
+        Ok(found
+            .into_iter()
+            .filter_map(|(name, path)| Some((name, path?.parse().ok()?)))
+            .collect())
+    }
+
     fn each_alone(
         &self,
         context: &Context,
@@ -130,6 +168,7 @@ impl Colmena {
             Eval {
                 timeout: LONG_TIMEOUT,
                 output,
+                flake: None,
             },
         )?;
 
@@ -155,6 +194,15 @@ fn broken_by(error: FleetError) -> Result<Expected, FleetError> {
 
 fn systems_expression() -> String {
     format!("({SYSTEMS}) ({SYSTEM})")
+}
+
+fn bare_expression(names: &[NodeName]) -> String {
+    let names: Vec<String> = names
+        .iter()
+        .map(|name| render_string(name.as_str()))
+        .collect();
+
+    format!("({BARE_SYSTEMS}) [ {} ]", names.join(" "))
 }
 
 fn node_system_expression(name: &str) -> String {

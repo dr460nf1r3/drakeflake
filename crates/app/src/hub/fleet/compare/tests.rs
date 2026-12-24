@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_exec::{Captured, ExecError, LineSink};
-use drakeflake_fleet::Colmena;
+use drakeflake_fleet::{Colmena, Effect};
 
 use super::super::tests::temp_cache;
 use super::*;
@@ -44,7 +44,9 @@ fn run(nix: &Nix, cache: &Cache, colmena: Option<Colmena>) -> Compared {
         output: &LineSink::new(|_| {}),
     };
 
-    compare(&comparison, &["alpha".to_owned(), "delta".to_owned()])
+    let compared = compare(&comparison, &["alpha".to_owned(), "delta".to_owned()]);
+    store(&comparison, &compared, &BTreeMap::new());
+    compared
 }
 
 fn stub(name: &str) -> Colmena {
@@ -117,16 +119,26 @@ fn a_hive_that_does_not_load_fails_without_a_run_per_node() {
 }
 
 #[test]
-fn stored_systems_come_back_from_the_cache_only() {
+fn a_stored_comparison_comes_back_from_the_cache_only() {
     let (_dir, cache) = temp_cache();
     let systems = Systems::from([("alpha".to_owned(), Expected::from_path(ALPHA))]);
+
+    let verdicts = BTreeMap::from([(
+        "alpha".to_owned(),
+        Verdict {
+            commit: "4f2c1d0".to_owned(),
+            effect: Effect::Same,
+        },
+    )]);
 
     assert!(cached(&cache, Some("abc")).is_none());
 
     drakeflake_evaluate::store_systems(&cache, "abc", &systems);
+    drakeflake_evaluate::store_verdicts(&cache, "abc", &verdicts);
 
     let Some(FleetMsg::Systems(FleetSystems {
         compared: Compared::Done(found),
+        verdicts: found_verdicts,
         origin: Origin::Cache,
     })) = cached(&cache, Some("abc"))
     else {
@@ -134,6 +146,7 @@ fn stored_systems_come_back_from_the_cache_only() {
     };
 
     assert_eq!(found, systems);
+    assert_eq!(found_verdicts, verdicts);
     assert!(cached(&cache, Some("def")).is_none());
     assert!(cached(&cache, None).is_none());
 }

@@ -44,6 +44,7 @@ Kirigami.Page {
     // Names of the checked rows that can still be deployed.
     property var selected: []
     readonly property var deployNames: page.selected.filter(name => page.nodes.some(node => node.name === name && node.deployable === true))
+    readonly property var pendingNames: page.nodes.filter(node => node.in_sync === "no" && node.deployable === true).map(node => node.name)
 
     function focusSearch(): void {
         fleetHeader.focusSearch();
@@ -129,6 +130,15 @@ Kirigami.Page {
             visible: page.comparing
 
             onTriggered: page.fleet.cancel_compare()
+        },
+        Kirigami.Action {
+            objectName: "fleetSelectPending"
+            text: qsTr("Select Out of Sync")
+            icon.name: "dialog-ok-apply"
+            visible: page.pendingNames.length > 0
+            tooltip: qsTr("Check the box of every node that runs another system than the flake builds")
+
+            onTriggered: page.selected = page.pendingNames
         },
         Kirigami.Action {
             objectName: "fleetCheckAll"

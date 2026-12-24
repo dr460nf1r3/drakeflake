@@ -5,6 +5,7 @@ mod check;
 mod compare;
 mod deploy;
 mod journal;
+mod pending;
 mod records;
 mod rollback;
 mod shell;
@@ -16,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 pub use bootstrap::{BootstrapEnd, BootstrapRequest, Bootstrapped, bootstrap};
-pub use compare::{Compared, FleetSystems, Origin, Systems, compare_systems};
+pub use compare::{CompareRequest, Compared, FleetSystems, Origin, Systems, compare_systems};
 pub use deploy::{
     DeployRequest, HealthReport, NodeChecks, NodeStates, ReviewRequest, Reviewed, UnitCheck,
     UnitList, deploy, review_deploy,
@@ -26,6 +27,7 @@ use drakeflake_evaluate::{Cache, NodeCache};
 use drakeflake_flake::{Nix, Target};
 use drakeflake_fleet::{Colmena, Node, Version};
 pub use journal::{NodeLog, read_journal};
+pub use pending::Pending;
 pub use records::NodeRecords;
 use records::{RecordFile, flake_key};
 pub use rollback::{RollbackRequest, RolledBack, roll_back};

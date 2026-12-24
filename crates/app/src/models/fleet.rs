@@ -21,7 +21,7 @@ use std::sync::Arc;
 
 use drakeflake_config::Enabled;
 use drakeflake_exec::CancelToken;
-use drakeflake_fleet::{Health, Node};
+use drakeflake_fleet::{Health, Node, Verdict};
 use qtbridge::qobject;
 use serde_json::Value;
 
@@ -59,6 +59,7 @@ pub struct FleetModel {
     status_message: String,
     last_check: Option<i64>,
     expected: Systems,
+    verdicts: BTreeMap<String, Verdict>,
     comparing: Option<CancelToken>,
     compare_message: String,
     asked: Asked,

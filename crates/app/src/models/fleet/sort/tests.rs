@@ -43,7 +43,7 @@ fn every_column_has_a_key_for_an_online_node() {
         ("online", json!(0_i32)),
         ("state", json!(0_i32)),
         ("failed", json!(1_i32)),
-        ("sync", json!(1_i32)),
+        ("sync", json!(2_i32)),
         ("test_live", json!(1_i32)),
         ("reboot", json!(0_i32)),
         ("commit", json!(1_i32)),

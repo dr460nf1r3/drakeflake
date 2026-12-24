@@ -71,7 +71,15 @@ impl FleetModel {
                 checked.map_or(0, |checked| checked.at),
                 &self.flake,
             ));
-            fields.extend(compare::sync_columns(self.expected.get(&node.name), reach));
+            fields.extend(compare::sync_columns(
+                self.expected.get(&node.name),
+                reach,
+                self.effect(node),
+            ));
+            fields.insert(
+                "pending".into(),
+                compare::pending_json(checked, self.effect(node)),
+            );
             fields.extend(self.deploy_columns(node));
             fields.extend(self.rollback_columns(node));
         }

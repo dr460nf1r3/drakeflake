@@ -134,6 +134,8 @@ The details show:
 - the names in `deployment.keys` and the disks in `disko.devices.disk`
 - the store path a roll back returns to, as text. The **Roll Back…** button
   itself is only in the last column of the row.
+- how many commits the node is behind the flake and the newest of them, see
+  [Node status](#node-status)
 - the value of every column of the table with its title, for example
   "Kernel: 6.12.8". The values flow into as many columns as the width of the
   window holds. Commit and nixpkgs say in words what the cell only colours,
@@ -236,6 +238,11 @@ The comparisons, as the row details word them:
   `self` is the flake's own input. Pass it to the modules, for example with
   `specialArgs`.
 
+  With the revision recorded, the row details also list the commits between
+  the node and the checked out one. The commit of the node must exist in the
+  local repository. After a rebase or in a shallow clone it can be missing,
+  and the list then stays empty.
+
 - nixpkgs **matches the lock** or **…, differs from the lock** compares
   the node's nixpkgs revision with the `nixpkgs` input in `flake.lock`.
 
@@ -309,7 +316,8 @@ a node:
 
 The tray does not run [Compare with the flake](#compare-with-the-flake), since
 that can build. It reports a node as out of sync only while the result of your
-last comparison still fits the flake. After an edit, compare again.
+last comparison still fits the flake. After an edit, compare again. A node
+with **no changes** is no finding.
 
 Each finding is notified once. The tray menu lists the findings until a later
 check no longer has them. When the check of a hive fails as a whole, for
@@ -386,12 +394,25 @@ then gets one of these tags:
 - **out of sync with the flake**: the node runs another system, for example
   because you changed the hive and did not deploy yet, or because a test
   deploy is live.
+- **no changes**: the node is behind, but none of the missing commits changes
+  its system. Only the recorded commit differs, so it needs no deploy.
 - **system does not evaluate**: Nix fails on the system of this node. Nix's
   message shows below the tags. The other nodes are compared as usual.
 
 A node that is offline, not checked yet or has no `targetHost` gets no tag,
 since the app does not know what it runs. The result of the comparison stays,
 so the next check of such a node adds its tag.
+
+A flake that sets `system.configurationRevision` gives every node a new store
+path with each commit, also when the commit only touches another node. For
+nodes that are behind, the app therefore evaluates the system a second time
+without the recorded commit, once from the flake folder and once from each
+commit that such nodes run. This makes the comparison slower when the nodes
+run many different commits. If one of these evaluations fails, the node stays
+**out of sync with the flake**.
+
+**Select Out of Sync** in the toolbar checks the box of every node that is out
+of sync and can be deployed. Nodes with **no changes** are left out.
 
 The evaluation can take minutes. If the hive imports from derivations
 (import-from-derivation), Nix builds those derivations first or fetches them

@@ -8,8 +8,8 @@ use drakeflake_evaluate::{Cache, FleetProblem, NodeCache};
 use drakeflake_exec::Context;
 use drakeflake_flake::{Nix, Target};
 use drakeflake_fleet::{
-    Alerts, COLMENA_ENV, Colmena, Escalation, Node, NodeName, Observed, Reach, StatusRequest,
-    local_status,
+    Alerts, COLMENA_ENV, Colmena, Effect, Escalation, Expected, Node, NodeName, Observed, Reach,
+    StatusRequest, local_status,
 };
 
 type Locate<'a> = dyn Fn(&Nix, &Path) -> Result<Option<PathBuf>, FleetProblem> + 'a;
@@ -56,7 +56,7 @@ pub fn check_flake(
     let reach = node_status(context, &colmena, &dir, &nodes, sources)?;
     let expected = fingerprint
         .as_deref()
-        .and_then(|fingerprint| drakeflake_evaluate::cached_systems(&cache, fingerprint));
+        .and_then(|fingerprint| compared(&cache, fingerprint, &reach));
 
     Ok(Checked {
         nodes: nodes.len(),
@@ -66,6 +66,25 @@ pub fn check_flake(
             expected: expected.as_ref(),
         }),
     })
+}
+
+/// The systems of the last comparison, without the nodes that newer commits do not change.
+fn compared(
+    cache: &Cache,
+    fingerprint: &str,
+    reach: &BTreeMap<String, Reach>,
+) -> Option<BTreeMap<String, Expected>> {
+    let mut systems = drakeflake_evaluate::cached_systems(cache, fingerprint)?;
+
+    for (name, verdict) in drakeflake_evaluate::cached_verdicts(cache, fingerprint) {
+        if let Some(Reach::Online(status)) = reach.get(&name)
+            && verdict.effect_on(status) == Some(Effect::Same)
+        {
+            systems.remove(&name);
+        }
+    }
+
+    Some(systems)
 }
 
 /// Only nodes with a target host are asked, and this machine runs the script itself, as on the

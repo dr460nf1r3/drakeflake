@@ -170,6 +170,24 @@ Item {
             return page.actions.find(each => each.objectName === name);
         }
 
+        function test_onlyDeployableNodesOutOfSyncAreSelected(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            const select = action(page, "fleetSelectPending");
+            verify(!select.visible, "nothing is out of sync yet");
+
+            const node = (name, inSync, deployable) => ({
+                        name: name,
+                        in_sync: inSync,
+                        deployable: deployable
+                    });
+            const before = fakeFleet.nodes;
+            fakeFleet.nodes = [node("one", "no", true), node("two", "same", true), node("three", "no", false), node("four", "yes", true)];
+            verify(select.visible);
+            select.trigger();
+            compare(page.selected, ["one"]);
+            fakeFleet.nodes = before;
+        }
+
         function test_checkAllAsksTheModel(): void {
             const page = createTemporaryObject(pageComponent, root);
             const checkAll = action(page, "fleetCheckAll");

@@ -2,6 +2,8 @@ use std::time::Instant;
 
 use drakeflake_fleet::Reach;
 
+use crate::hub::fleet::Pending;
+
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
     /// The flake is still loading, so whether it has a hive is not known.
@@ -18,6 +20,7 @@ pub enum Phase {
 #[derive(Debug)]
 pub struct Checked {
     pub reach: Reach,
+    pub pending: Option<Pending>,
     pub at: i64,
     pub started: Instant,
 }

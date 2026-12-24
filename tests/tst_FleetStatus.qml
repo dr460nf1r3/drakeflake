@@ -42,6 +42,22 @@ TestCase {
         compare(commit("unknown", ""), "");
     }
 
+    function test_pendingWords(): void {
+        const pending = (behind, ahead, effect) => Status.pendingText({
+                behind: behind,
+                ahead: ahead,
+                effect: effect,
+                commits: []
+            });
+
+        compare(Status.pendingText(null), "");
+        compare(pending(0, 0, ""), "");
+        compare(pending(1, 0, "differs"), "1 commit behind the flake. They change this node.");
+        compare(pending(3, 0, "same"), "3 commits behind the flake. Nothing in this node changes with them, so it needs no deploy.");
+        compare(pending(3, 0, ""), "3 commits behind the flake. Compare with Flake tells whether they change this node.");
+        compare(pending(0, 2, ""), "The node runs 2 commits that are not in the checked out branch.");
+    }
+
     function test_nixpkgsWords(): void {
         const nixpkgs = (word, revision) => Status.nixpkgs({
                 nixpkgs: word,

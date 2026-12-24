@@ -65,6 +65,25 @@ function commit(row) {
     }
 }
 
+function pendingText(pending) {
+    if (!pending || (pending.behind === 0 && pending.ahead === 0))
+        return "";
+
+    const parts = [];
+    if (pending.behind > 0) {
+        parts.push(pending.behind === 1 ? qsTr("1 commit behind the flake.") : qsTr("%1 commits behind the flake.").arg(pending.behind));
+        if (pending.effect === "same")
+            parts.push(qsTr("Nothing in this node changes with them, so it needs no deploy."));
+        else if (pending.effect === "differs")
+            parts.push(qsTr("They change this node."));
+        else
+            parts.push(qsTr("Compare with Flake tells whether they change this node."));
+    }
+    if (pending.ahead > 0)
+        parts.push(pending.ahead === 1 ? qsTr("The node runs 1 commit that is not in the checked out branch.") : qsTr("The node runs %1 commits that are not in the checked out branch.").arg(pending.ahead));
+    return parts.join(" ");
+}
+
 function nixpkgs(row) {
     const revision = Helpers.shortRev(row.nixpkgs_revision);
 

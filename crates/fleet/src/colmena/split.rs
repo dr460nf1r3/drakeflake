@@ -90,6 +90,7 @@ impl Split<'_> {
             Eval {
                 timeout: SHORT_TIMEOUT.min(left),
                 output: None,
+                flake: None,
             },
         )?;
 

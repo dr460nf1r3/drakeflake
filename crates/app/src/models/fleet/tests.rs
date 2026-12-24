@@ -160,6 +160,7 @@ pub(super) fn status(reach: Vec<(&str, Reach)>, problem: Option<FleetProblem>) -
         checked_at: 1_797_000_000,
         problem,
         flake: FlakeRevisions::default(),
+        pending: std::collections::BTreeMap::new(),
     })
 }
 

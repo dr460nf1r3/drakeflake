@@ -28,7 +28,7 @@ pub use discover::find_system_flakes;
 pub use error::{FlakeError, FlakeProblem, HostProblem, LockError};
 pub use expr::UNDOCUMENTED;
 pub use flake_target::{
-    SystemKind, Target, local_flake_dir, normalize_flake, same_flake, validate_host,
+    SystemKind, Target, folder_ref, local_flake_dir, normalize_flake, same_flake, validate_host,
 };
 pub use hive::{Hive, colmena_from_input, find_hive, nixos_anywhere_from_input};
 pub use hosts::{

@@ -33,12 +33,15 @@ const LOAD_FAILED: &str = "Failed to load the hive:";
 struct Eval<'a> {
     timeout: Duration,
     output: Option<&'a LineSink>,
+    /// Another flake than the one in the folder, as `--config` takes it.
+    flake: Option<&'a str>,
 }
 
 impl Eval<'_> {
     const QUICK: Self = Self {
         timeout: SHORT_TIMEOUT,
         output: None,
+        flake: None,
     };
 }
 
@@ -142,11 +145,18 @@ impl Colmena {
         context: &Context,
         flake_dir: &Path,
         expression: &str,
-        Eval { timeout, output }: Eval<'_>,
+        Eval {
+            timeout,
+            output,
+            flake,
+        }: Eval<'_>,
     ) -> Result<Captured, FleetError> {
         let invocation = Invocation::new(
             &self.program,
-            ["--color", "never", "eval", "-E", expression],
+            ["--color", "never"]
+                .into_iter()
+                .chain(flake.into_iter().flat_map(|flake| ["--config", flake]))
+                .chain(["eval", "-E", expression]),
             timeout,
         )
         .cwd(Some(flake_dir))

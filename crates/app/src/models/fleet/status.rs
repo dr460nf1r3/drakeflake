@@ -80,7 +80,7 @@ impl FleetModel {
         }
     }
 
-    pub(super) fn take_status(&mut self, found: FleetStatus) {
+    pub(super) fn take_status(&mut self, mut found: FleetStatus) {
         self.checking = false;
         self.checking_nodes.clear();
         self.last_check = Some(found.checked_at);
@@ -105,10 +105,13 @@ impl FleetModel {
                 self.hub.log(format!("Fleet: {name} is {after}"));
             }
 
+            let pending = found.pending.remove(&name);
+
             self.checked.insert(
                 name,
                 Checked {
                     reach,
+                    pending,
                     at: found.checked_at,
                     started: found.started,
                 },
@@ -225,7 +228,7 @@ fn commit_match(revision: Option<&str>, flake: &FlakeRevisions) -> &'static str 
     }
 }
 
-fn revision_match(node: Option<&str>, flake: Option<&str>) -> &'static str {
+pub(super) fn revision_match(node: Option<&str>, flake: Option<&str>) -> &'static str {
     match (node, flake) {
         (Some(node), Some(flake)) if same_revision(node, flake) => "matches",
         (Some(_), Some(_)) => "differs",

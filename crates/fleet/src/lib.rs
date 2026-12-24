@@ -25,6 +25,7 @@ mod target;
 #[cfg(test)]
 mod testing;
 mod units;
+mod verdict;
 mod version;
 
 pub use alerts::{Alerts, Observed};
@@ -54,4 +55,5 @@ pub use ssh::{SSH_CONFIG_ENV, ssh_config, usable_config_path};
 pub use status::{Escalation, NodeStatus, Reach, Reboot, TestLive};
 pub use target::SshTarget;
 pub use units::UnitChanges;
+pub use verdict::{Effect, Verdict};
 pub use version::{MINIMUM, Version};

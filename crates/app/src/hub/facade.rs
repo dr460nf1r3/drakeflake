@@ -151,8 +151,11 @@ impl Hub {
         fleet::read_journal(self, node, unit)
     }
 
-    pub fn compare_fleet(self: &Arc<Self>, names: Vec<String>) -> Result<CancelToken, HubError> {
-        fleet::compare_systems(self, names)
+    pub fn compare_fleet(
+        self: &Arc<Self>,
+        request: fleet::CompareRequest,
+    ) -> Result<CancelToken, HubError> {
+        fleet::compare_systems(self, request)
     }
 
     pub fn request_package_set(self: &Arc<Self>, set: String) {

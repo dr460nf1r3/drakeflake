@@ -18,8 +18,8 @@ pub use evaluate::{
     parse_json, refresh,
 };
 pub use fleet::{
-    FleetProblem, NodeCache, cached_systems, fleet_nodes, fleet_target, remember_fleet_target,
-    store_systems, supported_version, write_ssh_config,
+    FleetProblem, NodeCache, cached_systems, cached_verdicts, fleet_nodes, fleet_target,
+    remember_fleet_target, store_systems, store_verdicts, supported_version, write_ssh_config,
 };
 pub use generated::generated_paths;
 pub use other_lock::{OtherLock, PreviewError, newest_notices, newest_plan, read_local_lock};

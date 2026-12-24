@@ -6,13 +6,13 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use drakeflake_flake::{SystemKind, Target};
-use drakeflake_fleet::{Expected, Node};
+use drakeflake_fleet::{Expected, Node, Verdict};
 pub use problem::FleetProblem;
 use serde::{Deserialize, Serialize};
 pub use ssh::write_ssh_config;
 pub use version::supported_version;
 
-use crate::cache::{Cache, FLEET_FILE, SYSTEMS_FILE};
+use crate::cache::{Cache, FLEET_FILE, SYSTEMS_FILE, VERDICTS_FILE};
 
 /// In the cache of the flake folder alone, since the tray knows only the folder.
 const TARGET_FILE: &str = "fleet-target.json";
@@ -53,6 +53,18 @@ struct CachedSystems {
 struct CachedSystemsRef<'a> {
     fingerprint: &'a str,
     systems: &'a BTreeMap<String, Expected>,
+}
+
+#[derive(Deserialize)]
+struct CachedVerdicts {
+    fingerprint: String,
+    verdicts: BTreeMap<String, Verdict>,
+}
+
+#[derive(Serialize)]
+struct CachedVerdictsRef<'a> {
+    fingerprint: &'a str,
+    verdicts: &'a BTreeMap<String, Verdict>,
 }
 
 /// The hive's node list for `fingerprint`, from the cache or from `evaluate`. Without a fingerprint nothing is stored.
@@ -112,6 +124,30 @@ pub fn store_systems(cache: &Cache, fingerprint: &str, systems: &BTreeMap<String
     match serde_json::to_string(&stored) {
         Ok(text) => _ = cache.write(SYSTEMS_FILE, &text),
         Err(error) => log::warn!("cannot encode the expected systems: {error}"),
+    }
+}
+
+/// The verdicts of the comparison that [`cached_systems`] returns, empty when none are stored.
+#[must_use = "only reads the cache"]
+pub fn cached_verdicts(cache: &Cache, fingerprint: &str) -> BTreeMap<String, Verdict> {
+    cache
+        .read_parsed(VERDICTS_FILE, |text| {
+            serde_json::from_str::<CachedVerdicts>(text)
+        })
+        .filter(|stored| stored.fingerprint == fingerprint)
+        .map(|stored| stored.verdicts)
+        .unwrap_or_default()
+}
+
+pub fn store_verdicts(cache: &Cache, fingerprint: &str, verdicts: &BTreeMap<String, Verdict>) {
+    let stored = CachedVerdictsRef {
+        fingerprint,
+        verdicts,
+    };
+
+    match serde_json::to_string(&stored) {
+        Ok(text) => _ = cache.write(VERDICTS_FILE, &text),
+        Err(error) => log::warn!("cannot encode the verdicts on the nodes: {error}"),
     }
 }
 

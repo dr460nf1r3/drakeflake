@@ -48,6 +48,8 @@ function startsCheck(test, start, what) {
 // The stub's systems: alpha runs a test deploy, so it is out of sync. delta's system throws.
 function syncChecks(test) {
     const fleet = test.app.fleetModel;
+    test.check(text(test, "alpha", "nodePending").startsWith("2 commits behind the flake."), "alpha pending " + text(test, "alpha", "nodePending"));
+    test.check(text(test, "alpha", "nodePendingCommits").endsWith("beta: update the database"), "alpha pending commits " + text(test, "alpha", "nodePendingCommits"));
     test.check(text(test, "alpha", "nodeSync") === "out of sync", "alpha sync " + text(test, "alpha", "nodeSync"));
     test.check(sync(fleet, "beta") === "unknown", "offline beta sync " + sync(fleet, "beta"));
     test.check(text(test, "beta", "nodeSync") === "", "offline beta shows a sync value");
@@ -63,7 +65,7 @@ function statusChecks(test) {
     test.check(text(test, "alpha", "nodeReboot") === "needed", "alpha reboot " + text(test, "alpha", "nodeReboot"));
     test.check(text(test, "alpha", "nodeFailedUnits") === "Failed units: nginx.service", "alpha failed units " + text(test, "alpha", "nodeFailedUnits"));
     test.check(text(test, "alpha", "nodeValue_uptime") === "Uptime: up 1 day", "alpha uptime " + text(test, "alpha", "nodeValue_uptime"));
-    test.check(text(test, "alpha", "nodeValue_commit") === "Commit: not recorded", "alpha commit " + text(test, "alpha", "nodeValue_commit"));
+    test.check(text(test, "alpha", "nodeValue_commit").endsWith(", differs from the flake"), "alpha commit " + text(test, "alpha", "nodeValue_commit"));
     test.check(text(test, "alpha", "nodeValue_nixpkgs") === "nixpkgs: matches the lock", "alpha nixpkgs " + text(test, "alpha", "nodeValue_nixpkgs"));
     test.check(text(test, "alpha", "nodeChecked").length > 0, "alpha has no check time");
     test.check(text(test, "beta", "nodeReach") === "offline", "beta reach " + text(test, "beta", "nodeReach"));

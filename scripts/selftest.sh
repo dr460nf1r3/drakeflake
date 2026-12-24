@@ -37,6 +37,16 @@ export DRAKEFLAKE_FLAKE="$dir/flake" DRAKEFLAKE_HOST="$host"
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1
 
 if [ "$kind" = hive ]; then
+	# alpha runs the first of these commits, so it is two behind.
+	hive_git() {
+		git -C "$dir/flake" -c user.name=Test -c user.email=test@example.com -c commit.gpgsign=false "$@"
+	}
+	hive_git init -q
+	hive_git add -A
+	hive_git commit -qm "alpha: serve the site"
+	hive_git rev-parse HEAD >"$dir/shots/alpha-commit"
+	hive_git commit -q --allow-empty -m "beta: update the database"
+	hive_git commit -q --allow-empty -m "docs: describe the hosts"
 	# A stub that prints recorded colmena output, so no node is ever contacted.
 	chmod +x "$dir/flake/stub/colmena" "$dir/flake/stub/terminal" "$dir/flake/stub/nixos-anywhere"
 	export DRAKEFLAKE_COLMENA="$dir/flake/stub/colmena"

@@ -1,8 +1,9 @@
-use drakeflake_fleet::{Expected, InSync, Node, Reach};
+use drakeflake_fleet::{Effect, Expected, InSync, Node, NodeStatus, Reach};
 use serde_json::{Map, Value, json};
 
-use super::{FleetModel, Phase};
-use crate::hub::fleet::{Compared, FleetSystems, Origin};
+use super::status::revision_match;
+use super::{Checked, FleetModel, Phase};
+use crate::hub::fleet::{CompareRequest, Compared, FleetSystems, Origin};
 
 /// Whether the user asked for a comparison since the flake loaded. Systems read from the cache do
 /// not count, so a deploy compares again only after the user did.
@@ -28,6 +29,7 @@ impl FleetModel {
         match found.compared {
             Compared::Done(systems) => {
                 self.expected = systems;
+                self.verdicts = found.verdicts;
                 self.compare_message.clear();
             }
             Compared::Failed(problem) => self.compare_message = problem.to_string(),
@@ -43,7 +45,19 @@ impl FleetModel {
 
         let names = self.nodes.iter().map(|node| node.name.clone()).collect();
 
-        match self.hub.compare_fleet(names) {
+        let commits = self
+            .nodes
+            .iter()
+            .filter_map(|node| {
+                let commit = self.online(node)?.commit()?;
+                let flake = self.flake.commit.as_deref();
+
+                (revision_match(Some(commit), flake) == "differs")
+                    .then(|| (node.name.clone(), commit.to_owned()))
+            })
+            .collect();
+
+        match self.hub.compare_fleet(CompareRequest { names, commits }) {
             Ok(token) => {
                 self.comparing = Some(token);
                 self.asked = Asked::Yes;
@@ -66,9 +80,22 @@ impl FleetModel {
     pub(super) fn out_of_sync(&self, node: &Node) -> bool {
         let reach = self.checked.get(&node.name).map(|checked| &checked.reach);
 
-        self.expected
-            .get(&node.name)
-            .is_some_and(|expected| expected.compare(running(reach)) == InSync::No)
+        self.effect(node) != Some(Effect::Same)
+            && self
+                .expected
+                .get(&node.name)
+                .is_some_and(|expected| expected.compare(running(reach)) == InSync::No)
+    }
+
+    fn online(&self, node: &Node) -> Option<&NodeStatus> {
+        match &self.checked.get(&node.name)?.reach {
+            Reach::Online(status) => Some(status),
+            Reach::Offline(_) | Reach::Failed(..) => None,
+        }
+    }
+
+    pub(super) fn effect(&self, node: &Node) -> Option<Effect> {
+        self.verdicts.get(&node.name)?.effect_on(self.online(node)?)
     }
 }
 
@@ -79,10 +106,38 @@ fn running(reach: Option<&Reach>) -> Option<&drakeflake_fleet::StorePath> {
     }
 }
 
-/// `in_sync` is empty before the first comparison, else `yes`, `no`, `unknown` or `not_evaluated`.
-pub fn sync_columns(expected: Option<&Expected>, reach: Option<&Reach>) -> Map<String, Value> {
+/// What the row details say about newer commits, or null when git does not know the node's commit.
+pub fn pending_json(checked: Option<&Checked>, effect: Option<Effect>) -> Value {
+    checked
+        .and_then(|checked| checked.pending.as_ref())
+        .map_or(Value::Null, |pending| {
+            json!({
+                "behind": pending.behind,
+                "ahead": pending.ahead,
+                "commits": pending
+                    .commits
+                    .iter()
+                    .map(|commit| json!({ "commit": commit.short, "subject": commit.subject }))
+                    .collect::<Vec<_>>(),
+                "effect": match effect {
+                    Some(Effect::Same) => "same",
+                    Some(Effect::Differs) => "differs",
+                    None => "",
+                },
+            })
+        })
+}
+
+/// `in_sync` is empty before the first comparison, else `yes`, `no`, `same` (only the recorded
+/// commit differs), `unknown` or `not_evaluated`.
+pub fn sync_columns(
+    expected: Option<&Expected>,
+    reach: Option<&Reach>,
+    effect: Option<Effect>,
+) -> Map<String, Value> {
     let in_sync = expected.map_or("", |expected| match expected.compare(running(reach)) {
         InSync::Yes => "yes",
+        InSync::No if effect == Some(Effect::Same) => "same",
         InSync::No => "no",
         InSync::Unknown => "unknown",
         InSync::Broken => "not_evaluated",
