@@ -33,7 +33,7 @@ pub struct OpenRequest {
 pub struct UnknownSection(String);
 
 impl Section {
-    const ALL: [Self; 9] = [
+    pub const ALL: [Self; 9] = [
         Self::Changes,
         Self::Inputs,
         Self::Generations,

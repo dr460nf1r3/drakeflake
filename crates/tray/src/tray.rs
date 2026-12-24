@@ -75,8 +75,9 @@ impl ksni::Tray for Tray {
             .map(|entry| match entry {
                 MenuEntry::Separator => MenuItem::Separator,
                 MenuEntry::Item(item) => drawn(item),
-                MenuEntry::Submenu { label, items } => SubMenu {
+                MenuEntry::Submenu { label, icon, items } => SubMenu {
                     label: escaped(&label),
+                    icon_name: icon.to_owned(),
                     submenu: items.into_iter().map(drawn).collect(),
                     ..SubMenu::default()
                 }

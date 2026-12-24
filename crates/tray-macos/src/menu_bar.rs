@@ -111,7 +111,11 @@ fn menu(state: &State) -> Result<(Menu, Vec<Action>), tray_icon::menu::Error> {
         match entry {
             MenuEntry::Separator => menu.append(&PredefinedMenuItem::separator())?,
             MenuEntry::Item(item) => menu.append(&drawn(item, &mut actions))?,
-            MenuEntry::Submenu { label, items } => {
+            MenuEntry::Submenu {
+                label,
+                icon: _,
+                items,
+            } => {
                 let submenu = Submenu::new(escaped(&label), true);
 
                 for item in items {

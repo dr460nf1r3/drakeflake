@@ -52,6 +52,8 @@ fn arrival(input: &str) -> Arrival {
 /// Each line as `label -> what it does`, with the lines of a submenu below it.
 fn drawn(state: &State) -> Vec<String> {
     let line = |indent: &str, item: MenuItem| {
+        assert_ne!(item.icon, "", "{} has no icon", item.label);
+
         let does = match item.action {
             None => "nothing".to_owned(),
             Some(Action::Link(url)) => url,
@@ -79,7 +81,8 @@ fn drawn(state: &State) -> Vec<String> {
         match entry {
             MenuEntry::Separator => lines.push("---".to_owned()),
             MenuEntry::Item(item) => lines.push(line("", item)),
-            MenuEntry::Submenu { label, items } => {
+            MenuEntry::Submenu { label, icon, items } => {
+                assert_ne!(icon, "", "{label} has no icon");
                 lines.push(label);
                 lines.extend(items.into_iter().map(|item| line("  ", item)));
             }
@@ -201,4 +204,20 @@ fn long_lists_become_submenus_with_a_count() {
             "---",
         ]
     );
+}
+
+#[test]
+fn a_page_has_the_same_icon_as_in_the_sidebar() {
+    let sections = include_str!("../../../../src/qml/main/sections.js");
+
+    for section in Section::ALL {
+        let name = format!("name: \"{}\",", section.as_str());
+        let (_, entry) = sections.split_once(&name).unwrap();
+        let (_, icon) = entry.split_once("icon: \"").unwrap();
+
+        assert!(
+            icon.starts_with(&format!("{}\"", icon_of(section))),
+            "{section:?}"
+        );
+    }
 }

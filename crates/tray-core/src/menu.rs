@@ -11,12 +11,17 @@ use crate::state::{Request, State};
 pub enum MenuEntry {
     Separator,
     Item(MenuItem),
-    Submenu { label: String, items: Vec<MenuItem> },
+    Submenu {
+        label: String,
+        icon: &'static str,
+        items: Vec<MenuItem>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MenuItem {
     pub label: String,
+    /// A freedesktop icon name. The macOS menu shows none.
     pub icon: &'static str,
     /// `None` draws the item disabled.
     pub action: Option<Action>,
@@ -30,16 +35,38 @@ pub enum Action {
 }
 
 impl MenuItem {
-    fn new(label: impl Into<String>, action: Action) -> Self {
+    fn new(label: impl Into<String>, icon: &'static str, action: Action) -> Self {
         Self {
             label: label.into(),
-            icon: "",
+            icon,
             action: Some(action),
         }
     }
 
     fn open(label: impl Into<String>, request: impl Into<OpenRequest>) -> Self {
-        Self::new(label, Action::Open(request.into()))
+        let request = request.into();
+        let icon = match (request.section, &request.target) {
+            (Some(section), _) => icon_of(section),
+            (None, Some(_)) => "folder-open",
+            (None, None) => "drakeflake",
+        };
+
+        Self::new(label, icon, Action::Open(request))
+    }
+}
+
+/// The icon the page has in the sidebar.
+const fn icon_of(section: Section) -> &'static str {
+    match section {
+        Section::Changes => "document-edit",
+        Section::Inputs => "download",
+        Section::Generations => "view-history",
+        Section::Cleanup => "edit-clear-all",
+        Section::Vulnerabilities => "tools-report-bug",
+        Section::Upgrade => "arrow-up-double",
+        Section::Pulls => "vcs-merge-request",
+        Section::Fleet => "network-connect",
+        Section::Log => "dialog-scripts",
     }
 }
 
@@ -63,10 +90,10 @@ pub fn menu(state: &State) -> Vec<MenuEntry> {
         entries.push(MenuEntry::Separator);
     }
 
-    entries.push(MenuEntry::Item(MenuItem {
-        icon: "drakeflake",
-        ..MenuItem::open("Open DrakeFlake", OpenRequest::default())
-    }));
+    entries.push(MenuEntry::Item(MenuItem::open(
+        "Open DrakeFlake",
+        OpenRequest::default(),
+    )));
     entries.push(go_to(state));
     entries.extend(targets(state));
     entries.extend([
@@ -76,10 +103,11 @@ pub fn menu(state: &State) -> Vec<MenuEntry> {
             action: (!state.is_checking()).then_some(Action::Tray(Request::Check)),
         }),
         MenuEntry::Separator,
-        MenuEntry::Item(MenuItem {
-            icon: "application-exit",
-            ..MenuItem::new("Quit", Action::Tray(Request::Quit))
-        }),
+        MenuEntry::Item(MenuItem::new(
+            "Quit",
+            "application-exit",
+            Action::Tray(Request::Quit),
+        )),
     ]);
 
     entries
@@ -103,6 +131,7 @@ fn fleet(state: &State) -> Vec<MenuEntry> {
         if count > 1 {
             entries.push(MenuEntry::Submenu {
                 label: format!("Fleet {name}: {count} nodes need attention"),
+                icon: icon_of(Section::Fleet),
                 items: nodes
                     .map(|line| MenuItem::open(line, request.clone()))
                     .collect(),
@@ -143,6 +172,7 @@ fn pulls(state: &State) -> Option<MenuEntry> {
                 "{} pull requests in your next update",
                 state.pulls.waiting.len()
             ),
+            icon: icon_of(Section::Pulls),
             items,
         })
     } else {
@@ -161,16 +191,17 @@ fn inputs(state: &State) -> Option<MenuEntry> {
         ))),
         several => {
             let compare = several.iter().map(|update| {
-                let action = update
-                    .link
-                    .clone()
-                    .map_or_else(|| Action::Open(Section::Inputs.into()), Action::Link);
+                let label = update.label(now);
 
-                MenuItem::new(update.label(now), action)
+                match update.link.clone() {
+                    Some(link) => MenuItem::new(label, "vcs-diff", Action::Link(link)),
+                    None => MenuItem::open(label, Section::Inputs),
+                }
             });
 
             Some(MenuEntry::Submenu {
                 label: format!("{} input updates", several.len()),
+                icon: icon_of(Section::Inputs),
                 items: core::iter::once(MenuItem::open("Show in DrakeFlake", Section::Inputs))
                     .chain(compare)
                     .collect(),
@@ -223,6 +254,7 @@ fn go_to(state: &State) -> MenuEntry {
 
     MenuEntry::Submenu {
         label: "Go To".to_owned(),
+        icon: "go-jump",
         items,
     }
 }
@@ -230,6 +262,7 @@ fn go_to(state: &State) -> MenuEntry {
 fn targets(state: &State) -> Option<MenuEntry> {
     (state.targets.len() > 1).then(|| MenuEntry::Submenu {
         label: "Open Target".to_owned(),
+        icon: "folder-open",
         items: state
             .targets
             .iter()
