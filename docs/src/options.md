@@ -233,6 +233,8 @@ settings plus its own, is built together with the system, and you switch to it
 without a rebuild. For example, `on-battery` can turn off services that a laptop
 does not need on the road.
 
+![A setting that applies only in the specialisation gaming](images/option-specialisation.png)
+
 To set an option only in a specialisation:
 
 1. Open **Applies to:** and choose **Specialisation …**, or

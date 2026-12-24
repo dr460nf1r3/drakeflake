@@ -25,7 +25,7 @@ imports = [ ./drakeflake.nix ];
 The [setup assistant](setup.md#3-import) shows the line for your flake and
 checks the import.
 
-![The Settings page](images/settings.png)
+![The System tab of the Settings page](images/settings.png)
 
 ## System
 
@@ -167,6 +167,8 @@ the app creates a new one. See
 [Automatic commits](applying.md#automatic-commits).
 
 ## Update notifications
+
+![The Notifications tab](images/settings-notifications.png)
 
 - **Tray icon:** (on a Mac **Menu bar icon:**): turn on **Start at login** to
   start `drakeflake-tray` (on a Mac `drakeflake-tray-macos`) with your session.

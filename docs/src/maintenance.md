@@ -317,6 +317,8 @@ NixOS modules with fixes and settings for single laptop and board models. The
 app reads the vendor, the model and the processor from `/sys/class/dmi/id` and
 `/proc/cpuinfo`.
 
+![A module that fits a ThinkPad T480](images/hardware.png)
+
 1. Click **Find Modules**. The app downloads the newest nixos-hardware and
    compares its modules with your model. The model is not sent anywhere.
 2. Read the names. Several can fit, for example one with and one without an

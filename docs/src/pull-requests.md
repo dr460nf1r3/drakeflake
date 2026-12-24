@@ -68,6 +68,8 @@ Some pull requests never arrive by an update, and the row says why:
 If you need a fix that is still in a nixpkgs pull request, you can take one
 package from there. The rest of your system stays on your nixpkgs.
 
+![The package cowsay found in an open pull request](images/pull-request-package.png)
+
 1. Open the menu of the row and choose **Use a Package From This…**.
 2. Check the name in **Package**. The app suggests it from the changed files or
    from the title. If several names fit, click the right one.

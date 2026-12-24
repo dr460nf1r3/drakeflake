@@ -83,6 +83,8 @@ Snowfall on GitHub. The first time you open the page, it offers to **Download**
 the list, which is about 12 MB. The app keeps it in
 `~/.cache/drakeflake/app-catalog`.
 
+![Browse Apps next to the package list](images/apps.png)
+
 1. Open **Packages** and click **Browse Apps**.
 2. If the page asks for it, click **Download**.
 3. Type into the search field, or choose a category instead of
