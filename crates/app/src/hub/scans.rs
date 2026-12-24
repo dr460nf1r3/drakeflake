@@ -1,6 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use drakeflake_closure::{System, Timeline};
 use drakeflake_config::Systems;
 
 use super::busy::remember;
@@ -20,6 +21,34 @@ pub fn load_generations(owner: &Arc<Hub>) {
         hub.mail
             .generations
             .post(GenerationsMsg::Generations(found));
+    });
+}
+
+pub fn load_timeline(owner: &Arc<Hub>) {
+    owner.spawn_background("timeline", |hub, nix| {
+        let _activity = hub
+            .console()
+            .activity("timeline", "Reading the packages of every generation…");
+
+        let systems = if hub.capabilities().generations {
+            list_generations(Path::new(PROFILES))
+        } else {
+            Vec::new()
+        };
+
+        let found = Timeline::read(
+            nix.context(),
+            systems
+                .into_iter()
+                .map(|generation| System {
+                    id: generation.id,
+                    date: generation.date,
+                    path: generation.path,
+                })
+                .collect(),
+        );
+
+        hub.mail.generations.post(GenerationsMsg::Timeline(found));
     });
 }
 

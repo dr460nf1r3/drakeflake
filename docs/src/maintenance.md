@@ -51,6 +51,27 @@ After you activate a system with **Test**, the page notes that the running
 system is not one of the listed generations. The default generation replaces
 that system at the next boot.
 
+### Delete a generation
+
+**Delete…** removes one generation, for example a broken one. The running
+generation, the booted one and the default at boot have no such button.
+
+> **Warning:** A deleted generation cannot be restored.
+
+The boot menu keeps the entry until the next rebuild. The space is freed by the
+next [cleanup](#cleanup). If you clean up first and then pick the old entry in
+the boot menu, that system no longer starts.
+
+### Find when a package changed
+
+**Find a Package…** searches all generations by name. Each hit lists the
+generations that brought another version, added the package or removed it. Use it
+to find the generation with the last good version, then switch to that one or
+compare it.
+
+Only packages with a version in their store name are found. What happened before
+the oldest generation is not known, so its line says **oldest generation**.
+
 ### On a Mac
 
 On a Mac with a nix-darwin host the page works the same way, with the

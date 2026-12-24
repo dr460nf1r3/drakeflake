@@ -20,6 +20,7 @@ Kirigami.ScrollablePage {
     // The system model notifies for every property, so only the end of a run reloads.
     readonly property bool running: page.system.running
     readonly property alias switchSheet: switchSheet
+    readonly property alias deleteSheet: deleteSheet
 
     function reload(): void {
         page.generationsModel.load_generations();
@@ -33,6 +34,15 @@ Kirigami.ScrollablePage {
     title: qsTr("Generations")
 
     actions: [
+        Kirigami.Action {
+            objectName: "packageHistory"
+            text: qsTr("Find a Package…")
+            icon.name: "search"
+            tooltip: qsTr("When a package changed its version")
+            enabled: page.generations.length > 0
+
+            onTriggered: page.app.pageStack.push(page.app.createPage(historyPage, {}))
+        },
         Kirigami.Action {
             text: qsTr("Refresh")
             icon.name: "view-refresh"
@@ -55,6 +65,22 @@ Kirigami.ScrollablePage {
         busy: page.system.running
 
         onChosen: (id, action) => page.act(id, action)
+    }
+
+    DeleteSheet {
+        id: deleteSheet
+
+        busy: page.system.running
+
+        onConfirmed: id => page.act(id, "delete")
+    }
+
+    Component {
+        id: historyPage
+
+        PackageHistoryPage {
+            app: page.app
+        }
     }
 
     ListView {
@@ -86,6 +112,7 @@ Kirigami.ScrollablePage {
             id: row
 
             required property var modelData
+            readonly property bool wide: row.width > Kirigami.Units.gridUnit * 50
 
             width: ListView.view.width
             padding: Kirigami.Units.largeSpacing
@@ -99,8 +126,10 @@ Kirigami.ScrollablePage {
                     }
                 }
             }
-            contentItem: RowLayout {
-                spacing: Kirigami.Units.largeSpacing
+            contentItem: GridLayout {
+                columns: row.wide ? 2 : 1
+                columnSpacing: Kirigami.Units.largeSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
 
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -154,9 +183,10 @@ Kirigami.ScrollablePage {
                 }
 
                 Flow {
-                    Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+                    Layout.fillWidth: !row.wide
+                    Layout.maximumWidth: row.wide ? Kirigami.Units.gridUnit * 30 : Number.POSITIVE_INFINITY
                     spacing: Kirigami.Units.smallSpacing
-                    layoutDirection: Qt.RightToLeft
+                    layoutDirection: row.wide ? Qt.RightToLeft : Qt.LeftToRight
 
                     LabelButton {
                         objectName: "switchTo"
@@ -203,6 +233,16 @@ Kirigami.ScrollablePage {
                         visible: !row.modelData.running
 
                         onClicked: page.act(row.modelData.id, "compare")
+                    }
+
+                    LabelButton {
+                        objectName: "deleteGeneration"
+                        text: qsTr("Delete…")
+                        icon.name: "edit-delete"
+                        enabled: !page.system.running
+                        visible: !row.modelData.running && !row.modelData.booted && !row.modelData.current
+
+                        onClicked: deleteSheet.show(row.modelData)
                     }
                 }
             }

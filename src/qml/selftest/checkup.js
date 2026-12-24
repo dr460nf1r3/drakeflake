@@ -19,8 +19,8 @@ function steps(test) {
             then: () => {
                 test.check(model().error === "" && model().problems.length === 0, "check-up: " + model().error + model().problems.join());
                 test.check(model().missing.length === 0, "missing: " + model().missing.join());
-                test.check(kinds() === "dead,lint", "findings: " + JSON.stringify(model().rows));
-                test.check(test.findChild(page(), "findingPlace").text === "leftovers.nix, line 1", "place: " + test.findChild(page(), "findingPlace").text);
+                test.check(kinds() === "package,dead,lint", "findings: " + JSON.stringify(model().rows));
+                test.check(test.findChild(page(), "findingPlace").text === "leftovers.nix, line 4", "place: " + test.findChild(page(), "findingPlace").text);
             },
             delay: 500
         },
@@ -47,6 +47,7 @@ function steps(test) {
                 test.check(model().plan.length === 1 && model().plan[0].file === "leftovers.nix", "plan: " + JSON.stringify(model().plan) + model().error);
                 test.check(model().plan[0].diff.includes("+{ pkgs, ... }:"), "diff: " + model().plan[0].diff);
                 test.check(model().plan[0].diff.includes("+  programs.git.enable = pkgs.stdenv.isLinux;"), "diff: " + model().plan[0].diff);
+                test.check(model().plan[0].diff.includes("+  environment.systemPackages = [ pkgs.hello ];"), "diff: " + model().plan[0].diff);
             },
             delay: 500
         },

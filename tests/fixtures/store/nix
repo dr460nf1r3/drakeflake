@@ -1,5 +1,11 @@
-# Stand-in for nix in the self-test, for the one question about every path in the store.
+# Stand-in for nix in the self-test, for every path in the store and the profile of the user.
+here=${0%/*}
 case " $* " in
-*" path-info --all "*) exec cat "${0%/*}/paths.json" ;;
+*" path-info --all "*) exec cat "$here/paths.json" ;;
+*" profile list "*) exec cat "$here/profile.json" ;;
+*" profile remove "*)
+	echo '{"elements":{},"version":3}' >"$here/profile.json"
+	exit 0
+	;;
 esac
 exec "$real" "$@"

@@ -327,6 +327,10 @@ impl Hub {
         scans::load_generations(self);
     }
 
+    pub fn load_timeline(self: &Arc<Self>) {
+        scans::load_timeline(self);
+    }
+
     pub fn load_usage(self: &Arc<Self>) {
         scans::load_usage(self);
     }

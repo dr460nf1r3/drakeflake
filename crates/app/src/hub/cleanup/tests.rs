@@ -165,7 +165,7 @@ fn the_fallback_cleans_every_own_profile_and_spares_a_system_in_use() {
 
 #[test]
 fn the_fallback_names_the_profile_and_its_generations() {
-    let command = fallback::delete_command(
+    let command = delete_command(
         &[arg("/run/wrappers/bin/pkexec")],
         Path::new("/nix/store/abc-nix/bin/nix-env"),
         Path::new("/nix/var/nix/profiles/system"),

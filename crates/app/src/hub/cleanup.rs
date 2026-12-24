@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use drakeflake_closure::{DevShells, Reach, Retention};
+pub(super) use fallback::delete_command;
 use serde::ser::SerializeStruct as _;
 use serde::{Serialize, Serializer};
 

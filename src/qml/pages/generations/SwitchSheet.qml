@@ -63,6 +63,7 @@ Kirigami.Dialog {
 
         Controls.Label {
             Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 28
             wrapMode: Text.Wrap
             text: qsTr("The generation becomes the running system now and the default at boot. Services that differ restart. To go back, switch to the generation that runs now.")
         }

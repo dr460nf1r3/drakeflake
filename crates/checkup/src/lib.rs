@@ -1,4 +1,4 @@
-//! Leftovers in a flake: unused inputs, second copies of an input, dead code and lints. Each with
+//! Leftovers in a flake: unused inputs, second copies of an input, packages listed twice, dead code and lints. Each with
 //! the text of the file once it is fixed.
 
 mod edit;
@@ -6,12 +6,14 @@ mod error;
 mod finding;
 mod fix;
 mod inputs;
+mod packages;
 mod tools;
 
 pub use error::CheckupError;
 pub use finding::{Finding, Fix, Kind, Replacement};
 pub use fix::{diff, fixed};
 pub use inputs::{SourceFile, input_findings};
+pub use packages::package_findings;
 pub use tools::{Tool, run_tool};
 
 /// The file in the flake folder that declares the inputs.

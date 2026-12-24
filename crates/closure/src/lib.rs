@@ -1,5 +1,6 @@
 //! What the running system is made of, how much each part takes and what brings it in.
 
+mod by_hand;
 mod error;
 mod generations;
 mod graph;
@@ -9,8 +10,10 @@ mod name;
 mod origin;
 mod read;
 mod store;
+mod timeline;
 mod upcoming;
 
+pub use by_hand::{ByHand, by_hand, removal};
 pub use error::ClosureError;
 pub use generations::{DAY, Retention, generations_of, number, own_profiles};
 pub use graph::{Closure, Package, Reasons};
@@ -20,4 +23,5 @@ pub use name::StoreName;
 pub use origin::Origin;
 pub use read::{read, roots};
 pub use store::Store;
+pub use timeline::{Step, System, Timeline};
 pub use upcoming::{Change, Upcoming};

@@ -20,6 +20,8 @@ Item {
         property int count: 2
         property var total_size: 5368709120
         property int loads: 0
+        property var by_hand: []
+        property string removed: ""
         readonly property var rows: [row("firefox", "146.0", 1073741824), row("glibc", "2.42", 52428800)]
 
         function row(name: string, version: string, freed: var): var {
@@ -37,6 +39,14 @@ Item {
 
         function load(): void {
             fakeModel.loads++;
+        }
+
+        function load_by_hand(): void {
+        }
+
+        function remove_by_hand(element: string): string {
+            fakeModel.removed = element;
+            return "";
         }
 
         function search(query: string, order: string, several: bool): var {

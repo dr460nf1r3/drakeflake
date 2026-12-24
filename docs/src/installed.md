@@ -34,6 +34,22 @@ On the details of an installed [package](packages.md), **Why is it here?**
 opens this page with its name. If nothing matches, the package has another name
 in the store. Search for a part of it.
 
+## Move packages into the configuration
+
+If you installed packages with `nix profile` or `nix-env`, a message at the top
+of the page counts them. **Show** lists them:
+
+1. Click **Add to Configuration**. The package is staged like any other. See
+   [Reviewing and applying](applying.md).
+2. Apply your changes.
+3. Click **Remove From Profile**. Until then, the copy in the profile can hide
+   the one from the configuration, and it keeps its old version.
+
+If the list says that nixpkgs has no such package, it came from another flake or
+has another name there. Search for it in [Packages](packages.md). In an old
+`nix-env` profile the attribute is guessed from the name, so check **Details**
+before you add it.
+
 ## Find what takes space
 
 | Order                    | Sorts by                                                      |

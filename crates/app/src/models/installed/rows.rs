@@ -1,6 +1,6 @@
 use core::cmp::Reverse;
 
-use drakeflake_closure::{Closure, Origin, Package};
+use drakeflake_closure::{ByHand, Closure, Origin, Package};
 use serde_json::{Value, json};
 
 const SHOWN: usize = 300;
@@ -62,6 +62,20 @@ pub fn reasons(closure: &Closure, path: &str) -> Value {
         .collect();
 
     json!({ "chains": chains, "more": reasons.more })
+}
+
+pub fn by_hand(packages: &[ByHand]) -> Value {
+    packages
+        .iter()
+        .map(|package| {
+            json!({
+                "element": package.element,
+                "name": package.name.name,
+                "version": package.name.version,
+                "attr": package.attr,
+            })
+        })
+        .collect()
 }
 
 const fn origin_kind(origin: &Origin) -> &'static str {

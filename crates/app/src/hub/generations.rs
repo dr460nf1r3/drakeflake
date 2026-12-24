@@ -7,10 +7,13 @@ use std::time::UNIX_EPOCH;
 use serde::Serialize;
 
 use super::argv::arg;
+use super::cleanup::delete_command;
 use super::listing::{list, readable};
 use super::operations::{Exclusive, Outcome, Reporting};
+use super::programs::find_root_program;
+use super::rebuild::console_elevation;
 use super::system::System;
-use super::{Hub, HubError, Mode, find_program};
+use super::{GenerationsMsg, Hub, HubError, Mode, find_program};
 
 pub(super) const PROFILES: &str = "/nix/var/nix/profiles";
 pub(super) const CURRENT_SYSTEM: &str = "/run/current-system";
@@ -32,18 +35,25 @@ pub struct Generation {
     pub booted: bool,
 }
 
+impl Generation {
+    const fn is_in_use(&self) -> bool {
+        self.running || self.booted || self.current
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GenerationAction {
     Compare,
     Switch,
     Test,
     Boot,
+    Delete,
 }
 
 impl GenerationAction {
     pub const fn mode(self) -> Option<Mode> {
         match self {
-            Self::Compare => None,
+            Self::Compare | Self::Delete => None,
             Self::Switch => Some(Mode::Switch),
             Self::Test => Some(Mode::Test),
             Self::Boot => Some(Mode::Boot),
@@ -71,6 +81,7 @@ impl FromStr for GenerationAction {
             "switch" => Ok(Self::Switch),
             "test" => Ok(Self::Test),
             "boot" => Ok(Self::Boot),
+            "delete" => Ok(Self::Delete),
             _ => Err(UnknownAction(text.to_owned())),
         }
     }
@@ -99,6 +110,33 @@ impl Exclusive {
             generation.id
         ));
         self.diff_systems(Path::new(CURRENT_SYSTEM), &generation.path)
+    }
+
+    fn delete_generation(&self, generation: &Generation) -> Outcome {
+        let env = match find_root_program("nix-env") {
+            Ok(env) => env,
+            Err(error) => {
+                self.console().error(error.to_string());
+                return Outcome::Failed;
+            }
+        };
+
+        let Some(elevation) = console_elevation(self.console()) else {
+            self.console()
+                .error("Deleting a generation needs a way to get root (pkexec, run0 or sudo).");
+            return Outcome::Failed;
+        };
+
+        let command = delete_command(
+            &elevation.prefix(),
+            &env,
+            &Path::new(PROFILES).join("system"),
+            &[generation.id],
+        );
+
+        let outcome = self.in_work_dir(|dir| self.stream_command(&command, dir));
+        self.mail().generations.post(GenerationsMsg::StoreChanged);
+        outcome
     }
 
     pub(super) fn diff_systems(&self, current: &Path, target: &Path) -> Outcome {
@@ -156,11 +194,22 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
         generation.path.display()
     );
 
+    if action == GenerationAction::Delete && generation.is_in_use() {
+        return Err(HubError::invalid(format!(
+            "Generation {id} is running, booted or the default at boot, so it stays."
+        )));
+    }
+
     hub.spawn_exclusive("generation", Reporting::Shown, move |run| {
-        action.mode().map_or_else(
-            || run.compare_generation(&generation),
-            |mode| system.activate_generation(run, &generation, mode),
-        )
+        let activate = |mode| system.activate_generation(run, &generation, mode);
+
+        match action {
+            GenerationAction::Compare => run.compare_generation(&generation),
+            GenerationAction::Delete => run.delete_generation(&generation),
+            GenerationAction::Switch => activate(Mode::Switch),
+            GenerationAction::Test => activate(Mode::Test),
+            GenerationAction::Boot => activate(Mode::Boot),
+        }
     })
 }
 

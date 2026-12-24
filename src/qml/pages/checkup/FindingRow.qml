@@ -45,6 +45,8 @@ Controls.Control {
                         return qsTr("unused input");
                     case "copy":
                         return qsTr("second copy");
+                    case "package":
+                        return qsTr("repeated package");
                     case "dead":
                         return qsTr("dead code");
                     default:
@@ -64,6 +66,8 @@ Controls.Control {
                         return qsTr("Nothing uses the input %1.").arg(row.modelData.text);
                     case "copy":
                         return qsTr("%1 is another copy of an input you have.").arg(row.modelData.text);
+                    case "package":
+                        return qsTr("%1 is already listed in %2, line %3.").arg(row.modelData.text).arg(row.modelData.other.file).arg(row.modelData.other.line);
                     default:
                         return row.modelData.text;
                     }

@@ -39,6 +39,17 @@ impl Hub {
         installed::load(self, known);
     }
 
+    pub fn load_by_hand(self: &Arc<Self>) {
+        installed::load_by_hand(self);
+    }
+
+    pub fn remove_by_hand(
+        self: &Arc<Self>,
+        package: drakeflake_closure::ByHand,
+    ) -> Result<(), HubError> {
+        installed::remove_by_hand(self, package)
+    }
+
     pub fn load_keepers(self: &Arc<Self>, known: Option<Arc<Store>>) {
         keepers::load(self, known);
     }

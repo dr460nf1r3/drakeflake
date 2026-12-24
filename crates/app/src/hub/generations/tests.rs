@@ -244,3 +244,28 @@ fn qml_gets_the_path_as_text() {
         (&json!(""), &json!(""))
     );
 }
+
+#[test]
+fn a_generation_in_use_is_not_deleted() {
+    let dir = tempfile::tempdir().unwrap();
+    let (profiles, system_a, _) = profiles(dir.path());
+
+    let listed = |running: Option<PathBuf>, booted: Option<PathBuf>| {
+        generations_in(
+            &profiles,
+            &Pointers {
+                current: Some(PathBuf::from("system-2-link")),
+                running,
+                booted,
+            },
+        )
+        .into_iter()
+        .filter(Generation::is_in_use)
+        .map(|generation| generation.id)
+        .collect::<Vec<_>>()
+    };
+
+    assert_eq!(listed(None, None), [2], "the default at boot stays");
+    assert_eq!(listed(Some(system_a.clone()), None), [2, 1]);
+    assert_eq!(listed(None, Some(system_a)), [2, 1]);
+}

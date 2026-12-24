@@ -86,7 +86,7 @@ pub(super) fn doomed(reach: &Reach, retention: Retention, now: u64) -> Vec<(Path
         .collect()
 }
 
-pub(super) fn delete_command(
+pub(in crate::hub) fn delete_command(
     prefix: &[OsString],
     env: &Path,
     profile: &Path,

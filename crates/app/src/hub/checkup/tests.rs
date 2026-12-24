@@ -47,7 +47,7 @@ fn check(dir: &Path, installed: &[Tool], answer: &'static str) -> Checkup {
         })
     });
 
-    checkup(&exec, local_target(dir), dir.to_owned(), installed).unwrap()
+    checkup(&exec, local_target(dir), dir.to_owned(), installed, &[]).unwrap()
 }
 
 #[test]
@@ -75,6 +75,7 @@ fn a_generated_file_uses_inputs_but_is_not_checked_itself() {
         local_target(dir.path()),
         dir.path().to_owned(),
         &[Tool::Deadnix],
+        &[],
     )
     .unwrap();
 

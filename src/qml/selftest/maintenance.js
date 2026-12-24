@@ -226,6 +226,54 @@ function steps(test) {
             delay: 400
         },
         {
+            name: "deleting a generation asks first",
+            run: () => test.app.pageStack.currentItem.deleteSheet.show({
+                    id: 41,
+                    date: 1766480000
+                }),
+            until: () => test.app.pageStack.currentItem.deleteSheet.opened,
+            then: () => test.shot("09g-delete-dialog"),
+            delay: 600
+        },
+        {
+            name: "cancelling the deletion runs nothing",
+            run: () => {
+                test.app.pageStack.currentItem.deleteSheet.close();
+                test.check(!test.app.systemModel.running, "the dialog alone deleted a generation");
+            },
+            delay: 400
+        },
+        {
+            name: "a package is searched in every generation",
+            // A build sandbox has no generations.
+            skip: () => test.app.generationsModel.generations.length === 0,
+            run: () => {
+                const page = test.app.pageStack.items[0];
+                page.actions.find(action => action.objectName === "packageHistory").trigger();
+            },
+            timeout: 120000,
+            until: () => !test.app.generationsModel.timeline_loading,
+            then: () => {
+                const page = test.app.pageStack.items[test.app.pageStack.depth - 1];
+                page.query = "systemd";
+                test.check(test.app.generationsModel.timeline_error === "", "history: " + test.app.generationsModel.timeline_error);
+                test.check(page.found.rows.length > 0 && page.found.rows[0].name === "systemd", "systemd is not the first hit");
+                test.check(page.found.rows[0].steps.length > 0, "systemd has no history");
+            },
+            delay: 600
+        },
+        {
+            name: "screenshot package history",
+            skip: () => test.app.generationsModel.generations.length === 0,
+            run: () => test.shot("09g-package-history"),
+            delay: 400
+        },
+        {
+            name: "back to the generations",
+            run: () => test.app.showSection("generations"),
+            delay: 400
+        },
+        {
             name: "compare a generation",
             run: () => {
                 const generations = test.app.generationsModel.generations;

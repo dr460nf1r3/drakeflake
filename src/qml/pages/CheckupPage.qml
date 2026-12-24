@@ -82,6 +82,10 @@ Kirigami.ScrollablePage {
                         value: "copy"
                     },
                     {
+                        label: qsTr("Repeated Packages (%1)").arg(page.countOf("package")),
+                        value: "package"
+                    },
+                    {
                         label: qsTr("Dead Code (%1)").arg(page.countOf("dead")),
                         value: "dead"
                     },

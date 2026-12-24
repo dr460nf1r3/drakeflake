@@ -12,6 +12,10 @@ function list(test) {
     return test.findChild(page(test), "installedList");
 }
 
+function byHand(test) {
+    return test.app.pageStack.items[test.app.pageStack.depth - 1];
+}
+
 function steps(test) {
     // A build sandbox runs no NixOS.
     const isMissing = () => model(test).error !== "";
@@ -60,6 +64,42 @@ function steps(test) {
                 page(test).searchFor("");
                 page(test).openPath = "";
             }
+        },
+        {
+            name: "a package installed by hand is announced",
+            until: () => model(test).by_hand.length === 1,
+            then: () => {
+                const message = test.findChild(page(test), "installedByHand");
+                test.check(message.visible, "nothing says that a package was installed by hand");
+                message.actions[0].trigger();
+            },
+            delay: 600
+        },
+        {
+            name: "a package installed by hand is staged",
+            run: () => test.findChild(byHand(test), "byHandAdd").clicked(),
+            until: () => test.app.changeModel.package_state("cowsay") === "add",
+            then: () => test.check(test.findChild(byHand(test), "byHandState").visible, "the row does not say that it is staged"),
+            delay: 400
+        },
+        {
+            name: "screenshot installed by hand",
+            run: () => test.shot("09m-by-hand")
+        },
+        {
+            name: "a package leaves the profile",
+            run: () => {
+                test.app.changeModel.stage_package("cowsay", false);
+                test.findChild(byHand(test), "byHandRemove").clicked();
+            },
+            timeout: 30000,
+            until: () => !test.app.systemModel.running && model(test).by_hand.length === 0,
+            then: () => {
+                test.check(test.findChild(byHand(test), "byHandPlaceholder").visible, "no word that nothing is left");
+                test.check(test.app.changeModel.package_state("cowsay") === "", "the package is still staged");
+                test.app.showSection("installed");
+            },
+            delay: 400
         }
     ];
 }

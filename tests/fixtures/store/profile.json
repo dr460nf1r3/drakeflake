@@ -1,0 +1,11 @@
+{
+  "elements": {
+    "cowsay": {
+      "active": true,
+      "attrPath": "legacyPackages.x86_64-linux.cowsay",
+      "originalUrl": "flake:nixpkgs",
+      "storePaths": ["/nix/store/cccccccccccccccccccccccccccccccc-cowsay-3.8.4"]
+    }
+  },
+  "version": 3
+}

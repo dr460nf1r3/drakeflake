@@ -2,10 +2,15 @@ use core::ops::Range;
 
 use drakeflake_validate::Site;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
     UnusedInput,
     SecondCopy,
+    /// With the place of the other entry.
+    RepeatedPackage {
+        file: String,
+        line: usize,
+    },
     DeadCode,
     Lint,
 }
@@ -16,7 +21,7 @@ pub struct Finding {
     /// Relative to the flake folder.
     pub file: String,
     pub site: Site,
-    /// The input, or the text of the tool.
+    /// The input, the package, or the text of the tool.
     pub text: String,
     /// `None` when somebody has to change it by hand.
     pub fix: Option<Fix>,

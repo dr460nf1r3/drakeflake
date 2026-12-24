@@ -1,5 +1,6 @@
 mod comparison;
 mod keepers;
+mod timeline;
 
 use std::sync::Arc;
 
@@ -9,6 +10,7 @@ pub use keepers::dev_shells;
 use qtbridge::qobject;
 use serde::Serialize;
 use serde_json::{Value, json};
+use timeline::History;
 
 use crate::hub::cleanup::Usage;
 use crate::hub::comparison::Side;
@@ -50,6 +52,7 @@ pub struct GenerationsModel {
     generations: Scanned<Vec<Generation>>,
     usage: Scanned<Usage>,
     history: Scanned<Vec<HistoryEntry>>,
+    timeline: History,
     kept: Kept,
     compared: Compared,
 }
@@ -67,6 +70,7 @@ impl GenerationsModel {
             GenerationsMsg::Generations(found) => self.generations.arrived(found),
             GenerationsMsg::Usage(usage) => self.usage.arrived(usage),
             GenerationsMsg::History(entries) => self.history.arrived(entries),
+            GenerationsMsg::Timeline(found) => self.timeline.arrived(found),
             GenerationsMsg::Keepers(found) => self.kept.arrived(found),
             GenerationsMsg::StoreChanged => self.kept.forget(),
             GenerationsMsg::Revisions(target, found) => {
@@ -98,6 +102,17 @@ impl GenerationsModel {
         Notify = state_changed
     );
 
+    qproperty!(
+        "timeline_loading",
+        Read = timeline_loading,
+        Notify = state_changed
+    );
+    qproperty!(
+        "timeline_error",
+        Read = timeline_error,
+        Notify = state_changed
+    );
+
     qproperty!("keepers", Read = keepers, Notify = keepers_changed);
     qproperty!(
         "keepers_loading",
@@ -113,6 +128,14 @@ impl GenerationsModel {
         Read = comparison_error,
         Notify = state_changed
     );
+
+    pub const fn timeline_loading(&self) -> bool {
+        self.timeline.is_loading()
+    }
+
+    pub fn timeline_error(&self) -> String {
+        self.timeline.error()
+    }
 
     pub fn revisions(&self) -> Value {
         self.compared.revisions()
@@ -190,6 +213,20 @@ impl GenerationsModel {
         self.generations.loading = true;
         self.hub.load_generations();
         self.state_changed();
+    }
+
+    #[qslot]
+    pub fn load_timeline(&mut self) {
+        if !self.timeline.is_loading() {
+            self.timeline.start();
+            self.hub.load_timeline();
+            self.state_changed();
+        }
+    }
+
+    #[qslot]
+    pub fn package_history(&self, query: String) -> Value {
+        self.timeline.find(&query)
     }
 
     #[qslot]

@@ -52,6 +52,19 @@ Item {
                 line: 1,
                 text: "Unused",
                 fixable: true
+            },
+            {
+                id: "3",
+                kind: "package",
+                file: "b.nix",
+                path: "/flake/b.nix",
+                line: 7,
+                text: "git",
+                other: {
+                    file: "a.nix",
+                    line: 4
+                },
+                fixable: false
             }
         ]
 

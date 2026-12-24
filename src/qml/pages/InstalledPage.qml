@@ -23,6 +23,11 @@ Kirigami.ScrollablePage {
         return page.installed.search(page.query, page.order, page.several);
     }
 
+    function load(): void {
+        page.installed.load();
+        page.installed.load_by_hand();
+    }
+
     function focusSearch(): void {
         searchField.forceActiveFocus();
     }
@@ -86,6 +91,24 @@ Kirigami.ScrollablePage {
             }
         }
 
+        Kirigami.InlineMessage {
+            objectName: "installedByHand"
+            Layout.fillWidth: true
+            visible: page.installed.by_hand.length > 0
+            type: Kirigami.MessageType.Information
+            text: page.installed.by_hand.length === 1 ? qsTr("1 package was installed by hand, outside of the configuration.") : qsTr("%1 packages were installed by hand, outside of the configuration.").arg(page.installed.by_hand.length)
+
+            actions: [
+                Kirigami.Action {
+                    objectName: "showByHand"
+                    text: qsTr("Show")
+                    icon.name: "go-next"
+
+                    onTriggered: page.app.pageStack.push(page.app.createPage(byHandPage, {}))
+                }
+            ]
+        }
+
         Controls.Label {
             objectName: "installedSummary"
             Layout.fillWidth: true
@@ -108,9 +131,17 @@ Kirigami.ScrollablePage {
     // A rebuild changes the system while another page is open.
     onVisibleChanged: {
         if (page.visible)
-            page.installed.load();
+            page.load();
     }
-    Component.onCompleted: page.installed.load()
+    Component.onCompleted: page.load()
+
+    Component {
+        id: byHandPage
+
+        ByHandPage {
+            app: page.app
+        }
+    }
 
     Clipboard {
         id: clipboard

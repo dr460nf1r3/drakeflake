@@ -1,4 +1,5 @@
 { pkgs, unused, ... }:
 {
   programs.git.enable = pkgs.stdenv.isLinux == true;
+  environment.systemPackages = [ pkgs.hello pkgs.hello ];
 }

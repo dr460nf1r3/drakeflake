@@ -1,17 +1,24 @@
 //! Leftovers in the files of the flake, and those files once they are fixed.
 
 use core::fmt;
+use core::str::FromStr as _;
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_checkup::{
-    CheckupError, FLAKE_FILE, Finding, Fix, SourceFile, Tool, diff, fixed, input_findings, run_tool,
+    CheckupError, FLAKE_FILE, Finding, Fix, SourceFile, Tool, diff, fixed, input_findings,
+    package_findings, run_tool,
 };
+use drakeflake_evaluate::Cache;
+use drakeflake_evaluate::cache::VALUES_FILE;
 use drakeflake_exec::{CancelToken, Context};
+use drakeflake_file::PACKAGES_PATH;
 use drakeflake_flake::Target;
 use drakeflake_plan::has_generated_header;
+use drakeflake_render::OptionName;
+use drakeflake_store::ValueSnapshot;
 
 use super::argv::{arg, echo};
 use super::operations::{Exclusive, Outcome, Reporting};
@@ -137,7 +144,10 @@ pub fn check(hub: &Arc<Hub>) -> CancelToken {
         let _activity = hub.console().activity("check-up", "Checking the flake…");
 
         let result = local_target(hub)
-            .and_then(|(target, dir)| checkup(nix.context(), target, dir, &installed()))
+            .and_then(|(target, dir)| {
+                let used = package_files(&hub.caches().for_target(&target));
+                checkup(nix.context(), target, dir, &installed(), &used)
+            })
             .inspect_err(|error| log::warn!("no check-up: {error}"));
 
         hub.mail.checkup.post(CheckupMsg::Checked(result));
@@ -194,6 +204,7 @@ fn checkup(
     target: Target,
     dir: PathBuf,
     installed: &[Tool],
+    used: &[String],
 ) -> Result<Checkup, CheckupFailure> {
     let files = sources(exec, &dir);
 
@@ -202,6 +213,9 @@ fn checkup(
         .unwrap_or_default();
 
     let mut findings = input_findings(&files, &locked);
+    findings.extend(package_findings(&files, used, |file| {
+        has_generated_header(&file.text)
+    }));
 
     let own: Vec<SourceFile> = files
         .into_iter()
@@ -219,7 +233,7 @@ fn checkup(
     }
 
     findings.sort_by(|first, second| {
-        let key = |found: &Finding| (found.kind, found.file.clone(), found.site.line);
+        let key = |found: &Finding| (found.kind.clone(), found.file.clone(), found.site.line);
         key(first).cmp(&key(second))
     });
 
@@ -233,6 +247,15 @@ fn checkup(
         findings,
         problems,
     })
+}
+
+/// The files that set the system packages of the loaded host.
+fn package_files(cache: &Cache) -> Vec<String> {
+    cache
+        .read_parsed(VALUES_FILE, ValueSnapshot::from_str)
+        .map_or_else(Vec::new, |values| {
+            values.user_files(&OptionName::new(PACKAGES_PATH)).to_vec()
+        })
 }
 
 fn sources(exec: &Context, dir: &Path) -> Vec<SourceFile> {

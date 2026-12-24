@@ -108,7 +108,7 @@ cp "$repo/tests/fixtures/github/gh" "$dir/bin/gh"
 	echo "links='$dir/links'"
 	cat "$repo/tests/fixtures/store/nix-store"
 } >"$dir/bin/nix-store"
-cp "$repo/tests/fixtures/store/paths.json" "$dir/bin/paths.json"
+cp "$repo/tests/fixtures/store/paths.json" "$repo/tests/fixtures/store/profile.json" "$dir/bin/"
 sh "$repo/tests/fixtures/store/links.sh" "$dir/links"
 if [ "$kind" = plain ]; then
 	{

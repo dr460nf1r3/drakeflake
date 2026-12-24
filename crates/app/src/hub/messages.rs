@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use drakeflake_closure::{ClosureError, Keepers, Reach};
+use drakeflake_closure::{ClosureError, Keepers, Reach, Timeline};
 use drakeflake_flake::Target;
 use drakeflake_functions::FunctionIndex;
 use drakeflake_plan::ManagedState;
@@ -202,6 +202,7 @@ pub enum GenerationsMsg {
     Keepers(Result<(Keepers, Reach), ClosureError>),
     /// A cleanup ran, so sizes read before are wrong.
     StoreChanged,
+    Timeline(Result<Timeline, ClosureError>),
     History(Vec<history::HistoryEntry>),
     Revisions(Option<Target>, Vec<Revision>),
     Compared(Result<Comparison, ComparisonError>),

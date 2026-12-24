@@ -218,11 +218,12 @@ impl CheckupModel {
 }
 
 fn row(id: usize, finding: &Finding, path: &str) -> Value {
-    let kind = match finding.kind {
-        Kind::UnusedInput => "unused",
-        Kind::SecondCopy => "copy",
-        Kind::DeadCode => "dead",
-        Kind::Lint => "lint",
+    let (kind, other) = match &finding.kind {
+        Kind::UnusedInput => ("unused", Value::Null),
+        Kind::SecondCopy => ("copy", Value::Null),
+        Kind::RepeatedPackage { file, line } => ("package", json!({ "file": file, "line": line })),
+        Kind::DeadCode => ("dead", Value::Null),
+        Kind::Lint => ("lint", Value::Null),
     };
 
     let target = match &finding.fix {
@@ -238,6 +239,7 @@ fn row(id: usize, finding: &Finding, path: &str) -> Value {
         // QML would turn a number into a float.
         "id": id.to_string(),
         "kind": kind,
+        "other": other,
         "file": finding.file,
         "path": path,
         "line": finding.site.line,
