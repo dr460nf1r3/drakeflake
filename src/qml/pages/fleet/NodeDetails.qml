@@ -58,6 +58,16 @@ Item {
         }
 
         Controls.Label {
+            objectName: "nodeUpkeepError"
+            Layout.fillWidth: true
+            visible: details.modelData.upkeep === "failed"
+            textFormat: Text.PlainText
+            text: details.modelData.upkeep_detail || ""
+            color: Kirigami.Theme.negativeTextColor
+            wrapMode: Text.Wrap
+        }
+
+        Controls.Label {
             objectName: "nodeDeployError"
             Layout.fillWidth: true
             visible: (details.modelData.deploy_error || "").length > 0

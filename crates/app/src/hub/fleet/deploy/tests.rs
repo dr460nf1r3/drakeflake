@@ -126,6 +126,8 @@ fn progress_of(messages: Vec<FleetMsg>) -> Vec<NodeStates> {
             | FleetMsg::Health(_)
             | FleetMsg::Log(_)
             | FleetMsg::Bootstrapped(_)
+            | FleetMsg::Upkeep(_)
+            | FleetMsg::UpkeepEnded(_)
             | FleetMsg::RolledBack { node: _, result: _ } => None,
         })
         .collect()

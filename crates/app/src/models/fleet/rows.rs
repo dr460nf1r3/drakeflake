@@ -82,6 +82,7 @@ impl FleetModel {
             );
             fields.extend(self.deploy_columns(node));
             fields.extend(self.rollback_columns(node));
+            fields.extend(self.upkeep_columns(node));
         }
 
         let keys = sort::sort_keys(&row);

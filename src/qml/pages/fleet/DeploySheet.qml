@@ -52,6 +52,14 @@ Kirigami.Dialog {
         sheet.open();
     }
 
+    function showForNextBoot(names: var): void {
+        sheet.show(names);
+        options.set("goal", "boot");
+
+        // The user changed nothing yet, so closing the sheet remembers nothing.
+        sheet.edited = false;
+    }
+
     function review(): void {
         if (sheet.reviewing) {
             sheet.fleet.cancel_review();

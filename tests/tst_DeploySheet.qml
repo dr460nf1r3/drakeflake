@@ -246,6 +246,16 @@ Item {
             compare(fakeFleet.remembers[0].options.goal, "boot");
         }
 
+        function test_theNextBootIsNoRememberedChoice(): void {
+            const sheet = createTemporaryObject(sheetComponent, root);
+            sheet.showForNextBoot(["alpha"]);
+            tryCompare(sheet, "opened", true);
+            compare(findChild(sheet.contentItem, "deployGoal").currentValue, "boot");
+            sheet.close();
+            tryCompare(sheet, "opened", false);
+            compare(fakeFleet.remembers.length, 0);
+        }
+
         function test_theContentIsInsetFromTheDialogEdge(): void {
             const sheet = opened(["alpha"]);
             const label = findChild(sheet.contentItem, "deployNodes");

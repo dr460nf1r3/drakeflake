@@ -125,6 +125,10 @@ impl Hub {
         fleet::bootstrap(self, request)
     }
 
+    pub fn maintain_fleet(self: &Arc<Self>, request: fleet::UpkeepRequest) -> Result<(), HubError> {
+        fleet::upkeep(self, request)
+    }
+
     pub fn roll_back_fleet_node(
         self: &Arc<Self>,
         request: fleet::RollbackRequest,

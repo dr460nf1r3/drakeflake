@@ -14,6 +14,8 @@ Row {
 
     required property var modelData
     readonly property string deployState: cell.modelData.deploy || ""
+    readonly property string upkeepState: cell.modelData.upkeep || ""
+    readonly property string chore: cell.modelData.upkeep_chore || ""
     readonly property string health: cell.modelData.health || ""
     readonly property string nodeState: Status.nodeState(cell.modelData)
 
@@ -49,9 +51,18 @@ Row {
     }
 
     Tag {
+        objectName: "nodeUpkeep"
+        anchors.verticalCenter: parent.verticalCenter
+        visible: cell.upkeepState.length > 0
+        text: Status.upkeepText(cell.chore, cell.upkeepState, cell.modelData.upkeep_detail || "")
+        tone: Status.deployTone(cell.upkeepState)
+    }
+
+    Tag {
         objectName: "nodeHealth"
         anchors.verticalCenter: parent.verticalCenter
-        visible: cell.health.length > 0
+        // Two tags of this length do not fit, and the details show the health too.
+        visible: cell.health.length > 0 && cell.upkeepState.length === 0
         text: Status.healthText(cell.health)
         tone: cell.health === "healthy" ? "positive" : "negative"
     }
@@ -66,7 +77,7 @@ Row {
 
     Controls.Label {
         anchors.verticalCenter: parent.verticalCenter
-        visible: cell.modelData.broken !== true && cell.deployState.length === 0 && cell.health.length === 0 && cell.nodeState.length === 0
+        visible: cell.modelData.broken !== true && cell.deployState.length === 0 && cell.upkeepState.length === 0 && cell.health.length === 0 && cell.nodeState.length === 0
         text: "—"
         opacity: 0.75
         Accessible.name: qsTr("unknown")

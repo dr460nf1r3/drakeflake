@@ -2,9 +2,23 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use super::{FleetModel, Phase};
+use crate::hub::Hub;
 use crate::hub::fleet::{FleetMsg, FleetNodes, Reload};
+use crate::models::config::SavedConfig;
+use crate::models::relay::Relay;
 
 impl FleetModel {
+    pub fn new(hub: Arc<Hub>, relay: Arc<Relay>, config: Rc<SavedConfig>) -> Self {
+        hub.set_fleet_settings(config.read(|config| config.fleet.clone()));
+
+        Self {
+            hub,
+            relay,
+            config,
+            ..Self::default()
+        }
+    }
+
     pub(super) fn start_reload(&mut self) {
         if !self.available() || self.loading() {
             return;
@@ -100,6 +114,8 @@ impl FleetModel {
             FleetMsg::RolledBack { node, result } => self.take_rolled_back(node, &result),
             FleetMsg::Log(read) => self.take_log(read),
             FleetMsg::Bootstrapped(ended) => self.take_bootstrapped(ended),
+            FleetMsg::Upkeep(states) => self.take_upkeep(states),
+            FleetMsg::UpkeepEnded(outcome) => self.take_upkeep_ended(outcome),
         }
     }
 }

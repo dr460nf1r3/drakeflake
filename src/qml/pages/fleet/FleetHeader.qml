@@ -28,6 +28,7 @@ ColumnLayout {
     property int unhealthyCount: 0
     property var rollback: ({})
     readonly property bool rollbackShown: header.rollback.running === true || (header.rollback.result || "").length > 0
+    property var upkeep: ({})
     property var bootstrap: ({})
     readonly property bool bootstrapShown: header.bootstrap.running === true || (header.bootstrap.result || "").length > 0
 
@@ -129,6 +130,34 @@ ColumnLayout {
             icon.name: "dialog-close"
             displayHint: Kirigami.DisplayHint.IconOnly
             visible: header.rollback.running !== true
+
+            onTriggered: header.resultsDismissed()
+        }
+    }
+
+    Kirigami.InlineMessage {
+        objectName: "fleetUpkeepResult"
+        Layout.fillWidth: true
+        visible: (header.upkeep.chore || "").length > 0
+        type: {
+            if (header.upkeep.running === true)
+                return Kirigami.MessageType.Information;
+            switch (header.upkeep.result || "") {
+            case "succeeded":
+                return Kirigami.MessageType.Positive;
+            case "cancelled":
+                return Kirigami.MessageType.Warning;
+            default:
+                return Kirigami.MessageType.Error;
+            }
+        }
+        text: Status.upkeepResult(header.upkeep)
+
+        actions: Kirigami.Action {
+            text: qsTr("Close")
+            icon.name: "dialog-close"
+            displayHint: Kirigami.DisplayHint.IconOnly
+            visible: header.upkeep.running !== true
 
             onTriggered: header.resultsDismissed()
         }

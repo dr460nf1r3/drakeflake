@@ -14,6 +14,7 @@ mod rows;
 mod settings;
 mod sort;
 mod status;
+mod upkeep;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -32,6 +33,7 @@ use self::phase::{Checked, Phase};
 use self::remote::{LastTerminal, ShownLog};
 use self::review::ShownReview;
 use self::rollback::LastRollback;
+use self::upkeep::LastUpkeep;
 use crate::hub::Hub;
 use crate::hub::fleet::{FlakeRevisions, NodeRecords, NodeStates, Systems, UnitList};
 use crate::models::config::SavedConfig;
@@ -75,19 +77,7 @@ pub struct FleetModel {
     terminal: LastTerminal,
     review: ShownReview,
     bootstrap: LastBootstrap,
-}
-
-impl FleetModel {
-    pub fn new(hub: Arc<Hub>, relay: Arc<Relay>, config: Rc<SavedConfig>) -> Self {
-        hub.set_fleet_settings(config.read(|config| config.fleet.clone()));
-
-        Self {
-            hub,
-            relay,
-            config,
-            ..Self::default()
-        }
-    }
+    upkeep: LastUpkeep,
 }
 
 #[qobject]
@@ -128,6 +118,7 @@ impl FleetModel {
     qproperty!("terminal", Read = terminal, Notify = state_changed);
     qproperty!("review", Read = review, Notify = state_changed);
     qproperty!("bootstrap", Read = bootstrap, Notify = state_changed);
+    qproperty!("upkeep", Read = upkeep, Notify = state_changed);
 
     pub const fn available(&self) -> bool {
         !matches!(self.phase, Phase::Unknown | Phase::Absent)
@@ -207,6 +198,10 @@ impl FleetModel {
 
     pub fn bootstrap(&self) -> Value {
         self.bootstrap_json()
+    }
+
+    pub fn upkeep(&self) -> Value {
+        self.upkeep_json()
     }
 
     #[qsignal]
@@ -353,6 +348,13 @@ impl FleetModel {
     #[qslot]
     pub fn roll_back(&mut self, name: String, target: String) -> String {
         self.start_roll_back(&name, &target)
+    }
+
+    /// `chore` is `collect`, where `number` is the days to keep, or `restart`, where it is the
+    /// nodes that restart at once.
+    #[qslot]
+    pub fn maintain(&mut self, names: Value, chore: String, number: i32) -> String {
+        self.start_upkeep(&names, &chore, number)
     }
 
     /// Reads the last `log_lines` journal lines of `unit` on `node` into `log`.

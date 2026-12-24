@@ -75,6 +75,8 @@ fn word(message: FleetMsg) -> String {
         FleetMsg::Health(report) => format!("health {}", report.nodes.len()),
         FleetMsg::RolledBack { node, result } => format!("rolled back {node} {result:?}"),
         FleetMsg::Log(log) => format!("log {} {}", log.node, log.unit),
+        FleetMsg::Upkeep(states) => format!("upkeep {}", states.len()),
+        FleetMsg::UpkeepEnded(outcome) => format!("upkeep ended {outcome:?}"),
         FleetMsg::Bootstrapped(ended) => format!("bootstrapped {} {:?}", ended.node, ended.end),
     }
 }

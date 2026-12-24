@@ -184,7 +184,7 @@ impl Exclusive {
     }
 
     /// `false` when a cancel ended the sleep.
-    pub(super) fn pause(&self, time: Duration) -> bool {
+    pub(in crate::hub::fleet) fn pause(&self, time: Duration) -> bool {
         let wake = Instant::now() + time;
 
         while Instant::now() < wake {

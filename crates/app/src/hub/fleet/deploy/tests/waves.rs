@@ -1,26 +1,11 @@
 //! A deploy in waves and with the safety timer.
 
-use std::os::unix::fs::PermissionsExt as _;
-
 use drakeflake_fleet::Health;
 
 use super::*;
+use crate::hub::test_support::remembering_stub;
 
 const WENT_BACK: &str = "not healthy, so the node went back to its previous system";
-
-/// The stub with a folder of its own, where alpha remembers which system it runs.
-fn remembering_stub(dir: &Path) -> Colmena {
-    let program = dir.join("colmena");
-    let script = format!(
-        "#!/bin/sh\nDRAKEFLAKE_SELFTEST_DIR='{}' exec '{}' \"$@\"\n",
-        dir.display(),
-        fixture().join("stub/colmena").display()
-    );
-
-    std::fs::write(&program, script).unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-    Colmena::new(program)
-}
 
 fn deployed(
     colmena: &Colmena,

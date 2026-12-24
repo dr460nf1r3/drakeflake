@@ -5,7 +5,7 @@ use core::time::Duration;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use drakeflake_exec::Context;
+use drakeflake_exec::{Context, LineSink};
 
 use crate::checks::{NodeName, StorePath, selector};
 use crate::colmena::Colmena;
@@ -49,6 +49,15 @@ pub enum GuardAnswer {
     Refused(Option<String>),
 }
 
+/// A script of this crate, its arguments and how long it may run on the nodes.
+pub struct NodeScript<'a> {
+    pub text: &'a str,
+    pub words: &'a [String],
+    pub limit: Duration,
+    /// Gets each line while the script runs.
+    pub output: Option<&'a LineSink>,
+}
+
 impl GuardStep<'_> {
     const fn limit(self) -> Duration {
         match self {
@@ -81,22 +90,43 @@ impl Colmena {
         request: &GuardRequest<'_>,
         step: GuardStep<'_>,
     ) -> BTreeMap<String, GuardAnswer> {
-        let words = step.words();
+        self.run_script(
+            context,
+            request,
+            &NodeScript {
+                text: GUARD_SCRIPT,
+                words: &step.words(),
+                limit: step.limit(),
+                output: None,
+            },
+        )
+    }
+
+    pub(crate) fn run_script(
+        &self,
+        context: &Context,
+        request: &GuardRequest<'_>,
+        script: &NodeScript<'_>,
+    ) -> BTreeMap<String, GuardAnswer> {
         let command = remote_command(
-            ["sh", "-c", GUARD_SCRIPT, SCRIPT_NAME]
+            ["sh", "-c", script.text, SCRIPT_NAME]
                 .into_iter()
-                .chain(words.iter().map(String::as_str)),
+                .chain(script.words.iter().map(String::as_str)),
         );
 
         let args = exec_args(&selector(request.nodes), &command);
         let exec = Exec {
             flake_dir: request.flake_dir,
-            timeout: step.limit(),
+            timeout: script.limit,
             ssh_config: request.ssh_config,
             max_output: MAX_OUTPUT,
         };
 
-        let ran = context.run(self.exec(&args, &exec));
+        let invocation = self.exec(&args, &exec);
+        let ran = context.run(match script.output {
+            Some(sink) => invocation.stderr_lines(sink.clone()),
+            None => invocation,
+        });
 
         request
             .nodes

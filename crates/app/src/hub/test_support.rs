@@ -135,3 +135,21 @@ pub fn fixture() -> PathBuf {
 pub fn stub() -> Colmena {
     Colmena::new(fixture().join("stub/colmena"))
 }
+
+/// The stub with a folder of its own, where alpha remembers which system it runs.
+pub fn remembering_stub(dir: &Path) -> Colmena {
+    let program = dir.join("colmena");
+    let script = format!(
+        "#!/bin/sh\nDRAKEFLAKE_SELFTEST_DIR='{}' exec '{}' \"$@\"\n",
+        dir.display(),
+        fixture().join("stub/colmena").display()
+    );
+
+    std::fs::write(&program, script).unwrap();
+    std::fs::set_permissions(
+        &program,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .unwrap();
+    Colmena::new(program)
+}

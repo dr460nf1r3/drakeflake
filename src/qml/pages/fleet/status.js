@@ -228,6 +228,45 @@ function bootstrapResult(bootstrap) {
     }
 }
 
+// Where a node of the last maintenance is. `detail` is the space Nix freed there.
+function upkeepText(chore, state, detail) {
+    const restart = chore === "restart";
+    switch (state) {
+    case "waiting":
+        return qsTr("waiting");
+    case "running":
+        return restart ? qsTr("restarting") : qsTr("collecting garbage");
+    case "coming_back":
+        return qsTr("coming back");
+    case "done":
+        if (restart)
+            return qsTr("restarted");
+        return detail.length > 0 ? qsTr("freed %1").arg(detail) : qsTr("garbage collected");
+    case "failed":
+        return restart ? qsTr("restart failed") : qsTr("collection failed");
+    case "not_started":
+        return qsTr("not started");
+    case "stopped":
+        return qsTr("cancelled");
+    default:
+        return "";
+    }
+}
+
+function upkeepResult(upkeep) {
+    const restart = upkeep.chore === "restart";
+    switch (upkeep.running === true ? "" : upkeep.result || "") {
+    case "":
+        return restart ? qsTr("Restarting nodes. The next ones start when the ones before are healthy.") : qsTr("Collecting garbage. The Console shows the output of Nix.");
+    case "succeeded":
+        return restart ? qsTr("Every node restarted and is healthy.") : qsTr("Garbage was collected on every node.");
+    case "cancelled":
+        return restart ? qsTr("The restarts were cancelled. A node that was restarting still comes back by itself.") : qsTr("The garbage collection was cancelled. It can still run on a node.");
+    default:
+        return restart ? qsTr("The restarts stopped at a problem. The details of the failed rows say why.") : qsTr("The garbage collection failed on some nodes. The details of their rows say why.");
+    }
+}
+
 function healthText(health) {
     switch (health) {
     case "healthy":

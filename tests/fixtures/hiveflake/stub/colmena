@@ -137,6 +137,46 @@ EOF
 		} >&2
 		exit 0
 		;;
+	*random/boot_id*)
+		# Maintenance ends with its arguments: 'drakeflake' '<step>' ['<days>']. With a marks folder
+		# a restart gives alpha another boot. beta is offline.
+		last=$(printf '%s\n' "$2" | tail -n 1)
+		step=$(printf '%s\n' "$last" | sed -n "s|.*'drakeflake' '\([a-z-]*\)'.*|\1|p")
+		failed=0
+		for node in $(printf '%s\n' "$on" | tr ',' ' '); do
+			if [ "$node" != alpha ]; then
+				printf '%s | ssh: connect to host 192.0.2.12 port 2222: Connection timed out\n' "$node" >&2
+				printf '%s | Failed: Child process exited with error code: 255\n' "$node" >&2
+				failed=$((failed + 1))
+				continue
+			fi
+			case $step in
+			collect)
+				echo "alpha | removing old generations of profile /nix/var/nix/profiles/system" >&2
+				echo "alpha | 1204 store paths deleted, 812.40 MiB freed" >&2
+				;;
+			*)
+				if [ -f "$marks/alpha-boot" ]; then
+					echo "alpha | 6b1f0c52-2222-4000-8000-000000000002" >&2
+				else
+					echo "alpha | 6b1f0c52-1111-4000-8000-000000000001" >&2
+				fi
+				if [ "$step" = restart ] && [ -d "$marks" ]; then
+					touch "$marks/alpha-boot"
+					# A restarted node runs its boot default.
+					echo /nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha >"$marks/alpha-system"
+				fi
+				;;
+			esac
+			echo "alpha | Succeeded" >&2
+		done
+		if [ "$failed" -gt 0 ]; then
+			echo "ERROR -----" >&2
+			echo "ERROR Operation failed with error: Exec failed on $failed hosts" >&2
+			exit 1
+		fi
+		exit 0
+		;;
 	*/run/drakeflake-guard*)
 		# The safety timer ends with its arguments: 'drakeflake' '<step>' '<system>' '<seconds>'.
 		# With a marks folder alpha runs the new system until it goes back. Without one the
@@ -214,7 +254,9 @@ EOF
 			printf 'alpha | @@drakeflake current\nalpha | %s\n' "$current" >&2
 			commit=""
 			[ ! -f "$marks/alpha-commit" ] || commit="\"configurationRevision\":\"$(cat "$marks/alpha-commit")\","
-			sed "s/^{/{$commit/; s/^/alpha | /" >&2 <<'EOF'
+			booted=""
+			[ ! -f "$marks/alpha-boot" ] || booted="s|2a5jddydsdzl2c1rsxzn1sgin5qkl3hj-linux-6.12.7|3b6kffzfsfzm3d2rsyzp2sgin5qkl3hj-linux-6.12.8|;"
+			sed "$booted s/^{/{$commit/; s/^/alpha | /" >&2 <<'EOF'
 @@drakeflake profile
 /nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha
 @@drakeflake booted-kernel

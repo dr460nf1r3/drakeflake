@@ -869,6 +869,52 @@ that case. See
 Cancel works as for a deploy. A node that was activating at that moment can be
 left half switched.
 
+## Maintenance
+
+The **Maintenance** menu in the toolbar works on the checked nodes, and without
+a checked box on the nodes named below. This machine, nodes without a
+`targetHost` and nodes that do not evaluate are left out. The first two entries
+open a sheet that names the nodes, and nothing runs before you confirm it. The
+rows show where each node is, and the row details show why one failed.
+
+### Collect garbage
+
+**Collect Garbage…** runs `nix-collect-garbage --delete-older-than` as root on
+all nodes at once. It deletes the generations older than the days you set (30
+by default) and then every store path that nothing uses anymore. The row shows
+how much space Nix freed.
+
+The running system and the boot default always stay. A system that a
+[roll back record](#roll-back-record) names can be deleted, and the roll back
+then says that the system is gone. The boot menu of the node can still list
+deleted generations until its next deploy with **Switch** or **Boot**.
+
+### Restart nodes
+
+**Restart Nodes…** restarts nodes in groups, one node at a time by default.
+Without a checked box it takes the nodes whose **Reboot** column says
+**needed**. For each group, the app:
+
+1. reads the status. If a node of the group does not answer, none of the group
+   restarts.
+2. restarts the nodes.
+3. waits up to 10 minutes until each node runs a new boot.
+4. checks their health as after a [deploy with a reboot](#reboot-after-the-deploy).
+
+The next group starts only when the whole group is healthy. The first problem
+stops the rest. A restart ends a live test deploy, and the sheet warns about it.
+**Cancel** stops the waiting and the later groups. A node that already received
+the restart still restarts.
+
+### Update for the next boot
+
+To update the nodes without restarting a service now:
+
+1. Update the flake inputs, see [Inputs](inputs.md).
+2. Pick **Deploy for Next Boot…**. It opens the [deploy sheet](#deploy) with the
+   goal **Boot**.
+3. Restart the nodes later with **Restart Nodes…**.
+
 ## Install NixOS on a node
 
 > **Warning:** nixos-anywhere erases the disks of the target and everything on

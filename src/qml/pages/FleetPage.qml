@@ -34,10 +34,13 @@ Kirigami.Page {
     readonly property bool rollingBack: page.rollback.running === true
     readonly property var bootstrap: page.fleet.bootstrap || ({})
     readonly property bool bootstrapping: page.bootstrap.running === true
-    readonly property bool operating: page.deploying || page.rollingBack || page.bootstrapping
+    readonly property var upkeep: page.fleet.upkeep || ({})
+    readonly property bool maintaining: page.upkeep.running === true
+    readonly property bool operating: page.deploying || page.maintaining || page.rollingBack || page.bootstrapping
     readonly property alias deploySheet: deploySheet
     readonly property alias rollbackSheet: rollbackSheet
     readonly property alias bootstrapSheet: bootstrapSheet
+    readonly property alias upkeepSheet: upkeepSheet
     // Empty while another flake loads.
     readonly property string flake: (page.fleet.settings || {}).flake || ""
     property string lastFlake: ""
@@ -48,6 +51,12 @@ Kirigami.Page {
 
     function focusSearch(): void {
         fleetHeader.focusSearch();
+    }
+
+    // The checked nodes, or without any the ones `fallback` picks.
+    function maintain(chore: string, fallback: var): void {
+        const picked = node => page.selected.length > 0 ? page.selected.includes(node.name) : fallback(node);
+        page.upkeepSheet.show(chore, page.nodes.filter(node => node.deployable === true && picked(node)));
     }
 
     function toggle(name: string, on: bool): void {
@@ -112,6 +121,36 @@ Kirigami.Page {
                 // An empty list means every node, so the sheet gets the whole selection and names what it leaves out.
                 deploySheet.show(page.selected);
                 page.selected = page.selected.filter(name => page.nodes.some(node => node.name === name));
+            }
+        },
+        Kirigami.Action {
+            objectName: "fleetMaintenance"
+            text: page.maintaining ? qsTr("Maintenance Runs…") : qsTr("Maintenance")
+            icon.name: "configure"
+            enabled: page.fleet.available && !page.fleet.loading && !page.operating && page.nodes.some(node => node.deployable === true)
+
+            Kirigami.Action {
+                objectName: "fleetCollect"
+                text: qsTr("Collect Garbage…")
+                icon.name: "edit-delete"
+
+                onTriggered: page.maintain("collect", () => true)
+            }
+
+            Kirigami.Action {
+                objectName: "fleetRestart"
+                text: qsTr("Restart Nodes…")
+                icon.name: "system-reboot"
+
+                onTriggered: page.maintain("restart", node => node.reboot === "needed")
+            }
+
+            Kirigami.Action {
+                objectName: "fleetNextBoot"
+                text: qsTr("Deploy for Next Boot…")
+                icon.name: "system-run"
+
+                onTriggered: deploySheet.showForNextBoot(page.selected)
             }
         },
         Kirigami.Action {
@@ -201,6 +240,7 @@ Kirigami.Page {
             deployResult: page.fleet.deploy_result || ""
             unhealthyCount: page.nodes.filter(node => node.health === "unhealthy").length
             rollback: page.rollback
+            upkeep: page.upkeep
             bootstrap: page.bootstrap
 
             onQueryEdited: query => page.query = query
@@ -221,7 +261,7 @@ Kirigami.Page {
             selected: page.selected
             checking: page.fleet.checking === true
             loading: page.fleet.loading === true
-            deploying: page.deploying
+            deploying: page.deploying || page.maintaining
             rollingBack: page.rollingBack
             bootstrapping: page.bootstrapping
             log: page.fleet.log || ({})
@@ -292,6 +332,12 @@ Kirigami.Page {
 
     RollbackSheet {
         id: rollbackSheet
+
+        fleet: page.fleet
+    }
+
+    UpkeepSheet {
+        id: upkeepSheet
 
         fleet: page.fleet
     }

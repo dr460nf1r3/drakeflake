@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 use super::bootstrap::LastBootstrap;
 use super::rollback::LastRollback;
 use super::settings::{deploy_option_refusal, whole_numbers};
+use super::upkeep::LastUpkeep;
 use super::{FleetModel, Phase};
 use crate::hub::Outcome;
 use crate::hub::fleet::{DeployRequest, NodeStates};
@@ -235,6 +236,10 @@ impl FleetModel {
 
         if !self.bootstrap_running() {
             self.bootstrap = LastBootstrap::default();
+        }
+
+        if !self.upkeep.is_running() {
+            self.upkeep = LastUpkeep::default();
         }
     }
 

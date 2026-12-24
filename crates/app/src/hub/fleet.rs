@@ -11,6 +11,7 @@ mod rollback;
 mod shell;
 mod source;
 mod status;
+mod upkeep;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -34,6 +35,7 @@ pub use rollback::{RollbackRequest, RolledBack, roll_back};
 pub use shell::node_terminal_script;
 use source::{forget_inputs, locate_colmena, real_path};
 pub use status::{CheckNode, Dirty, FlakeRevisions, FleetStatus, Place, check_status, now};
+pub use upkeep::{Chore, ChoreState, ChoreStates, UpkeepRequest, upkeep};
 
 use super::load::Loader;
 use super::operations::Outcome;
@@ -81,6 +83,9 @@ pub enum FleetMsg {
     /// The journal of one unit, or why it could not be read.
     Log(Box<NodeLog>),
     Bootstrapped(Bootstrapped),
+    /// Where each node of the running maintenance is.
+    Upkeep(ChoreStates),
+    UpkeepEnded(Outcome),
 }
 
 #[derive(Debug)]
