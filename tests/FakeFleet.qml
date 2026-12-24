@@ -24,6 +24,7 @@ QtObject {
         })
     // The plan command of each asked review.
     property var reviews: []
+    property bool askedUnits: false
     property int cancels: 0
     property var defaults: ({
             goal: "switch",
@@ -129,7 +130,8 @@ QtObject {
         return "";
     }
 
-    function review_deploy(names: var, options: var, edited: var): string {
+    function review_deploy(names: var, options: var, edited: var, units: bool): string {
+        fake.askedUnits = units;
         fake.reviews = fake.reviews.concat([fake.deploy_plan(names, options, edited).command]);
         if (fake.refusal.length > 0)
             return fake.refusal;

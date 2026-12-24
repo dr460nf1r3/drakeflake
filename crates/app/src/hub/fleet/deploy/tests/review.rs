@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use drakeflake_fleet::{Cut, NotComparable, Review};
 
+use super::super::checks::{Asked, Built};
 use super::super::review::{as_review, build_only};
 use super::*;
 
@@ -30,6 +31,10 @@ fn placed_with(nodes: &[(&str, Goal)]) -> Vec<(NodeName, NodeOptions)> {
 
 /// Runs a review of `asked` with the fixture's stub, which never reaches a host.
 fn reviewed(asked: &[(&str, Goal)], hive_on_node: &[&str]) -> Reviewing {
+    reviewed_with(asked, hive_on_node, UnitList::Skip)
+}
+
+fn reviewed_with(asked: &[(&str, Goal)], hive_on_node: &[&str], units: UnitList) -> Reviewing {
     let hub = Arc::new(Hub::default());
     let runs =
         drakeflake_fleet::apply_runs(&build_only(&placed_with(asked)), &DeployOptions::default())
@@ -52,6 +57,19 @@ fn reviewed(asked: &[(&str, Goal)], hive_on_node: &[&str]) -> Reviewing {
 
     let applied = exclusive.apply(&stub(), &deploy, &as_review(&report));
     let found = exclusive.compare_built(&stub(), &deploy, &applied, &report);
+    let checks = exclusive.check_built(
+        &stub(),
+        &Built {
+            deploy: &deploy,
+            applied: &applied,
+        },
+        &Asked {
+            nodes: &placed_with(asked),
+            options: &DeployOptions::default(),
+            units,
+        },
+        &report,
+    );
 
     let messages = told.take();
 
@@ -61,6 +79,7 @@ fn reviewed(asked: &[(&str, Goal)], hive_on_node: &[&str]) -> Reviewing {
         found: Reviewed {
             outcome: applied.outcome,
             nodes: found,
+            checks,
         },
     }
 }
@@ -143,8 +162,13 @@ fn a_node_the_hive_builds_on_itself_compares_there() {
 fn unsaved_changes_refuse_the_review() {
     let hub = hub_with(Some(local_target(&fixture())));
     hub.set_unsaved_changes(1);
+    let review = ReviewRequest {
+        deploy: request(&["alpha"]),
+        hive_on_node: BTreeSet::new(),
+        units: UnitList::Skip,
+    };
 
-    assert!(review_deploy(&hub, &request(&["alpha"]), BTreeSet::new()).is_err());
+    assert!(review_deploy(&hub, review).is_err());
     assert!(!hub.operations().is_running());
 }
 
@@ -164,5 +188,56 @@ fn a_cancel_while_colmena_is_located_is_no_failure() {
     run.request_cancel();
     let report: Report = Arc::new(|_| {});
 
-    assert_eq!(run.review(&deploy, &report), Outcome::Cancelled);
+    let asked = Asked {
+        nodes: &[],
+        options: &DeployOptions::default(),
+        units: UnitList::Ask,
+    };
+
+    assert_eq!(run.review(&deploy, &asked, &report), Outcome::Cancelled);
+}
+
+#[test]
+fn the_units_come_from_a_dry_activation_that_uploads_no_keys() {
+    let Reviewing {
+        hub,
+        found,
+        messages: _,
+    } = reviewed_with(
+        &[("alpha", Goal::Switch), ("beta", Goal::Switch)],
+        &[],
+        UnitList::Ask,
+    );
+
+    let UnitCheck::Changes(units) = &found.checks["alpha"].units else {
+        panic!("{:?}", found.checks["alpha"]);
+    };
+
+    let lines = console_lines(&hub);
+
+    assert_eq!(units.connection().count(), 1);
+    assert_eq!(units.containers().collect::<Vec<_>>(), ["web"]);
+    assert_eq!(found.checks["beta"].units, UnitCheck::NotAsked);
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.ends_with("--no-keys --on alpha dry-activate")),
+        "{lines:?}"
+    );
+}
+
+#[test]
+fn a_goal_that_activates_nothing_asks_for_no_units() {
+    let Reviewing {
+        hub,
+        found,
+        messages: _,
+    } = reviewed_with(&[("alpha", Goal::Boot)], &[], UnitList::Ask);
+
+    assert_eq!(found.checks["alpha"].units, UnitCheck::NotAsked);
+    assert!(
+        !console_lines(&hub)
+            .iter()
+            .any(|line| line.contains("dry-activate"))
+    );
 }

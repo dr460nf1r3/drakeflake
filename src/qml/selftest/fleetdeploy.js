@@ -168,6 +168,8 @@ function reviewSteps(test) {
                 test.check(Fleet.sheet(test).refusal === "", "review refused: " + Fleet.sheet(test).refusal);
                 test.check(/ --on [a-z,]*alpha[a-z,]* build$/m.test(log), "the Console has no build run");
                 test.check(reviewOf(test, "alpha").result === "not_comparable", "alpha review " + reviewOf(test, "alpha").result);
+                test.check(/--no-keys --on alpha dry-activate$/m.test(log), "the Console has no dry activation");
+                test.check(((reviewOf(test, "alpha").checks || {}).units || {}).connection == "sshd.service", "alpha units " + JSON.stringify(reviewOf(test, "alpha").checks));
                 test.check(reviewOf(test, "beta").result === "build_failed", "beta review " + reviewOf(test, "beta").result);
                 test.check(!fleet().deploying, "the review started a deploy");
                 test.check(inSheet(test, "deployReviewList").visible, "the sheet shows no review");

@@ -1,5 +1,6 @@
 mod after;
 mod before;
+mod checks;
 mod review;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -9,12 +10,13 @@ use std::sync::{Arc, Mutex};
 
 pub use after::HealthReport;
 use before::Before;
+pub use checks::{NodeChecks, UnitCheck, UnitList};
 use drakeflake_exec::LineSink;
 use drakeflake_fleet::{
     ApplyRun, Colmena, DeployOptions, NodeName, NodeOptions, NodeProgress, Progress, RollbackGoal,
-    RunEnd, Skipped, StorePath,
+    RunEnd, Skipped, StorePath, UnitChanges,
 };
-pub use review::{Reviewed, review_deploy};
+pub use review::{ReviewRequest, Reviewed, review_deploy};
 
 use super::records::RecordFile;
 use super::{FleetMsg, FleetProblem, locate_colmena, supported_version};
@@ -68,6 +70,8 @@ struct Applied {
     outcome: Outcome,
     states: NodeStates,
     built: BTreeMap<String, StorePath>,
+    /// What a dry activation says about the units of each node.
+    units: BTreeMap<String, UnitChanges>,
 }
 
 impl Exclusive {
@@ -140,6 +144,7 @@ impl Exclusive {
             outcome: Outcome::Succeeded,
             states: Progress::new(deploy.nodes).nodes().clone(),
             built: BTreeMap::new(),
+            units: BTreeMap::new(),
         };
 
         for run in deploy.runs {
@@ -174,6 +179,7 @@ impl Exclusive {
             applied.outcome = ran.outcome;
             applied.states.extend(ran.states);
             applied.built.extend(ran.built);
+            applied.units.extend(ran.units);
         }
 
         report(FleetMsg::Progress(applied.states.clone()));
@@ -226,6 +232,7 @@ impl Exclusive {
             outcome,
             states: progress.nodes().clone(),
             built: progress.built().clone(),
+            units: progress.units(),
         }
     }
 }

@@ -15,6 +15,7 @@ mod progress;
 mod quote;
 mod review;
 mod rollback;
+mod room;
 mod runs;
 mod ssh;
 mod status;
@@ -22,6 +23,7 @@ mod summary;
 mod target;
 #[cfg(test)]
 mod testing;
+mod units;
 mod version;
 
 pub use alerts::{Alerts, Observed};
@@ -44,8 +46,10 @@ pub use rollback::{
     RollbackEnd, RollbackGoal, RollbackRecord, RollbackRecords, WrittenBy, rollback_args,
     rollback_end,
 };
+pub use room::{BuiltSystem, Finding, NodeRoom, RoomRequest, Space, findings};
 pub use runs::{ApplyRun, NodeOptions, apply_runs};
 pub use ssh::{SSH_CONFIG_ENV, ssh_config, usable_config_path};
 pub use status::{Escalation, NodeStatus, Reach, Reboot, TestLive};
 pub use target::SshTarget;
+pub use units::UnitChanges;
 pub use version::{MINIMUM, Version};

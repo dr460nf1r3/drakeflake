@@ -55,7 +55,7 @@ Kirigami.Dialog {
             sheet.fleet.cancel_review();
             return;
         }
-        sheet.refusal = sheet.fleet.review_deploy(sheet.names, options.sent(), sheet.nodeOptions);
+        sheet.refusal = sheet.fleet.review_deploy(sheet.names, options.sent(), sheet.nodeOptions, unitsBox.checked);
     }
 
     function reason(word: string): string {
@@ -112,7 +112,7 @@ Kirigami.Dialog {
             text: sheet.reviewing ? qsTr("Stop the Review") : qsTr("Review Changes")
             icon.name: sheet.reviewing ? "process-stop" : "document-preview"
             enabled: sheet.reviewing || sheet.ready
-            tooltip: qsTr("Build the nodes without deploying and list what the deploy would change on each")
+            tooltip: qsTr("Build the nodes without deploying, list what the deploy would change and check the space on each")
 
             onTriggered: sheet.review()
         },
@@ -230,6 +230,16 @@ Kirigami.Dialog {
             text: sheet.plan.command || ""
             font.family: Kirigami.Theme.fixedWidthFont.family
             Accessible.name: qsTr("Command that runs")
+        }
+
+        Controls.CheckBox {
+            id: unitsBox
+
+            objectName: "deployReviewUnits"
+            Layout.fillWidth: true
+            text: qsTr("Review also lists the units that restart, and copies the systems to the nodes for it")
+            checked: true
+            enabled: !sheet.reviewing
         }
 
         DeployReview {

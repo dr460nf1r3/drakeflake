@@ -514,11 +514,36 @@ fails, the row shows the last error, for example when the node went offline
 after its build. A target user other than `root` needs `sudo` without a
 password here too, see [Nodes with another user](#nodes-with-another-user).
 
-The review only builds. It copies nothing to the nodes, writes no
-[roll back record](#roll-back-record) and leaves the state tags of the rows
-alone. While it runs, it holds the operation slot, **Deploy** is disabled, and
-the button reads **Stop the Review**. Closing the sheet also stops it. Nodes
-with the goal **Upload keys** build nothing and are not listed.
+The review also checks each node that is built on this machine:
+
+| Line                                           | Meaning                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| The new system does not fit                    | `/nix` on the node has less free space than the new store paths need                  |
+| The new system leaves little space             | less than 1 GiB stays free                                                            |
+| The new kernel does not fit                    | `/boot` has less free space than the new kernel and initrd need                       |
+| The new kernel runs only after a reboot        | the kernel, initrd or kernel modules differ from the booted ones                      |
+| The container … mounts …, which does not exist | a `bindMounts` source of a NixOS container is missing on the node, so it cannot start |
+
+With **Review also lists the units that restart** on, the app then runs
+`colmena apply dry-activate` for each node with the goal **Switch**, **Test** or
+**Dry activate**. This copies the new system to the node, but activates nothing
+and uploads no keys. NixOS answers with the units it would stop, restart, reload
+and start. Three lines stand out:
+
+- **Can cut your connection**: SSH, firewall, network, Tailscale and WireGuard
+  units that stop or restart.
+- **Containers that go down**: NixOS containers that stop or restart.
+- **Changed, but keeps running as it is**: units with a new version that NixOS
+  does not restart, for example because of `restartIfChanged = false`. Restart
+  them yourself or reboot.
+
+A node without enough space gets no copy. Without the switch, the review copies
+nothing. No finding blocks the deploy.
+
+The review writes no [roll back record](#roll-back-record) and leaves the state
+tags of the rows alone. While it runs, it holds the operation slot, **Deploy**
+is disabled, and the button reads **Stop the Review**. Closing the sheet also
+stops it. Nodes with the goal **Upload keys** build nothing and are not listed.
 
 The review belongs to the deploy it was made for. When you change the nodes or
 an option afterwards, the sheet says that the review no longer fits. Click

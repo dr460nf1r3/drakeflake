@@ -43,6 +43,16 @@ struct Plan {
     options: Result<DeployOptions, String>,
 }
 
+impl<'a> Sheet<'a> {
+    pub const fn new(names: &'a Value, options: &'a Value, nodes: &'a Value) -> Self {
+        Self {
+            names,
+            options,
+            nodes,
+        }
+    }
+}
+
 impl LeftOut {
     const fn word(self) -> &'static str {
         match self {

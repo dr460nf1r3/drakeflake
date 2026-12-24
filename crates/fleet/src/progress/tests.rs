@@ -372,3 +372,23 @@ fn a_build_or_a_push_ends_a_node_with_its_last_line() {
         assert!(matches!(state(&progress, "beta"), NodeProgress::Failed(_)));
     }
 }
+
+#[test]
+fn a_dry_activation_gives_the_units_of_the_nodes_it_finished() {
+    let nodes = ["alpha", "beta"].map(|name| name.parse().unwrap());
+    let mut progress = Progress::new(&nodes);
+
+    for line in [
+        "alpha | would restart the following units: nginx.service",
+        " beta | would restart the following units: sshd.service",
+        "alpha | Dry activation successful",
+        " beta | Activation failed: Child process exited with error code: 255",
+    ] {
+        progress.observe(line);
+    }
+
+    let units = progress.units();
+
+    assert_eq!(units.keys().collect::<Vec<_>>(), ["alpha"]);
+    assert_eq!(units["alpha"].restart.len(), 1);
+}

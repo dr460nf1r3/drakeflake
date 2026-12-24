@@ -278,6 +278,16 @@ apply)
 				continue
 				;;
 			esac
+			if [ "$goal" = dry-activate ]; then
+				say alpha "Activating system profile"
+				say alpha "would stop the following units: container@web.service, nginx.service"
+				say alpha "would NOT stop the following changed units: getty@tty1.service"
+				say alpha "would activate the configuration..."
+				say alpha "would restart the following units: sshd.service"
+				say alpha "would start the following units: container@web.service, nginx.service"
+				say alpha "Dry activation successful"
+				continue
+			fi
 			say alpha "Uploading pre-activation keys..."
 			say alpha "Uploaded keys (pre-activation)"
 			say alpha "Activating system profile"
@@ -286,7 +296,6 @@ apply)
 			switch) say alpha "Activation successful" ;;
 			test) say alpha "Activation successful (test)" ;;
 			boot) say alpha "Will be activated next boot" ;;
-			dry-activate) say alpha "Dry activation successful" ;;
 			esac
 			# colmena passes --reboot only with switch or boot, and waits until the node is back.
 			if [ -n "$reboot" ]; then

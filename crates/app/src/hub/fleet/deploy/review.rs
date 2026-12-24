@@ -12,6 +12,7 @@ use drakeflake_fleet::{
 use super::super::FleetMsg;
 use super::super::check::NodeCheck;
 use super::super::status::write_ssh_config;
+use super::checks::{Asked, Built, NodeChecks, UnitList};
 use super::{Applied, Deploy, DeployRequest, Report, deploy_dir, reporter};
 use crate::hub::operations::{Exclusive, Outcome, Reporting};
 use crate::hub::{Hub, HubError};
@@ -21,21 +22,47 @@ use crate::hub::{Hub, HubError};
 pub struct Reviewed {
     pub outcome: Outcome,
     pub nodes: BTreeMap<String, Review>,
+    pub checks: BTreeMap<String, NodeChecks>,
+}
+
+/// A deploy to look at before it runs.
+#[derive(Debug, Clone)]
+pub struct ReviewRequest {
+    pub deploy: DeployRequest,
+    /// The nodes whose hive sets `buildOnTarget`.
+    pub hive_on_node: BTreeSet<String>,
+    pub units: UnitList,
 }
 
 impl Exclusive {
-    pub(super) fn review(&self, deploy: &Deploy<'_>, report: &Report) -> Outcome {
+    pub(super) fn review(
+        &self,
+        deploy: &Deploy<'_>,
+        asked: &Asked<'_>,
+        report: &Report,
+    ) -> Outcome {
         report(FleetMsg::ReviewProgress(
             drakeflake_fleet::Progress::new(deploy.nodes)
                 .nodes()
                 .clone(),
         ));
 
-        let (outcome, nodes) = match self.deploy_colmena(deploy.dir) {
+        let (outcome, nodes, checks) = match self.deploy_colmena(deploy.dir) {
             Ok(colmena) => {
                 let applied = self.apply(&colmena, deploy, &as_review(report));
                 let nodes = self.compare_built(&colmena, deploy, &applied, report);
-                (applied.outcome, nodes)
+
+                let checks = self.check_built(
+                    &colmena,
+                    &Built {
+                        deploy,
+                        applied: &applied,
+                    },
+                    asked,
+                    report,
+                );
+
+                (applied.outcome, nodes, checks)
             }
             Err(problem) => {
                 self.console()
@@ -46,11 +73,15 @@ impl Exclusive {
                     .map(|name| (name.as_str().to_owned(), Review::NotBuilt))
                     .collect();
 
-                (self.stopped_early(), nodes)
+                (self.stopped_early(), nodes, BTreeMap::new())
             }
         };
 
-        report(FleetMsg::Reviewed(Reviewed { outcome, nodes }));
+        report(FleetMsg::Reviewed(Reviewed {
+            outcome,
+            nodes,
+            checks,
+        }));
         outcome
     }
 
@@ -206,15 +237,10 @@ pub(super) fn as_review(report: &Report) -> Report {
 
 /// Builds the nodes of `request` with the goal build in the one operation slot, and compares.
 /// colmena evaluates the files on disk, so unsaved changes refuse the review as they refuse a deploy.
-/// `hive_on_node` names the nodes whose hive sets `buildOnTarget`.
-pub fn review_deploy(
-    owner: &Arc<Hub>,
-    request: &DeployRequest,
-    hive_on_node: BTreeSet<String>,
-) -> Result<(), HubError> {
+pub fn review_deploy(owner: &Arc<Hub>, request: ReviewRequest) -> Result<(), HubError> {
     let dir = deploy_dir(owner)?;
-    let nodes = build_only(&request.nodes);
-    let runs = apply_runs(&nodes, &request.options)
+    let nodes = build_only(&request.deploy.nodes);
+    let runs = apply_runs(&nodes, &request.deploy.options)
         .map_err(|error| HubError::invalid(error.to_string()))?;
 
     let names: Vec<NodeName> = runs.iter().flat_map(|run| run.nodes.clone()).collect();
@@ -228,9 +254,15 @@ pub fn review_deploy(
             nodes: &names,
             runs: &runs,
             records: None,
-            hive_on_node: &hive_on_node,
+            hive_on_node: &request.hive_on_node,
         };
 
-        run.review(&deploy, &report)
+        let asked = Asked {
+            nodes: &request.deploy.nodes,
+            options: &request.deploy.options,
+            units: request.units,
+        };
+
+        run.review(&deploy, &asked, &report)
     })
 }

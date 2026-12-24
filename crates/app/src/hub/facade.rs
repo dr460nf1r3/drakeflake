@@ -1,6 +1,5 @@
 mod pages;
 
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -115,12 +114,8 @@ impl Hub {
         fleet::deploy(self, request)
     }
 
-    pub fn review_fleet(
-        self: &Arc<Self>,
-        request: &fleet::DeployRequest,
-        hive_on_node: BTreeSet<String>,
-    ) -> Result<(), HubError> {
-        fleet::review_deploy(self, request, hive_on_node)
+    pub fn review_fleet(self: &Arc<Self>, request: fleet::ReviewRequest) -> Result<(), HubError> {
+        fleet::review_deploy(self, request)
     }
 
     pub fn bootstrap_fleet_node(

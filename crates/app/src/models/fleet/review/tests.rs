@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
-use drakeflake_fleet::{Cut, NodeProgress, NotComparable, Review};
+use drakeflake_fleet::{Cut, Finding, NodeProgress, NotComparable, Review, Space, UnitChanges};
 use serde_json::json;
 
 use super::super::FleetModel;
 use super::super::tests::ready;
-use super::{ShownReview, node_json};
+use super::{ShownReview, checks_json, node_json};
 use crate::hub::Outcome;
-use crate::hub::fleet::{FleetMsg, Reload, Reviewed};
+use crate::hub::fleet::{FleetMsg, NodeChecks, Reload, Reviewed, UnitCheck};
 
 fn running(model: &mut FleetModel) {
     model.review = ShownReview {
@@ -79,6 +79,7 @@ fn a_finished_review_names_each_result() {
                 },
             ),
         ]),
+        checks: BTreeMap::new(),
     }));
 
     let review = model.review();
@@ -114,6 +115,7 @@ fn clearing_keeps_a_running_review() {
     model.handle(FleetMsg::Reviewed(Reviewed {
         outcome: Outcome::Cancelled,
         nodes: BTreeMap::new(),
+        checks: BTreeMap::new(),
     }));
     model.clear_review();
 
@@ -126,7 +128,7 @@ fn a_review_without_a_flake_says_why() {
     let mut model = FleetModel::default();
     ready(&mut model);
 
-    let refusal = model.review_deploy(json!(["alpha"]), json!({}), json!({}));
+    let refusal = model.review_deploy(json!(["alpha"]), json!({}), json!({}), false);
 
     assert_ne!(refusal, "");
     assert_eq!(model.review()["running"], false);
@@ -139,6 +141,7 @@ fn a_failed_comparison_on_the_node_says_why() {
         "beta",
         &Review::NotComparable(why),
         Some(&NodeProgress::Done),
+        &json!({}),
     );
 
     assert_eq!(shown["result"], "not_comparable");
@@ -152,8 +155,26 @@ fn no_review_while_the_hive_is_read_again() {
     ready(&mut model);
     model.handle(FleetMsg::Reset(Reload::SameFlake));
 
-    let refused = model.review_deploy(json!(["alpha"]), json!({}), json!({}));
+    let refused = model.review_deploy(json!(["alpha"]), json!({}), json!({}), false);
 
     assert!(refused.starts_with("The hive is being read"), "{refused}");
     assert_eq!(model.review()["running"], false);
+}
+
+#[test]
+fn the_checks_of_a_node_name_what_goes_down_with_it() {
+    let shown = checks_json(Some(&NodeChecks {
+        findings: vec![Finding::StoreFull(Space { need: 9, free: 4 })],
+        units: UnitCheck::Changes(UnitChanges::from_lines([
+            "would restart the following units: container@web.service, sshd.service",
+        ])),
+    }));
+
+    assert_eq!(
+        shown["findings"],
+        json!([{ "kind": "store_full", "need": 9_u64, "free": 4_u64 }])
+    );
+    assert_eq!(shown["units"]["containers"], json!(["web"]));
+    assert_eq!(shown["units"]["connection"], json!(["sshd.service"]));
+    assert_eq!(checks_json(None)["units"]["state"], "not_asked");
 }

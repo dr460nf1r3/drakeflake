@@ -1,12 +1,14 @@
+mod checks;
 #[cfg(test)]
 mod tests;
 
 use drakeflake_fleet::{Cut, NodeProgress, NotComparable, Review, apply_runs};
 use serde_json::{Value, json};
 
+use self::checks::checks_json;
 use super::deploy::{Sheet, commands, outcome_word};
 use super::{FleetModel, Phase};
-use crate::hub::fleet::{NodeStates, Reviewed};
+use crate::hub::fleet::{NodeStates, ReviewRequest, Reviewed, UnitList};
 
 /// The last **Review Changes** of the deploy sheet. Kept until the sheet clears it or a load resets.
 #[derive(Debug, Default)]
@@ -20,7 +22,7 @@ pub(super) struct ShownReview {
 
 impl FleetModel {
     /// Returns why nothing started, or an empty text.
-    pub(super) fn start_review(&mut self, sheet: &Sheet<'_>) -> String {
+    pub(super) fn start_review(&mut self, sheet: &Sheet<'_>, units: UnitList) -> String {
         if self.deploying || self.review.running {
             return String::new();
         }
@@ -44,7 +46,13 @@ impl FleetModel {
             .map(|node| node.name.clone())
             .collect();
 
-        match self.hub.review_fleet(&request, hive_on_node) {
+        let review = ReviewRequest {
+            deploy: request,
+            hive_on_node,
+            units,
+        };
+
+        match self.hub.review_fleet(review) {
             Ok(()) => {
                 self.review = ShownReview {
                     running: true,
@@ -97,7 +105,10 @@ impl FleetModel {
             found
                 .nodes
                 .iter()
-                .map(|(name, review)| node_json(name, review, shown.progress.get(name)))
+                .map(|(name, review)| {
+                    let checks = checks_json(found.checks.get(name));
+                    node_json(name, review, shown.progress.get(name), &checks)
+                })
                 .collect()
         });
 
@@ -111,7 +122,12 @@ impl FleetModel {
 }
 
 /// Lines and messages come from nix and colmena, so QML shows them as plain text.
-fn node_json(name: &str, review: &Review, progress: Option<&NodeProgress>) -> Value {
+fn node_json(
+    name: &str,
+    review: &Review,
+    progress: Option<&NodeProgress>,
+    checks: &Value,
+) -> Value {
     let build_error = match progress {
         Some(NodeProgress::Failed(Some(error))) => error.as_str(),
         Some(_) | None => "",
@@ -145,5 +161,6 @@ fn node_json(name: &str, review: &Review, progress: Option<&NodeProgress>) -> Va
         "cut": cut == Cut::AtLimit,
         "reason": reason,
         "detail": detail,
+        "checks": checks,
     })
 }

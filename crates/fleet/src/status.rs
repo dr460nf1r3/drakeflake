@@ -120,7 +120,7 @@ impl NodeStatus {
 }
 
 /// The non-empty lines under each `@@drakeflake <name>` mark. Lines before the first mark are left out.
-fn sections<'a>(output: impl IntoIterator<Item = &'a str>) -> BTreeMap<&'a str, Vec<&'a str>> {
+pub fn sections<'a>(output: impl IntoIterator<Item = &'a str>) -> BTreeMap<&'a str, Vec<&'a str>> {
     let mut sections: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     let mut open: Option<&str> = None;
 

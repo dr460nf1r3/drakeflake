@@ -17,7 +17,10 @@ use std::sync::{Arc, Mutex};
 
 pub use bootstrap::{BootstrapEnd, BootstrapRequest, Bootstrapped, bootstrap};
 pub use compare::{Compared, FleetSystems, Origin, Systems, compare_systems};
-pub use deploy::{DeployRequest, HealthReport, NodeStates, Reviewed, deploy, review_deploy};
+pub use deploy::{
+    DeployRequest, HealthReport, NodeChecks, NodeStates, ReviewRequest, Reviewed, UnitCheck,
+    UnitList, deploy, review_deploy,
+};
 pub use drakeflake_evaluate::FleetProblem;
 use drakeflake_evaluate::{Cache, NodeCache};
 use drakeflake_flake::{Nix, Target};

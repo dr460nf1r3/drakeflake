@@ -33,7 +33,7 @@ use self::remote::{LastTerminal, ShownLog};
 use self::review::ShownReview;
 use self::rollback::LastRollback;
 use crate::hub::Hub;
-use crate::hub::fleet::{FlakeRevisions, NodeRecords, NodeStates, Systems};
+use crate::hub::fleet::{FlakeRevisions, NodeRecords, NodeStates, Systems, UnitList};
 use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 use crate::models::vec_model::handle_all;
@@ -302,20 +302,12 @@ impl FleetModel {
     /// run. `nodes` maps node names to the per-node options changed in the sheet.
     #[qslot]
     pub fn deploy_plan(&self, names: Value, options: Value, nodes: Value) -> Value {
-        self.plan_json(&Sheet {
-            names: &names,
-            options: &options,
-            nodes: &nodes,
-        })
+        self.plan_json(&Sheet::new(&names, &options, &nodes))
     }
 
     #[qslot]
     pub fn deploy(&mut self, names: Value, options: Value, nodes: Value) -> String {
-        self.start_deploy(&Sheet {
-            names: &names,
-            options: &options,
-            nodes: &nodes,
-        })
+        self.start_deploy(&Sheet::new(&names, &options, &nodes))
     }
 
     #[qslot]
@@ -324,14 +316,20 @@ impl FleetModel {
         self.state_changed();
     }
 
-    /// Builds the nodes of the sheet and compares each built system with the running one.
+    /// Builds the nodes of the sheet and compares each built system with the running one. With
+    /// `units` it copies the systems to the nodes and asks which units change.
     #[qslot]
-    pub fn review_deploy(&mut self, names: Value, options: Value, nodes: Value) -> String {
-        self.start_review(&Sheet {
-            names: &names,
-            options: &options,
-            nodes: &nodes,
-        })
+    pub fn review_deploy(
+        &mut self,
+        names: Value,
+        options: Value,
+        nodes: Value,
+        units: bool,
+    ) -> String {
+        let sheet = Sheet::new(&names, &options, &nodes);
+
+        let units = if units { UnitList::Ask } else { UnitList::Skip };
+        self.start_review(&sheet, units)
     }
 
     #[qslot]
@@ -347,11 +345,7 @@ impl FleetModel {
     /// Saves the options of the sheet for the loaded flake without a deploy.
     #[qslot]
     pub fn remember_deploy(&self, names: Value, options: Value, nodes: Value) -> String {
-        self.remember_sheet(&Sheet {
-            names: &names,
-            options: &options,
-            nodes: &nodes,
-        })
+        self.remember_sheet(&Sheet::new(&names, &options, &nodes))
     }
 
     /// Only from the confirm button of the roll back sheet, with the system it showed.

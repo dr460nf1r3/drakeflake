@@ -5,7 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::checks::{NodeName, StorePath};
 use crate::deploy::Goal;
 use crate::status::{clean, labelled};
+use crate::units::UnitChanges;
 
+/// How every line starts that lists what a dry activation would do.
+const WOULD: &str = "would ";
+const MAX_WOULD_LINES: usize = 64;
 /// colmena's label for a job that covers several nodes, as an evaluation chunk does.
 const CHUNK_LABEL: &str = "(...)";
 const EVALUATING: &str = "Evaluating ";
@@ -82,6 +86,8 @@ pub struct Progress {
     nodes: BTreeMap<String, NodeProgress>,
     /// The system colmena built for each node, from its `Built "<path>"` line.
     built: BTreeMap<String, StorePath>,
+    /// What a dry activation of each node would do, as the node printed it.
+    would: BTreeMap<String, Vec<String>>,
     /// Nodes that colmena reboots after their activation, so the activation is not their end.
     rebooting: BTreeSet<String>,
     ends_with: LastStep,
@@ -198,6 +204,7 @@ impl Progress {
                 .map(|name| (name.as_str().to_owned(), NodeProgress::Waiting))
                 .collect(),
             built: BTreeMap::new(),
+            would: BTreeMap::new(),
             rebooting: BTreeSet::new(),
             ends_with: LastStep::Reported,
         }
@@ -220,6 +227,22 @@ impl Progress {
     #[must_use = "only reads the progress"]
     pub const fn built(&self) -> &BTreeMap<String, StorePath> {
         &self.built
+    }
+
+    /// The unit changes of every node that a dry activation reached to its end.
+    #[must_use = "only reads the progress"]
+    pub fn units(&self) -> BTreeMap<String, UnitChanges> {
+        self.nodes
+            .iter()
+            .filter(|(_, state)| **state == NodeProgress::Done)
+            .map(|(name, _)| {
+                let lines = self.would.get(name).into_iter().flatten();
+                (
+                    name.clone(),
+                    UnitChanges::from_lines(lines.map(String::as_str)),
+                )
+            })
+            .collect()
     }
 
     #[must_use = "only reads the progress"]
@@ -254,6 +277,14 @@ impl Progress {
 
         if let Some(path) = built_path(text) {
             self.built.insert(label.to_owned(), path);
+        }
+
+        if text.starts_with(WOULD) {
+            let lines = self.would.entry(label.to_owned()).or_default();
+
+            if lines.len() < MAX_WOULD_LINES {
+                lines.push(text.to_owned());
+            }
         }
 
         let next = if self.ends_with.is_done(text) {

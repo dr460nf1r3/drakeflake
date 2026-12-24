@@ -91,6 +91,48 @@ Item {
             verify(action(sheet, "deployConfirm").enabled);
         }
 
+        function test_theChecksOfANodeStandWithItsChanges(): void {
+            const sheet = opened(["alpha"]);
+            findChild(sheet.contentItem, "deployReviewUnits").checked = false;
+            action(sheet, "deployReview").trigger();
+            verify(!fakeFleet.askedUnits);
+
+            fakeFleet.finishReview([
+                {
+                    name: "alpha",
+                    result: "same",
+                    progress: "done",
+                    lines: [],
+                    checks: {
+                        findings: [
+                            {
+                                kind: "missing_source",
+                                container: "web",
+                                path: "/srv/<b>web</b>"
+                            }
+                        ],
+                        units: {
+                            state: "changes",
+                            stop: [],
+                            restart: ["nginx.service", "sshd.service"],
+                            reload: [],
+                            start: [],
+                            kept: [],
+                            containers: [],
+                            connection: ["sshd.service"]
+                        }
+                    }
+                }
+            ]);
+
+            const list = findChild(sheet.contentItem, "deployReview_alpha");
+            const texts = [];
+            for (const child of list.children)
+                if (child.objectName === "deployReviewCheck")
+                    texts.push(child.text);
+            compare(texts, ["The container web mounts /srv/<b>web</b>, which does not exist on the node.", "Can cut your connection: sshd.service", "Restarts: nginx.service, sshd.service"]);
+        }
+
         // The review belongs to the deploy it was made for, so a change of the plan marks it.
         function test_aChangedPlanMarksTheReviewAsStale(): void {
             const sheet = opened(["alpha"]);

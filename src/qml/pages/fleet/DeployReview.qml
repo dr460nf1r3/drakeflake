@@ -7,6 +7,8 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 
+import "checks.js" as Checks
+
 // Lines and messages come from nix and colmena, so they stay plain text.
 ColumnLayout {
     id: review
@@ -27,6 +29,10 @@ ColumnLayout {
             return qsTr("evaluating");
         case "building":
             return qsTr("building");
+        case "pushing":
+            return qsTr("copying to the node");
+        case "activating":
+            return qsTr("asking which units change");
         case "done":
             return qsTr("built, reading the node");
         case "failed":
@@ -125,6 +131,21 @@ ColumnLayout {
                 text: entry.modelData.detail || ""
                 color: Kirigami.Theme.negativeTextColor
                 font.family: Kirigami.Theme.fixedWidthFont.family
+            }
+
+            Repeater {
+                model: Checks.lines(entry.modelData.checks)
+
+                delegate: Controls.Label {
+                    required property var modelData
+
+                    objectName: "deployReviewCheck"
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    text: modelData.text
+                    color: modelData.tone === "negative" ? Kirigami.Theme.negativeTextColor : modelData.tone === "neutral" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+                }
             }
 
             // A large upgrade lists hundreds of packages, so the lines scroll in their own area.
