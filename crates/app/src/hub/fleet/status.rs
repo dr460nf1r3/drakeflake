@@ -9,8 +9,9 @@ use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
 use drakeflake_fleet::{Escalation, NodeName, Reach, StatusRequest, local_status};
 
-use super::pending::{Pending, git, pending};
+use super::pending::{Pending, pending};
 use super::{FleetMsg, FleetProblem, Locate, locate_colmena, supported_version};
+use crate::hub::revisions::git;
 use crate::hub::{Hub, HubError};
 
 const SSH_CONFIG_FILE: &str = "fleet-ssh.conf";

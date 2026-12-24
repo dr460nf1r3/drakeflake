@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "history"
 
 Kirigami.ScrollablePage {
     id: page
@@ -24,9 +25,23 @@ Kirigami.ScrollablePage {
         page.generationsModel.load_history();
     }
 
+    function compare(saved: double): void {
+        page.app.pageStack.push(page.app.createPage(comparePage, {
+            saved: saved
+        }));
+    }
+
     title: qsTr("History")
 
     actions: [
+        Kirigami.Action {
+            objectName: "compareCommits"
+            text: qsTr("Compare Commits…")
+            icon.name: "vcs-diff"
+            tooltip: qsTr("Show which options two commits of the flake set differently")
+
+            onTriggered: page.compare(0)
+        },
         Kirigami.Action {
             text: qsTr("Refresh")
             icon.name: "view-refresh"
@@ -43,6 +58,14 @@ Kirigami.ScrollablePage {
     }
     onManagedPathChanged: page.reload()
     Component.onCompleted: page.reload()
+
+    Component {
+        id: comparePage
+
+        ComparePage {
+            app: page.app
+        }
+    }
 
     ListView {
         id: list
@@ -123,6 +146,17 @@ Kirigami.ScrollablePage {
                         textFormat: Text.PlainText
                         text: qsTr("… and %1 more").arg(row.modelData.changes.length - page.shownChanges)
                     }
+                }
+
+                LabelButton {
+                    objectName: "compareEntry"
+                    text: qsTr("Compare…")
+                    icon.name: "vcs-diff"
+                    Controls.ToolTip.visible: hovered
+                    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    Controls.ToolTip.text: qsTr("Compare the whole configuration at that time with now")
+
+                    onClicked: page.compare(row.modelData.saved)
                 }
 
                 LabelButton {

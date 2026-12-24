@@ -1,14 +1,13 @@
 //! What a deploy would bring to a node: the commits it is missing, and whether they change it.
 
-use core::time::Duration;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use drakeflake_exec::{Captured, Context};
-use drakeflake_flake::folder_ref;
+use drakeflake_exec::Context;
 use drakeflake_fleet::{Colmena, Effect, FleetError, NodeName, Reach, StorePath, Verdict};
 
-const GIT_TIMEOUT: Duration = Duration::from_secs(20);
+use crate::hub::revisions::{flake_at, git};
+
 const COMMITS_SHOWN: usize = 30;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -157,32 +156,8 @@ fn effect(then: &StorePath, now: &StorePath) -> Effect {
     }
 }
 
-/// Nix needs the whole hash.
-fn flake_at(context: &Context, dir: &Path, commit: &str) -> Option<String> {
-    let whole = git(
-        context,
-        dir,
-        &["rev-parse", "--verify", &format!("{commit}^{{commit}}")],
-    )?;
-
-    let folder = folder_ref(dir);
-    let joint = if folder.contains('?') { '&' } else { '?' };
-    Some(format!("{folder}{joint}rev={}", whole.trim()))
-}
-
 fn distinct<'a>(commits: impl Iterator<Item = &'a str>) -> BTreeSet<&'a str> {
     commits.collect()
-}
-
-pub(super) fn git(context: &Context, dir: &Path, args: &[&str]) -> Option<String> {
-    let mut full = vec!["-C", dir.to_str()?];
-    full.extend_from_slice(args);
-
-    context
-        .probe("git", full, GIT_TIMEOUT)
-        .ok()
-        .filter(Captured::success)
-        .map(Captured::into_stdout)
 }
 
 #[cfg(test)]

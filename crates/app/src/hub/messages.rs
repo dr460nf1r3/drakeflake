@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_closure::{ClosureError, Keepers, Reach};
+use drakeflake_flake::Target;
 use drakeflake_functions::FunctionIndex;
 use drakeflake_plan::ManagedState;
 use drakeflake_render::{HostName, OptionName, PackageAttr, UserName};
@@ -14,9 +15,11 @@ pub use errors::{CommandLookupError, EvalError, LockReadError, ManagedError, Unk
 use serde::Serialize;
 use serde_json::Value;
 
+use super::comparison::{Comparison, ComparisonError};
 use super::editor::Location;
 use super::ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
 use super::operations::Outcome;
+use super::revisions::Revision;
 use super::{cleanup, emulator, generations, history, images, portal, setup};
 
 #[derive(Debug, Clone)]
@@ -200,6 +203,8 @@ pub enum GenerationsMsg {
     /// A cleanup ran, so sizes read before are wrong.
     StoreChanged,
     History(Vec<history::HistoryEntry>),
+    Revisions(Option<Target>, Vec<Revision>),
+    Compared(Result<Comparison, ComparisonError>),
 }
 
 #[derive(Debug)]

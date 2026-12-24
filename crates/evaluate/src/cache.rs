@@ -30,7 +30,7 @@ pub(crate) const SECRETS_FILE: &str = "secrets.json";
 pub(crate) const SYSTEMS_FILE: &str = "fleet-systems.json";
 pub(crate) const VERDICTS_FILE: &str = "fleet-verdicts.json";
 pub const VALUES_FILE: &str = "values.json";
-pub(crate) const VALUES_SKIP_FILE: &str = "values-skip.json";
+pub const VALUES_SKIP_FILE: &str = "values-skip.json";
 
 #[derive(Debug)]
 pub struct Cache {

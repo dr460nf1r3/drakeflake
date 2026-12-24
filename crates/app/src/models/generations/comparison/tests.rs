@@ -1,0 +1,68 @@
+use std::collections::BTreeSet;
+
+use super::*;
+use crate::hub::comparison::Side;
+
+fn target(host: &str) -> Target {
+    Target {
+        host: host.into(),
+        ..Target::default()
+    }
+}
+
+fn compared() -> Compared {
+    let part = |at: &[&str], before: Option<Value>, after: Option<Value>| DifferentPart {
+        at: at.iter().map(|&key| key.to_owned()).collect(),
+        before,
+        after,
+    };
+
+    let mut compared = Compared::default();
+    compared.revisions_arrived(Some(target("alpha")), Vec::new());
+    compared.start(CancelToken::new());
+    compared.arrived(Ok(Comparison {
+        from: Side::Commit("4f2c".to_owned()),
+        to: Side::Now,
+        found: vec![Difference {
+            name: "services.web".into(),
+            kind: DifferenceKind::Changed,
+            lines: vec![
+                part(&["hosts", "a"], Some(json!(80_i32)), Some(json!(81_i32))),
+                part(&[], None, Some(json!({ "_drakeflakeDrv": "git-2" }))),
+                part(&["old"], Some(json!(true)), None),
+            ],
+        }],
+        unread: BTreeSet::from(["bob".into()]),
+    }));
+    compared
+}
+
+#[test]
+fn each_part_says_what_went_and_what_came() {
+    let compared = compared();
+    let value = compared.value();
+
+    assert!(!compared.is_running());
+    assert_eq!(value["from"], "4f2c");
+    assert_eq!(value["to"], "now");
+    assert_eq!(value["unread"], json!(["bob"]));
+    assert_eq!(
+        value["rows"][0]["lines"],
+        json!(["hosts.a: 80 → 81", "+ «derivation git-2»", "old: − true"])
+    );
+}
+
+#[test]
+fn a_comparison_belongs_to_one_host() {
+    let mut compared = compared();
+
+    compared.revisions_arrived(Some(target("alpha")), Vec::new());
+    assert!(!compared.value().is_null());
+
+    compared.revisions_arrived(Some(target("beta")), Vec::new());
+    assert!(compared.value().is_null());
+    assert_eq!(
+        compared.revisions(),
+        json!({ "known": true, "commits": [] })
+    );
+}

@@ -1,7 +1,9 @@
+mod comparison;
 mod keepers;
 
 use std::sync::Arc;
 
+use comparison::Compared;
 use keepers::Kept;
 pub use keepers::dev_shells;
 use qtbridge::qobject;
@@ -9,6 +11,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::hub::cleanup::Usage;
+use crate::hub::comparison::Side;
 use crate::hub::generations::Generation;
 use crate::hub::history::HistoryEntry;
 use crate::hub::{GenerationsMsg, Hub};
@@ -48,6 +51,7 @@ pub struct GenerationsModel {
     usage: Scanned<Usage>,
     history: Scanned<Vec<HistoryEntry>>,
     kept: Kept,
+    compared: Compared,
 }
 
 impl GenerationsModel {
@@ -65,6 +69,10 @@ impl GenerationsModel {
             GenerationsMsg::History(entries) => self.history.arrived(entries),
             GenerationsMsg::Keepers(found) => self.kept.arrived(found),
             GenerationsMsg::StoreChanged => self.kept.forget(),
+            GenerationsMsg::Revisions(target, found) => {
+                self.compared.revisions_arrived(target, found);
+            }
+            GenerationsMsg::Compared(result) => self.compared.arrived(result),
         }
     }
 }
@@ -96,6 +104,31 @@ impl GenerationsModel {
         Read = keepers_loading,
         Notify = state_changed
     );
+
+    qproperty!("revisions", Read = revisions, Notify = state_changed);
+    qproperty!("comparison", Read = comparison, Notify = state_changed);
+    qproperty!("comparing", Read = comparing, Notify = state_changed);
+    qproperty!(
+        "comparison_error",
+        Read = comparison_error,
+        Notify = state_changed
+    );
+
+    pub fn revisions(&self) -> Value {
+        self.compared.revisions()
+    }
+
+    pub fn comparison(&self) -> Value {
+        self.compared.value()
+    }
+
+    pub const fn comparing(&self) -> bool {
+        self.compared.is_running()
+    }
+
+    pub fn comparison_error(&self) -> String {
+        self.compared.error()
+    }
 
     pub fn keepers(&self) -> Value {
         self.kept.value().clone()
@@ -196,6 +229,31 @@ impl GenerationsModel {
         self.history.loading = true;
         self.hub.load_history();
         self.state_changed();
+    }
+
+    #[qslot]
+    pub fn load_revisions(&self) {
+        self.hub.load_revisions();
+    }
+
+    /// Each side is the hash of a commit, or `now`.
+    #[qslot]
+    pub fn compare(&mut self, from: String, to: String) {
+        let (Some(from), Some(to)) = (Side::parse(&from), Side::parse(&to)) else {
+            log::warn!("ignoring a comparison of {from:?} with {to:?}");
+            return;
+        };
+
+        if !self.compared.is_running() {
+            let token = self.hub.compare_settings(from, to);
+            self.compared.start(token);
+            self.state_changed();
+        }
+    }
+
+    #[qslot]
+    pub fn cancel_comparison(&self) {
+        self.compared.cancel();
     }
 
     #[qslot]

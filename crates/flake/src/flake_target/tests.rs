@@ -46,6 +46,14 @@ fn local_dirs() {
         local_flake_dir("git+file:///home/me/cfg?ref=main"),
         Some(PathBuf::from("/home/me/cfg"))
     );
+    assert_eq!(
+        local_flake_dir("git+file:///srv/my%20cfg?rev=abc"),
+        Some(PathBuf::from("/srv/my cfg"))
+    );
+    assert_eq!(
+        local_flake_dir("/srv/100%20"),
+        Some(PathBuf::from("/srv/100%20"))
+    );
     assert_eq!(local_flake_dir("github:owner/repo"), None);
     assert_eq!(
         local_flake_dir(" path:/srv/cfg?dir=hosts "),

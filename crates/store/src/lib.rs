@@ -1,6 +1,7 @@
 //! No persistent search index: a scored match over precomputed haystacks is fast enough for ~25k entries.
 
 mod additions;
+mod differences;
 mod error;
 mod options;
 mod packages;
@@ -14,6 +15,7 @@ mod values;
 mod tests;
 
 pub use additions::{Addition, OptionSide, Reason, additions, modules_in_use};
+pub use differences::{Difference, DifferenceKind, DifferentPart, differences};
 pub use drakeflake_render::{OptionName, PackageAttr};
 pub use error::ParseError;
 pub use options::{NamespaceCount, OptionDecl, OptionIndex, option_names};

@@ -6,7 +6,7 @@ use drakeflake_plan::find_flake_root;
 use drakeflake_render::HostName;
 
 use crate::error::{FlakeError, FlakeProblem, HostProblem};
-use crate::lock::query_param;
+use crate::lock::{percent_decode, query_param};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -201,10 +201,16 @@ pub fn local_flake_dir(flake: &str) -> Option<PathBuf> {
 
     let path = path.split('?').next().unwrap_or(path);
 
-    let root = if path.starts_with('/') {
-        PathBuf::from(path)
+    let decoded = if path.len() == reference.len() {
+        path.to_owned()
     } else {
-        let rest = path.strip_prefix("~/")?;
+        percent_decode(path)
+    };
+
+    let root = if decoded.starts_with('/') {
+        PathBuf::from(decoded)
+    } else {
+        let rest = decoded.strip_prefix("~/")?;
         drakeflake_fs::home_dir()?.join(rest)
     };
 

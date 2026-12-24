@@ -4,7 +4,7 @@ use std::sync::Arc;
 use drakeflake_closure::Store;
 use drakeflake_exec::CancelToken;
 
-use crate::hub::{Hub, installed, keepers, pulls, secrets, upgrade, vulnerabilities};
+use crate::hub::{Hub, comparison, installed, keepers, pulls, secrets, upgrade, vulnerabilities};
 
 impl Hub {
     pub fn is_busy(&self) -> bool {
@@ -41,6 +41,18 @@ impl Hub {
 
     pub fn change_links(self: &Arc<Self>, change: keepers::LinkChange, known: Arc<Store>) {
         keepers::change(self, change, known);
+    }
+
+    pub fn load_revisions(self: &Arc<Self>) {
+        comparison::load_revisions(self);
+    }
+
+    pub fn compare_settings(
+        self: &Arc<Self>,
+        from: comparison::Side,
+        to: comparison::Side,
+    ) -> CancelToken {
+        comparison::start(self, from, to)
     }
 
     pub fn load_vulnerabilities(self: &Arc<Self>) {

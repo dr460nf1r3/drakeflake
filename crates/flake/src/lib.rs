@@ -26,7 +26,7 @@ mod values;
 pub use command::{NIX_FEATURES, Query};
 pub use discover::find_system_flakes;
 pub use error::{FlakeError, FlakeProblem, HostProblem, LockError};
-pub use expr::UNDOCUMENTED;
+pub use expr::{EVAL_VERSION, UNDOCUMENTED};
 pub use flake_target::{
     SystemKind, Target, folder_ref, local_flake_dir, normalize_flake, same_flake, validate_host,
 };

@@ -316,6 +316,40 @@ To go back to an earlier state:
 > running system changes only when you rebuild. To undo a restore, restore the
 > state it replaced.
 
+### Compare two commits
+
+The list above only covers what DrakeFlake wrote. To see every option your
+configuration sets differently, including the ones in your own files, compare
+two commits:
+
+1. Click **Compare…** on an entry. **From** is then the last commit before that
+   state was replaced. **Compare Commits…** in the toolbar starts with the
+   commit before the newest one instead.
+2. Choose the commits under **From** and **To**. **Now** is the flake with your
+   uncommitted changes.
+3. Click **Compare**.
+
+![An option that changed since an earlier commit](images/compare.png)
+
+Each option is marked **newly set**, **changed** or **no longer set**, with the
+part of the value that differs. In a list, a line with **+** came and a line with
+**−** went. Click an option to open its details.
+
+- Options that keep their default are not compared, so an update of the inputs
+  that only moves defaults or package versions shows nothing. Use the comparison
+  on the [Generations](maintenance.md#generations) page for packages.
+- Home Manager settings are included. A user whose settings do not evaluate on
+  one side is left out, and a message says so.
+- A commit is evaluated the first time, which takes about as long as loading
+  your configuration. The results of the last six commits are kept.
+- An old commit may no longer evaluate, for example when an input is gone. The
+  error of Nix is shown then.
+
+The flake needs a git repository. The list holds the newest 200 commits that
+changed something in the flake folder.
+
+### Where the backups are
+
 The backups are stored outside the flake, in
 `~/.local/state/drakeflake/backups/` (or under `$XDG_STATE_HOME` when it is
 set). They are never imported or committed.

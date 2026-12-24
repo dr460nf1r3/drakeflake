@@ -15,7 +15,7 @@ pub use parse::{parse_lock, read_lock};
 pub use plan::{Inputs, UpdatePlan};
 pub use preview::{dry_run, lock_into};
 pub use release::next_release_of;
-pub(crate) use remote::{is_full_rev, query_param};
+pub(crate) use remote::{is_full_rev, percent_decode, query_param};
 
 #[cfg(test)]
 mod tests;
