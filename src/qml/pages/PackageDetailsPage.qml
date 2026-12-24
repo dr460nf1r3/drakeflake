@@ -8,6 +8,8 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "../main/helpers.js" as Helpers
 import "packages"
+import "pins"
+import "pins/sources.js" as Sources
 
 Kirigami.ScrollablePage {
     id: page
@@ -33,6 +35,11 @@ Kirigami.ScrollablePage {
         void page.changes.revision;
         return page.changes.package_state(page.attr);
     }
+    readonly property string source: {
+        void page.changes.revision;
+        return Sources.labelOf(page.changes.source_list(), page.attr);
+    }
+    readonly property alias pinSheet: pinSheet
 
     function stage(add: bool): void {
         page.stageError = page.changes.stage_package(page.attr, add);
@@ -69,6 +76,13 @@ Kirigami.ScrollablePage {
         Qt.callLater(page.requestDetails);
     }
     Component.onCompleted: Qt.callLater(page.requestDetails)
+
+    PinSheet {
+        id: pinSheet
+
+        pins: page.app.pinsModel
+        darwin: page.app.systemModel.kind === "darwin"
+    }
 
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
@@ -125,6 +139,13 @@ Kirigami.ScrollablePage {
             pkgState: page.pkgState
 
             Tag {
+                objectName: "packageSource"
+                visible: page.source.length > 0
+                text: qsTr("from %1").arg(page.source)
+                tone: "warning"
+            }
+
+            Tag {
                 visible: page.meta.unfree === true
                 text: qsTr("unfree")
                 tone: "warning"
@@ -171,6 +192,23 @@ Kirigami.ScrollablePage {
                 icon.name: "edit-undo"
 
                 onClicked: page.changes.unstage("package:" + page.attr)
+            }
+
+            LabelButton {
+                objectName: "normalPackage"
+                visible: page.source.length > 0 && page.pkgState === "managed"
+                text: qsTr("Switch to the Normal Package")
+                icon.name: "edit-undo"
+
+                onClicked: page.stage(true)
+            }
+
+            LabelButton {
+                objectName: "otherChannel"
+                text: qsTr("Take From Another Channel…")
+                icon.name: "vcs-merge-request"
+
+                onClicked: pinSheet.showPackage(page.attr)
             }
 
             LabelButton {

@@ -7,7 +7,8 @@ mod stored;
 mod tests;
 
 pub use self::change::{
-    ChangeKey, OptionChange, OptionState, PackageChange, PackageState, UnknownChangeKey,
+    ChangeKey, ModuleChange, OptionChange, OptionState, PackageChange, PackageState,
+    UnknownChangeKey,
 };
 pub use self::changes::{CheckNeeded, StagedChanges, check_key};
 pub use self::settings::{PriorityChoices, StageError, parse_mode, priority_choices};

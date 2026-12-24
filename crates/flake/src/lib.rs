@@ -44,7 +44,7 @@ pub use options::{
 };
 pub use packages::{
     BuildCause, Packages, build_causes, installed_packages, known_packages, package_index,
-    package_meta, package_set_index, package_sets,
+    package_meta, package_set_index, package_sets, pinned_versions,
 };
 pub use persistence::{
     NewPlace, Owner, PersistEntry, PersistKind, PersistPlace, PersistScope, PersistSource,

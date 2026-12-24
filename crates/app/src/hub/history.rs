@@ -5,6 +5,7 @@ use drakeflake_plan::ManagedState;
 use serde::Serialize;
 
 use super::listing::readable;
+use super::pins;
 
 /// Backup names carry the save time as seconds since the epoch, at least this many
 /// digits, which sets it apart from the sequence number.
@@ -55,7 +56,7 @@ fn list_backups(dir: &Path, entry: &Path, current: &ManagedState) -> Vec<History
             Some(HistoryEntry {
                 saved: saved_at(&path),
                 options: state.options.len(),
-                packages: state.packages.len(),
+                packages: state.packages.len() + state.pinned.len(),
                 changes: differences(current, &state),
                 file: path,
             })
@@ -119,6 +120,13 @@ fn differences(current: &ManagedState, earlier: &ManagedState) -> Vec<String> {
     for attr in current.packages.difference(&earlier.packages) {
         lines.push(format!("− package {attr}"));
     }
+
+    let (before, after) = (pins::taken(current), pins::taken(earlier));
+    lines.extend(after.difference(&before).map(|name| format!("+ {name}")));
+    lines.extend(before.difference(&after).map(|name| format!("− {name}")));
+    lines.extend(
+        pins::moved(current, earlier).map(|(label, now, then)| format!("{label}: {now} → {then}")),
+    );
 
     lines
 }

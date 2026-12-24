@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use drakeflake_file::PACKAGES_PATH;
-use drakeflake_plan::ManagedState;
+use drakeflake_plan::{ManagedState, Origin};
 use drakeflake_render::{OptionName, UserName};
 
 pub(in crate::hub) const HOME_PREFIX: &str = "home-manager.users.";
@@ -31,12 +31,23 @@ pub(super) fn changed_options(
         .cloned()
         .collect();
 
-    let packages = !previous.packages.is_empty() || !applied.packages.is_empty();
-    if previous.packages != applied.packages || (moved && packages) {
+    let lists = |state: &ManagedState| !state.packages.is_empty() || !state.pinned.is_empty();
+    let changed = previous.packages != applied.packages
+        || previous.pinned != applied.pinned
+        || (!applied.pinned.is_empty() && previous.sources != applied.sources);
+
+    if changed || (moved && (lists(previous) || lists(applied))) {
         names.insert(PACKAGES_PATH.into());
     }
 
     names
+}
+
+/// A module of nixos-hardware can set any option.
+pub(super) fn same_modules(previous: &ManagedState, applied: &ManagedState) -> bool {
+    let pin = |state: &ManagedState| state.sources.get(&Origin::Hardware).cloned();
+
+    previous.modules == applied.modules && pin(previous) == pin(applied)
 }
 
 pub(super) fn split_names(

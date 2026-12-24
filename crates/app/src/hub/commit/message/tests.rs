@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use drakeflake_flake::lock::LockedInput;
 
@@ -116,11 +116,37 @@ fn long_lists_are_cut_off_with_a_count() {
                 )
             })
             .collect::<BTreeMap<_, _>>(),
-        packages: BTreeSet::new(),
+        ..ManagedState::default()
     };
 
     let body = commit_body(Some(&before), &after, Some(&[]), Some(&[]));
 
     assert_eq!(body.lines().count(), 21);
     assert!(body.ends_with("- … and 5 more changes"), "{body}");
+}
+
+#[test]
+fn a_package_from_another_source_is_named_with_it() {
+    let state = |rev: &str| -> ManagedState {
+        let hash = "sha256-xjuiIqhOLyxfK163UxnnctDbedzKKRkDQzD9FY74Fig=";
+
+        serde_json::from_value(serde_json::json!({
+            "pinned": {"jq": {"from": "pull:7"}},
+            "sources": {"pull:7": {"rev": rev.repeat(40), "hash": hash, "date": 1_i32}},
+        }))
+        .unwrap()
+    };
+
+    let body = |before: &ManagedState, after: &ManagedState| {
+        commit_body(Some(before), after, Some(&[]), Some(&[]))
+    };
+
+    assert_eq!(
+        body(&ManagedState::default(), &state("1")),
+        "- package jq from nixpkgs #7 added"
+    );
+    assert_eq!(
+        body(&state("1"), &state("2")),
+        "- nixpkgs #7: 1111111 -> 2222222"
+    );
 }

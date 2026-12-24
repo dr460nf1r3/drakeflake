@@ -5,10 +5,12 @@ use drakeflake_catalog::Languages;
 use drakeflake_checkup::Fix;
 use drakeflake_closure::{Closure, Store};
 use drakeflake_exec::CancelToken;
+use drakeflake_plan::Origin;
+use drakeflake_render::PackageAttr;
 
 use crate::hub::{
-    Hub, HubError, Mode, catalog, checkup, comparison, gitsync, guided, installed, keepers, pulls,
-    secrets, upgrade, vulnerabilities,
+    Hub, HubError, Mode, catalog, checkup, comparison, gitsync, guided, installed, keepers, pins,
+    pulls, secrets, upgrade, vulnerabilities,
 };
 
 impl Hub {
@@ -173,6 +175,30 @@ impl Hub {
 
     pub fn clear_done_pulls(self: &Arc<Self>) {
         pulls::clear_done(self);
+    }
+
+    pub fn suggest_packages(self: &Arc<Self>, number: u32, title: String, login: pulls::LoginUse) {
+        pins::suggest(self, number, title, login);
+    }
+
+    pub fn look_up_pinned(self: &Arc<Self>, attr: PackageAttr, from: Origin) -> CancelToken {
+        pins::look_up(self, attr, from)
+    }
+
+    pub fn check_pins(self: &Arc<Self>) -> CancelToken {
+        pins::check(self)
+    }
+
+    pub fn update_pin(self: &Arc<Self>, origin: Origin) -> CancelToken {
+        pins::update(self, origin)
+    }
+
+    pub fn look_at_hardware(self: &Arc<Self>) {
+        pins::look_at_hardware(self);
+    }
+
+    pub fn find_modules(self: &Arc<Self>, machine: drakeflake_pins::Machine) -> CancelToken {
+        pins::find_modules(self, machine)
     }
 
     pub fn load_secret_files(self: &Arc<Self>) {

@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 
 const MAX_OWNER: usize = 39;
 const MAX_NAME: usize = 100;
-const COMMIT_LEN: usize = 40;
 
 /// Both parts passed GitHub's own rules, so they can go into an address.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -14,11 +13,6 @@ pub struct Repo {
     owner: String,
     name: String,
 }
-
-/// A full SHA-1 in lower case.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
-pub struct Commit(String);
 
 /// What the user typed to name a pull request.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,7 +26,6 @@ pub enum PullReference {
 pub enum BadReference {
     Pull,
     Repo,
-    Commit,
 }
 
 impl Repo {
@@ -41,6 +34,14 @@ impl Repo {
         Self {
             owner: "NixOS".to_owned(),
             name: "nixpkgs".to_owned(),
+        }
+    }
+
+    #[must_use = "only builds the name"]
+    pub fn nixos_hardware() -> Self {
+        Self {
+            owner: "NixOS".to_owned(),
+            name: "nixos-hardware".to_owned(),
         }
     }
 
@@ -112,45 +113,6 @@ impl fmt::Display for Repo {
     }
 }
 
-impl Commit {
-    #[must_use = "only reads the commit"]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl FromStr for Commit {
-    type Err = BadReference;
-
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
-        if text.len() == COMMIT_LEN && text.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-            Ok(Self(text.to_ascii_lowercase()))
-        } else {
-            Err(BadReference::Commit)
-        }
-    }
-}
-
-impl TryFrom<String> for Commit {
-    type Error = BadReference;
-
-    fn try_from(text: String) -> Result<Self, Self::Error> {
-        text.parse()
-    }
-}
-
-impl From<Commit> for String {
-    fn from(commit: Commit) -> Self {
-        commit.0
-    }
-}
-
-impl fmt::Display for Commit {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
 impl FromStr for PullReference {
     type Err = BadReference;
 
@@ -194,7 +156,6 @@ impl fmt::Display for BadReference {
                 "Enter a number such as 605218, or an address such as https://github.com/NixOS/nixpkgs/pull/605218."
             }
             Self::Repo => "This is not the name of a GitHub repository.",
-            Self::Commit => "This is not a full commit hash.",
         })
     }
 }

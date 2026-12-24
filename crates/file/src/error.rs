@@ -3,7 +3,7 @@ use std::io::{self, ErrorKind};
 use std::path::PathBuf;
 
 use drakeflake_exec::ExecError;
-use drakeflake_plan::{Priority, Refusal, StateError, SyntaxError};
+use drakeflake_plan::{Origin, Priority, Refusal, StateError, SyntaxError};
 use drakeflake_render::{OptionName, PackageAttr};
 use drakeflake_validate::{ExpressionError, InputError};
 
@@ -19,6 +19,8 @@ pub enum FileError {
         attr: PackageAttr,
         source: InputError,
     },
+    /// A package or module whose source has no pinned revision.
+    MissingSource(Origin),
     Option {
         name: OptionName,
         source: Box<Self>,
@@ -67,6 +69,7 @@ impl FileError {
             | Self::EmptyHost
             | Self::HostScopeNotAllowed(_)
             | Self::Package { attr: _, source: _ }
+            | Self::MissingSource(_)
             | Self::Option { name: _, source: _ }
             | Self::Encode(_)
             | Self::StateTooLarge(_)
@@ -111,6 +114,9 @@ impl fmt::Display for FileError {
                 write!(f, "{name} cannot be limited to one host")
             }
             Self::Package { attr, source } => write!(f, "package {attr}: {source}"),
+            Self::MissingSource(origin) => {
+                write!(f, "there is no pinned revision of {}", origin.label())
+            }
             Self::Option { name, source } => write!(f, "{name}: {source}"),
             Self::Encode(error) => error.fmt(f),
             Self::StateTooLarge(bytes) => {
@@ -178,6 +184,7 @@ impl core::error::Error for FileError {
             | Self::Backup { path: _, source }
             | Self::Read { path: _, source } => Some(source),
             Self::StateTooLarge(_)
+            | Self::MissingSource(_)
             | Self::PriorityNotApplicable(_)
             | Self::EmptyHost
             | Self::HostScopeNotAllowed(_)

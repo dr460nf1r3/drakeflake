@@ -40,6 +40,7 @@ mod messages;
 mod operations;
 mod package_sets;
 pub mod persistence;
+pub mod pins;
 pub mod portal;
 mod preview;
 mod programs;
@@ -139,6 +140,7 @@ pub struct Mailboxes {
     pub targets: Mailbox<TargetsChanged>,
     pub checkup: Mailbox<checkup::CheckupMsg>,
     pub catalog: Mailbox<catalog::CatalogMsg>,
+    pub pins: Mailbox<pins::PinsMsg>,
 }
 
 impl Mailboxes {
@@ -182,6 +184,7 @@ impl Mailboxes {
             targets,
             checkup,
             catalog,
+            pins,
         } = self;
 
         options.detach();
@@ -210,6 +213,7 @@ impl Mailboxes {
         targets.detach();
         checkup.detach();
         catalog.detach();
+        pins.detach();
     }
 }
 

@@ -25,6 +25,7 @@ Item {
             priority: ""
             mode: ""
             host: ""
+            note: ""
         }
     }
 
@@ -44,6 +45,54 @@ Item {
             verify(row.visualFocus);
             keyClick(Qt.Key_Return);
             compare(openedSpy.count, 1);
+        }
+
+        function test_aPackageNamesItsSource_data(): var {
+            return [
+                {
+                    tag: "taken",
+                    kind: "package",
+                    change_type: "take",
+                    before: "",
+                    after: "nixpkgs #7",
+                    text: "Take package from nixpkgs #7: fixes a crash"
+                },
+                {
+                    tag: "back to normal",
+                    kind: "package",
+                    change_type: "add",
+                    before: "nixpkgs #7",
+                    after: "",
+                    text: "Normal package instead of the one from nixpkgs #7"
+                },
+                {
+                    tag: "source",
+                    kind: "source",
+                    change_type: "update",
+                    before: "1111111",
+                    after: "2222222",
+                    text: "Update from 1111111 to 2222222"
+                },
+                {
+                    tag: "module",
+                    kind: "module",
+                    change_type: "remove",
+                    before: "",
+                    after: "",
+                    text: "Remove the import from nixos-hardware"
+                }
+            ];
+        }
+
+        function test_aPackageNamesItsSource(data: var): void {
+            const row = createTemporaryObject(rowComponent, root, {
+                kind: data.kind,
+                change_type: data.change_type,
+                before: data.before,
+                after: data.after,
+                note: "fixes a crash"
+            });
+            compare(findChild(row, "stagedChangeValue").text, data.text);
         }
 
         name: "StagedRow"

@@ -1,9 +1,21 @@
-# Stand-in for nix in the self-test, for every path in the store, the build logs and the profile of the user.
+# Stand-in for nix in the self-test, for every path in the store, the build logs, the profile of the user and the pinned sources.
 here=${0%/*}
 case " $* " in
 *" path-info --all "*) exec cat "$here/paths.json" ;;
 *" log -- "*)
 	echo "recorded build log"
+	exit 0
+	;;
+*" flake prefetch "*"https://github.com/NixOS/"*"/archive/"*)
+	printf '{"hash":"sha256-xjuiIqhOLyxfK163UxnnctDbedzKKRkDQzD9FY74Fig=","locked":{"lastModified":1797958500},"storePath":"%s"}' "$here/nixos-hardware"
+	exit 0
+	;;
+*" eval "*"fetchTarball"*"no-such-package"*)
+	echo '{"no-such-package":null}'
+	exit 0
+	;;
+*" eval "*"fetchTarball"*)
+	echo '{"cowsay":"3.8.4"}'
 	exit 0
 	;;
 *" profile list "*) exec cat "$here/profile.json" ;;

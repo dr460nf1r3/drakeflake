@@ -90,6 +90,7 @@ pub enum ChangesMsg {
     Reset(Staged),
     Managed(Result<ManagedState, ManagedError>),
     Saved(ManagedState),
+    Pinned(super::pins::Pinned),
     Checked {
         name: OptionName,
         input: String,

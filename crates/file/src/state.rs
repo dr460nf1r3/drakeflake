@@ -32,7 +32,7 @@ pub fn load_state(path: &Path) -> Result<ManagedState, StateError> {
                 "loaded managed state from {}: {} options, {} packages",
                 path.display(),
                 state.options.len(),
-                state.packages.len()
+                state.packages.len() + state.pinned.len()
             );
             Ok(state)
         }

@@ -45,7 +45,7 @@ pub use render::ManagedStateExt;
 pub use rendered::{Rendered, RenderedFile, write_plan};
 pub use source_files::{all_files, nix_files};
 pub use staged::{
-    ChangeKey, CheckNeeded, OptionChange, OptionState, PackageChange, PackageState,
+    ChangeKey, CheckNeeded, ModuleChange, OptionChange, OptionState, PackageChange, PackageState,
     PriorityChoices, StageError, StagedChanges, StagedSource, StoredStaged, UnknownChangeKey,
     check_key, parse_mode, priority_choices, read_staged, remove_migrated, staged_file, staged_key,
 };

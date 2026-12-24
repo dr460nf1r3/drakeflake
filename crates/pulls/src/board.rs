@@ -2,12 +2,13 @@ use core::time::Duration;
 
 use drakeflake_exec::Context;
 use drakeflake_flake::SystemKind;
+use drakeflake_plan::Commit;
 use serde::Deserialize;
 
 use crate::check::{Checked, Closed, check_all};
 use crate::error::PullsError;
 use crate::github::Github;
-use crate::repo::{Commit, PullReference, Repo};
+use crate::repo::{PullReference, Repo};
 use crate::sources::Sources;
 use crate::store::{Loaded, Store};
 use crate::tracked::{Arrival, Tracked};

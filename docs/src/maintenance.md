@@ -267,6 +267,8 @@ settings that your configuration does not have. Until then the section says
 - turning on the NixOS manual,
 - fixing option documentation that fails to evaluate,
 - removing old generations when many are kept,
+- installing the redistributable firmware and updating the microcode of the
+  processor, when the selected host is this machine,
 - updating nixpkgs when it is old.
 
 Each suggestion has one button:
@@ -283,6 +285,36 @@ Settings of the same suggestion that could be staged stay staged.
 
 When there is nothing to suggest, the page says "Nothing to recommend: your
 configuration already does all of this."
+
+### Your Hardware
+
+[nixos-hardware](https://github.com/NixOS/nixos-hardware) is a collection of
+NixOS modules with fixes and settings for single laptop and board models. The
+app reads the vendor, the model and the processor from `/sys/class/dmi/id` and
+`/proc/cpuinfo`.
+
+1. Click **Find Modules**. The app downloads the newest nixos-hardware and
+   compares its modules with your model. The model is not sent anywhere.
+2. Read the names. Several can fit, for example one with and one without an
+   NVIDIA card. Pick the one for your model.
+3. Click **Stage** and [apply](applying.md) the change.
+
+A module is only offered when its name fits the model. Otherwise the section
+offers the module for your processor (`common-cpu-…`), which only turns on
+microcode updates. A model with an unusual name may be missed although a module
+exists. The [list of nixos-hardware](https://github.com/NixOS/nixos-hardware#list-of-profiles)
+has all of them.
+
+The generated file imports the module. If several systems import that file, the
+module applies to all of them. To update or remove it, see
+[Packages pinned by DrakeFlake](inputs.md#packages-pinned-by-drakeflake).
+
+The section is hidden:
+
+- on nix-darwin and in a virtual machine,
+- when the selected host is not this machine,
+- when nixos-hardware is an input of your flake, or a module was added here
+  already.
 
 ## Related
 

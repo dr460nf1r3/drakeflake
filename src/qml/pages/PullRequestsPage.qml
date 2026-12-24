@@ -6,6 +6,8 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "pins"
+import "pins/sources.js" as Sources
 import "pulls"
 
 Kirigami.ScrollablePage {
@@ -17,10 +19,23 @@ Kirigami.ScrollablePage {
     readonly property var waiting: page.pulls.filter(pull => !pull.done)
     readonly property var done: page.pulls.filter(pull => pull.done)
     readonly property alias addSheet: addSheet
+    readonly property alias pinSheet: pinSheet
+    readonly property var changes: page.app.changeModel
+    readonly property var pinned: {
+        void page.changes.revision;
+        return page.changes.source_list();
+    }
     readonly property bool usable: page.pullsModel.inputs.length > 0
     readonly property bool limited: page.pullsModel.limited_until * 1000 > Date.now()
     readonly property var system: page.app.systemModel
     property string message: ""
+
+    function switchBack(packages: var): void {
+        page.message = packages.map(attr => page.changes.stage_package(attr, true)).filter(error => error.length > 0).join("\n");
+
+        if (page.message.length === 0)
+            page.app.showSection("changes");
+    }
 
     title: qsTr("Pull Requests")
     padding: 0
@@ -65,6 +80,16 @@ Kirigami.ScrollablePage {
         pulls: page.pullsModel
     }
 
+    PinSheet {
+        id: pinSheet
+
+        pins: page.app.pinsModel
+        darwin: page.system.kind === "darwin"
+        suggested: page.pullsModel.suggested
+
+        onStaged: page.app.showSection("changes")
+    }
+
     Clipboard {
         id: clipboard
     }
@@ -82,9 +107,15 @@ Kirigami.ScrollablePage {
             pull: row.modelData
             busy: page.system.running
             canRebuild: page.system.capabilities.rebuild.length > 0
+            packages: row.pull.repo.toLowerCase() === "nixos/nixpkgs" ? Sources.packagesFrom(page.pinned, "pull:" + row.pull.number) : []
 
             onUpdateRequested: page.message = page.system.update_lock([row.pull.input])
             onRebuildRequested: page.app.showSection("changes")
+            onTakeRequested: {
+                pinSheet.showPull(row.pull);
+                page.pullsModel.suggest_packages(row.pull.number);
+            }
+            onSwitchRequested: page.switchBack(row.packages)
             onOpenRequested: page.app.openExternal(row.pull.url)
             onCopyRequested: clipboard.copyText(row.pull.url)
             onRemoveRequested: page.pullsModel.remove(row.pull.repo, row.pull.number)

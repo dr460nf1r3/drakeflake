@@ -9,6 +9,7 @@ pub use drakeflake_pulls::PullsError;
 use drakeflake_pulls::{
     Board, Checked, Closed, Github, Login, PullReference, Repo, Sources, Store, Tracked,
 };
+use drakeflake_render::PackageAttr;
 
 use super::fleet::now;
 use super::{CacheRoot, Hub};
@@ -25,6 +26,8 @@ pub enum PullsMsg {
     },
     Checked(Result<Checked, PullsError>),
     Added(Result<Checked, PullsError>),
+    /// Packages a pull request of nixpkgs may change.
+    Suggested(u32, Vec<PackageAttr>),
     /// Stop Tracking or Clear Done could not be stored.
     EditFailed(PullsError),
 }
@@ -37,7 +40,7 @@ pub enum LoginUse {
 }
 
 impl LoginUse {
-    fn login(self, exec: &Context) -> Login {
+    pub(super) fn login(self, exec: &Context) -> Login {
         match self {
             Self::Anonymous => Login::anonymous(),
             Self::GithubCli => Login::github_cli(exec),

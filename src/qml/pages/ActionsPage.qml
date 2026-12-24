@@ -26,6 +26,7 @@ Kirigami.ScrollablePage {
     readonly property var formats: page.imagesModel.formats
     readonly property var labels: Formats.labels()
     property string format: "iso"
+    readonly property string cpu: page.app.pinsModel.hardware ? page.app.pinsModel.hardware.cpu : ""
     property string imageHost: ""
     readonly property string shownHost: page.imageHost.length > 0 ? page.imageHost : page.system.host
     readonly property var hostList: page.system.hosts.filter(host => host.kind === "nixos")
@@ -42,14 +43,14 @@ Kirigami.ScrollablePage {
             return [];
 
         const generations = page.system.capabilities.generations ? page.generationsModel.generations : [];
-        return Recommendations.list(page.app.optionModel, page.app.changeModel, page.darwin, generations, page.inputsModel.inputs);
+        return Recommendations.list(page.app.optionModel, page.app.changeModel, page.darwin, generations, page.inputsModel.inputs, page.cpu);
     }
 
     function requestValues(): void {
         if (!page.app.optionModel.values_ready)
             return;
 
-        for (const name of Recommendations.checkedOptions(page.darwin)) {
+        for (const name of Recommendations.checkedOptions(page.darwin, page.cpu)) {
             if (page.app.optionModel.details(name).valueState === Kinds.valueUnknown)
                 page.app.optionModel.request_value(name);
         }
@@ -92,11 +93,13 @@ Kirigami.ScrollablePage {
         if (JSON.stringify(page.recommendations) !== JSON.stringify(page.shownRecommendations))
             page.shownRecommendations = page.recommendations;
     }
+    onCpuChanged: page.requestValues()
     Component.onCompleted: {
         page.shownRecommendations = page.recommendations;
         page.generationsModel.load_generations();
         if (page.canImage && page.formats.length === 0)
             page.imagesModel.load_formats(page.imageHost);
+        page.app.pinsModel.load_hardware();
         page.requestValues();
 
         if (page.inputsModel.inputs.length === 0)
@@ -318,6 +321,17 @@ Kirigami.ScrollablePage {
                         onClicked: page.follow(suggestion.modelData)
                     }
                 }
+            }
+        }
+
+        HardwareTips {
+            Layout.fillWidth: true
+            pins: page.app.pinsModel
+            severalSystems: page.hostList.length > 1
+
+            onStageRequested: name => {
+                page.app.pinsModel.use_module(name);
+                page.app.showSection("changes");
             }
         }
     }

@@ -1,6 +1,7 @@
 mod files;
 mod paths;
 mod render;
+mod sources;
 mod storage;
 
 use std::fs;

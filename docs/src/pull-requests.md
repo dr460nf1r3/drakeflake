@@ -62,6 +62,37 @@ Some pull requests never arrive by an update, and the row says why:
 > **Note:** A step says that the merge commit is in the history. If the change
 > was reverted later, the step stays reached.
 
+## Use a package before it arrives
+
+If you need a fix that is still in a nixpkgs pull request, you can take one
+package from there. The rest of your system stays on your nixpkgs.
+
+1. Open the menu of the row and choose **Use a Package From This…**.
+2. Check the name in **Package**. The app suggests it from the changed files or
+   from the title. If several names fit, click the right one.
+3. Optionally enter in **Note (optional)** why you need it. The note is shown
+   on the Inputs page.
+4. Click **Look Up**. The app downloads the newest commit of the pull request,
+   which is about 50 MB, and shows the version of the package.
+5. Click **Stage** and [apply](applying.md) the change.
+
+> **Warning:** A pull request that is not merged is code of a stranger. Nobody
+> has to have reviewed it. Building and starting the package runs that code on
+> your system. Read the changes on GitHub first.
+
+The package stays at this commit, also when the pull request gets new commits.
+[Inputs](inputs.md#packages-pinned-by-drakeflake) lists it with **Update** and
+**Remove**. The row of the pull request shows "used for …".
+
+As soon as your `flake.lock` has the change, the row offers **Switch to the Normal Package**.
+It stages the package from your nixpkgs and removes the pinned
+one. This does not happen by itself.
+
+The menu entry is disabled for a pull request of another repository, for one
+that was closed without a merge, and when your `flake.lock` has the change
+already. Packages of a pull request are usually not in a binary cache, so
+expect to build them.
+
 ## Check again
 
 While the app runs, it checks the list every 60 minutes, and right away when

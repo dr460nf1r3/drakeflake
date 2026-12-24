@@ -22,6 +22,7 @@ fn state(options: &[(&str, &str)], packages: &[&str]) -> ManagedState {
             .iter()
             .map(|attr| PackageAttr::from(*attr))
             .collect(),
+        ..ManagedState::default()
     }
 }
 

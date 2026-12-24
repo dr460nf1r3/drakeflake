@@ -179,6 +179,32 @@ Item {
             compare(labels, ["Merged, reached", "nixos-unstable, not reached"]);
         }
 
+        function test_aPackageCanBeTakenUntilTheLockHasIt(): void {
+            const row = createTemporaryObject(rowComponent, root, {
+                pull: pull("open", [], null)
+            });
+            const back = findChild(row, "pullSwitch");
+            verify(row.canTake && !back.visible);
+
+            row.packages = ["firefox"];
+            compare(findChild(row, "pullPackages").text, "used for firefox");
+            verify(!back.visible);
+
+            row.pull = pull("merged", [step("merged", true, ""), step("lock", true, "")], null);
+            verify(!row.canTake && back.visible);
+        }
+
+        function test_onlyNixpkgsHasPackagesToTake(): void {
+            const other = pull("open", [], null);
+            other.repo = "nix-community/home-manager";
+            const row = createTemporaryObject(rowComponent, root, {
+                pull: other
+            });
+            verify(!row.canTake);
+            row.pull = pull("closed", [], null);
+            verify(!row.canTake);
+        }
+
         name: "PullRow"
         when: windowShown
     }

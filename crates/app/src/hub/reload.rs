@@ -19,7 +19,7 @@ use error::MergeError;
 use fingerprint::{Basis, adopt_if_unchanged, fingerprint_of};
 pub(super) use fingerprint::{adopt_fingerprint, flake_matches_cache};
 pub(super) use names::HOME_PREFIX;
-use names::{HOME_USERS, Layout, changed_options, split_names};
+use names::{HOME_USERS, Layout, changed_options, same_modules, split_names};
 use serde_json::{Map, Value};
 
 use super::home::{HomeCache, HomeFiles};
@@ -250,6 +250,7 @@ pub(super) fn reload_after_write(
 
         let started = Instant::now();
         let changed = merge_base(previous, refresh.as_ref())
+            .filter(|previous| same_modules(previous, &applied))
             .map(|previous| changed_options(&previous, &applied, layout));
 
         let merged = changed.is_some();
@@ -257,7 +258,7 @@ pub(super) fn reload_after_write(
 
         let complete = changed.map_or_else(
             || {
-                log::info!("the cache was not current before the write. Evaluating all values");
+                log::info!("the cache was not current before the write, or a module changed. Evaluating all values");
                 loader.reload_everything(&cache)
             },
             |names| loader.reload_changed(&cache, names),

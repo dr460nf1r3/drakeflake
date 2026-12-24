@@ -6,6 +6,8 @@ use drakeflake_flake::lock::LockedInput;
 use drakeflake_plan::ManagedState;
 use drakeflake_render::OptionName;
 
+use crate::hub::pins;
+
 pub const COMMIT_SUBJECT: &str = "drakeflake: update config";
 
 const MAX_BULLETS: usize = 20;
@@ -58,8 +60,15 @@ fn option_bullets(previous: Option<&ManagedState>, plan: &ManagedState) -> Vec<S
         };
 
         bullets.push(format!("- {PACKAGES_PATH} {change}"));
-        bullets.sort();
     }
+
+    let (old, new) = (pins::taken(before), pins::taken(plan));
+    bullets.extend(old.difference(&new).map(|name| format!("- {name} removed")));
+    bullets.extend(new.difference(&old).map(|name| format!("- {name} added")));
+    bullets.extend(
+        pins::moved(before, plan).map(|(label, from, to)| format!("- {label}: {from} -> {to}")),
+    );
+    bullets.sort();
 
     cap(bullets)
 }

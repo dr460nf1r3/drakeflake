@@ -1,5 +1,5 @@
-use drakeflake_file::{ChangeKey, OptionChange, PackageChange};
-use drakeflake_render::OptionName;
+use drakeflake_file::{ChangeKey, ModuleChange, OptionChange, PackageChange};
+use drakeflake_render::{OptionName, PackageAttr};
 use qtbridge::QModelItem;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -31,6 +31,7 @@ pub struct ChangeRow {
     pub priority: String,
     pub mode: String,
     pub host: String,
+    pub note: String,
 }
 
 impl ChangeModel {
@@ -66,9 +67,12 @@ impl ChangeModel {
             .map(|(name, staged)| self.option_row(name, staged));
 
         let packages = self.changes.packages().iter().map(|(attr, staged)| {
-            let action = match staged {
-                PackageChange::Add => "add",
-                PackageChange::Remove => "remove",
+            let (action, after, note) = match staged {
+                PackageChange::Add => ("add", String::new(), ""),
+                PackageChange::Remove => ("remove", String::new(), ""),
+                PackageChange::Take(package) => {
+                    ("take", package.from.label(), package.note.as_str())
+                }
             };
 
             ChangeRow {
@@ -76,11 +80,57 @@ impl ChangeModel {
                 kind: "package".to_owned(),
                 name: attr.to_string(),
                 change_type: action.to_owned(),
+                before: self.source_of(attr),
+                after,
+                note: note.to_owned(),
                 ..ChangeRow::default()
             }
         });
 
-        options.chain(packages).collect()
+        let modules = self.changes.modules().iter().map(|(path, staged)| {
+            let action = match staged {
+                ModuleChange::Add => "add",
+                ModuleChange::Remove => "remove",
+            };
+
+            ChangeRow {
+                key: ChangeKey::Module(path.clone()).to_string(),
+                kind: "module".to_owned(),
+                name: path.to_string(),
+                change_type: action.to_owned(),
+                ..ChangeRow::default()
+            }
+        });
+
+        // A source used for the first time shows as its packages.
+        let sources = self.changes.sources().iter().filter_map(|(origin, pin)| {
+            let before = self.managed.sources.get(origin)?;
+
+            Some(ChangeRow {
+                key: ChangeKey::Source(origin.clone()).to_string(),
+                kind: "source".to_owned(),
+                name: origin.label(),
+                change_type: "update".to_owned(),
+                before: before.rev.short().to_owned(),
+                after: pin.rev.short().to_owned(),
+                ..ChangeRow::default()
+            })
+        });
+
+        options
+            .chain(packages)
+            .chain(modules)
+            .chain(sources)
+            .collect()
+    }
+
+    /// The label of the source a saved package comes from. Empty for the nixpkgs of the system.
+    fn source_of(&self, attr: &PackageAttr) -> String {
+        self.managed
+            .pinned
+            .get(attr)
+            .map(|package| package.from.label())
+            .unwrap_or_default()
     }
 
     fn option_row(&self, name: &OptionName, staged: &OptionChange) -> ChangeRow {
@@ -118,6 +168,7 @@ impl ChangeModel {
                 .and_then(|option| option.host.as_ref())
                 .map(ToString::to_string)
                 .unwrap_or_default(),
+            note: String::new(),
         }
     }
 
@@ -138,7 +189,27 @@ impl ChangeModel {
             value: String::new(),
         });
 
-        let rows: Vec<ManagedRow<'_>> = options.chain(packages).collect();
+        let pinned = self
+            .managed
+            .pinned
+            .iter()
+            .map(|(attr, package)| ManagedRow {
+                kind: "package",
+                name: attr.as_str(),
+                value: package.from.label(),
+            });
+
+        let modules = self.managed.modules.iter().map(|path| ManagedRow {
+            kind: "module",
+            name: path.as_str(),
+            value: String::new(),
+        });
+
+        let rows: Vec<ManagedRow<'_>> = options
+            .chain(packages)
+            .chain(pinned)
+            .chain(modules)
+            .collect();
 
         json!(rows)
     }

@@ -124,6 +124,7 @@ impl ChangeModel {
                 );
                 self.set_managed(plan);
             }
+            ChangesMsg::Pinned(change) => self.stage_from_source(change),
             ChangesMsg::Checked {
                 name,
                 input,

@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use drakeflake_pulls::{Checked, Closed, GithubError, PullReference, Repo, Sources, Tracked};
+use drakeflake_render::PackageAttr;
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
@@ -32,6 +33,8 @@ pub struct PullsModel {
     adding: bool,
     /// The last check, also when it failed. A changed lock file or system allows the next at once.
     tried: Option<Instant>,
+    /// Packages the last asked pull request may change, `None` until the answer is there.
+    suggested: Option<(u32, Vec<PackageAttr>)>,
 }
 
 impl PullsModel {
@@ -70,6 +73,7 @@ impl PullsModel {
                     Err(error) => self.refuse(&error),
                 }
             }
+            PullsMsg::Suggested(number, names) => self.suggested = Some((number, names)),
             PullsMsg::EditFailed(error) => self.problem = error.to_string(),
         }
     }
@@ -143,6 +147,7 @@ impl PullsModel {
         Read = waiting_count,
         Notify = state_changed
     );
+    qproperty!("suggested", Read = suggested, Notify = state_changed);
     qproperty!("checking", Read = checking, Notify = state_changed);
     qproperty!("adding", Read = adding, Notify = state_changed);
 
@@ -190,6 +195,13 @@ impl PullsModel {
             .count();
 
         i32::try_from(waiting).unwrap_or(i32::MAX)
+    }
+
+    pub fn suggested(&self) -> Value {
+        self.suggested.as_ref().map_or(
+            Value::Null,
+            |(number, names)| json!({"number": number, "names": names}),
+        )
     }
 
     pub const fn checking(&self) -> bool {
@@ -297,6 +309,23 @@ impl PullsModel {
         if let (Ok(repo), Ok(number)) = (repo.parse(), u32::try_from(number)) {
             self.hub.remove_pull(repo, number);
         }
+    }
+
+    /// Asks which packages a tracked pull request of nixpkgs changes.
+    #[qslot]
+    pub fn suggest_packages(&mut self, number: i32) {
+        self.suggested = None;
+
+        let tracked = self.pulls.iter().find(|pull| {
+            u32::try_from(number).is_ok_and(|number| pull.is(&Repo::nixpkgs(), number))
+        });
+
+        if let Some(pull) = tracked {
+            self.hub
+                .suggest_packages(pull.number, pull.title.clone(), self.login_use());
+        }
+
+        self.state_changed();
     }
 
     #[qslot]

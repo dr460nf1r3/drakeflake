@@ -285,3 +285,25 @@ fn a_reload_merges_only_into_the_values_checked_before_the_write() {
     );
     assert_eq!(merge_base(None, Some(&refresh)), None);
 }
+
+#[test]
+fn a_new_revision_changes_the_packages_and_a_module_changes_everything() {
+    let with = |rev: &str, module: bool| -> ManagedState {
+        let hash = "sha256-xjuiIqhOLyxfK163UxnnctDbedzKKRkDQzD9FY74Fig=";
+        let pin = serde_json::json!({"rev": rev.repeat(40), "hash": hash, "date": 1_i32});
+
+        serde_json::from_value(if module {
+            serde_json::json!({"modules": ["a/b"], "sources": {"hardware": pin}})
+        } else {
+            serde_json::json!({"pinned": {"jq": {"from": "pull:7"}}, "sources": {"pull:7": pin}})
+        })
+        .unwrap()
+    };
+
+    assert_eq!(
+        changed_options(&with("1", false), &with("2", false), Layout::Same),
+        names(&[PACKAGES_PATH])
+    );
+    assert!(same_modules(&with("1", false), &with("2", false)));
+    assert!(!same_modules(&with("1", true), &with("2", true)));
+}

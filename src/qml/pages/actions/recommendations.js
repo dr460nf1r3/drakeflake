@@ -1,14 +1,23 @@
 .pragma library
 .import "../../main/helpers.js" as Helpers
 
-function checkedOptions(darwin) {
+const FIRMWARE = "hardware.enableRedistributableFirmware";
+
+// The hardware options need the processor of this computer, which is empty for another host.
+function checkedOptions(darwin, cpu) {
     const names = ["documentation.nixos.enable", "programs.nh.enable", "nix.settings.auto-optimise-store", "nix.optimise.automatic", "nix.gc.automatic", "programs.nh.clean.enable"];
     if (darwin)
         names.push("system.primaryUser", "programs.nh.clean.user");
+    if (cpu.length > 0)
+        names.push(FIRMWARE, "hardware.enableAllFirmware", microcode(cpu));
     return names;
 }
 
-function list(options, changes, darwin, generations, inputs) {
+function microcode(cpu) {
+    return "hardware.cpu." + cpu + ".updateMicrocode";
+}
+
+function list(options, changes, darwin, generations, inputs, cpu) {
     const value = name => options.details(name).valueDisplay;
     const unstaged = name => changes.option_state(name) === "";
     const found = [];
@@ -84,6 +93,24 @@ function list(options, changes, darwin, generations, inputs) {
             title: qsTranslate("ActionsPage", "Clean up old generations automatically"),
             text: qsTranslate("ActionsPage", "Without it, every rebuild keeps its generation and the store keeps growing. Nix's garbage collector then removes old ones on a schedule."),
             option: "nix.gc.automatic",
+            input: "true"
+        });
+
+    if (cpu.length > 0 && value(FIRMWARE) === "false" && value("hardware.enableAllFirmware") === "false" && unstaged(FIRMWARE))
+        found.push({
+            key: "firmware",
+            title: qsTranslate("ActionsPage", "Install the firmware for your hardware"),
+            text: qsTranslate("ActionsPage", "Many Wi-Fi, Bluetooth and graphics chips do not work without files from linux-firmware. They are not open source, but may be redistributed."),
+            option: FIRMWARE,
+            input: "true"
+        });
+
+    if (cpu.length > 0 && value(microcode(cpu)) === "false" && unstaged(microcode(cpu)))
+        found.push({
+            key: "microcode",
+            title: qsTranslate("ActionsPage", "Update the microcode of your processor"),
+            text: qsTranslate("ActionsPage", "Fixes errors and security holes of the processor at each start. Without it, the version from the mainboard firmware is used."),
+            option: microcode(cpu),
             input: "true"
         });
 

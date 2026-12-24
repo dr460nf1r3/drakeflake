@@ -3,6 +3,7 @@ mod json;
 mod persist;
 mod preview;
 mod rows;
+mod sources;
 #[cfg(test)]
 mod tests;
 
@@ -95,7 +96,7 @@ impl ChangeModel {
     }
 
     pub fn managed_count(&self) -> i32 {
-        count_i32(self.managed.options.len() + self.managed.packages.len())
+        count_i32(self.managed.len())
     }
 
     pub fn error(&self) -> String {
@@ -338,6 +339,17 @@ impl ChangeModel {
     #[qslot]
     pub fn managed_list(&self) -> Value {
         self.managed_rows()
+    }
+
+    #[qslot]
+    pub fn source_list(&self) -> Value {
+        self.source_rows()
+    }
+
+    #[qslot]
+    pub fn stage_module_removal(&mut self, path: String) {
+        self.stage_removal_of(&path);
+        self.refresh();
     }
 
     #[qslot]

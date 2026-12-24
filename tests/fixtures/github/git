@@ -1,0 +1,16 @@
+# Newest commits for the pinned sources of the self-test. Everything else is the real git.
+case " $* " in
+*" ls-remote -- https://github.com/NixOS/nixpkgs refs/pull/605218/head "*)
+	printf '6052180000000000000000000000000000000000\trefs/pull/605218/head\n'
+	exit 0
+	;;
+*" ls-remote -- https://github.com/NixOS/nixpkgs refs/heads/nixos-unstable "*)
+	printf '2222222222222222222222222222222222222222\trefs/heads/nixos-unstable\n'
+	exit 0
+	;;
+*" ls-remote -- https://github.com/NixOS/nixos-hardware refs/heads/master "*)
+	printf '3333333333333333333333333333333333333333\trefs/heads/master\n'
+	exit 0
+	;;
+esac
+exec "$real" "$@"

@@ -16,7 +16,11 @@ pub struct Setting {
 
 #[derive(Debug, Default)]
 pub struct Body {
+    /// Definitions in a `let` before the module.
+    pub bindings: Vec<String>,
     pub imports: Vec<String>,
+    /// Imports that are expressions.
+    pub modules: Vec<String>,
     pub preamble: Vec<String>,
     pub shared: Vec<Setting>,
     pub hosts: BTreeMap<HostName, Vec<Setting>>,
@@ -147,12 +151,17 @@ fn conditional_lines(body: &Body) -> Vec<String> {
 pub fn module_text(header: &str, body: &Body) -> String {
     let mut lines = Vec::new();
 
-    if !body.imports.is_empty() {
+    if !body.imports.is_empty() || !body.modules.is_empty() {
         lines.push(format!("{INDENT}imports = ["));
         lines.extend(
             body.imports
                 .iter()
                 .map(|path| format!("{INDENT}{INDENT}{}", render_relative_path(path))),
+        );
+        lines.extend(
+            body.modules
+                .iter()
+                .map(|expression| format!("{INDENT}{INDENT}{expression}")),
         );
         lines.push(format!("{INDENT}];"));
     }
@@ -176,8 +185,14 @@ pub fn module_text(header: &str, body: &Body) -> String {
 
     lines.append(&mut definitions);
 
+    let bindings = if body.bindings.is_empty() {
+        String::new()
+    } else {
+        format!("let\n{}\nin\n", body.bindings.join("\n"))
+    };
+
     format!(
-        "{header}{{ config, lib, pkgs, ... }}:\n{{\n{}\n}}\n",
+        "{header}{{ config, lib, pkgs, ... }}:\n{bindings}{{\n{}\n}}\n",
         lines.join("\n")
     )
 }

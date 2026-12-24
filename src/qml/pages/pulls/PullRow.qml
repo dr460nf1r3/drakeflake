@@ -16,6 +16,10 @@ Controls.Control {
     required property var pull
     required property bool busy
     required property bool canRebuild
+    // Packages the generated file takes from this pull request.
+    property var packages: []
+    readonly property bool inLock: Status.isReached(row.pull, "lock")
+    readonly property bool canTake: row.pull.repo.toLowerCase() === "nixos/nixpkgs" && row.pull.state !== "closed" && !row.inLock
     readonly property bool waitsForRebuild: Status.waitsForRebuild(row.pull)
 
     signal updateRequested
@@ -23,6 +27,8 @@ Controls.Control {
     signal openRequested
     signal copyRequested
     signal removeRequested
+    signal takeRequested
+    signal switchRequested
 
     padding: Kirigami.Units.largeSpacing
 
@@ -64,6 +70,13 @@ Controls.Control {
                     text: row.pull.state === "merged" ? qsTr("merged") : row.pull.state === "closed" ? qsTr("closed") : qsTr("open")
                     tone: row.pull.state === "merged" ? "positive" : row.pull.state === "closed" ? "negative" : "info"
                 }
+
+                Tag {
+                    objectName: "pullPackages"
+                    visible: row.packages.length > 0
+                    text: qsTr("used for %1").arg(row.packages.join(", "))
+                    tone: "warning"
+                }
             }
 
             Controls.Label {
@@ -101,6 +114,20 @@ Controls.Control {
         }
 
         LabelButton {
+            id: switchButton
+
+            objectName: "pullSwitch"
+            visible: row.packages.length > 0 && row.inLock
+            text: qsTr("Switch to the Normal Package")
+            icon.name: "edit-undo"
+            Controls.ToolTip.visible: switchButton.hovered || switchButton.visualFocus
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+            Controls.ToolTip.text: qsTr("Your nixpkgs has the change now. Stage the package without the pull request")
+
+            onClicked: row.switchRequested()
+        }
+
+        LabelButton {
             objectName: "pullUpdate"
             visible: row.pull.waits_for_update
             text: qsTr("Update %1").arg(row.pull.input)
@@ -132,6 +159,15 @@ Controls.Control {
 
             Controls.Menu {
                 id: menu
+
+                Controls.MenuItem {
+                    objectName: "pullTake"
+                    text: qsTr("Use a Package From This…")
+                    icon.name: "package"
+                    enabled: row.canTake
+
+                    onTriggered: row.takeRequested()
+                }
 
                 Controls.MenuItem {
                     objectName: "pullOpen"

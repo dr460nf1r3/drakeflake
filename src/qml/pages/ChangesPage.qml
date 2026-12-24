@@ -46,6 +46,8 @@ Kirigami.ScrollablePage {
 
         if (kind === "package")
             page.actionError = page.changes.stage_package(name, false);
+        else if (kind === "module")
+            page.changes.stage_module_removal(name);
         else
             page.changes.stage_reset(name);
     }
@@ -343,7 +345,7 @@ Kirigami.ScrollablePage {
                 Controls.Label {
                     Layout.fillWidth: true
                     textFormat: Text.PlainText
-                    text: entry.modelData.name + (entry.modelData.value ? " = " + entry.modelData.value : "")
+                    text: entry.modelData.value.length === 0 ? entry.modelData.name : entry.modelData.kind === "package" ? qsTr("%1 from %2").arg(entry.modelData.name).arg(entry.modelData.value) : entry.modelData.name + " = " + entry.modelData.value
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     elide: Text.ElideRight
                 }

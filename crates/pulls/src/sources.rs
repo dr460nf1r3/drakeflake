@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 
 use drakeflake_flake::lock::{InputKind, LockedInput, Pin};
+use drakeflake_plan::Commit;
 
-use crate::repo::{Commit, Repo, is_branch};
+use crate::repo::{Repo, is_branch};
 use crate::route::{Facts, Follows};
 use crate::tracked::{PullState, Tracked};
 

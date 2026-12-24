@@ -1,3 +1,4 @@
+mod sources;
 mod staging;
 
 use drakeflake_flake::TypeCheck;

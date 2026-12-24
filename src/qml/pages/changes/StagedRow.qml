@@ -21,6 +21,7 @@ Controls.ItemDelegate {
     required property string priority
     required property string mode
     required property string host
+    required property string note
     readonly property string settings: settingText.summary(row.priority, row.mode, row.host)
 
     signal unstageRequested
@@ -36,7 +37,10 @@ Controls.ItemDelegate {
             source: {
                 switch (row.change_type) {
                 case "add":
+                case "take":
                     return "list-add";
+                case "update":
+                    return "system-upgrade";
                 case "remove":
                     return "list-remove";
                 case "reset":
@@ -71,9 +75,17 @@ Controls.ItemDelegate {
                 text: {
                     switch (row.change_type) {
                     case "add":
-                        return qsTr("Add package");
+                        if (row.kind === "module")
+                            return qsTr("Import from nixos-hardware");
+                        return row.before.length > 0 ? qsTr("Normal package instead of the one from %1").arg(row.before) : qsTr("Add package");
                     case "remove":
-                        return qsTr("Remove package");
+                        if (row.kind === "module")
+                            return qsTr("Remove the import from nixos-hardware");
+                        return row.before.length > 0 ? qsTr("Remove package from %1").arg(row.before) : qsTr("Remove package");
+                    case "take":
+                        return row.note.length > 0 ? qsTr("Take package from %1: %2").arg(row.after).arg(row.note) : qsTr("Take package from %1").arg(row.after);
+                    case "update":
+                        return qsTr("Update from %1 to %2").arg(row.before).arg(row.after);
                     case "reset":
                         return qsTr("Remove from DrakeFlake file (was %1)").arg(row.before);
                     default:

@@ -9,6 +9,7 @@ mod plan;
 mod refusal;
 mod resolve;
 mod root;
+mod source;
 
 mod state;
 mod syntax;
@@ -26,6 +27,7 @@ pub use plan::{MAX_PLAN_FILES, ValidatedPlan, WritePlan};
 pub use refusal::Refusal;
 pub use resolve::{resolve_parent, split_file_path};
 pub use root::find_flake_root;
+pub use source::{BadSource, Channel, Commit, ModulePath, Origin, Pin, PinnedPackage, SourceHash};
 pub use state::{ManagedState, StateError};
 pub use syntax::{
     PARSER, Parser, SYNTAX_CHECK_TIMEOUT, SyntaxError, SyntaxRun, SyntaxRunError, check_syntax,

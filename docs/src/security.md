@@ -186,6 +186,12 @@ network for:
 - fetching the git remote of your flake with `git fetch`, when you click
   **Fetch** on the [History](applying.md#fetch-and-pull) page or turn on **Check
   the git remote at the same interval** for the tray
+- reading the newest revision of a source with `git ls-remote` and downloading its
+  archive from `github.com`, when you click **Look Up** for a package from a
+  channel or pull request, **Update** in **Pinned by DrakeFlake**, or
+  **Find Modules** on the Actions page. **Use a Package From This…** also reads
+  the names of the changed files from `api.github.com`. The model of your
+  computer is compared on your machine
 - downloading the nix-index command database from GitHub, only when you click
   **Download** on the Packages page
 - downloading the list of apps from `raw.githubusercontent.com`, only when you

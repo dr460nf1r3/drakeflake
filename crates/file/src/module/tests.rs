@@ -102,6 +102,7 @@ fn host_settings_use_the_merge_form() {
             "box \"1\"".into(),
             vec![setting("c.d", "2"), setting("c.e", "3")],
         )]),
+        ..Body::default()
     };
 
     assert_eq!(

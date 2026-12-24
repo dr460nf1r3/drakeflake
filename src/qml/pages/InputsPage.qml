@@ -4,6 +4,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 
 import "inputs"
+import "pins"
 import "../main/helpers.js" as Helpers
 import "../main/kinds.js" as Kinds
 
@@ -165,6 +166,10 @@ Kirigami.ScrollablePage {
 
             onRebuildRequested: mode => page.rebuild(mode)
             onMessageDismissed: page.message = ""
+        }
+        footer: PinnedSources {
+            width: ListView.view ? ListView.view.width : 0
+            app: page.app
         }
         delegate: InputRow {
             id: row

@@ -58,17 +58,6 @@ fn repositories_are_compared_without_case() {
 }
 
 #[test]
-fn only_a_full_hash_is_a_commit() {
-    let hash = "EB563106A6308E107A5880BBAEA2D52AF6327E20";
-
-    assert_eq!(
-        hash.parse::<Commit>().unwrap().as_str(),
-        hash.to_ascii_lowercase()
-    );
-    assert_eq!("eb56310".parse::<Commit>(), Err(BadReference::Commit));
-}
-
-#[test]
 fn a_branch_name_cannot_leave_the_address() {
     assert!(is_branch("nixos-26.11-small"));
     assert!(is_branch("feature/x_y"));

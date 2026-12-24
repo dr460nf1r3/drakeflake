@@ -191,6 +191,28 @@ Put it in a file only you can read, for example `~/.config/nix/nix.conf`. Do
 not put it in your system configuration, because that ends up in the
 world-readable Nix store.
 
+## Packages pinned by DrakeFlake
+
+Packages from [another channel](packages.md#take-a-package-from-another-channel)
+or from a [pull request](pull-requests.md#use-a-package-before-it-arrives), and
+modules of [nixos-hardware](maintenance.md#your-hardware), are pinned in the
+generated file. They are not in `flake.lock`, so **Update All** does not move
+them. The section **Pinned by DrakeFlake** below the inputs lists each source
+with its revision, its date, its packages and your notes. It is hidden when
+there are none.
+
+- **Check for Updates** in this section compares each revision with the newest
+  commit of the channel or pull request.
+- **Update** downloads the newest commit and stages it. All packages from that
+  source move together. If one of them does not exist there anymore, nothing is
+  staged and the section names the package.
+- **Remove** stages the removal of everything from that source.
+
+A source with the tag **fixed revision** has no **Update**, because it was
+entered as a commit. Both buttons only stage changes.
+[Apply](applying.md) them on the **Changes** page. The app never checks these
+sources by itself, and the tray does not report them.
+
 ## Update notifications in the tray
 
 `drakeflake-tray` is a small separate program with a tray icon. It checks

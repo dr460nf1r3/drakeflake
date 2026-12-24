@@ -1,11 +1,13 @@
 use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 
-use drakeflake_plan::{ManagedOption, ManagedState};
+use drakeflake_plan::{ManagedOption, ManagedState, ModulePath, Origin, Pin, PinnedPackage};
 use drakeflake_render::{OptionName, PackageAttr};
 use serde_json::Value;
 
-use super::change::{ChangeKey, OptionChange, OptionState, PackageChange, PackageState};
+use super::change::{
+    ChangeKey, ModuleChange, OptionChange, OptionState, PackageChange, PackageState,
+};
 use super::settings::{SettingsInput, StageError};
 use crate::ManagedOptionExt as _;
 
@@ -20,6 +22,8 @@ pub struct CheckNeeded {
 pub struct StagedChanges {
     pub(super) options: BTreeMap<OptionName, OptionChange>,
     pub(super) packages: BTreeMap<PackageAttr, PackageChange>,
+    pub(super) modules: BTreeMap<ModulePath, ModuleChange>,
+    pub(super) sources: BTreeMap<Origin, Pin>,
 }
 
 impl StagedChanges {
@@ -34,8 +38,21 @@ impl StagedChanges {
     }
 
     #[must_use = "only reads the state"]
+    pub const fn modules(&self) -> &BTreeMap<ModulePath, ModuleChange> {
+        &self.modules
+    }
+
+    #[must_use = "only reads the state"]
+    pub const fn sources(&self) -> &BTreeMap<Origin, Pin> {
+        &self.sources
+    }
+
+    #[must_use = "only reads the state"]
     pub fn is_empty(&self) -> bool {
-        self.options.is_empty() && self.packages.is_empty()
+        self.options.is_empty()
+            && self.packages.is_empty()
+            && self.modules.is_empty()
+            && self.sources.is_empty()
     }
 
     #[must_use = "only reads the state"]
@@ -108,6 +125,42 @@ impl StagedChanges {
         Ok(())
     }
 
+    /// A source that is in use already keeps its revision.
+    pub fn stage_pinned(
+        &mut self,
+        attr: &str,
+        package: PinnedPackage,
+        pin: Pin,
+        managed: &ManagedState,
+    ) -> Result<(), StageError> {
+        let origin = package.from.clone();
+        self.stage_package(attr, PackageChange::Take(package), managed)?;
+        self.add_source(origin, pin, managed);
+        Ok(())
+    }
+
+    pub fn stage_module(&mut self, path: ModulePath, pin: Pin, managed: &ManagedState) {
+        self.modules.insert(path, ModuleChange::Add);
+        self.add_source(Origin::Hardware, pin, managed);
+        self.normalize(managed);
+    }
+
+    pub fn stage_module_removal(&mut self, path: ModulePath, managed: &ManagedState) {
+        self.modules.insert(path, ModuleChange::Remove);
+        self.normalize(managed);
+    }
+
+    pub fn stage_update(&mut self, origin: Origin, pin: Pin, managed: &ManagedState) {
+        self.sources.insert(origin, pin);
+        self.normalize(managed);
+    }
+
+    fn add_source(&mut self, origin: Origin, pin: Pin, managed: &ManagedState) {
+        if !self.plan(managed).sources.contains_key(&origin) {
+            self.sources.insert(origin, pin);
+        }
+    }
+
     pub fn unstage(&mut self, key: &ChangeKey) {
         match key {
             ChangeKey::Option(name) => {
@@ -116,12 +169,20 @@ impl StagedChanges {
             ChangeKey::Package(attr) => {
                 self.packages.remove(attr);
             }
+            ChangeKey::Module(path) => {
+                self.modules.remove(path);
+            }
+            ChangeKey::Source(origin) => {
+                self.sources.remove(origin);
+            }
         }
     }
 
     pub fn clear(&mut self) {
         self.options.clear();
         self.packages.clear();
+        self.modules.clear();
+        self.sources.clear();
     }
 
     #[must_use = "only builds the planned state"]
@@ -142,13 +203,31 @@ impl StagedChanges {
         for (attr, staged) in &self.packages {
             match staged {
                 PackageChange::Add => {
+                    plan.pinned.remove(attr);
                     plan.packages.insert(attr.clone());
                 }
                 PackageChange::Remove => {
+                    plan.pinned.remove(attr);
                     plan.packages.remove(attr);
+                }
+                PackageChange::Take(package) => {
+                    plan.packages.remove(attr);
+                    plan.pinned.insert(attr.clone(), package.clone());
                 }
             }
         }
+
+        for (path, staged) in &self.modules {
+            match staged {
+                ModuleChange::Add => plan.modules.insert(path.clone()),
+                ModuleChange::Remove => plan.modules.remove(path),
+            };
+        }
+
+        let mut sources = core::mem::take(&mut plan.sources);
+        sources.extend(self.sources.clone());
+        sources.retain(|origin, _| plan.uses(origin));
+        plan.sources = sources;
 
         plan
     }
@@ -161,7 +240,20 @@ impl StagedChanges {
 
         self.packages.retain(|attr, staged| match staged {
             PackageChange::Add => !managed.packages.contains(attr),
-            PackageChange::Remove => managed.packages.contains(attr),
+            PackageChange::Remove => {
+                managed.packages.contains(attr) || managed.pinned.contains_key(attr)
+            }
+            PackageChange::Take(package) => managed.pinned.get(attr) != Some(package),
+        });
+
+        self.modules.retain(|path, staged| match staged {
+            ModuleChange::Add => !managed.modules.contains(path),
+            ModuleChange::Remove => managed.modules.contains(path),
+        });
+
+        let planned = self.plan(managed).sources;
+        self.sources.retain(|origin, pin| {
+            planned.contains_key(origin) && managed.sources.get(origin) != Some(pin)
         });
     }
 
@@ -201,6 +293,14 @@ impl StagedChanges {
             self.packages.entry(attr).or_insert(staged);
         }
 
+        for (path, staged) in restored.modules {
+            self.modules.entry(path).or_insert(staged);
+        }
+
+        for (origin, pin) in restored.sources {
+            self.sources.entry(origin).or_insert(pin);
+        }
+
         // Restored values may equal what the file holds now after an external edit or a reload.
         self.normalize(managed);
 
@@ -220,9 +320,11 @@ impl StagedChanges {
     #[must_use = "only reads the state"]
     pub fn package_state(&self, attr: &PackageAttr, managed: &ManagedState) -> PackageState {
         match self.packages.get(attr) {
-            Some(PackageChange::Add) => PackageState::Add,
+            Some(PackageChange::Add | PackageChange::Take(_)) => PackageState::Add,
             Some(PackageChange::Remove) => PackageState::Remove,
-            None if managed.packages.contains(attr) => PackageState::Managed,
+            None if managed.packages.contains(attr) || managed.pinned.contains_key(attr) => {
+                PackageState::Managed
+            }
             None => PackageState::Untouched,
         }
     }

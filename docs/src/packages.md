@@ -145,6 +145,39 @@ environment, for example `python3.withPackages`, rather than directly in the
 system packages. The details page shows a note about this, unless you opened it
 from **Browse Apps**.
 
+## Take a package from another channel
+
+If the version in your nixpkgs is too old, or the newest one is broken, you can
+take a single package from another channel.
+
+1. Open the package's details and click **Take From Another Channel…**.
+2. Choose the **Channel**. For an older release or a fixed commit, choose
+   **Another channel or revision** and enter for example `nixos-26.05` or a full
+   commit hash of 40 characters.
+3. Optionally enter in **Note (optional)** why it comes from there.
+4. Click **Look Up**. The app shows the version, or says that the channel has no
+   such package. The first look into a channel downloads about 50 MB.
+5. Click **Stage** and [apply](applying.md) the change.
+
+The generated file names the revision and the hash of that nixpkgs. Your
+`flake.nix` and `flake.lock` stay as they are, and updating your inputs does not
+move the package. Update it on the
+[Inputs](inputs.md#packages-pinned-by-drakeflake) page.
+
+- All packages from one channel share one revision. If the channel is in use
+  already, the next package comes from the same revision.
+- The package is built with the `nixpkgs.config` of your system, for example
+  `allowUnfree`. Your overlays are not applied.
+- Each further revision of nixpkgs makes evaluating the system slower and uses
+  more memory.
+- If your configuration also installs the package, the pinned one wins.
+
+> **Warning:** GitHub answers with commits from forks of nixpkgs as well. Only
+> enter a revision you know.
+
+The details page shows the tag "from …" for such a package. To go back, click
+**Switch to the Normal Package**.
+
 ## Read a package's details
 
 Click a package to see its details. The **About** section shows:

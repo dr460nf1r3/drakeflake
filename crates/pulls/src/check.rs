@@ -1,8 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use drakeflake_plan::Commit;
+
 use crate::error::GithubError;
 use crate::github::Github;
-use crate::repo::{Commit, Repo};
+use crate::repo::Repo;
 use crate::route::{Facts, Step, Target};
 use crate::sources::Sources;
 use crate::tracked::{Answer, PullState, Tracked};

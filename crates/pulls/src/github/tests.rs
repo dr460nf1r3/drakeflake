@@ -143,3 +143,38 @@ fn a_cancelled_request_is_told_apart() {
             .is_cancelled()
     );
 }
+
+#[test]
+fn the_head_of_a_pull_request_needs_no_counted_call() {
+    let (runner, exec) = ScriptedRunner::answering(vec![
+        Ok(success(&format!("{TIP}\trefs/pull/605218/head\n"))),
+        Ok(success("")),
+    ]);
+
+    let login = Login::anonymous();
+    let github = Github::new(&exec, &login);
+
+    assert_eq!(github.head(&Repo::nixpkgs(), 605_218).unwrap(), commit(TIP));
+    assert!(matches!(
+        github.head(&Repo::nixpkgs(), 1),
+        Err(GithubError::NotFound)
+    ));
+    assert!(runner.calls()[0].has_arg("refs/pull/605218/head"));
+}
+
+#[test]
+fn the_changed_files_are_read_from_one_page() {
+    let body = r#"[{"filename":"pkgs/by-name/he/hello/package.nix","status":"modified"}]"#;
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(&format!("{body}\n200 59 1")))]);
+
+    assert_eq!(
+        Github::new(&exec, &Login::anonymous())
+            .changed_files(&Repo::nixpkgs(), 7)
+            .unwrap(),
+        ["pkgs/by-name/he/hello/package.nix"]
+    );
+    assert!(
+        runner.calls()[0]
+            .has_arg("https://api.github.com/repos/NixOS/nixpkgs/pulls/7/files?per_page=100")
+    );
+}

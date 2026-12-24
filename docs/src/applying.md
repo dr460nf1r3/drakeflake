@@ -27,6 +27,8 @@ host) and the generated entry file (**File:**).
 
 - an option with its new value, for example "Set to true",
 - a package to add or remove (**Add package**, **Remove package**),
+- a package from [another channel](packages.md#take-a-package-from-another-channel)
+  or a pull request, and a new revision of such a source,
 - a setting to remove from the generated file.
 
 Under each option you see its priority, input mode and host scope when they are

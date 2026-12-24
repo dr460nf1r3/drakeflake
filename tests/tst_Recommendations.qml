@@ -21,7 +21,7 @@ Item {
             };
         }
 
-        function runWith(values: var, staged: var, darwin: var, generations: var, inputs: var, undocumented: var): var {
+        function runWith(values: var, staged: var, darwin: var, generations: var, inputs: var, undocumented: var, cpu: var): var {
             let options = {
                 details: name => {
                     const entry = values[name];
@@ -40,7 +40,7 @@ Item {
             let changes = {
                 option_state: name => (staged && staged[name]) || ""
             };
-            return Recommendations.list(options, changes, darwin, generations, inputs);
+            return Recommendations.list(options, changes, darwin, generations, inputs, cpu || "");
         }
 
         function keysOf(found: var): string {
@@ -64,8 +64,8 @@ Item {
                 const changes = {
                     option_state: () => ""
                 };
-                Recommendations.list(options, changes, darwin, [], []);
-                const checked = Recommendations.checkedOptions(darwin);
+                Recommendations.list(options, changes, darwin, [], [], "amd");
+                const checked = Recommendations.checkedOptions(darwin, "amd");
                 for (const name of read)
                     verify(checked.includes(name), name + " is read but not requested, darwin: " + darwin);
             }
@@ -292,6 +292,19 @@ Item {
             ];
             let found = runWith(healthy(), {}, false, [], inputs, []);
             compare(found.length, 0);
+        }
+
+        function test_firmwareAndMicrocodeNeedAKnownProcessor(): void {
+            const values = Object.assign(healthy(), {
+                "hardware.enableRedistributableFirmware": "false",
+                "hardware.enableAllFirmware": "false",
+                "hardware.cpu.intel.updateMicrocode": "false"
+            });
+            compare(keysOf(runWith(values, {}, false, [], [], [], "intel")), "firmware,microcode");
+            compare(keysOf(runWith(values, {}, false, [], [], [], "amd")), "firmware");
+            compare(keysOf(runWith(values, {}, false, [], [], [], "")), "");
+            values["hardware.enableAllFirmware"] = "true";
+            compare(keysOf(runWith(values, {}, false, [], [], [], "amd")), "");
         }
 
         name: "RecommendationsTests"

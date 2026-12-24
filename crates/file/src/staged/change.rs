@@ -1,7 +1,7 @@
 use core::fmt;
 use core::str::FromStr;
 
-use drakeflake_plan::ManagedOption;
+use drakeflake_plan::{ManagedOption, ModulePath, Origin, PinnedPackage};
 use drakeflake_render::{OptionName, PackageAttr};
 use serde::{Deserialize, Serialize};
 
@@ -12,17 +12,27 @@ pub enum OptionChange {
     Reset,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PackageChange {
+    Add,
+    Remove,
+    /// From another source than the nixpkgs of the system.
+    Take(PinnedPackage),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ModuleChange {
     Add,
     Remove,
 }
 
-/// Names one row of the changes list, as `option:<name>` or `package:<attr>` in QML.
+/// Names one row of the changes list, as `option:<name>`, `package:<attr>`, `module:<path>` or `source:<origin>` in QML.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ChangeKey {
     Option(OptionName),
     Package(PackageAttr),
+    Module(ModulePath),
+    Source(Origin),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,13 +50,14 @@ impl FromStr for ChangeKey {
     type Err = UnknownChangeKey;
 
     fn from_str(key: &str) -> Result<Self, Self::Err> {
-        key.strip_prefix("option:")
-            .map(|name| Self::Option(OptionName::from(name)))
-            .or_else(|| {
-                key.strip_prefix("package:")
-                    .map(|attr| Self::Package(PackageAttr::from(attr)))
-            })
-            .ok_or_else(|| UnknownChangeKey(key.to_owned()))
+        match key.split_once(':') {
+            Some(("option", name)) => Some(Self::Option(OptionName::from(name))),
+            Some(("package", attr)) => Some(Self::Package(PackageAttr::from(attr))),
+            Some(("module", path)) => path.parse().ok().map(Self::Module),
+            Some(("source", origin)) => origin.parse().ok().map(Self::Source),
+            _ => None,
+        }
+        .ok_or_else(|| UnknownChangeKey(key.to_owned()))
     }
 }
 
@@ -55,6 +66,8 @@ impl fmt::Display for ChangeKey {
         match self {
             Self::Option(name) => write!(f, "option:{name}"),
             Self::Package(attr) => write!(f, "package:{attr}"),
+            Self::Module(path) => write!(f, "module:{path}"),
+            Self::Source(origin) => write!(f, "source:{origin}"),
         }
     }
 }

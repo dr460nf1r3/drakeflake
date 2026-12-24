@@ -1,3 +1,4 @@
+mod pinned;
 mod settings;
 
 use drakeflake_plan::{ManagedOption, ManagedState};

@@ -13,6 +13,8 @@ impl From<&Value> for StagedChanges {
         Self {
             options: parse_field(saved, "options"),
             packages: parse_field(saved, "packages"),
+            modules: parse_field(saved, "modules"),
+            sources: parse_field(saved, "sources"),
         }
     }
 }
@@ -20,7 +22,13 @@ impl From<&Value> for StagedChanges {
 impl StagedChanges {
     #[must_use = "only builds the text"]
     pub fn to_json(&self) -> String {
-        json!({ "options": self.options, "packages": self.packages }).to_string()
+        json!({
+            "options": self.options,
+            "packages": self.packages,
+            "modules": self.modules,
+            "sources": self.sources,
+        })
+        .to_string()
     }
 
     pub fn load(path: &Path) -> io::Result<Option<Self>> {

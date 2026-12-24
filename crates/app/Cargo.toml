@@ -20,6 +20,7 @@ drakeflake-fleet.workspace = true
 drakeflake-functions.workspace = true
 drakeflake-store.workspace = true
 drakeflake-file.workspace = true
+drakeflake-pins.workspace = true
 drakeflake-plan.workspace = true
 drakeflake-pulls.workspace = true
 drakeflake-scan.workspace = true

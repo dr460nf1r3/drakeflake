@@ -1,5 +1,4 @@
 use core::time::Duration;
-use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -45,7 +44,7 @@ pub fn bool_state(entries: &[(&str, &str)]) -> ManagedState {
             .iter()
             .map(|(name, input)| (OptionName::from(*name), bool_option(input)))
             .collect(),
-        packages: BTreeSet::new(),
+        ..ManagedState::default()
     }
 }
 

@@ -77,6 +77,7 @@ fn shown(messages: &[PullsMsg]) -> Option<&[Tracked]> {
         PullsMsg::Unavailable(_)
         | PullsMsg::Checked(_)
         | PullsMsg::Added(_)
+        | PullsMsg::Suggested(_, _)
         | PullsMsg::EditFailed(_) => None,
     })
 }

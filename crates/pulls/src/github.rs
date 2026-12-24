@@ -2,17 +2,19 @@ use core::time::Duration;
 use std::collections::{BTreeMap, BTreeSet};
 
 use drakeflake_exec::{Context, Invocation};
+use drakeflake_plan::{BadSource, Commit};
 use serde::Deserialize;
 
 use crate::error::GithubError;
 use crate::login::Login;
-use crate::repo::{BadReference, Commit, Repo, is_branch};
+use crate::repo::{Repo, is_branch};
 use crate::tracked::PullState;
 
 const TIMEOUT: Duration = Duration::from_secs(40);
 const CURL_SECONDS: &str = "30";
 const MAX_ANSWER: usize = 4 * 1024 * 1024;
 const MAX_TITLE: usize = 200;
+const HEADS: &str = "refs/heads/";
 /// Written after the body, on a line of its own.
 const TRAILER: &str = "\n%{http_code} %header{x-ratelimit-remaining} %header{x-ratelimit-reset}";
 
@@ -59,6 +61,11 @@ struct Comparison {
     status: String,
 }
 
+#[derive(Deserialize)]
+struct ChangedFile {
+    filename: String,
+}
+
 struct Trailer {
     status: u16,
     remaining: Option<u32>,
@@ -84,7 +91,7 @@ impl<'a> Github<'a> {
                     .as_deref()
                     .unwrap_or_default()
                     .parse()
-                    .map_err(|error: BadReference| GithubError::BadAnswer(error.to_string()))?,
+                    .map_err(|error: BadSource| GithubError::BadAnswer(error.to_string()))?,
             ),
             (false, "open") => PullState::Open,
             (false, _) => PullState::Closed,
@@ -122,11 +129,45 @@ impl<'a> Github<'a> {
         }
     }
 
-    /// The newest commit of each branch that exists, in one call that GitHub does not count.
+    /// The newest commit of each branch that exists.
     pub fn tips(
         self,
         repo: &Repo,
         branches: &BTreeSet<String>,
+    ) -> Result<BTreeMap<String, Commit>, GithubError> {
+        let references = branches
+            .iter()
+            .filter(|name| is_branch(name))
+            .map(|name| format!("{HEADS}{name}"));
+
+        Ok(self
+            .references(repo, references)?
+            .into_iter()
+            .filter_map(|(name, commit)| Some((name.strip_prefix(HEADS)?.to_owned(), commit)))
+            .collect())
+    }
+
+    /// The newest commit of a pull request, which stays there after a merge.
+    pub fn head(self, repo: &Repo, number: u32) -> Result<Commit, GithubError> {
+        self.references(repo, core::iter::once(format!("refs/pull/{number}/head")))?
+            .into_values()
+            .next()
+            .ok_or(GithubError::NotFound)
+    }
+
+    /// The first hundred files a pull request changes.
+    pub fn changed_files(self, repo: &Repo, number: u32) -> Result<Vec<String>, GithubError> {
+        let answer: Vec<ChangedFile> =
+            read(&self.get(&format!("repos/{repo}/pulls/{number}/files?per_page=100"))?)?;
+
+        Ok(answer.into_iter().map(|file| file.filename).collect())
+    }
+
+    /// One call that GitHub does not count.
+    fn references(
+        self,
+        repo: &Repo,
+        names: impl Iterator<Item = String>,
     ) -> Result<BTreeMap<String, Commit>, GithubError> {
         let mut args = vec![
             "ls-remote".to_owned(),
@@ -134,12 +175,7 @@ impl<'a> Github<'a> {
             format!("https://github.com/{repo}"),
         ];
 
-        args.extend(
-            branches
-                .iter()
-                .filter(|name| is_branch(name))
-                .map(|name| format!("refs/heads/{name}")),
-        );
+        args.extend(names);
 
         let listing = Invocation::new("git", args, TIMEOUT)
             .env("GIT_TERMINAL_PROMPT", "0")
@@ -156,7 +192,6 @@ impl<'a> Github<'a> {
             .lines()
             .filter_map(|line| {
                 let (commit, name) = line.split_once('\t')?;
-                let name = name.strip_prefix("refs/heads/")?;
                 Some((name.to_owned(), commit.parse().ok()?))
             })
             .collect())

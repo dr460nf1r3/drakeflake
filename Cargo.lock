@@ -487,6 +487,7 @@ dependencies = [
  "drakeflake-functions",
  "drakeflake-log",
  "drakeflake-open",
+ "drakeflake-pins",
  "drakeflake-plan",
  "drakeflake-pulls",
  "drakeflake-render",
@@ -699,6 +700,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "drakeflake-pins"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-exec",
+ "drakeflake-flake",
+ "drakeflake-plan",
+ "drakeflake-pulls",
+ "drakeflake-render",
+ "drakeflake-validate",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "drakeflake-plan"
 version = "1.1.0"
 dependencies = [
@@ -717,6 +733,7 @@ dependencies = [
  "drakeflake-exec",
  "drakeflake-flake",
  "drakeflake-fs",
+ "drakeflake-plan",
  "log",
  "serde",
  "serde_json",

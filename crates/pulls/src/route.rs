@@ -1,6 +1,7 @@
+use drakeflake_plan::Commit;
 use serde::{Deserialize, Serialize};
 
-use crate::repo::{Commit, Repo};
+use crate::repo::Repo;
 
 const MASTER: &str = "master";
 

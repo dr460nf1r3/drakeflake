@@ -4,13 +4,13 @@ use std::path::Path;
 use drakeflake_exec::{LONG_TIMEOUT, SHORT_TIMEOUT};
 use drakeflake_render::PackageAttr;
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::command::{Query, json_arg};
 use crate::error::FlakeError;
 use crate::expr::{
     BUILD_CAUSES, INSTALLED, KNOWN_PACKAGES, PACKAGE_META, PACKAGE_SET, PACKAGE_SETS, PACKAGES,
-    fill,
+    PINNED_VERSIONS, fill,
 };
 use crate::flake_target::Target;
 use crate::nix::Nix;
@@ -186,6 +186,23 @@ pub fn known_packages(
             &Query::new("packages of the app catalog", LONG_TIMEOUT).apply(&apply),
         )
     })?
+}
+
+/// The versions of `attrs` in the nixpkgs archive at `url`, built with the settings of the system.
+/// `None` for a package that is not there or cannot be evaluated.
+pub fn pinned_versions(
+    nix: &Nix,
+    target: &Target,
+    (url, sha256): (&str, &str),
+    attrs: &[&PackageAttr],
+) -> Result<BTreeMap<PackageAttr, Option<String>>, FlakeError> {
+    let args = json!({"url": url, "sha256": sha256, "attrs": attrs});
+    let apply = format!("({PINNED_VERSIONS}) {}", json_arg(&args)?);
+
+    target.eval_json(
+        nix,
+        &Query::new("package versions", LONG_TIMEOUT).apply(&apply),
+    )
 }
 
 pub fn installed_packages(nix: &Nix, target: &Target) -> Result<Vec<PackageAttr>, FlakeError> {

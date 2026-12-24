@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 
+use drakeflake_plan::Commit;
 use serde::{Deserialize, Serialize};
 
 use crate::github::Pull;
-use crate::repo::{Commit, Repo};
+use crate::repo::Repo;
 use crate::route::{Facts, Follows, Route, Step, Target};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -114,6 +114,16 @@ cp "$repo/tests/fixtures/github/gh" "$dir/bin/gh"
 mkdir -p "$dir/bin/apps"
 gzip -c "$repo/tests/fixtures/catalog/apps.xml" >"$dir/bin/apps/Components-x86_64-linux.xml.gz"
 tar -czf "$dir/bin/apps/icons-64x64.tar.gz" -C "$repo/tests/fixtures/catalog/icons" .
+{
+	echo '#!/bin/sh'
+	echo "real='$(command -v git || true)'"
+	cat "$repo/tests/fixtures/github/git"
+} >"$dir/bin/git"
+chmod +x "$dir/bin/git"
+# A laptop that nixos-hardware knows, whatever machine runs the test.
+sh "$repo/tests/fixtures/hardware/root.sh" "$dir/hardware"
+cp -r "$repo/tests/fixtures/hardware/nixos-hardware" "$dir/bin/"
+export DRAKEFLAKE_HARDWARE_ROOT="$dir/hardware"
 # The Cleanup page gets recorded links and sizes, so its pictures show nothing of this machine.
 {
 	echo '#!/bin/sh'

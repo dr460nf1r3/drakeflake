@@ -13,10 +13,11 @@ mod tracked;
 
 pub use board::Board;
 pub use check::{Checked, Closed};
+pub use drakeflake_plan::Commit;
 pub use error::{GithubError, PullsError};
 pub use github::Github;
 pub use login::Login;
-pub use repo::{BadReference, Commit, PullReference, Repo};
+pub use repo::{BadReference, PullReference, Repo};
 pub use route::{Facts, Follows, Note, Route, Step, Target};
 pub use sources::Sources;
 pub use store::{Loaded, Store, StoreError};

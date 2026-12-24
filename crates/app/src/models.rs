@@ -24,6 +24,7 @@ pub mod installed;
 pub mod options;
 pub mod packages;
 pub mod persistence;
+pub mod pins;
 pub mod pulls;
 pub mod relay;
 pub mod search;

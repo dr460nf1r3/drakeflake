@@ -1,3 +1,5 @@
+mod sources;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -6,6 +8,7 @@ use drakeflake_plan::{HEADER, ManagedState, STATE_PREFIX};
 use drakeflake_render::{HostName, NixValue, render_list, split_option_name};
 use drakeflake_validate::parse_package;
 use log::debug;
+use sources::{hardware_modules, package_sources, pinned_packages};
 
 use crate::error::FileError;
 use crate::file_list::FILES_PREFIX;
@@ -23,6 +26,8 @@ struct Placed {
     file: Option<String>,
     host: Option<HostName>,
     setting: Setting,
+    /// Definitions the setting refers to.
+    bindings: Vec<String>,
 }
 
 pub trait ManagedStateExt {
@@ -51,7 +56,10 @@ impl ManagedStateExt for ManagedState {
         layout: &LayoutConfig,
         folder: Option<&str>,
     ) -> Result<Rendered, Vec<FileError>> {
+        let (bindings, modules) = hardware_modules(self).map_err(|error| vec![error])?;
         let mut entry = Body {
+            bindings,
+            modules,
             preamble: vec![IMPORT_MARKER_COMMENT.to_owned(), IMPORT_MARKER.to_owned()],
             ..Body::default()
         };
@@ -67,6 +75,8 @@ impl ManagedStateExt for ManagedState {
 
                 files.entry(path).or_default()
             });
+
+            body.bindings.extend(placed.bindings);
 
             match placed.host {
                 Some(host) => body.hosts.entry(host).or_default().push(placed.setting),
@@ -115,6 +125,13 @@ fn packages_setting(state: &ManagedState, layout: &LayoutConfig) -> Result<Place
         }
     }
 
+    for pinned in pinned_packages(state) {
+        match pinned {
+            Ok(package) => packages.push(package),
+            Err(error) => errors.push(error),
+        }
+    }
+
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -129,6 +146,7 @@ fn packages_setting(state: &ManagedState, layout: &LayoutConfig) -> Result<Place
                 lines: Lines::Indented,
             },
         },
+        bindings: package_sources(state),
     })
 }
 
@@ -136,7 +154,7 @@ fn assignments(state: &ManagedState, layout: &LayoutConfig) -> Result<Vec<Placed
     let mut out = Vec::with_capacity(state.options.len() + 1);
     let mut errors = Vec::new();
 
-    if !state.packages.is_empty() {
+    if !state.packages.is_empty() || !state.pinned.is_empty() {
         match packages_setting(state, layout) {
             Ok(placed) => out.push(placed),
             Err(mut failed) => errors.append(&mut failed),
@@ -152,6 +170,7 @@ fn assignments(state: &ManagedState, layout: &LayoutConfig) -> Result<Vec<Placed
                     path: split_option_name(name.as_str()),
                     value,
                 },
+                bindings: Vec::new(),
             }),
             Err(source) => errors.push(FileError::Option {
                 name: name.clone(),

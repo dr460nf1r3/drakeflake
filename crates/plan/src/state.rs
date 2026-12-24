@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::header::{FILE_NAME, state_line};
 use crate::option::ManagedOption;
+use crate::source::{ModulePath, Origin, Pin, PinnedPackage};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ManagedState {
@@ -15,6 +16,13 @@ pub struct ManagedState {
     pub options: BTreeMap<OptionName, ManagedOption>,
     #[serde(default)]
     pub packages: BTreeSet<PackageAttr>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pinned: BTreeMap<PackageAttr, PinnedPackage>,
+    /// Modules of nixos-hardware.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub modules: BTreeSet<ModulePath>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub sources: BTreeMap<Origin, Pin>,
 }
 
 #[derive(Debug)]
@@ -27,7 +35,22 @@ pub enum StateError {
 impl ManagedState {
     #[must_use = "only checks the state"]
     pub fn is_empty(&self) -> bool {
-        self.options.is_empty() && self.packages.is_empty()
+        self.len() == 0
+    }
+
+    #[must_use = "only counts the entries"]
+    pub fn len(&self) -> usize {
+        self.options.len() + self.packages.len() + self.pinned.len() + self.modules.len()
+    }
+
+    #[must_use = "only compares the origins"]
+    pub fn uses(&self, origin: &Origin) -> bool {
+        match origin {
+            Origin::Hardware => !self.modules.is_empty(),
+            Origin::Pull(_) | Origin::Channel(_) | Origin::Revision(_) => {
+                self.pinned.values().any(|package| package.from == *origin)
+            }
+        }
     }
 
     #[must_use = "the parsed state is the only result"]
