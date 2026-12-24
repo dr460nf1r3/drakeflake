@@ -1,3 +1,4 @@
+#!/bin/sh
 # Creates the links that nix-store lists in the self-test. The old ones are older than any retention.
 links=$1
 profiles=$links/home/.local/state/nix/profiles

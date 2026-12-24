@@ -1,3 +1,4 @@
+#!/bin/sh
 # Writes the `sys` and `proc` of a laptop into the folder given as the first argument.
 dmi="$1/sys/class/dmi/id"
 mkdir -p "$dmi" "$1/proc"
