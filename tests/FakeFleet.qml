@@ -31,8 +31,28 @@ QtObject {
             parallel: 10,
             nix_options: []
         })
+    // What the model says about the goals and options, as a test sets it.
+    readonly property var noAnswers: ({
+            implied: {},
+            keysOnly: false,
+            keysOnlyNodes: [],
+            rebooting: [],
+            guarded: []
+        })
+    property var answers: fake.noAnswers
     // The per-node options remembered for this flake, by node name.
     property var remembered: ({})
+
+    function answer(answers: var): void {
+        fake.answers = Object.assign({}, fake.noAnswers, answers);
+    }
+
+    function deploy_rules(options: var, change: var): var {
+        return {
+            implied: fake.answers.implied,
+            keys_only: fake.answers.keysOnly
+        };
+    }
 
     function deploy_defaults(): var {
         return fake.defaults;
@@ -66,15 +86,17 @@ QtObject {
             options: effective,
             changed: changed,
             own: Object.keys(changed).length > 0,
-            hive: name === "beta"
+            hive: name === "beta",
+            reboots: fake.answers.rebooting.includes(name),
+            keys_only: fake.answers.keysOnlyNodes.includes(name)
         };
     }
 
     function flagsOf(options: var): string {
         let flags = "";
-        if (options.upload_keys === false && options.goal !== "upload_keys")
+        if (options.upload_keys === false)
             flags += " --no-keys";
-        if (options.reboot === true && (options.goal === "switch" || options.goal === "boot"))
+        if (options.reboot === true)
             flags += " --reboot";
         if (options.gzip === false)
             flags += " --no-gzip";
@@ -103,7 +125,7 @@ QtObject {
             node_options: entries,
             runs: lines.length,
             waves: fake.wavesOf(nodes, options),
-            guarded: options.safety_timer === true ? entries.filter(entry => entry.options.goal === "switch").map(entry => entry.name) : [],
+            guarded: fake.answers.guarded,
             left_out: [
                 {
                     name: "gamma",
@@ -194,6 +216,7 @@ QtObject {
         fake.calls = [];
         fake.remembers = [];
         fake.remembered = {};
+        fake.answers = fake.noAnswers;
         fake.defaults = {
             goal: "switch",
             parallel: 10,

@@ -36,7 +36,7 @@ fn restore_is_offered_only_after_a_failed_run_with_a_backup() {
     assert_eq!(run.last_backup(), Some(backup.as_path()));
     assert!(run.can_restore());
 
-    run.mark_running("apply");
+    run.mark_running(Operation::Apply);
     assert!(!run.can_restore(), "not while another run is going");
 
     run.finished(Outcome::Succeeded, None, None);
@@ -58,19 +58,19 @@ fn restore_is_offered_only_after_a_failed_run_with_a_backup() {
 fn a_finished_lock_update_offers_a_rebuild_until_the_next_run() {
     let mut run = RunState::default();
     run.start();
-    run.mark_running("update-lock");
+    run.mark_running(Operation::UpdateLock);
     run.lock_was_updated();
     assert!(!run.lock_updated(), "not while the update runs");
 
     run.finished(Outcome::Succeeded, None, None);
     assert!(run.lock_updated());
 
-    run.mark_running("guided-apply");
+    run.mark_running(Operation::GuidedApply);
     run.finished(Outcome::Succeeded, None, None);
     assert!(!run.lock_updated(), "a run of another page used the update");
 
     run.start();
-    run.mark_running("update-lock");
+    run.mark_running(Operation::UpdateLock);
     run.finished(Outcome::Succeeded, None, None);
     assert!(!run.lock_updated(), "there was nothing to update");
 }

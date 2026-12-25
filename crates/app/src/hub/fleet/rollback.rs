@@ -16,7 +16,7 @@ use super::deploy::{Report, reporter};
 use super::records::{RecordFile, flake_key};
 use crate::hub::argv::echo;
 use crate::hub::busy::Busy;
-use crate::hub::operations::{Exclusive, Outcome, Reporting};
+use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::{Hub, HubError, lock};
 
 /// Lines kept from the run, enough for the node's last lines and its `Failed:` line.
@@ -184,7 +184,7 @@ pub fn roll_back(owner: &Arc<Hub>, request: RollbackRequest) -> Result<(), HubEr
     let dir = target.local_dir().ok_or(HubError::NoLocalFlake)?;
     let report = reporter(owner, owner.session().generation());
 
-    owner.spawn_exclusive("fleet-rollback", Reporting::Shown, move |run| {
+    owner.spawn_exclusive(Operation::FleetRollback, move |run| {
         let _busy = Busy::with_fleet();
         run.roll_back_asked(&dir, &request, &report)
     })

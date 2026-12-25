@@ -88,6 +88,13 @@ Item {
             }
         ]
 
+        function deploy_rules(options: var, change: var): var {
+            return {
+                implied: {},
+                keys_only: false
+            };
+        }
+
         function deploy_defaults(): var {
             return fakeFleet.settings.deploy || {};
         }

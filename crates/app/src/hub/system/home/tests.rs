@@ -143,7 +143,7 @@ fn an_older_generation_is_tried_again_and_not_the_flake() {
     script(&folder, REFUSES_WITHOUT_BACKUPS);
     let hub = hub_with(Some(target()));
 
-    hub.spawn_exclusive("generation", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::Generation, move |run| {
         activate_generation(run, &folder)
     })
     .unwrap();

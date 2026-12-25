@@ -486,6 +486,7 @@ dependencies = [
  "drakeflake-file",
  "drakeflake-flake",
  "drakeflake-fleet",
+ "drakeflake-fleet-check",
  "drakeflake-fs",
  "drakeflake-functions",
  "drakeflake-git",
@@ -686,6 +687,20 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "drakeflake-fleet-check"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-config",
+ "drakeflake-evaluate",
+ "drakeflake-exec",
+ "drakeflake-flake",
+ "drakeflake-fleet",
+ "drakeflake-fs",
+ "log",
  "tempfile",
 ]
 
@@ -911,6 +926,7 @@ dependencies = [
  "drakeflake-file",
  "drakeflake-flake",
  "drakeflake-fleet",
+ "drakeflake-fleet-check",
  "drakeflake-fs",
  "drakeflake-git",
  "drakeflake-log",

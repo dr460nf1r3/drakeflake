@@ -70,11 +70,11 @@ function steps(test) {
             timeout: 600000,
             until: () => {
                 const page = test.app.pageStack.items[0];
-                return !!page.recommendations && page.recommendations.some(item => item.key === "optimise");
+                return !!page.recommendations && page.recommendations.some(item => item.key === "optimise-schedule");
             },
             then: () => {
                 const items = test.app.pageStack.items[0].recommendations;
-                const optimise = items.find(item => item.key === "optimise");
+                const optimise = items.find(item => item.key === "optimise-schedule");
                 test.log("darwin recommendations: " + items.map(item => item.key).join(", "));
                 test.check(optimise.option === "nix.optimise.automatic", "darwin optimises with " + optimise.option);
                 test.check(items.some(item => item.option === "nix.gc.automatic"), "no nix.gc recommendation");

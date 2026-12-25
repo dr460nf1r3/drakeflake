@@ -5,7 +5,7 @@ use std::sync::Arc;
 use drakeflake_flake::lock::{Inputs, LockedInput, UpdateCheck, UpdatePlan};
 
 use super::argv::{arg, echo};
-use super::operations::{Exclusive, Logged, Outcome, Reporting};
+use super::operations::{Exclusive, Logged, Operation, Outcome};
 use super::rebuild::console_elevation;
 use super::{Hub, HubError, InputsMsg, LockReadError, SystemMsg, helper_path};
 
@@ -248,7 +248,7 @@ pub fn update(hub: &Arc<Hub>, names: Vec<String>) -> Result<(), HubError> {
             HubError::invalid("Flake inputs can only be updated for a local flake directory.")
         })?;
 
-    hub.spawn_exclusive("update-lock", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::UpdateLock, move |run| {
         let inputs = requested(&names);
         let before = lock_bytes(&dir);
         let outcome = run.update_lock(&dir, inputs);

@@ -2,9 +2,9 @@ use std::path::PathBuf;
 
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_exec::{Captured, ExecError, LineSink};
-use drakeflake_fleet::{Colmena, Effect};
+use drakeflake_fleet::Effect;
 
-use super::super::tests::temp_cache;
+use super::super::tests::{only_colmena, temp_cache};
 use super::*;
 
 const ALPHA: &str = "/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha";
@@ -33,12 +33,12 @@ fn scripted(
     (runner, Nix::new(context))
 }
 
-fn run(nix: &Nix, cache: &Cache, colmena: Option<Colmena>) -> Compared {
-    let locate = move |_: &Path| Ok(colmena.clone());
+fn run(nix: &Nix, cache: &Cache, colmena: Option<PathBuf>) -> Compared {
+    let programs = only_colmena(nix, colmena);
     let comparison = Comparison {
         nix,
         dir: Path::new("/flake"),
-        locate: &locate,
+        programs: &programs,
         cache,
         fingerprint: Some("abc"),
         output: &LineSink::new(|_| {}),
@@ -49,8 +49,8 @@ fn run(nix: &Nix, cache: &Cache, colmena: Option<Colmena>) -> Compared {
     compared
 }
 
-fn stub(name: &str) -> Colmena {
-    Colmena::new(PathBuf::from(format!("/stub/compare-{name}/colmena")))
+fn stub(name: &str) -> PathBuf {
+    PathBuf::from(format!("/stub/compare-{name}/colmena"))
 }
 
 #[test]

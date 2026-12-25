@@ -1,6 +1,7 @@
 use core::fmt::Debug;
 use core::str::FromStr;
 use core::time::Duration;
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
@@ -18,7 +19,7 @@ use drakeflake_state::{ManagedOption, ManagedState};
 use drakeflake_store::{OptionIndex, PackageIndex, ValueSnapshot};
 
 use super::fleet::FleetMsg;
-use super::operations::{Outcome, Reporting};
+use super::operations::{Operation, Outcome};
 use super::{ConsoleMsg, Hub, SystemMsg, lock};
 
 /// What a run told the Fleet page.
@@ -86,7 +87,7 @@ pub fn occupied_hub() -> (Arc<Hub>, Sender<()>) {
     let hub = Arc::new(Hub::default());
     let (release, released) = channel::<()>();
 
-    hub.spawn_exclusive("occupied", Reporting::Hidden, move |_| {
+    hub.spawn_exclusive(Operation::TrackInGit, move |_| {
         _ = released.recv();
         Outcome::Succeeded
     })
@@ -224,4 +225,12 @@ pub fn remembering_stub(dir: &Path) -> Colmena {
     )
     .unwrap();
     Colmena::new(program)
+}
+
+/// The names a QML script has a `case` for.
+pub fn script_cases(script: &str) -> BTreeSet<&str> {
+    script
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("case \"")?.strip_suffix("\":"))
+        .collect()
 }

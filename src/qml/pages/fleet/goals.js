@@ -40,32 +40,16 @@ function goals() {
     ];
 }
 
-// colmena reboots into the new system only after these goals. After any other it would undo the
-// deploy or reboot for nothing.
-function survivesReboot(goal) {
-    return goal === "switch" || goal === "boot";
-}
-
-// The options a choice changes. Turning the reboot on moves a goal it would undo to boot, as
-// colmena does for `--reboot` without a goal, and such a goal turns the reboot off again.
-function withChoice(options, key, value) {
-    const next = {};
-    next[key] = value;
-    if (key === "reboot" && value === true && !survivesReboot(options.goal || "switch"))
-        next.goal = "boot";
-    if (key === "goal" && !survivesReboot(value) && options.reboot === true)
-        next.reboot = false;
-    return next;
+// The chosen option and what the model changes with it.
+function withChoice(fleet, options, key, value) {
+    const change = {};
+    change[key] = value;
+    return Object.assign({}, change, fleet.deploy_rules(options, change).implied);
 }
 
 function withName(names, name, on) {
     const others = names.filter(each => each !== name);
     return on ? others.concat([name]) : others;
-}
-
-// Keys only builds nothing and always uploads the keys, so the other per-node choices do not apply.
-function keysOnly(goal) {
-    return goal === "upload_keys";
 }
 
 function shortGoal(value) {
@@ -127,18 +111,19 @@ function nodeFlags() {
     ];
 }
 
-// One line for a node: goal, where it builds, and the flags that differ from colmena's defaults.
-function summary(options, hive) {
-    if (keysOnly(options.goal))
+// One line for a node of the plan: goal, where it builds, and the flags that differ from colmena's defaults.
+function summary(entry) {
+    const options = entry.options;
+    if (entry.keys_only)
         return shortGoal(options.goal);
-    const parts = [shortGoal(options.goal), builtOn(options.build_on_target, hive)];
+    const parts = [shortGoal(options.goal), builtOn(options.build_on_target, entry.hive)];
     for (const flag of nodeFlags()) {
         if (flag.off.length > 0 && options[flag.key] === false)
             parts.push(flag.off);
     }
     if (options.force_replace_unknown_profiles === true)
         parts.push(qsTr("replaces unknown profiles"));
-    if (options.reboot === true && survivesReboot(options.goal))
+    if (entry.reboots)
         parts.push(qsTr("reboots"));
     return parts.join(" · ");
 }

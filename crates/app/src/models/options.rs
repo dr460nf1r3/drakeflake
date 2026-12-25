@@ -1,5 +1,6 @@
 mod details;
 mod entries;
+mod recommend;
 mod rows;
 #[cfg(test)]
 mod tests;
@@ -15,6 +16,7 @@ use drakeflake_store::{NamespaceCount, OptionDecl, OptionIndex, ValueSnapshot};
 use entries::EntryLists;
 use qtbridge::qobject;
 use rows::OptionRow;
+use serde::Deserialize as _;
 use serde_json::{Value, json};
 use tree::{TreeBuild, TreeState};
 use values::Refresh;
@@ -232,19 +234,27 @@ impl OptionModel {
         json!(self.top_matches(query.trim(), count_arg(count)))
     }
 
+    /// The options `recommendations` reads. `cpu` is empty for a system of another computer.
     #[qslot]
-    pub fn undocumented(&self) -> Value {
-        let names: Vec<&str> = self
-            .index
-            .search("", |info| {
-                info.description == drakeflake_flake::UNDOCUMENTED
-            })
-            .into_iter()
-            .filter_map(|position| self.index.entry(position))
-            .map(|info| info.name.as_str())
-            .collect();
+    pub fn recommendation_options(&self, cpu: String) -> Value {
+        json!(recommend::options_read(self.place(&cpu)))
+    }
 
-        json!(names)
+    /// `touched` are the options of `recommendation_options` that are managed or staged here.
+    #[qslot]
+    pub fn recommendations(
+        &self,
+        cpu: String,
+        generations: i32,
+        nixpkgs_days: i32,
+        touched: Value,
+    ) -> Value {
+        let touched = Vec::<String>::deserialize(touched).unwrap_or_else(|error| {
+            log::warn!("invalid option list from QML: {error}");
+            Vec::new()
+        });
+
+        self.recommended(self.place(&cpu), generations, nixpkgs_days, &touched)
     }
 
     #[qslot]

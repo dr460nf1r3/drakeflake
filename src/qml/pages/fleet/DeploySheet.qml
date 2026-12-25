@@ -8,7 +8,6 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 
 import "../../main/helpers.js" as Helpers
-import "goals.js" as Goals
 
 Kirigami.Dialog {
     id: sheet
@@ -37,7 +36,7 @@ Kirigami.Dialog {
     readonly property var waves: sheet.plan.waves || []
     readonly property var guarded: sheet.plan.guarded || []
     readonly property int unsaved: sheet.plan.unsaved || 0
-    readonly property var rebooting: sheet.nodeEntries.filter(entry => entry.options.reboot === true && Goals.survivesReboot(entry.options.goal)).map(entry => entry.name)
+    readonly property var rebooting: sheet.nodeEntries.filter(entry => entry.reboots).map(entry => entry.name)
     readonly property string problem: sheet.refusal.length > 0 ? sheet.refusal : sheet.plan.error || ""
     readonly property bool reviewing: (sheet.fleet.review || {}).running === true
     readonly property bool ready: sheet.nodes.length > 0 && sheet.unsaved === 0 && (sheet.plan.error || "").length === 0 && (sheet.plan.command || "").length > 0 && sheet.fleet.deploying !== true && sheet.fleet.loading !== true && !sheet.reviewing
@@ -133,7 +132,7 @@ Kirigami.Dialog {
             text: sheet.reviewing ? qsTr("Stop the Review") : qsTr("Review Changes")
             icon.name: sheet.reviewing ? "process-stop" : "document-preview"
             // Uploading keys builds nothing to review.
-            enabled: sheet.reviewing || (sheet.ready && sheet.nodeEntries.some(entry => !Goals.keysOnly(entry.options.goal)))
+            enabled: sheet.reviewing || (sheet.ready && sheet.nodeEntries.some(entry => !entry.keys_only))
             tooltip: qsTr("Build the nodes without deploying, list what the deploy would change and check the space on each")
 
             onTriggered: sheet.review()
@@ -193,6 +192,7 @@ Kirigami.Dialog {
         DeployOptions {
             id: options
 
+            fleet: sheet.fleet
             Layout.fillWidth: true
             nodeNames: sheet.nodes
 
@@ -215,6 +215,7 @@ Kirigami.Dialog {
             id: nodeList
 
             objectName: "deployNodeOptions"
+            fleet: sheet.fleet
             Layout.fillWidth: true
             entries: sheet.nodeEntries
 

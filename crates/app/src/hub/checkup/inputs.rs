@@ -15,7 +15,7 @@ use refusal::{Refusal, refusal};
 
 use super::{CheckupFailure, FileChange, change, local_target, sources};
 use crate::hub::ids::TargetEpoch;
-use crate::hub::operations::Reporting;
+use crate::hub::operations::Operation;
 use crate::hub::ownfiles::{OwnFileError, generated_changes, load};
 use crate::hub::setup::relative_to;
 use crate::hub::{ChangesMsg, Hub, HubError, InputsMsg, Outcome};
@@ -159,7 +159,7 @@ pub fn apply(hub: &Arc<Hub>, plan: InputPlan) -> Result<(), HubError> {
         .and_then(|target| target.local_dir())
         .ok_or(HubError::NoLocalFlake)?;
 
-    hub.spawn_exclusive("fix-flake", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::FixFlake, move |run| {
         let outcome = run.fix_files(&dir, &plan.changes);
 
         if outcome.is_success() {

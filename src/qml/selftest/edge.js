@@ -290,7 +290,7 @@ function universal(test) {
                 test.check(model.namespaces().length > 0, "no namespaces");
                 if (!test.isDarwin)
                     test.check(model.namespaces().some(namespace => namespace.name === "services" && namespace.count > 0), "no services namespace");
-                test.check(Array.isArray(model.undocumented()), "undocumented is not a list");
+                test.check(model.recommendation_options("").length > 0, "the recommendations read no option");
                 test.check(model.values_error === "", "values error: " + model.values_error);
                 test.check(model.error === "", "index error: " + model.error);
             }

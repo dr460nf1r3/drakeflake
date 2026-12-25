@@ -4,7 +4,7 @@ use std::sync::Arc;
 use drakeflake_fleet::{Journal, JournalRequest, NodeName, UnitName};
 
 use super::status::write_ssh_config;
-use super::{FleetMsg, FleetProblem, locate_colmena, supported_version};
+use super::{FleetMsg, FleetProblem, programs};
 use crate::hub::{Hub, HubError};
 
 #[derive(Debug)]
@@ -41,10 +41,9 @@ pub fn read_journal(owner: &Arc<Hub>, node: &str, unit: &str) -> Result<(), HubE
         );
 
         let found = (|| {
-            let colmena = locate_colmena(nix, hub.console(), &dir, settings.colmena_source)?
-                .ok_or(FleetProblem::Missing)?;
-
-            supported_version(nix, &colmena)?;
+            let colmena = programs(nix, hub.console(), &settings)
+                .colmena(&dir)?
+                .colmena;
 
             let ssh_config = write_ssh_config(&settings);
             let request = JournalRequest {

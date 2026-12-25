@@ -1,4 +1,3 @@
-use core::time::Duration;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -7,30 +6,17 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use drakeflake_config::Fleet;
 use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
-use drakeflake_fleet::{Escalation, NodeName, Reach, StatusRequest, local_status};
+use drakeflake_fleet::{Colmena, Escalation, Reach};
+use drakeflake_fleet_check::{Check, CheckNode, Checked, Place};
 use drakeflake_git::Repository;
 
 use super::pending::{Pending, pending};
-use super::{FleetMsg, FleetProblem, Locate, locate_colmena, supported_version};
+use super::{FleetMsg, FleetProblem, programs};
 use crate::hub::{Hub, HubError};
 
 const SSH_CONFIG_FILE: &str = "fleet-ssh.conf";
 const REFUSED_NAME: &str =
     "DrakeFlake does not pass this node name to colmena, since --on would read it as a selector.";
-
-/// A node the model asks about. Only nodes with a target host, or this machine, are checked.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CheckNode {
-    pub name: String,
-    pub place: Place,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Place {
-    Remote,
-    /// The node is this machine, so the script runs here without colmena.
-    ThisMachine,
-}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Dirty {
@@ -46,15 +32,6 @@ pub struct FlakeRevisions {
     pub commit: Option<String>,
     pub dirty: Dirty,
     pub nixpkgs: Option<String>,
-}
-
-struct Check<'a> {
-    nix: &'a Nix,
-    dir: &'a Path,
-    /// Per node, from `status_timeout`.
-    timeout: Duration,
-    locate: &'a Locate<'a>,
-    ssh_config: &'a dyn Fn() -> Option<PathBuf>,
 }
 
 #[derive(Debug)]
@@ -82,9 +59,10 @@ pub fn check_status(owner: &Arc<Hub>, nodes: Vec<CheckNode>) -> Result<(), HubEr
     let generation = owner.session().generation();
 
     owner.spawn_background("fleet-status", move |hub, nix| {
-        let source = hub.session().fleet_settings().colmena_source;
-        let locate = |flake_dir: &Path| locate_colmena(nix, hub.console(), flake_dir, source);
-        let status = status_now(hub, nix, &dir, &nodes, &locate);
+        let programs = programs(nix, hub.console(), &hub.session().fleet_settings());
+        let status = status_now(hub, nix, &dir, &nodes, &|| {
+            programs.colmena(&dir).map(|found| found.colmena)
+        });
 
         if status
             .problem
@@ -123,88 +101,38 @@ pub(super) fn status_now(
     nix: &Nix,
     dir: &Path,
     nodes: &[CheckNode],
-    locate: &Locate<'_>,
+    colmena: &dyn Fn() -> Result<Colmena, FleetProblem>,
 ) -> FleetStatus {
     let _activity = hub.console().activity("fleet-status", checking_text(nodes));
     let settings = hub.session().fleet_settings();
-    let check = Check {
-        nix,
-        dir,
-        timeout: settings.status_timeout(),
-        locate,
-        ssh_config: &|| write_ssh_config(&settings),
-    };
-
-    read_status(&check, nodes)
-}
-
-fn read_status(check: &Check<'_>, nodes: &[CheckNode]) -> FleetStatus {
     let started = Instant::now();
-    let mut reach = BTreeMap::new();
 
-    let (local, remote): (Vec<&CheckNode>, Vec<&CheckNode>) = nodes
-        .iter()
-        .partition(|node| node.place == Place::ThisMachine);
-
-    for node in local {
-        let found = local_status(check.nix.context(), check.timeout).unwrap_or_else(|error| {
-            Reach::Failed(Escalation::NotInvolved, Some(error.to_string()))
-        });
-
-        reach.insert(node.name.clone(), found);
+    let Checked {
+        mut reach,
+        refused,
+        problem,
+    } = Check {
+        context: nix.context(),
+        flake_dir: dir,
+        timeout: settings.status_timeout(),
+        colmena,
+        ssh_config: &|| write_ssh_config(&settings),
     }
+    .run(nodes);
 
-    let mut names = Vec::new();
-
-    for node in remote {
-        match node.name.parse::<NodeName>() {
-            Ok(name) => names.push(name),
-            Err(_) => {
-                reach.insert(
-                    node.name.clone(),
-                    Reach::Failed(Escalation::NotInvolved, Some(REFUSED_NAME.to_owned())),
-                );
-            }
-        }
-    }
-
-    let problem = remote_status(check, &names)
-        .map(|found| reach.extend(found))
-        .err();
+    reach.extend(refused.into_iter().map(|name| {
+        let why = Reach::Failed(Escalation::NotInvolved, Some(REFUSED_NAME.to_owned()));
+        (name, why)
+    }));
 
     FleetStatus {
-        pending: pending(check.nix.context(), check.dir, &reach),
+        pending: pending(nix.context(), dir, &reach),
         reach,
         checked_at: now(),
         started,
         problem,
-        flake: flake_revisions(check.nix.context(), check.dir),
+        flake: flake_revisions(nix.context(), dir),
     }
-}
-
-fn remote_status(
-    check: &Check<'_>,
-    names: &[NodeName],
-) -> Result<BTreeMap<String, Reach>, FleetProblem> {
-    if names.is_empty() {
-        return Ok(BTreeMap::new());
-    }
-
-    let colmena = (check.locate)(check.dir)?.ok_or(FleetProblem::Missing)?;
-    supported_version(check.nix, &colmena)?;
-
-    let ssh_config = (check.ssh_config)();
-    let request = StatusRequest {
-        flake_dir: check.dir,
-        nodes: names,
-        timeout: check.timeout,
-        ssh_config: ssh_config.as_deref(),
-    };
-
-    log::info!("checking the status of {} fleet nodes", names.len());
-    colmena
-        .status(check.nix.context(), &request)
-        .map_err(FleetProblem::Colmena)
 }
 
 pub(super) fn write_ssh_config(settings: &Fleet) -> Option<PathBuf> {

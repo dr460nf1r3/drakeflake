@@ -12,7 +12,7 @@ use super::SystemModel;
 use super::target::TargetState;
 use crate::hub::test_support::console_lines;
 use crate::hub::{
-    HubError, InputsMsg, LoadGeneration, Mode, Outcome, SetupMsg, SystemMsg, TargetInfo,
+    HubError, InputsMsg, LoadGeneration, Mode, Operation, Outcome, SetupMsg, SystemMsg, TargetInfo,
 };
 use crate::startup::Overrides;
 
@@ -109,7 +109,7 @@ fn home_state_follows_the_check() {
 #[test]
 fn finished_runs_report_their_outcome() {
     let mut model = SystemModel::default();
-    model.handle(SystemMsg::Running("cleanup"));
+    model.handle(SystemMsg::Running(Operation::Cleanup));
     assert!(model.running());
     assert_eq!(model.operation(), "cleanup");
     assert_eq!(model.last_result(), "");
@@ -128,7 +128,7 @@ fn finished_runs_report_their_outcome() {
 #[test]
 fn the_commit_is_visible_with_the_outcome() {
     let mut model = SystemModel::default();
-    model.handle(SystemMsg::Running("cleanup"));
+    model.handle(SystemMsg::Running(Operation::Cleanup));
     assert_eq!(model.last_commit(), "");
 
     model.handle(SystemMsg::Finished {

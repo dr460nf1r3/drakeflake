@@ -43,6 +43,13 @@ Item {
             return "";
         }
 
+        function deploy_rules(options: var, change: var): var {
+            return {
+                implied: {},
+                keys_only: false
+            };
+        }
+
         function set_deploy_defaults(options: var): string {
             fakeFleet.lastDeploy = options;
             return options.goal === "boot" ? "These deploy options cannot be used" : "";

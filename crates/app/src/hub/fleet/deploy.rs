@@ -21,10 +21,10 @@ use drakeflake_fleet::{
 pub use review::{ReviewRequest, Reviewed, review_deploy};
 
 use super::records::RecordFile;
-use super::{FleetMsg, FleetProblem, locate_colmena, supported_version};
+use super::{FleetMsg, FleetProblem, programs};
 use crate::hub::argv::echo;
 use crate::hub::busy::Busy;
-use crate::hub::operations::{Exclusive, Outcome, Reporting};
+use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::{Hub, HubError, LoadGeneration, lock};
 
 const CANCELLED: &str = "the deploy was cancelled before it started.";
@@ -145,12 +145,11 @@ impl Exclusive {
     }
 
     pub(super) fn deploy_colmena(&self, dir: &Path) -> Result<Colmena, FleetProblem> {
-        let source = self.session().fleet_settings().colmena_source;
-        let colmena = locate_colmena(self.nix(), self.console(), dir, source)?
-            .ok_or(FleetProblem::Missing)?;
+        let settings = self.session().fleet_settings();
 
-        supported_version(self.nix(), &colmena)?;
-        Ok(colmena)
+        programs(self.nix(), self.console(), &settings)
+            .colmena(dir)
+            .map(|found| found.colmena)
     }
 
     /// The runs go one after the other. One that fails or is cancelled leaves the later ones unstarted.
@@ -261,7 +260,7 @@ pub fn deploy(owner: &Arc<Hub>, request: &DeployRequest) -> Result<(), HubError>
         runs.len()
     );
 
-    owner.spawn_exclusive("fleet-deploy", Reporting::Shown, move |run| {
+    owner.spawn_exclusive(Operation::FleetDeploy, move |run| {
         let _busy = Busy::with_fleet();
         let deploy = Deploy {
             dir: &dir,

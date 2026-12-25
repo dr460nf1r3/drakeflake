@@ -247,3 +247,32 @@ fn a_reboot_is_passed_only_with_a_goal_that_survives_it() {
         );
     }
 }
+
+#[test]
+fn a_reboot_and_a_goal_it_would_undo_never_stay_together() {
+    let set = |goal, reboot| Choice { goal, reboot };
+    let nothing = Choice::default();
+    let on = set(None, Some(true));
+
+    for (before, change, implied) in [
+        (set(Some(Goal::Test), None), on, set(Some(Goal::Boot), None)),
+        (
+            set(Some(Goal::UploadKeys), None),
+            on,
+            set(Some(Goal::Boot), None),
+        ),
+        (set(Some(Goal::Switch), None), on, nothing),
+        (set(Some(Goal::Boot), None), on, nothing),
+        (nothing, on, nothing),
+        (set(Some(Goal::Test), None), set(None, Some(false)), nothing),
+        (
+            on,
+            set(Some(Goal::DryActivate), None),
+            set(None, Some(false)),
+        ),
+        (on, set(Some(Goal::Boot), None), nothing),
+        (nothing, set(Some(Goal::Test), None), nothing),
+    ] {
+        assert_eq!(before.implied_by(change), implied, "{before:?} {change:?}");
+    }
+}

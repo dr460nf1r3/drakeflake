@@ -240,6 +240,7 @@ SettingsSection {
         id: deployOptions
 
         objectName: "fleetDeployDefaults"
+        fleet: section.fleetModel
         Layout.columnSpan: 2
         Layout.fillWidth: true
         labelWidth: section.labelColumnWidth

@@ -36,7 +36,7 @@ pub use bootstrap::{
 };
 pub use checks::{NodeName, StorePath, UnitName};
 pub use colmena::{COLMENA_ENV, Colmena, StatusRequest, local_status};
-pub use deploy::{BuildOnTarget, DeployOptions, Goal};
+pub use deploy::{BuildOnTarget, Choice, DeployOptions, Goal};
 pub use error::FleetError;
 pub use expected::{Expected, InSync};
 pub use guard::{GuardAnswer, GuardRequest, GuardStep};

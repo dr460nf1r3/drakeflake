@@ -1,9 +1,12 @@
-use std::sync::Arc;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_flake::SystemKind;
+use drakeflake_fleet::COLMENA_ENV;
 
 use super::*;
+use crate::hub::lock;
 use crate::hub::test_support::console_lines;
 
 const HIVE: &str = "\"v0.5\"";
@@ -49,8 +52,18 @@ fn target(flake: &str) -> Target {
     }
 }
 
-fn stub(name: &str) -> Colmena {
-    Colmena::new(PathBuf::from(format!("/stub/{name}/colmena")))
+fn stub(name: &str) -> PathBuf {
+    PathBuf::from(format!("/stub/{name}/colmena"))
+}
+
+/// `None` finds no colmena at all.
+pub(super) fn only_colmena(nix: &Nix, colmena: Option<PathBuf>) -> Programs<'_> {
+    Programs::new(nix, &drakeflake_config::Fleet::default()).with_env(move |name| {
+        colmena
+            .clone()
+            .filter(|_| name == COLMENA_ENV)
+            .map(PathBuf::into_os_string)
+    })
 }
 
 fn word(message: FleetMsg) -> String {
@@ -82,7 +95,7 @@ fn word(message: FleetMsg) -> String {
 }
 
 /// Each message as a short word, in the order they were reported.
-fn read(nix: &Nix, flake: &str, colmena: Option<&Colmena>, cache: &Cache) -> Vec<String> {
+fn read(nix: &Nix, flake: &str, colmena: Option<PathBuf>, cache: &Cache) -> Vec<String> {
     read_in(None, nix, flake, colmena, cache)
 }
 
@@ -90,7 +103,7 @@ fn read_in(
     cache_root: Option<&Path>,
     nix: &Nix,
     flake: &str,
-    colmena: Option<&Colmena>,
+    colmena: Option<PathBuf>,
     cache: &Cache,
 ) -> Vec<String> {
     let seen = Mutex::new(Vec::new());
@@ -105,7 +118,7 @@ fn read_in(
     read_fleet(
         nix,
         &target(flake),
-        &|_| Ok(colmena.cloned()),
+        &only_colmena(nix, colmena),
         &request,
         &|message| {
             lock(&seen).push(word(message));
@@ -145,7 +158,7 @@ fn a_flake_without_a_hive_runs_no_colmena() {
     assert_eq!(known.unwrap(), []);
     assert!(drakeflake_evaluate::is_hive(&cache));
 
-    let seen = read(&nix, "path:/flake", Some(&stub("absent")), &cache);
+    let seen = read(&nix, "path:/flake", Some(stub("absent")), &cache);
 
     assert_eq!(seen, ["absent"]);
     assert!(colmena_calls(&runner).is_empty());
@@ -157,7 +170,7 @@ fn a_hive_lists_its_nodes_sorted_by_name() {
     let (runner, nix) = scripted(GOOD);
     let (_dir, cache) = temp_cache();
 
-    let seen = read(&nix, "path:/flake", Some(&stub("ready")), &cache);
+    let seen = read(&nix, "path:/flake", Some(stub("ready")), &cache);
 
     assert_eq!(seen, ["detected", "ready alpha,beta 0.6.0", "records 0"]);
 
@@ -171,8 +184,8 @@ fn the_second_read_reuses_the_version_and_the_node_list() {
     let (runner, nix) = scripted(GOOD);
     let (_dir, cache) = temp_cache();
 
-    read(&nix, "path:/flake", Some(&stub("twice")), &cache);
-    let seen = read(&nix, "path:/flake", Some(&stub("twice")), &cache);
+    read(&nix, "path:/flake", Some(stub("twice")), &cache);
+    let seen = read(&nix, "path:/flake", Some(stub("twice")), &cache);
 
     assert_eq!(seen, ["detected", "ready alpha,beta 0.6.0", "records 0"]);
     assert_eq!(colmena_calls(&runner).len(), 2);
@@ -198,7 +211,7 @@ fn an_old_colmena_runs_nothing_but_the_version() {
 
     let (_dir, cache) = temp_cache();
 
-    let seen = read(&nix, "path:/flake", Some(&stub("old")), &cache);
+    let seen = read(&nix, "path:/flake", Some(stub("old")), &cache);
 
     assert_eq!(seen, ["detected", "failed outdated"]);
     assert!(
@@ -218,7 +231,7 @@ fn an_unreadable_version_counts_as_outdated() {
     let (_dir, cache) = temp_cache();
 
     assert_eq!(
-        read(&nix, "path:/flake", Some(&stub("unreadable")), &cache),
+        read(&nix, "path:/flake", Some(stub("unreadable")), &cache),
         ["detected", "failed outdated"]
     );
 }
@@ -229,7 +242,7 @@ fn a_remote_flake_has_no_folder_for_colmena() {
     let (_dir, cache) = temp_cache();
 
     assert_eq!(
-        read(&nix, "github:example/hive", Some(&stub("remote")), &cache),
+        read(&nix, "github:example/hive", Some(stub("remote")), &cache),
         ["detected", "failed not_local"]
     );
 }
@@ -244,7 +257,7 @@ fn a_failed_node_list_is_reported_and_not_cached() {
     let (_dir, cache) = temp_cache();
 
     assert_eq!(
-        read(&nix, "path:/flake", Some(&stub("failing")), &cache),
+        read(&nix, "path:/flake", Some(stub("failing")), &cache),
         ["detected", "failed colmena"]
     );
     assert!(!drakeflake_evaluate::is_hive(&cache));
@@ -260,7 +273,7 @@ fn a_broken_hive_output_is_reported() {
     let (_dir, cache) = temp_cache();
 
     assert_eq!(
-        read(&nix, "path:/flake", Some(&stub("broken")), &cache),
+        read(&nix, "path:/flake", Some(stub("broken")), &cache),
         ["failed hive"]
     );
     assert!(colmena_calls(&runner).is_empty());
@@ -287,7 +300,7 @@ fn a_load_posts_the_stored_systems_after_the_node_list() {
     drakeflake_evaluate::store_systems(&cache, "abc", &Systems::new());
 
     assert_eq!(
-        read(&nix, "path:/flake", Some(&stub("stored")), &cache),
+        read(&nix, "path:/flake", Some(stub("stored")), &cache),
         ["detected", "ready alpha,beta 0.6.0", "records 0", "systems"]
     );
 }
@@ -302,14 +315,8 @@ fn a_read_hive_tells_the_tray_its_target() {
         None
     );
 
-    let colmena = stub("pointer");
-    read_in(
-        Some(dir.path()),
-        &nix,
-        "path:/flake",
-        Some(&colmena),
-        &cache,
-    );
+    let colmena = Some(stub("pointer"));
+    read_in(Some(dir.path()), &nix, "path:/flake", colmena, &cache);
 
     assert_eq!(
         drakeflake_evaluate::fleet_target(Some(dir.path()), "/flake"),
@@ -331,37 +338,4 @@ fn a_read_for_an_older_load_stays_silent() {
 
     assert!(hub.mail().fleet.take().is_empty());
     assert_eq!(console_lines(&hub), Vec::<String>::new());
-}
-
-/// A profile link keeps its path when an update moves it to another colmena.
-#[test]
-fn a_link_to_a_newer_colmena_is_asked_again() {
-    let dir = tempfile::tempdir().unwrap();
-    let link = dir.path().join("colmena");
-    let point_at = |name: &str| {
-        let program = dir.path().join(name);
-        std::fs::write(&program, "").unwrap();
-        _ = std::fs::remove_file(&link);
-        std::os::unix::fs::symlink(&program, &link).unwrap();
-    };
-
-    let colmena = Colmena::new(link.clone());
-    let (_, old) = scripted(Answers {
-        version: "Colmena 0.5.0\n",
-        ..GOOD
-    });
-
-    let (_, new) = scripted(GOOD);
-
-    point_at("old");
-    assert!(matches!(
-        supported_version(&old, &colmena),
-        Err(FleetProblem::Outdated(_))
-    ));
-
-    point_at("new");
-    assert_eq!(
-        supported_version(&new, &colmena).unwrap().to_string(),
-        "0.6.0"
-    );
 }

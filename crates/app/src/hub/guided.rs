@@ -9,7 +9,7 @@ use drakeflake_flake::lock::Inputs;
 use drakeflake_impact::Impact;
 
 use super::commit::{CommitResult, commit_lock};
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Operation, Outcome};
 use super::preview::is_this_machine;
 use super::system::System;
 use super::{Hub, HubError, InputsMsg, Mode};
@@ -153,13 +153,13 @@ impl Exclusive {
 
 /// Changes flake.lock and builds, but does not touch the running system.
 pub fn prepare(hub: &Arc<Hub>) -> Result<(), HubError> {
-    run(hub, "guided-update", |run, target, dir| {
+    run(hub, Operation::GuidedUpdate, |run, target, dir| {
         run.update_and_build(target, dir)
     })
 }
 
 pub fn apply(hub: &Arc<Hub>, mode: Mode) -> Result<(), HubError> {
-    run(hub, "guided-apply", move |run, target, dir| {
+    run(hub, Operation::GuidedApply, move |run, target, dir| {
         run.apply_and_commit(target, dir, mode)
     })
 }
@@ -167,7 +167,7 @@ pub fn apply(hub: &Arc<Hub>, mode: Mode) -> Result<(), HubError> {
 pub fn put_back(hub: &Arc<Hub>, change: LockChange) -> Result<(), HubError> {
     let (_, dir) = local(hub)?;
 
-    hub.spawn_exclusive("undo-update", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::UndoUpdate, move |run| {
         let outcome = run.put_lock_back(&dir, &change);
         run.tell(GuidedMsg::PutBack(outcome));
         outcome
@@ -176,12 +176,12 @@ pub fn put_back(hub: &Arc<Hub>, change: LockChange) -> Result<(), HubError> {
 
 fn run(
     hub: &Arc<Hub>,
-    name: &'static str,
+    name: Operation,
     job: impl FnOnce(&Exclusive, &Target, &Path) -> Outcome + Send + 'static,
 ) -> Result<(), HubError> {
     let (target, dir) = local(hub)?;
 
-    hub.spawn_exclusive(name, Reporting::Shown, move |run| {
+    hub.spawn_exclusive(name, move |run| {
         let outcome = job(run, &target, &dir);
 
         if !outcome.is_success() {

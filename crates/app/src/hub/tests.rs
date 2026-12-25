@@ -34,7 +34,7 @@ fn shutdown_cancels_the_load_and_the_running_operation() {
     let (started, running) = mpsc::channel::<()>();
     let (seen, cancelled) = mpsc::channel::<bool>();
 
-    hub.spawn_exclusive("held", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::Rebuild, move |run| {
         started.send(()).unwrap();
         held.recv_timeout(wait).unwrap();
         seen.send(run.is_cancelled()).unwrap();

@@ -4,7 +4,7 @@ use std::sync::Arc;
 use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_flake::SystemKind;
-use drakeflake_fleet::{Expected, Verdict};
+use drakeflake_fleet::{COLMENA_ENV, Expected, Verdict};
 
 use super::*;
 
@@ -44,11 +44,17 @@ impl Hive {
 
     fn check(&self, nix: &Nix, folder: &str) -> Result<Checked, FleetProblem> {
         let settings = drakeflake_config::Fleet::default();
+
+        // Versions are kept per program, and each test has its own.
+        let colmena = self.root.join("stub/colmena");
+        let programs = Programs::new(nix, &settings)
+            .with_env(|name| (name == COLMENA_ENV).then(|| colmena.clone().into()));
+
         let sources = Sources {
             cache_root: Some(&self.root),
             settings: &settings,
-            ssh_config: None,
-            locate: &|_, dir| Ok(Some(dir.join("stub/colmena"))),
+            ssh_config: &|| None,
+            programs: &programs,
             fingerprint: &|_, target| Some(format!("fingerprint of {}", target.flake)),
         };
 
@@ -120,6 +126,19 @@ fn a_check_names_offline_and_broken_nodes() {
         "gamma has no host"
     );
     assert_eq!(exec.cwd.as_deref(), Some(Path::new("/srv/infra")));
+}
+
+#[test]
+fn a_name_colmena_cannot_select_is_no_finding() {
+    let hive = Hive::new();
+    let (runner, nix) = scripted(Ok(r#"{"web,db":{"targetHost":"192.0.2.12"}}"#));
+    hive.read_by_the_app("/srv/infra", "alpha");
+
+    let checked = hive.check(&nix, "/srv/infra").unwrap();
+
+    assert_eq!(checked.nodes, 1);
+    assert!(checked.alerts.is_empty());
+    assert!(!runner.calls().iter().any(|call| call.has_arg("exec")));
 }
 
 #[test]

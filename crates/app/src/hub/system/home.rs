@@ -9,7 +9,7 @@ use drakeflake_flake::Target;
 
 use super::{REVIEW_NEEDS_NH, System};
 use crate::hub::argv::{arg, echo};
-use crate::hub::operations::{Exclusive, Outcome, Reporting};
+use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::rebuild::Rebuild;
 use crate::hub::{ConsoleMsg, Hub, HubError, Mode, find_program};
 
@@ -158,7 +158,7 @@ pub fn retry_with_backups(hub: &Arc<Hub>) -> Result<(), HubError> {
         .filter(|attempt| attempt.target == target)
         .ok_or_else(|| HubError::invalid("Switch to this home once more first."))?;
 
-    hub.spawn_exclusive("rebuild", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::Rebuild, move |run| {
         if let Some(generation) = &attempt.generation {
             return run.in_work_dir(|dir| activate(run, generation, Backups::Make, dir));
         }

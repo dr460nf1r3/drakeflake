@@ -4,7 +4,7 @@ use drakeflake_fleet::Node;
 use serde_json::{Value, json};
 
 use super::{FleetModel, compare, sort, status};
-use crate::hub::fleet::{CheckNode, Place};
+use crate::hub::fleet::CheckNode;
 
 impl FleetModel {
     pub(super) fn tag_list(&self) -> Value {
@@ -24,20 +24,8 @@ impl FleetModel {
             && !node.is_this_machine(self.local_host.as_deref())
     }
 
-    /// A node without a target host has nothing to check, unless it is this machine.
     pub(super) fn check_node_of(&self, node: &Node) -> Option<CheckNode> {
-        let place = if node.is_this_machine(self.local_host.as_deref()) {
-            Place::ThisMachine
-        } else if node.target().is_some() {
-            Place::Remote
-        } else {
-            return None;
-        };
-
-        node.broken.is_none().then(|| CheckNode {
-            name: node.name.clone(),
-            place,
-        })
+        CheckNode::of(node, self.local_host.as_deref())
     }
 
     pub(super) fn row(&self, node: &Node) -> Value {

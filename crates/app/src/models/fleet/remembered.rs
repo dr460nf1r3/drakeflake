@@ -90,6 +90,8 @@ impl FleetModel {
                     "changed": changed(&effective, &run_wide_json),
                     "options": effective,
                     "hive": hive,
+                    "reboots": options.effective().reboot,
+                    "keys_only": options.goal.keys_only(),
                 })
             })
             .collect()

@@ -297,8 +297,13 @@ impl FleetModel {
         self.flake_defaults()
     }
 
-    /// The nodes, their options, the left-out nodes and the commands a deploy of `names` would
-    /// run. `nodes` maps node names to the per-node options changed in the sheet.
+    #[qslot]
+    #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
+    pub fn deploy_rules(&self, options: Value, change: Value) -> Value {
+        settings::deploy_rules(&options, &change)
+    }
+
+    /// What a deploy of `names` would run. `nodes` holds, by name, the options the sheet changed.
     #[qslot]
     pub fn deploy_plan(&self, names: Value, options: Value, nodes: Value) -> Value {
         self.plan_json(&Sheet::new(&names, &options, &nodes))
@@ -325,10 +330,8 @@ impl FleetModel {
         nodes: Value,
         units: bool,
     ) -> String {
-        let sheet = Sheet::new(&names, &options, &nodes);
-
         let units = if units { UnitList::Ask } else { UnitList::Skip };
-        self.start_review(&sheet, units)
+        self.start_review(&Sheet::new(&names, &options, &nodes), units)
     }
 
     #[qslot]

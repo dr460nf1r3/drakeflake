@@ -9,6 +9,7 @@ pub use check::{Checked, Sources, check_flake};
 use drakeflake_evaluate::FleetProblem;
 use drakeflake_flake::{Nix, Target};
 use drakeflake_fleet::Alerts;
+use drakeflake_fleet_check::Programs;
 
 /// Not the app's file, since both may write theirs at the same moment.
 const SSH_CONFIG_FILE: &str = "fleet-ssh-tray.conf";
@@ -159,9 +160,9 @@ pub fn report_fleet(before: &FleetState, now: &FleetState, notify: impl Fn(&str,
 pub fn check_round(nix: &Nix, settings: &drakeflake_config::Fleet) -> Round {
     let cache_root = drakeflake_evaluate::cache::user_root();
     let ssh_config =
-        drakeflake_evaluate::write_ssh_config(SSH_CONFIG_FILE, settings.status_timeout());
+        || drakeflake_evaluate::write_ssh_config(SSH_CONFIG_FILE, settings.status_timeout());
 
-    let locate = |run: &Nix, dir: &Path| check::locate_colmena(run, dir, settings.colmena_source);
+    let programs = Programs::new(nix, settings);
     let fingerprint = |run: &Nix, target: &Target| {
         drakeflake_flake::fingerprint(run, target)
             .inspect_err(|error| {
@@ -173,8 +174,8 @@ pub fn check_round(nix: &Nix, settings: &drakeflake_config::Fleet) -> Round {
     let sources = Sources {
         cache_root: cache_root.as_deref(),
         settings,
-        ssh_config: ssh_config.as_deref(),
-        locate: &locate,
+        ssh_config: &ssh_config,
+        programs: &programs,
         fingerprint: &fingerprint,
     };
 

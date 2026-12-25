@@ -10,7 +10,7 @@ use drakeflake_flake::Target;
 use super::argv::{arg, echo};
 use super::images::{build_args, image_target};
 use super::listing::{list, readable};
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Operation, Outcome};
 use super::{Hub, HubError, terminal};
 
 /// What `virtualisation.memorySize` and `virtualisation.cores` give when nobody sets them. A desktop needs more.
@@ -87,7 +87,7 @@ impl Exclusive {
 pub fn start(hub: &Arc<Hub>, host: Option<&str>) -> Result<(), HubError> {
     let target = image_target(hub.session(), host)?;
 
-    hub.spawn_exclusive("vm", Reporting::Shown, move |run| run.try_in_vm(&target))
+    hub.spawn_exclusive(Operation::Vm, move |run| run.try_in_vm(&target))
 }
 
 fn start_vm(vm: &Path, disk: &Path) -> Result<(), String> {

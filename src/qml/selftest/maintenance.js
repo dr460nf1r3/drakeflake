@@ -86,13 +86,11 @@ function steps(test) {
                 page.follow({
                     option: "services.openssh.ports",
                     input: "22 <b>nope</b>",
-                    also: [
-                        {
-                            option: "services.openssh.enable",
-                            type: "boolean",
-                            input: "maybe"
-                        }
-                    ]
+                    also: {
+                        option: "services.openssh.enable",
+                        type: "boolean",
+                        input: "maybe"
+                    }
                 });
                 const message = test.findChild(page, "recommendationError");
                 test.check(test.app.section === "actions", "a failed recommendation left the actions page for " + test.app.section);

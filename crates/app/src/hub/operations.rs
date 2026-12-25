@@ -1,9 +1,12 @@
+mod operation;
+
 use core::cell::Cell;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::Nix;
+pub use operation::Operation;
 
 use super::busy::as_own_change;
 use super::console::Console;
@@ -42,7 +45,7 @@ impl From<Logged> for Outcome {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Reporting {
+enum Reporting {
     Shown,
     Hidden,
 }
@@ -87,8 +90,7 @@ impl Operations {
     fn begin(
         &self,
         system: &Mailbox<SystemMsg>,
-        name: &'static str,
-        reporting: Reporting,
+        operation: Operation,
     ) -> Result<(OperationId, CancelToken), HubError> {
         let mut state = lock(&self.state);
 
@@ -105,8 +107,8 @@ impl Operations {
             cancel: cancel.clone(),
         });
 
-        if reporting == Reporting::Shown {
-            system.post(SystemMsg::Running(name));
+        if operation.reporting() == Reporting::Shown {
+            system.post(SystemMsg::Running(operation));
         }
 
         Ok((id, cancel))
@@ -265,13 +267,12 @@ impl Drop for Finish {
 
 pub fn start(
     hub: &Arc<Hub>,
-    name: &'static str,
-    reporting: Reporting,
+    operation: Operation,
     job: impl FnOnce(&Exclusive) -> Outcome + Send + 'static,
 ) -> Result<(), HubError> {
-    let (id, cancel) = hub
-        .operations()
-        .begin(&hub.mail().system, name, reporting)?;
+    let (id, cancel) = hub.operations().begin(&hub.mail().system, operation)?;
+    let name = operation.name();
+    let reporting = operation.reporting();
 
     log::debug!("{name}: started");
 

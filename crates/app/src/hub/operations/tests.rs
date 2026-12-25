@@ -8,23 +8,23 @@ const WAIT: Duration = Duration::from_secs(10);
 
 fn run(
     hub: &Arc<Hub>,
-    name: &'static str,
+    operation: Operation,
     job: impl FnOnce(&Exclusive) -> Outcome + Send + 'static,
 ) -> Result<(), HubError> {
-    hub.spawn_exclusive(name, Reporting::Shown, job)
+    hub.spawn_exclusive(operation, job)
 }
 
 #[test]
 fn a_panicking_job_still_ends_the_operation() {
     let hub = hub_with(None);
 
-    run(&hub, "boom", |_| panic!("job failed hard")).unwrap();
+    run(&hub, Operation::Rebuild, |_| panic!("job failed hard")).unwrap();
     let messages = system_until_finished(&hub);
 
     assert!(matches!(
         messages.as_slice(),
         [
-            SystemMsg::Running("boom"),
+            SystemMsg::Running(Operation::Rebuild),
             SystemMsg::Finished {
                 outcome: Outcome::Failed,
                 backup: None,
@@ -42,7 +42,7 @@ fn a_panicking_job_still_ends_the_operation() {
     let mut lines = Vec::new();
     while !lines
         .iter()
-        .any(|line: &String| line.starts_with("Internal error in background task \"boom\""))
+        .any(|line: &String| line.starts_with("Internal error in background task \"rebuild\""))
     {
         assert!(
             std::time::Instant::now() < deadline,
@@ -52,7 +52,8 @@ fn a_panicking_job_still_ends_the_operation() {
         lines.extend(console_lines(&hub));
     }
 
-    run(&hub, "next", |_| Outcome::Succeeded).expect("a new operation is refused after the panic");
+    run(&hub, Operation::Cleanup, |_| Outcome::Succeeded)
+        .expect("a new operation is refused after the panic");
     system_until_finished(&hub);
 }
 
@@ -63,7 +64,7 @@ fn only_one_operation_runs_and_its_backup_is_reported() {
     let backup = PathBuf::from("/backups/drakeflake.nix.1.bak");
     let expected = backup.clone();
 
-    run(&hub, "first", move |run| {
+    run(&hub, Operation::Rebuild, move |run| {
         wait.recv_timeout(WAIT).unwrap();
         run.record_backup(backup);
         Outcome::Succeeded
@@ -72,7 +73,7 @@ fn only_one_operation_runs_and_its_backup_is_reported() {
 
     assert!(hub.operations().is_running());
     assert!(matches!(
-        run(&hub, "second", |_| Outcome::Succeeded),
+        run(&hub, Operation::Cleanup, |_| Outcome::Succeeded),
         Err(HubError::Busy)
     ));
 
@@ -92,7 +93,7 @@ fn only_one_operation_runs_and_its_backup_is_reported() {
 fn a_failed_run_keeps_the_backup_it_made() {
     let hub = hub_with(None);
 
-    run(&hub, "failing", |run| {
+    run(&hub, Operation::Apply, |run| {
         run.record_backup(PathBuf::from("/backups/old.bak"));
         Outcome::Failed
     })
@@ -114,7 +115,7 @@ fn cancelling_reaches_the_running_operation_only() {
     let (seen_send, seen) = mpsc::channel::<bool>();
     let (release, wait) = mpsc::channel::<()>();
 
-    run(&hub, "cancellable", move |run| {
+    run(&hub, Operation::Rebuild, move |run| {
         seen_send.send(run.is_cancelled()).unwrap();
         wait.recv_timeout(WAIT).unwrap();
         let cancelled = run.is_cancelled();
@@ -142,7 +143,7 @@ fn cancelling_reaches_the_running_operation_only() {
 fn a_cancel_click_after_an_operation_finished_does_not_cancel_the_next_one() {
     let hub = hub_with(None);
 
-    run(&hub, "first", |_| Outcome::Succeeded).unwrap();
+    run(&hub, Operation::Rebuild, |_| Outcome::Succeeded).unwrap();
     system_until_finished(&hub);
 
     hub.cancel_apply();
@@ -153,7 +154,7 @@ fn a_cancel_click_after_an_operation_finished_does_not_cancel_the_next_one() {
     );
 
     let (seen_send, seen) = mpsc::channel::<bool>();
-    run(&hub, "second", move |run| {
+    run(&hub, Operation::Cleanup, move |run| {
         seen_send.send(run.is_cancelled()).unwrap();
         Outcome::Succeeded
     })
@@ -173,7 +174,7 @@ fn a_new_operation_is_announced_after_the_end_of_the_old_one() {
     let mut seen = Vec::new();
 
     while started < 200 {
-        match run(&hub, "again", |_| Outcome::Succeeded) {
+        match run(&hub, Operation::Rebuild, |_| Outcome::Succeeded) {
             Ok(()) => started += 1,
             Err(HubError::Busy) => std::thread::yield_now(),
             Err(other) => panic!("{other}"),
@@ -206,14 +207,14 @@ fn a_hidden_operation_holds_the_slot_without_telling_the_pages() {
     let hub = hub_with(None);
     let (release, wait) = mpsc::channel::<()>();
 
-    hub.spawn_exclusive("quiet", Reporting::Hidden, move |_| {
+    hub.spawn_exclusive(Operation::TrackInGit, move |_| {
         wait.recv_timeout(WAIT).unwrap();
         Outcome::Succeeded
     })
     .unwrap();
 
     assert!(matches!(
-        run(&hub, "other", |_| Outcome::Succeeded),
+        run(&hub, Operation::Rebuild, |_| Outcome::Succeeded),
         Err(HubError::Busy)
     ));
 

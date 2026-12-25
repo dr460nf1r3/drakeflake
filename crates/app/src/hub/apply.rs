@@ -15,7 +15,7 @@ use drakeflake_state::ManagedState;
 pub use render_error::RenderError;
 
 use super::commit::Prepared;
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Operation, Outcome};
 use super::session::Session;
 use super::setup::ImportCheck;
 use super::system::module_kind;
@@ -203,7 +203,7 @@ impl Exclusive {
 
 pub fn start(hub: &Arc<Hub>, plan: ManagedState, mode: Mode) -> Result<(), HubError> {
     log::info!("apply started ({})", mode.verb());
-    hub.spawn_exclusive("apply", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::Apply, move |run| {
         run.save_and_rebuild(&plan, mode, |run, target| {
             if mode == Mode::Save {
                 Outcome::Succeeded
@@ -216,13 +216,11 @@ pub fn start(hub: &Arc<Hub>, plan: ManagedState, mode: Mode) -> Result<(), HubEr
 
 pub fn restore(hub: &Arc<Hub>, backup: PathBuf) -> Result<(), HubError> {
     log::info!("restoring {}", backup.display());
-    hub.spawn_exclusive("restore", Reporting::Shown, move |run| {
-        run.run_restore(&backup)
-    })
+    hub.spawn_exclusive(Operation::Restore, move |run| run.run_restore(&backup))
 }
 
 pub fn track_in_git(hub: &Arc<Hub>) -> Result<(), HubError> {
-    hub.spawn_exclusive("git", Reporting::Hidden, |run| {
+    hub.spawn_exclusive(Operation::TrackInGit, |run| {
         let (generation, target) = run
             .session()
             .read(|state| (state.generation, state.target.clone()));

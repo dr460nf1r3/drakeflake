@@ -21,7 +21,7 @@ use drakeflake_render::OptionName;
 
 use super::argv::{arg, echo};
 use super::ids::PlanNumber;
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Operation, Outcome};
 use super::ownfiles::{OwnFilesMsg, inside};
 use super::system::module_kind;
 use super::{Hub, HubError, InputsMsg, find_program};
@@ -216,7 +216,7 @@ pub fn apply(hub: &Arc<Hub>, plan: FixPlan) -> Result<(), HubError> {
         .and_then(|target| target.local_dir())
         .ok_or(HubError::NoLocalFlake)?;
 
-    hub.spawn_exclusive("fix-flake", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::FixFlake, move |run| {
         let changes_inputs = plan.changes.iter().any(|change| change.file == FLAKE_FILE);
 
         let outcome = if plan.touched.is_empty() {

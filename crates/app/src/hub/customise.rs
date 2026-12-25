@@ -19,7 +19,7 @@ pub use names::{customised, recustomised};
 
 use super::argv::{arg, echo};
 use super::ids::{CustomiseNumber, TargetEpoch};
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Operation, Outcome};
 use super::{Hub, HubError};
 
 /// The arguments each package lost. `None` for a package that is gone.
@@ -148,7 +148,7 @@ pub fn test_build(
 ) -> Result<(), HubError> {
     let target = hub.target().ok_or(HubError::NoTarget)?;
 
-    hub.spawn_exclusive("customise", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::Customise, move |run| {
         run.test_customised(&target, &attr, &custom)
     })
 }

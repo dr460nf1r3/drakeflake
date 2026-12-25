@@ -36,7 +36,7 @@ pub use verdict::Verdict;
 
 use super::checkup::{CheckupMsg, FileChange};
 use super::ids::PlanNumber;
-use super::operations::{Outcome, Reporting};
+use super::operations::{Operation, Outcome};
 use super::{Hub, HubError, UpgradeMsg};
 
 #[derive(Debug)]
@@ -250,7 +250,7 @@ pub fn write(hub: &Arc<Hub>, plan: OwnPlan, direction: Direction) -> Result<(), 
     let dir = flake_folder(hub)?;
     let epoch = hub.session().target_epoch();
 
-    hub.spawn_exclusive("own-files", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::OwnFiles, move |run| {
         let tell = |message| {
             run.hub()
                 .post_about_target(epoch, |mail| mail.checkup.post(CheckupMsg::Own(message)));

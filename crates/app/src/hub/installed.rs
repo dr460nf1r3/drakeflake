@@ -8,7 +8,7 @@ use std::sync::Arc;
 use drakeflake_closure::{BUILD_LOGS, Builds, ByHand, Closure, ClosureError, by_hand, removal};
 use drakeflake_flake::{BuildCause, NIX_FEATURES, Nix, build_causes};
 
-use super::operations::Reporting;
+use super::operations::Operation;
 use super::preview::is_this_machine;
 use super::{Hub, HubError};
 
@@ -90,7 +90,7 @@ pub fn show_build_log(hub: &Arc<Hub>, path: &str) -> Result<(), HubError> {
         .map(OsString::from)
         .collect();
 
-    hub.spawn_exclusive("build-log", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::BuildLog, move |run| {
         run.in_work_dir(|dir| run.stream_command(&command, dir))
     })
 }
@@ -110,7 +110,7 @@ pub fn remove_by_hand(hub: &Arc<Hub>, package: ByHand) -> Result<(), HubError> {
         .map(|home| home.join(PROFILE))
         .ok_or_else(|| HubError::invalid("There is no home folder."))?;
 
-    hub.spawn_exclusive("by-hand", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::ByHand, move |run| {
         let command = removal(&profile, &package);
         let outcome = run.in_work_dir(|dir| run.stream_command(&command, dir));
         load_by_hand(run.hub());

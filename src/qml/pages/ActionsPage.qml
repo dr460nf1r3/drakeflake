@@ -21,12 +21,10 @@ Kirigami.ScrollablePage {
     readonly property var generationsModel: page.app.generationsModel
     readonly property var imagesModel: page.app.imagesModel
     readonly property bool canImage: page.system.capabilities.images
-    readonly property bool darwin: page.system.kind === "darwin"
     readonly property var inputsModel: page.app.inputsModel
     readonly property var formats: page.imagesModel.formats
     readonly property var labels: Formats.labels()
     property string format: "iso"
-    readonly property bool wholeSystem: page.system.capabilities.whole_system !== false
     readonly property string cpu: page.app.pinsModel.hardware ? page.app.pinsModel.hardware.cpu : ""
     readonly property bool targetReady: page.system.target_ready
     readonly property string target: page.system.flake + "#" + page.system.host
@@ -45,8 +43,14 @@ Kirigami.ScrollablePage {
         if (!page.app.optionModel.values_ready)
             return [];
 
-        const generations = page.system.capabilities.generations ? page.generationsModel.generations : [];
-        return Recommendations.list(page.app.optionModel, page.app.changeModel, page.darwin, generations, page.inputsModel.inputs, page.cpu, page.wholeSystem);
+        const generations = page.system.capabilities.generations ? page.generationsModel.generations.length : 0;
+        const touched = page.app.optionModel.recommendation_options(page.cpu).filter(name => page.app.changeModel.option_state(name) !== "");
+        return page.app.optionModel.recommendations(page.cpu, generations, page.nixpkgsDays(), touched);
+    }
+
+    function nixpkgsDays(): int {
+        const nixpkgs = page.inputsModel.inputs.find(input => input.name === "nixpkgs");
+        return nixpkgs?.last_modified ? Helpers.ageInDays(nixpkgs.last_modified) : 0;
     }
 
     function loadFormats(): void {
@@ -58,7 +62,7 @@ Kirigami.ScrollablePage {
         if (!page.app.optionModel.values_ready)
             return;
 
-        for (const name of Recommendations.checkedOptions(page.darwin, page.cpu)) {
+        for (const name of page.app.optionModel.recommendation_options(page.cpu)) {
             if (page.app.optionModel.details(name).valueState === Kinds.valueUnknown)
                 page.app.optionModel.request_value(name);
         }
@@ -71,11 +75,9 @@ Kirigami.ScrollablePage {
             const errors = [];
 
             if (item.also) {
-                for (const extra of item.also) {
-                    const extraError = page.app.changeModel.stage_option(extra.option, extra.type, extra.input);
-                    if (extraError.length > 0)
-                        errors.push(qsTr("%1: %2").arg(extra.option).arg(extraError));
-                }
+                const extraError = page.app.changeModel.stage_option(item.also.option, item.also.type, item.also.input);
+                if (extraError.length > 0)
+                    errors.push(qsTr("%1: %2").arg(item.also.option).arg(extraError));
             }
 
             const details = page.app.optionModel.details(item.option);
@@ -298,6 +300,7 @@ Kirigami.ScrollablePage {
                 id: suggestion
 
                 required property var modelData
+                readonly property var texts: Recommendations.describe(suggestion.modelData)
 
                 Layout.fillWidth: true
 
@@ -322,7 +325,7 @@ Kirigami.ScrollablePage {
                             wrapMode: Text.Wrap
                             textFormat: Text.PlainText
                             font.bold: true
-                            text: suggestion.modelData.title
+                            text: suggestion.texts.title
                         }
 
                         Controls.Label {
@@ -330,7 +333,7 @@ Kirigami.ScrollablePage {
                             wrapMode: Text.Wrap
                             textFormat: Text.PlainText
                             opacity: 0.85
-                            text: suggestion.modelData.text
+                            text: suggestion.texts.text
                         }
                     }
 

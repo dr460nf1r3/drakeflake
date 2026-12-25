@@ -42,6 +42,10 @@ Item {
             const keys = findChild(sheet.contentItem, "deploy_upload_keys");
             verify(keys.enabled);
 
+            fakeFleet.answer({
+                keysOnly: true,
+                keysOnlyNodes: ["alpha"]
+            });
             findChild(sheet.contentItem, "deployGoal").picked("upload_keys");
 
             compare(command(sheet), "colmena --color never apply --verbose --on alpha upload-keys");
@@ -49,24 +53,12 @@ Item {
             compare(findChild(sheet.contentItem, "deploySummary_alpha").text, "upload keys");
         }
 
-        // colmena refuses `--no-keys` with the keys-only goal, so the flag never reaches its command.
-        function test_keysOnlyDropsNoKeys(): void {
-            fakeFleet.defaults = {
-                goal: "switch",
-                upload_keys: false,
-                nix_options: []
-            };
-            const sheet = opened(["alpha"]);
-            compare(command(sheet), "colmena --color never apply --verbose --no-keys --on alpha switch");
-
-            findChild(sheet.contentItem, "deployGoal").picked("upload_keys");
-
-            compare(command(sheet), "colmena --color never apply --verbose --on alpha upload-keys");
-        }
-
         function test_oneNodeUploadsOnlyItsKeys(): void {
             const sheet = opened([]);
             findChild(sheet.contentItem, "deployChange_beta").clicked();
+            fakeFleet.answer({
+                keysOnlyNodes: ["beta"]
+            });
             findChild(sheet.contentItem, "deployGoal_beta").picked("upload_keys");
 
             compare(command(sheet), "colmena --color never apply --verbose --on alpha switch\ncolmena --color never apply --verbose --on beta upload-keys");
@@ -80,6 +72,9 @@ Item {
             const warning = findChild(sheet.contentItem, "deployRebootWarning");
             verify(!warning.visible);
 
+            fakeFleet.answer({
+                rebooting: ["alpha"]
+            });
             findChild(sheet.contentItem, "deployChange_alpha").clicked();
             findChild(sheet.contentItem, "deploy_reboot_alpha").toggle();
             findChild(sheet.contentItem, "deploy_reboot_alpha").toggled();
@@ -91,6 +86,9 @@ Item {
         }
 
         function test_theRebootWarningEscapesNodeNames(): void {
+            fakeFleet.answer({
+                rebooting: ["<b>x</b>"]
+            });
             const sheet = opened(["<b>x</b>"]);
             findChild(sheet.contentItem, "deploy_reboot").toggle();
             findChild(sheet.contentItem, "deploy_reboot").toggled();
@@ -115,17 +113,27 @@ Item {
             verify(gzip.checked);
         }
 
-        // As colmena does for `--reboot` without a goal, a reboot moves a goal it would undo to boot.
-        function test_aRebootTurnsATestIntoABootAndATestTurnsTheRebootOff(): void {
+        function test_theFormTakesWhatTheModelChangesWithAChoice(): void {
             const sheet = opened(["alpha"]);
             findChild(sheet.contentItem, "deployGoal").picked("test");
             const reboot = findChild(sheet.contentItem, "deploy_reboot");
+
+            fakeFleet.answer({
+                implied: {
+                    goal: "boot"
+                }
+            });
             reboot.toggle();
             reboot.toggled();
 
             compare(findChild(sheet.contentItem, "deployGoal").currentValue, "boot");
             compare(command(sheet), "colmena --color never apply --verbose --reboot --on alpha boot");
 
+            fakeFleet.answer({
+                implied: {
+                    reboot: false
+                }
+            });
             findChild(sheet.contentItem, "deployGoal").picked("dry_activate");
 
             verify(!reboot.checked, "the reboot stayed on for a dry activation");
@@ -133,7 +141,30 @@ Item {
             compare(command(sheet), "colmena --color never apply --verbose --on alpha dry-activate");
         }
 
+        function test_aNodeTakesWhatTheModelChangesWithAChoice(): void {
+            const sheet = opened([]);
+            findChild(sheet.contentItem, "deployGoal_alpha").picked("test");
+
+            fakeFleet.answer({
+                implied: {
+                    goal: "boot"
+                }
+            });
+            findChild(sheet.contentItem, "deploy_reboot_alpha").toggle();
+            findChild(sheet.contentItem, "deploy_reboot_alpha").toggled();
+
+            compare(sheet.nodeOptions, {
+                alpha: {
+                    goal: "boot",
+                    reboot: true
+                }
+            });
+        }
+
         function test_aRememberedRebootShowsWhenTheSheetOpens(): void {
+            fakeFleet.answer({
+                rebooting: ["beta"]
+            });
             fakeFleet.remembered = {
                 beta: {
                     goal: "boot",

@@ -114,8 +114,8 @@ pub use messages::{
     PackagesMsg, Question, SearchMsg, SettingsMsg, SetupMsg, Staged, SystemMsg, TargetInfo,
     TargetsChanged, Warning,
 };
-pub use operations::Outcome;
-use operations::{Exclusive, Operations, Reporting};
+use operations::{Exclusive, Operations};
+pub use operations::{Operation, Outcome};
 pub use preview::{PreviewError, UpdatePreview};
 pub use programs::NIX_STORE;
 use programs::{find_program, find_root_program, helper_path, in_store};
@@ -260,11 +260,10 @@ impl Hub {
 
     fn spawn_exclusive(
         self: &Arc<Self>,
-        name: &'static str,
-        reporting: Reporting,
+        operation: Operation,
         job: impl FnOnce(&Exclusive) -> Outcome + Send + 'static,
     ) -> Result<(), HubError> {
-        operations::start(self, name, reporting, job)
+        operations::start(self, operation, job)
     }
 
     /// Called after the event loop ended: no thread may call into Qt anymore.

@@ -6,7 +6,7 @@ use drakeflake_flake::{Nix, Target};
 
 use super::super::argv::{arg, echo};
 use super::super::listing::readable;
-use super::super::operations::{Exclusive, Outcome, Reporting};
+use super::super::operations::{Exclusive, Operation, Outcome};
 use super::super::{Hub, HubError, ImagesMsg};
 use super::{image_target, is_format_name};
 
@@ -75,7 +75,7 @@ pub fn build_image(hub: &Arc<Hub>, host: Option<&str>, format: String) -> Result
 
     let target = image_target(hub.session(), host)?;
 
-    hub.spawn_exclusive("image", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::Image, move |run| {
         run.build_image(&target, format)
     })
 }

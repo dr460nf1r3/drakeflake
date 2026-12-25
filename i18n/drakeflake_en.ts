@@ -162,7 +162,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/ActionsPage.qml" line="+152"/>
+        <location filename="../src/qml/pages/ActionsPage.qml" line="+154"/>
         <source>Build this system (%1) as an image: a live or installer ISO, a VM disk, an SD card image, a container or a cloud image. Building can take a while. Progress shows in the Console.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -172,7 +172,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+102"/>
         <source>Stage</source>
         <translation type="unfinished"></translation>
     </message>
@@ -197,7 +197,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/actions/recommendations.js" line="+33"/>
+        <location filename="../src/qml/pages/actions/recommendations.js" line="+8"/>
         <source>Fix the documentation of %1 of your options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -207,7 +207,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+4"/>
         <source>Turn on the NixOS manual</source>
         <translation type="unfinished"></translation>
     </message>
@@ -222,7 +222,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+4"/>
         <source>Install nh</source>
         <translation type="unfinished"></translation>
     </message>
@@ -232,7 +232,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+4"/>
         <source>Deduplicate the Nix store regularly</source>
         <translation type="unfinished"></translation>
     </message>
@@ -242,7 +242,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+4"/>
         <source>Deduplicate the Nix store automatically</source>
         <translation type="unfinished"></translation>
     </message>
@@ -252,23 +252,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
-        <location line="+17"/>
+        <location line="+4"/>
+        <location line="+5"/>
         <source>Clean up old generations automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-16"/>
+        <location line="-4"/>
         <source>Without it, every rebuild keeps its generation and the store keeps growing. nh&apos;s cleaner removes old ones weekly (it keeps the recent ones).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+5"/>
         <source>Without it, every rebuild keeps its generation and the store keeps growing. Nix&apos;s garbage collector then removes old ones on a schedule.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+4"/>
         <source>Install the firmware for your hardware</source>
         <translation type="unfinished"></translation>
     </message>
@@ -278,7 +278,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+4"/>
         <source>Update the microcode of your processor</source>
         <translation type="unfinished"></translation>
     </message>
@@ -288,22 +288,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+4"/>
         <source>%1 system generations are kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+5"/>
         <source>%1 generations of your home are kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-4"/>
+        <location line="+5"/>
         <source>Old generations keep their packages on disk. Remove the old ones in Cleanup.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+4"/>
         <source>nixpkgs is %1 days old</source>
         <translation type="unfinished"></translation>
     </message>
@@ -314,7 +315,7 @@
     </message>
     <message>
         <location filename="../src/qml/pages/ActionsPage.qml" line="-292"/>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>%1: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3002,7 +3003,7 @@
 <context>
     <name>DeployOptions</name>
     <message>
-        <location filename="../src/qml/pages/fleet/DeployOptions.qml" line="+45"/>
+        <location filename="../src/qml/pages/fleet/DeployOptions.qml" line="+47"/>
         <source>Goal:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3278,7 +3279,7 @@
 <context>
     <name>DeploySheet</name>
     <message>
-        <location filename="../src/qml/pages/fleet/DeploySheet.qml" line="+85"/>
+        <location filename="../src/qml/pages/fleet/DeploySheet.qml" line="+84"/>
         <source>does not evaluate</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3358,12 +3359,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Each node uses the options above unless it has its own:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Waves: %1. A wave starts only when every node of the one before is healthy.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4608,7 +4609,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>nixos-anywhere:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7222,7 +7223,7 @@
 <context>
     <name>NodeDeployOptions</name>
     <message>
-        <location filename="../src/qml/pages/fleet/NodeDeployOptions.qml" line="+75"/>
+        <location filename="../src/qml/pages/fleet/NodeDeployOptions.qml" line="+78"/>
         <source>own options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13198,7 +13199,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+27"/>
         <source>As the node sets it (the node)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13268,7 +13269,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>replaces unknown profiles</source>
         <translation type="unfinished"></translation>
     </message>

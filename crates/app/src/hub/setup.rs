@@ -5,7 +5,7 @@ use drakeflake_flake::{Nix, Target};
 
 use super::apply::render_plan;
 use super::error::state_failure;
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Operation, Outcome};
 use super::{Hub, HubError, LoadGeneration, SetupMsg, reload};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,7 +110,7 @@ pub fn scan_flakes(owner: &Arc<Hub>) {
 }
 
 pub fn check_import(owner: &Arc<Hub>) {
-    let started = owner.spawn_exclusive("import-check", Reporting::Hidden, |run| {
+    let started = owner.spawn_exclusive(Operation::ImportCheck, |run| {
         match run.write_for_import_check() {
             Ok(checked) => {
                 run.hub().spawn_background("import-eval", move |hub, nix| {

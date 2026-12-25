@@ -13,7 +13,7 @@ use serde::{Serialize, Serializer};
 
 use super::argv::{arg, echo};
 use super::listing::{list, readable};
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Operation, Outcome};
 use super::programs::NIX_STORE;
 use super::rebuild::console_elevation;
 use super::system::{NhElevation, probe_nh};
@@ -107,7 +107,7 @@ impl Exclusive {
 pub fn clean_up(hub: &Arc<Hub>, request: CleanupRequest) -> Result<(), HubError> {
     let kind = hub.capabilities().kind;
 
-    hub.spawn_exclusive("cleanup", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::Cleanup, move |run| {
         let outcome = run.clean(request, kind);
         run.mail().generations.post(GenerationsMsg::StoreChanged);
         ended(outcome, run.is_cancelled())

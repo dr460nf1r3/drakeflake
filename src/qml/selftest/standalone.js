@@ -198,7 +198,7 @@ function steps(test) {
             until: () => !!test.app.pageStack.items[0].recommendations?.some(item => item.key === "nh"),
             then: () => {
                 const keys = test.app.pageStack.items[0].recommendations.map(item => item.key);
-                test.check(!keys.some(key => ["manual", "optimise", "firmware", "microcode"].includes(key)), "a system setting is recommended for a home: " + keys.join(", "));
+                test.check(!keys.some(key => ["manual", "optimise", "optimise-schedule", "firmware", "microcode"].includes(key)), "a system setting is recommended for a home: " + keys.join(", "));
             },
             delay: 800
         },

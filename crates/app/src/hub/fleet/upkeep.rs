@@ -15,7 +15,7 @@ use super::check::NodeCheck;
 use super::deploy::{Report, reporter};
 use super::status::write_ssh_config;
 use crate::hub::busy::Busy;
-use crate::hub::operations::{Exclusive, Outcome, Reporting};
+use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::{Hub, HubError};
 
 /// Firmware checks of a server can take minutes before its kernel starts.
@@ -257,7 +257,7 @@ pub fn upkeep(owner: &Arc<Hub>, request: UpkeepRequest) -> Result<(), HubError> 
         request.chore
     );
 
-    owner.spawn_exclusive("fleet-upkeep", Reporting::Shown, move |run| {
+    owner.spawn_exclusive(Operation::FleetUpkeep, move |run| {
         let _busy = Busy::with_fleet();
         run.upkeep(&dir, &request, &report)
     })

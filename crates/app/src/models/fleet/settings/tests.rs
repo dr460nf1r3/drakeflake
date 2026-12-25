@@ -180,3 +180,26 @@ fn without_a_hive_nothing_is_added() {
     assert_ne!(model.set_tray_checks(String::new(), true), "");
     assert_eq!(model.settings()["tray_checks"], json!([]));
 }
+
+#[test]
+fn the_rules_answer_a_form_with_the_words_of_the_options() {
+    let model = super::super::FleetModel::default();
+    let test = json!({ "goal": "test", "parallel": 4.0_f64, "nix_options": [] });
+
+    assert_eq!(
+        model.deploy_rules(test.clone(), json!({ "reboot": true })),
+        json!({ "implied": { "goal": "boot" }, "keys_only": false })
+    );
+    assert_eq!(
+        model.deploy_rules(json!({ "reboot": true }), json!({ "goal": "upload_keys" })),
+        json!({ "implied": { "reboot": false }, "keys_only": true })
+    );
+    assert_eq!(
+        model.deploy_rules(test, json!({ "parallel": 2.0_f64 })),
+        json!({ "implied": {}, "keys_only": false })
+    );
+    assert_eq!(
+        model.deploy_rules(json!({ "goal": "upload_keys" }), json!({}))["keys_only"],
+        true
+    );
+}

@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::SystemModel;
 use crate::hub::generations::GenerationAction;
-use crate::hub::{Capabilities, HubError, Mode, Outcome};
+use crate::hub::{Capabilities, HubError, Mode, Operation, Outcome};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum LastResult {
@@ -32,7 +32,7 @@ impl fmt::Display for LastResult {
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RunState {
     running: bool,
-    operation: &'static str,
+    operation: Option<Operation>,
     lock_updated: bool,
     last_result: LastResult,
     last_backup: Option<PathBuf>,
@@ -71,14 +71,14 @@ impl RunState {
         self.guard_until = None;
     }
 
-    pub const fn mark_running(&mut self, operation: &'static str) {
+    pub const fn mark_running(&mut self, operation: Operation) {
         self.running = true;
-        self.operation = operation;
+        self.operation = Some(operation);
         self.lock_updated = false;
     }
 
-    pub const fn operation(&self) -> &'static str {
-        self.operation
+    pub fn operation(&self) -> &'static str {
+        self.operation.map_or("", Operation::name)
     }
 
     pub const fn lock_was_updated(&mut self) {
@@ -110,7 +110,7 @@ impl RunState {
 
     pub fn finished(&mut self, outcome: Outcome, backup: Option<PathBuf>, commit: Option<String>) {
         self.running = false;
-        self.operation = "";
+        self.operation = None;
         self.guard_until = None;
         self.last_commit = commit;
         self.last_result = match outcome {

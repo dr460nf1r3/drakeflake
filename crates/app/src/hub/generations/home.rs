@@ -9,7 +9,7 @@ use drakeflake_flake::SystemKind;
 use super::{
     CURRENT_SYSTEM, Generation, GenerationAction, canonical, list_generations, system_version,
 };
-use crate::hub::operations::{Exclusive, Outcome, Reporting};
+use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::system::System;
 use crate::hub::{Hub, HubError, Mode, find_program};
 
@@ -91,24 +91,18 @@ pub(super) fn act(hub: &Arc<Hub>, id: u32, action: &GenerationAction) -> Result<
     log::info!("generation {id} of the home: {action:?}");
 
     match action {
-        GenerationAction::Compare => {
-            hub.spawn_exclusive("generation", Reporting::Shown, move |run| {
-                run.compare_home(&profile, &generation)
-            })
-        }
-        GenerationAction::Switch => {
-            hub.spawn_exclusive("generation", Reporting::Shown, move |run| {
-                System::Home.activate_generation(run, &generation, Mode::Switch)
-            })
-        }
+        GenerationAction::Compare => hub.spawn_exclusive(Operation::Generation, move |run| {
+            run.compare_home(&profile, &generation)
+        }),
+        GenerationAction::Switch => hub.spawn_exclusive(Operation::Generation, move |run| {
+            System::Home.activate_generation(run, &generation, Mode::Switch)
+        }),
         GenerationAction::Delete if generation.current => Err(HubError::invalid(format!(
             "Generation {id} is in use, so it stays."
         ))),
-        GenerationAction::Delete => {
-            hub.spawn_exclusive("generation", Reporting::Shown, move |run| {
-                run.delete_home(&profile, id)
-            })
-        }
+        GenerationAction::Delete => hub.spawn_exclusive(Operation::Generation, move |run| {
+            run.delete_home(&profile, id)
+        }),
         GenerationAction::Test | GenerationAction::Boot | GenerationAction::Specialisation(_) => {
             Err(HubError::invalid(
                 "A generation of a home can only be switched to.",

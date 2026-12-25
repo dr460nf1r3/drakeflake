@@ -21,7 +21,7 @@ use super::comparison::{Comparison, ComparisonError};
 use super::editor::Location;
 use super::entries::EntryList;
 use super::ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
-use super::operations::Outcome;
+use super::operations::{Operation, Outcome};
 use super::{cleanup, emulator, generations, history, images, portal, setup};
 
 #[derive(Debug, Clone)]
@@ -179,7 +179,7 @@ pub enum SystemMsg {
         hosts: Vec<drakeflake_flake::Host>,
         error: String,
     },
-    Running(&'static str),
+    Running(Operation),
     Finished {
         outcome: Outcome,
         backup: Option<PathBuf>,

@@ -12,7 +12,7 @@ use serde::Serialize;
 use super::argv::arg;
 use super::cleanup::delete_command;
 use super::listing::{list, readable};
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Operation, Outcome};
 use super::programs::find_root_program;
 use super::rebuild::console_elevation;
 use super::system::{System, activate_specialisation};
@@ -213,7 +213,7 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
         return Err(HubError::invalid(reason));
     }
 
-    hub.spawn_exclusive("generation", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::Generation, move |run| {
         let activate = |mode| system.activate_generation(run, &generation, mode);
 
         match action {

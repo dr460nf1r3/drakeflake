@@ -12,7 +12,9 @@
   it runs, runs as the user. Never offer it a page about the running system.
 - Gate features on capabilities, never on `kind`.
 - Recommendations must stay valid per kind. nix-darwin rejects
-  `nix.settings.auto-optimise-store`.
+  `nix.settings.auto-optimise-store`. The table in
+  `models/options/recommend.rs` holds where each one applies, its condition and
+  what it stages. The options to evaluate follow from it.
 
 ## Build and packaging
 

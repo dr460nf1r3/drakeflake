@@ -78,7 +78,7 @@ impl NodeOptions {
     pub const fn effective(self) -> Self {
         Self {
             reboot: self.reboot && self.goal.survives_reboot(),
-            upload_keys: self.upload_keys || matches!(self.goal, Goal::UploadKeys),
+            upload_keys: self.upload_keys || self.goal.keys_only(),
             ..self
         }
     }

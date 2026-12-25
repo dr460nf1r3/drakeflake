@@ -13,9 +13,8 @@ mod source;
 mod status;
 mod upkeep;
 
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::path::Path;
+use std::sync::Arc;
 
 pub use bootstrap::{BootstrapEnd, BootstrapRequest, Bootstrapped, bootstrap};
 pub use compare::{CompareRequest, Compared, FleetSystems, Origin, Systems, compare_systems};
@@ -26,25 +25,22 @@ pub use deploy::{
 pub use drakeflake_evaluate::FleetProblem;
 use drakeflake_evaluate::{Cache, CacheUse};
 use drakeflake_flake::{Nix, Target};
-use drakeflake_fleet::{Colmena, Node, Version};
+use drakeflake_fleet::Node;
+pub use drakeflake_fleet_check::CheckNode;
+use drakeflake_fleet_check::{Programs, Supported, forget_builds};
 pub use journal::{NodeLog, read_journal};
 pub use pending::Pending;
 pub use records::NodeRecords;
 use records::{RecordFile, flake_key};
 pub use rollback::{RollbackRequest, RolledBack, roll_back};
 pub use shell::node_terminal_script;
-use source::{forget_inputs, locate_colmena, real_path};
-pub use status::{CheckNode, Dirty, FlakeRevisions, FleetStatus, Place, check_status, now};
+use source::programs;
+pub use status::{Dirty, FlakeRevisions, FleetStatus, check_status, now};
 pub use upkeep::{Chore, ChoreState, ChoreStates, UpkeepRequest, upkeep};
 
 use super::load::Loader;
 use super::operations::Outcome;
-use super::{Hub, LoadGeneration, lock};
-
-/// Read once per binary behind the links, since an update moves the link to another binary.
-static VERSIONS: Mutex<BTreeMap<PathBuf, Version>> = Mutex::new(BTreeMap::new());
-
-type Locate<'a> = dyn Fn(&Path) -> Result<Option<Colmena>, FleetProblem> + 'a;
+use super::{Hub, LoadGeneration};
 
 /// Whether a load reads the flake that is loaded already, as after a save or an install.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,10 +112,9 @@ impl Loader<'_> {
             cache_root: self.caches.path(),
         };
 
-        let source = self.session.fleet_settings().colmena_source;
-        let locate = |dir: &Path| locate_colmena(self.nix, self.console, dir, source);
+        let programs = programs(self.nix, self.console, &self.session.fleet_settings());
 
-        read_fleet(self.nix, self.target, &locate, &request, &|message| {
+        read_fleet(self.nix, self.target, &programs, &request, &|message| {
             if let FleetMsg::Failed(problem) = &message {
                 self.warn(problem.to_string());
             }
@@ -160,15 +155,14 @@ fn read_again(hub: &Hub, nix: &Nix, target: &Target, generation: LoadGeneration)
         cache_root: hub.caches().path(),
     };
 
-    let source = hub.session().fleet_settings().colmena_source;
-    let locate = |dir: &Path| locate_colmena(nix, hub.console(), dir, source);
+    let programs = programs(nix, hub.console(), &hub.session().fleet_settings());
 
     if let Some(dir) = target.local_dir() {
-        forget_inputs(&dir);
+        forget_builds(&dir);
     }
 
     log::info!("reloading the fleet of {}", target.flake);
-    read_fleet(nix, target, &locate, &request, &|message| {
+    read_fleet(nix, target, &programs, &request, &|message| {
         let problem = if let FleetMsg::Failed(problem) = &message {
             Some(problem.to_string())
         } else {
@@ -188,7 +182,7 @@ fn read_again(hub: &Hub, nix: &Nix, target: &Target, generation: LoadGeneration)
 fn read_fleet(
     nix: &Nix,
     target: &Target,
-    locate: &Locate<'_>,
+    programs: &Programs<'_>,
     request: &Request<'_>,
     report: &dyn Fn(FleetMsg),
 ) {
@@ -205,7 +199,7 @@ fn read_fleet(
         Err(error) => return report(FleetMsg::Failed(FleetProblem::Hive(error))),
     }
 
-    match fleet_nodes(nix, target, locate, request) {
+    match fleet_nodes(nix, target, programs, request) {
         Ok(found) => {
             log::info!(
                 "fleet of {}: {} nodes, colmena {}",
@@ -238,12 +232,11 @@ fn read_fleet(
 fn fleet_nodes(
     nix: &Nix,
     target: &Target,
-    locate: &Locate<'_>,
+    programs: &Programs<'_>,
     request: &Request<'_>,
 ) -> Result<FleetNodes, FleetProblem> {
     let dir = target.local_dir().ok_or(FleetProblem::NotLocal)?;
-    let colmena = locate(&dir)?.ok_or(FleetProblem::Missing)?;
-    let version = supported_version(nix, &colmena)?;
+    let Supported { colmena, version } = programs.colmena(&dir)?;
 
     let nodes = drakeflake_evaluate::fleet_nodes(
         request.cache,
@@ -259,19 +252,6 @@ fn fleet_nodes(
         version: version.to_string(),
         flake: flake_key(&dir),
     })
-}
-
-fn supported_version(nix: &Nix, colmena: &Colmena) -> Result<Version, FleetProblem> {
-    let program = real_path(colmena.program());
-
-    if let Some(known) = lock(&VERSIONS).get(&program) {
-        return Ok(known.clone());
-    }
-
-    let version = drakeflake_evaluate::supported_version(colmena, nix.context())?;
-    lock(&VERSIONS).insert(program, version.clone());
-
-    Ok(version)
 }
 
 #[cfg(test)]

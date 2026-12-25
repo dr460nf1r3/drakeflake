@@ -89,6 +89,32 @@ pub struct DeployOptions {
     pub nix_options: Vec<NixOption>,
 }
 
+/// The options of a deploy form that limit each other, as far as the form set them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Choice {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub goal: Option<Goal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reboot: Option<bool>,
+}
+
+impl Choice {
+    /// What `change` changes besides. A reboot moves a goal it would undo to boot, as colmena does
+    /// for `--reboot` without a goal, and such a goal turns the reboot off.
+    #[must_use = "only names the changes"]
+    pub fn implied_by(self, change: Self) -> Self {
+        let undone = |goal: Goal| !goal.survives_reboot();
+        let goal = change.reboot == Some(true) && undone(self.goal.unwrap_or_default());
+        let reboot = self.reboot == Some(true) && change.goal.is_some_and(undone);
+
+        Self {
+            goal: goal.then_some(Goal::Boot),
+            reboot: reboot.then_some(false),
+        }
+    }
+}
+
 impl DeployOptions {
     /// The same options without a rollout and a timer, for runs that change no node.
     #[must_use = "the options are only built"]
@@ -108,6 +134,12 @@ impl Goal {
     #[must_use = "only inspects the goal"]
     pub const fn survives_reboot(self) -> bool {
         matches!(self, Self::Switch | Self::Boot)
+    }
+
+    /// Builds nothing and always uploads the keys, so no other option of a node applies.
+    #[must_use = "only inspects the goal"]
+    pub const fn keys_only(self) -> bool {
+        matches!(self, Self::UploadKeys)
     }
 
     /// The word colmena reads as its `[GOAL]`.
@@ -235,7 +267,7 @@ pub fn apply_args(nodes: &[NodeName], options: &DeployOptions) -> Result<Vec<Str
 
     // colmena refuses `--no-keys` together with the goal that only uploads keys.
     flag(
-        !options.upload_keys && options.goal != Goal::UploadKeys,
+        !options.upload_keys && !options.goal.keys_only(),
         "--no-keys",
     );
     flag(options.reboot && options.goal.survives_reboot(), "--reboot");

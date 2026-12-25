@@ -14,7 +14,7 @@ use super::super::check::NodeCheck;
 use super::super::status::write_ssh_config;
 use super::checks::{Asked, Built, NodeChecks, UnitList};
 use super::{Applied, Deploy, DeployRequest, Report, deploy_dir, reporter};
-use crate::hub::operations::{Exclusive, Outcome, Reporting};
+use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::{Hub, HubError};
 
 /// What the review found for each node, and how its build ended.
@@ -205,7 +205,7 @@ fn built_on(deploy: &Deploy<'_>, name: &str) -> BuiltOn {
 pub(super) fn build_only(nodes: &[(NodeName, NodeOptions)]) -> Vec<(NodeName, NodeOptions)> {
     nodes
         .iter()
-        .filter(|(_, options)| options.goal != Goal::UploadKeys)
+        .filter(|(_, options)| !options.goal.keys_only())
         .map(|(name, options)| (name.clone(), building(options.build_on_target)))
         .collect()
 }
@@ -248,7 +248,7 @@ pub fn review_deploy(owner: &Arc<Hub>, request: ReviewRequest) -> Result<(), Hub
 
     log::info!("reviewing the changes of {} fleet nodes", names.len());
 
-    owner.spawn_exclusive("fleet-review", Reporting::Shown, move |run| {
+    owner.spawn_exclusive(Operation::FleetReview, move |run| {
         let deploy = Deploy {
             dir: &dir,
             nodes: &names,

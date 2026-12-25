@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use drakeflake_state::ManagedState;
 
-use super::operations::Reporting;
+use super::operations::Operation;
 use super::{Hub, HubError, Mode};
 
 pub fn start(hub: &Arc<Hub>, plan: ManagedState, mode: Mode) -> Result<(), HubError> {
@@ -13,7 +13,7 @@ pub fn start(hub: &Arc<Hub>, plan: ManagedState, mode: Mode) -> Result<(), HubEr
     }
 
     log::info!("review and apply started ({})", mode.verb());
-    hub.spawn_exclusive("review-apply", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::ReviewApply, move |run| {
         run.save_and_rebuild(&plan, mode, |run, target| {
             run.rebuild_with_review(target, mode)
         })

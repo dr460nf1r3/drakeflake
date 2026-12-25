@@ -19,7 +19,7 @@ use serde_json::{Map, Value};
 use super::argv::echo;
 use super::cleanup::space_at;
 use super::images::build_args;
-use super::operations::{Exclusive, Logged, Outcome, Reporting};
+use super::operations::{Exclusive, Logged, Operation, Outcome};
 use super::preview::is_this_machine;
 use super::programs::NIX_STORE;
 use super::setup::relative_to;
@@ -284,7 +284,7 @@ pub fn start(hub: &Arc<Hub>, plan: ManagedState) -> Result<(), HubError> {
     let target = hub.target().ok_or(HubError::NoTarget)?;
     let dir = target.local_dir().ok_or(HubError::NoLocalFlake)?;
 
-    hub.spawn_exclusive("impact", Reporting::Shown, move |run| {
+    hub.spawn_exclusive(Operation::Impact, move |run| {
         let ending = run.check_impact(&target, &dir, &plan);
         let outcome = ending.outcome();
 

@@ -155,7 +155,7 @@ function apply(test) {
                 test.app.startApply(test.applyMode);
             },
             timeout: 1800000,
-            until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== ""
+            until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== "" && test.app.systemModel.target_ready
         },
         {
             name: "split layout written",

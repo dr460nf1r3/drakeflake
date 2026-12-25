@@ -90,5 +90,7 @@ Code is in `crates/file/src/{module,option}.rs`.
 - `Hub::spawn_background` reads. Writing files, pty programs and commits are
   `Exclusive` methods, reachable only through `Hub::spawn_exclusive`.
 - A second operation gets `HubError::Busy`.
+- `Operation` lists every operation, and whether the pages see it run. A test
+  fails when a shown one has no text in `src/qml/main/operations.js`.
 - `Running(true)` and `Finished` post under the slot lock, so a new start never
   overtakes the old end.

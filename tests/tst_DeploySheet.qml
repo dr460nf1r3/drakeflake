@@ -26,6 +26,7 @@ Item {
         id: optionsComponent
 
         DeployOptions {
+            fleet: fakeFleet
             width: Kirigami.Units.gridUnit * 16
         }
     }
@@ -182,11 +183,15 @@ Item {
             const covered = findChild(sheet.contentItem, "deployGuarded");
             verify(!covered.visible);
 
+            fakeFleet.answer({
+                guarded: ["alpha"]
+            });
             timer.toggle();
             timer.toggled();
             verify(covered.visible);
             verify(covered.text.startsWith("Safety timer: alpha."));
 
+            fakeFleet.answer({});
             findChild(sheet.contentItem, "deployGoal").picked("boot");
             verify(covered.text.endsWith("so no node uses it."));
         }
@@ -288,6 +293,9 @@ Item {
             const review = sheet.customFooterActions.find(each => each.objectName === "deployReview");
             verify(review.enabled);
 
+            fakeFleet.answer({
+                keysOnlyNodes: ["alpha", "beta"]
+            });
             findChild(sheet.contentItem, "deployGoal").picked("upload_keys");
             verify(!review.enabled);
             verify(confirm(sheet).enabled);

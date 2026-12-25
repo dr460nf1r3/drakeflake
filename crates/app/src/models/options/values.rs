@@ -234,7 +234,7 @@ impl OptionModel {
         })
     }
 
-    fn value_details(&self, name: &OptionName, ty: &OptionType) -> ValueDetails {
+    pub(super) fn value_details(&self, name: &OptionName, ty: &OptionType) -> ValueDetails {
         let known = (
             self.evaluated.get(name),
             self.row_values().snapshot_value(name),

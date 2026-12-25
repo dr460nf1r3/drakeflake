@@ -3,7 +3,7 @@ use core::str::FromStr;
 use drakeflake_config::{
     Enabled, FleetBootstrap, FleetDeploy, FleetNumber, ProgramSource, StatusRefresh,
 };
-use drakeflake_fleet::{BootstrapOptions, DeployOptions};
+use drakeflake_fleet::{BootstrapOptions, Choice, DeployOptions};
 use serde::Deserialize as _;
 use serde_json::{Value, json};
 
@@ -204,6 +204,19 @@ pub fn whole_numbers(value: &Value) -> Value {
             .collect(),
         Value::Null | Value::Bool(_) | Value::String(_) => value.clone(),
     }
+}
+
+/// What `change` changes besides in the deploy options, and whether they only upload keys then.
+pub fn deploy_rules(options: &Value, change: &Value) -> Value {
+    let read = |value: &Value| Choice::deserialize(value).unwrap_or_default();
+    let (before, change) = (read(options), read(change));
+    let implied = before.implied_by(change);
+    let goal = implied.goal.or(change.goal).or(before.goal);
+
+    json!({
+        "implied": implied,
+        "keys_only": goal.unwrap_or_default().keys_only(),
+    })
 }
 
 pub fn deploy_option_refusal(error: &serde_json::Error) -> String {

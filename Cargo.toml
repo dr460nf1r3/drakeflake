@@ -31,6 +31,7 @@ members = [
     "crates/git",
     "crates/evaluate",
     "crates/fleet",
+    "crates/fleet-check",
     "crates/pulls",
     "crates/request",
     "crates/sops",
@@ -59,6 +60,7 @@ drakeflake-evaluate = { path = "crates/evaluate" }
 drakeflake-exec = { path = "crates/exec" }
 drakeflake-file = { path = "crates/file" }
 drakeflake-fleet = { path = "crates/fleet" }
+drakeflake-fleet-check = { path = "crates/fleet-check" }
 drakeflake-flake = { path = "crates/flake" }
 drakeflake-fs = { path = "crates/fs" }
 drakeflake-functions = { path = "crates/functions" }

@@ -19,13 +19,12 @@ use drakeflake_fleet::{
 use super::check::NodeCheck;
 use super::deploy::{Report, deploy_dir, reporter};
 use super::records::{RecordFile, flake_key};
-use super::source::{locate_nixos_anywhere, real_path};
-use super::{FleetMsg, FleetProblem};
+use super::{FleetMsg, FleetProblem, programs};
 use crate::hub::argv::echo;
 use crate::hub::busy::Busy;
 use crate::hub::commit::{FileInGit, commit_written};
 use crate::hub::host_list::hosts_of;
-use crate::hub::operations::{Exclusive, Outcome, Reporting};
+use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::{CacheUse, Hub, HubError};
 
 const MISSING: &str = "nixos-anywhere is not installed. Add pkgs.nixos-anywhere to your packages, or set DRAKEFLAKE_NIXOS_ANYWHERE to its path.";
@@ -109,7 +108,7 @@ impl Asked {
             run,
         } = &self.request;
 
-        let dir = real_path(&self.dir);
+        let dir = self.dir.canonicalize().unwrap_or_else(|_| self.dir.clone());
 
         // Collecting the components drops the slash that an existing file gets at its end.
         let hardware: PathBuf = resolve_existing(Path::new(&run.hardware_path))
@@ -148,8 +147,8 @@ impl Exclusive {
     }
 
     fn bootstrap(&self, job: &Job<'_>, report: &Report) -> Outcome {
-        let source = self.session().fleet_settings().nixos_anywhere_source;
-        let located = locate_nixos_anywhere(self.nix(), self.console(), &job.dir, source);
+        let settings = self.session().fleet_settings();
+        let located = programs(self.nix(), self.console(), &settings).nixos_anywhere(&job.dir);
 
         let program = match located {
             Ok(Some(program)) => program,
@@ -341,7 +340,7 @@ pub fn bootstrap(owner: &Arc<Hub>, request: BootstrapRequest) -> Result<(), HubE
 
     log::info!("bootstrapping fleet node {}", asked.name.as_str());
 
-    owner.spawn_exclusive("fleet-bootstrap", Reporting::Shown, move |run| {
+    owner.spawn_exclusive(Operation::FleetBootstrap, move |run| {
         let _busy = Busy::with_fleet();
         run.install(&asked, &report)
     })

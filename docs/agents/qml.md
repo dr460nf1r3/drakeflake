@@ -25,6 +25,8 @@
   qmllint reports it as `confusing-expression-statement`.
 - Bump `API_VERSION` (`models/system.rs`) and `expectedApi` (`Main.qml`) when QML
   uses new slots or properties. An older binary then shows the rebuild banner.
+- A text for a key from Rust stays in QML, as one `case` of a script. A Rust test
+  compares the keys with `script_cases` (`hub/test_support.rs`).
 - Icons are freedesktop action names that exist in Breeze. No `-symbolic`, and
   no names shared with app, place, mimetype or emblem icons (those render in
   colour). `text-x-log` is the one exception, since `viewlog` draws as a speech

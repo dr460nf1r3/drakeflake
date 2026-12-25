@@ -13,6 +13,7 @@ use crate::hub::operations::Exclusive;
 
 /// How a deploy, a review, a roll back or an install checks the nodes it reached.
 pub struct NodeCheck<'a> {
+    /// The one the operation runs, so a changed lock never swaps it half way.
     pub colmena: &'a Colmena,
     pub dir: &'a Path,
     /// With its own cancel token, since a check after a cancelled run still has to finish.
@@ -33,12 +34,13 @@ impl Exclusive {
         names: &[String],
         report: &Report,
     ) -> Result<BTreeMap<String, Reach>, Stopped> {
-        let locate = |_: &Path| Ok(Some(check.colmena.clone()));
         let nodes = remote(names.iter().cloned());
 
         report(FleetMsg::Checking(names.to_vec()));
 
-        let status = status_now(self.hub(), check.nix, check.dir, &nodes, &locate);
+        let status = status_now(self.hub(), check.nix, check.dir, &nodes, &|| {
+            Ok(check.colmena.clone())
+        });
 
         if status
             .problem

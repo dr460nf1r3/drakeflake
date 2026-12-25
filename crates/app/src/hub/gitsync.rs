@@ -9,7 +9,7 @@ use drakeflake_git::{
 };
 
 use super::argv::{arg, echo};
-use super::operations::{Exclusive, Outcome, Reporting};
+use super::operations::{Exclusive, Operation, Outcome};
 use super::{GenerationsMsg, Hub, HubError};
 
 const FILES_NAMED: usize = 5;
@@ -116,21 +116,21 @@ pub fn load(hub: &Arc<Hub>) {
 }
 
 pub fn fetch(hub: &Arc<Hub>) -> Result<(), HubError> {
-    run(hub, "git-fetch", Exclusive::fetch_upstream)
+    run(hub, Operation::GitFetch, Exclusive::fetch_upstream)
 }
 
 pub fn pull(hub: &Arc<Hub>) -> Result<(), HubError> {
-    run(hub, "git-pull", Exclusive::fast_forward)
+    run(hub, Operation::GitPull, Exclusive::fast_forward)
 }
 
 fn run(
     hub: &Arc<Hub>,
-    name: &'static str,
+    name: Operation,
     job: fn(&Exclusive, &Path) -> Result<(), Stop>,
 ) -> Result<(), HubError> {
     let dir = local_dir(hub).ok_or(HubError::NoLocalFlake)?;
 
-    hub.spawn_exclusive(name, Reporting::Shown, move |run| {
+    hub.spawn_exclusive(name, move |run| {
         let outcome = match job(run, &dir) {
             Ok(()) => Outcome::Succeeded,
             Err(Stop::Cancelled) => Outcome::Cancelled,

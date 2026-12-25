@@ -6,9 +6,10 @@ use drakeflake_evaluate::Cache;
 use drakeflake_exec::{CancelToken, LineSink};
 use drakeflake_flake::Nix;
 use drakeflake_fleet::{Expected, Verdict};
+use drakeflake_fleet_check::{Programs, Supported};
 
 use super::pending::verdicts;
-use super::{FleetMsg, FleetProblem, Locate, locate_colmena, supported_version};
+use super::{FleetMsg, FleetProblem, programs};
 use crate::hub::console::Console;
 use crate::hub::{Hub, HubError};
 
@@ -46,7 +47,7 @@ pub struct CompareRequest {
 struct Comparison<'a> {
     nix: &'a Nix,
     dir: &'a Path,
-    locate: &'a Locate<'a>,
+    programs: &'a Programs<'a>,
     cache: &'a Cache,
     fingerprint: Option<&'a str>,
     output: &'a LineSink,
@@ -60,9 +61,7 @@ pub fn compare_systems(owner: &Arc<Hub>, request: CompareRequest) -> Result<Canc
     let generation = owner.session().generation();
 
     Ok(owner.spawn_cancellable("fleet-compare", move |hub, nix| {
-        let source = hub.session().fleet_settings().colmena_source;
-        let locate =
-            |flake_dir: &Path| locate_colmena(nix, hub.console(), flake_dir, source);
+        let programs = programs(nix, hub.console(), &hub.session().fleet_settings());
 
         // Taken before the evaluation, so an edit during it does not get these systems.
         let fingerprint = drakeflake_flake::fingerprint(nix, &target)
@@ -72,7 +71,7 @@ pub fn compare_systems(owner: &Arc<Hub>, request: CompareRequest) -> Result<Canc
         let comparison = Comparison {
             nix,
             dir: &dir,
-            locate: &locate,
+            programs: &programs,
             cache: &hub.caches().for_target(&target),
             fingerprint: fingerprint.as_deref(),
             output: &program_output(hub),
@@ -108,10 +107,10 @@ pub fn compare_systems(owner: &Arc<Hub>, request: CompareRequest) -> Result<Canc
 
 fn compare(comparison: &Comparison<'_>, names: &[String]) -> Compared {
     let evaluated = (|| {
-        let colmena = (comparison.locate)(comparison.dir)?.ok_or(FleetProblem::Missing)?;
-        supported_version(comparison.nix, &colmena)?;
-
-        colmena
+        comparison
+            .programs
+            .colmena(comparison.dir)?
+            .colmena
             .expected_systems(
                 comparison.nix.context(),
                 comparison.dir,
@@ -146,7 +145,11 @@ fn find_verdicts(
         return BTreeMap::new();
     }
 
-    let Ok(Some(colmena)) = (comparison.locate)(comparison.dir) else {
+    let Ok(Supported {
+        colmena,
+        version: _,
+    }) = comparison.programs.colmena(comparison.dir)
+    else {
         return BTreeMap::new();
     };
 

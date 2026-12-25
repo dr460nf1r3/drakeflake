@@ -11,6 +11,7 @@ import "goals.js" as Goals
 GridLayout {
     id: form
 
+    required property var fleet
     // Set once by the owner. Edits replace it here, and the owner reads `sent()` after `edited`.
     property var value: ({})
     property real labelWidth: 0
@@ -18,12 +19,13 @@ GridLayout {
     property var nodeNames: []
     // An owner may pass a wider column to line up with its other fields, never a narrower one.
     readonly property real labelColumnWidth: Math.max(form.labelWidth, goalLabel.implicitWidth, parallelLabel.implicitWidth, waveLabel.implicitWidth, firstLabel.visible ? firstLabel.implicitWidth : 0, buildLabel.implicitWidth, evaluatorLabel.implicitWidth, optionsLabel.implicitWidth, nixLabel.implicitWidth)
+    readonly property bool keysOnly: form.fleet.deploy_rules(form.value, {}).keys_only === true
     readonly property var nixOptions: form.value.nix_options || []
 
     signal edited
 
     function set(key: string, changed: var): void {
-        form.value = Object.assign({}, form.value, Goals.withChoice(form.value, key, changed));
+        form.value = Object.assign({}, form.value, Goals.withChoice(form.fleet, form.value, key, changed));
         form.edited();
     }
 
@@ -285,7 +287,7 @@ GridLayout {
                 objectName: "deploy_" + flag.modelData.key
                 text: flag.modelData.text
                 // Keys only always uploads them, and colmena refuses `--no-keys` with it.
-                enabled: flag.modelData.key !== "upload_keys" || !Goals.keysOnly(form.value.goal)
+                enabled: flag.modelData.key !== "upload_keys" || !form.keysOnly
                 checked: form.value[flag.modelData.key] ?? flag.modelData.fallback
 
                 onToggled: form.set(flag.modelData.key, flag.checked)
