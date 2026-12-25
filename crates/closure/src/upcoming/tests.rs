@@ -32,6 +32,8 @@ fn a_dry_run_names_what_is_built_and_what_is_fetched() {
     assert_eq!(upcoming.fetched.len(), 4);
     assert_eq!(upcoming.download, "6.9 MiB");
     assert_eq!(upcoming.unpacked, "47.8 MiB");
+    assert_eq!(upcoming.unpacked_bytes(), Some(50_121_932));
+    assert_eq!(Upcoming::default().unpacked_bytes(), None);
 }
 
 #[test]
@@ -68,6 +70,20 @@ fn only_other_versions_of_running_packages_are_changes() {
             change("firefox", "145.0", "146.0", false),
             change("nixos-system-alpha", "26.11", "27.05", true),
             change("zfs-kernel", "2.4.0-7.3.9", "2.5.0-7.3.10", true),
+        ]
+    );
+}
+
+#[test]
+fn every_built_name_keeps_its_derivation() {
+    let upcoming = Upcoming::parse(ANSWER);
+
+    assert_eq!(
+        upcoming.derivations,
+        [
+            "/nix/store/a-etc.drv",
+            "/nix/store/b-zfs-kernel-2.5.0-7.3.10.drv",
+            "/nix/store/c-nixos-system-alpha-27.05.drv"
         ]
     );
 }

@@ -194,6 +194,9 @@ lines usually name the problem.
 3. To go back further, use the **History** page, see
    [History and restoring](applying.md#history-and-restoring).
 
+If the build refuses an unfree or insecure package, see
+[Allow unfree, insecure and broken packages](packages.md#allow-unfree-insecure-and-broken-packages).
+
 If the build itself fails, your running system is not changed. Nothing is
 committed to git when the rebuild fails, see
 [Automatic commits](applying.md#automatic-commits).
@@ -525,10 +528,11 @@ or keep more generations with `nix.gc.options`.
 
 ## The log file
 
-The app and the tray each write their own log file:
+The app, the tray and the program for KRunner each write their own log file:
 
 - the app: `~/.local/state/drakeflake/drakeflake.log`
 - the tray: `~/.local/state/drakeflake/drakeflake-tray.log`
+- KRunner: `~/.local/state/drakeflake/drakeflake-krunner.log`
 - a one-off check (`--check-once`):
   `~/.local/state/drakeflake/drakeflake-tray-check.log`
 

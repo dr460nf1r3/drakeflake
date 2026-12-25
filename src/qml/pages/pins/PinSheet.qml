@@ -74,22 +74,13 @@ Kirigami.Dialog {
     standardButtons: Kirigami.Dialog.NoButton
 
     customFooterActions: [
+        // One action for both, because hiding one makes Kirigami build all buttons again, and Breeze logs an error for each.
         Kirigami.Action {
-            objectName: "pinLookUp"
-            text: qsTr("Look Up")
-            icon.name: "search"
-            visible: sheet.found === null
-            enabled: sheet.canLookUp
+            text: sheet.found ? qsTr("Stage") : qsTr("Look Up")
+            icon.name: sheet.found ? "list-add" : "search"
+            enabled: sheet.found !== null || sheet.canLookUp
 
-            onTriggered: sheet.lookUp()
-        },
-        Kirigami.Action {
-            objectName: "pinStage"
-            text: qsTr("Stage")
-            icon.name: "list-add"
-            visible: sheet.found !== null
-
-            onTriggered: sheet.stage()
+            onTriggered: sheet.found ? sheet.stage() : sheet.lookUp()
         },
         Kirigami.Action {
             text: qsTr("Cancel")
@@ -152,18 +143,19 @@ Kirigami.Dialog {
             Repeater {
                 model: sheet.names.slice(0, 12)
 
-                delegate: Controls.Button {
+                delegate: Row {
                     id: suggestion
 
                     required property string modelData
 
-                    objectName: "pinSuggestion"
-                    flat: true
-                    enabled: sheet.idle
-                    text: suggestion.modelData
-                    highlighted: suggestion.modelData === sheet.attr
+                    Controls.Button {
+                        flat: true
+                        enabled: sheet.idle
+                        text: suggestion.modelData
+                        highlighted: suggestion.modelData === sheet.attr
 
-                    onClicked: sheet.setAttr(suggestion.modelData)
+                        onClicked: sheet.setAttr(suggestion.modelData)
+                    }
                 }
             }
         }

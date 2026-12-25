@@ -28,6 +28,14 @@ Item {
             function package_state(name: string): string {
                 return states[name] || "";
             }
+
+            function package_states(name: string): var {
+                return [];
+            }
+
+            function customised(name: string): string {
+                return "";
+            }
         }
     }
 
@@ -44,10 +52,12 @@ Item {
     }
 
     TestCase {
-        function rowWith(attr: var, states: var, installed: var, packageSet: var, description: var): var {
+        function rowWith(attr: var, states: var, installed: var, packageSet: var, description: var, users: var): var {
             let changes = {
                 revision: 0,
-                package_state: name => states[name] || ""
+                package_state: name => states[name] || "",
+                package_states: () => users || [],
+                customised: name => name === "waybar" ? "package" : ""
             };
             let row = createTemporaryObject(packageRowComponent, root, {
                 index: 0,
@@ -87,6 +97,11 @@ Item {
 
             changes.revision += 1;
             compare(row.pkgState, "add");
+        }
+
+        function test_aCustomisedPackageIsTagged(): void {
+            verify(findChild(rowWith("waybar", {}, false), "packageCustomised").visible);
+            verify(!findChild(rowWith("firefox", {}, false), "packageCustomised").visible);
         }
 
         function test_unstagedStateEmpty(): void {
@@ -203,6 +218,26 @@ Item {
             let label = findChild(row, "descriptionLabel");
             verify(!!label, "Object exists");
             compare(label.visible, false);
+        }
+
+        function test_aPackageOfAUserSaysSo(): void {
+            const row = rowWith("firefox", {}, true, "", "", [
+                {
+                    name: "home:alice",
+                    state: "managed"
+                },
+                {
+                    name: "user:bob",
+                    state: ""
+                },
+                {
+                    name: "gaming",
+                    state: "add"
+                }
+            ]);
+            compare(row.users.length, 1);
+            compare(findChild(row, "userTag").text, qsTr("for user %1").arg("alice"));
+            verify(!findChild(row, "removeButton").visible);
         }
 
         name: "PackageRowTests"

@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use drakeflake_exec::testing::{ScriptedRunner, failure, success};
+
 use super::super::Hub;
 use super::super::test_support::{console_lines, local_target};
 use super::*;
@@ -61,4 +63,25 @@ fn a_superseded_load_tells_the_console_nothing() {
     assert!(!Loader::new(hub.services(), &hub.nix(), stale, &target).warn("old".to_owned()));
     assert!(Loader::new(hub.services(), &hub.nix(), current, &target).warn("new".to_owned()));
     assert_eq!(console_lines(&hub), vec!["new"]);
+}
+
+#[test]
+fn a_user_whose_packages_fail_does_not_make_the_load_incomplete() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = Cache::at(dir.path().join("cache"));
+    let (_runner, exec) = ScriptedRunner::answering(vec![
+        Ok(success(r#"["git"]"#)),
+        Ok(failure("error: a broken user")),
+    ]);
+
+    let hub = Hub::with_context(exec);
+    let (nix, target) = (hub.nix(), local_target(dir.path()));
+    let loader = Loader::new(hub.services(), &nix, hub.session().generation(), &target);
+
+    assert!(loader.refresh_installed(&cache));
+    assert!(
+        console_lines(&hub)
+            .iter()
+            .any(|line| line.contains("a broken user"))
+    );
 }

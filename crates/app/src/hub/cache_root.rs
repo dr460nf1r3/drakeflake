@@ -49,7 +49,7 @@ impl CacheRoot {
 
     /// The folder is named after a hash of the target, never after text of the user.
     pub fn forget(&self, flake: &str, host: &HostName) {
-        for kind in [SystemKind::NixOs, SystemKind::Darwin] {
+        for kind in [SystemKind::NixOs, SystemKind::Darwin, SystemKind::Home] {
             let cache = self.for_target(&Target {
                 flake: flake.to_owned(),
                 host: host.clone(),

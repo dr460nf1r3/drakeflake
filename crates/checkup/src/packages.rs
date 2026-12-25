@@ -11,8 +11,6 @@ use crate::finding::{Finding, Fix, Kind, Replacement};
 use crate::inputs::SourceFile;
 use crate::scope::{argument_of, is_bound};
 
-const SYSTEM: &str = "environment.systemPackages";
-
 struct Entry<'a> {
     file: &'a SourceFile,
     option: String,
@@ -32,9 +30,10 @@ struct Place {
     gone: Range<usize>,
 }
 
-/// `used` are the files that set the system packages of the loaded host.
+/// `used` are the files that set `option`, the packages of the loaded target.
 pub fn package_findings(
     files: &[SourceFile],
+    option: &str,
     used: &[String],
     generated: impl Fn(&SourceFile) -> bool,
 ) -> Vec<Finding> {
@@ -48,7 +47,10 @@ pub fn package_findings(
 
     for file in sorted {
         for entry in entries(file) {
-            match seen.iter().find(|other| repeats(other, &entry, &used)) {
+            match seen
+                .iter()
+                .find(|other| repeats(other, &entry, (option, &used)))
+            {
                 Some(first) if !generated(file) => findings.push(finding(first, &entry)),
                 Some(_) => {}
                 None => seen.push(entry),
@@ -75,7 +77,7 @@ fn used_names<'a>(files: &'a [SourceFile], used: &[String]) -> BTreeSet<&'a str>
         .collect()
 }
 
-fn repeats(first: &Entry<'_>, next: &Entry<'_>, used: &BTreeSet<&str>) -> bool {
+fn repeats(first: &Entry<'_>, next: &Entry<'_>, (option, used): (&str, &BTreeSet<&str>)) -> bool {
     if first.package != next.package || first.option != next.option {
         return false;
     }
@@ -88,7 +90,7 @@ fn repeats(first: &Entry<'_>, next: &Entry<'_>, used: &BTreeSet<&str>) -> bool {
     }
 
     always
-        && next.option == SYSTEM
+        && next.option == option
         && [first, next]
             .iter()
             .all(|entry| used.contains(entry.file.name.as_str()))

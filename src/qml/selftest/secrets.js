@@ -12,6 +12,21 @@ function row(test, name) {
     return page(test).found.rows.find(row => row.name === name);
 }
 
+const password = "users.users.alice.hashedPasswordFile";
+
+function state(test, option) {
+    return test.app.changeModel.option_state(option);
+}
+
+function declare(test, name, owner) {
+    return model(test).declare({
+        file: row(test, "secrets/system.yaml").file,
+        keys: ["old-token"],
+        name: name,
+        owner: owner
+    });
+}
+
 function steps(test) {
     const isPlain = () => test.app.systemModel.home_users.length === 0;
 
@@ -26,6 +41,7 @@ function steps(test) {
 
                 if (isPlain()) {
                     test.check(test.findChild(page(test), "secretsPlaceholder").visible, "no word that there are no encrypted files");
+                    test.check(test.findChild(page(test), "secretsUnsupported").visible, "no word that sops-nix is missing");
                     return;
                 }
 
@@ -75,6 +91,52 @@ function steps(test) {
             run: () => model(test).refresh_files(),
             until: () => row(test, "secrets/new.yaml") !== undefined,
             then: () => test.check(row(test, "secrets/new.yaml").keys.join() === "token", "new file: " + JSON.stringify(row(test, "secrets/new.yaml")))
+        },
+        {
+            name: "the dialog for a new secret",
+            skip: isPlain,
+            run: () => page(test).declareDialog.show(row(test, "secrets/system.yaml"), ["old-token"]),
+            delay: 800
+        },
+        {
+            name: "screenshot declare a secret",
+            skip: isPlain,
+            run: () => test.shot("09r-declare-secret")
+        },
+        {
+            name: "declare a secret",
+            skip: isPlain,
+            run: () => {
+                page(test).declareDialog.close();
+                test.check(declare(test, "old-token", "alice") === "", "the secret was refused");
+            },
+            until: () => state(test, "sops.secrets.old-token.owner") === "set",
+            then: () => {
+                const system = row(test, "secrets/system.yaml");
+                test.check(!system.unused.includes("old-token"), "the key still counts as unused: " + JSON.stringify(system));
+                test.check(system.secrets.some(secret => secret.name === "old-token" && secret.staged), "the staged secret is not listed");
+                test.check(declare(test, "old-token", "") !== "", "the same name was taken twice");
+                test.check(declare(test, "../up", "") !== "", "a name outside of the folder was taken");
+            }
+        },
+        {
+            name: "a password reads the new secret",
+            skip: isPlain,
+            run: () => test.check(model(test).use_secret("old-token", password, "null or string") === "", "the password was refused"),
+            until: () => state(test, password) === "set" && state(test, "sops.secrets.old-token.neededForUsers") === "set" && test.app.changeModel.checks_pending === 0,
+            then: () => {
+                test.check(state(test, "sops.secrets.old-token.owner") === "", "the owner is still staged");
+                test.check(test.app.changeModel.check_status(password) !== "failed", "check: " + test.app.changeModel.check_message(password));
+                test.check(model(test).remove("", "old-token") !== "", "a secret in use was removed");
+                test.app.changeModel.unstage("option:" + password);
+            }
+        },
+        {
+            name: "the new secret is taken back",
+            skip: isPlain,
+            run: () => test.check(model(test).remove("", "old-token") === "", "the secret was not removed"),
+            until: () => state(test, "sops.secrets.old-token.neededForUsers") === "",
+            then: () => test.check(row(test, "secrets/system.yaml").unused.includes("old-token"), "the key is not listed as unused again")
         }
     ];
 }

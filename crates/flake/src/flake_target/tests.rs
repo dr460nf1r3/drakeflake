@@ -110,7 +110,12 @@ fn odd_flake_references_and_host_names_are_refused() {
 
     validate_flake(" github:o/r?dir=x ").unwrap();
 
-    for host in ["web-1", "box_2", "host.example.org"] {
+    for host in [
+        "web-1",
+        "box_2",
+        "host.example.org",
+        "alice@host.example.org",
+    ] {
         validate_host(host).unwrap();
     }
 
@@ -331,4 +336,23 @@ fn a_path_without_a_utf8_form_is_told_apart() {
 fn system_kinds_display_their_names() {
     assert_eq!(SystemKind::NixOs.to_string(), "nixos");
     assert_eq!(SystemKind::Darwin.to_string(), "darwin");
+    assert_eq!(SystemKind::Home.to_string(), "home");
+    assert_eq!(
+        serde_json::to_string(&SystemKind::Home).unwrap(),
+        r#""home""#
+    );
+}
+
+#[test]
+fn the_name_of_a_home_is_quoted_with_its_at_sign_and_dots() {
+    let target = Target {
+        flake: "/flake".to_owned(),
+        host: "bob@beta.example".into(),
+        kind: SystemKind::Home,
+    };
+
+    assert_eq!(
+        target.config_ref().unwrap(),
+        "/flake#homeConfigurations.\"bob@beta.example\""
+    );
 }

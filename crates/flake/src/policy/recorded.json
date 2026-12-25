@@ -1,0 +1,47 @@
+{
+  "definedIn": {
+    "allowInsecurePredicate": [],
+    "allowUnfree": [],
+    "allowUnfreePredicate": [],
+    "permittedInsecurePackages": [
+      "/etc/nixos/extra.nix"
+    ]
+  },
+  "listMerges": true,
+  "overridden": false,
+  "packages": {
+    "hello": {
+      "broken": false,
+      "insecure": false,
+      "name": "hello-2.12.3",
+      "pname": "hello",
+      "unfree": false,
+      "vulnerabilities": []
+    },
+    "nope": null,
+    "olm": {
+      "broken": false,
+      "insecure": true,
+      "name": "olm-3.2.16",
+      "pname": "olm",
+      "unfree": false,
+      "vulnerabilities": [
+        "The libolm end‐to‐end encryption library used in many Matrix\nclients and Jitsi Meet has been deprecated upstream, and re"
+      ]
+    },
+    "steam": {
+      "broken": false,
+      "insecure": false,
+      "name": "steam-1.0.0.87",
+      "pname": "steam",
+      "unfree": true,
+      "vulnerabilities": []
+    }
+  },
+  "pkgsFiles": [],
+  "source": {
+    "given": false,
+    "readOnly": false,
+    "special": false
+  }
+}

@@ -6,7 +6,7 @@ use drakeflake_render::{OptionName, attr_separators};
 
 use crate::options::{OptionDecl, OptionIndex};
 
-const ENABLE: &str = ".enable";
+pub const ENABLE: &str = ".enable";
 
 /// A name part that more modules share says nothing about what belongs together, such as `server`.
 const COMMON: usize = 4;
@@ -238,7 +238,7 @@ fn ancestors(name: &str) -> impl Iterator<Item = &str> {
         .filter_map(|dot| name.get(..dot))
 }
 
-fn split_last(module: &str) -> Option<(&str, &str)> {
+pub fn split_last(module: &str) -> Option<(&str, &str)> {
     let dot = attr_separators(module).last()?;
 
     Some((module.get(..dot)?, module.get(dot + 1..)?))

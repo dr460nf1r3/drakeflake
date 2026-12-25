@@ -11,8 +11,8 @@ with a flake. With it you can:
 
 - search all NixOS options (or nix-darwin options on a Mac) of your system, see
   their current value and change them,
-- change the Home Manager settings of the users on your host (when Home Manager
-  is used as a NixOS or nix-darwin module),
+- change the Home Manager settings of the users on your host, or of a home with
+  a configuration of its own,
 - search packages from the nixpkgs your system uses, add them to the system or
   try them without installing,
 - look up Nix functions of `lib`, `builtins` and `pkgs` with their
@@ -21,7 +21,7 @@ with a flake. With it you can:
 - see what the running system consists of and what brings each package in,
 - list the packages with known vulnerabilities,
 - find renamed and removed options before an update breaks the build,
-- edit files encrypted with sops and see which secret comes from which file,
+- edit files encrypted with sops, declare their secrets and use them in options,
 - follow a pull request until the change runs on your system,
 - rebuild the system, go back to an earlier generation and free disk space.
 
@@ -50,7 +50,7 @@ or the window stays empty, see [Troubleshooting](troubleshooting.md).
 
 ## What it changes
 
-Everything you change is written to **generated files** inside your system
+The settings you change are written to **generated files** inside your system
 flake:
 
 - by default `drakeflake.nix` next to your `flake.nix`,
@@ -66,8 +66,10 @@ Every generated file starts with this header:
 # Hand edits inside this file are overwritten on next Apply.
 ```
 
-The app only overwrites or removes `.nix` files that carry this header (or are
-empty), and only inside a flake. A file without the header is never replaced.
+An apply only overwrites or removes `.nix` files that carry this header (or are
+empty), and only inside a flake. A file you wrote changes only when you ask for
+it and have seen the diff. See
+[Does DrakeFlake change my own Nix files?](faq.md#does-drakeflake-change-my-own-nix-files).
 
 The generated settings are ordinary NixOS module code. You can:
 
@@ -121,7 +123,7 @@ and **App** divide them into groups.
 | **Inputs**            | Check and update `flake.lock`                                         |
 | **Upgrade Assistant** | Find renamed, removed and new options                                 |
 | **Pull Requests**     | See when a change reaches your system                                 |
-| **Secrets**           | Edit files encrypted with sops                                        |
+| **Secrets**           | Edit files encrypted with sops and declare their secrets              |
 | **Impermanence**      | What survives a reboot and what is removed                            |
 | **History**           | Earlier applies, and new commits on the git remote                    |
 | **Changes**           | Review and apply staged changes                                       |

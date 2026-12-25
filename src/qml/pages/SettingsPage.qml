@@ -18,7 +18,7 @@ Kirigami.ScrollablePage {
     readonly property var setupModel: page.app.setupModel
     property string tab: "system"
     readonly property alias targetSheet: targetsSection.sheet
-    readonly property real labelWidth: Math.max(systemSection.labelWidth, targetsSection.labelWidth, layoutSection.labelWidth, traySection.labelWidth, fleetSection.labelWidth, pullsSection.labelWidth, highlightSection.labelWidth, appearanceSection.labelWidth, loggingSection.labelWidth, applySection.labelWidth)
+    readonly property real labelWidth: Math.max(systemSection.labelWidth, targetsSection.labelWidth, layoutSection.labelWidth, traySection.labelWidth, fleetSection.labelWidth, pullsSection.labelWidth, krunnerSection.labelWidth, highlightSection.labelWidth, appearanceSection.labelWidth, loggingSection.labelWidth, applySection.labelWidth)
 
     title: qsTr("Settings")
 
@@ -126,6 +126,14 @@ Kirigami.ScrollablePage {
             visible: page.tab === "services"
             labelColumnWidth: page.labelWidth
             pullsModel: page.app.pullsModel
+        }
+
+        KrunnerSection {
+            id: krunnerSection
+
+            visible: page.tab === "services" && !page.macos
+            labelColumnWidth: page.labelWidth
+            settingsModel: page.settingsModel
         }
 
         HighlightSection {

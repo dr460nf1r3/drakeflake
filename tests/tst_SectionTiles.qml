@@ -87,6 +87,20 @@ Item {
     }
 
     TestCase {
+        function test_aHomeHasNoTileForItsUsers(): void {
+            const before = fakeApp.systemModel.capabilities;
+            const tiles = createTemporaryObject(tilesComponent, root);
+            verify(tiles.entries.some(entry => entry.section === "home"));
+            fakeApp.systemModel.capabilities = {
+                generations: true,
+                images: false,
+                whole_system: false
+            };
+            verify(!tiles.entries.some(entry => entry.section === "home"));
+            verify(tiles.entries.some(entry => entry.section === "generations"));
+            fakeApp.systemModel.capabilities = before;
+        }
+
         function cards(tiles: var): var {
             return tiles.children.filter(child => child.modelData !== undefined);
         }

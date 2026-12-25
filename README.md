@@ -20,8 +20,8 @@ DrakeFlake is a desktop app for NixOS and nix-darwin systems that are configured
 - check the inputs in your `flake.lock` for updates and update them,
 - rebuild the system, go back to an earlier generation and free disk space.
 
-The app never edits the files you wrote yourself. Your changes go into generated files inside your flake, which your
-configuration imports once.
+Your changes go into generated files inside your flake, which your configuration imports once. The app edits a file you
+wrote yourself only when you ask for it, and shows the diff first.
 
 ![The Overview, where the app starts](docs/src/images/overview.png)
 

@@ -67,3 +67,20 @@ fn a_dry_run_reads_the_other_lock_and_writes_none() {
     assert!(!calls[1].has_arg("--reference-lock-file"));
     assert!(error.to_string().contains("no such option"));
 }
+
+#[test]
+fn a_home_is_built_through_its_activation_package() {
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(""))]);
+    let home = Target {
+        host: "alice@alpha".into(),
+        kind: SystemKind::Home,
+        ..target()
+    };
+
+    dry_run(&Nix::new(exec), &home, None).unwrap();
+
+    assert!(
+        runner.calls()[0]
+            .has_arg("github:example/system#homeConfigurations.\"alice@alpha\".activationPackage")
+    );
+}

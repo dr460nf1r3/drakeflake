@@ -37,6 +37,14 @@ import "selftest/fleetnodes.js" as FleetNodes
 import "selftest/fleetdeploy.js" as FleetDeploy
 import "selftest/fleetupkeep.js" as FleetUpkeep
 import "selftest/fleetbootstrap.js" as FleetBootstrap
+import "selftest/krunner.js" as Krunner
+import "selftest/entries.js" as Entries
+import "selftest/packageplaces.js" as PackagePlaces
+import "selftest/standalone.js" as Standalone
+import "selftest/ownfiles.js" as OwnFiles
+import "selftest/customise.js" as Customise
+import "selftest/addinput.js" as AddInput
+import "selftest/caches.js" as Caches
 import "main/kinds.js" as Kinds
 
 Item {
@@ -60,7 +68,8 @@ Item {
     readonly property bool isPlain: test.app ? test.app.systemModel.selftest("suite") === "plain" : false
     readonly property bool isMissing: test.app ? test.app.systemModel.selftest("suite") === "missing" : false
     readonly property bool isHive: test.app ? test.app.systemModel.selftest("suite") === "hive" : false
-    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isHive ? [].concat(Fleet.steps(test), FleetNodes.steps(test), FleetDeploy.steps(test), FleetUpkeep.steps(test), GitSync.steps(test), FleetBootstrap.steps(test)) : test.isDarwin ? [].concat(Darwin.steps(test), Targets.darwin(test), Overview.flakeSource(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), Packages.search(test), Overview.steps(test), FleetNodes.hidden(test), Overview.flakeSource(test), Functions.steps(test), Changes.review(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Apps.steps(test), Upgrade.beforeUpdate(test), Inputs.steps(test), Pulls.steps(test), Pins.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Maintenance.steps(test), Installed.steps(test), Vulnerabilities.steps(test), Upgrade.steps(test), Checkup.steps(test), Secrets.steps(test), Settings.steps(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Choices.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), test.applyMode === "" ? [] : Compare.steps(test), test.isPlain ? Targets.steps(test) : [], Setup.fromScratch(test)), [
+    readonly property bool isStandalone: test.app ? test.app.systemModel.selftest("suite") === "standalone" : false
+    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isStandalone ? Standalone.steps(test) : test.isHive ? [].concat(Fleet.steps(test), FleetNodes.steps(test), FleetDeploy.steps(test), FleetUpkeep.steps(test), GitSync.steps(test), FleetBootstrap.steps(test)) : test.isDarwin ? [].concat(Darwin.steps(test), Targets.darwin(test), Overview.flakeSource(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), Packages.search(test), Overview.steps(test), FleetNodes.hidden(test), Overview.flakeSource(test), Functions.steps(test), Changes.review(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Apps.steps(test), Upgrade.beforeUpdate(test), Inputs.steps(test), Pulls.steps(test), Pins.steps(test), Customise.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Maintenance.steps(test), Installed.steps(test), Vulnerabilities.steps(test), Upgrade.steps(test), OwnFiles.rename(test), Checkup.steps(test), OwnFiles.change(test), AddInput.steps(test), Caches.steps(test), Secrets.steps(test), Settings.steps(test), Krunner.steps(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Choices.steps(test), PackagePlaces.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), test.applyMode === "" ? [] : [].concat(Compare.steps(test), OwnFiles.move(test)), test.isPlain ? Targets.steps(test) : [], Setup.fromScratch(test), Entries.steps(test)), [
         {
             name: "done",
             run: () => {
@@ -235,10 +244,18 @@ Item {
                 }
             }
 
-            if (current.until && !current.until()) {
+            let waiting = true;
+            let thrown = "";
+            try {
+                waiting = !!current.until && !current.until();
+            } catch (error) {
+                thrown = ": " + error;
+            }
+
+            if (waiting) {
                 if (Date.now() - test.stepStarted > (current.timeout || 60000)) {
                     test.shot("timeout-step-" + test.step);
-                    test.fail("timed out waiting");
+                    test.fail("timed out waiting" + thrown);
                 }
                 return;
             }

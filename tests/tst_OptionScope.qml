@@ -38,6 +38,10 @@ Item {
             } : {};
         }
 
+        function entry_parent(name: string): string {
+            return "";
+        }
+
         function request_value(name: string): void {
         }
     }
@@ -46,6 +50,16 @@ Item {
         id: fakeApp
 
         readonly property var optionModel: fakeOptions
+        readonly property QtObject secretsModel: QtObject {
+            readonly property var host: ({
+                    known: true
+                })
+            readonly property bool reading: false
+
+            function takes(name: string): bool {
+                return name === "a.names";
+            }
+        }
         readonly property var changeModel: fakeChanges
         readonly property var systemModel: QtObject {
             property var capabilities: ({
@@ -143,6 +157,25 @@ Item {
             compare(page.specialisation, "gaming");
             compare(page.editText, "true");
             verify(!page.dirty);
+        }
+
+        function test_aStagedSecretReplacesWhatWasTyped(): void {
+            const page = opened();
+            page.show("a.names", "");
+            const action = findChild(page, "useSecret");
+            verify(action.visible);
+            page.edit("typed");
+            action.staged();
+            verify(!page.dirty);
+            compare(fakeApp.unstagedDrafts, {});
+
+            page.chooseScope("", "alpha");
+            verify(!action.visible);
+        }
+
+        function test_aTemplateWithoutEntriesNamesNoButton(): void {
+            const page = opened();
+            verify(!page.templateHint.includes("Edit Entries"));
         }
 
         function test_aScopeWithADraftOfItsOwnKeepsIt(): void {

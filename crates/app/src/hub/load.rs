@@ -6,12 +6,13 @@ use std::time::Instant;
 
 use drakeflake_evaluate::cache::Refresh;
 use drakeflake_evaluate::{Cache, EvaluateError};
-use drakeflake_flake::{Nix, Target, same_flake};
+use drakeflake_flake::{Nix, SystemKind, Target};
 use guard::forget_home;
 pub use guard::{CacheLock, forget_skips};
 
 use super::checkup::CheckupMsg;
 use super::console::Console;
+use super::customise::CustomiseMsg;
 use super::evaluation::Evaluation;
 use super::fleet::{FleetMsg, Reload};
 use super::home::HomeCache;
@@ -19,7 +20,7 @@ use super::ids::{LoadGeneration, ReloadNumber};
 use super::persistence::PersistenceMsg;
 use super::services::Services;
 use super::session::{LoadStart, Session};
-use super::target::{self, Requested};
+use super::target::{self, Requested, is_same_system};
 use super::{
     CacheRoot, CacheUse, ChangesMsg, Hub, ImagesMsg, Mailboxes, OptionsMsg, PackagesMsg,
     SecretsMsg, Staged, UpgradeMsg, steps,
@@ -283,6 +284,7 @@ impl<'a> Loader<'a> {
 pub struct LoadRequest {
     pub flake: String,
     pub preferred_host: Option<String>,
+    pub preferred_kind: Option<SystemKind>,
     pub managed_setting: Option<String>,
     pub cache_use: CacheUse,
 }
@@ -291,6 +293,7 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
     let LoadRequest {
         flake,
         preferred_host,
+        preferred_kind,
         managed_setting,
         cache_use,
     } = request;
@@ -300,7 +303,7 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
         reload,
         token,
     } = hub.session().begin_load(managed_setting, |current| {
-        is_same_system(current, &flake, preferred_host.as_deref())
+        is_same_system(current, &flake, preferred_host.as_deref(), preferred_kind)
     });
 
     log::info!(
@@ -331,6 +334,7 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
             Requested {
                 flake: &flake,
                 preferred_host: preferred_host.as_deref(),
+                preferred_kind,
                 cache_use,
             },
         ) {
@@ -352,6 +356,7 @@ fn post_target_left(mail: &Mailboxes) {
     mail.secrets.post(SecretsMsg::Reset);
     mail.upgrade.post(UpgradeMsg::Reset);
     mail.checkup.post(CheckupMsg::Reset);
+    mail.customise.post(CustomiseMsg::Reset);
 }
 
 pub fn restart(hub: &Arc<Hub>) {
@@ -370,16 +375,11 @@ pub fn restart(hub: &Arc<Hub>) {
         LoadRequest {
             flake: target.flake,
             preferred_host: Some(target.host.to_string()),
+            preferred_kind: Some(target.kind),
             managed_setting,
             cache_use: CacheUse::Reuse,
         },
     );
-}
-
-fn is_same_system(current: Option<&Target>, flake: &str, preferred_host: Option<&str>) -> bool {
-    current.is_some_and(|target| {
-        same_flake(&target.flake, flake) && preferred_host.is_some_and(|host| host == target.host)
-    })
 }
 
 pub fn log_step_failure(what: &str, error: &EvaluateError) {

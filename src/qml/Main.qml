@@ -42,8 +42,9 @@ Kirigami.ApplicationWindow {
     property var checkupModel: null
     property var pinsModel: null
     property var catalogModel: null
+    property var customiseModel: null
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 67
+    readonly property int expectedApi: 68
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -138,8 +139,7 @@ Kirigami.ApplicationWindow {
 
         root.section = name;
 
-        if (root.pageStack.depth > 1)
-            root.pageStack.pop(null);
+        Helpers.popToFirst(root.pageStack);
 
         let page = root.sectionPages[name];
 

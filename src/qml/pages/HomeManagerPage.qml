@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "configured"
 import "../main/helpers.js" as Helpers
+import "entries/open.js" as Entries
 
 Kirigami.ScrollablePage {
     id: page
@@ -113,6 +114,7 @@ Kirigami.ScrollablePage {
                 list.currentIndex = row.index;
                 page.app.showOption(name, page.configured);
             }
+            onEntriesRequested: name => Entries.showEntries(page.app, page.configured, name, page)
         }
         footer: ShowMoreFooter {
             shown: list.count
@@ -137,6 +139,7 @@ Kirigami.ScrollablePage {
             id: placeholder
 
             readonly property string problem: page.configured.error || page.configured.values_error
+            readonly property bool ownHome: page.homeState === "none" && page.system.capabilities.whole_system === false
             readonly property bool failed: page.homeState === "error" || placeholder.problem.length > 0
 
             objectName: "homePlaceholder"
@@ -148,6 +151,8 @@ Kirigami.ScrollablePage {
             text: {
                 if (page.homeState === "unknown")
                     return qsTr("Checking for Home Manager…");
+                if (placeholder.ownHome)
+                    return qsTr("This target is a home of its own");
                 if (page.homeState === "none")
                     return qsTr("Home Manager is not set up on this host");
                 if (page.homeState === "error")
@@ -161,6 +166,8 @@ Kirigami.ScrollablePage {
             explanation: {
                 if (page.homeState === "unknown")
                     return qsTr("The host's configuration is being read.");
+                if (placeholder.ownHome)
+                    return qsTr("Its settings are on the Options page.");
                 if (page.homeState === "none")
                     return qsTr("Import Home Manager as a system module in your flake (home-manager.nixosModules.home-manager, or darwinModules on a Mac) and set up a user under home-manager.users. Their settings then show here.");
                 if (page.homeState === "error")

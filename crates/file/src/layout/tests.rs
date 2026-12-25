@@ -24,7 +24,10 @@ fn modes() {
         in_area_module("boot.kernel.sysctl.\"net.ipv4.ip_forward\"").as_deref(),
         Some("boot/kernel.nix")
     );
-    assert_eq!(packages_file(&area_module).as_deref(), Some("packages.nix"));
+    assert_eq!(
+        packages_file(&area_module, PACKAGES_PATH).as_deref(),
+        Some("packages.nix")
+    );
 
     assert_eq!(
         in_area_module("home-manager.users.alice.programs.git.enable").as_deref(),
@@ -47,7 +50,7 @@ fn modes() {
 
     let single = layout(LayoutMode::Single);
     assert_eq!(file_for(&single, "services.openssh.enable"), None);
-    assert_eq!(packages_file(&single), None);
+    assert_eq!(packages_file(&single, PACKAGES_PATH), None);
 }
 
 #[test]
@@ -71,7 +74,10 @@ fn rules_win_and_most_specific_rule_applies() {
 
     assert_eq!(file_for(&config, "servicesX.a"), None);
     assert_eq!(file_for(&config, "networking.hostName"), None);
-    assert_eq!(packages_file(&config).as_deref(), Some("apps/desktop.nix"));
+    assert_eq!(
+        packages_file(&config, PACKAGES_PATH).as_deref(),
+        Some("apps/desktop.nix")
+    );
 }
 
 #[test]

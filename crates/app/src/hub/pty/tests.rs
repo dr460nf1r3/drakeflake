@@ -138,7 +138,7 @@ fn questions_are_answered_through_the_hub() {
                     changes,
                     session: _,
                 } => output.extend(changes.rows),
-                ConsoleMsg::Prompt(None) | ConsoleMsg::Lines(_) => {}
+                ConsoleMsg::Prompt(None) | ConsoleMsg::Lines(_) | ConsoleMsg::HomeConflict(_) => {}
             }
         }
 
@@ -255,7 +255,7 @@ fn the_last_output_of_a_quick_program_is_shown() {
                 changes,
                 session: _,
             } => Some(changes.rows.iter().map(Row::text).collect::<Vec<_>>()),
-            ConsoleMsg::Prompt(_) | ConsoleMsg::Lines(_) => None,
+            ConsoleMsg::Prompt(_) | ConsoleMsg::Lines(_) | ConsoleMsg::HomeConflict(_) => None,
         })
         .flatten()
         .collect();

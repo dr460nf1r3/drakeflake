@@ -83,6 +83,7 @@ pub enum Origin {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Pin {
     pub rev: Commit,
     pub hash: SourceHash,
@@ -91,6 +92,7 @@ pub struct Pin {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PinnedPackage {
     pub from: Origin,
     #[serde(default, skip_serializing_if = "String::is_empty")]

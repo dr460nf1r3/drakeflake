@@ -74,6 +74,16 @@ pub fn input_findings(files: &[SourceFile], locked: &[LockedInput]) -> Vec<Findi
     unused.chain(copies).collect()
 }
 
+/// The files that mention the input, apart from where `flake.nix` declares it.
+#[must_use = "only reads the files"]
+pub fn users_of<'a>(files: &'a [SourceFile], input: &str) -> Vec<&'a str> {
+    files
+        .iter()
+        .filter(|file| mentions(&file.text).iter().any(|name| name == input))
+        .map(|file| file.name.as_str())
+        .collect()
+}
+
 fn finding(kind: Kind, site: Site, text: String, fix: Option<Fix>) -> Finding {
     Finding {
         kind,

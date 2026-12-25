@@ -26,6 +26,7 @@ Kirigami.ScrollablePage {
     readonly property var formats: page.imagesModel.formats
     readonly property var labels: Formats.labels()
     property string format: "iso"
+    readonly property bool wholeSystem: page.system.capabilities.whole_system !== false
     readonly property string cpu: page.app.pinsModel.hardware ? page.app.pinsModel.hardware.cpu : ""
     readonly property bool targetReady: page.system.target_ready
     readonly property string target: page.system.flake + "#" + page.system.host
@@ -45,7 +46,7 @@ Kirigami.ScrollablePage {
             return [];
 
         const generations = page.system.capabilities.generations ? page.generationsModel.generations : [];
-        return Recommendations.list(page.app.optionModel, page.app.changeModel, page.darwin, generations, page.inputsModel.inputs, page.cpu);
+        return Recommendations.list(page.app.optionModel, page.app.changeModel, page.darwin, generations, page.inputsModel.inputs, page.cpu, page.wholeSystem);
     }
 
     function loadFormats(): void {

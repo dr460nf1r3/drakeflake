@@ -474,10 +474,13 @@ version = "1.1.0"
 dependencies = [
  "alacritty_terminal",
  "cc",
+ "drakeflake-caches",
  "drakeflake-catalog",
  "drakeflake-checkup",
  "drakeflake-closure",
  "drakeflake-config",
+ "drakeflake-customise",
+ "drakeflake-edit",
  "drakeflake-evaluate",
  "drakeflake-exec",
  "drakeflake-file",
@@ -485,6 +488,7 @@ dependencies = [
  "drakeflake-fleet",
  "drakeflake-fs",
  "drakeflake-functions",
+ "drakeflake-impact",
  "drakeflake-log",
  "drakeflake-open",
  "drakeflake-pins",
@@ -509,6 +513,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "drakeflake-caches"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-exec",
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "drakeflake-catalog"
 version = "1.1.0"
 dependencies = [
@@ -527,6 +541,7 @@ dependencies = [
 name = "drakeflake-checkup"
 version = "1.1.0"
 dependencies = [
+ "drakeflake-edit",
  "drakeflake-exec",
  "drakeflake-flake",
  "drakeflake-render",
@@ -563,6 +578,34 @@ dependencies = [
  "serde",
  "tempfile",
  "toml",
+]
+
+[[package]]
+name = "drakeflake-customise"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-exec",
+ "drakeflake-file",
+ "drakeflake-flake",
+ "drakeflake-plan",
+ "drakeflake-render",
+ "drakeflake-store",
+ "log",
+ "rnix",
+ "rowan",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "drakeflake-edit"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-render",
+ "drakeflake-validate",
+ "rnix",
+ "rowan",
 ]
 
 [[package]]
@@ -633,6 +676,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -665,6 +709,39 @@ dependencies = [
  "rustix",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "drakeflake-impact"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-closure",
+ "drakeflake-exec",
+ "drakeflake-fleet",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "drakeflake-krunner"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-config",
+ "drakeflake-evaluate",
+ "drakeflake-exec",
+ "drakeflake-flake",
+ "drakeflake-fs",
+ "drakeflake-log",
+ "drakeflake-open",
+ "drakeflake-render",
+ "drakeflake-store",
+ "drakeflake-validate",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "zbus",
 ]
 
 [[package]]
@@ -2292,6 +2369,7 @@ version = "1.29.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
 dependencies = [
+ "getrandom",
  "js-sys",
  "serde_core",
  "wasm-bindgen",

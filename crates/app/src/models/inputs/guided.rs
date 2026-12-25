@@ -1,17 +1,17 @@
 //! The guided update, step by step.
 
-use drakeflake_fleet::{Cut, NotComparable, Review};
 use serde_json::{Value, json};
 
-use crate::hub::guided::{GuidedMsg, LockChange, Step};
+use crate::hub::guided::{Compared, GuidedMsg, LockChange, Step};
 use crate::hub::{CommitResult, Outcome};
+use crate::models::impact::impact_json;
 
 #[derive(Debug, Default)]
 enum State {
     #[default]
     Idle,
     Running(Step),
-    Ready(Option<Review>),
+    Ready(Compared),
     Applied(CommitResult),
     Stopped(Step, Outcome),
     PutBack,
@@ -44,7 +44,7 @@ impl Guided {
                     None => change,
                 });
             }
-            GuidedMsg::Ready(changes) => self.state = State::Ready(changes),
+            GuidedMsg::Ready(compared) => self.state = State::Ready(compared),
             GuidedMsg::Applied(commit) => {
                 self.state = State::Applied(commit);
                 self.lock = None;
@@ -102,20 +102,27 @@ impl Guided {
             State::PutBack => ("put-back", ""),
         };
 
-        let (changes, cut, note) = match &self.state {
-            State::Ready(changes) => compared(changes.as_ref()),
+        let (impact, note) = match &self.state {
+            State::Ready(Compared::Impact(impact)) => (impact_json(impact), ""),
+            State::Ready(Compared::OtherHost) => (
+                Value::Null,
+                "The versions are only compared for the system this machine runs.",
+            ),
+            State::Ready(Compared::Unreadable) => (
+                Value::Null,
+                "The new system cannot be compared with the running one.",
+            ),
             State::Idle
             | State::Running(_)
             | State::Applied(_)
             | State::Stopped(_, _)
-            | State::PutBack => (Vec::new(), false, String::new()),
+            | State::PutBack => (Value::Null, ""),
         };
 
         json!({
             "state": state,
             "step": step,
-            "changes": changes,
-            "cut": cut,
+            "impact": impact,
             "note": note,
             "commit": self.commit(),
             "undo_failed": self.undo_failed,
@@ -132,29 +139,6 @@ const fn name(step: Step) -> &'static str {
         Step::Apply => "apply",
         Step::Commit => "commit",
     }
-}
-
-fn compared(changes: Option<&Review>) -> (Vec<String>, bool, String) {
-    let note = match changes {
-        Some(Review::Changes { lines, cut }) => {
-            return (lines.clone(), *cut == Cut::AtLimit, String::new());
-        }
-        Some(Review::Same) => return (Vec::new(), false, String::new()),
-        Some(Review::NotComparable(NotComparable::Nix(error))) => error.clone(),
-        Some(
-            Review::NotComparable(
-                NotComparable::RunningUnknown
-                | NotComparable::RunningElsewhere
-                | NotComparable::BuiltElsewhere(_)
-                | NotComparable::BuiltMissing,
-            )
-            | Review::BuildFailed
-            | Review::NotBuilt,
-        ) => "The new system cannot be compared with the running one.".to_owned(),
-        None => "The versions are only compared for the system this machine runs.".to_owned(),
-    };
-
-    (Vec::new(), false, note)
 }
 
 #[cfg(test)]

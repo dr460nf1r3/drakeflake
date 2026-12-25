@@ -6,7 +6,7 @@ use drakeflake_plan::ManagedState;
 use super::model_with_managed;
 use crate::hub::test_support::{hub_with, local_target};
 use crate::hub::{ChangesMsg, HubError, ManagedError, Staged};
-use crate::models::changes::ChangeModel;
+use crate::models::changes::{ChangeModel, ManagedRead};
 
 fn kept(file: &Path) -> Option<StagedChanges> {
     StagedChanges::load(file).unwrap()
@@ -106,4 +106,20 @@ fn a_reload_reads_the_draft_of_the_same_target_only_once() {
         model.saved.is_empty(),
         "the draft of the next target was not read"
     );
+}
+
+#[test]
+fn a_draft_restored_over_an_unreadable_file_keeps_its_removals() {
+    let mut saved = model_with_managed();
+    saved.stage_reset("a.enable".to_owned());
+    saved.stage_package("git".to_owned(), false);
+
+    let mut model = ChangeModel {
+        managed_read: ManagedRead::Failed("unreadable".to_owned()),
+        ..ChangeModel::default()
+    };
+
+    model.merge_staged(saved.changes.clone());
+
+    assert_eq!(model.changes, saved.changes);
 }

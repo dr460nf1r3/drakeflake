@@ -14,16 +14,18 @@ ColumnLayout {
 
     required property var setupModel
     required property string host
+    property bool wholeSystem: true
     required property bool targetReady
     required property string highlightTheme
 
     spacing: Kirigami.Units.largeSpacing
 
     Controls.Label {
+        objectName: "importHint"
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         textFormat: Text.MarkdownText
-        text: qsTr("Add this import to the configuration of **%1**, for example in its `configuration.nix`. If it already has an `imports` list, add the path to it. Paths are relative to the file that contains the import. This is the path from the top folder of the flake:").arg(Helpers.escapeMarkdown(step.host))
+        text: (step.wholeSystem ? qsTr("Add this import to the configuration of **%1**, for example in its `configuration.nix`. If it already has an `imports` list, add the path to it. Paths are relative to the file that contains the import. This is the path from the top folder of the flake:") : qsTr("Add this import to the home of **%1**, for example in its `home.nix`. If it already has an `imports` list, add the path to it. You can also add only the path to the `modules` list of `homeManagerConfiguration` in `flake.nix`. Paths are relative to the file that contains them. This is the path from the top folder of the flake:")).arg(Helpers.escapeMarkdown(step.host))
     }
 
     CodeBlock {

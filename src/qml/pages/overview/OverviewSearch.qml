@@ -177,13 +177,11 @@ ColumnLayout {
             search.update();
     }
 
-    Kirigami.SearchField {
+    SearchField {
         id: field
 
-        focusSequences: []
         Layout.fillWidth: true
         placeholderText: qsTr("Search options, packages, functions, Home Manager, inputs")
-        autoAccept: false
         Accessible.name: qsTr("Search everything")
 
         onTextEdited: debounce.restart()

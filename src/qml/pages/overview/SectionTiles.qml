@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
+import "../../main/sections.js" as Sections
 
 TileGrid {
     id: tiles
@@ -112,7 +113,7 @@ TileGrid {
             section: "docs",
             title: qsTr("Documentation")
         }
-    ].filter(entry => tiles.generations || entry.section !== "generations")
+    ].filter(entry => (tiles.generations || entry.section !== "generations") && Sections.offered(entry.section, tiles.app.macos, tiles.app.systemModel.capabilities.whole_system))
 
     function open(section: string): void {
         tiles.app.showSection(section);
@@ -138,7 +139,7 @@ TileGrid {
         case "functions":
             return tiles.functionsNote;
         case "generations":
-            return tiles.running ? qsTr("Generation %1 is running").arg(tiles.running.id) : "";
+            return tiles.running ? (tiles.app.systemModel.capabilities.whole_system === false ? qsTr("Generation %1 is in use") : qsTr("Generation %1 is running")).arg(tiles.running.id) : "";
         case "inputs":
             if (tiles.updates > 0)
                 return tiles.updates === 1 ? qsTr("1 update available") : qsTr("%1 updates available").arg(tiles.updates);

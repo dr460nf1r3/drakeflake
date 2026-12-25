@@ -104,6 +104,7 @@ impl OptionModel {
         self.evaluated.clear();
         self.pending.clear();
         self.locations = Arc::default();
+        self.entries.reset();
         self.index_error.clear();
         self.values_error.clear();
         Refresh::Search
@@ -114,6 +115,7 @@ impl OptionModel {
         self.reevaluate_missing(&snapshot);
         self.snapshot = Some(Arc::clone(&snapshot));
         self.values_error.clear();
+        self.entries.next_round();
         self.start_locating(snapshot);
 
         if self.only_user || self.view.is_tree() {
@@ -176,34 +178,34 @@ impl OptionModel {
 
                 Refresh::Nothing
             }
+            OptionsMsg::Entries {
+                parent,
+                round,
+                result,
+            } => {
+                self.entries.answer(parent, round, result);
+                Refresh::Nothing
+            }
         }
     }
 
     pub(super) fn details_value(&self, name: &OptionName) -> Value {
-        let Some(info) = self.index.get(name.as_str()) else {
+        let Some(info) = self.declaration(name) else {
             return json!({});
         };
+
+        let entry = self.entry_locations(name);
+
+        let entry_files: Vec<String> = entry
+            .iter()
+            .flatten()
+            .map(|location| location.display.clone())
+            .collect();
 
         let ty = OptionType::from(info.type_name.as_str());
         let (min, max) = ty.bounds();
 
         let values = self.row_values();
-        let value = match (self.evaluated.get(name), values.snapshot_value(name)) {
-            (Some(Err(error)), _) => ValueDetails::failed(error.to_string()),
-            (Some(Ok(value)), _) | (None, Some(value)) if is_error(value) => ValueDetails::failed(
-                "This option fails to evaluate in the current configuration".to_owned(),
-            ),
-            (Some(Ok(value)), _) | (None, Some(value)) => ValueDetails {
-                display: display_value(value),
-                input: value_to_input(&ty, value),
-                ..ValueDetails::without(ValueState::Ready)
-            },
-            (None, None) if self.pending.contains(name) => {
-                ValueDetails::without(ValueState::Loading)
-            }
-            (None, None) => ValueDetails::without(ValueState::Unknown),
-        };
-
         json!(OptionDetails {
             name: &info.name,
             description: &info.description,
@@ -219,9 +221,44 @@ impl OptionModel {
             declarations: &info.declarations,
             read_only: info.read_only,
             templated: info.templated,
-            user_files: values.user_files(name),
-            locations: self.locations.get(name).map_or(&[], Vec::as_slice),
-            value,
+            user_files: if entry_files.is_empty() {
+                values.user_files(name)
+            } else {
+                &entry_files
+            },
+            locations: entry
+                .as_deref()
+                .unwrap_or_else(|| { self.locations.get(name).map_or(&[], Vec::as_slice) }),
+            secret_file: self.secret_file(&info),
+            value: self.value_details(name, &ty),
         })
+    }
+
+    fn value_details(&self, name: &OptionName, ty: &OptionType) -> ValueDetails {
+        let known = (
+            self.evaluated.get(name),
+            self.row_values().snapshot_value(name),
+        );
+
+        match known {
+            (Some(Ok(Value::Null)), _)
+                if !ty.nullable && self.index.get(name.as_str()).is_none() =>
+            {
+                ValueDetails::failed("The entry has no value for this option yet".to_owned())
+            }
+            (Some(Err(error)), _) => ValueDetails::failed(error.to_string()),
+            (Some(Ok(value)), _) | (None, Some(value)) if is_error(value) => ValueDetails::failed(
+                "This option fails to evaluate in the current configuration".to_owned(),
+            ),
+            (Some(Ok(value)), _) | (None, Some(value)) => ValueDetails {
+                display: display_value(value),
+                input: value_to_input(ty, value),
+                ..ValueDetails::without(ValueState::Ready)
+            },
+            (None, None) if self.pending.contains(name) => {
+                ValueDetails::without(ValueState::Loading)
+            }
+            (None, None) => ValueDetails::without(ValueState::Unknown),
+        }
     }
 }

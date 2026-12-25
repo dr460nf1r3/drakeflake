@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "ownfiles/open.js" as OwnFiles
 import "upgrade"
 
 Kirigami.ScrollablePage {
@@ -18,6 +19,7 @@ Kirigami.ScrollablePage {
     readonly property bool targetReady: page.app.systemModel.target_ready
     readonly property bool checked: page.upgrade.basis.length > 0
     readonly property bool current: page.upgrade.basis === "current"
+    readonly property var renames: page.upgrade.rows.filter(row => row.kind === "renamed")
     readonly property int newCount: page.upgrade.new_options.length
     readonly property string newOptionsNote: {
         switch (page.upgrade.new_options_state) {
@@ -60,6 +62,25 @@ Kirigami.ScrollablePage {
         page.upgrade.load();
     }
 
+    function isGenerated(row: var): bool {
+        void page.changes.revision;
+        return page.current && page.changes.option_state(row.option) === "managed" && page.changes.option_state(row.to) === "";
+    }
+
+    function inMyFiles(row: var): bool {
+        return page.current && row.kind === "renamed" && row.places.filter(place => place.local).length > (page.isGenerated(row) ? 1 : 0);
+    }
+
+    // Also names the generated file, whose settings are left out with a note.
+    function renamings(rows: var): var {
+        const listed = rows.map(row => row.places.filter(place => place.local).map(place => ({
+                        from: row.option,
+                        to: row.to,
+                        file: place.file
+                    })));
+        return [].concat(...listed);
+    }
+
     function openOption(name: string): void {
         Helpers.showOptionOf(page.app, name);
     }
@@ -85,6 +106,14 @@ Kirigami.ScrollablePage {
                 else
                     page.upgrade.check(page.basis);
             }
+        },
+        Kirigami.Action {
+            text: qsTr("Rename All in My Files…")
+            icon.name: "edit-rename"
+            visible: page.renames.some(row => page.inMyFiles(row))
+            enabled: !page.upgrade.checking
+
+            onTriggered: OwnFiles.rename(page.app, page.renamings(page.renames))
         }
     ]
     header: SearchHeader {
@@ -166,14 +195,13 @@ Kirigami.ScrollablePage {
         delegate: UpgradeRow {
             id: row
 
-            generated: {
-                void page.changes.revision;
-                return page.current && page.changes.option_state(row.modelData.option) === "managed" && page.changes.option_state(row.modelData.to) === "";
-            }
+            generated: page.isGenerated(row.modelData)
+            inMyFiles: page.inMyFiles(row.modelData)
             known: page.current
 
             onOptionRequested: page.openOption(row.modelData.to)
             onStageRequested: page.message = page.changes.stage_rename(row.modelData.option, row.modelData.to)
+            onRenameRequested: OwnFiles.rename(page.app, page.renamings([row.modelData]))
             onPlaceRequested: (file, line) => page.app.optionModel.open_in_editor(file, line)
         }
 
@@ -249,7 +277,7 @@ Kirigami.ScrollablePage {
                 if (page.upgrade.error.length > 0)
                     return Helpers.richText(page.upgrade.error);
 
-                return qsTr("Finds options in your configuration that were renamed or removed, and new options for what you use. Your flake is not changed.");
+                return qsTr("Finds options in your configuration that were renamed or removed, and new options for what you use. The check does not change your flake.");
             }
         }
     }

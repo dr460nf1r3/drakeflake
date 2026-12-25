@@ -55,14 +55,18 @@ impl BuiltSystem {
 
         Some(Self {
             closure: sizes(captured.stdout()),
-            parts: PARTS.map(|part| {
-                let target = fs::read_link(root.join(part)).ok()?;
-                target.into_os_string().into_string().ok()
-            }),
+            parts: boot_parts(root),
             boot_sizes: [size("kernel"), size("initrd")],
             sources: container_sources(&root.join(CONTAINERS)),
         })
     }
+}
+
+pub(super) fn boot_parts(system: &Path) -> BootParts {
+    PARTS.map(|part| {
+        let target = fs::read_link(system.join(part)).ok()?;
+        target.into_os_string().into_string().ok()
+    })
 }
 
 /// `nix path-info --size` prints one path and its size on each line.

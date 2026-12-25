@@ -1,9 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import org.kde.kirigami as Kirigami
 
-Kirigami.SearchField {
+SearchField {
     id: field
 
     property string menuObjectName: ""
@@ -14,8 +13,6 @@ Kirigami.SearchField {
     signal queryEdited(string query)
     signal queryCommitted(string query)
 
-    focusSequences: []
-    autoAccept: false
 
     // textEdited (not textChanged): restoring a saved query when the page is created must not search again.
     onTextEdited: {

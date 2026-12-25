@@ -3,7 +3,10 @@
 pub mod exit;
 pub mod guard;
 
+mod customise;
+mod flake_module;
 mod header;
+mod more_packages;
 mod option;
 mod plan;
 mod refusal;
@@ -19,9 +22,14 @@ mod unique;
 #[cfg(test)]
 mod tests;
 
+pub use customise::{
+    Argument, ArgumentName, BadName, CustomScope, Customisation, Extra, Patch, PatchName,
+};
+pub use flake_module::{FlakeModule, ModuleOutput};
 pub use header::{
     FILE_NAME, HEADER, HEADER_SCAN_LINES, STATE_PREFIX, has_generated_header, header_line,
 };
+pub use more_packages::{EVERY_UNFREE, UNFREE_LIST};
 pub use option::{InputMode, ManagedOption, Priority, UnknownMode, UnknownPriority};
 pub use plan::{MAX_PLAN_FILES, ValidatedPlan, WritePlan};
 pub use refusal::Refusal;

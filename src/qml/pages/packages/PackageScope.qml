@@ -6,15 +6,20 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "places.js" as Places
 
 ColumnLayout {
     id: scope
 
     required property var changes
-    required property string specialisation
+    required property var users
+    required property string place
+    property bool specialisationsAllowed: true
 
-    signal picked(string specialisation)
+    signal picked(string place)
 
+    Layout.fillWidth: true
+    visible: scope.specialisationsAllowed || scope.users.length > 0
     spacing: Kirigami.Units.smallSpacing
 
     RowLayout {
@@ -28,17 +33,21 @@ ColumnLayout {
             objectName: "packageScopeBox"
             Layout.minimumWidth: Kirigami.Units.gridUnit * 12
             changes: scope.changes
-            specialisation: scope.specialisation
+            specialisation: Places.isSpecialisation(scope.place) ? scope.place : ""
+            specialisationsAllowed: scope.specialisationsAllowed
             general: [
                 {
                     value: "",
                     label: qsTr("The whole system")
                 }
-            ]
-            generalValue: ""
+            ].concat(scope.users.map(user => ({
+                        value: user.place,
+                        label: qsTr("User %1").arg(user.name)
+                    })))
+            generalValue: scope.place
             purpose: qsTr("Applies to")
 
-            onGeneralPicked: scope.picked("")
+            onGeneralPicked: place => scope.picked(place)
             onSpecialisationPicked: name => scope.picked(name)
         }
     }
@@ -46,7 +55,7 @@ ColumnLayout {
     Controls.Label {
         objectName: "wholeSystemOnly"
         Layout.fillWidth: true
-        visible: scope.specialisation.length > 0
+        visible: scope.place.length > 0
         wrapMode: Text.Wrap
         font: Kirigami.Theme.smallFont
         opacity: 0.75

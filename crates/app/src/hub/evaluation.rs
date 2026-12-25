@@ -8,6 +8,7 @@ use drakeflake_render::{OptionName, PackageAttr};
 pub use located::{Located, Locations};
 
 use super::ids::{HomeEpoch, LoadGeneration, ReloadNumber, SearchNumber, Sequence};
+use super::package_policy::PolicyRequest;
 use super::{CheckRequest, lock};
 
 pub const WORKER_IDLE: Duration = Duration::from_secs(60);
@@ -96,6 +97,7 @@ pub struct Evaluation {
     values: Queue<ValueRequest>,
     checks: Queue<CheckJob>,
     packages: Queue<PackageRequest>,
+    policies: Queue<PolicyRequest>,
     search: Sequence,
     reloads: Mutex<Reloads>,
     located: Located,
@@ -122,6 +124,10 @@ impl Evaluation {
 
     pub const fn packages(&self) -> &Queue<PackageRequest> {
         &self.packages
+    }
+
+    pub const fn policies(&self) -> &Queue<PolicyRequest> {
+        &self.policies
     }
 
     pub fn next_search(&self) -> SearchNumber {

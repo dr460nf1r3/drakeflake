@@ -99,7 +99,8 @@ pub fn console_lines(hub: &Hub) -> Vec<String> {
                 session: _,
                 changes: _,
             }
-            | ConsoleMsg::Prompt(_) => Vec::new(),
+            | ConsoleMsg::Prompt(_)
+            | ConsoleMsg::HomeConflict(_) => Vec::new(),
         })
         .collect()
 }

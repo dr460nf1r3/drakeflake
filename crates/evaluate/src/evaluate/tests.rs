@@ -1,4 +1,7 @@
+use std::fs;
+
 use drakeflake_exec::testing::{ScriptedRunner, failure, success};
+use drakeflake_flake::SystemKind;
 
 use super::*;
 
@@ -130,4 +133,25 @@ fn an_old_skip_list_survives_a_failed_evaluation() {
 
     assert_eq!(values.cache.read_list(&old), ["a.bad"]);
     assert!(!values.cache.contains(VALUES_SKIP_FILE));
+}
+
+#[test]
+fn a_home_is_never_asked_to_build_the_manual() {
+    let mut values = Values::new();
+    values.target.kind = SystemKind::Home;
+
+    let (runner, exec) = ScriptedRunner::start(|_| Ok(failure("error: broken")));
+    let (text, _) = options_text(
+        EvalContext {
+            nix: &Nix::new(exec),
+            target: &values.target,
+            cache: &values.cache,
+        },
+        || panic!("there is nothing to fall back from"),
+        &|_, _| {},
+    );
+
+    text.unwrap_err();
+    let calls = runner.calls();
+    assert!(!calls.is_empty() && calls.iter().all(|call| !call.has_arg("build")));
 }

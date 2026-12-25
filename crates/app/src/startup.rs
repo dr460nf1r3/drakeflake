@@ -1,8 +1,13 @@
 #[cfg(test)]
 mod tests;
 
+use core::str::FromStr;
+
 use drakeflake_config::{Config, Nix};
-use drakeflake_open::{OpenRequest, SECTION_VAR, SPECIALISATION_VAR, Section, TARGET_VAR};
+use drakeflake_open::{
+    HOME_USER_VAR, OPTION_VAR, OpenRequest, PACKAGE_VAR, SECTION_VAR, SPECIALISATION_VAR,
+    TARGET_VAR,
+};
 use drakeflake_render::HostName;
 
 const FLAKE_VAR: &str = "DRAKEFLAKE_FLAKE";
@@ -21,8 +26,7 @@ pub struct Startup {
     config: Config,
     overrides: Overrides,
     launch: Launch,
-    section: Option<Section>,
-    specialisation: Option<String>,
+    opens: OpenRequest,
     warning: Option<String>,
 }
 
@@ -65,6 +69,11 @@ impl Overrides {
                 .clone()
                 .or_else(|| saved.host.clone())
                 .filter(|host| !is_blank(host.as_str())),
+            // Another flake or host has its own kind.
+            kind: saved
+                .kind
+                .clone()
+                .filter(|_| self.flake.is_none() && self.host.is_none()),
             managed_path: self
                 .managed
                 .clone()
@@ -84,11 +93,7 @@ impl Startup {
 
     /// What to open instead of the Overview.
     pub fn opens(&self) -> Option<OpenRequest> {
-        (self.section.is_some() || self.specialisation.is_some()).then(|| OpenRequest {
-            section: self.section,
-            specialisation: self.specialisation.clone(),
-            ..OpenRequest::default()
-        })
+        (self.opens != OpenRequest::default()).then(|| self.opens.clone())
     }
 
     /// Why the target named by the environment is not loaded.
@@ -121,8 +126,14 @@ impl Startup {
             config,
             overrides,
             launch,
-            section: section(variable(SECTION_VAR)),
-            specialisation: variable(SPECIALISATION_VAR),
+            opens: OpenRequest {
+                section: known(SECTION_VAR, variable(SECTION_VAR)),
+                specialisation: variable(SPECIALISATION_VAR),
+                option: known(OPTION_VAR, variable(OPTION_VAR)),
+                package: known(PACKAGE_VAR, variable(PACKAGE_VAR)),
+                home_user: variable(HOME_USER_VAR),
+                ..OpenRequest::default()
+            },
             warning,
         }
     }
@@ -152,13 +163,16 @@ fn select_target(config: &mut Config, wanted: Option<String>) -> Option<String> 
     }
 }
 
-fn section(wanted: Option<String>) -> Option<Section> {
-    let wanted = wanted.filter(|name| !is_blank(name))?;
+fn known<T>(name: &str, wanted: Option<String>) -> Option<T>
+where
+    T: FromStr<Err: core::fmt::Display>,
+{
+    let wanted = wanted.filter(|value| !is_blank(value))?;
 
     wanted
         .trim()
         .parse()
-        .inspect_err(|error| log::warn!("{SECTION_VAR} is ignored: {error}"))
+        .inspect_err(|error| log::warn!("{name} is ignored: {error}"))
         .ok()
 }
 

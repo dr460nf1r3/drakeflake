@@ -2,8 +2,10 @@
 
 mod additions;
 mod differences;
+mod entries;
 mod error;
 mod options;
+mod package_module;
 mod packages;
 mod plain;
 mod raw;
@@ -17,6 +19,7 @@ mod tests;
 pub use additions::{Addition, OptionSide, Reason, additions, modules_in_use};
 pub use differences::{Difference, DifferenceKind, DifferentPart, differences};
 pub use drakeflake_render::{OptionName, PackageAttr};
+pub use entries::EntryField;
 pub use error::ParseError;
 pub use options::{NamespaceCount, OptionDecl, OptionIndex, option_names};
 pub use packages::{Package, PackageIndex};

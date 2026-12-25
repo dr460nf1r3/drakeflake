@@ -60,6 +60,12 @@ pub enum EvalError {
     Flake(Arc<FlakeError>),
 }
 
+impl EvalError {
+    pub fn is_cancelled(&self) -> bool {
+        matches!(self, Self::Flake(error) if error.is_cancelled())
+    }
+}
+
 impl From<FlakeError> for EvalError {
     fn from(error: FlakeError) -> Self {
         Self::Flake(Arc::new(error))

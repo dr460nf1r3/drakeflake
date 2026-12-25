@@ -1,4 +1,5 @@
-use drakeflake_plan::{ModulePath, Origin};
+use drakeflake_file::EntryChange;
+use drakeflake_plan::{FlakeModule, ModulePath, Origin};
 use serde_json::{Value, json};
 
 use super::ChangeModel;
@@ -24,6 +25,23 @@ impl ChangeModel {
         match path.parse::<ModulePath>() {
             Ok(path) => self.changes.stage_module_removal(path, &self.managed),
             Err(error) => log::warn!("ignoring the module {path:?}: {error}"),
+        }
+    }
+
+    pub(super) fn stage_flake_modules(&mut self, modules: Vec<FlakeModule>) {
+        for module in modules {
+            self.changes
+                .stage_flake_module(module, EntryChange::Add, &self.managed);
+        }
+    }
+
+    pub(super) fn stage_flake_module_removal_of(&mut self, module: &str) {
+        match module.parse::<FlakeModule>() {
+            Ok(module) => {
+                self.changes
+                    .stage_flake_module(module, EntryChange::Remove, &self.managed);
+            }
+            Err(error) => log::warn!("ignoring the module {module}: {error}"),
         }
     }
 

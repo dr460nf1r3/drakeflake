@@ -59,6 +59,10 @@ Item {
         property string error: ""
         readonly property int revision: 0
 
+        function problems(attr: string): var {
+            return [];
+        }
+
         function details(attr: string): var {
             return {
                 installed: attr === "app1"
@@ -74,6 +78,14 @@ Item {
 
         function package_state(attr: string): string {
             return attr === fakeChanges.added ? "add" : "";
+        }
+
+        function package_states(attr: string): var {
+            return [];
+        }
+
+        function customised(attr: string): string {
+            return "";
         }
     }
 

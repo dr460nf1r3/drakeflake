@@ -143,7 +143,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.checkup.problems.length > 0
             type: Kirigami.MessageType.Warning
-            text: Helpers.richText(page.checkup.problems.join("\n"))
+            text: Helpers.richLines(page.checkup.problems)
         }
 
         Kirigami.InlineMessage {

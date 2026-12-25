@@ -1,4 +1,3 @@
-use std::path::Path;
 use std::sync::Arc;
 
 use drakeflake_closure::{System, Timeline};
@@ -6,22 +5,28 @@ use drakeflake_config::Systems;
 
 use super::busy::remember;
 use super::error::state_failure;
-use super::generations::{PROFILES, list_generations};
-use super::{GenerationsMsg, Hub, cleanup, history};
+use super::generations::{Generation, list_for};
+use super::{Capabilities, GenerationsMsg, Hub, cleanup, history};
 
 pub fn load_generations(owner: &Arc<Hub>) {
-    owner.spawn_background("generations", |hub, _| {
-        let found = if hub.capabilities().generations {
-            remember(&Systems::read());
-            list_generations(Path::new(PROFILES))
-        } else {
-            Vec::new()
-        };
+    let epoch = owner.session().target_epoch();
 
-        hub.mail
-            .generations
-            .post(GenerationsMsg::Generations(found));
+    owner.spawn_background("generations", move |hub, _| {
+        let found = generations_of(hub.capabilities());
+
+        hub.post_about_target(epoch, |mail| {
+            mail.generations.post(GenerationsMsg::Generations(found));
+        });
     });
+}
+
+pub(super) fn generations_of(can: Capabilities) -> Vec<Generation> {
+    if can.generations {
+        remember(&Systems::read());
+        list_for(can.kind)
+    } else {
+        Vec::new()
+    }
 }
 
 pub fn load_timeline(owner: &Arc<Hub>) {
@@ -30,8 +35,9 @@ pub fn load_timeline(owner: &Arc<Hub>) {
             .console()
             .activity("timeline", "Reading the packages of every generation…");
 
-        let systems = if hub.capabilities().generations {
-            list_generations(Path::new(PROFILES))
+        let can = hub.capabilities();
+        let systems = if can.generations {
+            list_for(can.kind)
         } else {
             Vec::new()
         };
@@ -56,7 +62,9 @@ pub fn load_usage(owner: &Arc<Hub>) {
     owner.spawn_background("store-usage", |hub, _| {
         hub.mail
             .generations
-            .post(GenerationsMsg::Usage(cleanup::usage()));
+            .post(GenerationsMsg::Usage(cleanup::usage(
+                hub.capabilities().kind,
+            )));
     });
 }
 

@@ -139,7 +139,7 @@ pub fn download_command_index(owner: &Arc<Hub>) {
 
 fn database_url() -> String {
     let os = match drakeflake_flake::SystemKind::native() {
-        drakeflake_flake::SystemKind::NixOs => "linux",
+        drakeflake_flake::SystemKind::NixOs | drakeflake_flake::SystemKind::Home => "linux",
         drakeflake_flake::SystemKind::Darwin => "darwin",
     };
 

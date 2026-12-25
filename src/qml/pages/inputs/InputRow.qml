@@ -32,6 +32,7 @@ Controls.Control {
 
     signal toggled
     signal updateRequested
+    signal removeRequested
 
     padding: Kirigami.Units.largeSpacing
 
@@ -196,15 +197,32 @@ Controls.Control {
             running: checkingIndicator.visible
         }
 
-        LabelButton {
-            objectName: "updateButton"
-            visible: !row.modelData.follows && !row.modelData.pinned
-            text: qsTr("Update")
-            icon.name: "system-upgrade"
-            highlighted: row.inputState === Kinds.inputAvailable
-            enabled: !row.busy
+        ColumnLayout {
+            Layout.fillWidth: false
+            Layout.alignment: Qt.AlignTop
+            spacing: Kirigami.Units.smallSpacing
 
-            onClicked: row.updateRequested()
+            LabelButton {
+                objectName: "updateButton"
+                Layout.fillWidth: true
+                visible: !row.modelData.follows && !row.modelData.pinned
+                text: qsTr("Update")
+                icon.name: "system-upgrade"
+                highlighted: row.inputState === Kinds.inputAvailable
+                enabled: !row.busy
+
+                onClicked: row.updateRequested()
+            }
+
+            LabelButton {
+                objectName: "removeButton"
+                Layout.fillWidth: true
+                text: qsTr("Remove Input…")
+                icon.name: "edit-delete"
+                enabled: !row.busy
+
+                onClicked: row.removeRequested()
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use drakeflake_file::{OptionState, PackageChange, SettingName};
+use drakeflake_file::{Allowance, EntryChange, OptionState, Owner, Place, SettingName};
 use drakeflake_plan::ManagedOption;
 use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
 use serde_json::{Value, json};
@@ -79,27 +79,36 @@ impl ChangeModel {
         self.refresh();
     }
 
-    pub(super) fn package_in(
-        &mut self,
-        attr: &str,
-        add: bool,
-        scope: Option<&SpecialisationName>,
-    ) -> String {
+    pub(super) fn allow(&mut self, allowance: Allowance) {
+        log::debug!("staging {allowance:?}");
+        self.changes.stage_allowance(allowance, &self.managed);
+        self.refresh();
+    }
+
+    pub(super) fn package_in(&mut self, attr: &str, add: bool, place: &str) -> String {
         let change = if add {
-            PackageChange::Add
+            EntryChange::Add
         } else {
-            PackageChange::Remove
+            EntryChange::Remove
         };
 
-        log::debug!("staging {change:?} of package {attr} in {scope:?}");
+        log::debug!("staging {change:?} of package {attr} in {place:?}");
 
-        let staged = self
+        let place = match place.parse::<Place>() {
+            Ok(place) => place,
+            Err(error) => return error.to_string(),
+        };
+
+        match self
             .changes
-            .of_mut(scope)
-            .stage_package(attr, change, self.managed.of(scope));
-
-        match staged {
+            .stage_package_at(&place, attr, change, &self.managed)
+        {
             Ok(()) => {
+                if add {
+                    let attr = attr.strip_prefix("pkgs.").unwrap_or(attr);
+                    self.hub.check_packages(vec![attr.into()]);
+                }
+
                 self.normalize();
                 self.refresh();
                 String::new()
@@ -169,15 +178,32 @@ impl ChangeModel {
     }
 
     pub(super) fn package_scopes(&self, attr: &PackageAttr) -> Value {
-        self.known_specialisations()
-            .into_iter()
-            .map(|name| {
-                let scope = Some(name);
-                let state = self
-                    .changes
-                    .of(scope)
-                    .package_state(attr, self.managed.of(scope));
+        let specialisations = self.known_specialisations().into_iter().map(|name| {
+            let place = Place {
+                specialisation: Some(name.clone()),
+                owner: Owner::System,
+            };
 
+            (name.to_string(), place)
+        });
+
+        let users = self
+            .changes
+            .user_places(&self.managed)
+            .into_iter()
+            .map(|owner| {
+                let place = Place {
+                    specialisation: None,
+                    owner,
+                };
+
+                (place.owner.to_string(), place)
+            });
+
+        specialisations
+            .chain(users)
+            .map(|(name, place)| {
+                let state = self.changes.package_state_at(&place, attr, &self.managed);
                 json!({ "name": name, "state": state.as_str() })
             })
             .collect()

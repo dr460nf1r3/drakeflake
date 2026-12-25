@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use drakeflake_closure::{DevShells, Reach, Retention};
+use drakeflake_flake::SystemKind;
 pub(super) use fallback::delete_command;
 use serde::ser::SerializeStruct as _;
 use serde::{Serialize, Serializer};
@@ -67,7 +68,11 @@ enum Confirm {
 }
 
 impl Exclusive {
-    fn clean(&self, request: CleanupRequest) -> Outcome {
+    fn clean(&self, request: CleanupRequest, kind: SystemKind) -> Outcome {
+        if kind == SystemKind::Home {
+            return self.clean_home(request.retention);
+        }
+
         let elevation = console_elevation(self.console());
 
         let Some(nh) = find_program("nh") else {
@@ -100,8 +105,10 @@ impl Exclusive {
 }
 
 pub fn clean_up(hub: &Arc<Hub>, request: CleanupRequest) -> Result<(), HubError> {
+    let kind = hub.capabilities().kind;
+
     hub.spawn_exclusive("cleanup", Reporting::Shown, move |run| {
-        let outcome = run.clean(request);
+        let outcome = run.clean(request, kind);
         run.mail().generations.post(GenerationsMsg::StoreChanged);
         ended(outcome, run.is_cancelled())
     })
@@ -116,26 +123,41 @@ const fn ended(outcome: Outcome, cancelled: bool) -> Outcome {
 }
 
 /// What a cleanup on this machine can remove.
-pub(super) fn reach() -> Reach {
+pub(super) fn reach(kind: SystemKind) -> Reach {
+    if kind == SystemKind::Home {
+        return own_reach();
+    }
+
     if find_program("nh").is_some() {
         return Reach::Nh;
     }
 
     let system = Path::new(generations::PROFILES);
 
-    let own = std::env::home_dir().map_or_else(Vec::new, |home| {
-        let user = std::env::var("USER").ok();
-        drakeflake_closure::own_profiles(&home, user.as_deref())
-    });
-
     Reach::Profiles {
-        profiles: core::iter::once(system.join("system")).chain(own).collect(),
+        profiles: core::iter::once(system.join("system"))
+            .chain(own_profiles())
+            .collect(),
         spared: generations::list_generations(system)
             .into_iter()
             .filter(|generation| generation.running || generation.booted)
             .map(|generation| generation.path.to_string_lossy().into_owned())
             .collect(),
     }
+}
+
+fn own_reach() -> Reach {
+    Reach::Profiles {
+        profiles: own_profiles(),
+        spared: Vec::new(),
+    }
+}
+
+fn own_profiles() -> Vec<PathBuf> {
+    std::env::home_dir().map_or_else(Vec::new, |home| {
+        let user = std::env::var("USER").ok();
+        drakeflake_closure::own_profiles(&home, user.as_deref())
+    })
 }
 
 /// Seconds since the epoch.
@@ -146,22 +168,24 @@ pub fn now() -> u64 {
 }
 
 #[must_use = "only measures the store, nothing is cleaned"]
-pub fn usage() -> Usage {
-    usage_in(tried_dir().as_deref())
+pub fn usage(kind: SystemKind) -> Usage {
+    usage_in(tried_dir().as_deref(), kind)
 }
 
-fn usage_in(tried: Option<&Path>) -> Usage {
-    let space = rustix::fs::statvfs(NIX_STORE)
-        .inspect_err(|err| log::warn!("cannot read the size of /nix/store: {err}"))
+pub(super) fn space_at(folder: &str) -> Option<StoreSpace> {
+    rustix::fs::statvfs(folder)
+        .inspect_err(|err| log::warn!("cannot read the size of {folder}: {err}"))
         .ok()
         .map(|stats| StoreSpace {
             total: stats.f_blocks.saturating_mul(stats.f_frsize),
             free: stats.f_bavail.saturating_mul(stats.f_frsize),
-        });
+        })
+}
 
+fn usage_in(tried: Option<&Path>, kind: SystemKind) -> Usage {
     Usage {
-        space,
-        generations: generations::list_generations(Path::new(generations::PROFILES)).len(),
+        space: space_at(NIX_STORE),
+        generations: generations::list_for(kind).len(),
         tried: tried.and_then(list).map_or(0, Iterator::count),
     }
 }

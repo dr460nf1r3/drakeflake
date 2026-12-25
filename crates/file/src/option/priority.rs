@@ -23,6 +23,7 @@ pub const fn choices(shape: ValueShape) -> &'static [Priority] {
             Priority::Replace,
         ],
         ValueShape::Attrs => &[Priority::Merge, Priority::Replace],
+        ValueShape::PackageConfig => &[Priority::Merge],
     }
 }
 
@@ -63,7 +64,7 @@ pub fn apply_over(priority: Priority, base: Option<Priority>, value: String) -> 
     }
 }
 
-fn wrap(function: &str, value: &str) -> String {
+pub fn wrap(function: &str, value: &str) -> String {
     // `f -1` is a subtraction in Nix, and `f g x` calls `f` with two arguments.
     if value.starts_with('-') || value.starts_with("lib.") {
         format!("{function} ({value})")

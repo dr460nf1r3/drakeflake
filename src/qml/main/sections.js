@@ -49,6 +49,7 @@ function all() {
             icon: "user",
             tooltip: qsTr("Home Manager options of the users on this host"),
             help: "home-manager.md",
+            wholeSystem: true,
             key: 3,
             showsOptions: true
         },
@@ -124,6 +125,16 @@ function all() {
             key: 9
         },
         {
+            name: "caches",
+            group: 1,
+            viewOf: "inputs",
+            wholeSystem: true,
+            title: qsTr("Binary Caches"),
+            icon: "internet-services",
+            tooltip: qsTr("Where Nix gets packages it does not build"),
+            help: "binary-caches.md"
+        },
+        {
             name: "upgrade",
             group: 1,
             title: qsTr("Upgrade Assistant"),
@@ -171,6 +182,7 @@ function all() {
             icon: "edit-clear-history",
             tooltip: qsTr("What survives a reboot and what is removed"),
             help: "impermanence.md",
+            wholeSystem: true,
             linuxOnly: true
         },
         {
@@ -242,9 +254,12 @@ function helpTopic(name) {
     return section ? section.help : "";
 }
 
-function offered(name, macos) {
+// A target that is only a home has no users of its own and no root file system.
+function offered(name, macos, wholeSystem) {
     const section = find(name);
-    return section === null || section.linuxOnly !== true || !macos;
+    if (section === null)
+        return true;
+    return (section.linuxOnly !== true || !macos) && (section.wholeSystem !== true || wholeSystem !== false);
 }
 
 // The entry that is highlighted for a page without its own.

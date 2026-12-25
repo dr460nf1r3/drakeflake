@@ -18,9 +18,16 @@
     let s = simplify 3 v; r = builtins.tryEval (builtins.deepSeq s s); in
     if r.success then r.value else { _drakeflakeError = true; };
   cfgRoot = __CONFIG__;
+  # Home Manager keeps an ordered entry below `data`.
+  pathIn = loc: v:
+    if loc == [ ] then v
+    else if !(builtins.isAttrs v) then null
+    else if v ? ${builtins.head loc} then pathIn (builtins.tail loc) v.${builtins.head loc}
+    else if v ? data && v ? before && v ? after then pathIn loc v.data
+    else null;
   valueAt = loc:
     let
       root = if lib.take 2 loc == [ "home-manager" "users" ] then sys.config else cfgRoot;
-      r = builtins.tryEval (lib.attrByPath loc null root);
+      r = builtins.tryEval (pathIn loc root);
     in
     if r.success then safe r.value else { _drakeflakeError = true; };

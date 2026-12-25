@@ -169,6 +169,11 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component caches: Component {
+        CachesPage {
+            app: pages.app
+        }
+    }
 
     function addHelp(page: var, section: string): void {
         if (pages.app.targetsModel !== null)

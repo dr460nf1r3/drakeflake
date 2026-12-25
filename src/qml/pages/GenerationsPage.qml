@@ -23,6 +23,7 @@ Kirigami.ScrollablePage {
     readonly property alias deleteSheet: deleteSheet
     readonly property alias specialisationSheet: variantSheet
     readonly property bool canSpecialise: page.system.capabilities.specialisations && page.modes.includes("test")
+    readonly property bool wholeSystem: page.system.capabilities.whole_system !== false
     readonly property bool loading: page.generationsModel.generations_loading
     // The tray asked for this one, and the list may still be read.
     property var wanted: null
@@ -94,6 +95,7 @@ Kirigami.ScrollablePage {
         id: switchSheet
 
         busy: page.system.running
+        wholeSystem: page.wholeSystem
 
         onChosen: (id, action) => page.act(id, action)
     }
@@ -110,6 +112,7 @@ Kirigami.ScrollablePage {
         id: deleteSheet
 
         busy: page.system.running
+        wholeSystem: page.wholeSystem
 
         onConfirmed: id => page.act(id, "delete")
     }
@@ -136,7 +139,7 @@ Kirigami.ScrollablePage {
                 padding: Kirigami.Units.largeSpacing
                 wrapMode: Text.Wrap
                 opacity: 0.75
-                text: qsTr("Every rebuild creates a generation. Test runs one until the next reboot, Boot makes it the default from the next boot on, Switch does both now. Compare lists what differs from the running system.")
+                text: !page.wholeSystem ? qsTr("Every switch to a changed home creates a generation. Switch To goes back to an older one, Compare lists what differs from the home that is in use. Generations of the system are not listed here.") : qsTr("Every rebuild creates a generation. Test runs one until the next reboot, Boot makes it the default from the next boot on, Switch does both now. Compare lists what differs from the running system.")
             }
 
             Kirigami.InlineMessage {
@@ -186,12 +189,12 @@ Kirigami.ScrollablePage {
 
                         Tag {
                             visible: row.modelData.running
-                            text: row.modelData.running_specialisation ? qsTr("running (%1)").arg(row.modelData.running_specialisation) : qsTr("running")
+                            text: !page.wholeSystem ? qsTr("in use") : row.modelData.running_specialisation ? qsTr("running (%1)").arg(row.modelData.running_specialisation) : qsTr("running")
                             tone: "positive"
                         }
 
                         Tag {
-                            visible: row.modelData.current
+                            visible: row.modelData.current && page.wholeSystem
                             text: qsTr("default at boot")
                             tone: "info"
                         }
@@ -303,8 +306,8 @@ Kirigami.ScrollablePage {
             visible: list.count === 0
             busy: page.generationsModel.generations_loading
             icon.name: busy ? "" : "view-history"
-            text: page.generationsModel.generations_loading ? qsTr("Reading generations…") : qsTr("No system generations found")
-            explanation: page.generationsModel.generations_loading ? "" : qsTr("They are read from /nix/var/nix/profiles.")
+            text: page.generationsModel.generations_loading ? qsTr("Reading generations…") : page.wholeSystem ? qsTr("No system generations found") : qsTr("No generations found")
+            explanation: page.generationsModel.generations_loading ? "" : page.wholeSystem ? qsTr("They are read from /nix/var/nix/profiles.") : qsTr("Home Manager creates the first one when you switch to this home.")
         }
     }
 }

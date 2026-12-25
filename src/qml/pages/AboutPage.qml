@@ -53,7 +53,7 @@ Kirigami.ScrollablePage {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
-                    text: qsTr("Search and change the NixOS options, Home Manager settings and packages of your system flake, and keep its inputs up to date. Changes are checked against the option types and written to generated files your configuration imports. The rest of your configuration stays untouched. Works with flakes that define nixosConfigurations or darwinConfigurations.")
+                    text: qsTr("Search and change the NixOS options, Home Manager settings and packages of your system flake, and keep its inputs up to date. Changes are checked against the option types and written to generated files your configuration imports. The files you wrote change only when you ask for it. Works with flakes that define nixosConfigurations or darwinConfigurations.")
                 }
             }
         }

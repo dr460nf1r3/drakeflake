@@ -6,10 +6,9 @@ use std::sync::Arc;
 
 use drakeflake_flake::Target;
 use drakeflake_flake::lock::Inputs;
-use drakeflake_fleet::{BuiltOn, Review, ReviewSystems, StorePath, review};
+use drakeflake_impact::Impact;
 
 use super::commit::{CommitResult, commit_lock};
-use super::generations::CURRENT_SYSTEM;
 use super::operations::{Exclusive, Outcome, Reporting};
 use super::preview::is_this_machine;
 use super::system::System;
@@ -47,11 +46,19 @@ impl LockChange {
 }
 
 #[derive(Debug)]
+pub enum Compared {
+    Impact(Box<Impact>),
+    /// The new system is not for this machine.
+    OtherHost,
+    Unreadable,
+}
+
+#[derive(Debug)]
 pub enum GuidedMsg {
     At(Step),
     Locked(LockChange),
-    /// Built. `None` for a host that is not this machine.
-    Ready(Option<Review>),
+    /// Built, and compared with the running system.
+    Ready(Compared),
     Applied(CommitResult),
     Stopped(Outcome),
     PutBack(Outcome),
@@ -77,7 +84,7 @@ impl Exclusive {
         }
 
         self.tell(GuidedMsg::At(Step::Build));
-        let installable = format!("{}#{}", target.flake.trim(), target.host);
+        let installable = System::installable(target);
 
         let built = match self.build(&installable, System::from(target.kind), dir) {
             Ok(built) => built,
@@ -85,38 +92,21 @@ impl Exclusive {
         };
 
         self.tell(GuidedMsg::At(Step::Compare));
-        let changes =
-            is_this_machine(self.nix(), target).then(|| self.compare_built_system(&built));
+        let compared = if is_this_machine(self.nix(), target) {
+            self.compare_with_running(target.kind, &built)
+                .map_or(Compared::Unreadable, |impact| {
+                    Compared::Impact(Box::new(impact))
+                })
+        } else {
+            Compared::OtherHost
+        };
 
         if self.is_cancelled() {
             return Outcome::Cancelled;
         }
 
-        self.tell(GuidedMsg::Ready(changes));
+        self.tell(GuidedMsg::Ready(compared));
         Outcome::Succeeded
-    }
-
-    fn compare_built_system(&self, built: &Path) -> Review {
-        let running = Path::new(CURRENT_SYSTEM)
-            .canonicalize()
-            .ok()
-            .and_then(|path| path.to_string_lossy().parse().ok());
-
-        built
-            .to_string_lossy()
-            .parse::<StorePath>()
-            .map_or(Review::NotBuilt, |system| {
-                review(
-                    self.nix().context(),
-                    Path::new("/"),
-                    &ReviewSystems {
-                        running: running.as_ref(),
-                        built: &system,
-                        built_on: BuiltOn::ThisMachine,
-                        here: &|path| Path::new(path.as_str()).exists(),
-                    },
-                )
-            })
     }
 
     fn apply_and_commit(&self, target: &Target, dir: &Path, mode: Mode) -> Outcome {

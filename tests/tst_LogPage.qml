@@ -14,6 +14,16 @@ Item {
 
         property int line_count: 0
         property string prompt: ""
+        property var conflicts: ({
+                files: [],
+                links: [],
+                backups: []
+            })
+        property int retries: 0
+
+        function retry_with_backups(): void {
+            lines.retries += 1;
+        }
 
         function set_terminal_size(columns: int, rows: int): void {
         }
@@ -52,6 +62,11 @@ Item {
         function init(): void {
             lines.clear();
             fakeSystem.running = false;
+            lines.conflicts = {
+                files: [],
+                links: [],
+                backups: []
+            };
             tryCompare(page.flickable, "height", page.height);
             print_lines("first", 300);
             page.flickable.positionViewAtBeginning();
@@ -165,6 +180,64 @@ Item {
             mouseDrag(bar, bar.width / 2, bar.height - 5, 0, -200);
             verify(page.flickable.contentY < -1000);
             verify(!page.flickable.following);
+        }
+
+        function test_filesInTheWayOfAHomeOfferBackups(): void {
+            const message = findChild(page, "homeConflicts");
+            verify(!message.visible);
+            lines.conflicts = {
+                files: ["/home/alice/.bashrc", "/home/alice/<b>.profile"],
+                links: [],
+                backups: []
+            };
+            verify(message.visible);
+            verify(message.text.includes("/home/alice/.bashrc"));
+            verify(!message.text.includes("<b>"));
+            verify(message.actions[0].visible);
+            message.actions[0].trigger();
+            compare(lines.retries, 1);
+
+            fakeSystem.running = true;
+            verify(!message.visible);
+            fakeSystem.running = false;
+        }
+
+        function test_anExistingBackupOffersNoRetry(): void {
+            const message = findChild(page, "homeConflicts");
+            lines.conflicts = {
+                files: ["/home/alice/.bashrc"],
+                links: [],
+                backups: ["/home/alice/.profile.backup"]
+            };
+            verify(message.text.includes("/home/alice/.profile.backup"));
+            verify(!message.text.includes("/home/alice/.bashrc"));
+            verify(!message.actions[0].visible);
+        }
+
+        function test_aLinkInTheWayOffersNoRetry(): void {
+            const message = findChild(page, "homeConflicts");
+            lines.conflicts = {
+                files: ["/home/alice/.bashrc"],
+                links: ["/home/alice/.zshrc"],
+                backups: []
+            };
+            verify(message.text.includes("/home/alice/.zshrc"));
+            verify(!message.text.includes("/home/alice/.bashrc"));
+            verify(!message.actions[0].visible);
+        }
+
+        function test_aLongListIsCut(): void {
+            lines.conflicts = {
+                files: Array.from({
+                    length: 12
+                }, (_, index) => `/home/alice/file-${index}`),
+                links: [],
+                backups: []
+            };
+            const text = findChild(page, "homeConflicts").text;
+            verify(text.includes("file-9"));
+            verify(!text.includes("file-10"));
+            verify(text.includes("2 more are in the output below."));
         }
 
         name: "LogPage"

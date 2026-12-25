@@ -3,8 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 
+import "helpers.js" as Helpers
 import "kinds.js" as Kinds
 import "operations.js" as Operations
+import "sections.js" as Sections
 
 Item {
     id: guard
@@ -26,8 +28,12 @@ Item {
     readonly property string question: guard.unsaved === 1 ? qsTr("%1 has 1 change that is not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "") : qsTr("%1 has %2 changes that are not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "").arg(guard.unsaved)
     property bool switched: false
     property bool settling: false
-    readonly property bool hiveMissing: guard.settling && guard.app.section === "fleet" && guard.system.target_ready && !guard.system.busy && !guard.app.fleetModel.available
+    readonly property bool pageMissing: guard.settling && guard.system.target_ready && !guard.system.busy && (guard.app.section === "fleet" ? !guard.app.fleetModel.available : !guard.offers(guard.app.section))
     readonly property alias dialog: switchDialog
+
+    function offers(section: string): bool {
+        return Sections.offered(section, guard.app.macos, guard.system.capabilities.whole_system);
+    }
 
     function request(name: string): void {
         guard.open(name, "");
@@ -39,7 +45,9 @@ Item {
             return;
 
         if (name === "" || name === guard.app.targetsModel.active) {
-            if (section !== "")
+            if (section !== "" && !guard.offers(section))
+                guard.app.showPassiveNotification(qsTr("The loaded target has no page %1.").arg(Sections.title(section)));
+            else if (section !== "")
                 guard.app.showSection(section);
             return;
         }
@@ -78,8 +86,8 @@ Item {
         guard.switched = true;
 
         // The details belong to the flake that was left. A page of the handbook does not.
-        if (guard.app.section !== "docs" && guard.app.pageStack.depth > 1)
-            guard.app.pageStack.pop(null);
+        if (guard.app.section !== "docs")
+            Helpers.popToFirst(guard.app.pageStack);
 
         if (guard.wantedSection !== "")
             guard.app.showSection(guard.wantedSection);
@@ -127,8 +135,8 @@ Item {
 
     // The saved changes leave the list with a later message than the result of the save.
     onUnsavedChanged: guard.finishSave()
-    onHiveMissingChanged: {
-        if (guard.hiveMissing)
+    onPageMissingChanged: {
+        if (guard.pageMissing)
             Qt.callLater(guard.app.showSection, "overview");
     }
 
@@ -153,6 +161,10 @@ Item {
         }
 
         target: guard.system
+    }
+
+    HitOpener {
+        app: guard.app
     }
 
     Kirigami.PromptDialog {

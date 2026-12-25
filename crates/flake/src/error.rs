@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use drakeflake_exec::ExecError;
 use drakeflake_render::HostName;
 
+use crate::foreign::Misplaced;
+
 /// The oldest `flake.lock` version that is read.
 pub const LOCK_VERSION: u32 = 7;
 
@@ -73,6 +75,8 @@ pub enum FlakeError {
     SeveralHosts(String),
     ThreadCrashed(&'static str),
     UnfilledPlaceholder(String),
+    TemporaryLock(io::Error),
+    Misplaced(Misplaced),
     ManualBuilds {
         forced: Box<Self>,
         plain: Box<Self>,
@@ -118,6 +122,8 @@ impl FlakeError {
             | Self::SeveralHosts(_)
             | Self::ThreadCrashed(_)
             | Self::UnfilledPlaceholder(_)
+            | Self::TemporaryLock(_)
+            | Self::Misplaced(_)
             | Self::ManualBuilds {
                 forced: _,
                 plain: _,
@@ -219,6 +225,8 @@ impl fmt::Display for FlakeError {
             Self::UnfilledPlaceholder(name) => {
                 write!(f, "the evaluation expression has no value for {name}")
             }
+            Self::TemporaryLock(err) => write!(f, "Cannot create a temporary file: {err}"),
+            Self::Misplaced(misplaced) => misplaced.fmt(f),
             Self::ManualBuilds { forced, plain } => write!(f, "{forced}\n{plain}"),
         }
     }
@@ -250,6 +258,7 @@ impl core::error::Error for FlakeError {
                 Some(source)
             }
             Self::Lock(err) => err.source(),
+            Self::TemporaryLock(err) => Some(err),
             Self::InvalidFlake(_)
             | Self::InvalidHost(_)
             | Self::Nix(_)
@@ -265,7 +274,8 @@ impl core::error::Error for FlakeError {
             | Self::NoHostsDeclared
             | Self::SeveralHosts(_)
             | Self::ThreadCrashed(_)
-            | Self::UnfilledPlaceholder(_) => None,
+            | Self::UnfilledPlaceholder(_)
+            | Self::Misplaced(_) => None,
             Self::ManualBuilds { forced: _, plain } => plain.source(),
         }
     }
@@ -274,6 +284,12 @@ impl core::error::Error for FlakeError {
 impl From<ExecError> for FlakeError {
     fn from(error: ExecError) -> Self {
         Self::Exec(error)
+    }
+}
+
+impl From<Misplaced> for FlakeError {
+    fn from(misplaced: Misplaced) -> Self {
+        Self::Misplaced(misplaced)
     }
 }
 

@@ -13,13 +13,14 @@ SettingsSection {
 
     required property var system
     required property var setupModel
-    readonly property var hostNames: section.system.hosts.map(host => host.name)
     readonly property string defaultFlake: section.system.capabilities.default_flake
     readonly property real labelWidth: Math.max(flakeLabel.implicitWidth, hostLabel.implicitWidth, outputLabel.implicitWidth, writesToLabel.implicitWidth)
     readonly property string startFolder: flakeField.text.trim() || section.defaultFlake
     readonly property bool canUse: flakeField.text.trim().length > 0 && !section.system.running
+    // Empty while the name is typed, so the first host with the name is used.
+    property string hostKind: ""
     // Not bound to the fields: what is typed stays until the target itself changes.
-    readonly property string loadedTarget: [section.system.flake, section.system.host, section.system.managed_setting].join("\n")
+    readonly property string loadedTarget: [section.system.flake, section.system.host, section.system.kind, section.system.managed_setting].join("\n")
 
     signal browseFlake
     signal chooseOutputFile
@@ -36,12 +37,13 @@ SettingsSection {
 
     function useSystem(): void {
         if (section.canUse)
-            refusal.problem = section.system.retarget(flakeField.text, hostField.text, outputField.text);
+            refusal.problem = section.system.retarget(flakeField.text, hostField.text, outputField.text, section.hostKind);
     }
 
     function showTarget(): void {
         flakeField.text = section.system.flake;
         hostField.text = section.system.host;
+        section.hostKind = section.system.kind;
         outputField.text = section.system.managed_setting;
         refusal.problem = "";
     }
@@ -103,7 +105,7 @@ SettingsSection {
         id: hostLabel
 
         Layout.minimumWidth: section.labelColumnWidth
-        text: section.system.kind.length > 0 ? qsTr("Host (%1):").arg(section.system.kind) : qsTr("Host:")
+        text: section.system.capabilities.whole_system === false ? qsTr("Host (Home Manager):") : section.system.kind.length > 0 ? qsTr("Host (%1):").arg(section.system.kind) : qsTr("Host:")
     }
 
     RowLayout {
@@ -117,21 +119,26 @@ SettingsSection {
             Layout.minimumWidth: Kirigami.Units.gridUnit * 14
             Accessible.name: qsTr("Host")
 
+            onTextEdited: section.hostKind = ""
             onAccepted: section.useSystem()
         }
 
         FilterPicker {
             objectName: "settingsHosts"
-            visible: section.hostNames.length > 0
-            options: section.hostNames.map(name => ({
-                        value: name,
-                        label: name
+            visible: section.system.hosts.length > 0
+            options: section.system.hosts.map(host => ({
+                        value: Helpers.hostKey(host),
+                        label: Helpers.hostLabel(host)
                     }))
-            currentValue: hostField.text
+            currentValue: Helpers.currentHostKey(section.system.hosts, hostField.text, section.hostKind)
             displayText: qsTr("Choose…")
             purpose: qsTr("Host")
 
-            onPicked: value => hostField.text = value
+            onPicked: value => {
+                const host = section.system.hosts.find(host => Helpers.hostKey(host) === value);
+                hostField.text = host.name;
+                section.hostKind = host.kind;
+            }
         }
     }
 

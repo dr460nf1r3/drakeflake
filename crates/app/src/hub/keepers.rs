@@ -59,7 +59,7 @@ fn post(hub: &Hub, exec: &Context, known: Option<Arc<Store>>) {
 
     let found = Keepers::read(exec, &places, known)
         .inspect_err(|error| log::warn!("cannot read what keeps the store in use: {error}"))
-        .map(|keepers| (keepers, cleanup::reach()));
+        .map(|keepers| (keepers, cleanup::reach(hub.capabilities().kind)));
 
     hub.mail.generations.post(GenerationsMsg::Keepers(found));
 }

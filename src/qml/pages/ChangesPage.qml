@@ -8,6 +8,11 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "../main/helpers.js" as Helpers
 import "changes"
+import "changes/drafts.js" as Drafts
+import "changes/exceptions.js" as Exceptions
+import "packages/places.js" as Places
+import "ownfiles"
+import "customise"
 
 Kirigami.ScrollablePage {
     id: page
@@ -41,15 +46,21 @@ Kirigami.ScrollablePage {
         page.app.showPassiveNotification(count === 1 ? qsTr("1 change discarded") : qsTr("%1 changes discarded").arg(count), "long", qsTr("Undo"), () => page.changes.restore_cleared());
     }
 
-    function removeManaged(kind: string, name: string, specialisation: string): void {
+    function removeManaged(kind: string, name: string, place: string): void {
         page.actionError = "";
 
         if (kind === "package")
-            page.actionError = page.changes.stage_package_in(name, false, specialisation);
+            page.actionError = page.changes.stage_package_in(name, false, place);
         else if (kind === "module")
             page.changes.stage_module_removal(name);
+        else if (Exceptions.isException(kind))
+            page.changes.stage_allowance_removal(name);
+        else if (kind === "customised")
+            page.changes.stage_uncustomised(name);
+        else if (kind === "flake-module")
+            page.changes.stage_flake_module_removal(name);
         else
-            page.changes.stage_reset_in(name, specialisation);
+            page.changes.stage_reset_in(name, place);
     }
 
     title: qsTr("Changes")
@@ -61,6 +72,9 @@ Kirigami.ScrollablePage {
             enabled: page.changes.ready
 
             onTriggered: page.app.showPreview("")
+        },
+        ImpactAction {
+            app: page.app
         },
         Kirigami.Action {
             text: qsTr("Apply")
@@ -163,6 +177,10 @@ Kirigami.ScrollablePage {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
+        OutcomeMessage {
+            app: page.app
+        }
+
         Repeater {
             model: page.warnings
 
@@ -205,7 +223,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.system.target_ready && !page.can.native
             type: Kirigami.MessageType.Information
-            text: page.system.kind === "darwin" ? qsTr("This is a nix-darwin host. On this Linux machine it can only be saved. Build and switch to it on the Mac.") : qsTr("This is a NixOS host. On this Mac it can only be saved. Build and switch to it on the NixOS machine.")
+            text: page.can.whole_system === false ? qsTr("This is the home of another user or for another platform. It can only be saved here. Build and switch to it as its user.") : page.system.kind === "darwin" ? qsTr("This is a nix-darwin host. On this Linux machine it can only be saved. Build and switch to it on the Mac.") : qsTr("This is a NixOS host. On this Mac it can only be saved. Build and switch to it on the NixOS machine.")
         }
 
         Kirigami.InlineMessage {
@@ -240,18 +258,23 @@ Kirigami.ScrollablePage {
             text: qsTr("Target: %1#%2").arg(page.system.flake).arg(page.system.host) + (page.system.managed_path.length > 0 ? "\n" + qsTr("File: %1").arg(page.system.managed_path) : "")
         }
 
+        VanishedNotice {
+            Layout.fillWidth: true
+            app: page.app
+        }
+
         Kirigami.InlineMessage {
             objectName: "draftsMessage"
             Layout.fillWidth: true
             visible: page.drafts.length > 0
             type: Kirigami.MessageType.Information
-            text: Helpers.richText(qsTr("Typed but not staged, so an apply leaves it out: %1").arg(page.drafts.map(draft => draft.specialisation.length > 0 ? qsTr("%1 in specialisation %2").arg(draft.name).arg(draft.specialisation) : draft.name).join(", ")))
+            text: Helpers.richText(qsTr("Typed but not staged, so an apply leaves it out: %1").arg(page.drafts.map(draft => Drafts.label(draft)).join(", ")))
 
             actions: Kirigami.Action {
                 text: qsTr("Open %1").arg((page.drafts[0]?.name ?? "").split(".").pop())
                 icon.name: "document-edit"
 
-                onTriggered: page.app.showOption(page.drafts[0].name, null, page.drafts[0].specialisation)
+                onTriggered: Drafts.open(page.app, page.drafts[0])
             }
         }
 
@@ -289,6 +312,7 @@ Kirigami.ScrollablePage {
 
                 onUnstageRequested: page.changes.unstage(staged.key)
                 onOptionOpened: page.app.showOption(staged.name, null, staged.specialisation)
+                onPackageOpened: page.app.showPackage(staged.name)
             }
         }
 
@@ -345,33 +369,22 @@ Kirigami.ScrollablePage {
                 Controls.Label {
                     Layout.fillWidth: true
                     textFormat: Text.PlainText
-                    text: entry.modelData.value.length === 0 ? entry.modelData.name : entry.modelData.kind === "package" ? qsTr("%1 from %2").arg(entry.modelData.name).arg(entry.modelData.value) : entry.modelData.name + " = " + entry.modelData.value
+                    text: entry.modelData.value.length === 0 ? Exceptions.nameOf(entry.modelData.kind, entry.modelData.name) : entry.modelData.kind === "customised" ? Helpers.fill(qsTr("%1 with %2"), entry.modelData.name, entry.modelData.value) : entry.modelData.kind === "package" ? qsTr("%1 from %2").arg(entry.modelData.name).arg(entry.modelData.value) : entry.modelData.name + " = " + entry.modelData.value
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     elide: Text.ElideRight
                 }
 
                 Tag {
-                    visible: entry.modelData.specialisation.length > 0
-                    text: qsTr("in specialisation %1").arg(entry.modelData.specialisation)
+                    visible: entry.modelData.place.length > 0
+                    text: Places.tagLabel(entry.modelData.place, false)
                     tone: "info"
                 }
 
-                Controls.ToolButton {
-                    id: removeButton
+                ManagedActions {
+                    app: page.app
+                    setting: entry.modelData
 
-                    text: qsTr("Remove")
-                    display: Controls.AbstractButton.IconOnly
-                    Controls.ToolTip.visible: removeButton.hovered || removeButton.visualFocus
-                    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-                    Controls.ToolTip.text: qsTr("Stage removal")
-
-                    onClicked: page.removeManaged(entry.modelData.kind, entry.modelData.name, entry.modelData.specialisation)
-
-                    icon {
-                        name: "edit-delete"
-                        width: Kirigami.Units.iconSizes.sizeForLabels
-                        height: Kirigami.Units.iconSizes.sizeForLabels
-                    }
+                    onRemoveRequested: page.removeManaged(entry.modelData.kind, entry.modelData.name, entry.modelData.place)
                 }
             }
         }

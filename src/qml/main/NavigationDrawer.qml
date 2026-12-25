@@ -23,6 +23,8 @@ Kirigami.GlobalDrawer {
     required property real toolBarHeight
     required property bool vibrancy
     required property var targets
+    readonly property var window: drawer.Controls.ApplicationWindow.window
+    readonly property bool wholeSystem: drawer.window?.systemModel?.capabilities.whole_system !== false
     readonly property Flickable scroller: ((drawer.contentItem as Kirigami.HeaderFooterLayout)?.contentItem as Controls.ScrollView)?.contentItem as Flickable
     property real settledY: 0
     property bool switching: false
@@ -242,7 +244,7 @@ Kirigami.GlobalDrawer {
                 return leafAction.section === "log" && drawer.running ? qsTr("Console (running)") : leafAction.entry.title;
             }
             icon.name: leafAction.entry.icon
-            visible: Sections.offered(leafAction.section, drawer.macos) && (leafAction.entry.needsGenerations !== true || drawer.generations) && (leafAction.entry.needsHive !== true || drawer.hive)
+            visible: Sections.offered(leafAction.section, drawer.macos, drawer.wholeSystem) && (leafAction.entry.needsGenerations !== true || drawer.generations) && (leafAction.entry.needsHive !== true || drawer.hive)
             checkable: true
             checked: leafAction.current
             tooltip: leafAction.entry.tooltip

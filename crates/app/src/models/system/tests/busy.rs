@@ -27,7 +27,12 @@ fn a_running_operation_keeps_its_target() {
 
     hub.track_in_git();
     assert!(hub.is_busy());
-    let refusal = model.retarget("/etc/other".to_owned(), String::new(), String::new());
+    let refusal = model.retarget(
+        "/etc/other".to_owned(),
+        String::new(),
+        String::new(),
+        String::new(),
+    );
 
     assert_ne!(refusal, "");
 

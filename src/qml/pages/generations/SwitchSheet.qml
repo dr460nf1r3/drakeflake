@@ -13,6 +13,7 @@ Kirigami.Dialog {
 
     property var generation: ({})
     property bool busy: false
+    property bool wholeSystem: true
 
     signal chosen(int id, string action)
 
@@ -65,7 +66,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             Layout.preferredWidth: Kirigami.Units.gridUnit * 28
             wrapMode: Text.Wrap
-            text: qsTr("The generation becomes the running system now and the default at boot. Services that differ restart. To go back, switch to the generation that runs now.")
+            text: !sheet.wholeSystem ? qsTr("The files, packages and services of your home become the ones of this generation. To go back, switch to the generation that is in use now.") : qsTr("The generation becomes the running system now and the default at boot. Services that differ restart. To go back, switch to the generation that runs now.")
         }
 
         GridLayout {

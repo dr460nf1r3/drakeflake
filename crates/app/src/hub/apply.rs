@@ -8,14 +8,24 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_file::ManagedStateExt as _;
-use drakeflake_flake::Target;
-use drakeflake_plan::ManagedState;
+use drakeflake_flake::{SystemKind, Target};
+use drakeflake_plan::{ManagedState, WritePlan};
+use drakeflake_render::OptionName;
 pub use render_error::RenderError;
 
+use super::commit::Prepared;
 use super::operations::{Exclusive, Outcome, Reporting};
 use super::session::Session;
 use super::setup::ImportCheck;
+use super::system::module_kind;
 use super::{ChangesMsg, Hub, HubError, Mode, import, reload, target};
+
+pub(super) struct Saved<'a> {
+    pub written: &'a WritePlan,
+    pub state: &'a ManagedState,
+    /// Options that a file of the user sets now, or no longer.
+    pub own: Vec<OptionName>,
+}
 
 impl Exclusive {
     pub(super) fn save_and_rebuild(
@@ -39,17 +49,15 @@ impl Exclusive {
             Err(outcome) => return outcome,
         };
 
-        let prepared = super::commit::prepare(self, &target);
-        self.track_written(&written);
-
-        self.mail().changes.post(ChangesMsg::Saved(plan.clone()));
-
-        if prepared.created_repository {
-            self.session().note_written_layout();
-            self.hub().restart_load();
-        } else {
-            reload::reload_after_write(self.hub(), self.nix(), previous.clone(), plan.clone());
-        }
+        let prepared = self.show_saved(
+            &target,
+            previous.clone(),
+            Saved {
+                written: &written,
+                state: plan,
+                own: Vec::new(),
+            },
+        );
 
         let outcome = rebuild(self, &target);
 
@@ -64,6 +72,33 @@ impl Exclusive {
         }
 
         outcome
+    }
+
+    pub(super) fn show_saved(
+        &self,
+        target: &Target,
+        previous: Option<reload::BeforeWrite>,
+        saved: Saved<'_>,
+    ) -> Prepared {
+        let Saved {
+            written,
+            state,
+            own,
+        } = saved;
+
+        let prepared = super::commit::prepare(self, target);
+        self.track_written(written);
+
+        self.mail().changes.post(ChangesMsg::Saved(state.clone()));
+
+        if prepared.created_repository {
+            self.session().note_written_layout();
+            self.hub().restart_load();
+        } else {
+            reload::reload_after_write(self.hub(), self.nix(), previous, state.clone(), own);
+        }
+
+        prepared
     }
 
     pub(super) fn prepare_plan(
@@ -228,8 +263,13 @@ pub fn render_plan(
     let path = session.managed_file().map_err(RenderError::File)?;
 
     let layout = session.layout();
+    let folder = drakeflake_file::settings_folder(&path);
+    let kind = session
+        .target()
+        .map_or_else(SystemKind::native, |it| it.kind);
+
     let rendered = plan
-        .render_layout(&layout, drakeflake_file::settings_folder(&path).as_deref())
+        .render_module(&layout, folder.as_deref(), module_kind(kind))
         .map_err(RenderError::Values)?;
 
     Ok((path, rendered))

@@ -1,0 +1,80 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+import "../../main/helpers.js" as Helpers
+
+Kirigami.InlineMessage {
+    id: message
+
+    required property var app
+    readonly property var checkup: message.app.checkupModel
+    readonly property var outcome: message.checkup.own_files.outcome
+    readonly property bool settled: !["", "writing", "checking"].includes(message.outcome.state)
+
+    objectName: "ownOutcome"
+    Layout.fillWidth: true
+    visible: message.outcome.state.length > 0
+    type: {
+        switch (message.outcome.state) {
+        case "done":
+        case "undone":
+            return Kirigami.MessageType.Positive;
+        case "different":
+        case "unknown":
+            return Kirigami.MessageType.Warning;
+        case "broken":
+        case "failed":
+            return Kirigami.MessageType.Error;
+        default:
+            return Kirigami.MessageType.Information;
+        }
+    }
+    text: {
+        const option = Helpers.richText(message.outcome.option);
+        const detail = Helpers.richText(message.outcome.detail);
+
+        switch (message.outcome.state) {
+        case "writing":
+            return qsTr("Writing the files…");
+        case "checking":
+            return qsTr("The files are written. Checking the new value…");
+        case "done":
+            return qsTr("The files are written, and the value is as expected.");
+        case "different":
+            return qsTr("The files are written, but %1 has another value: %2").arg(option).arg(detail);
+        case "broken":
+            return qsTr("The files are written, but %1 can no longer be evaluated: %2").arg(option).arg(detail);
+        case "unknown":
+            return qsTr("The files are written, but the new value was not checked: %1").arg(detail);
+        case "failed":
+            return qsTr("The files were not changed. See the Console for details.");
+        case "undone":
+            return qsTr("The files are as they were before.");
+        default:
+            return "";
+        }
+    }
+
+    // The built-in close button writes `visible` and ends its binding.
+    actions: [
+        Kirigami.Action {
+            objectName: "undoOwn"
+            text: qsTr("Undo")
+            icon.name: "edit-undo"
+            visible: ["different", "broken", "unknown"].includes(message.outcome.state)
+            enabled: !message.app.systemModel.running
+
+            onTriggered: message.checkup.undo_own()
+        },
+        Kirigami.Action {
+            text: qsTr("Dismiss")
+            icon.name: "dialog-close"
+            displayHint: Kirigami.DisplayHint.IconOnly
+            visible: message.settled
+
+            onTriggered: message.checkup.dismiss_own()
+        }
+    ]
+}

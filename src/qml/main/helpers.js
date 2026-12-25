@@ -9,6 +9,21 @@ function fill(text) {
     return text.replace(/%([1-9])/g, (marker, number) => number < arguments.length ? arguments[number] : marker);
 }
 
+function hostLabel(host) {
+    return host.kind === "home" ? qsTr("%1 (Home Manager)").arg(host.name) : host.name;
+}
+
+// One name can stand for a system and for a home.
+function hostKey(host) {
+    return host.kind + ":" + host.name;
+}
+
+// The first one with the name, unless the kind is known.
+function currentHostKey(hosts, name, kind) {
+    const host = hosts.find(host => host.name === name && host.kind === kind) ?? hosts.find(host => host.name === name);
+    return host ? hostKey(host) : "";
+}
+
 function checksClear(changes) {
     return changes.checks_pending === 0 && changes.checks_failed === 0;
 }
@@ -77,6 +92,11 @@ function escapeHtml(text) {
 // Tooltips and InlineMessages guess rich text from the first tag, so the span forces it and flake text stays escaped.
 function richText(text) {
     return "<span>" + escapeHtml(text) + "</span>";
+}
+
+// Rich text joins the lines of a plain one.
+function richLines(lines) {
+    return "<span>" + lines.map(escapeHtml).join("<br>") + "</span>";
 }
 
 // For flake text placed into an app-written Markdown string: a backslash makes each mark literal.
@@ -193,6 +213,16 @@ function targetPickerShortcut() {
 
 function targetShortcut(index) {
     return index < 9 ? "Ctrl+Alt+" + (index + 1) : "";
+}
+
+// One by one, as Kirigami logs a TypeError when pop(page) closes three pages or more.
+function popTo(pageStack, page) {
+    while (pageStack.depth > 1 && pageStack.items[pageStack.depth - 1] !== page)
+        pageStack.pop();
+}
+
+function popToFirst(pageStack) {
+    popTo(pageStack, pageStack.items[0]);
 }
 
 function goBack(pageStack) {

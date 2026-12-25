@@ -99,6 +99,8 @@ function universal(test) {
                 } else {
                     test.log("services.openssh.ports is not defined, so the list checks are skipped");
                 }
+                const config = c.priority_choices("nixpkgs config", "{ }", "expression");
+                test.check(config.choices.join() === "merge", "nixpkgs.config priorities: " + JSON.stringify(config));
                 const unknownMode = c.priority_choices("boolean", "true", "bogus-mode");
                 test.check(unknownMode.implicit === "override", "unknown mode is not typed: " + JSON.stringify(unknownMode));
             }

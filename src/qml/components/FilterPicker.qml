@@ -79,16 +79,13 @@ Controls.Button {
         contentItem: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
 
-            Kirigami.SearchField {
+            SearchField {
                 id: filter
 
-                focusSequences: []
                 objectName: "filter"
                 visible: picker.filterable
                 Layout.fillWidth: true
                 placeholderText: picker.filterPlaceholder
-                // Only Enter picks: auto-accept would pick while typing.
-                autoAccept: false
 
                 onAccepted: {
                     if (list.count > 0)

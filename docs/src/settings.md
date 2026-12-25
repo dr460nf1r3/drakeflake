@@ -9,14 +9,15 @@ four tabs:
 | ----------------- | ------------------------------------------------------------------------------------------------------- |
 | **System**        | [System](#system), [Targets](#targets), [Generated files](#generated-files), [Applying](#applying)      |
 | **Notifications** | [Update notifications](#update-notifications)                                                           |
-| **Services**      | [Fleet](#fleet), [Pull requests](#pull-requests)                                                        |
+| **Services**      | [Fleet](#fleet), [Pull requests](#pull-requests), [KRunner](#krunner)                                   |
 | **App**           | [Code highlighting](#code-highlighting), [Appearance](#appearance), [Troubleshooting](#troubleshooting) |
 
 ## Before you start
 
-The app only changes its generated files. The rest of your configuration is
-never edited. Import the entry file once from your host configuration, so the
-flake uses the generated files:
+An apply only changes the generated files. The rest of your configuration
+changes [only on request](faq.md#does-drakeflake-change-my-own-nix-files). Import
+the entry file once from your host configuration, so the flake uses the generated
+files:
 
 ```nix
 imports = [ ./drakeflake.nix ];
@@ -37,7 +38,9 @@ checks the import.
 - **Host:** the configuration of this machine (`nixosConfigurations.<host>` or
   `darwinConfigurations.<host>`). Choose it from the list or type its name.
   Once the host is loaded, the label shows its kind, "Host (nixos):" or
-  "Host (darwin):".
+  "Host (darwin):". A flake can use the same name for a system and a home. The one
+  you choose from the list is saved with its kind. If you type a name, the first
+  configuration with this name is used.
 - **Output file:** where the app writes its generated entry file. Leave it empty
   for the default, `drakeflake.nix` next to `flake.nix`. The empty field shows
   that default, for example `/etc/nixos/drakeflake.nix (default)`.
@@ -119,8 +122,8 @@ a folder next to it:
 - `drakeflake/` for `drakeflake.nix`
 - the same folder when the entry file is a folder's `default.nix`
 
-Packages go into `packages.nix`. Home Manager settings use the same layout
-inside `home-manager/<user>/`.
+Packages of the system go into `packages.nix`. Home Manager settings use the
+same layout inside `home-manager/<user>/`.
 
 **Custom rules:** one rule per line, in the form `prefix = file.nix`. Settings
 whose option name starts with the prefix go into that file, in the folder next
@@ -286,6 +289,12 @@ These settings apply to the [Fleet](fleet.md) page of every hive.
   raises the limit from 60 to 5000 requests an hour. Off by default. See
   [Use your GitHub login](pull-requests.md#use-your-github-login).
 
+## KRunner
+
+**KRunner plugin:** says whether KRunner finds the plugin of DrakeFlake, and
+where to turn it on or off. The section is hidden on a Mac. See
+[KRunner](krunner.md).
+
 ## Code highlighting
 
 **Theme:** the syntax highlighting theme for Nix code in previews, values and
@@ -360,6 +369,7 @@ auto_commit = true         # commit the flake after every successful apply
 name = "nixos"
 flake_path = "/etc/nixos"  # the system flake (default /etc/nix-darwin on a Mac)
 host = "laptop"            # the host, omit to choose it automatically
+kind = "nixos"             # nixos, darwin or home, omit for the first with that name
 managed_path = "/etc/nixos/modules/"  # output file or folder, omit for default
 tray = true                # the tray checks this flake
 
@@ -473,21 +483,24 @@ upload_keys = false
 For testing and special setups, these variables override the saved settings
 for one run. Blank values count as unset, and the saved settings stay unchanged:
 
-| Variable                          | Effect                                                                                                                        |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `DRAKEFLAKE_TARGET`               | Load this saved [target](targets.md). It is applied before the next three.                                                    |
-| `DRAKEFLAKE_SECTION`              | Open this page first: `changes`, `inputs`, `generations`, `cleanup`, `vulnerabilities`, `upgrade`, `pulls`, `fleet` or `log`. |
-| `DRAKEFLAKE_FLAKE`                | Use this flake instead of the saved one.                                                                                      |
-| `DRAKEFLAKE_HOST`                 | Use this host.                                                                                                                |
-| `DRAKEFLAKE_MANAGED_FILE`         | Use this output file or folder.                                                                                               |
-| `DRAKEFLAKE_SETUP=1`              | Open the setup assistant on start.                                                                                            |
-| `DRAKEFLAKE_BLUR`                 | Blur behind the window for one run: `auto`, `on` or `off` (overrides the saved choice).                                       |
-| `DRAKEFLAKE_SOFTWARE_RENDERING=1` | Draw the window with the software renderer.                                                                                   |
-| `DRAKEFLAKE_EVAL_JOBS`            | How many evaluations run at once (normally chosen by CPU count and free memory, at most 2 on macOS).                          |
-| `DRAKEFLAKE_FUNCTION_INDEX`       | Read the index of the Nix functions page from this file instead of the package's.                                             |
-| `DRAKEFLAKE_COLMENA`              | Run this colmena program for the [Fleet](fleet.md) page, whatever **colmena:** says.                                          |
-| `DRAKEFLAKE_NIXOS_ANYWHERE`       | Run this nixos-anywhere program to install a node, whatever **nixos-anywhere:** says.                                         |
-| `DRAKEFLAKE_TERMINAL`             | Open terminals with this program, started as `program sh -c command`.                                                         |
+| Variable                          | Effect                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DRAKEFLAKE_TARGET`               | Load this saved [target](targets.md). It is applied before `DRAKEFLAKE_FLAKE`, `DRAKEFLAKE_HOST` and `DRAKEFLAKE_MANAGED_FILE`.                                                                                                                                                                                             |
+| `DRAKEFLAKE_SECTION`              | Open this page first: `overview`, `options`, `tree`, `configured`, `home`, `packages`, `functions`, `generations`, `actions`, `cleanup`, `installed`, `vulnerabilities`, `inputs`, `caches`, `upgrade`, `checkup`, `pulls`, `fleet`, `secrets`, `impermanence`, `history`, `changes`, `log`, `settings`, `docs` or `about`. |
+| `DRAKEFLAKE_OPTION`               | Open the details of this option first, for example `services.openssh.enable`.                                                                                                                                                                                                                                               |
+| `DRAKEFLAKE_HOME_USER`            | The Home Manager user that `DRAKEFLAKE_OPTION` belongs to.                                                                                                                                                                                                                                                                  |
+| `DRAKEFLAKE_PACKAGE`              | Open the details of this package first, for example `firefox`.                                                                                                                                                                                                                                                              |
+| `DRAKEFLAKE_FLAKE`                | Use this flake instead of the saved one.                                                                                                                                                                                                                                                                                    |
+| `DRAKEFLAKE_HOST`                 | Use this host.                                                                                                                                                                                                                                                                                                              |
+| `DRAKEFLAKE_MANAGED_FILE`         | Use this output file or folder.                                                                                                                                                                                                                                                                                             |
+| `DRAKEFLAKE_SETUP=1`              | Open the setup assistant on start.                                                                                                                                                                                                                                                                                          |
+| `DRAKEFLAKE_BLUR`                 | Blur behind the window for one run: `auto`, `on` or `off` (overrides the saved choice).                                                                                                                                                                                                                                     |
+| `DRAKEFLAKE_SOFTWARE_RENDERING=1` | Draw the window with the software renderer.                                                                                                                                                                                                                                                                                 |
+| `DRAKEFLAKE_EVAL_JOBS`            | How many evaluations run at once (normally chosen by CPU count and free memory, at most 2 on macOS).                                                                                                                                                                                                                        |
+| `DRAKEFLAKE_FUNCTION_INDEX`       | Read the index of the Nix functions page from this file instead of the package's.                                                                                                                                                                                                                                           |
+| `DRAKEFLAKE_COLMENA`              | Run this colmena program for the [Fleet](fleet.md) page, whatever **colmena:** says.                                                                                                                                                                                                                                        |
+| `DRAKEFLAKE_NIXOS_ANYWHERE`       | Run this nixos-anywhere program to install a node, whatever **nixos-anywhere:** says.                                                                                                                                                                                                                                       |
+| `DRAKEFLAKE_TERMINAL`             | Open terminals with this program, started as `program sh -c command`.                                                                                                                                                                                                                                                       |
 
 ### For packagers and developers
 

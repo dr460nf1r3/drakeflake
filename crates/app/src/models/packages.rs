@@ -2,16 +2,19 @@ mod details;
 mod search;
 #[cfg(test)]
 mod tests;
+mod users;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use drakeflake_flake::PackageUser;
 use drakeflake_render::PackageAttr;
 use drakeflake_store::PackageIndex;
 use qtbridge::qobject;
 use search::{CommandSearch, PackageRow, Refresh};
 use serde_json::{Value, json};
 
+use crate::hub::package_policy::Problem;
 use crate::hub::{EvalError, Hub};
 use crate::models::count_i32;
 use crate::models::vec_model::{count_arg, handle_all, vec_list_model};
@@ -28,6 +31,8 @@ pub struct PackageModel {
     overview_command: String,
     overview_commands: Vec<PackageAttr>,
     installed: HashSet<PackageAttr>,
+    users: Vec<PackageUser>,
+    problems: Vec<Problem>,
     details: HashMap<PackageAttr, Result<Value, EvalError>>,
     pending: HashSet<PackageAttr>,
     matches: Vec<usize>,
@@ -65,6 +70,7 @@ impl PackageModel {
         Read = installed_count,
         Notify = state_changed
     );
+    qproperty!("users", Read = users, Notify = state_changed);
     qproperty!("error", Read = error, Notify = state_changed);
     qproperty!("revision", Read = revision, Notify = state_changed);
     qproperty!("has_more", Read = has_more, Notify = state_changed);
@@ -102,6 +108,10 @@ impl PackageModel {
 
     pub fn installed_count(&self) -> i32 {
         count_i32(self.installed.len())
+    }
+
+    pub fn users(&self) -> Value {
+        self.users_value()
     }
 
     pub fn error(&self) -> String {
@@ -253,6 +263,12 @@ impl PackageModel {
     #[qslot]
     pub fn details(&self, attr: String) -> Value {
         self.details_value(&PackageAttr::from(attr))
+    }
+
+    /// Why nixpkgs will not build the staged packages, or only the one of `attr`.
+    #[qslot]
+    pub fn problems(&self, attr: String) -> Value {
+        self.open_problems(&attr)
     }
 
     #[qslot]

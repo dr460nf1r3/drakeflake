@@ -73,7 +73,10 @@ impl ChangeModel {
     }
 
     pub(super) fn merge_staged(&mut self, restored: StagedChanges) {
-        for (setting, needed) in self.changes.merge(restored, &self.managed) {
+        let checks = self.changes.merge(restored);
+        self.normalize();
+
+        for (setting, needed) in checks {
             self.request_check(setting, needed);
         }
     }
@@ -83,8 +86,10 @@ impl ChangeModel {
             ChangesMsg::Reset(staged) => {
                 self.managed = ManagedState::default();
                 self.managed_read = ManagedRead::Pending;
+                self.impact.outdate();
 
                 if staged == Staged::Drop {
+                    self.impact.forget();
                     self.cleared = None;
                     self.draft = None;
                     log::debug!(
@@ -104,6 +109,8 @@ impl ChangeModel {
                 );
                 self.set_managed(state);
                 self.restore_staged();
+                self.hub
+                    .check_packages(self.changes.added_packages().cloned().collect());
             }
             ChangesMsg::Managed(Err(error)) => {
                 log::warn!("cannot read the managed file: {error}");
@@ -118,17 +125,24 @@ impl ChangeModel {
                     plan.packages.len()
                 );
                 self.set_managed(plan);
+                self.impact.outdate();
             }
             ChangesMsg::Pinned(change) => self.stage_from_source(change),
+            ChangesMsg::Customised(attr, custom) => self.stage_custom(&attr, custom),
+            ChangesMsg::FlakeModules(modules) => self.stage_flake_modules(modules),
+            ChangesMsg::InputRemoved(input) => self.changes.drop_input(&input),
             ChangesMsg::Checked {
                 setting,
                 input,
                 result,
             } => self.on_checked(setting, input, result.map_err(|error| error.to_string())),
+            ChangesMsg::Impact(message) => self.impact.handle(message),
+            ChangesMsg::Options(settings) => self.stage_all(settings),
         }
     }
 
     fn set_managed(&mut self, state: ManagedState) {
+        self.hub.look_for_vanished(&state);
         self.managed = state;
         self.managed_read = ManagedRead::Done;
     }

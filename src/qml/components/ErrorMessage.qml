@@ -6,8 +6,9 @@ Kirigami.InlineMessage {
     id: message
 
     property string problem: ""
+    property list<string> problems: message.problem.length > 0 ? [message.problem] : []
 
-    visible: message.problem.length > 0
+    visible: message.problems.length > 0
     type: Kirigami.MessageType.Error
-    text: Helpers.richText(message.problem)
+    text: Helpers.richLines(message.problems)
 }

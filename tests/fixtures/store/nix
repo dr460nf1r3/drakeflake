@@ -1,4 +1,4 @@
-# Stand-in for nix in the self-test, for every path in the store, the build logs, the profile of the user and the pinned sources.
+# Stand-in for nix in the self-test.
 here=${0%/*}
 case " $* " in
 *" path-info --all "*) exec cat "$here/paths.json" ;;
@@ -18,10 +18,53 @@ case " $* " in
 	echo '{"cowsay":"3.8.4"}'
 	exit 0
 	;;
+*" build "*"/customise/test.nix"*)
+	echo "recorded build of waybar"
+	exit 0
+	;;
+*" config show --json "*) exec cat "$here/nix-config.json" ;;
+*" flake metadata "*" github:Mic92/sops-nix "*) exec cat "$here/sops-metadata.json" ;;
+*" flake metadata "*" github:example/local-input "*)
+	printf '%s' '{"url":"github:example/local-input/0000000000000000000000000000000000000000",' \
+		'"locked":{"type":"github","owner":"example","repo":"local-input"},' \
+		'"locks":{"nodes":{"files":{"locked":{"type":"path","path":"/home/somebody"}},"root":{"inputs":{"files":"files"}}},"root":"root","version":7}}'
+	exit 0
+	;;
+*" eval "*" github:Mic92/sops-nix/"*"#overlays "*)
+	echo '["default"]'
+	exit 0
+	;;
+*" eval "*" github:Mic92/sops-nix/"*"#packages."*)
+	echo '["sops-install-secrets","ssh-to-pgp"]'
+	exit 0
+	;;
+*" eval "*" github:Mic92/sops-nix/"*"#"*)
+	echo '["default","sops"]'
+	exit 0
+	;;
+*" flake lock ")
+	if grep -q 'github:Mic92/sops-nix' flake.nix; then
+		cp "$here/sops-nix.lock" flake.lock
+		exit 0
+	fi
+	;;
 *" profile list "*) exec cat "$here/profile.json" ;;
 *" profile remove "*)
 	echo '{"elements":{},"version":3}' >"$here/profile.json"
 	exit 0
 	;;
+*" build --dry-run --no-link "*".drv^out "*)
+	echo 'these 2 paths will be fetched (1.0 MiB download, 4.0 MiB unpacked):' >&2
+	exit 0
+	;;
+*" build "*".drv^out --out-link "*)
+	for word; do
+		[ "$last" != --out-link ] || ln -sfn "$(readlink "$here/impact/built")" "$word"
+		last=$word
+	done
+	exit 0
+	;;
+*" path-info --recursive --size "*"-nixos-system-testhost-1 "*) exec cat "$here/impact/closure-1" ;;
+*" path-info --recursive --size "*"-nixos-system-testhost-2 "*) exec cat "$here/impact/closure-2" ;;
 esac
 exec "$real" "$@"

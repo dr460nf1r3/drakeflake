@@ -23,11 +23,13 @@ closes it on the first two steps. On the first start there is no **Cancel**.
 The first step lists what the app needs:
 
 - **A system flake**: a folder with a `flake.nix` that defines
-  `nixosConfigurations` or, for nix-darwin, `darwinConfigurations`.
+  `nixosConfigurations`, `darwinConfigurations` for nix-darwin or
+  `homeConfigurations` for Home Manager on its own.
 - **A host already set up in it**: the configuration of this machine, for
-  example `nixosConfigurations.<hostname>`.
-- **For Home Manager settings**: Home Manager imported as a system module
-  (`home-manager.nixosModules.home-manager` on NixOS,
+  example `nixosConfigurations.<hostname>`, or your home, for example
+  `homeConfigurations."<user>@<hostname>"`.
+- **For Home Manager settings on such a host**: Home Manager imported as a
+  system module (`home-manager.nixosModules.home-manager` on NixOS,
   `home-manager.darwinModules.home-manager` on nix-darwin) with your user set up
   in `home-manager.users.<name>`. See [Home Manager](home-manager.md).
 
@@ -37,14 +39,17 @@ While you read, the app looks for system flakes in these places (the message
 **Looking for system flakes…** shows while it searches):
 
 - `/etc/nixos` and `/etc/nix-darwin` (this machine's kind first),
-- the usual places in your home folder (for example `~/nixos`,
-  `~/nixos-config` and `~/.dotfiles`) and up to three folder levels below it.
+- the usual places in your home folder (for example `~/nixos`, `~/nixos-config`,
+  `~/.config/home-manager` and `~/.dotfiles`) and up to three folder levels
+  below it.
 
 If it finds none, it says so. You can still choose the folder in the next step,
 or create a flake first:
 
 - on NixOS: `sudo nixos-generate-config --flake`,
-- on a Mac: `nix flake init -t nix-darwin`.
+- on a Mac: `nix flake init -t nix-darwin`,
+- for your home on another distribution:
+  `nix run home-manager/master -- init`.
 
 Click **Next**.
 
@@ -77,6 +82,10 @@ settings are hidden and **Next** stays disabled until you click **Use This Flake
 Choose the configuration of this machine under **Name:**. When a host's name
 matches this computer's host name, or the flake declares only one host, it is
 preselected. Otherwise the field shows **Choose…** until you pick a host.
+
+Entries of `homeConfigurations` are marked with **(Home Manager)**. See
+[Home Manager on its own](home-manager.md#home-manager-on-its-own) for the name
+that is preselected.
 
 ### Choose where the generated files go
 
@@ -153,6 +162,19 @@ imports = [ ./drakeflake.nix ];
    that file lives in a subfolder, adjust the path. For example, in
    `hosts/myhost/configuration.nix` the line becomes
    `imports = [ ../../drakeflake.nix ];`.
+   For a home, add the line to its `home.nix`, or add only the path to the
+   `modules` list:
+
+   ```nix
+   homeConfigurations."alice@alpha" = home-manager.lib.homeManagerConfiguration {
+     pkgs = nixpkgs.legacyPackages.x86_64-linux;
+     modules = [
+       ./home.nix
+       ./drakeflake.nix
+     ];
+   };
+   ```
+
 3. Save the file.
 4. Click **Check Import**. The app shows **Evaluating …** while it checks.
 

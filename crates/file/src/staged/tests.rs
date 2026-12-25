@@ -1,3 +1,5 @@
+mod customised;
+mod more_packages;
 mod pinned;
 mod settings;
 mod specialisations;
@@ -228,7 +230,7 @@ fn restored_edits_never_replace_current_ones() {
     let restored = StagedChanges::from(&serde_json::from_str(&saved.to_json()).unwrap());
     assert_eq!(restored, saved);
 
-    let checks = changes.merge(restored, &managed);
+    let checks = changes.merge(restored);
 
     assert_eq!(
         changes
@@ -358,7 +360,7 @@ fn a_restored_value_that_cannot_be_rendered_has_nothing_to_check() {
         .replace(r#""input":"2""#, r#""input":"two""#);
 
     let restored = StagedChanges::from(&serde_json::from_str(&json).unwrap());
-    let checks = StagedChanges::default().merge(restored, &managed);
+    let checks = StagedChanges::default().merge(restored);
 
     assert_eq!(checks.len(), 1);
     assert_eq!(

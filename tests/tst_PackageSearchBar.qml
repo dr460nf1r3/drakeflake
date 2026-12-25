@@ -13,6 +13,9 @@ Item {
         id: fakeApp
 
         property bool vibrancy: false
+        readonly property var changeModel: QtObject {
+            readonly property int revision: 0
+        }
     }
 
     QtObject {
@@ -27,6 +30,11 @@ Item {
         property string set_error: ""
         property string command_state: ""
         property string command_error: ""
+        readonly property int revision: 0
+
+        function problems(attr: string): var {
+            return [];
+        }
 
         function search(query: string): void {
         }

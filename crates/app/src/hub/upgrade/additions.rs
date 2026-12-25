@@ -73,7 +73,7 @@ impl Loaded {
 }
 
 pub fn read(nix: &Nix, target: &Target, cache: &Cache, compared: Compared<'_>) -> NewOptions {
-    let loaded = loaded(cache);
+    let loaded = loaded(cache, target.kind.into());
     let mut sides = Vec::new();
 
     for tree in &loaded {
@@ -112,7 +112,7 @@ pub fn read(nix: &Nix, target: &Target, cache: &Cache, compared: Compared<'_>) -
     NewOptions::Found(additions(&sides, &packages(cache, &loaded)))
 }
 
-fn loaded(cache: &Cache) -> Vec<Loaded> {
+fn loaded(cache: &Cache, whole: OptionSource) -> Vec<Loaded> {
     let users: Vec<UserName> = cache
         .read_parsed(HOME_USERS_FILE, |text| serde_json::from_str(text))
         .unwrap_or_default();
@@ -123,7 +123,7 @@ fn loaded(cache: &Cache) -> Vec<Loaded> {
         Loaded::read(cache, OptionSource::HomeManager(user), &docs, &values)
     });
 
-    Loaded::read(cache, OptionSource::System, OPTIONS_FILE, VALUES_FILE)
+    Loaded::read(cache, whole, OPTIONS_FILE, VALUES_FILE)
         .into_iter()
         .chain(homes)
         .collect()

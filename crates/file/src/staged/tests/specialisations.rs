@@ -36,7 +36,7 @@ fn a_specialisation_holds_its_own_changes() {
     assert_eq!(StagedChanges::from(&saved), changes);
 
     let mut restored = StagedChanges::default();
-    let checks = restored.merge(changes.clone(), &managed);
+    let checks = restored.merge(changes.clone());
     assert_eq!(
         checks.first().map(|(setting, _)| setting.to_string()),
         Some("specialisation.gaming.configuration.a.enable".to_owned())

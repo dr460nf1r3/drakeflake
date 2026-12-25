@@ -63,7 +63,7 @@ Kirigami.ScrollablePage {
         if (!same)
             page.folderChosen = false;
 
-        page.system.retarget(page.flakeRoot, same ? page.system.host : "", same ? page.savedOutput : "");
+        page.system.retarget(page.flakeRoot, same ? page.system.host : "", same ? page.savedOutput : "", "");
     }
 
     function chooseFolder(path: string): void {
@@ -86,7 +86,7 @@ Kirigami.ScrollablePage {
 
         page.settingsModel.set_auto_commit(page.autoCommit);
         page.settingsModel.set_tray_report("watch_flake", page.watchFlake);
-        page.folderError = page.system.retarget(page.flakeRoot, page.system.host, page.folderChosen ? chosen : page.savedOutput);
+        page.folderError = page.system.retarget(page.flakeRoot, page.system.host, page.folderChosen ? chosen : page.savedOutput, "");
 
         if (page.folderError.length > 0)
             return;
@@ -197,6 +197,7 @@ Kirigami.ScrollablePage {
                 hostList: page.hostList
                 defaultFlake: page.defaultFlake
                 host: page.system.host
+                hostKind: page.system.kind
                 folder: page.folder
                 folderExists: page.folderExists
                 folderInFlake: page.folderInFlake
@@ -209,7 +210,7 @@ Kirigami.ScrollablePage {
 
                 onFlakePathChosen: path => page.flakePath = path
                 onBrowseFlake: flakePicker.open()
-                onHostChosen: host => page.folderError = page.system.retarget(page.flakeRoot, host, page.savedOutput)
+                onHostChosen: host => page.folderError = page.system.retarget(page.flakeRoot, host.name, page.savedOutput, host.kind)
                 onFolderEdited: text => page.chooseFolder(text)
                 onBrowseFolder: folderPicker.open()
                 onCreateFolder: page.createFolder()
@@ -221,6 +222,7 @@ Kirigami.ScrollablePage {
             ImportStep {
                 setupModel: page.setupModel
                 host: page.system.host
+                wholeSystem: page.system.capabilities.whole_system !== false
                 targetReady: page.system.target_ready
                 highlightTheme: page.app.highlightTheme
             }

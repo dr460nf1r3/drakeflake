@@ -11,6 +11,8 @@ struct PackageDetails<'a> {
     known: bool,
     summary: Option<PackageSummary<'a>>,
     installed: bool,
+    #[serde(rename = "installedIn")]
+    installed_in: Vec<String>,
     state: ValueState,
     meta: Option<&'a Value>,
     error: String,
@@ -44,7 +46,8 @@ impl PackageModel {
             attr,
             known: summary.is_some(),
             summary,
-            installed: self.installed.contains(attr),
+            installed: self.is_installed(attr),
+            installed_in: self.installed_in(attr),
             state,
             meta,
             error,

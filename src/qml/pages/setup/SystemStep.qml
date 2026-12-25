@@ -21,8 +21,8 @@ GridLayout {
     required property string targetError
     required property var hostList
     required property string defaultFlake
-    readonly property var hostNames: step.hostList.map(host => host.name)
     required property string host
+    required property string hostKind
     required property string folder
     required property bool folderExists
     required property bool folderInFlake
@@ -39,7 +39,7 @@ GridLayout {
 
     signal flakePathChosen(string path)
     signal browseFlake
-    signal hostChosen(string host)
+    signal hostChosen(var host)
     signal folderEdited(string text)
     signal browseFolder
     signal createFolder
@@ -195,16 +195,16 @@ GridLayout {
         objectName: "setupHost"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 14
         visible: step.flakeLoaded && step.hostList.length > 0
-        options: step.hostNames.map(name => ({
-                    value: name,
-                    label: name
+        options: step.hostList.map(host => ({
+                    value: Helpers.hostKey(host),
+                    label: Helpers.hostLabel(host)
                 }))
         // With several hosts and none matching this machine, no host is chosen yet, so none is shown as chosen.
-        currentValue: step.host
+        currentValue: Helpers.currentHostKey(step.hostList, step.host, step.hostKind)
         displayText: hostBox.currentLabel || qsTr("Choose…")
         purpose: qsTr("Host")
 
-        onPicked: value => step.hostChosen(value)
+        onPicked: value => step.hostChosen(step.hostList.find(host => Helpers.hostKey(host) === value))
     }
 
     SectionHeading {

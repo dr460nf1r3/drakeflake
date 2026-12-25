@@ -34,6 +34,31 @@ Item {
             verify(text.includes("alpha.nix:3:5<br>  3| foo"), text);
         }
 
+        function test_onlyASavedSettingMoves(): void {
+            const actions = createTemporaryObject(actionsComponent, root, {
+                stagedState: "managed"
+            });
+            const move = findChild(actions, "moveToMyFiles");
+            verify(!move.visible);
+            actions.movable = true;
+            verify(move.visible);
+            actions.stagedState = "set";
+            verify(!move.visible);
+        }
+
+        function test_theTagIsCentredOnTheButtons(): void {
+            const actions = createTemporaryObject(actionsComponent, root, {
+                dirty: true
+            });
+            const tag = findChild(actions, "notStaged");
+            const stage = findChild(actions, "stageChange");
+            const middle = item => item.mapToItem(actions, 0, item.height / 2).y;
+
+            tryVerify(() => stage.x > tag.width);
+            verify(tag.height < stage.height);
+            fuzzyCompare(middle(tag), middle(stage), 1);
+        }
+
         name: "ChangeActions"
         when: windowShown
     }

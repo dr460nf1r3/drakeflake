@@ -1,9 +1,12 @@
 //! Changes to the inputs in `flake.nix` that keep everything else as it is written.
 
+mod add;
+
 use core::ops::Range;
 
+pub use add::NewInput;
+use drakeflake_edit::{entries, insert_after, range_of, set_of, whole_line};
 use drakeflake_render::render_attr_name;
-use drakeflake_validate::attr_name;
 use rnix::ast::{self, HasEntry as _};
 use rowan::ast::AstNode as _;
 
@@ -120,14 +123,6 @@ fn declares_input(set: &ast::AttrSet, child: &str) -> bool {
         })
 }
 
-fn set_of(node: &ast::AttrpathValue) -> Option<ast::AttrSet> {
-    let ast::Expr::AttrSet(set) = node.value()? else {
-        return None;
-    };
-
-    Some(set)
-}
-
 fn declares(set: &ast::AttrSet, name: &str) -> bool {
     entries(set)
         .iter()
@@ -186,20 +181,6 @@ fn bindings(text: &str) -> Vec<Binding> {
     found
 }
 
-fn entries(set: &ast::AttrSet) -> Vec<(Vec<String>, ast::AttrpathValue)> {
-    set.attrpath_values()
-        .filter_map(|node| {
-            let path = node
-                .attrpath()?
-                .attrs()
-                .map(|attr| attr_name(&attr))
-                .collect::<Option<Vec<_>>>()?;
-
-            Some((path, node))
-        })
-        .collect()
-}
-
 /// The argument of `outputs` with one of its commas.
 fn argument(text: &str, input: &str) -> Option<Range<usize>> {
     let ast::Expr::AttrSet(flake) = rnix::Root::parse(text).tree().expr()? else {
@@ -246,64 +227,6 @@ fn argument(text: &str, input: &str) -> Option<Range<usize>> {
 fn insert_into(text: &str, set: &ast::AttrSet, statement: &str) -> Option<String> {
     let last = range_of(set.entries().last()?.syntax());
     Some(insert_after(text, last.end, last.start, statement))
-}
-
-/// On a line of its own when the neighbour at `start..end` has one.
-fn insert_after(text: &str, end: usize, start: usize, statement: &str) -> String {
-    let addition = indentation(text, start).map_or_else(
-        || format!(" {statement}"),
-        |indentation| format!("\n{indentation}{statement}"),
-    );
-
-    let at = if addition.starts_with('\n') {
-        end + comment_length(text, end)
-    } else {
-        end
-    };
-
-    let (before, after) = text.split_at_checked(at).unwrap_or((text, ""));
-    format!("{before}{addition}{after}")
-}
-
-/// With its comment and line break when nothing else is on the line.
-fn whole_line(text: &str, range: Range<usize>) -> Range<usize> {
-    let Some(indentation) = indentation(text, range.start) else {
-        return range;
-    };
-
-    let end = range.end + comment_length(text, range.end);
-    let rest = text.get(end..).unwrap_or_default();
-
-    if rest.starts_with('\n') {
-        range.start - indentation.len()..end + 1
-    } else {
-        range
-    }
-}
-
-/// `None` when something else stands before `at` on its line.
-fn indentation(text: &str, at: usize) -> Option<&str> {
-    let before = text.get(..at)?;
-    let line = before.rsplit('\n').next()?;
-    line.trim().is_empty().then_some(line)
-}
-
-/// How far the spaces and the comment behind `at` go.
-fn comment_length(text: &str, at: usize) -> usize {
-    let line = text
-        .get(at..)
-        .and_then(|rest| rest.split('\n').next())
-        .unwrap_or_default();
-
-    if line.trim().is_empty() || line.trim_start().starts_with('#') {
-        line.len()
-    } else {
-        0
-    }
-}
-
-fn range_of(node: &rnix::SyntaxNode) -> Range<usize> {
-    node.text_range().into()
 }
 
 #[cfg(test)]

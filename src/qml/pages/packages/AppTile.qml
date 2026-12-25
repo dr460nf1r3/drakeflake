@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "places.js" as Places
 
 Controls.ItemDelegate {
     id: tile
@@ -69,6 +70,8 @@ Controls.ItemDelegate {
                 objectName: "appTags"
                 Layout.fillWidth: true
                 Layout.topMargin: Kirigami.Units.smallSpacing
+                changes: tile.changes
+                attr: tile.modelData.attr
                 installed: {
                     void tile.packages.revision;
                     return tile.packages.details(tile.modelData.attr).installed;
@@ -76,6 +79,10 @@ Controls.ItemDelegate {
                 pkgState: {
                     void tile.changes.revision;
                     return tile.changes.package_state(tile.modelData.attr);
+                }
+                users: {
+                    void tile.changes.revision;
+                    return Places.userScopes(tile.changes, tile.modelData.attr);
                 }
             }
         }

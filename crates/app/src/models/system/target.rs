@@ -1,4 +1,3 @@
-use core::fmt;
 use std::path::{Path, PathBuf};
 
 use drakeflake_config::Nix;
@@ -7,8 +6,11 @@ use drakeflake_render::HostName;
 use serde_json::{Value, json};
 
 use super::SystemModel;
+use super::check::{TargetError, check_target};
 use super::home::HomeCheck;
-use crate::hub::{CacheUse, Capabilities, HubError, InputsMsg, LoadRequest, SetupMsg, TargetInfo};
+use crate::hub::{
+    CacheUse, Capabilities, HomePlace, HubError, InputsMsg, LoadRequest, SetupMsg, TargetInfo,
+};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 enum TargetStatus {
@@ -17,6 +19,7 @@ enum TargetStatus {
     Ready {
         kind: SystemKind,
         managed_path: Option<PathBuf>,
+        place: HomePlace,
     },
     Failed(String),
 }
@@ -25,16 +28,11 @@ enum TargetStatus {
 pub struct TargetState {
     flake: String,
     host: Option<HostName>,
+    /// The kind the host has to have. `None` takes the first with its name.
+    wanted_kind: Option<SystemKind>,
     hosts: Vec<Host>,
     managed_setting: Option<String>,
     status: TargetStatus,
-}
-
-#[derive(Debug)]
-pub enum TargetError {
-    NoFlake,
-    Host(drakeflake_flake::FlakeError),
-    Managed(drakeflake_file::FileError),
 }
 
 impl From<&Nix> for TargetState {
@@ -42,29 +40,9 @@ impl From<&Nix> for TargetState {
         Self {
             flake: nix.flake_path.clone(),
             host: nix.host.clone(),
+            wanted_kind: kind_of(nix),
             managed_setting: nix.managed_path.clone(),
             ..Self::default()
-        }
-    }
-}
-
-impl fmt::Display for TargetError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoFlake => f.write_str("The flake path is empty."),
-            Self::Host(error) => error.fmt(f),
-            Self::Managed(error) => error.fmt(f),
-        }
-    }
-}
-
-/// `Display` shows the inner message, so the inner cause comes next in the chain.
-impl core::error::Error for TargetError {
-    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
-        match self {
-            Self::NoFlake => None,
-            Self::Host(error) => error.source(),
-            Self::Managed(error) => error.source(),
         }
     }
 }
@@ -96,6 +74,7 @@ impl TargetState {
             TargetStatus::Ready {
                 managed_path,
                 kind: _,
+                place: _,
             } => managed_path.as_deref(),
             TargetStatus::Loading | TargetStatus::Failed(_) => None,
         }
@@ -109,6 +88,7 @@ impl TargetState {
             | TargetStatus::Ready {
                 kind: _,
                 managed_path: _,
+                place: _,
             } => None,
         }
     }
@@ -120,6 +100,7 @@ impl TargetState {
             TargetStatus::Ready {
                 kind: _,
                 managed_path: _,
+                place: _,
             }
         )
     }
@@ -130,6 +111,7 @@ impl TargetState {
             TargetStatus::Ready {
                 kind,
                 managed_path: _,
+                place: _,
             } => Some(kind),
             TargetStatus::Loading | TargetStatus::Failed(_) => None,
         }
@@ -144,8 +126,17 @@ impl TargetState {
     }
 
     #[must_use = "the capabilities are only read"]
-    pub fn capabilities(&self) -> Capabilities {
-        Capabilities::here(self.kind().unwrap_or_else(SystemKind::native))
+    pub const fn capabilities(&self) -> Capabilities {
+        match self.status {
+            TargetStatus::Ready {
+                kind,
+                place,
+                managed_path: _,
+            } => Capabilities::at(kind, place),
+            TargetStatus::Loading | TargetStatus::Failed(_) => {
+                Capabilities::here(SystemKind::native())
+            }
+        }
     }
 
     fn host_setting(&self) -> Option<String> {
@@ -168,6 +159,7 @@ impl SystemModel {
         self.hub.start(LoadRequest {
             flake: self.target.flake.clone(),
             preferred_host: self.target.host_setting(),
+            preferred_kind: self.target.wanted_kind,
             managed_setting: self.target.managed_setting.clone(),
             cache_use: cache,
         });
@@ -190,25 +182,44 @@ impl SystemModel {
     }
 
     /// A running operation reads the target again at its end, so it must still be the same one.
-    pub(super) fn choose_target(&mut self, flake: &str, host: &str, managed: &str) -> String {
+    /// `kind` is empty when only the name was typed.
+    pub(super) fn choose_target(
+        &mut self,
+        flake: &str,
+        host: &str,
+        managed: &str,
+        kind: &str,
+    ) -> String {
         if self.hub.is_busy() {
             let reason = HubError::Busy.to_string();
             self.hub.log_warn(reason.as_str());
             return reason;
         }
 
-        self.try_switch(flake, host, managed)
+        self.try_switch(flake, host, managed, SystemKind::from_name(kind))
     }
 
-    fn switch_target(&mut self, flake: &str, host: &str, managed: &str) -> Result<(), TargetError> {
+    fn switch_target(
+        &mut self,
+        flake: &str,
+        host: &str,
+        managed: &str,
+        kind: Option<SystemKind>,
+    ) -> Result<(), TargetError> {
         check_target(flake, host, managed)?;
 
         log::info!("target changed: flake {flake}, host {host:?}, managed file {managed:?}");
         self.hub.mail().setup.post(SetupMsg::TargetChanged);
         let host = non_empty(host).map(HostName::from);
         let managed = non_empty(managed);
+        let same_name = flake == self.target.flake && host == self.target.host;
+        let kind = kind
+            .or_else(|| self.target.wanted_kind.filter(|_| same_name))
+            .filter(|_| host.is_some());
 
-        if self.target.is_ready() && flake == self.target.flake && host == self.target.host {
+        let same_kind = kind.is_none_or(|kind| self.target.kind() == Some(kind));
+
+        if self.target.is_ready() && same_name && same_kind {
             self.target.managed_setting = managed;
             self.save_target();
             self.hub.set_managed(
@@ -219,7 +230,7 @@ impl SystemModel {
         }
 
         self.set_flake(flake.to_owned());
-        self.set_host(host);
+        self.set_host(host, kind);
         self.target.managed_setting = managed;
         self.target.status = TargetStatus::Loading;
         self.home_check = HomeCheck::Unknown;
@@ -230,8 +241,14 @@ impl SystemModel {
     }
 
     /// The reason when the target is refused.
-    fn try_switch(&mut self, flake: &str, host: &str, managed: &str) -> String {
-        self.switch_target(flake, host, managed)
+    fn try_switch(
+        &mut self,
+        flake: &str,
+        host: &str,
+        managed: &str,
+        kind: Option<SystemKind>,
+    ) -> String {
+        self.switch_target(flake, host, managed, kind)
             .map_err(|error| error.to_string())
             .inspect_err(|reason| self.hub.log_warn(reason.as_str()))
             .err()
@@ -239,18 +256,15 @@ impl SystemModel {
     }
 
     pub(super) fn load_selected(&mut self) {
-        let Nix {
-            flake_path,
-            host,
-            managed_path,
-        } = self
+        let nix = self
             .config
             .read(|config| config.targets.active().nix.clone());
 
         self.try_switch(
-            flake_path.trim(),
-            host.as_ref().map_or("", HostName::as_str),
-            managed_path.as_deref().unwrap_or_default(),
+            nix.flake_path.trim(),
+            nix.host.as_ref().map_or("", HostName::as_str),
+            nix.managed_path.as_deref().unwrap_or_default(),
+            kind_of(&nix),
         );
     }
 
@@ -265,16 +279,29 @@ impl SystemModel {
             self.target.hosts.len(),
             info.managed_path
         );
-        self.set_host(Some(info.host).filter(|host| !host.as_str().is_empty()));
+
+        // Without a list of the hosts the kind is only a guess.
+        let known = self.target.hosts.contains(&Host {
+            name: info.host.clone(),
+            kind: info.kind,
+        });
+
+        self.set_host(
+            Some(info.host).filter(|host| !host.as_str().is_empty()),
+            known.then_some(info.kind).or(self.target.wanted_kind),
+        );
         self.target.status = TargetStatus::Ready {
             kind: info.kind,
             managed_path: info.managed_path,
+            place: info.home_place,
         };
 
         // A corrected override path stays out of the saved settings.
         if corrected && self.config.overrides().flake.is_none() {
             log::info!("flake path corrected to {}", self.target.flake);
             self.save_target();
+        } else {
+            self.save_kind();
         }
     }
 
@@ -293,18 +320,44 @@ impl SystemModel {
         self.target.flake = flake;
     }
 
-    fn set_host(&mut self, host: Option<HostName>) {
-        if host != self.target.host {
+    fn set_host(&mut self, host: Option<HostName>, kind: Option<SystemKind>) {
+        let other_kind =
+            kind.is_some_and(|kind| self.target.wanted_kind.is_some_and(|old| old != kind));
+
+        if other_kind || host != self.target.host {
             self.hub.mail().inputs.post(InputsMsg::Host);
         }
 
         self.target.host = host;
+        self.target.wanted_kind = kind;
+    }
+
+    /// A target that was typed or saved by an older version has only a name.
+    fn save_kind(&self) {
+        let saved = self
+            .config
+            .read(|config| config.targets.active().nix.clone());
+
+        let is_loaded = saved.flake_path == self.target.flake && saved.host == self.target.host;
+
+        if is_loaded
+            && saved.host.is_some()
+            && saved.kind.is_none()
+            && self.target.wanted_kind.is_some()
+        {
+            self.save_target();
+        }
     }
 
     fn save_target(&self) {
         let nix = Nix {
             flake_path: self.target.flake.clone(),
             host: self.target.host.clone(),
+            kind: self
+                .target
+                .wanted_kind
+                .filter(|_| self.target.host.is_some())
+                .map(|kind| kind.as_str().to_owned()),
             managed_path: self.target.managed_setting.clone(),
         };
 
@@ -317,23 +370,6 @@ fn non_empty(text: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_owned())
 }
 
-pub fn check_target(flake: &str, host: &str, managed: &str) -> Result<(), TargetError> {
-    if flake.is_empty() {
-        return Err(TargetError::NoFlake);
-    }
-
-    if !host.is_empty() {
-        drakeflake_flake::validate_host(host).map_err(TargetError::Host)?;
-    }
-
-    if !managed.is_empty() {
-        drakeflake_file::resolve_managed_path(
-            None,
-            Some(managed),
-            drakeflake_config::LayoutMode::Single,
-        )
-        .map_err(TargetError::Managed)?;
-    }
-
-    Ok(())
+fn kind_of(nix: &Nix) -> Option<SystemKind> {
+    nix.kind.as_deref().and_then(SystemKind::from_name)
 }

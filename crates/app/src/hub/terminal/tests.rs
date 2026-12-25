@@ -67,7 +67,10 @@ fn an_empty_command_is_not_started() {
 fn detached_children_are_reaped() {
     let child = Command::new("true").spawn().unwrap();
     let pid = rustix::process::Pid::from_raw(i32::try_from(child.id()).unwrap()).unwrap();
-    reap(child, "true".to_owned()).unwrap().join().unwrap();
+    drakeflake_open::reap(child, "true".to_owned())
+        .unwrap()
+        .join()
+        .unwrap();
     assert!(rustix::process::test_kill_process(pid).is_err());
 }
 

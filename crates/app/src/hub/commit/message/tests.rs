@@ -13,6 +13,16 @@ fn locked(name: &str, rev: &str) -> LockedInput {
     }
 }
 
+/// The messages of a NixOS system, which most tests are about.
+fn commit_body(
+    previous: Option<&ManagedState>,
+    plan: &ManagedState,
+    old_lock: Option<&[LockedInput]>,
+    new_lock: Option<&[LockedInput]>,
+) -> String {
+    super::commit_body(previous, plan, old_lock, new_lock, ModuleKind::System)
+}
+
 #[test]
 fn added_removed_and_changed_options_become_bullets() {
     let before = bool_state(&[("a.kept", "true"), ("a.gone", "true"), ("a.flip", "true")]);
@@ -83,6 +93,23 @@ fn package_changes_name_the_package_list() {
     let removed = commit_body(Some(&before), &after, Some(&[]), Some(&[]));
 
     assert_eq!(removed, "- environment.systemPackages removed");
+}
+
+#[test]
+fn packages_of_users_and_exceptions_become_bullets() {
+    let after: ManagedState = serde_json::from_value(serde_json::json!({
+        "home_packages": {"alice": ["jq"]},
+        "allowed_unfree": ["allowUnfreePackages", "steam"],
+        "permitted_insecure": ["olm-3.2.16"],
+    }))
+    .unwrap();
+
+    assert_eq!(
+        commit_body(Some(&bool_state(&[])), &after, None, None),
+        "- exception for the insecure package olm-3.2.16 added\n\
+         - exception for the unfree package steam added\n\
+         - package jq for alice added"
+    );
 }
 
 #[test]
@@ -181,4 +208,20 @@ fn a_package_from_another_source_is_named_with_it() {
         body(&state("1"), &state("2")),
         "- nixpkgs #7: 1111111 -> 2222222"
     );
+}
+
+#[test]
+fn the_packages_of_a_home_are_named_after_its_option() {
+    let mut after = ManagedState::default();
+    after.packages.insert("hello".into());
+
+    let body = super::commit_body(
+        Some(&ManagedState::default()),
+        &after,
+        None,
+        None,
+        ModuleKind::Home,
+    );
+
+    assert_eq!(body, "- home.packages added");
 }

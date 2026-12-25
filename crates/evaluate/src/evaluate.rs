@@ -1,13 +1,15 @@
+mod docs;
+
 use core::str::FromStr as _;
-use std::fs;
 use std::time::Instant;
 
+use docs::options_text;
 use drakeflake_flake::{FlakeError, Nix, OnSkip, OptionSource, Packages, Skips, SkipsOf, Target};
 use drakeflake_store::{OptionIndex, PackageIndex, ParseError, ValueSnapshot, validate_object};
 
 use crate::cache::{
-    Cache, OPTIONS_SKIP_FILE, PACKAGES_FILE, PACKAGES_SKIP_FILE, Refresh, RefreshError,
-    VALUES_FILE, VALUES_SKIP_FILE, Wait, old_skip_file,
+    Cache, PACKAGES_FILE, PACKAGES_SKIP_FILE, Refresh, RefreshError, VALUES_FILE, VALUES_SKIP_FILE,
+    Wait, old_skip_file,
 };
 use crate::error::EvaluateError;
 use crate::skipped::Skipped;
@@ -148,47 +150,12 @@ pub fn package_index(context: EvalContext<'_>, on_skip: OnSkip<'_>) -> Evaluated
     })
 }
 
-fn options_text(
-    context: EvalContext<'_>,
-    on_fallback: impl FnOnce(),
-    on_skip: OnSkip<'_>,
-) -> (Result<String, EvaluateError>, Vec<Skipped>) {
-    let EvalContext { nix, target, cache } = context;
-
-    match drakeflake_flake::build_options_json(nix, target) {
-        Ok(path) => (
-            fs::read_to_string(&path).map_err(|source| EvaluateError::Read { path, source }),
-            Vec::new(),
-        ),
-        Err(build_error) => {
-            log::warn!("cannot build options.json, evaluating instead: {build_error}");
-            on_fallback();
-
-            let (text, skipped) = evaluate_skipping(
-                cache,
-                OPTIONS_SKIP_FILE,
-                |skips| {
-                    drakeflake_flake::eval_options_doc(nix, target, &OptionSource::System, skips)
-                },
-                on_skip,
-            );
-
-            (
-                text.map_err(|eval| EvaluateError::Fallback {
-                    build: Box::new(build_error),
-                    eval: Box::new(eval),
-                }),
-                skipped,
-            )
-        }
-    }
-}
-
 fn values_text(
     context: EvalContext<'_>,
     on_skip: OnSkip<'_>,
 ) -> (Result<String, FlakeError>, Vec<Skipped>) {
-    evaluate_values(context, &OptionSource::System, VALUES_SKIP_FILE, on_skip)
+    let tree = context.target.kind.into();
+    evaluate_values(context, &tree, VALUES_SKIP_FILE, on_skip)
 }
 
 fn indexed_packages<T>(

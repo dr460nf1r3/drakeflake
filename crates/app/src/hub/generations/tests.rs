@@ -91,7 +91,7 @@ fn missing_profiles_list_nothing() {
 fn generations_of_another_platform_are_not_touched() {
     let hub = Arc::new(Hub::default());
     let foreign = match SystemKind::native() {
-        SystemKind::NixOs => SystemKind::Darwin,
+        SystemKind::NixOs | SystemKind::Home => SystemKind::Darwin,
         SystemKind::Darwin => SystemKind::NixOs,
     };
 

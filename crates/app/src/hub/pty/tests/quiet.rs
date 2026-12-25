@@ -20,7 +20,7 @@ fn quiet_runs_report_only_how_they_ended() {
         match message {
             ConsoleMsg::Screen { session, changes } => screens.push((session, changes)),
             ConsoleMsg::Lines(shown) => lines.extend(shown),
-            ConsoleMsg::Prompt(_) => {}
+            ConsoleMsg::Prompt(_) | ConsoleMsg::HomeConflict(_) => {}
         }
     }
 

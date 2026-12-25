@@ -10,6 +10,7 @@ Kirigami.Dialog {
 
     property var generation: ({})
     property bool busy: false
+    property bool wholeSystem: true
 
     signal confirmed(int id)
 
@@ -52,7 +53,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             Layout.preferredWidth: Kirigami.Units.gridUnit * 26
             wrapMode: Text.Wrap
-            text: qsTr("Created: %1").arg(Helpers.formatDate(sheet.generation.date)) + "\n\n" + qsTr("You can no longer go back to this generation, and this cannot be undone. Its boot menu entry stays until the next rebuild. The next cleanup frees its space.")
+            text: qsTr("Created: %1").arg(Helpers.formatDate(sheet.generation.date)) + "\n\n" + (!sheet.wholeSystem ? qsTr("You can no longer go back to this generation, and this cannot be undone. The next cleanup frees its space.") : qsTr("You can no longer go back to this generation, and this cannot be undone. Its boot menu entry stays until the next rebuild. The next cleanup frees its space."))
         }
     }
 }

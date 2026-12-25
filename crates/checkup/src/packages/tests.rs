@@ -1,6 +1,8 @@
 use super::*;
 use crate::fix::fixed;
 
+const SYSTEM: &str = "environment.systemPackages";
+
 fn file(name: &str, text: &str) -> SourceFile {
     SourceFile {
         name: name.to_owned(),
@@ -15,7 +17,7 @@ fn found(files: &[SourceFile]) -> Vec<Finding> {
         "/nix/store/x-source/generated.nix".to_owned(),
     ];
 
-    package_findings(files, &used, |file| file.name == "generated.nix")
+    package_findings(files, SYSTEM, &used, |file| file.name == "generated.nix")
 }
 
 /// The text after the only fix of a file.
@@ -140,6 +142,17 @@ fn a_bare_name_below_another_with_is_not_compared() {
 }
 
 #[test]
+fn a_home_repeats_a_package_across_its_files() {
+    let text = "{ pkgs, ... }: { home.packages = [ pkgs.git ]; }";
+    let files = [file("a.nix", text), file("b.nix", text)];
+    let used = ["/nix/store/x-source/a.nix", "/nix/store/x-source/b.nix"].map(str::to_owned);
+    let count = |option| package_findings(&files, option, &used, |_| false).len();
+
+    assert_eq!(count("home.packages"), 1);
+    assert_eq!(count(SYSTEM), 0);
+}
+
+#[test]
 fn a_file_with_the_same_name_in_another_folder_is_not_used() {
     let text = "{ pkgs, ... }: { environment.systemPackages = [ pkgs.git ]; }";
 
@@ -149,6 +162,7 @@ fn a_file_with_the_same_name_in_another_folder_is_not_used() {
                 file("packages.nix", text),
                 file("hosts/beta/packages.nix", text)
             ],
+            SYSTEM,
             &["/nix/store/x-source/hosts/beta/packages.nix".to_owned()],
             |_| false,
         ),

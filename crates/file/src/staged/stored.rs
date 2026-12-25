@@ -21,7 +21,7 @@ pub struct StoredStaged {
 enum Read {
     Missing,
     Unreadable,
-    Found(StagedChanges),
+    Found(Box<StagedChanges>),
 }
 
 /// `None` when no state folder is usable, so nothing is kept.
@@ -35,7 +35,7 @@ pub fn staged_file(flake: &str, host: &str) -> Option<PathBuf> {
 pub fn read_staged(flake: &str, host: &str, file: &Path) -> Option<StoredStaged> {
     match read(file) {
         Read::Found(changes) => Some(StoredStaged {
-            changes,
+            changes: *changes,
             source: StagedSource::Current,
         }),
         Read::Missing => {
@@ -43,7 +43,7 @@ pub fn read_staged(flake: &str, host: &str, file: &Path) -> Option<StoredStaged>
 
             match read(&legacy) {
                 Read::Found(changes) => Some(StoredStaged {
-                    changes,
+                    changes: *changes,
                     source: StagedSource::Legacy(legacy),
                 }),
                 Read::Missing | Read::Unreadable => None,
@@ -79,7 +79,7 @@ fn legacy_staged_file(flake: &str, host: &str) -> Option<PathBuf> {
 
 fn read(file: &Path) -> Read {
     match StagedChanges::load(file) {
-        Ok(Some(found)) => Read::Found(found),
+        Ok(Some(found)) => Read::Found(Box::new(found)),
         Ok(None) => Read::Missing,
         Err(error) => {
             log::warn!("cannot read the staged edits {}: {error}", file.display());

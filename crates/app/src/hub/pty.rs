@@ -194,7 +194,7 @@ impl Exclusive {
         log::debug!("{program_name} exited: {exit:?}");
 
         if matches!(exit, Exit::Abandoned(_))
-            && let Err(err) = super::terminal::reap(child, program_name.to_owned())
+            && let Err(err) = drakeflake_open::reap(child, program_name.to_owned())
         {
             log::warn!("cannot wait for {program_name} in the background: {err}");
         }

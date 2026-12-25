@@ -248,7 +248,7 @@ fn evaluate(
     cached: Option<&Cache>,
 ) -> Result<Settings, ComparisonError> {
     let mut all = Settings::default();
-    let system = OptionSource::System;
+    let system = OptionSource::from(target.kind);
 
     let own = values(nix, target, cached, &system).map_err(ComparisonError::Evaluate)?;
     all.add(&system, own)?;
@@ -291,7 +291,9 @@ fn values(
     tree: &OptionSource,
 ) -> Result<Answer, FlakeError> {
     let (file, skip_file) = match tree {
-        OptionSource::System => (VALUES_FILE.to_owned(), VALUES_SKIP_FILE.to_owned()),
+        OptionSource::System | OptionSource::Home => {
+            (VALUES_FILE.to_owned(), VALUES_SKIP_FILE.to_owned())
+        }
         OptionSource::HomeManager(user) => {
             let files = HomeFiles::of(user);
             (files.values, files.values_skip)

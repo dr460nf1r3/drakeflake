@@ -1,4 +1,5 @@
 .pragma library
+.import "../main/helpers.js" as Helpers
 .import "../main/kinds.js" as Kinds
 
 function guidedAction(test, name) {
@@ -72,7 +73,7 @@ function steps(test) {
         {
             name: "close the update preview",
             skip: () => test.offline,
-            run: () => test.app.pageStack.pop(test.app.pageStack.items[0]),
+            run: () => Helpers.popToFirst(test.app.pageStack),
             delay: 500
         },
         {
@@ -117,7 +118,7 @@ function steps(test) {
         {
             name: "close the guided update",
             skip: () => !test.isPlain || test.offline,
-            run: () => test.app.pageStack.pop(test.app.pageStack.items[0]),
+            run: () => Helpers.popToFirst(test.app.pageStack),
             delay: 500
         },
         {

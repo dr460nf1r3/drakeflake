@@ -2,10 +2,14 @@
 
 ## Capabilities
 
-- Hosts are `nixosConfigurations` or `darwinConfigurations` (`SystemKind`).
+- Hosts are `nixosConfigurations`, `darwinConfigurations` or
+  `homeConfigurations` (`SystemKind`).
 - `hub::Capabilities` (`systemModel.capabilities`) decides what a host allows.
   A host of the other platform is save-only. Darwin has no `test` or `boot`.
   Images need NixOS on NixOS.
+- A home (`SystemKind::Home`) has `whole_system` false. It is save-only when
+  its user, folder or platform is another one (`hub/home_place.rs`). Everything
+  it runs, runs as the user. Never offer it a page about the running system.
 - Gate features on capabilities, never on `kind`.
 - Recommendations must stay valid per kind. nix-darwin rejects
   `nix.settings.auto-optimise-store`.

@@ -17,6 +17,7 @@ Controls.ItemDelegate {
     required property string value
     required property string defined_in
     required property bool read_only
+    required property bool has_entries
     required property var changes
     property string prefix: ""
     readonly property string stagedState: {
@@ -25,6 +26,7 @@ Controls.ItemDelegate {
     }
 
     signal opened(string name)
+    signal entriesRequested(string name)
 
     width: ListView.view ? ListView.view.width : implicitWidth
     highlighted: false
@@ -105,6 +107,15 @@ Controls.ItemDelegate {
                     text: qsTr("read-only")
                 }
             }
+        }
+
+        LabelButton {
+            objectName: "rowEntries"
+            visible: row.has_entries
+            text: qsTr("Edit Entries…")
+            icon.name: "document-edit"
+
+            onClicked: row.entriesRequested(row.name)
         }
 
         Kirigami.Icon {

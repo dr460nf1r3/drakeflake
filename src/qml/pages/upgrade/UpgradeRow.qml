@@ -12,11 +12,13 @@ Controls.Control {
 
     required property var modelData
     required property bool generated
+    required property bool inMyFiles
     required property bool known
     readonly property bool movable: row.modelData.kind === "renamed"
 
     signal optionRequested
     signal stageRequested
+    signal renameRequested
     signal placeRequested(string file, int line)
 
     width: ListView.view ? ListView.view.width : implicitWidth
@@ -106,6 +108,15 @@ Controls.Control {
                 icon.name: "edit-rename"
 
                 onClicked: row.stageRequested()
+            }
+
+            LabelButton {
+                objectName: "upgradeRename"
+                visible: row.inMyFiles
+                text: qsTr("Rename in My Files…")
+                icon.name: "document-edit"
+
+                onClicked: row.renameRequested()
             }
 
             LabelButton {

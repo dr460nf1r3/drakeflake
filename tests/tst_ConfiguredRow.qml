@@ -32,6 +32,7 @@ Item {
                 value: "true",
                 defined_in: "",
                 read_only: false,
+                has_entries: false,
                 prefix: prefix,
                 changes: {
                     revision: 0,

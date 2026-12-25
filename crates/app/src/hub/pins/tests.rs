@@ -199,3 +199,16 @@ fn the_history_names_the_source_of_a_package() {
         [("nixos-unstable".to_owned(), "1111111", "2222222")]
     );
 }
+
+#[test]
+fn a_module_of_an_input_is_named_with_its_input() {
+    let state = ManagedState {
+        flake_modules: ["sops-nix:nixosModules:sops".parse().unwrap()].into(),
+        ..ManagedState::default()
+    };
+
+    assert_eq!(
+        taken(&state),
+        ["module nixosModules.sops of sops-nix".to_owned()].into()
+    );
+}

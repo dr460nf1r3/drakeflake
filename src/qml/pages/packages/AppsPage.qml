@@ -177,6 +177,12 @@ Kirigami.ScrollablePage {
                 }
             ]
         }
+
+        PolicyNotice {
+            Layout.fillWidth: true
+            packages: page.app.packageModel
+            changes: page.app.changeModel
+        }
     }
 
     // Apps without a package of this system are left out, so a new index changes the list.

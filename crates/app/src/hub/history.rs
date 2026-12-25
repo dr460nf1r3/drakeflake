@@ -6,6 +6,7 @@ use drakeflake_plan::ManagedState;
 use drakeflake_render::SpecialisationName;
 use serde::Serialize;
 
+use super::customise::{customised, recustomised};
 use super::listing::readable;
 use super::pins;
 
@@ -123,11 +124,17 @@ fn differences(current: &ManagedState, earlier: &ManagedState) -> Vec<String> {
         lines.push(format!("− package {attr}"));
     }
 
-    let (before, after) = (pins::taken(current), pins::taken(earlier));
+    let before = &pins::taken(current) | &customised(current);
+    let after = &pins::taken(earlier) | &customised(earlier);
     lines.extend(after.difference(&before).map(|name| format!("+ {name}")));
     lines.extend(before.difference(&after).map(|name| format!("− {name}")));
     lines.extend(
         pins::moved(current, earlier).map(|(label, now, then)| format!("{label}: {now} → {then}")),
+    );
+    lines.extend(
+        recustomised(current, earlier)
+            .into_iter()
+            .map(|name| format!("{name}: other changes")),
     );
     let specialisations: BTreeSet<&SpecialisationName> = earlier
         .specialisations

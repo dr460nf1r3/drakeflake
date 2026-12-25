@@ -1,8 +1,8 @@
 use drakeflake_flake::SystemKind;
 use serde_json::{Value, json};
 
-use super::Mode;
 use super::session::Session;
+use super::{HomePlace, Mode};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Capabilities {
@@ -32,8 +32,9 @@ impl From<Capabilities> for Value {
             "generation_modes": names(capabilities.generation_modes),
             "images": capabilities.images,
             // The list of apps names Linux packages.
-            "apps": capabilities.kind == SystemKind::NixOs,
+            "apps": capabilities.apps(),
             "specialisations": capabilities.specialisations(),
+            "whole_system": capabilities.whole_system(),
         })
     }
 }
@@ -68,7 +69,7 @@ impl Capabilities {
                 generation_modes: &[Mode::Switch, Mode::Test, Mode::Boot],
                 images: true,
             },
-            (SystemKind::Darwin, SystemKind::Darwin) => Self {
+            (SystemKind::Darwin, SystemKind::Darwin) | (SystemKind::Home, _) => Self {
                 platform: native,
                 kind,
                 native: true,
@@ -79,17 +80,37 @@ impl Capabilities {
                 generation_modes: &[Mode::Switch],
                 images: false,
             },
-            (SystemKind::NixOs | SystemKind::Darwin, _) => Self {
-                platform: native,
-                kind,
-                native: false,
-                apply: &[Mode::Save],
-                review: &[],
-                rebuild: &[],
-                generations: false,
-                generation_modes: &[],
-                images: false,
-            },
+            (SystemKind::NixOs | SystemKind::Darwin, _) => Self::save_only(kind, native),
+        }
+    }
+
+    const fn save_only(kind: SystemKind, native: SystemKind) -> Self {
+        Self {
+            platform: native,
+            kind,
+            native: false,
+            apply: &[Mode::Save],
+            review: &[],
+            rebuild: &[],
+            generations: false,
+            generation_modes: &[],
+            images: false,
+        }
+    }
+
+    #[must_use = "only describes what the host allows"]
+    pub const fn at(kind: SystemKind, place: HomePlace) -> Self {
+        match (kind, place) {
+            (SystemKind::Home, HomePlace::Elsewhere) => Self::save_only(kind, SystemKind::native()),
+            (SystemKind::NixOs | SystemKind::Darwin | SystemKind::Home, _) => Self::here(kind),
+        }
+    }
+
+    const fn apps(self) -> bool {
+        match self.kind {
+            SystemKind::NixOs => true,
+            SystemKind::Darwin => false,
+            SystemKind::Home => matches!(self.platform, SystemKind::NixOs),
         }
     }
 
@@ -99,6 +120,12 @@ impl Capabilities {
         matches!(self.kind, SystemKind::NixOs)
     }
 
+    /// A home belongs to one user of a system that something else sets up, with its Nix and overlays.
+    #[must_use = "only describes what the host allows"]
+    pub const fn whole_system(self) -> bool {
+        matches!(self.kind, SystemKind::NixOs | SystemKind::Darwin)
+    }
+
     #[must_use = "only describes what the host allows"]
     pub const fn here(kind: SystemKind) -> Self {
         Self::of(kind, SystemKind::native())
@@ -106,11 +133,12 @@ impl Capabilities {
 
     #[must_use = "only describes what the host allows"]
     pub fn selected(session: &Session) -> Self {
-        Self::here(
-            session
-                .target()
-                .map_or_else(SystemKind::native, |target| target.kind),
-        )
+        let (kind, place) = session.read(|state| {
+            let kind = state.target.as_ref().map(|target| target.kind);
+            (kind.unwrap_or_else(SystemKind::native), state.home.place)
+        });
+
+        Self::at(kind, place)
     }
 }
 

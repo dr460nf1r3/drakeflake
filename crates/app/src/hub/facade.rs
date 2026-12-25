@@ -17,8 +17,8 @@ use super::load::LoadRequest;
 use super::{
     Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mailboxes, Mode, apply, cleanup,
     commands, editor, flake_search, fleet, functions, generations, home, images, load, lock,
-    package_sets, persistence, portal, preview, rebuild, review, scans, setup, target, terminal,
-    try_package, values, vm,
+    package_policy, package_sets, persistence, portal, preview, rebuild, review, scans, setup,
+    target, terminal, try_package, values, vm,
 };
 
 impl Hub {
@@ -329,6 +329,10 @@ impl Hub {
 
     pub fn request_package(self: &Arc<Self>, attr: drakeflake_render::PackageAttr) {
         values::request_package(self, attr);
+    }
+
+    pub fn check_packages(self: &Arc<Self>, attrs: Vec<drakeflake_render::PackageAttr>) {
+        package_policy::request(self, attrs);
     }
 
     pub fn request_value(self: &Arc<Self>, name: drakeflake_render::OptionName) {

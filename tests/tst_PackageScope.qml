@@ -3,6 +3,7 @@ import QtQuick.Controls as Controls
 import QtTest
 
 import "../src/qml/pages"
+import "../src/qml/pages/packages/places.js" as Places
 
 Item {
     id: root
@@ -21,20 +22,32 @@ Item {
 
         property int revision: 0
         property var staged: ({})
+        property string unstaged: ""
+        property bool pinned: true
 
         function specialisations(): var {
-            return Object.keys(fakeChanges.staged).filter(name => name.length > 0);
+            return Object.keys(fakeChanges.staged).filter(name => name.length > 0 && !name.includes(":"));
+        }
+
+        function setting(name: string, specialisation: string): var {
+            return {
+                state: ""
+            };
+        }
+
+        function unstage(key: string): void {
+            fakeChanges.unstaged = key;
         }
 
         function package_states(attr: string): var {
-            return fakeChanges.specialisations().map(name => ({
+            return Object.keys(fakeChanges.staged).filter(name => name.length > 0).map(name => ({
                         name: name,
                         state: fakeChanges.staged[name]
                     }));
         }
 
         function source_list(): var {
-            return [
+            return !fakeChanges.pinned ? [] : [
                 {
                     label: "nixos-unstable",
                     packages: [
@@ -52,8 +65,14 @@ Item {
             return fakeChanges.staged[""] ?? "";
         }
 
+        function customised(attr: string): string {
+            return "";
+        }
+
         function stage_package_in(attr: string, add: bool, specialisation: string): string {
-            fakeChanges.staged[specialisation] = add ? "add" : "remove";
+            fakeChanges.staged = Object.assign({}, fakeChanges.staged, {
+                [specialisation]: add ? "add" : "remove"
+            });
             fakeChanges.revision += 1;
             return "";
         }
@@ -65,11 +84,18 @@ Item {
         readonly property var changeModel: fakeChanges
         readonly property var packageModel: QtObject {
             property int revision: 0
+            property var users: []
+            property var installedIn: []
+
+            function problems(attr: string): var {
+                return [];
+            }
 
             function details(attr: string): var {
                 return {
                     state: "ready",
-                    installed: false,
+                    installed: installedIn.length > 0,
+                    installedIn: installedIn,
                     meta: {}
                 };
             }
@@ -82,6 +108,14 @@ Item {
                     specialisations: true
                 }
             })
+        readonly property var optionModel: QtObject {
+            readonly property int revision: 0
+
+            function module_for(attr: string, prefix: string): string {
+                return "";
+            }
+        }
+        readonly property var homeModel: fakeApp.optionModel
         readonly property FakePins pinsModel: FakePins {
         }
         readonly property var catalogModel: null
@@ -104,8 +138,18 @@ Item {
     }
 
     TestCase {
+        function test_aHomeOnItsOwnIsNamed(): void {
+            compare(Places.addLabel("", true), "Add to System");
+            compare(Places.addLabel("", false), "Add to Your Home");
+            compare(Places.removeLabel("", false), "Remove from Your Home");
+            compare(Places.addLabel("home:alice", true), "Add to User alice");
+        }
+
         function init(): void {
             fakeChanges.staged = {};
+            fakeChanges.pinned = true;
+            fakeApp.packageModel.users = [];
+            fakeApp.packageModel.installedIn = [];
             fakeApp.systemModel = {
                 capabilities: {
                     specialisations: true
@@ -155,6 +199,68 @@ Item {
             const page = createTemporaryObject(pageComponent, root);
             verify(!findChild(page, "packageScopeBox").visible);
             verify(findChild(page, "addPackage").visible);
+        }
+
+        function test_aUserIsAPlaceOfItsOwn(): void {
+            fakeApp.packageModel.users = [
+                {
+                    name: "alice",
+                    place: "home:alice"
+                }
+            ];
+            fakeApp.packageModel.installedIn = [""];
+            fakeApp.systemModel = {
+                home_user: "",
+                capabilities: {
+                    specialisations: false
+                }
+            };
+            const page = createTemporaryObject(pageComponent, root);
+            const box = findChild(page, "packageScopeBox");
+            const add = findChild(page, "addPackage");
+            verify(box.visible && !add.visible);
+            compare(box.options.map(option => option.value), ["", "home:alice"]);
+
+            box.picked("home:alice");
+            compare(box.currentLabel, qsTr("User %1").arg("alice"));
+            verify(findChild(page, "wholeSystemOnly").visible);
+            compare(add.text, qsTr("Add to User %1").arg("alice"));
+            add.clicked();
+            compare(fakeChanges.staged["home:alice"], "add");
+            findChild(page, "undoPackage").clicked();
+            compare(fakeChanges.unstaged, "home-package:alice:git");
+
+            page.specialisation = "";
+            compare(findChild(page, "packageScope").text, qsTr("for user %1").arg("alice"));
+        }
+
+        function test_aPackageMovesInOneClick(): void {
+            fakeChanges.pinned = false;
+            fakeChanges.staged = {
+                "": "managed"
+            };
+            const page = createTemporaryObject(pageComponent, root);
+            verify(!findChild(page, "movePackage"));
+            page.specialisation = "user:bob";
+            const move = findChild(page, "movePackage");
+            compare(move.text, qsTr("Move Here From the System"));
+            move.clicked();
+            compare(fakeChanges.staged, {
+                "": "remove",
+                "user:bob": "add"
+            });
+
+            page.specialisation = "gaming";
+            verify(!findChild(page, "movePackage"));
+        }
+
+        function test_aPinnedPackageDoesNotMove(): void {
+            fakeChanges.staged = {
+                "": "managed"
+            };
+            const page = createTemporaryObject(pageComponent, root);
+            page.specialisation = "home:alice";
+            verify(!findChild(page, "movePackage"));
         }
 
         name: "PackageScope"

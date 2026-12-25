@@ -84,6 +84,11 @@ impl PackageIndex {
         self.entries.get(index)
     }
 
+    /// Sorted by attribute.
+    pub fn iter(&self) -> impl Iterator<Item = &Package> {
+        self.entries.iter()
+    }
+
     #[must_use = "the lookup has no other effect"]
     pub fn position(&self, attr: &PackageAttr) -> Option<usize> {
         self.entries

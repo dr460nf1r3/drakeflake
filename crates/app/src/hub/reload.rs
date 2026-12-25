@@ -19,12 +19,13 @@ use error::MergeError;
 use fingerprint::{Basis, adopt_if_unchanged, fingerprint_of};
 pub(super) use fingerprint::{adopt_fingerprint, flake_matches_cache};
 pub(super) use names::HOME_PREFIX;
-use names::{HOME_USERS, Layout, changed_options, same_modules, split_names};
+use names::{HOME_USERS, Layout, changed_options, same_modules, same_overlays, split_names};
 use serde_json::{Map, Value};
 
 use super::home::{HomeCache, HomeFiles};
 use super::load::{Loader, forget_skips};
 use super::services::Services;
+use super::system::module_kind;
 use super::{Hub, OptionsMsg, import, steps, target};
 
 impl Loader<'_> {
@@ -89,7 +90,8 @@ impl Loader<'_> {
                 format!("Updating {} changed option values…", names.len()),
             );
 
-            drakeflake_flake::selected_values(self.nix, self.target, &OptionSource::System, names)
+            let tree = OptionSource::from(self.target.kind);
+            drakeflake_flake::selected_values(self.nix, self.target, &tree, names)
         };
 
         if !self.is_current() {
@@ -211,11 +213,13 @@ pub(super) fn state_before_write(
         })
 }
 
+/// `own` are options that a file of the user sets now, or no longer.
 pub(super) fn reload_after_write(
     hub: &Arc<Hub>,
     nix: &Nix,
     previous: Option<BeforeWrite>,
     applied: ManagedState,
+    own: Vec<OptionName>,
 ) {
     let (generation, target) = hub
         .session()
@@ -252,8 +256,16 @@ pub(super) fn reload_after_write(
 
         let started = Instant::now();
         let changed = merge_base(previous, refresh.as_ref())
-            .filter(|previous| same_modules(previous, &applied))
-            .map(|previous| changed_options(&previous, &applied, layout));
+            .filter(|previous| {
+                same_modules(previous, &applied) && same_overlays(previous, &applied)
+            })
+            .map(|previous| {
+                let mut names =
+                    changed_options(&previous, &applied, layout, module_kind(target.kind));
+
+                names.extend(own);
+                names
+            });
 
         let merged = changed.is_some();
         let forgotten = forget_skips(refresh.as_ref(), before.as_deref());

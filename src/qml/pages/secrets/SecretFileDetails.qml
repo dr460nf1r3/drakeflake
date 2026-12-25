@@ -12,7 +12,12 @@ ColumnLayout {
 
     required property var file
     required property bool hasRules
+    required property bool canDeclare
+    required property bool wholeSystem
 
+    signal declareRequested(var keys)
+    signal useRequested(string name)
+    signal removeRequested(string user, string name)
     signal updateKeysRequested
     signal trackRequested
 
@@ -48,7 +53,7 @@ ColumnLayout {
             Controls.Label {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
-                text: "→ " + secret.modelData.path
+                text: "→ " + (secret.modelData.path || secret.modelData.name)
                 elide: Text.ElideMiddle
                 opacity: 0.75
             }
@@ -57,17 +62,44 @@ ColumnLayout {
                 visible: secret.modelData.user !== null
                 text: secret.modelData.user || ""
             }
+
+            Tag {
+                objectName: "stagedSecret"
+                visible: secret.modelData.staged
+                text: qsTr("not applied")
+                tone: "warning"
+            }
+
+            LabelButton {
+                objectName: "useSecretIn"
+                visible: secret.modelData.user === null && details.wholeSystem
+                text: qsTr("Use It…")
+                icon.name: "lock"
+                Accessible.name: qsTr("Use %1").arg(secret.modelData.name)
+
+                onClicked: details.useRequested(secret.modelData.name)
+            }
+
+            LabelButton {
+                objectName: "removeSecret"
+                visible: secret.modelData.managed
+                text: qsTr("Remove")
+                icon.name: "edit-delete"
+                Accessible.name: qsTr("Remove %1").arg(secret.modelData.name)
+
+                onClicked: details.removeRequested(secret.modelData.user ?? "", secret.modelData.name)
+            }
         }
     }
 
-    Controls.Label {
+    UnusedKeys {
         objectName: "unusedKeys"
         Layout.fillWidth: true
-        visible: details.file.unused.length > 0
-        textFormat: Text.PlainText
-        wrapMode: Text.Wrap
-        text: qsTr("Not used by this system: %1").arg(details.file.unused.join(", "))
-        opacity: 0.75
+        visible: details.file.whole_unused || details.file.unused.length > 0
+        file: details.file
+        canDeclare: details.canDeclare
+
+        onDeclareRequested: keys => details.declareRequested(keys)
     }
 
     Controls.Label {

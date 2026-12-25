@@ -1,7 +1,10 @@
+use std::borrow::Cow;
+
 use drakeflake_plan::{InputMode, ManagedOption, Priority};
 use drakeflake_render::{NixValue, render_value};
 use drakeflake_validate::{
-    Editor, OptionType, ValueShape, parse_expression, parse_input, value_shape, wrap_expression,
+    Editor, OptionType, ValueShape, parse_expression, parse_input, paths_from, value_shape,
+    wrap_expression,
 };
 
 use super::priority;
@@ -39,6 +42,10 @@ pub trait ManagedOptionExt {
     #[must_use = "only derives the priority from the type"]
     fn implicit_priority(&self) -> Priority;
 
+    /// What an older version saved for `nixpkgs.config` can say Normal, which reads as Merge.
+    #[must_use = "only reads the priority"]
+    fn chosen_priority(&self) -> Option<Priority>;
+
     #[must_use = "only lists the choices"]
     fn priority_choices(&self) -> Vec<Priority>;
 
@@ -59,6 +66,12 @@ pub trait ManagedOptionExt {
     fn render_over(&self, base: Option<&Self>, name: &str) -> Result<RenderedValue, FileError>;
 
     fn check_source(&self) -> Result<String, FileError>;
+
+    /// For a file from whose folder `leading` leads to the one its relative paths start in.
+    #[must_use = "only builds the option"]
+    fn with_paths_from(&self, leading: &str) -> Cow<'_, Self>
+    where
+        Self: Clone;
 }
 
 impl ManagedOptionExt for ManagedOption {
@@ -76,6 +89,12 @@ impl ManagedOptionExt for ManagedOption {
         implicit_priority(&ty, self.shape(), self.mode, value.as_ref())
     }
 
+    fn chosen_priority(&self) -> Option<Priority> {
+        self.priority.filter(|priority| {
+            *priority != Priority::Normal || self.shape() != ValueShape::PackageConfig
+        })
+    }
+
     fn priority_choices(&self) -> Vec<Priority> {
         let implicit = self.implicit_priority();
         let choices = priority::choices(self.shape());
@@ -90,19 +109,20 @@ impl ManagedOptionExt for ManagedOption {
     }
 
     fn effective_priority(&self) -> Priority {
-        self.priority.unwrap_or_else(|| self.implicit_priority())
+        self.chosen_priority()
+            .unwrap_or_else(|| self.implicit_priority())
     }
 
     fn normalized(mut self) -> Self {
-        if self.priority == Some(self.implicit_priority()) {
-            self.priority = None;
-        }
+        self.priority = self
+            .chosen_priority()
+            .filter(|priority| *priority != self.implicit_priority());
 
         self
     }
 
     fn check_settings(&self, name: &str) -> Result<(), FileError> {
-        if let Some(priority) = self.priority
+        if let Some(priority) = self.chosen_priority()
             && priority != self.implicit_priority()
             && !priority::choices(self.shape()).contains(&priority)
         {
@@ -168,6 +188,25 @@ impl ManagedOptionExt for ManagedOption {
             InputMode::Expression => format!("({UNWRAP_PROPERTIES}{})", value.text),
         })
     }
+
+    fn with_paths_from(&self, leading: &str) -> Cow<'_, Self> {
+        let is_code = match self.mode {
+            InputMode::Expression => true,
+            InputMode::Typed => OptionType::from(self.type_name.as_str()).editor == Editor::Raw,
+        };
+
+        if !is_code {
+            return Cow::Borrowed(self);
+        }
+
+        match paths_from(&self.input, leading) {
+            Cow::Borrowed(_) => Cow::Borrowed(self),
+            Cow::Owned(input) => Cow::Owned(Self {
+                input,
+                ..self.clone()
+            }),
+        }
+    }
 }
 
 /// Never the host name itself, since the host condition reads it and would recurse.
@@ -195,7 +234,7 @@ fn implicit_priority(
 
     match (shape, value) {
         (_, Some(NixValue::Null)) => Priority::Override,
-        (ValueShape::List | ValueShape::Attrs, _) => Priority::Merge,
+        (ValueShape::List | ValueShape::Attrs | ValueShape::PackageConfig, _) => Priority::Merge,
         (
             ValueShape::Scalar,
             None

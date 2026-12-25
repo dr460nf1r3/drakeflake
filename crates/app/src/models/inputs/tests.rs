@@ -147,7 +147,7 @@ fn another_host_starts_over_but_can_still_undo() {
         GuidedMsg::At(Step::Update),
         GuidedMsg::Locked(LockChange::of("old".to_owned(), "new".to_owned())),
         GuidedMsg::At(Step::Build),
-        GuidedMsg::Ready(None),
+        GuidedMsg::Ready(crate::hub::guided::Compared::OtherHost),
     ] {
         model.handle(InputsMsg::Guided(message));
     }

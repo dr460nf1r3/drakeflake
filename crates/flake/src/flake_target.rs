@@ -9,6 +9,7 @@ use drakeflake_render::HostName;
 use crate::error::{FlakeError, FlakeProblem, HostProblem};
 use crate::lock::{percent_decode, query_param};
 
+const DEFAULT_HOME_FLAKE_PATH: &str = "~/.config/home-manager";
 const PATH: &str = "path:";
 const GIT_FILE: &str = "git+file://";
 
@@ -18,6 +19,8 @@ pub enum SystemKind {
     #[default]
     NixOs,
     Darwin,
+    /// Home Manager on its own, for one user of a machine it does not set up.
+    Home,
 }
 
 impl SystemKind {
@@ -26,6 +29,16 @@ impl SystemKind {
         match self {
             Self::NixOs => "nixosConfigurations",
             Self::Darwin => "darwinConfigurations",
+            Self::Home => "homeConfigurations",
+        }
+    }
+
+    /// What there is to build, below the configuration.
+    #[must_use = "only returns the attribute"]
+    pub const fn build_attr(self) -> &'static str {
+        match self {
+            Self::NixOs | Self::Darwin => ".config.system.build.toplevel",
+            Self::Home => ".activationPackage",
         }
     }
 
@@ -34,7 +47,15 @@ impl SystemKind {
         match self {
             Self::NixOs => "nixos",
             Self::Darwin => "darwin",
+            Self::Home => "home",
         }
+    }
+
+    #[must_use = "only looks the name up"]
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::NixOs, Self::Darwin, Self::Home]
+            .into_iter()
+            .find(|kind| kind.as_str() == name)
     }
 
     #[must_use = "only returns this machine's kind"]
@@ -51,6 +72,7 @@ impl SystemKind {
         match self {
             Self::NixOs => DEFAULT_FLAKE_PATH,
             Self::Darwin => DEFAULT_DARWIN_FLAKE_PATH,
+            Self::Home => DEFAULT_HOME_FLAKE_PATH,
         }
     }
 }
@@ -347,7 +369,7 @@ pub fn validate_host(host: &str) -> Result<(), FlakeError> {
 
     if host
         .chars()
-        .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'))
+        .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.' | '@'))
     {
         Ok(())
     } else {

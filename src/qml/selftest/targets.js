@@ -40,7 +40,7 @@ function steps(test) {
             name: "targets: load the flake under its first name",
             run: () => {
                 test.app.changeModel.clear();
-                test.app.systemModel.retarget(test.flake, test.host, "");
+                test.app.systemModel.retarget(test.flake, test.host, "", "");
                 first = targets().active;
                 test.check(targets().targets.length === 1, "a fresh config has " + targets().targets.length + " targets");
             },

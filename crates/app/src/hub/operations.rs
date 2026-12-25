@@ -9,9 +9,10 @@ use super::busy::as_own_change;
 use super::console::Console;
 use super::error::HubError;
 use super::ids::OperationId;
+use super::impact::{ImpactMsg, running_system};
 use super::pty::Pty;
 use super::session::Session;
-use super::{Hub, Mailbox, Mailboxes, SystemMsg, lock};
+use super::{ChangesMsg, ConsoleMsg, Hub, Mailbox, Mailboxes, SystemMsg, lock};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -247,6 +248,10 @@ impl Drop for Finish {
         let outcome = core::mem::replace(&mut self.outcome, Outcome::Failed);
         let hub = &self.run.hub;
 
+        hub.mail()
+            .changes
+            .post(ChangesMsg::Impact(ImpactMsg::Runs(running_system())));
+
         hub.operations().finish(Ending {
             id: self.id,
             outcome,
@@ -269,6 +274,10 @@ pub fn start(
         .begin(&hub.mail().system, name, reporting)?;
 
     log::debug!("{name}: started");
+
+    if reporting == Reporting::Shown {
+        hub.mail().console.post(ConsoleMsg::HomeConflict(None));
+    }
 
     let mut finish = Finish {
         run: Exclusive {

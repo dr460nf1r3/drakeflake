@@ -1,6 +1,10 @@
+mod caches;
+mod customised;
 mod drafts;
+mod flake_modules;
 mod sources;
 mod staging;
+mod users;
 
 use drakeflake_file::SettingName;
 use drakeflake_flake::TypeCheck;
@@ -54,8 +58,8 @@ fn the_plan_is_what_the_slot_hands_to_apply() {
         panic!("the Impermanence page got no changes");
     };
 
-    assert_eq!(*saved, model.managed);
-    assert_eq!(*shown, plan);
+    assert_eq!(**saved, model.managed);
+    assert_eq!(**shown, plan);
 }
 
 #[test]
@@ -152,6 +156,7 @@ fn managed_rows_name_their_specialisation() {
                 "name": name,
                 "value": value,
                 "specialisation": specialisation,
+                "place": specialisation,
             })
         })
     };

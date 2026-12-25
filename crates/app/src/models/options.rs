@@ -1,4 +1,5 @@
 mod details;
+mod entries;
 mod rows;
 #[cfg(test)]
 mod tests;
@@ -9,8 +10,9 @@ mod values;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use drakeflake_render::OptionName;
-use drakeflake_store::{NamespaceCount, OptionIndex, ValueSnapshot};
+use drakeflake_render::{OptionName, render_attr_name};
+use drakeflake_store::{NamespaceCount, OptionDecl, OptionIndex, ValueSnapshot};
+use entries::EntryLists;
 use qtbridge::qobject;
 use rows::OptionRow;
 use serde_json::{Value, json};
@@ -20,6 +22,7 @@ use values::Refresh;
 use crate::hub::editor::Location;
 use crate::hub::{EvalError, HomeEpoch, Hub, Mailbox, Mailboxes, OptionsMsg};
 use crate::models::count_i32;
+use crate::models::secrets::takes_secret;
 use crate::models::vec_model::{count_arg, vec_list_model};
 
 #[derive(serde::Serialize)]
@@ -64,6 +67,9 @@ pub struct OptionModel {
     pending: HashSet<OptionName>,
     locations: Arc<HashMap<OptionName, Vec<Location>>>,
     matches: Vec<usize>,
+    /// What the search text completes to inside of an entry.
+    concrete: Vec<OptionDecl>,
+    entries: EntryLists,
     rows: Vec<OptionRow>,
     query: String,
     namespace: String,
@@ -115,7 +121,7 @@ impl OptionModel {
     );
 
     pub fn total(&self) -> i32 {
-        count_i32(self.matches.len())
+        count_i32(self.concrete.len() + self.matches.len())
     }
 
     pub fn size(&self) -> i32 {
@@ -139,7 +145,7 @@ impl OptionModel {
     }
 
     pub const fn has_more(&self) -> bool {
-        self.rows.len() < self.matches.len()
+        self.rows.len() < self.concrete.len() + self.matches.len()
     }
 
     pub fn all_open(&self) -> bool {
@@ -280,13 +286,32 @@ impl OptionModel {
         self.details_value(&name.into())
     }
 
+    /// The `enable` option of the module for a package, below `prefix`. Empty without one.
+    #[qslot]
+    pub fn module_for(&self, attr: String, prefix: String) -> String {
+        self.index
+            .module_of(&prefix, &attr)
+            .map(|enable| enable.name.to_string())
+            .unwrap_or_default()
+    }
+
+    /// The options that can read a secret from a file.
+    #[qslot]
+    pub fn file_options(&self) -> Value {
+        self.index
+            .iter()
+            .filter(|info| !info.templated && !info.read_only && takes_secret(info.name.as_str()))
+            .map(|info| json!({ "name": info.name, "type": info.type_name }))
+            .collect()
+    }
+
     #[qslot]
     pub fn request_value(&mut self, name: String) {
         let name = OptionName::from(name);
 
         if name.as_str().is_empty()
             || self.pending.contains(&name)
-            || self.index.get(name.as_str()).is_none()
+            || self.index.described(name.as_str()).is_none()
             || self.hub.target().is_none()
         {
             return;
@@ -296,6 +321,37 @@ impl OptionModel {
         self.pending.insert(name.clone());
         self.hub.request_value(name);
         self.bump();
+    }
+
+    /// The option whose entries lead to `name`. Empty when there is none.
+    #[qslot]
+    pub fn entry_parent(&self, name: String) -> String {
+        self.index
+            .entry_parent(&name)
+            .unwrap_or_default()
+            .to_owned()
+    }
+
+    #[qslot]
+    #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
+    pub fn entry_name(&self, parent: String, label: String) -> String {
+        format!("{parent}.{}", render_attr_name(&label))
+    }
+
+    #[qslot]
+    pub fn entries(&self, parent: String) -> Value {
+        self.entries.value(&parent)
+    }
+
+    #[qslot]
+    pub fn request_entries(&mut self, parent: String) {
+        self.load_entries(parent.into());
+    }
+
+    /// The options of one entry, sorted for its form. `staged` are the names that are set in the app.
+    #[qslot]
+    pub fn entry_fields(&self, entry: String, staged: Value) -> Value {
+        self.fields_of(&entry.into(), &staged)
     }
 
     #[qslot]

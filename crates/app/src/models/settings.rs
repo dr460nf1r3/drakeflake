@@ -1,3 +1,4 @@
+mod krunner;
 #[cfg(test)]
 mod tests;
 pub mod tray;
@@ -117,6 +118,12 @@ impl SettingsModel {
     pub fn blur_env(&self) -> String {
         drakeflake_config::blur_env_override()
             .map_or_else(String::new, |mode| mode.as_str().to_owned())
+    }
+
+    #[qslot]
+    #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
+    pub fn krunner_installed(&self) -> bool {
+        krunner::is_installed()
     }
 
     pub fn log_level(&self) -> String {

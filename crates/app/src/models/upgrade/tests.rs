@@ -17,10 +17,14 @@ fn shown(host: &str) -> UpgradeMsg {
 }
 
 fn model_with_report() -> UpgradeModel {
+    model_checked_with(Basis::Newest)
+}
+
+fn model_checked_with(basis: Basis) -> UpgradeModel {
     let mut model = UpgradeModel::default();
     model.handle(shown("alpha"));
     model.handle(UpgradeMsg::Checked(Ok(UpgradeReport {
-        basis: Basis::Newest,
+        basis,
         new_options: NewOptions::Found(vec![Addition {
             name: "programs.git.lfs.enable".into(),
             summary: "Large files".to_owned(),
@@ -113,4 +117,15 @@ fn another_target_drops_the_report() {
 
     assert_eq!((model.basis(), model.next_release()), Default::default());
     assert!(!model.checking());
+}
+
+#[test]
+fn changed_files_start_a_check_only_for_the_inputs_in_use() {
+    let mut current = model_checked_with(Basis::Current);
+    current.handle(UpgradeMsg::Outdated);
+    assert!(current.running.is_some());
+
+    let mut newest = model_with_report();
+    newest.handle(UpgradeMsg::Outdated);
+    assert!(newest.running.is_none());
 }

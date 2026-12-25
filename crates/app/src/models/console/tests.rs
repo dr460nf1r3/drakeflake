@@ -3,7 +3,7 @@ use serde_json::json;
 
 use super::{ConsoleModel, MAX_LOG_LINES};
 use crate::hub::emulator::{Changes, Colour, Row, Span, Style};
-use crate::hub::{ConsoleMsg, ConsoleSession, Question};
+use crate::hub::{ConsoleMsg, ConsoleSession, HomeConflict, Question};
 
 fn post(model: &mut ConsoleModel, message: ConsoleMsg) {
     model.hub.mail().console.post(message);
@@ -358,4 +358,39 @@ fn a_password_question_is_not_remembered() {
     lines(&mut model, &["Enter passphrase"]);
 
     assert_eq!(kinds(&model), [("Enter passphrase", "plain", false)]);
+}
+
+#[test]
+fn files_in_the_way_are_shown_until_the_next_run() {
+    let mut model = ConsoleModel::default();
+    let file = || Some(HomeConflict::InTheWay("/home/alice/.bashrc".to_owned()));
+
+    post(&mut model, ConsoleMsg::HomeConflict(file()));
+    post(&mut model, ConsoleMsg::HomeConflict(file()));
+    post(
+        &mut model,
+        ConsoleMsg::HomeConflict(Some(HomeConflict::BackupExists(
+            "/home/alice/.a.backup".to_owned(),
+        ))),
+    );
+    post(
+        &mut model,
+        ConsoleMsg::HomeConflict(Some(HomeConflict::LinkInTheWay(
+            "/home/alice/.b".to_owned(),
+        ))),
+    );
+    assert_eq!(
+        model.conflicts(),
+        json!({
+            "files": ["/home/alice/.bashrc"],
+            "backups": ["/home/alice/.a.backup"],
+            "links": ["/home/alice/.b"],
+        })
+    );
+
+    post(&mut model, ConsoleMsg::HomeConflict(None));
+    assert_eq!(
+        model.conflicts(),
+        json!({ "files": [], "backups": [], "links": [] })
+    );
 }

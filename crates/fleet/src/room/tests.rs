@@ -121,3 +121,35 @@ fn path_info_lines_give_paths_with_their_sizes() {
 
     assert_eq!(sizes(&output), [(path(OLD), 202_272)]);
 }
+
+#[test]
+fn this_machine_needs_a_reboot_for_another_kernel_and_the_folders_of_its_containers() {
+    let run = tempfile::tempdir().unwrap();
+    let there = run.path().to_str().unwrap().to_owned();
+
+    for system in ["booted-system", "current-system"] {
+        let system = run.path().join(system);
+        std::fs::create_dir_all(&system).unwrap();
+        std::os::unix::fs::symlink("linux-a/bzImage", system.join("kernel")).unwrap();
+    }
+
+    let mut system = built(0);
+    system.parts[0] = Some("linux-b/bzImage".to_owned());
+    system.sources = [there, "/no/such/folder".to_owned()]
+        .map(|path| Source {
+            container: "web".to_owned(),
+            path,
+        })
+        .to_vec();
+
+    assert_eq!(
+        findings(&system, &NodeRoom::here(run.path(), Some(GIB), &system)),
+        [
+            Finding::Reboot,
+            Finding::MissingSource {
+                container: "web".to_owned(),
+                path: "/no/such/folder".to_owned()
+            }
+        ]
+    );
+}

@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "../main/helpers.js" as Helpers
 import "packages"
+import "packages/places.js" as Places
 import "pins"
 import "pins/sources.js" as Sources
 
@@ -90,7 +91,7 @@ Kirigami.ScrollablePage {
         id: pinSheet
 
         pins: page.app.pinsModel
-        darwin: page.app.systemModel.kind === "darwin"
+        darwin: page.app.systemModel.kind === "darwin" || (page.app.systemModel.kind === "home" && page.app.macos)
     }
 
     ColumnLayout {
@@ -146,6 +147,8 @@ Kirigami.ScrollablePage {
             visible: true
             installed: page.info.installed === true
             pkgState: page.pkgState
+            changes: page.changes
+            attr: page.attr
 
             Tag {
                 objectName: "packageSource"
@@ -161,7 +164,7 @@ Kirigami.ScrollablePage {
                     required property var modelData
 
                     objectName: "packageScope"
-                    text: modelData.state === "remove" ? qsTr("will leave specialisation %1").arg(modelData.name) : qsTr("in specialisation %1").arg(modelData.name)
+                    text: Places.tagLabel(modelData.name, modelData.state === "remove")
                     tone: "info"
                 }
             }
@@ -187,12 +190,16 @@ Kirigami.ScrollablePage {
         }
 
         PackageScope {
-            Layout.fillWidth: true
-            visible: page.app.systemModel.capabilities.specialisations
+            specialisationsAllowed: page.app.systemModel.capabilities.specialisations
+            users: page.packages.users
             changes: page.changes
-            specialisation: page.specialisation
+            place: page.specialisation
 
-            onPicked: specialisation => page.specialisation = specialisation
+            onPicked: place => page.specialisation = place
+        }
+
+        PackageAdvice {
+            details: page
         }
 
         Flow {
@@ -201,8 +208,8 @@ Kirigami.ScrollablePage {
 
             LabelButton {
                 objectName: "addPackage"
-                visible: page.pkgState === "" && page.info.installed !== true
-                text: page.specialisation.length > 0 ? qsTr("Add to Specialisation") : qsTr("Add to System")
+                visible: page.pkgState === "" && !Places.isInstalled(page.info, page.specialisation)
+                text: Places.addLabel(page.specialisation, page.app.systemModel.capabilities.whole_system)
                 icon.name: "list-add"
                 highlighted: true
 
@@ -211,18 +218,23 @@ Kirigami.ScrollablePage {
 
             LabelButton {
                 visible: page.pkgState === "managed"
-                text: page.specialisation.length > 0 ? qsTr("Remove from Specialisation") : qsTr("Remove from System")
+                text: Places.removeLabel(page.specialisation, page.app.systemModel.capabilities.whole_system)
                 icon.name: "list-remove"
 
                 onClicked: page.stage(false)
             }
 
+            MoveButtons {
+                details: page
+            }
+
             LabelButton {
+                objectName: "undoPackage"
                 visible: page.pkgState === "add" || page.pkgState === "remove"
                 text: qsTr("Undo")
                 icon.name: "edit-undo"
 
-                onClicked: page.changes.unstage(Helpers.changeKey("package", page.attr, page.specialisation))
+                onClicked: page.changes.unstage(Places.changeKey(page.attr, page.specialisation))
             }
 
             LabelButton {
@@ -232,6 +244,10 @@ Kirigami.ScrollablePage {
                 icon.name: "edit-undo"
 
                 onClicked: page.stage(true)
+            }
+
+            CustomiseButton {
+                details: page
             }
 
             LabelButton {
@@ -272,7 +288,7 @@ Kirigami.ScrollablePage {
             }
 
             Controls.Label {
-                visible: page.pkgState === "" && page.info.installed === true
+                visible: page.pkgState === "" && Places.isInstalled(page.info, page.specialisation)
                 text: qsTr("Installed by your configuration")
                 opacity: 0.75
             }

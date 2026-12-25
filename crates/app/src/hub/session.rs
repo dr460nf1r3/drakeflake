@@ -1,5 +1,7 @@
 //! One lock so a reader never sees a new target next to the old fingerprint.
 
+mod home;
+
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -40,6 +42,7 @@ pub struct SessionState {
     pub staged_plan: Arc<ManagedState>,
     /// Rows on the Changes page. A deploy reads the files on disk, so it waits until they are saved.
     pub unsaved_changes: usize,
+    pub home: home::HomeState,
     pub load: CancelToken,
 }
 
@@ -311,11 +314,6 @@ impl Session {
     #[cfg(test)]
     pub fn load_token(&self) -> CancelToken {
         lock(&self.state).load.clone()
-    }
-
-    pub fn store_target_if_current(&self, generation: LoadGeneration, target: &Target) -> bool {
-        self.change_if_current(generation, |state| state.target = Some(target.clone()))
-            .is_some()
     }
 
     fn change_if_current<R>(

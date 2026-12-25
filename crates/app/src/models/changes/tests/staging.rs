@@ -1,6 +1,6 @@
 use drakeflake_file::SettingName;
 use drakeflake_flake::TypeCheck;
-use drakeflake_plan::ManagedState;
+use drakeflake_plan::{InputMode, ManagedOption, ManagedState};
 use serde_json::{Value, json};
 
 use super::{model_with_managed, setting};
@@ -353,4 +353,48 @@ fn packages_go_into_a_specialisation() {
     assert_eq!(add(&mut model, false), "");
     model.stage_reset_in("none".to_owned(), "gaming".to_owned());
     assert!(model.plan().specialisations.is_empty());
+}
+
+#[test]
+fn options_of_another_page_are_staged_together_and_a_new_secret_is_checked_without_the_system() {
+    let mut model = model_with_managed();
+    let read = ManagedOption {
+        mode: InputMode::Expression,
+        ..ManagedOption::typed("string", "config.sops.secrets.wifi.path")
+    };
+
+    model.handle(ChangesMsg::Options(vec![
+        ("a.enable".into(), None),
+        ("services.x.passwordFile".into(), Some(read.clone())),
+    ]));
+
+    let option = setting("services.x.passwordFile");
+    assert!(!model.plan().options.contains_key("a.enable"));
+    assert_eq!(model.stand_in(&option), None, "the system may have it");
+
+    model.handle(ChangesMsg::Options(vec![(
+        "sops.secrets.wifi.owner".into(),
+        Some(ManagedOption::typed("string", "alice")),
+    )]));
+
+    assert_eq!(
+        model.stand_in(&option).as_deref(),
+        Some("\"/run/secrets/wifi\"")
+    );
+    assert_eq!(model.plan().options["services.x.passwordFile"], read);
+}
+
+#[test]
+fn a_quoted_text_of_an_older_version_is_edited_without_its_quotes() {
+    let mut model = model_with_managed();
+
+    for (name, input) in [("quoted", "\"Alice\""), ("expression", "config.a")] {
+        model.managed.options.insert(
+            name.into(),
+            ManagedOption::typed("string, not containing newlines or colons", input),
+        );
+    }
+
+    assert_eq!(model.staged_input("quoted".to_owned()), "Alice");
+    assert_eq!(model.staged_input("expression".to_owned()), "config.a");
 }

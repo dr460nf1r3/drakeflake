@@ -83,6 +83,9 @@ pub struct Nix {
     pub flake_path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub host: Option<HostName>,
+    /// `nixos`, `darwin` or `home`, since a flake can use one name for all three. Missing in older files.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub managed_path: Option<String>,
 }
@@ -92,6 +95,7 @@ impl Default for Nix {
         Self {
             flake_path: default_flake_path().to_owned(),
             host: None,
+            kind: None,
             managed_path: None,
         }
     }

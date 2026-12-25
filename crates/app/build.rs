@@ -11,6 +11,7 @@ fn main() {
     for source in [
         "src/icon_theme.cpp",
         "src/raise.cpp",
+        "src/quiet_engine.cpp",
         "src/macos.mm",
         "src/linux_blur.cpp",
     ] {
@@ -26,6 +27,7 @@ fn main() {
 
     compile_qt("icon_theme", "src/icon_theme.cpp", Headers::Public, &[]);
     compile_qt("raise", "src/raise.cpp", Headers::Public, &[]);
+    compile_qt("quiet_engine", "src/quiet_engine.cpp", Headers::Public, &[]);
 
     match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
         Ok("macos") => {

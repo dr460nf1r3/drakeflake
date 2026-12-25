@@ -1,7 +1,9 @@
+mod sources;
+
 use drakeflake_evaluate::cache::Wait;
 use drakeflake_exec::CancelToken;
 use drakeflake_exec::testing::{ScriptedRunner, success};
-use drakeflake_file::PACKAGES_PATH;
+use drakeflake_file::{ModuleKind, PACKAGES_PATH};
 use drakeflake_flake::Target;
 
 use super::super::test_support::local_target;
@@ -25,6 +27,14 @@ fn state(options: &[(&str, &str)], packages: &[&str]) -> ManagedState {
 
 fn names(list: &[&str]) -> BTreeSet<OptionName> {
     list.iter().map(|name| OptionName::from(*name)).collect()
+}
+
+fn changed_options(
+    previous: &ManagedState,
+    applied: &ManagedState,
+    layout: Layout,
+) -> BTreeSet<OptionName> {
+    super::changed_options(previous, applied, layout, ModuleKind::System)
 }
 
 #[test]
@@ -324,23 +334,33 @@ fn a_reload_merges_only_into_the_values_checked_before_the_write() {
 }
 
 #[test]
-fn a_new_revision_changes_the_packages_and_a_module_changes_everything() {
-    let with = |rev: &str, module: bool| -> ManagedState {
-        let hash = "sha256-xjuiIqhOLyxfK163UxnnctDbedzKKRkDQzD9FY74Fig=";
-        let pin = serde_json::json!({"rev": rev.repeat(40), "hash": hash, "date": 1_i32});
+fn packages_of_users_and_exceptions_change_their_options() {
+    let before = state(&[], &[]);
+    let after: ManagedState = serde_json::from_value(serde_json::json!({
+        "home_packages": {"alice": ["jq"]},
+        "user_packages": {"bob.b": ["jq"]},
+        "allowed_unfree": ["steam"],
+    }))
+    .unwrap();
 
-        serde_json::from_value(if module {
-            serde_json::json!({"modules": ["a/b"], "sources": {"hardware": pin}})
-        } else {
-            serde_json::json!({"pinned": {"jq": {"from": "pull:7"}}, "sources": {"pull:7": pin}})
-        })
-        .unwrap()
+    let expected = names(&[
+        "home-manager.users.alice.home.packages",
+        "nixpkgs.config",
+        "users.users.\"bob.b\".packages",
+    ]);
+
+    assert_eq!(changed_options(&before, &after, Layout::Same), expected);
+    assert_eq!(changed_options(&after, &after, Layout::Moved), expected);
+    assert_eq!(changed_options(&after, &after, Layout::Same), names(&[]));
+}
+
+#[test]
+fn a_module_of_an_input_can_change_any_option() {
+    let state = ManagedState {
+        flake_modules: ["sops-nix:nixosModules:sops".parse().unwrap()].into(),
+        ..ManagedState::default()
     };
 
-    assert_eq!(
-        changed_options(&with("1", false), &with("2", false), Layout::Same),
-        names(&[PACKAGES_PATH])
-    );
-    assert!(same_modules(&with("1", false), &with("2", false)));
-    assert!(!same_modules(&with("1", true), &with("2", true)));
+    assert!(!same_modules(&ManagedState::default(), &state));
+    assert!(same_modules(&state, &state));
 }

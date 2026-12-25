@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 
+import "caches"
 import "inputs"
 import "pins"
 import "../main/helpers.js" as Helpers
@@ -45,9 +46,7 @@ Kirigami.ScrollablePage {
     function openBeside(component: Component): void {
         const stack = page.app.pageStack;
 
-        if (stack.depth > 1)
-            stack.pop(page);
-
+        Helpers.popTo(stack, page);
         stack.push(page.app.createPage(component));
     }
 
@@ -65,6 +64,11 @@ Kirigami.ScrollablePage {
             page.inputsModel.guided_start_over();
 
         page.openBeside(guidedPage);
+    }
+
+    function remove(name: string): void {
+        page.inputsModel.plan_input_removal(name);
+        page.openBeside(planPage);
     }
 
     title: qsTr("Inputs")
@@ -112,6 +116,18 @@ Kirigami.ScrollablePage {
             tooltip: qsTr("Update every input to its newest revision (nix flake update)")
 
             onTriggered: page.update([])
+        },
+        Kirigami.Action {
+            objectName: "addInputAction"
+            text: qsTr("Add Input…")
+            icon.name: "list-add"
+            enabled: !page.system.running && page.system.target_ready
+            tooltip: qsTr("Add another flake to flake.nix and import its modules")
+
+            onTriggered: page.openBeside(addPage)
+        },
+        CachesAction {
+            app: page.app
         }
     ]
 
@@ -125,7 +141,7 @@ Kirigami.ScrollablePage {
             busy: page.system.running
 
             onUpdateRequested: {
-                page.app.pageStack.pop(page);
+                Helpers.popTo(page.app.pageStack, page);
                 page.update([]);
             }
         }
@@ -136,6 +152,37 @@ Kirigami.ScrollablePage {
 
         GuidedUpdatePage {
             app: page.app
+        }
+    }
+
+    Component {
+        id: addPage
+
+        AddInputPage {
+            app: page.app
+
+            onReviewRequested: page.app.pageStack.push(page.app.createPage(planPage))
+        }
+    }
+
+    Component {
+        id: planPage
+
+        InputPlanPage {
+            id: planned
+
+            app: page.app
+
+            onClosed: {
+                const stack = page.app.pageStack;
+
+                if (page.inputsModel.adding.done)
+                    Helpers.popTo(stack, page);
+                else
+                    stack.removePage(planned);
+
+                page.inputsModel.drop_input_plan();
+            }
         }
     }
 
@@ -190,6 +237,7 @@ Kirigami.ScrollablePage {
 
             onToggled: page.toggle(row.modelData.name)
             onUpdateRequested: page.update([row.modelData.name])
+            onRemoveRequested: page.remove(row.modelData.name)
         }
 
         Kirigami.PlaceholderMessage {

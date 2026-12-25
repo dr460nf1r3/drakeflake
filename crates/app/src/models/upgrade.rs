@@ -49,6 +49,16 @@ impl UpgradeModel {
                 self.target = target;
                 self.next_release = next_release;
             }
+            UpgradeMsg::Outdated => {
+                let current = self
+                    .report
+                    .as_ref()
+                    .is_some_and(|report| report.basis == Basis::Current);
+
+                if current && self.running.is_none() {
+                    self.running = Some(self.hub.check_upgrade(Basis::Current));
+                }
+            }
             UpgradeMsg::Checked(result) => {
                 self.running = None;
 

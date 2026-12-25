@@ -3,23 +3,28 @@ use core::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
-/// The pages a request may open, named as in `sections.js`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "&'static str")]
-pub enum Section {
-    Changes,
-    Inputs,
-    Generations,
-    Cleanup,
-    Vulnerabilities,
-    Upgrade,
-    Pulls,
-    Fleet,
-    History,
-    Log,
+use crate::Section;
+
+const MAX_NAME_BYTES: usize = 256;
+
+/// Shown and searched for, never part of a command or a path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String")]
+pub struct OpenOption(String);
+
+/// Shown and searched for, never part of a command or a path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String")]
+pub struct OpenPackage(String);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BadName {
+    Option,
+    Package,
 }
 
 /// It names no path and no command, so the window decides everything else itself.
+/// The later fields are left out when unset, because a window of an older version refuses unknown ones.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OpenRequest {
@@ -27,70 +32,17 @@ pub struct OpenRequest {
     /// The name of a saved flake.
     pub target: Option<String>,
     /// What the window offers to switch to, empty for the system without a specialisation.
-    /// Left out when unset, because a window of an older version refuses unknown fields.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub specialisation: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub option: Option<OpenOption>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub package: Option<OpenPackage>,
+    /// Whose Home Manager options `option` belongs to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub home_user: Option<String>,
     /// Lets a Wayland window take the focus.
     pub token: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UnknownSection(String);
-
-impl Section {
-    pub const ALL: [Self; 10] = [
-        Self::Changes,
-        Self::Inputs,
-        Self::Generations,
-        Self::Cleanup,
-        Self::Vulnerabilities,
-        Self::Upgrade,
-        Self::Pulls,
-        Self::Fleet,
-        Self::History,
-        Self::Log,
-    ];
-
-    #[must_use = "only names the page"]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Changes => "changes",
-            Self::Inputs => "inputs",
-            Self::Generations => "generations",
-            Self::Cleanup => "cleanup",
-            Self::Vulnerabilities => "vulnerabilities",
-            Self::Upgrade => "upgrade",
-            Self::Pulls => "pulls",
-            Self::Fleet => "fleet",
-            Self::History => "history",
-            Self::Log => "log",
-        }
-    }
-}
-
-impl From<Section> for &'static str {
-    fn from(section: Section) -> Self {
-        section.as_str()
-    }
-}
-
-impl FromStr for Section {
-    type Err = UnknownSection;
-
-    fn from_str(name: &str) -> Result<Self, Self::Err> {
-        Self::ALL
-            .into_iter()
-            .find(|section| section.as_str() == name)
-            .ok_or_else(|| UnknownSection(name.to_owned()))
-    }
-}
-
-impl TryFrom<String> for Section {
-    type Error = UnknownSection;
-
-    fn try_from(name: String) -> Result<Self, Self::Error> {
-        name.parse()
-    }
 }
 
 impl From<Section> for OpenRequest {
@@ -102,13 +54,77 @@ impl From<Section> for OpenRequest {
     }
 }
 
-impl fmt::Display for UnknownSection {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "no page named \"{}\"", self.0)
+impl OpenOption {
+    #[must_use = "the text is only borrowed"]
+    pub const fn as_str(&self) -> &str {
+        self.0.as_str()
     }
 }
 
-impl core::error::Error for UnknownSection {}
+impl OpenPackage {
+    #[must_use = "the text is only borrowed"]
+    pub const fn as_str(&self) -> &str {
+        self.0.as_str()
+    }
+}
+
+impl TryFrom<String> for OpenOption {
+    type Error = BadName;
+
+    fn try_from(name: String) -> Result<Self, Self::Error> {
+        let valid = !name.trim().is_empty()
+            && name.len() <= MAX_NAME_BYTES
+            && !name.contains(char::is_control);
+
+        valid.then_some(Self(name)).ok_or(BadName::Option)
+    }
+}
+
+impl TryFrom<String> for OpenPackage {
+    type Error = BadName;
+
+    fn try_from(attr: String) -> Result<Self, Self::Error> {
+        let valid = attr.len() <= MAX_NAME_BYTES && attr.split('.').all(is_identifier);
+
+        valid.then_some(Self(attr)).ok_or(BadName::Package)
+    }
+}
+
+impl FromStr for OpenOption {
+    type Err = BadName;
+
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
+        name.to_owned().try_into()
+    }
+}
+
+impl FromStr for OpenPackage {
+    type Err = BadName;
+
+    fn from_str(attr: &str) -> Result<Self, Self::Err> {
+        attr.to_owned().try_into()
+    }
+}
+
+impl fmt::Display for BadName {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Option => "not the name of an option",
+            Self::Package => "not the attribute of a package",
+        })
+    }
+}
+
+impl core::error::Error for BadName {}
+
+/// Packages such as `0ad` start with a digit, which Nix accepts only in quotes.
+fn is_identifier(part: &str) -> bool {
+    !part.is_empty()
+        && !part.starts_with('-')
+        && part
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '\''))
+}
 
 #[cfg(test)]
 mod tests;

@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "entries/open.js" as Entries
 import "options"
 
 Kirigami.ScrollablePage {
@@ -99,6 +100,7 @@ Kirigami.ScrollablePage {
             required property string value
             required property bool user_set
             required property bool read_only
+            required property bool has_entries
             readonly property string stagedState: {
                 void page.changes.revision;
                 return page.changes.option_state(row.name);
@@ -189,6 +191,15 @@ Kirigami.ScrollablePage {
                             text: qsTr("read-only")
                         }
                     }
+                }
+
+                LabelButton {
+                    objectName: "rowEntries"
+                    visible: row.has_entries
+                    text: qsTr("Edit Entries…")
+                    icon.name: "document-edit"
+
+                    onClicked: Entries.showEntries(page.app, page.options, row.name, page)
                 }
 
                 Kirigami.Icon {

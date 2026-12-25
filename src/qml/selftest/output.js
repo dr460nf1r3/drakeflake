@@ -7,7 +7,7 @@ function steps(test) {
             name: "bad target",
             run: () => {
                 test.stagedBefore = test.app.changeModel.count;
-                test.app.systemModel.retarget("/nonexistent-flake", "", "");
+                test.app.systemModel.retarget("/nonexistent-flake", "", "", "");
             },
             timeout: 120000,
             until: () => test.app.systemModel.target_error.length > 0
@@ -26,7 +26,7 @@ function steps(test) {
         },
         {
             name: "custom output folder",
-            run: () => test.app.systemModel.retarget(test.flake, test.host, test.flake + "/modules/"),
+            run: () => test.app.systemModel.retarget(test.flake, test.host, test.flake + "/modules/", ""),
             timeout: 600000,
             until: () => test.app.systemModel.target_ready && test.app.changeModel.ready && test.app.systemModel.warnings.some(warning => warning.id === "not-imported")
         },
@@ -77,7 +77,7 @@ function steps(test) {
         },
         {
             name: "retarget back",
-            run: () => test.app.systemModel.retarget(test.flake, test.host, ""),
+            run: () => test.app.systemModel.retarget(test.flake, test.host, "", ""),
             timeout: 600000,
             until: () => test.app.systemModel.target_ready && test.app.optionModel.size > 0 && test.app.changeModel.ready && test.app.changeModel.managed_count === (test.applyMode === "" ? 0 : test.savedCount)
         },

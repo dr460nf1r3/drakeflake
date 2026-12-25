@@ -5,6 +5,10 @@ function top(test) {
     return test.app.pageStack.items[test.app.pageStack.depth - 1];
 }
 
+function impactAction(test) {
+    return test.app.sectionPages.changes.actions.find(action => action.objectName === "checkImpact");
+}
+
 function review(test) {
     return [
         {
@@ -54,6 +58,41 @@ function review(test) {
                 return !review || !review.enabled;
             },
             delay: 800
+        },
+        {
+            name: "impact of the staged changes",
+            run: () => impactAction(test).trigger(),
+            timeout: 300000,
+            until: () => !test.app.systemModel.running && !["none", "running"].includes(test.app.changeModel.impact.state),
+            then: () => {
+                const impact = test.app.changeModel.impact;
+                test.check(impact.state === "compared", "the check stopped: " + JSON.stringify(impact));
+                test.check(!impact.old, "a new result is old");
+                const found = impact.report.impact;
+                test.check(found.firewall.opened[0] === "443/tcp" && found.firewall.closed[0] === "80/tcp", "ports: " + JSON.stringify(found.firewall));
+                test.check(found.units.restart.join() === "web.service", "restarts: " + found.units.restart);
+                test.check(found.packages.map(entry => entry.name).join() === "git,hello,nano", "packages: " + JSON.stringify(found.packages));
+                const name = impact.report.settings.find(setting => setting.name === "networking.hostName");
+                test.check(name && name.before !== name.after && name.after.includes("selftest-host"), "settings: " + JSON.stringify(impact.report.settings));
+                test.check(test.app.changeModel.count > 0, "the check saved the changes");
+            },
+            delay: 800
+        },
+        {
+            name: "screenshot impact",
+            run: () => test.shot("09p-impact")
+        },
+        {
+            name: "a further change makes the impact old",
+            run: () => test.app.changeModel.stage_package("tree", true),
+            until: () => test.app.changeModel.impact.old,
+            then: () => {
+                test.check(test.findChild(top(test), "impactOld").visible, "the page does not say that the result is old");
+                test.app.changeModel.stage_package("tree", false);
+                test.check(!test.app.changeModel.impact.old, "the result still fits the changes");
+                test.app.pageStack.pop();
+            },
+            delay: 400
         },
         {
             name: "safety timer question",

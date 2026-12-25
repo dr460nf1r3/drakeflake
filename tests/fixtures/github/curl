@@ -1,4 +1,4 @@
-# Answers like GitHub. The last argument is the address.
+# Answers like GitHub, Cachix and the binary caches. The last argument is the address.
 for url in "$@"; do :; done
 
 pull() {
@@ -23,7 +23,22 @@ signed_in() {
 	esac
 }
 
+# One line for each address, like the write-out of curl. Only nix-community has the package.
+narinfo() {
+	number=0
+	code=404
+	case $url in https://nix-community.cachix.org/*) code=200 ;; esac
+	for arg in "$@"; do
+		[ "$arg" = --url ] || continue
+		printf '%s %s\n' "$number" "$code"
+		number=$((number + 1))
+	done
+}
+
 case $url in
+*.narinfo) narinfo "$@" ;;
+*/nix-cache-info) printf 'StoreDir: /nix/store\nWantMassQuery: 1\nPriority: 40\n\n200 0.120' ;;
+https://cachix.org/api/v1/cache/nix-community) cat "${0%/*}/cachix.json" && printf '\n200 0.120' ;;
 https://api.github.com/repos/*/pulls/605300)
 	if signed_in "$@"; then
 		pull 'ripgrep: 15.1 -> 15.2' open false
@@ -39,6 +54,7 @@ https://api.github.com/repos/*/pulls/600001) pull 'hello: an idea that was dropp
 https://api.github.com/repos/*/pulls/429) printf '{}\n403 0 4102444800' ;;
 https://api.github.com/repos/*/pulls/*) printf '{}\n404 50 4102444800' ;;
 https://api.github.com/repos/*/compare/*) printf '{"status":"ahead"}\n200 50 4102444800' ;;
+https://example.org/selftest.patch) printf -- '--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-# Waybar\n+# Waybar for <b>alpha</b>\n' ;;
 https://raw.githubusercontent.com/snowfallorg/nixos-appstream-data/*) apps "$@" ;;
 *) exec "$real" "$@" ;;
 esac

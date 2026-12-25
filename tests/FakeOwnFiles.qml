@@ -1,0 +1,79 @@
+import QtQuick
+
+QtObject {
+    id: fake
+
+    property var calls: []
+    property var own_files: fake.state({})
+
+    function state(changed: var): var {
+        return Object.assign({
+            option: "",
+            places: {},
+            listing: false,
+            targets: [],
+            targetsError: "",
+            planning: false,
+            plan: [],
+            notes: [],
+            moves: false,
+            error: "",
+            outcome: {
+                state: "",
+                option: "",
+                detail: ""
+            }
+        }, changed);
+    }
+
+    function reset(): void {
+        fake.calls = [];
+        fake.own_files = fake.state({});
+    }
+
+    function settle(outcome: string): void {
+        fake.own_files = fake.state({
+            outcome: {
+                state: outcome,
+                option: "<b>a.b</b>",
+                detail: "<i>no</i>"
+            }
+        });
+    }
+
+    function look_at(option: string, type: string, files: var): void {
+        fake.calls.push(["look_at", option, type, files]);
+    }
+
+    function list_targets(option: string): void {
+        fake.calls.push(["list_targets", option]);
+    }
+
+    function plan_change(option: string, type: string, file: string, input: string): void {
+        fake.calls.push(["plan_change", option, type, file, input]);
+    }
+
+    function plan_move(option: string, file: string): void {
+        fake.calls.push(["plan_move", option, file]);
+    }
+
+    function plan_renames(renamings: var): void {
+        fake.calls.push(["plan_renames", renamings]);
+    }
+
+    function apply_own(): void {
+        fake.calls.push(["apply_own"]);
+    }
+
+    function undo_own(): void {
+        fake.calls.push(["undo_own"]);
+    }
+
+    function drop_own(): void {
+        fake.calls.push(["drop_own"]);
+    }
+
+    function dismiss_own(): void {
+        fake.calls.push(["dismiss_own"]);
+    }
+}

@@ -39,6 +39,7 @@ fn target(dir: &Path) -> SavedTarget {
     SavedTarget::from(Nix {
         flake_path: dir.to_string_lossy().into_owned(),
         host: Some("alpha".into()),
+        kind: None,
         managed_path: None,
     })
 }

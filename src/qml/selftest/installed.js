@@ -68,7 +68,7 @@ function steps(test) {
         {
             name: "the build times are read",
             skip: isMissing,
-            run: () => page(test).actions[0].trigger(),
+            run: () => page(test).actions.find(action => action.objectName === "buildTimes").trigger(),
             timeout: 30000,
             until: () => model(test).builds !== null,
             then: () => {
@@ -83,6 +83,25 @@ function steps(test) {
             name: "screenshot build times",
             skip: isMissing,
             run: () => test.shot("09m-build-times")
+        },
+        {
+            name: "the binary caches are asked for the builds",
+            skip: () => test.offline || isMissing() || model(test).builds.rows.length === 0,
+            run: () => test.findChild(topPage(test), "whoHasIt").clicked(),
+            timeout: 120000,
+            until: () => !test.app.inputsModel.caches.asking,
+            then: () => {
+                const holders = test.app.inputsModel.caches.holders;
+                test.check(holders.error === "", "asking: " + holders.error);
+                test.check(test.findChild(topPage(test), "holderText").text.startsWith("In nix-community: "), "holders: " + JSON.stringify(holders));
+            },
+            delay: 500
+        },
+        {
+            name: "screenshot who has it",
+            skip: () => test.offline || isMissing() || model(test).builds.rows.length === 0,
+            run: () => test.shot("09m-who-has-it"),
+            delay: 300
         },
         {
             name: "a build log opens in the console",

@@ -9,7 +9,7 @@ use drakeflake_closure::{ClosureError, Keepers, Reach, Timeline};
 use drakeflake_file::SettingName;
 use drakeflake_flake::Target;
 use drakeflake_functions::FunctionIndex;
-use drakeflake_plan::ManagedState;
+use drakeflake_plan::{Customisation, ManagedOption, ManagedState};
 use drakeflake_render::{HostName, OptionName, PackageAttr, UserName};
 use drakeflake_store::{OptionIndex, OptionTree, PackageIndex, ValueSnapshot};
 pub use errors::{CommandLookupError, EvalError, LockReadError, ManagedError, UnknownMode};
@@ -18,6 +18,7 @@ use serde_json::Value;
 
 use super::comparison::{Comparison, ComparisonError};
 use super::editor::Location;
+use super::entries::EntryList;
 use super::ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
 use super::operations::Outcome;
 use super::revisions::Revision;
@@ -55,6 +56,11 @@ pub enum OptionsMsg {
         snapshot: Arc<ValueSnapshot>,
         locations: Arc<HashMap<OptionName, Vec<Location>>>,
     },
+    Entries {
+        parent: OptionName,
+        round: u32,
+        result: Result<EntryList, EvalError>,
+    },
 }
 
 #[derive(Debug)]
@@ -78,6 +84,9 @@ pub enum PackagesMsg {
         set: String,
         result: Result<Arc<PackageIndex>, drakeflake_evaluate::EvaluateError>,
     },
+    /// Everyone who can have packages of their own.
+    Users(Vec<drakeflake_flake::PackageUser>),
+    Problems(Vec<PackageAttr>, Vec<super::package_policy::Problem>),
 }
 
 /// What a new load does with the staged changes.
@@ -93,11 +102,17 @@ pub enum ChangesMsg {
     Managed(Result<ManagedState, ManagedError>),
     Saved(ManagedState),
     Pinned(super::pins::Pinned),
+    Customised(PackageAttr, Customisation),
+    FlakeModules(Vec<drakeflake_plan::FlakeModule>),
+    InputRemoved(String),
     Checked {
         setting: SettingName,
         input: String,
         result: Result<drakeflake_flake::TypeCheck, EvalError>,
     },
+    Impact(super::impact::ImpactMsg),
+    /// Options another page stages together. `None` takes one out of the generated file.
+    Options(Vec<(OptionName, Option<ManagedOption>)>),
 }
 
 #[derive(Debug)]
@@ -115,6 +130,7 @@ pub struct TargetInfo {
     pub kind: drakeflake_flake::SystemKind,
     pub hosts: Vec<drakeflake_flake::Host>,
     pub managed_path: Option<PathBuf>,
+    pub home_place: super::HomePlace,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -191,6 +207,8 @@ pub enum ConsoleMsg {
         changes: emulator::Changes,
     },
     Prompt(Option<Question>),
+    /// `None` when an operation starts, which makes the files in the way of the last one old news.
+    HomeConflict(Option<super::HomeConflict>),
 }
 
 #[derive(Debug)]
@@ -245,6 +263,8 @@ pub enum InputsMsg {
         Result<super::UpdatePreview, super::PreviewError>,
     ),
     Guided(super::guided::GuidedMsg),
+    Adding(super::checkup::inputs::AddingMsg),
+    Caches(super::caches::CachesMsg),
 }
 
 #[derive(Debug)]

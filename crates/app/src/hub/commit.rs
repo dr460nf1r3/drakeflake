@@ -1,4 +1,5 @@
 mod message;
+mod pending;
 mod repo;
 #[cfg(test)]
 mod tests;
@@ -6,15 +7,18 @@ mod tests;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use drakeflake_file::{ModuleKind, resolve_existing};
 use drakeflake_flake::Target;
 use drakeflake_plan::{ManagedState, WritePlan, has_generated_header};
 use message::{COMMIT_SUBJECT, commit_body};
+pub use pending::{PendingFile, PendingFiles};
 use repo::{
-    Repository, commit_staged, ensure_repository, head_lock, head_text, in_repository, is_tracked,
-    stage_all, stage_files, worktree_lock,
+    GitError, Repository, commit_staged, ensure_repository, head_lock, head_text, in_repository,
+    is_tracked, stage_all, stage_files, worktree_lock,
 };
 
 use super::operations::{Exclusive, Logged};
+use super::system::module_kind;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Prepared {
@@ -121,32 +125,32 @@ pub fn commit_applied(
     let context = run.nix().context();
     let old_lock = head_lock(context, dir);
     let scope = prepared.scope(written);
+    let mut pending = run.hub().pending_files().for_commit(run, dir, written);
 
     let (staged, new_lock) = match scope {
         Scope::Folder => (stage_all(context, dir), worktree_lock(dir)),
         Scope::Written(applied) => {
             let lock = dir.join("flake.lock");
-            let lock_changed = read_lock_bytes(&lock) != prepared.lock;
-            let mut files: Vec<&Path> = applied.write.keys().map(PathBuf::as_path).collect();
+            let changed = (read_lock_bytes(&lock) != prepared.lock).then_some(&lock);
+            let new_lock = changed.map_or_else(|| old_lock.clone(), |_| worktree_lock(dir));
+            let files = applied.write.keys().chain(&pending).chain(changed);
 
-            if lock_changed {
-                files.push(&lock);
-            }
-
-            let new_lock = if lock_changed {
-                worktree_lock(dir)
-            } else {
-                old_lock.clone()
-            };
-
-            let mut removed = applied.remove.clone();
-            removed.extend(uncommitted_removals(run, dir, &applied.entry));
-
-            (stage_files(context, dir, &files, &removed), new_lock)
+            (stage_written(run, dir, applied, files), new_lock)
         }
     };
 
-    let mut body = commit_body(previous, plan, old_lock.as_deref(), new_lock.as_deref());
+    let kind = run
+        .session()
+        .target()
+        .map(|target| module_kind(target.kind));
+
+    let body = commit_body(
+        previous,
+        plan,
+        old_lock.as_deref(),
+        new_lock.as_deref(),
+        kind.unwrap_or_default(),
+    );
 
     let staged = match staged {
         Ok(staged) => staged,
@@ -162,20 +166,43 @@ pub fn commit_applied(
         return;
     }
 
-    if body.is_empty() {
-        body = staged
+    let lines: Vec<String> = if body.is_empty() {
+        staged.iter().map(updated).collect()
+    } else {
+        let root = resolve_existing(dir);
+        let moved = pending
             .iter()
-            .map(|file| format!("- {} updated", file.to_string_lossy()))
-            .collect::<Vec<_>>()
-            .join("\n");
-    }
+            .map(|file| updated(file.strip_prefix(&root).unwrap_or(file)));
+
+        core::iter::once(body).chain(moved).collect()
+    };
 
     let paths = match scope {
         Scope::Folder => vec![OsString::from(".")],
         Scope::Written(_) => staged,
     };
 
-    _ = commit_logged(run, dir, &body, &paths);
+    if commit_logged(run, dir, &lines.join("\n"), &paths).is_ok() {
+        pending.extend(written.write.keys().cloned());
+        run.hub().pending_files().forget(&pending);
+    }
+}
+
+fn stage_written<'a>(
+    run: &Exclusive,
+    dir: &Path,
+    applied: &WritePlan,
+    files: impl Iterator<Item = &'a PathBuf>,
+) -> Result<Vec<OsString>, GitError> {
+    let files: Vec<&Path> = files.map(PathBuf::as_path).collect();
+    let mut removed = applied.remove.clone();
+    removed.extend(uncommitted_removals(run, dir, &applied.entry));
+
+    stage_files(run.nix().context(), dir, &files, &removed)
+}
+
+fn updated(file: impl AsRef<Path>) -> String {
+    format!("- {} updated", file.as_ref().display())
 }
 
 /// Generated files that a save removed before its rebuild failed. Only the entry at HEAD still names them.
@@ -263,6 +290,7 @@ pub fn commit_lock(run: &Exclusive, dir: &Path) -> CommitResult {
         &ManagedState::default(),
         head_lock(run.nix().context(), dir).as_deref(),
         worktree_lock(dir).as_deref(),
+        ModuleKind::default(),
     );
 
     commit_file(run, dir, &dir.join("flake.lock"), &body)

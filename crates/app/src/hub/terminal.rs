@@ -1,7 +1,7 @@
 use core::fmt;
 use std::ffi::OsString;
 use std::io;
-use std::process::{Child, Command, Stdio};
+use std::process::Command;
 
 use super::argv::arg;
 use super::find_program;
@@ -119,39 +119,16 @@ fn terminal_app_script(script: &str) -> String {
 }
 
 pub fn spawn_detached(command: &[OsString]) -> Result<(), LaunchError> {
-    use std::os::unix::process::CommandExt as _;
-
     let (program, args) = command.split_first().ok_or(LaunchError::EmptyCommand)?;
     let shown = program.to_string_lossy();
     log::debug!("starting detached: {shown} {args:?}");
 
-    let child = Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn()
-        .map_err(|source| LaunchError::Spawn {
-            program: shown.clone().into_owned(),
+    drakeflake_open::spawn_detached(Command::new(program).args(args)).map_err(|source| {
+        LaunchError::Spawn {
+            program: shown.into_owned(),
             source,
-        })?;
-
-    if let Err(err) = reap(child, shown.clone().into_owned()) {
-        log::warn!("cannot watch {shown}: {err}");
-    }
-
-    Ok(())
-}
-
-pub(super) fn reap(mut child: Child, program: String) -> io::Result<std::thread::JoinHandle<()>> {
-    std::thread::Builder::new()
-        .name("df-reap".to_owned())
-        .spawn(move || match child.wait() {
-            Ok(status) if status.success() => {}
-            Ok(status) => log::warn!("{program} failed ({status})"),
-            Err(err) => log::warn!("waiting for {program} failed: {err}"),
-        })
+        }
+    })
 }
 
 #[cfg(test)]

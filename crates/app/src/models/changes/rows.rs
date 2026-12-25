@@ -1,4 +1,6 @@
-use drakeflake_file::{ChangeKey, ModuleChange, OptionChange, PackageChange, SettingName};
+use std::borrow::Cow;
+
+use drakeflake_file::{ChangeKey, EntryChange, OptionChange, PackageChange, SettingName};
 use drakeflake_plan::ManagedState;
 use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
 use qtbridge::QModelItem;
@@ -7,17 +9,20 @@ use serde_json::{Value, json};
 
 use super::ChangeModel;
 use super::check::CheckState;
+use super::more_rows::{action, exception_rows, managed_exceptions, managed_users, user_rows};
 use crate::hub::persistence::PersistenceMsg;
 use crate::models::{one_line, replace_rows};
 
 const VALUE_WIDTH: usize = 80;
 
 #[derive(Serialize)]
-struct ManagedRow<'a> {
-    kind: &'static str,
-    name: &'a str,
-    value: String,
-    specialisation: &'a str,
+pub(super) struct ManagedRow<'a> {
+    pub kind: &'static str,
+    pub name: Cow<'a, str>,
+    pub value: String,
+    pub specialisation: &'a str,
+    /// Where a package is, also for a user.
+    pub place: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem)]
@@ -35,6 +40,7 @@ pub struct ChangeRow {
     pub host: String,
     pub note: String,
     pub specialisation: String,
+    pub user: String,
 }
 
 impl ChangeModel {
@@ -57,8 +63,8 @@ impl ChangeModel {
         let plan = self.plan();
         self.hub.set_staged_plan(plan.clone());
         self.hub.mail().persistence.post(PersistenceMsg::Changes {
-            saved: self.managed.clone(),
-            plan,
+            saved: Box::new(self.managed.clone()),
+            plan: Box::new(plan),
         });
     }
 
@@ -71,6 +77,7 @@ impl ChangeModel {
 
         self.scope_rows(None)
             .chain(self.source_change_rows())
+            .chain(self.customised_rows())
             .chain(inner)
             .collect()
     }
@@ -95,7 +102,7 @@ impl ChangeModel {
             };
 
             ChangeRow {
-                key: key_in(scope, ChangeKey::Package(attr.clone())),
+                key: ChangeKey::Package(attr.clone()).within(scope).to_string(),
                 kind: "package".to_owned(),
                 name: attr.to_string(),
                 change_type: action.to_owned(),
@@ -107,24 +114,18 @@ impl ChangeModel {
             }
         });
 
-        options.chain(packages)
+        options.chain(packages).chain(user_rows(changes, scope))
     }
 
     /// These exist only in the configuration itself.
     fn source_change_rows(&self) -> impl Iterator<Item = ChangeRow> + '_ {
         let modules = self.changes.modules().iter().map(|(path, staged)| {
-            let action = match staged {
-                ModuleChange::Add => "add",
-                ModuleChange::Remove => "remove",
-            };
+            module_row("module", path, &ChangeKey::Module(path.clone()), *staged)
+        });
 
-            ChangeRow {
-                key: ChangeKey::Module(path.clone()).to_string(),
-                kind: "module".to_owned(),
-                name: path.to_string(),
-                change_type: action.to_owned(),
-                ..ChangeRow::default()
-            }
+        let flake_modules = self.changes.flake_modules().iter().map(|(module, staged)| {
+            let key = ChangeKey::FlakeModule(module.clone());
+            module_row("flake-module", module, &key, *staged)
         });
 
         // A source used for the first time shows as its packages.
@@ -142,7 +143,10 @@ impl ChangeModel {
             })
         });
 
-        modules.chain(sources)
+        modules
+            .chain(flake_modules)
+            .chain(sources)
+            .chain(exception_rows(&self.changes))
     }
 
     fn option_row(
@@ -164,7 +168,7 @@ impl ChangeModel {
         });
 
         ChangeRow {
-            key: key_in(scope, ChangeKey::Option(name.clone())),
+            key: ChangeKey::Option(name.clone()).within(scope).to_string(),
             kind: "option".to_owned(),
             name: name.to_string(),
             change_type: action.to_owned(),
@@ -191,6 +195,7 @@ impl ChangeModel {
                 .unwrap_or_default(),
             note: String::new(),
             specialisation: scope.map(ToString::to_string).unwrap_or_default(),
+            user: String::new(),
         }
     }
 
@@ -207,25 +212,48 @@ impl ChangeModel {
             .iter()
             .map(|(attr, package)| ManagedRow {
                 kind: "package",
-                name: attr.as_str(),
+                name: attr.as_str().into(),
                 value: package.from.label(),
                 specialisation: "",
+                place: String::new(),
             });
 
         let modules = self.managed.modules.iter().map(|path| ManagedRow {
             kind: "module",
-            name: path.as_str(),
+            name: path.as_str().into(),
             value: String::new(),
             specialisation: "",
+            place: String::new(),
+        });
+
+        let flake_modules = self.managed.flake_modules.iter().map(|module| ManagedRow {
+            kind: "flake-module",
+            name: module.to_string().into(),
+            value: String::new(),
+            specialisation: "",
+            place: String::new(),
         });
 
         let rows: Vec<ManagedRow<'_>> = managed_in("", &self.managed)
             .chain(pinned)
             .chain(modules)
+            .chain(flake_modules)
+            .chain(managed_exceptions(&self.managed))
+            .chain(self.managed_customised())
             .chain(inner)
             .collect();
 
         json!(rows)
+    }
+}
+
+fn module_row(kind: &str, name: &impl ToString, key: &ChangeKey, staged: EntryChange) -> ChangeRow {
+    ChangeRow {
+        key: key.to_string(),
+        kind: kind.to_owned(),
+        name: name.to_string(),
+        change_type: action(staged).to_owned(),
+        ..ChangeRow::default()
     }
 }
 
@@ -235,19 +263,23 @@ fn managed_in<'a>(
 ) -> impl Iterator<Item = ManagedRow<'a>> {
     let options = state.options.iter().map(move |(name, option)| ManagedRow {
         kind: "option",
-        name: name.as_str(),
+        name: name.as_str().into(),
         value: one_line(&option.input, VALUE_WIDTH),
         specialisation,
+        place: specialisation.to_owned(),
     });
 
     let packages = state.packages.iter().map(move |attr| ManagedRow {
         kind: "package",
-        name: attr.as_str(),
+        name: attr.as_str().into(),
         value: String::new(),
         specialisation,
+        place: specialisation.to_owned(),
     });
 
-    options.chain(packages)
+    options
+        .chain(packages)
+        .chain(managed_users(specialisation, state))
 }
 
 /// The label of the source a saved package comes from. Empty for the nixpkgs of the system.
@@ -257,12 +289,4 @@ fn source_of(managed: &ManagedState, attr: &PackageAttr) -> String {
         .get(attr)
         .map(|package| package.from.label())
         .unwrap_or_default()
-}
-
-fn key_in(scope: Option<&SpecialisationName>, key: ChangeKey) -> String {
-    match scope {
-        Some(name) => ChangeKey::In(name.clone(), Box::new(key)),
-        None => key,
-    }
-    .to_string()
 }

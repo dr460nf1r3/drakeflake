@@ -25,8 +25,8 @@ pub enum PersistenceMsg {
     Scanned(Result<Scan, PersistenceError>),
     /// The managed file as saved and with the staged changes merged in.
     Changes {
-        saved: ManagedState,
-        plan: ManagedState,
+        saved: Box<ManagedState>,
+        plan: Box<ManagedState>,
     },
 }
 

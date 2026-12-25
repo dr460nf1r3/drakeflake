@@ -137,7 +137,8 @@ Controls.MenuBar {
 
         Controls.Action {
             text: qsTr("Cut")
-            shortcut: StandardKey.Cut
+            // Breeze logs a warning for a standard key with more than one binding.
+            shortcut: "Ctrl+X"
             enabled: Helpers.canEditText(appMenu.focusItem, "cut")
 
             onTriggered: appMenu.editText("cut")
@@ -145,7 +146,7 @@ Controls.MenuBar {
 
         Controls.Action {
             text: qsTr("Copy")
-            shortcut: StandardKey.Copy
+            shortcut: "Ctrl+C"
             enabled: Helpers.canEditText(appMenu.focusItem, "copy")
 
             onTriggered: appMenu.editText("copy")
@@ -153,7 +154,7 @@ Controls.MenuBar {
 
         Controls.Action {
             text: qsTr("Paste")
-            shortcut: StandardKey.Paste
+            shortcut: "Ctrl+V"
             enabled: Helpers.canEditText(appMenu.focusItem, "paste")
 
             onTriggered: appMenu.editText("paste")
@@ -214,6 +215,7 @@ Controls.MenuBar {
         SectionItem {
             app: appMenu.app
             section: "home"
+            shown: Sections.offered("home", appMenu.app.macos, appMenu.app.systemModel.capabilities.whole_system)
         }
 
         SectionItem {
@@ -262,6 +264,12 @@ Controls.MenuBar {
 
         SectionItem {
             app: appMenu.app
+            section: "caches"
+            shown: Sections.offered("caches", appMenu.app.macos, appMenu.app.systemModel.capabilities.whole_system)
+        }
+
+        SectionItem {
+            app: appMenu.app
             section: "upgrade"
         }
 
@@ -289,7 +297,7 @@ Controls.MenuBar {
         SectionItem {
             app: appMenu.app
             section: "impermanence"
-            shown: Sections.offered("impermanence", appMenu.app.macos)
+            shown: Sections.offered("impermanence", appMenu.app.macos, appMenu.app.systemModel.capabilities.whole_system)
         }
 
         SectionItem {

@@ -17,6 +17,12 @@ impl From<&Value> for StagedChanges {
             modules: parse_field(saved, "modules"),
             sources: parse_field(saved, "sources"),
             specialisations: parse_field(saved, "specialisations"),
+            home_packages: parse_field(saved, "home_packages"),
+            user_packages: parse_field(saved, "user_packages"),
+            allowed_unfree: parse_field(saved, "allowed_unfree"),
+            permitted_insecure: parse_field(saved, "permitted_insecure"),
+            customised: parse_field(saved, "customised"),
+            flake_modules: super::flake_modules::parse(saved),
         }
     }
 }
@@ -66,7 +72,7 @@ impl StagedChanges {
     }
 }
 
-fn parse_field<MapKey, Change>(saved: &Value, field: &str) -> BTreeMap<MapKey, Change>
+pub(super) fn parse_field<MapKey, Change>(saved: &Value, field: &str) -> BTreeMap<MapKey, Change>
 where
     MapKey: Ord + DeserializeOwned,
     Change: DeserializeOwned,

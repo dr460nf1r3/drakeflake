@@ -6,7 +6,7 @@ use drakeflake_evaluate::cache::{
     HOME_FILE_PREFIX, HOME_OPTIONS_SUFFIX, HOME_USERS_FILE, HOME_VALUES_SUFFIX, SKIP_SUFFIX,
 };
 use drakeflake_evaluate::{Cache, EvalContext, evaluate_values, parse_json};
-use drakeflake_flake::FlakeError;
+use drakeflake_flake::{FlakeError, SystemKind};
 use drakeflake_fs::fnv1a_hex;
 use drakeflake_render::UserName;
 use drakeflake_store::{OptionIndex, ValueSnapshot};
@@ -108,6 +108,10 @@ impl Loader<'_> {
         if let Some(users) = cached {
             log::debug!("home manager users from the cache");
             return Ok(users);
+        }
+
+        if self.target.kind == SystemKind::Home {
+            return Ok(Vec::new());
         }
 
         let users =

@@ -24,6 +24,8 @@ Item {
         property string created: ""
         property var elsewhere: []
         property var rows: []
+        property var host: ({})
+        property string removed: ""
 
         function load(): void {
             fakeSecrets.loads++;
@@ -41,6 +43,11 @@ Item {
                 rows: fakeSecrets.rows.filter(row => row.name.includes(query)),
                 elsewhere: fakeSecrets.elsewhere
             };
+        }
+
+        function remove(user: string, name: string): string {
+            fakeSecrets.removed = user + "/" + name;
+            return "";
         }
 
         function edit(files: var): void {
@@ -69,7 +76,22 @@ Item {
             property bool target_ready: true
             property string target_error: ""
         }
+        readonly property QtObject changeModel: QtObject {
+            property int revision: 0
+        }
         readonly property bool vibrancy: false
+        property string notice: ""
+        property string shown: ""
+
+        function showPassiveNotification(text: string, time: string, action: string, callback: var): void {
+            fakeApp.notice = text;
+            if (action === "Show Changes")
+                callback();
+        }
+
+        function showSection(name: string): void {
+            fakeApp.shown = name;
+        }
     }
 
     Component {
@@ -89,10 +111,31 @@ Item {
             fakeSecrets.has_rules = true;
             fakeSecrets.edited = [];
             fakeSecrets.elsewhere = [];
+            fakeSecrets.host = host([null], false);
             fakeSecrets.rows = [file("a.yaml", false), file("b.yaml", true)];
             page = createTemporaryObject(pageComponent, root);
             verify(page !== null);
             tryVerify(() => rowAt(1) !== null);
+        }
+
+        function host(scopes: var, agenix: bool): var {
+            return {
+                known: true,
+                whole_system: true,
+                agenix: agenix,
+                scopes: scopes,
+                users: ["root"],
+                groups: [],
+                units: [],
+                passwords: []
+            };
+        }
+
+        function open(changes: var): Item {
+            fakeSecrets.rows = [Object.assign(file("a.yaml", false), changes)];
+            page.openFile = "/flake/a.yaml";
+            tryVerify(() => rowAt(0) !== null && findChild(rowAt(0), "unusedKeys") !== null);
+            return rowAt(0);
         }
 
         function file(name: string, untracked: bool): var {
@@ -106,12 +149,16 @@ Item {
                 untracked: untracked,
                 missing: untracked ? 1 : 0,
                 unused: [],
+                has_keys: true,
+                whole_unused: false,
                 secrets: [
                     {
                         name: "wifi",
                         user: null,
                         key: "wifi",
                         path: "/run/secrets/wifi",
+                        staged: false,
+                        managed: false,
                         missing: untracked
                     }
                 ]
@@ -201,6 +248,80 @@ Item {
             sheet.submit();
             compare(fakeSecrets.created, "secrets/new.yaml");
             tryCompare(sheet, "visible", false);
+        }
+
+        function test_unusedKeysAreDeclaredAloneOrTogether(): void {
+            const row = open({
+                unused: ["old", "wifi/home"]
+            });
+            const sheet = findChild(page, "declareSheet");
+            findChild(row, "declareKey").clicked();
+            compare(sheet.keys, ["old"]);
+            tryCompare(sheet, "opened", true);
+            sheet.close();
+            findChild(row, "declareAll").clicked();
+            compare(sheet.keys, ["old", "wifi/home"]);
+            sheet.close();
+        }
+
+        function test_aFileWithoutKeysIsDeclaredWhole(): void {
+            const row = open({
+                format: "binary",
+                keys: [],
+                has_keys: false,
+                whole_unused: true,
+                secrets: []
+            });
+            verify(findChild(row, "unusedKeys").visible);
+            findChild(row, "declareAll").clicked();
+            const sheet = findChild(page, "declareSheet");
+            compare(sheet.keys, []);
+            compare(findChild(sheet.contentItem, "declareName").text, "a");
+            sheet.close();
+        }
+
+        function test_onlyWhatDrakeFlakeWroteIsRemoved(): void {
+            verify(!findChild(open({}), "removeSecret").visible);
+            const row = open({
+                secrets: [
+                    {
+                        name: "wifi",
+                        user: "alice",
+                        key: "wifi",
+                        path: "",
+                        missing: false,
+                        staged: true,
+                        managed: true
+                    }
+                ]
+            });
+            tryVerify(() => findChild(row, "stagedSecret").visible);
+            verify(!findChild(row, "useSecretIn").visible);
+            findChild(row, "removeSecret").clicked();
+            compare(fakeSecrets.removed, "alice/wifi");
+            verify(fakeApp.notice.length > 0);
+            compare(fakeApp.shown, "changes");
+        }
+
+        function test_aSecretOfAHomeOnItsOwnIsForNoSystemOption(): void {
+            const row = open({});
+            verify(findChild(row, "useSecretIn").visible);
+            fakeSecrets.host = Object.assign(host([null], false), {
+                whole_system: false
+            });
+            verify(!findChild(row, "useSecretIn").visible);
+        }
+
+        function test_withoutTheModuleNothingIsDeclared(): void {
+            fakeSecrets.host = host([], true);
+            const note = findChild(page, "secretsUnsupported");
+            verify(note.visible);
+            verify(note.text.includes("agenix"));
+            verify(!findChild(open({
+                unused: ["old"]
+            }), "declareKey").visible);
+            fakeSecrets.host = host([], false);
+            verify(note.text.includes("sops-nix"));
         }
 
         function test_namesFromTheFlakeAreEscaped(): void {

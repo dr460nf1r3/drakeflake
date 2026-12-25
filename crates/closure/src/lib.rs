@@ -2,6 +2,7 @@
 
 mod builds;
 mod by_hand;
+mod difference;
 mod error;
 mod generations;
 mod graph;
@@ -16,8 +17,9 @@ mod upcoming;
 
 pub use builds::{BUILD_LOGS, Build, Builds, LastBuilds};
 pub use by_hand::{ByHand, by_hand, removal};
+pub use difference::{Difference, difference};
 pub use error::ClosureError;
-pub use generations::{DAY, Retention, generations_of, number, own_profiles};
+pub use generations::{DAY, Retention, generations_of, home_profile, number, own_profiles};
 pub use graph::{Closure, Package, Reasons};
 pub use keepers::{Cleanup, DevShells, Keeper, Keepers, Preview, Reach};
 pub use links::{Holder, Link, Places};

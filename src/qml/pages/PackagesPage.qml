@@ -6,6 +6,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "packages"
+import "../main/helpers.js" as Helpers
 
 Kirigami.ScrollablePage {
     id: page
@@ -38,7 +39,7 @@ Kirigami.ScrollablePage {
             visible: page.app.systemModel.capabilities.apps
 
             onTriggered: {
-                page.app.pageStack.pop(page);
+                Helpers.popTo(page.app.pageStack, page);
                 page.app.pageStack.push(page.app.createPage(appsPage, {}));
             }
         }

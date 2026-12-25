@@ -4,6 +4,7 @@ mod apply;
 mod argv;
 mod busy;
 mod cache_root;
+pub mod caches;
 mod capabilities;
 pub mod catalog;
 pub mod checkup;
@@ -12,8 +13,10 @@ mod commands;
 mod commit;
 pub mod comparison;
 mod console;
+pub mod customise;
 pub mod editor;
 pub mod emulator;
+pub mod entries;
 mod error;
 mod evaluation;
 mod facade;
@@ -25,20 +28,26 @@ pub mod gitsync;
 pub mod guided;
 pub mod history;
 mod home;
+mod home_place;
 mod host_list;
 mod ids;
 mod images;
+pub mod impact;
 mod import;
 pub mod installed;
 #[cfg(test)]
 mod integration;
 pub mod keepers;
+mod launch;
 mod listing;
 mod load;
 mod lock;
 mod mailbox;
+mod mailboxes;
 mod messages;
 mod operations;
+pub mod ownfiles;
+pub mod package_policy;
 mod package_sets;
 pub mod persistence;
 pub mod pins;
@@ -72,9 +81,7 @@ mod values;
 mod vm;
 mod vulnerabilities;
 
-use core::panic::AssertUnwindSafe;
 use core::time::Duration;
-use std::panic::catch_unwind;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use cache_root::CacheRoot;
@@ -82,17 +89,24 @@ pub use cache_root::CacheUse;
 pub use capabilities::Capabilities;
 pub use commands::commands_ready;
 pub use commit::CommitResult;
+use commit::PendingFiles;
 use console::Console;
 use drakeflake_exec::{CancelToken, Context};
 use drakeflake_flake::Nix;
 pub use error::HubError;
 use evaluation::Evaluation;
 pub use flake_search::FlakeHit;
-pub use ids::{ConsoleSession, HomeEpoch, LoadGeneration, PlanNumber, PreviewNumber, TreeNumber};
+pub use home_place::HomePlace;
+pub use ids::{
+    ConsoleSession, CustomiseNumber, HomeEpoch, LoadGeneration, PlanNumber, PreviewNumber,
+    TreeNumber,
+};
 pub use installed::InstalledMsg;
+use launch::launch;
 pub use load::LoadRequest;
 pub use lock::Upstream;
 pub use mailbox::Mailbox;
+pub use mailboxes::Mailboxes;
 use messages::WarningId;
 pub use messages::{
     ChangesMsg, CheckRequest, CommandLookupError, ConsoleMsg, EvalError, FunctionsMsg,
@@ -107,116 +121,12 @@ pub use programs::NIX_STORE;
 use programs::{find_program, find_root_program, helper_path, in_store};
 pub use pty::Answer;
 pub use pulls::{LoginUse, PullsError, PullsMsg};
-pub use secrets::{PlacedSecret, SecretFile, SecretsMsg, SopsAction};
+pub use secrets::{Declared, PlacedScope, PlacedSecret, SecretFile, SecretsMsg, SopsAction};
 use services::Services;
 use session::Session;
+pub use system::HomeConflict;
 pub use upgrade::{Basis, NewOptions, UpgradeMsg, UpgradeReport};
 pub use vulnerabilities::VulnerabilitiesMsg;
-
-#[derive(Default)]
-pub struct Mailboxes {
-    pub options: Mailbox<OptionsMsg>,
-    pub configured: Mailbox<OptionsMsg>,
-    pub home: Mailbox<OptionsMsg>,
-    pub tree: Mailbox<OptionsMsg>,
-    pub home_tree: Mailbox<OptionsMsg>,
-    pub packages: Mailbox<PackagesMsg>,
-    pub changes: Mailbox<ChangesMsg>,
-    pub system: Mailbox<SystemMsg>,
-    pub console: Mailbox<ConsoleMsg>,
-    pub generations: Mailbox<GenerationsMsg>,
-    pub images: Mailbox<ImagesMsg>,
-    pub inputs: Mailbox<InputsMsg>,
-    pub setup: Mailbox<SetupMsg>,
-    pub functions: Mailbox<FunctionsMsg>,
-    pub search: Mailbox<SearchMsg>,
-    pub persistence: Mailbox<persistence::PersistenceMsg>,
-    pub settings: Mailbox<SettingsMsg>,
-    pub fleet: Mailbox<fleet::FleetMsg>,
-    pub pulls: Mailbox<PullsMsg>,
-    pub installed: Mailbox<InstalledMsg>,
-    pub vulnerabilities: Mailbox<VulnerabilitiesMsg>,
-    pub upgrade: Mailbox<UpgradeMsg>,
-    pub secrets: Mailbox<SecretsMsg>,
-    pub targets: Mailbox<TargetsChanged>,
-    pub checkup: Mailbox<checkup::CheckupMsg>,
-    pub catalog: Mailbox<catalog::CatalogMsg>,
-    pub pins: Mailbox<pins::PinsMsg>,
-}
-
-impl Mailboxes {
-    pub fn post_options(&self, message: OptionsMsg) {
-        self.configured.post(message.clone());
-        self.tree.post(message.clone());
-        self.options.post(message);
-    }
-
-    pub fn post_home(&self, message: OptionsMsg) {
-        self.home_tree.post(message.clone());
-        self.home.post(message);
-    }
-
-    /// No `..` in the pattern, so a new mailbox does not compile until it is detached here.
-    pub fn detach_all(&self) {
-        let Self {
-            options,
-            configured,
-            home,
-            tree,
-            home_tree,
-            packages,
-            changes,
-            system,
-            console,
-            generations,
-            images,
-            inputs,
-            setup,
-            functions,
-            search,
-            persistence,
-            settings,
-            fleet,
-            pulls,
-            installed,
-            vulnerabilities,
-            upgrade,
-            secrets,
-            targets,
-            checkup,
-            catalog,
-            pins,
-        } = self;
-
-        options.detach();
-        configured.detach();
-        home.detach();
-        tree.detach();
-        home_tree.detach();
-        packages.detach();
-        changes.detach();
-        system.detach();
-        console.detach();
-        generations.detach();
-        images.detach();
-        inputs.detach();
-        setup.detach();
-        functions.detach();
-        search.detach();
-        persistence.detach();
-        settings.detach();
-        fleet.detach();
-        pulls.detach();
-        installed.detach();
-        vulnerabilities.detach();
-        upgrade.detach();
-        secrets.detach();
-        targets.detach();
-        checkup.detach();
-        catalog.detach();
-        pins.detach();
-    }
-}
 
 pub struct Hub {
     mail: Arc<Mailboxes>,
@@ -227,6 +137,7 @@ pub struct Hub {
     console: Console,
     background: CancelToken,
     caches: CacheRoot,
+    pending_files: PendingFiles,
 }
 
 impl Default for Hub {
@@ -248,6 +159,7 @@ impl Hub {
             evaluation: Evaluation::default(),
             background: CancelToken::new(),
             caches: Self::cache_root(),
+            pending_files: PendingFiles::default(),
         }
     }
 
@@ -289,6 +201,10 @@ impl Hub {
 
     const fn console(&self) -> &Console {
         &self.console
+    }
+
+    const fn pending_files(&self) -> &PendingFiles {
+        &self.pending_files
     }
 
     fn services(&self) -> Services<'_> {
@@ -364,31 +280,6 @@ impl Hub {
             std::thread::sleep(after);
             hub.mail.system.post(SystemMsg::CheckUi);
         });
-    }
-}
-
-fn launch(hub: &Arc<Hub>, name: &str, job: impl FnOnce(&Arc<Hub>) + Send + 'static) {
-    let owner = Arc::clone(hub);
-    let label = name.to_owned();
-
-    let spawned = std::thread::Builder::new()
-        .name(format!("df-{name}"))
-        .spawn(move || {
-            let outcome = catch_unwind(AssertUnwindSafe(|| job(&owner)));
-
-            if outcome.is_err() {
-                let log = crate::crash::crash_log_path()
-                    .map_or_else(|| "the log".to_owned(), |path| path.display().to_string());
-
-                owner.log_error(format!(
-                    "Internal error in background task \"{label}\". See {log}"
-                ));
-            }
-        });
-
-    match spawned {
-        Ok(_) => log::trace!("started background task {name}"),
-        Err(err) => hub.log_error(format!("Cannot start background task \"{name}\": {err}")),
     }
 }
 

@@ -1,0 +1,1 @@
+{"enabled":true,"keys":[{"files":["/nix/store/4c7jh9b6mws4v7m978iil3hg3w5jy2ab-source/nixos/modules/config/nix.nix"],"value":"cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="}],"substituters":[{"files":["/nix/store/4c7jh9b6mws4v7m978iil3hg3w5jy2ab-source/nixos/modules/config/nix.nix"],"value":"https://cache.nixos.org/"}]}

@@ -2,11 +2,12 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use drakeflake_closure::{Reach, Retention, generations_of, number};
+use drakeflake_flake::SystemKind;
 
 use super::super::argv::arg;
-use super::super::find_root_program;
 use super::super::operations::{Exclusive, Outcome};
-use super::{now, reach};
+use super::super::{find_program, find_root_program};
+use super::{now, own_reach, reach};
 
 impl Exclusive {
     pub(super) fn clean_without_nh(
@@ -28,32 +29,52 @@ impl Exclusive {
         self.console().warn(
             "nh is not installed. Old generations of the system and of your own profiles are deleted, with nix-env and nix-collect-garbage. Dev shells and build results stay, and the store is not optimised.",
         );
+
+        let reach = reach(SystemKind::native());
+        self.delete_and_collect(&env, &collector, &elevation.prefix(), (&reach, retention))
+    }
+
+    /// A user may delete the own generations and collect what nobody uses.
+    pub(super) fn clean_home(&self, retention: Retention) -> Outcome {
+        let (Some(env), Some(collector)) =
+            (find_program("nix-env"), find_program("nix-collect-garbage"))
+        else {
+            self.console()
+                .error("Cleaning up needs nix-env and nix-collect-garbage.");
+            return Outcome::Failed;
+        };
+
+        self.delete_and_collect(&env, &collector, &[], (&own_reach(), retention))
+    }
+
+    fn delete_and_collect(
+        &self,
+        env: &Path,
+        collector: &Path,
+        root: &[OsString],
+        (reach, retention): (&Reach, Retention),
+    ) -> Outcome {
         let Some(dir) = self.work_dir() else {
             return Outcome::Failed;
         };
 
-        let old = doomed(&reach(), retention, now());
+        let old = doomed(reach, retention, now());
 
         if old.is_empty() {
             self.console().log("No generation is old enough to delete.");
         }
 
         for (profile, ids) in &old {
-            let prefix = if is_system(profile) {
-                elevation.prefix()
-            } else {
-                Vec::new()
-            };
-
-            let outcome = self.stream_command(&delete_command(&prefix, &env, profile, ids), &dir);
+            let prefix = if is_system(profile) { root } else { &[] };
+            let outcome = self.stream_command(&delete_command(prefix, env, profile, ids), &dir);
 
             if outcome != Outcome::Succeeded {
                 return outcome;
             }
         }
 
-        let mut collect = elevation.prefix();
-        collect.push(arg(&collector));
+        let mut collect = root.to_vec();
+        collect.push(arg(collector));
         self.stream_command(&collect, &dir)
     }
 }

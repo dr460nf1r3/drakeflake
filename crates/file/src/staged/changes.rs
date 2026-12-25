@@ -1,13 +1,16 @@
 use std::collections::BTreeMap;
 
-use drakeflake_plan::{ManagedOption, ManagedState, ModulePath, Origin, Pin, PinnedPackage};
-use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
+use drakeflake_plan::{
+    FlakeModule, ManagedOption, ManagedState, ModulePath, Origin, Pin, PinnedPackage,
+};
+use drakeflake_render::{OptionName, PackageAttr, SpecialisationName, UserName};
 use serde::Serialize;
 use serde_json::Value;
 
 use super::change::{
-    ChangeKey, ModuleChange, OptionChange, OptionState, PackageChange, PackageState,
+    ChangeKey, CustomChange, EntryChange, OptionChange, OptionState, PackageChange, PackageState,
 };
+use super::customised::installs;
 use super::settings::{SettingsInput, StageError};
 use crate::ManagedOptionExt as _;
 
@@ -17,6 +20,12 @@ static NOTHING: StagedChanges = StagedChanges {
     modules: BTreeMap::new(),
     sources: BTreeMap::new(),
     specialisations: BTreeMap::new(),
+    home_packages: BTreeMap::new(),
+    user_packages: BTreeMap::new(),
+    allowed_unfree: BTreeMap::new(),
+    permitted_insecure: BTreeMap::new(),
+    customised: BTreeMap::new(),
+    flake_modules: BTreeMap::new(),
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,11 +40,26 @@ pub struct StagedChanges {
     pub(super) options: BTreeMap<OptionName, OptionChange>,
     pub(super) packages: BTreeMap<PackageAttr, PackageChange>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub(super) modules: BTreeMap<ModulePath, ModuleChange>,
+    pub(super) modules: BTreeMap<ModulePath, EntryChange>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(super) sources: BTreeMap<Origin, Pin>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub(super) specialisations: BTreeMap<SpecialisationName, Self>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) home_packages: BTreeMap<UserName, BTreeMap<PackageAttr, EntryChange>>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) user_packages: BTreeMap<UserName, BTreeMap<PackageAttr, EntryChange>>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) allowed_unfree: BTreeMap<String, EntryChange>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) permitted_insecure: BTreeMap<String, EntryChange>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) customised: BTreeMap<PackageAttr, CustomChange>,
+    #[serde(
+        skip_serializing_if = "BTreeMap::is_empty",
+        serialize_with = "super::flake_modules::by_text"
+    )]
+    pub(super) flake_modules: BTreeMap<FlakeModule, EntryChange>,
 }
 
 impl StagedChanges {
@@ -50,7 +74,7 @@ impl StagedChanges {
     }
 
     #[must_use = "only reads the state"]
-    pub const fn modules(&self) -> &BTreeMap<ModulePath, ModuleChange> {
+    pub const fn modules(&self) -> &BTreeMap<ModulePath, EntryChange> {
         &self.modules
     }
 
@@ -65,13 +89,25 @@ impl StagedChanges {
             && self.packages.is_empty()
             && self.modules.is_empty()
             && self.sources.is_empty()
+            && self.home_packages.is_empty()
+            && self.user_packages.is_empty()
+            && self.allowed_unfree.is_empty()
+            && self.permitted_insecure.is_empty()
+            && self.customised.is_empty()
+            && self.flake_modules.is_empty()
             && self.specialisations.values().all(Self::is_empty)
     }
 
     #[must_use = "only counts"]
     pub fn len(&self) -> usize {
         let inner: usize = self.specialisations.values().map(Self::len).sum();
-        self.options.len() + self.packages.len() + self.modules.len() + inner
+        self.options.len()
+            + self.packages.len()
+            + self.modules.len()
+            + self.customised.len()
+            + self.count_more()
+            + self.flake_modules.len()
+            + inner
     }
 
     #[must_use = "only reads the state"]
@@ -159,6 +195,7 @@ impl StagedChanges {
         drakeflake_validate::parse_package(attr).map_err(StageError::Package)?;
 
         let attr = PackageAttr::from(attr.strip_prefix("pkgs.").unwrap_or(attr));
+        self.drop_customised(&attr);
         self.packages.insert(attr, change);
         self.normalize(managed);
         Ok(())
@@ -179,13 +216,13 @@ impl StagedChanges {
     }
 
     pub fn stage_module(&mut self, path: ModulePath, pin: Pin, managed: &ManagedState) {
-        self.modules.insert(path, ModuleChange::Add);
+        self.modules.insert(path, EntryChange::Add);
         self.add_source(Origin::Hardware, pin, managed);
         self.normalize(managed);
     }
 
     pub fn stage_module_removal(&mut self, path: ModulePath, managed: &ManagedState) {
-        self.modules.insert(path, ModuleChange::Remove);
+        self.modules.insert(path, EntryChange::Remove);
         self.normalize(managed);
     }
 
@@ -207,12 +244,33 @@ impl StagedChanges {
             }
             ChangeKey::Package(attr) => {
                 self.packages.remove(attr);
+                self.drop_customised(attr);
             }
             ChangeKey::Module(path) => {
                 self.modules.remove(path);
             }
             ChangeKey::Source(origin) => {
                 self.sources.remove(origin);
+            }
+            ChangeKey::HomePackage(user, attr) => {
+                if let Some(packages) = self.home_packages.get_mut(user) {
+                    packages.remove(attr);
+                }
+            }
+            ChangeKey::UserPackage(user, attr) => {
+                if let Some(packages) = self.user_packages.get_mut(user) {
+                    packages.remove(attr);
+                }
+            }
+            ChangeKey::Allow(name) => {
+                self.allowed_unfree.remove(name);
+                self.permitted_insecure.remove(name);
+            }
+            ChangeKey::Custom(attr) => {
+                self.customised.remove(attr);
+            }
+            ChangeKey::FlakeModule(module) => {
+                self.flake_modules.remove(module);
             }
             ChangeKey::In(name, inner) => {
                 if let Some(changes) = self.specialisations.get_mut(name) {
@@ -223,11 +281,7 @@ impl StagedChanges {
     }
 
     pub fn clear(&mut self) {
-        self.options.clear();
-        self.packages.clear();
-        self.modules.clear();
-        self.sources.clear();
-        self.specialisations.clear();
+        *self = Self::default();
     }
 
     #[must_use = "only reads the state"]
@@ -245,9 +299,13 @@ impl StagedChanges {
         match self.packages.get(attr) {
             Some(PackageChange::Add | PackageChange::Take(_)) => PackageState::Add,
             Some(PackageChange::Remove) => PackageState::Remove,
-            None if managed.packages.contains(attr) || managed.pinned.contains_key(attr) => {
+            None if managed.packages.contains(attr)
+                || managed.pinned.contains_key(attr)
+                || installs(managed, attr) =>
+            {
                 PackageState::Managed
             }
+            None if self.adds_customised(attr) => PackageState::Add,
             None => PackageState::Untouched,
         }
     }

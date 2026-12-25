@@ -97,6 +97,15 @@ pub fn own_profiles(home: &Path, user: Option<&str>) -> Vec<PathBuf> {
     profiles
 }
 
+/// The profile Home Manager keeps when it runs on its own.
+#[must_use = "only looks for the profile"]
+pub fn home_profile(home: &Path, user: Option<&str>) -> Option<PathBuf> {
+    core::iter::once(home.join(HOME_PROFILES))
+        .chain(user.map(|user| Path::new(PER_USER).join(user)))
+        .map(|dir| dir.join("home-manager"))
+        .find(|profile| profile.is_symlink())
+}
+
 fn links_beside(profile: &Path) -> impl Iterator<Item = PathBuf> {
     profile
         .parent()

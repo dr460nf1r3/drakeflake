@@ -45,6 +45,12 @@ function describe(name) {
             quit: qsTr("Quit while files of the flake are being changed?"),
             effect: qsTr("Nix may not have brought flake.lock in line yet. The next rebuild does.")
         };
+    case "own-files":
+        return {
+            doing: qsTr("Changing your files…"),
+            quit: qsTr("Quit while your files are being changed?"),
+            effect: qsTr("A file that is already written stays changed. The new value is not checked.")
+        };
     case "git-fetch":
         return {
             doing: qsTr("Fetching from the git remote…"),
@@ -74,6 +80,18 @@ function describe(name) {
             doing: qsTr("Undoing the update…"),
             quit: qsTr("Quit while the update is being undone?"),
             effect: qsTr("flake.lock keeps the new versions if it was not put back yet.")
+        };
+    case "impact":
+        return {
+            doing: qsTr("Checking the impact of the changes…"),
+            quit: qsTr("Quit while the impact is being checked?"),
+            effect: qsTr("The build stops. The running system stays as it is.")
+        };
+    case "customise":
+        return {
+            doing: qsTr("Building the customised package…"),
+            quit: qsTr("Quit while the customised package is being built?"),
+            effect: qsTr("The build stops. Nothing of the flake or the system changes.")
         };
     case "image":
         return {

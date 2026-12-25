@@ -39,6 +39,15 @@ TestCase {
         verify(Sections.offered("not-a-section", true));
     }
 
+    function test_aHomeHidesWhatOnlyASystemHas(): void {
+        for (const name of ["home", "impermanence"]) {
+            verify(!Sections.offered(name, false, false), name);
+            verify(Sections.offered(name, false, true), name);
+        }
+        verify(!Sections.offered("impermanence", true, true));
+        verify(Sections.offered("packages", false, false));
+    }
+
     function test_optionSections(): void {
         for (const name of ["options", "tree", "configured", "home"])
             verify(Sections.showsOptions(name), name);
@@ -50,6 +59,7 @@ TestCase {
         compare(Sections.sidebarEntry("tree"), "options");
         compare(Sections.sidebarEntry("configured"), "options");
         compare(Sections.sidebarEntry("home"), "home");
+        compare(Sections.sidebarEntry("caches"), "inputs");
     }
 
     function test_everyGroupAfterTheFirstHasATitle(): void {

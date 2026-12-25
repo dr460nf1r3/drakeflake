@@ -9,6 +9,7 @@ Item {
     property string logPath: ""
     property string option: ""
     property string section: ""
+    property var asked: null
 
     width: 800
     height: 600
@@ -33,8 +34,19 @@ Item {
 
         readonly property var installedModel: fakeInstalled
         readonly property var systemModel: ({
-                running: false
+                running: false,
+                capabilities: {
+                    whole_system: true
+                }
             })
+        readonly property QtObject inputsModel: QtObject {
+            readonly property FakeCaches caches: FakeCaches {
+            }
+
+            function who_has(paths: var): void {
+                root.asked = paths;
+            }
+        }
         readonly property var pageStack: null
 
         function showSection(name: string): void {
@@ -130,6 +142,14 @@ Item {
             findChild(boost, "buildLog").clicked();
             compare(root.logPath, "/nix/store/a-boost-1.89.0");
             compare(root.section, "log");
+        }
+
+        function test_theCachesAreAskedForEveryBuild(): void {
+            const page = show([build({})]);
+            findChild(page, "whoHasIt").clicked();
+            compare(root.asked, ["/nix/store/a-boost-1.89.0"]);
+            page.actions.find(action => action.objectName === "buildTimesCaches").trigger();
+            compare(root.section, "caches");
         }
 
         function test_oneOtherBuildIsNamedInTheSingular(): void {

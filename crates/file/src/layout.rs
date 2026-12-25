@@ -3,6 +3,25 @@ use drakeflake_render::split_option_name;
 
 pub const PACKAGES_PATH: &str = "environment.systemPackages";
 
+/// What the generated file is a module of.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ModuleKind {
+    #[default]
+    System,
+    /// A Home Manager that runs on its own.
+    Home,
+}
+
+impl ModuleKind {
+    #[must_use = "only returns the name"]
+    pub const fn packages_path(self) -> &'static str {
+        match self {
+            Self::System => PACKAGES_PATH,
+            Self::Home => "home.packages",
+        }
+    }
+}
+
 #[must_use = "only looks up the target file"]
 pub fn file_for(layout: &LayoutConfig, option: &str) -> Option<String> {
     if let Some(rule) = matching_rule(layout, option) {
@@ -27,8 +46,8 @@ pub fn file_for(layout: &LayoutConfig, option: &str) -> Option<String> {
 }
 
 #[must_use = "only looks up the target file"]
-pub fn packages_file(layout: &LayoutConfig) -> Option<String> {
-    if let Some(rule) = matching_rule(layout, PACKAGES_PATH) {
+pub fn packages_file(layout: &LayoutConfig, path: &str) -> Option<String> {
+    if let Some(rule) = matching_rule(layout, path) {
         return Some(rule.file().to_owned());
     }
 

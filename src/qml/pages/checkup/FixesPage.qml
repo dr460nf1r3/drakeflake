@@ -63,43 +63,10 @@ Kirigami.ScrollablePage {
             text: qsTr("The changes are not committed. When flake.nix changes, Nix brings flake.lock in line with it.")
         }
 
-        Repeater {
-            model: page.plan
-
-            delegate: ColumnLayout {
-                id: change
-
-                required property var modelData
-
-                objectName: "fileChange"
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-
-                Controls.Label {
-                    objectName: "changedFile"
-                    Layout.fillWidth: true
-                    textFormat: Text.PlainText
-                    wrapMode: Text.WrapAnywhere
-                    font.family: Kirigami.Theme.fixedWidthFont.family
-                    font.bold: true
-                    text: change.modelData.file
-                }
-
-                CodeBlock {
-                    Layout.fillWidth: true
-                    language: "Diff"
-                    themeName: page.app.highlightTheme
-                    text: change.modelData.diff
-                }
-
-                Controls.Label {
-                    objectName: "moreLines"
-                    visible: change.modelData.more > 0
-                    opacity: 0.75
-                    font: Kirigami.Theme.smallFont
-                    text: qsTr("… and %1 more lines").arg(change.modelData.more)
-                }
-            }
+        FileChanges {
+            Layout.fillWidth: true
+            app: page.app
+            plan: page.plan
         }
     }
 }

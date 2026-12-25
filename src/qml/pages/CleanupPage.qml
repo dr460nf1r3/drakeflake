@@ -15,6 +15,7 @@ Kirigami.ScrollablePage {
 
     required property var app
     readonly property var system: page.app.systemModel
+    readonly property bool wholeSystem: page.system.capabilities.whole_system !== false
     readonly property var generationsModel: page.app.generationsModel
     readonly property var info: page.generationsModel.cleanup_info
     readonly property bool reading: page.generationsModel.cleanup_loading && page.info.total === undefined
@@ -130,7 +131,15 @@ Kirigami.ScrollablePage {
             objectName: "cleanupGenerations"
             Layout.fillWidth: true
             textFormat: Text.PlainText
-            text: page.reading ? qsTr("Reading…") : page.info.generations === 1 ? qsTr("1 system generation") : qsTr("%1 system generations").arg(page.info.generations || 0)
+            text: {
+                const count = page.info.generations || 0;
+
+                if (page.reading)
+                    return qsTr("Reading…");
+                if (!page.wholeSystem)
+                    return count === 1 ? qsTr("1 generation of your home") : qsTr("%1 generations of your home").arg(count);
+                return count === 1 ? qsTr("1 system generation") : qsTr("%1 system generations").arg(count);
+            }
         }
 
         SectionHeading {
@@ -169,21 +178,26 @@ Kirigami.ScrollablePage {
         }
 
         Item {
+            visible: shellsBox.visible
         }
 
         Controls.CheckBox {
             id: shellsBox
 
+            // Only nh removes dev shells, and it cleans the whole system.
+            visible: page.wholeSystem
             objectName: "cleanupKeepShells"
             text: qsTr("Keep dev shells of direnv")
         }
 
         Item {
+            visible: optimiseBox.visible
         }
 
         Controls.CheckBox {
             id: optimiseBox
 
+            visible: page.wholeSystem
             text: qsTr("Also deduplicate the store (slow, saves space)")
         }
 
@@ -195,7 +209,7 @@ Kirigami.ScrollablePage {
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.75
-            text: qsTr("Removes older generations, then everything nothing uses any more. Old boot menu entries disappear with the next rebuild.")
+            text: !page.wholeSystem ? qsTr("Removes older generations of your home and your own profiles, then everything nothing uses any more. Generations of the system stay.") : qsTr("Removes older generations, then everything nothing uses any more. Old boot menu entries disappear with the next rebuild.")
         }
 
         FieldLabel {

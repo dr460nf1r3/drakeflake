@@ -27,7 +27,7 @@ pub fn lock_into(
 
 /// What building the system would do, in the words of Nix. `lock` takes the place of the lock of the flake.
 pub fn dry_run(nix: &Nix, target: &Target, lock: Option<&Path>) -> Result<String, FlakeError> {
-    let system = target.installable(".config.system.build.toplevel")?;
+    let system = target.installable(target.kind.build_attr())?;
     let build = ["build", "--dry-run", "--no-link", "--no-write-lock-file"];
 
     let args = build

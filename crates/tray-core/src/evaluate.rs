@@ -4,7 +4,7 @@ use core::time::Duration;
 use drakeflake_config::{LayoutMode, Nix as Saved};
 use drakeflake_evaluate::{Cache, Refreshed};
 use drakeflake_flake::{
-    FlakeError, Nix, Target, choose_host, list_hosts, local_hostname, normalize_flake,
+    FlakeError, Nix, SystemKind, Target, find_host, list_hosts, normalize_flake,
 };
 
 use crate::error::EvaluationError;
@@ -135,12 +135,12 @@ fn run(nix: &Nix, saved: &Saved, layout: LayoutMode) -> Result<Attempt, Evaluati
 
 pub fn resolve_target(nix: &Nix, saved: &Saved) -> Result<Target, FlakeError> {
     let flake = normalize_flake(&saved.flake_path);
-    let hosts = list_hosts(nix, &flake)?;
-    let local = local_hostname(nix.context());
-    let host = choose_host(
+    let hosts = list_hosts(nix, &flake)?.hosts;
+    let host = find_host(
+        nix.context(),
         &hosts,
         saved.host.as_ref().map(AsRef::<str>::as_ref),
-        local.as_deref(),
+        saved.kind.as_deref().and_then(SystemKind::from_name),
     )?;
 
     Ok(Target {

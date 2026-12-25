@@ -16,6 +16,7 @@
 - [Home Manager](home-manager.md)
 - [Reviewing and applying](applying.md)
 - [Flake inputs](inputs.md)
+- [Binary caches](binary-caches.md)
 - [Installed](installed.md)
 - [Vulnerabilities](vulnerabilities.md)
 - [Upgrade Assistant](upgrade.md)
@@ -27,6 +28,7 @@
 - [Generations, cleanup and actions](maintenance.md)
 - [nix-darwin systems](darwin.md)
 - [Targets](targets.md)
+- [KRunner](krunner.md)
 - [Settings](settings.md)
 
 # Help

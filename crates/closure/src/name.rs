@@ -42,6 +42,13 @@ impl StoreName {
         }
     }
 
+    #[must_use = "only builds the text"]
+    pub fn label(&self) -> String {
+        format!("{} {}", self.name, self.version)
+            .trim_end()
+            .to_owned()
+    }
+
     #[must_use = "only looks at the name"]
     pub const fn is_versioned(&self) -> bool {
         !self.version.is_empty()

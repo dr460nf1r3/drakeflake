@@ -5,7 +5,7 @@ use drakeflake_config::Config;
 use drakeflake_flake::SystemKind;
 
 use super::*;
-use crate::hub::{Hub, LoadGeneration};
+use crate::hub::{HomePlace, Hub, LoadGeneration};
 use crate::models::config::{SaveTo, SavedConfig};
 use crate::startup::Overrides;
 
@@ -20,7 +20,7 @@ fn target(host: &str) -> Target {
 fn loaded(session: &Session, host: &str) -> LoadGeneration {
     let generation = session.begin_load(None, |_| false).generation;
 
-    assert!(session.store_target_if_current(generation, &target(host)));
+    assert!(session.store_target_if_current(generation, &target(host), HomePlace::Here));
     assert!(session.set_index_key(generation, Some(&format!("index of {host}"))));
     assert!(session.mark_fresh(generation, Some(&format!("fingerprint of {host}"))));
     generation
@@ -73,10 +73,10 @@ fn a_superseded_load_cannot_store_its_target() {
     let second = session.begin_load(None, |_| false).generation;
 
     assert!(!session.is_current(first));
-    assert!(!session.store_target_if_current(first, &target("old")));
+    assert!(!session.store_target_if_current(first, &target("old"), HomePlace::Here));
     assert_eq!(session.target(), None);
 
-    assert!(session.store_target_if_current(second, &target("new")));
+    assert!(session.store_target_if_current(second, &target("new"), HomePlace::Here));
     assert_eq!(
         session.target().map(|loaded| loaded.host),
         Some("new".into())
@@ -251,6 +251,7 @@ fn the_session_knows_the_entry_of_every_saved_target() {
     let nix = |flake: &str, output: Option<&str>| Nix {
         flake_path: flake.to_owned(),
         host: None,
+        kind: None,
         managed_path: output.map(str::to_owned),
     };
 

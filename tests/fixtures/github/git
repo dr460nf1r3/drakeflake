@@ -12,5 +12,9 @@ case " $* " in
 	printf '3333333333333333333333333333333333333333\trefs/heads/master\n'
 	exit 0
 	;;
+*" ls-remote -- https://github.com/Mic92/sops-nix HEAD "*)
+	printf '031cadb3ecf121a36c6808fd920bc7475e4215e7\tHEAD\n'
+	exit 0
+	;;
 esac
 exec "$real" "$@"

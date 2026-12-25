@@ -26,6 +26,11 @@ Item {
 
         property bool macos: false
         property var fleetModel: null
+        property QtObject systemModel: QtObject {
+            property var capabilities: ({
+                    whole_system: true
+                })
+        }
         property string section: "options"
         property var activeFocusItem: root.Window.activeFocusItem
         property QtObject settingsModel: QtObject {
@@ -163,6 +168,19 @@ Item {
             verify(!viewTitles().includes("Impermanence"));
             verify(viewTitles().includes("Secrets"));
             fakeApp.macos = false;
+        }
+
+        function test_aHomeHasNoUsersOfItsOwn(): void {
+            fakeApp.systemModel.capabilities = {
+                whole_system: false
+            };
+            const titles = viewTitles();
+            verify(!titles.includes("Home Manager"));
+            verify(!titles.includes("Impermanence"));
+            verify(titles.includes("Generations"));
+            fakeApp.systemModel.capabilities = {
+                whole_system: true
+            };
         }
 
         function test_aHiddenSectionHasNoKey(): void {

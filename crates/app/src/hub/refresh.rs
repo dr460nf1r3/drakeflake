@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use drakeflake_evaluate::cache::{OPTIONS_FILE, PACKAGES_FILE, VALUES_FILE};
+use drakeflake_evaluate::cache::{OPTIONS_FILE, PACKAGE_USERS_FILE, PACKAGES_FILE, VALUES_FILE};
 use drakeflake_evaluate::{Cache, EvalContext, IndexedPackages, Skipped};
 
 use super::console::Progress;
@@ -82,6 +82,10 @@ impl Loader<'_> {
     }
 
     pub(super) fn refresh_installed(&self, cache: &Cache) -> bool {
+        self.refresh_system_packages(cache) && self.refresh_package_users(cache)
+    }
+
+    fn refresh_system_packages(&self, cache: &Cache) -> bool {
         let result = {
             let _activity = self
                 .console
@@ -108,6 +112,34 @@ impl Loader<'_> {
             Err(error) => {
                 self.warn(format!("Could not read installed packages: {error}"));
                 false
+            }
+        }
+    }
+
+    fn refresh_package_users(&self, cache: &Cache) -> bool {
+        let result = {
+            let _activity = self
+                .console
+                .activity("package-users", "Reading the packages of each user…");
+
+            drakeflake_flake::package_users(self.nix, self.target)
+        };
+
+        if !self.is_current() {
+            return false;
+        }
+
+        match result {
+            Ok(users) => {
+                let saved = cache.write_list(PACKAGE_USERS_FILE, &users).is_ok();
+                self.post(|mail| mail.packages.post(PackagesMsg::Users(users)));
+                saved
+            }
+            Err(error) => {
+                self.warn(format!("Could not read the packages of each user: {error}"));
+
+                // Everything would be read again at each start, because a broken user fails each time.
+                true
             }
         }
     }

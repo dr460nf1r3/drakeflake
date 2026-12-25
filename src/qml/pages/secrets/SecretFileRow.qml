@@ -14,8 +14,13 @@ Controls.ItemDelegate {
     required property bool open
     required property bool picked
     required property bool hasRules
+    required property bool canDeclare
+    required property bool wholeSystem
 
     signal pickRequested(bool on)
+    signal declareRequested(var keys)
+    signal useRequested(string name)
+    signal removeRequested(string user, string name)
     signal editRequested
     signal updateKeysRequested
     signal trackRequested
@@ -103,7 +108,12 @@ Controls.ItemDelegate {
             sourceComponent: SecretFileDetails {
                 file: row.modelData
                 hasRules: row.hasRules
+                canDeclare: row.canDeclare
+                wholeSystem: row.wholeSystem
 
+                onDeclareRequested: keys => row.declareRequested(keys)
+                onUseRequested: name => row.useRequested(name)
+                onRemoveRequested: (user, name) => row.removeRequested(user, name)
                 onUpdateKeysRequested: row.updateKeysRequested()
                 onTrackRequested: row.trackRequested()
             }

@@ -64,6 +64,9 @@ fn drawn(state: &State) -> Vec<String> {
                 target,
                 specialisation,
                 token,
+                option: _,
+                package: _,
+                home_user: _,
             })) => {
                 assert_eq!(token, None);
                 let section = section.map_or("window", Section::as_str);
@@ -251,20 +254,4 @@ fn specialisations_open_their_dialog_and_the_running_one_does_nothing() {
             "  gaming (running) -> nothing",
         ]
     );
-}
-
-#[test]
-fn a_page_has_the_same_icon_as_in_the_sidebar() {
-    let sections = include_str!("../../../../src/qml/main/sections.js");
-
-    for section in Section::ALL {
-        let name = format!("name: \"{}\",", section.as_str());
-        let (_, entry) = sections.split_once(&name).unwrap();
-        let (_, icon) = entry.split_once("icon: \"").unwrap();
-
-        assert!(
-            icon.starts_with(&format!("{}\"", icon_of(section))),
-            "{section:?}"
-        );
-    }
 }

@@ -200,7 +200,7 @@ where
 }
 
 /// One result per name, in the order of `names`.
-fn evaluate_values(
+pub(super) fn evaluate_values(
     nix: &Nix,
     target: &Target,
     names: &[OptionName],

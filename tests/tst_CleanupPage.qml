@@ -50,6 +50,9 @@ Item {
         readonly property var generationsModel: fakeGenerations
         readonly property QtObject systemModel: QtObject {
             property bool running: false
+            property var capabilities: ({
+                    whole_system: true
+                })
         }
 
         function showSection(name: string): void {
@@ -89,6 +92,18 @@ Item {
 
         function test_oneGenerationIsNamedInTheSingular(): void {
             compare(findChild(page, "cleanupGenerations").text, "1 system generation");
+        }
+
+        function test_aHomeCleansOnlyWhatItsUserOwns(): void {
+            verify(findChild(page, "cleanupKeepShells").visible);
+            fakeApp.systemModel.capabilities = {
+                whole_system: false
+            };
+            compare(findChild(page, "cleanupGenerations").text, "1 generation of your home");
+            verify(!findChild(page, "cleanupKeepShells").visible);
+            fakeApp.systemModel.capabilities = {
+                whole_system: true
+            };
         }
 
         name: "CleanupPage"

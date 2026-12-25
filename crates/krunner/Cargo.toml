@@ -1,0 +1,31 @@
+[package]
+name = "drakeflake-krunner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# KRunner is part of Plasma: Linux only.
+[target.'cfg(target_os = "linux")'.dependencies]
+drakeflake-config.workspace = true
+drakeflake-evaluate.workspace = true
+drakeflake-exec.workspace = true
+drakeflake-flake.workspace = true
+drakeflake-fs.workspace = true
+drakeflake-log.workspace = true
+drakeflake-open.workspace = true
+drakeflake-render.workspace = true
+drakeflake-store.workspace = true
+drakeflake-validate.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zbus.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+drakeflake-exec = { workspace = true, features = ["testing"] }
+tempfile.workspace = true
+zbus = { workspace = true, features = ["p2p"] }
+
+[lints]
+workspace = true

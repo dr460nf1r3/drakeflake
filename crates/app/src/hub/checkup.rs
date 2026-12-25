@@ -1,5 +1,7 @@
 //! Leftovers in the files of the flake, and those files once they are fixed.
 
+pub mod inputs;
+
 use core::fmt;
 use core::str::FromStr as _;
 use std::collections::BTreeMap;
@@ -14,8 +16,7 @@ use drakeflake_checkup::{
 use drakeflake_evaluate::Cache;
 use drakeflake_evaluate::cache::VALUES_FILE;
 use drakeflake_exec::{CancelToken, Context};
-use drakeflake_file::PACKAGES_PATH;
-use drakeflake_flake::Target;
+use drakeflake_flake::{SystemKind, Target};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::OptionName;
 use drakeflake_store::ValueSnapshot;
@@ -23,6 +24,8 @@ use drakeflake_store::ValueSnapshot;
 use super::argv::{arg, echo};
 use super::ids::PlanNumber;
 use super::operations::{Exclusive, Outcome, Reporting};
+use super::ownfiles::{OwnFilesMsg, inside};
+use super::system::module_kind;
 use super::{Hub, HubError, find_program};
 
 #[derive(Debug)]
@@ -35,6 +38,7 @@ pub enum CheckupMsg {
         result: Result<Vec<FileChange>, CheckupFailure>,
     },
     Applied(Outcome),
+    Own(OwnFilesMsg),
 }
 
 #[derive(Debug)]
@@ -98,7 +102,7 @@ impl From<CheckupError> for CheckupFailure {
 
 impl Exclusive {
     /// Puts every file back when one cannot be written or Nix refuses the inputs.
-    fn fix_files(&self, dir: &Path, changes: &[FileChange]) -> Outcome {
+    pub(super) fn fix_files(&self, dir: &Path, changes: &[FileChange]) -> Outcome {
         let mut written: Vec<&FileChange> = Vec::new();
 
         for change in changes {
@@ -133,7 +137,7 @@ impl Exclusive {
         locked
     }
 
-    fn undo(&self, dir: &Path, written: &[&FileChange]) {
+    pub(super) fn undo(&self, dir: &Path, written: &[&FileChange]) {
         for change in written {
             match write(dir, &change.file, &change.after, &change.before) {
                 Ok(()) => self.console().log(format!("Put back {}", change.file)),
@@ -153,7 +157,7 @@ pub fn check(hub: &Arc<Hub>) -> CancelToken {
 
         let result = local_target(hub)
             .and_then(|(target, dir)| {
-                let used = package_files(&hub.caches().for_target(&target));
+                let used = package_files(&hub.caches().for_target(&target), target.kind);
                 checkup(nix.context(), target, dir, &installed(), &used)
             })
             .inspect_err(|error| log::warn!("no check-up: {error}"));
@@ -189,7 +193,9 @@ pub fn apply(hub: &Arc<Hub>, changes: Vec<FileChange>) -> Result<(), HubError> {
 
 /// Only over the text the change was made from.
 fn write(dir: &Path, file: &str, from: &str, to: &str) -> std::io::Result<()> {
-    let path = dir.join(file);
+    let path = inside(dir, Path::new(file))
+        .map_err(std::io::Error::other)?
+        .path;
 
     if std::fs::read_to_string(&path)? == from {
         drakeflake_fs::atomic_write(&path, to)
@@ -225,9 +231,12 @@ fn checkup(
         .unwrap_or_default();
 
     let mut findings = input_findings(&files, &locked);
-    findings.extend(package_findings(&files, used, |file| {
-        has_generated_header(&file.text)
-    }));
+    findings.extend(package_findings(
+        &files,
+        module_kind(target.kind).packages_path(),
+        used,
+        |file| has_generated_header(&file.text),
+    ));
 
     let own: Vec<SourceFile> = files
         .into_iter()
@@ -261,12 +270,12 @@ fn checkup(
     })
 }
 
-/// The files that set the system packages of the loaded host.
-fn package_files(cache: &Cache) -> Vec<String> {
+fn package_files(cache: &Cache, kind: SystemKind) -> Vec<String> {
     cache
         .read_parsed(VALUES_FILE, ValueSnapshot::from_str)
         .map_or_else(Vec::new, |values| {
-            values.user_files(&OptionName::new(PACKAGES_PATH)).to_vec()
+            let packages = module_kind(kind).packages_path();
+            values.user_files(&OptionName::new(packages)).to_vec()
         })
 }
 
@@ -321,7 +330,8 @@ fn change(
     file: String,
     fixes: &[Fix],
 ) -> Result<FileChange, CheckupError> {
-    let before = std::fs::read_to_string(dir.join(&file))
+    let before = inside(dir, Path::new(&file))
+        .and_then(|found| found.read())
         .inspect_err(|error| log::warn!("cannot read {file}: {error}"))
         .ok()
         .ok_or_else(|| CheckupError::NothingToFix(file.clone()))?;

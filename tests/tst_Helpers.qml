@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/main/helpers.js" as Helpers
 
@@ -9,7 +10,31 @@ Item {
     width: 200
     height: 200
 
+    Component {
+        id: pageComponent
+
+        Kirigami.Page {}
+    }
+
+    Kirigami.PageRow {
+        id: pages
+
+        anchors.fill: parent
+    }
+
     TestCase {
+        function test_popToFirstLeavesOnlyTheFirstPage(): void {
+            for (let count = 0; count < 4; count++)
+                pages.push(pageComponent.createObject(pages));
+
+            const first = pages.items[0];
+            Helpers.popToFirst(pages);
+            compare(pages.depth, 1);
+            compare(pages.items[0], first);
+            Helpers.popToFirst(pages);
+            compare(pages.depth, 1);
+        }
+
         function test_docTextEmpty(): void {
             compare(Helpers.docText(""), "");
         }

@@ -9,7 +9,7 @@ use drakeflake_evaluate::{OtherLock, newest_plan, read_local_lock};
 use drakeflake_flake::lock::{self, LockedInput};
 use drakeflake_flake::{Nix, SystemKind, Target};
 
-use super::{Hub, InputsMsg, PreviewNumber};
+use super::{Hub, InputsMsg, PreviewNumber, generations, home_place};
 
 #[derive(Debug)]
 pub struct UpdatePreview {
@@ -59,7 +59,9 @@ fn preview(nix: &Nix, target: &Target) -> Result<UpdatePreview, PreviewError> {
     let answer = lock::dry_run(nix, target, new_lock.as_deref()).map_err(PreviewError::Flake)?;
     let upcoming = Upcoming::parse(&answer);
 
-    let running = is_this_machine(nix, target).then(|| running(nix)).flatten();
+    let running = is_this_machine(nix, target)
+        .then(|| running(nix, target.kind))
+        .flatten();
 
     Ok(UpdatePreview {
         moved,
@@ -87,12 +89,16 @@ fn moved_inputs(before: &[LockedInput], after: &[LockedInput]) -> Vec<Moved> {
 }
 
 pub fn is_this_machine(nix: &Nix, target: &Target) -> bool {
+    if target.kind == SystemKind::Home {
+        return home_place::is_mine(nix, target);
+    }
+
     target.kind == SystemKind::native()
         && drakeflake_flake::local_hostname(nix.context()).as_deref() == Some(target.host.as_str())
 }
 
-fn running(nix: &Nix) -> Option<Closure> {
-    let roots = drakeflake_closure::roots(None);
+fn running(nix: &Nix, kind: SystemKind) -> Option<Closure> {
+    let roots: Vec<_> = generations::running(kind).into_iter().collect();
 
     drakeflake_closure::read(nix.context(), &roots, None)
         .inspect_err(|error| log::warn!("no old versions for the preview: {error}"))

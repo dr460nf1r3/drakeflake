@@ -45,6 +45,7 @@ fn prompts(hub: &Hub) -> Vec<Option<Question>> {
         .filter_map(|message| match message {
             ConsoleMsg::Prompt(prompt) => Some(prompt),
             ConsoleMsg::Lines(_)
+            | ConsoleMsg::HomeConflict(_)
             | ConsoleMsg::Screen {
                 session: _,
                 changes: _,

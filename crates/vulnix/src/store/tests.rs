@@ -55,7 +55,7 @@ fn the_last_report_comes_back_and_a_broken_one_counts_as_none() {
     store.save_report(&report).unwrap();
     assert_eq!(store.report(), Some(report));
 
-    std::fs::write(store.report_file(), "nonsense").unwrap();
+    std::fs::write(&store.report, "nonsense").unwrap();
     assert_eq!(store.report(), None);
 }
 
@@ -115,4 +115,27 @@ fn entries_hidden_at_the_same_time_are_all_kept() {
     });
 
     assert_eq!(store.hidden().unwrap().len(), COUNT);
+}
+
+#[test]
+fn the_report_of_a_home_leaves_the_one_of_the_system_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let system = Store::at(dir.path().join("cache/vulnix"), &dir.path().join("state"));
+    let home = system.clone().for_home();
+
+    let report = Report {
+        packages: Vec::new(),
+        system: PathBuf::from("/nix/store/x-home-manager-generation"),
+        scanned_at: 1,
+    };
+
+    home.save_report(&report).unwrap();
+    home.mark_seen(&report).unwrap();
+    home.edit_hidden(|all| all.extend([hidden("zlib")]))
+        .unwrap();
+
+    assert!(system.report().is_none() && !system.seen.exists());
+    assert_eq!(home.report().map(|it| it.system), Some(report.system));
+    assert_eq!(system.hidden().unwrap(), BTreeSet::from([hidden("zlib")]));
+    assert_eq!(home.data(), system.data());
 }

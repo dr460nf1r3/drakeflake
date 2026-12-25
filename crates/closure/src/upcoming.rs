@@ -8,6 +8,8 @@ use crate::name::StoreName;
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Upcoming {
     pub built: Vec<StoreName>,
+    /// The derivations of `built`, in the same order.
+    pub derivations: Vec<String>,
     pub fetched: Vec<StoreName>,
     /// As Nix words them, for example `6.9 MiB`. Empty when nothing is fetched.
     pub download: String,
@@ -40,7 +42,10 @@ impl Upcoming {
                 let name = StoreName::of(path.trim_end().trim_end_matches(".drv"));
 
                 match list {
-                    Some(List::Built) => upcoming.built.push(name),
+                    Some(List::Built) => {
+                        upcoming.built.push(name);
+                        upcoming.derivations.push(line.trim().to_owned());
+                    }
                     Some(List::Fetched) => upcoming.fetched.push(name),
                     None => {}
                 }
@@ -55,6 +60,24 @@ impl Upcoming {
         }
 
         upcoming
+    }
+
+    /// Room the downloads need. What this machine builds itself has no known size.
+    #[must_use = "only reads the size"]
+    pub fn unpacked_bytes(&self) -> Option<u64> {
+        let (number, unit) = self.unpacked.split_once(' ')?;
+        let (whole, tenth) = number.split_once('.').unwrap_or((number, "0"));
+        let tenths = whole.parse::<u64>().ok()?.checked_mul(10)? + tenth.parse::<u64>().ok()?;
+
+        let scale: u64 = match unit {
+            "KiB" => 1 << 10_u32,
+            "MiB" => 1 << 20_u32,
+            "GiB" => 1 << 30_u32,
+            "TiB" => 1 << 40_u32,
+            _ => return None,
+        };
+
+        Some(tenths.checked_mul(scale)? / 10)
     }
 
     /// The packages of `running` that come in a version it does not have.

@@ -1,6 +1,7 @@
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 
 use super::*;
+use crate::local_host::choose_host;
 use crate::values::eval_value;
 
 #[test]
@@ -40,6 +41,7 @@ fn hosts_of_this_machines_kind_come_first() {
     let names = || HostNames {
         nixos: vec!["box".to_owned(), "both".to_owned()],
         darwin: vec!["mac".to_owned(), "both".to_owned()],
+        homes: vec!["alice@alpha".to_owned()],
     };
 
     let listed = |native| {
@@ -52,11 +54,23 @@ fn hosts_of_this_machines_kind_come_first() {
 
     assert_eq!(
         listed(SystemKind::NixOs),
-        ["nixos:box", "nixos:both", "darwin:mac", "darwin:both"]
+        [
+            "nixos:box",
+            "nixos:both",
+            "darwin:mac",
+            "darwin:both",
+            "home:alice@alpha"
+        ]
     );
     assert_eq!(
         listed(SystemKind::Darwin),
-        ["darwin:mac", "darwin:both", "nixos:box", "nixos:both"]
+        [
+            "darwin:mac",
+            "darwin:both",
+            "nixos:box",
+            "nixos:both",
+            "home:alice@alpha"
+        ]
     );
 
     let hosts = names().into_hosts(SystemKind::Darwin);
@@ -174,10 +188,15 @@ fn hosts_of_a_flake_without_darwin_configurations_are_listed_purely() {
 
     let path = dir.path().canonicalize().unwrap();
     let hosts = list_hosts(&Nix::system(), &format!("path:{}", path.display())).unwrap();
-    let names: Vec<_> = hosts.iter().map(|host| host.name.as_str()).collect();
+    let names: Vec<_> = hosts.hosts.iter().map(|host| host.name.as_str()).collect();
 
     assert_eq!(names, ["a", "b"]);
-    assert!(hosts.iter().all(|host| host.kind == SystemKind::NixOs));
+    assert!(
+        hosts
+            .hosts
+            .iter()
+            .all(|host| host.kind == SystemKind::NixOs)
+    );
 }
 
 #[test]
@@ -212,7 +231,11 @@ fn scripted_listing(
         if call.has_arg("path:/flake#nixosConfigurations") {
             Ok(success(nixos))
         } else {
-            Ok(failure(darwin_stderr))
+            Ok(failure(if call.has_arg("path:/flake#homeConfigurations") {
+                "error: the homes are broken"
+            } else {
+                darwin_stderr
+            }))
         }
     });
 
@@ -224,8 +247,9 @@ fn a_flake_with_only_nixos_configurations_lists_those_hosts() {
     let missing = "error: flake 'path:/flake' does not provide attribute 'darwinConfigurations'";
     let (runner, nix) = scripted_listing(r#"["b","a"]"#, missing);
 
-    let hosts = list_hosts(&nix, "path:/flake").unwrap();
+    let HostList { hosts, complete } = list_hosts(&nix, "path:/flake").unwrap();
 
+    assert!(!complete, "the homes are broken");
     assert_eq!(
         hosts
             .iter()
@@ -236,7 +260,7 @@ fn a_flake_with_only_nixos_configurations_lists_those_hosts() {
     assert!(hosts.iter().all(|host| host.kind == SystemKind::NixOs));
 
     let calls = runner.calls();
-    assert_eq!(calls.len(), 2);
+    assert_eq!(calls.len(), 3);
     assert!(calls.iter().all(|call| call.program == "nix"));
     assert!(
         calls
@@ -244,6 +268,29 @@ fn a_flake_with_only_nixos_configurations_lists_those_hosts() {
             .all(|call| call.cwd.as_deref() == Some(Path::new("/flake")))
     );
     assert!(calls.iter().all(|call| call.timeout == SHORT_TIMEOUT));
+}
+
+#[test]
+fn homes_with_a_name_that_is_no_name_are_left_out() {
+    let (_, exec) = ScriptedRunner::start(|call| {
+        Ok(success(if call.has_arg("/flake#homeConfigurations") {
+            r#"["alice@alpha","bob@beta.example","-x","a b","${evil}"]"#
+        } else {
+            "[]"
+        }))
+    });
+
+    let HostList { hosts, complete } = list_hosts(&Nix::new(exec), "/flake").unwrap();
+
+    assert!(complete);
+
+    assert_eq!(
+        hosts,
+        ["alice@alpha", "bob@beta.example"].map(|name| Host {
+            name: name.into(),
+            kind: SystemKind::Home,
+        })
+    );
 }
 
 #[test]

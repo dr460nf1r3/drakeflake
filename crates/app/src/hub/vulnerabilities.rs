@@ -6,12 +6,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_exec::{CancelToken, ExecError};
-use drakeflake_flake::Nix;
-use drakeflake_vulnix::{PackageCve, Report, Store, VulnixError, running_system};
+use drakeflake_flake::{Nix, SystemKind};
+use drakeflake_vulnix::{PackageCve, Report, Store, VulnixError};
 
-use super::Hub;
 use super::fleet::now;
 use super::try_package::{ToolError, find_or_build};
+use super::{Hub, generations};
 
 #[derive(Debug)]
 pub enum VulnerabilitiesMsg {
@@ -60,7 +60,8 @@ impl core::error::Error for ScanError {
 pub fn load(hub: &Arc<Hub>) {
     hub.spawn_background("vulnerabilities", |hub, _| {
         let mail = &hub.mail.vulnerabilities;
-        let store = Store::user();
+        let kind = hub.capabilities().kind;
+        let store = store_of(kind);
 
         let report = store.as_ref().ok().and_then(Store::report);
 
@@ -70,7 +71,7 @@ pub fn load(hub: &Arc<Hub>) {
 
         mail.post(VulnerabilitiesMsg::Shown {
             report,
-            system: running_system(),
+            system: generations::running(kind),
         });
         mail.post(VulnerabilitiesMsg::Hidden(
             store.and_then(|store| store.hidden()),
@@ -90,8 +91,9 @@ pub fn scan(hub: &Arc<Hub>) -> CancelToken {
 }
 
 fn report(hub: &Hub, nix: &Nix) -> Result<Report, ScanError> {
-    let system = running_system().ok_or(ScanError::Vulnix(VulnixError::NoSystem))?;
-    let store = Store::user().map_err(ScanError::Vulnix)?;
+    let kind = hub.capabilities().kind;
+    let system = generations::running(kind).ok_or(ScanError::Vulnix(VulnixError::NoSystem))?;
+    let store = store_of(kind).map_err(ScanError::Vulnix)?;
     let activity = hub.console().activity("vulnix", "Getting vulnix…");
     let vulnix = find_or_build(nix, hub.target().as_ref(), "vulnix").map_err(ScanError::Tool)?;
 
@@ -107,6 +109,13 @@ fn report(hub: &Hub, nix: &Nix) -> Result<Report, ScanError> {
     mark_seen(&store, &report);
 
     Ok(report)
+}
+
+fn store_of(kind: SystemKind) -> Result<Store, VulnixError> {
+    match kind {
+        SystemKind::NixOs | SystemKind::Darwin => Store::user(),
+        SystemKind::Home => Store::home(),
+    }
 }
 
 /// The tray reports only what the page did not show yet.

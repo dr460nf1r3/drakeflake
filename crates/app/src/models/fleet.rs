@@ -32,6 +32,7 @@ use self::deploy::Sheet;
 use self::phase::{Checked, Phase};
 use self::remote::{LastTerminal, ShownLog};
 use self::review::ShownReview;
+pub(super) use self::review::{changes_json, finding_json};
 use self::rollback::LastRollback;
 use self::upkeep::LastUpkeep;
 use crate::hub::Hub;

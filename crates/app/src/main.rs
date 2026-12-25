@@ -13,6 +13,7 @@ mod graphics;
 mod hub;
 mod macos;
 mod models;
+mod quiet_engine;
 mod raise;
 mod startup;
 mod stderr_log;
@@ -182,6 +183,7 @@ fn main() {
     // Background threads may still run nix and must not touch Qt objects while those are torn down.
     hub.shutdown();
     relay.detach();
+    quiet_engine::silence_teardown();
     drop(app);
     drop(models);
 

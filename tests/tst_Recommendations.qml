@@ -43,6 +43,31 @@ Item {
             return Recommendations.list(options, changes, darwin, generations, inputs, cpu || "");
         }
 
+        function test_manyGenerationsOfAHome(): void {
+            const values = healthy();
+            const options = {
+                details: name => ({
+                            valueDisplay: values[name]
+                        }),
+                undocumented: () => []
+            };
+            const changes = {
+                option_state: () => ""
+            };
+            const found = Recommendations.list(options, changes, false, new Array(21), [], "", false);
+            compare(found.map(entry => entry.title), ["21 generations of your home are kept"]);
+        }
+
+        // Home Manager has nix.gc and programs.nh of its own, and no option for the manual or the store.
+        function test_aHomeIsAskedForItsOwnCleaner(): void {
+            const found = runWith({
+                "programs.nh.enable": "false",
+                "programs.nh.clean.enable": "false",
+                "nix.gc.automatic": "false"
+            }, null, false, [], [], [], "");
+            compare(keysOf(found), "nh");
+        }
+
         function keysOf(found: var): string {
             return found.map(entry => entry.key).join(",");
         }

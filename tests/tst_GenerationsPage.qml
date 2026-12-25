@@ -132,6 +132,27 @@ Item {
             verify(!page.specialisationSheet.visible);
         }
 
+        function shownTexts(item: var): var {
+            const own = item.visible && item.text !== undefined ? [item.text] : [];
+            return Array.from(item.children ?? []).reduce((all, child) => all.concat(shownTexts(child)), own);
+        }
+
+        function test_aHomeIsInUseAndNeverBooted(): void {
+            const before = fakeSystem.capabilities;
+            fakeSystem.capabilities = {
+                specialisations: false,
+                generation_modes: ["switch"],
+                whole_system: false
+            };
+            const page = createTemporaryObject(pageComponent, root);
+            fakeGenerations.finish(true);
+            tryVerify(() => shownTexts(page.flickable).includes("in use"));
+            const texts = shownTexts(page.flickable);
+            verify(!texts.includes("default at boot"));
+            verify(!texts.includes("Boot"));
+            fakeSystem.capabilities = before;
+        }
+
         name: "GenerationsPage"
         when: windowShown
     }

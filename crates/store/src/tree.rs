@@ -136,7 +136,7 @@ fn tree_shape(names: &[&str]) -> Vec<TreeShape> {
         .collect()
 }
 
-fn segments(path: &str) -> Vec<&str> {
+pub fn segments(path: &str) -> Vec<&str> {
     let mut start = 0;
     let mut parts: Vec<&str> = attr_separators(path)
         .filter_map(|dot| {

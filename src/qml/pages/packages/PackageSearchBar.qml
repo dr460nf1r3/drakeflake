@@ -116,5 +116,11 @@ Controls.Control {
                 }
             ]
         }
+
+        PolicyNotice {
+            Layout.fillWidth: true
+            packages: bar.packages
+            changes: bar.app.changeModel
+        }
     }
 }

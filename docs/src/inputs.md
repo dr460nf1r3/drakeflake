@@ -2,8 +2,9 @@
 
 The **Inputs** page lists the inputs of your system flake from `flake.lock`.
 For each input you see its source, the locked revision and its date, and
-whether upstream has a newer revision. From here you update your inputs and set
-up update notifications.
+whether upstream has a newer revision. From here you add, update and remove
+inputs, and set up update notifications. **Binary Caches** at the top opens the
+[list of the servers](binary-caches.md) Nix downloads packages from.
 
 ![The Inputs page with home-manager and nixpkgs](images/inputs.png)
 
@@ -80,6 +81,9 @@ example without a network, click **Try Again**.
 
 If no input has an update, the page shows what the next rebuild does.
 
+**Who Has It?** below the packages asks the binary caches for them. See
+[Find a cache for what you build](binary-caches.md#find-a-cache-for-what-you-build).
+
 A preview belongs to one [target](targets.md). After you switch to another one,
 the page is empty and **Preview** starts a new one.
 
@@ -99,7 +103,8 @@ click **Apply**.
 
 1. The page previews the update, as **Preview** does.
 2. Click **Update and Build**. This updates `flake.lock`, builds the new system
-   and lists what it changes compared with the running one.
+   and shows what it changes compared with the running one, as
+   [Check Impact…](applying.md#check-the-impact) does.
 3. Click **Apply**. The new system starts with the
    [safety timer](applying.md#apply-with-a-safety-timer). If you do not keep it, the previous
    system comes back.
@@ -208,6 +213,97 @@ access-tokens = github.com=ghp_yourtokenhere
 Put it in a file only you can read, for example `~/.config/nix/nix.conf`. Do
 not put it in your system configuration, because that ends up in the
 world-readable Nix store.
+
+## Add an input
+
+**Add Input…** adds another flake to `flake.nix` and can import its modules. The
+flake must be in a local folder.
+
+> **Warning:** A module of another flake can change every part of your system,
+> also what runs as root. Only add a flake whose authors you trust with that. To
+> undo it, use **Remove Input…** and apply again.
+
+![The modules and packages of a flake before it is added](images/add-input.png)
+
+1. Choose one of the **Known Flakes**, or enter an address. A reference such as
+   `github:owner/repo` or `git+https://…`, the address of a page on GitHub or
+   GitLab and the address of a tarball all work.
+2. Click **Read**. Nix downloads the flake and lists what it offers. This
+   evaluates code of the flake (see
+   [Foreign flakes](security.md#foreign-flakes)). **Cancel** stops it, and it
+   gives up after two minutes. If one of its inputs is a folder of this machine
+   or a server in your network, the flake is not evaluated and the page names the
+   input.
+3. Change the name of the input if you want another one.
+4. Under **Use Your Own Inputs**, choose which of its inputs follow yours. For
+   nixpkgs this is preselected.
+5. Under **Modules to Import**, choose the modules. The list has the modules for
+   the system of your host and those for Home Manager.
+6. Click **Review…** and read the change of `flake.nix`.
+7. Click **Change 1 File**. The app writes `flake.nix` and runs
+   `nix flake lock`. If that fails, `flake.nix` gets its old content back and the
+   **Console** has the reason.
+8. The modules are staged. [Apply](applying.md) them on the **Changes** page.
+
+An input that follows yours saves a second copy of nixpkgs. On the other hand,
+the binary cache of the project no longer fits, and this machine builds the
+packages of that flake.
+
+Overlays and packages of the flake are only listed. To use them, add them to your
+configuration yourself.
+
+The change of `flake.nix` is not committed.
+
+### Modules need the argument inputs
+
+The generated file imports `inputs.<name>.nixosModules.<module>`, and modules for
+Home Manager through `home-manager.sharedModules`. This only works when your
+flake passes `inputs` to the modules of the host with `specialArgs`. The app
+checks this for every host that imports the generated file. If one of them does
+not, the modules are left out and the page shows the line to add:
+
+```nix
+outputs =
+  { nixpkgs, ... }@inputs:
+  {
+    nixosConfigurations.alpha = nixpkgs.lib.nixosSystem {
+      specialArgs = { inherit inputs; };
+      modules = [ ./configuration.nix ];
+    };
+  };
+```
+
+For a home of its own the line is `extraSpecialArgs = { inherit inputs; };` in
+`homeManagerConfiguration`, and the modules for Home Manager are imported directly.
+
+Add the line, then click **Review…** again. `_module.args` is not enough. You
+can also add the input without its modules and paste the import into one of your
+files.
+
+The modules are left out for the same reason if a host cannot be evaluated, if
+Home Manager is not a system module of the host, or if the module is for another
+system.
+
+If `flake.nix` is written in a way the app does not edit, for example with
+`inputs = import ./inputs.nix;`, nothing is changed. The page shows the lines to
+paste, and **Open flake.nix** opens the file in your editor.
+
+> **Note:** DrakeFlake 1.1.0 reads a generated file with such modules, but does
+> not know them. It drops their imports the next time it saves the file. Remove
+> the modules on the **Changes** page before you go back to that version.
+
+## Remove an input
+
+**Remove Input…** in a row shows the change first, like **Add Input…** does. The
+lines of the input and its argument of `outputs` are removed from `flake.nix`.
+
+If a file still uses the input, nothing is removed and the page names the file.
+Remove the use there first. The generated file is an exception: the app removes
+the modules it imports from the input in the same change.
+
+The running system keeps what the modules set up until you rebuild. If your
+configuration still sets an option of a removed module, the rebuild fails with
+"The option … does not exist". Remove these settings as well.
 
 ## Packages pinned by DrakeFlake
 
@@ -478,6 +574,7 @@ starts with `fleet infra: error:` and the exit code is 1.
 
 ## Related
 
+- [Binary caches](binary-caches.md)
 - [Pull Requests](pull-requests.md)
 - [Reviewing and applying](applying.md)
 - [Generations, cleanup and actions](maintenance.md)

@@ -1,7 +1,7 @@
 use std::ffi::OsStr;
 use std::path::Path;
 
-use drakeflake_exec::{Context, SHORT_TIMEOUT};
+use drakeflake_exec::SHORT_TIMEOUT;
 use drakeflake_render::HostName;
 use serde::{Deserialize, Serialize};
 
@@ -17,10 +17,18 @@ pub struct Host {
     pub kind: SystemKind,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HostList {
+    pub hosts: Vec<Host>,
+    /// Without the home configurations when they fail to evaluate.
+    pub complete: bool,
+}
+
 #[derive(Debug, Default)]
 struct HostNames {
     nixos: Vec<String>,
     darwin: Vec<String>,
+    homes: Vec<String>,
 }
 
 impl HostNames {
@@ -36,9 +44,14 @@ impl HostNames {
             kind: SystemKind::Darwin,
         });
 
+        let homes = self.homes.into_iter().map(|name| Host {
+            name: name.into(),
+            kind: SystemKind::Home,
+        });
+
         match native {
-            SystemKind::NixOs => nixos.chain(darwin).collect(),
-            SystemKind::Darwin => darwin.chain(nixos).collect(),
+            SystemKind::NixOs | SystemKind::Home => nixos.chain(darwin).chain(homes).collect(),
+            SystemKind::Darwin => darwin.chain(nixos).chain(homes).collect(),
         }
     }
 }
@@ -148,14 +161,15 @@ fn worktree_state(nix: &Nix, target: &Target) -> String {
     }
 }
 
-pub fn list_hosts(nix: &Nix, flake: &str) -> Result<Vec<Host>, FlakeError> {
+pub fn list_hosts(nix: &Nix, flake: &str) -> Result<HostList, FlakeError> {
     validate_flake(flake)?;
 
     let cwd = local_flake_dir(flake);
-    let (nixos, darwin) = std::thread::scope(|scope| {
+    let (nixos, darwin, homes) = std::thread::scope(|scope| {
         let names = |kind: SystemKind| attr_names(nix, flake, kind.attr(), cwd.as_deref());
 
         let darwin = scope.spawn(move || names(SystemKind::Darwin));
+        let homes = scope.spawn(move || names(SystemKind::Home));
         let nixos = names(SystemKind::NixOs);
 
         (
@@ -163,12 +177,16 @@ pub fn list_hosts(nix: &Nix, flake: &str) -> Result<Vec<Host>, FlakeError> {
             darwin
                 .join()
                 .unwrap_or(Err(FlakeError::ThreadCrashed("the host listing thread"))),
+            homes.join().ok().and_then(Result::ok),
         )
     });
+
+    let complete = homes.is_some();
 
     let names = HostNames {
         nixos: nixos?,
         darwin: darwin?,
+        homes: usable(homes.unwrap_or_default()),
     };
 
     let hosts = names.into_hosts(SystemKind::native());
@@ -180,7 +198,23 @@ pub fn list_hosts(nix: &Nix, flake: &str) -> Result<Vec<Host>, FlakeError> {
         .join(", ");
 
     log::debug!("{} declares hosts: {summary}", flake.trim());
-    Ok(hosts)
+    Ok(HostList { hosts, complete })
+}
+
+/// Such a name can come from any flake and ends up on the command line of nh.
+fn usable(homes: Vec<String>) -> Vec<String> {
+    homes
+        .into_iter()
+        .filter(|name| {
+            let usable = !name.starts_with('-') && validate_host(name).is_ok();
+
+            if !usable {
+                log::warn!("the home configuration {name:?} is not offered because of its name");
+            }
+
+            usable
+        })
+        .collect()
 }
 
 fn attr_names(
@@ -228,75 +262,6 @@ pub fn is_missing_output(stderr: &str, attr: &str) -> bool {
             && (line.contains("does not provide attribute")
                 || line.contains(&format!("{quoted} missing")))
     })
-}
-
-#[must_use = "only reads the host name"]
-pub fn local_hostname(context: &Context) -> Option<String> {
-    let clean = |text: String| Some(text.trim().to_owned()).filter(|host| !host.is_empty());
-
-    std::fs::read_to_string("/etc/hostname")
-        .ok()
-        .and_then(clean)
-        .or_else(|| std::env::var("HOSTNAME").ok().and_then(clean))
-        .or_else(|| macos_hostname(context).and_then(clean))
-}
-
-pub fn choose_host(
-    hosts: &[Host],
-    preferred: Option<&str>,
-    local: Option<&str>,
-) -> Result<Host, FlakeError> {
-    let declared = |name: &str| hosts.iter().find(|host| host.name == name).cloned();
-
-    if let Some(wanted) = preferred.filter(|name| !name.is_empty()) {
-        return declared(wanted).ok_or_else(|| FlakeError::HostNotDeclared {
-            host: wanted.into(),
-            found: host_names(hosts),
-        });
-    }
-
-    if let Some(local) = local.and_then(declared) {
-        log::debug!(
-            "no host configured. Using this machine's host {}",
-            local.name
-        );
-        return Ok(local);
-    }
-
-    match hosts {
-        [] => Err(FlakeError::NoHostsDeclared),
-        [only] => {
-            log::debug!(
-                "no host configured. Using the only declared host {}",
-                only.name
-            );
-            Ok(only.clone())
-        }
-        _ => Err(FlakeError::SeveralHosts(host_names(hosts))),
-    }
-}
-
-fn host_names(hosts: &[Host]) -> String {
-    hosts
-        .iter()
-        .map(|host| host.name.as_str())
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-/// macOS has neither `/etc/hostname` nor `HOSTNAME` set by default.
-#[cfg(target_os = "macos")]
-fn macos_hostname(context: &Context) -> Option<String> {
-    context
-        .probe("scutil", ["--get", "LocalHostName"], SHORT_TIMEOUT)
-        .ok()
-        .filter(|captured| captured.success() && captured.raw_stdout().is_none())
-        .map(drakeflake_exec::Captured::into_stdout)
-}
-
-#[cfg(not(target_os = "macos"))]
-const fn macos_hostname(_context: &Context) -> Option<String> {
-    None
 }
 
 #[cfg(test)]

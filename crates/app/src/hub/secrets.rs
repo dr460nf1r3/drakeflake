@@ -9,12 +9,13 @@ use std::sync::Arc;
 use drakeflake_evaluate::secrets_current;
 use drakeflake_exec::Context;
 use drakeflake_file::{FileError, GitState};
-use drakeflake_flake::{DeclaredSecret, FlakeError, Nix, Target};
+use drakeflake_flake::{DeclaredSecret, FlakeError, Nix, Secrets, SopsScope, Target};
 use drakeflake_sops::Encrypted;
 
 use super::Hub;
 use super::editor::local_copy;
 use super::ids::TargetEpoch;
+use super::setup::relative_to;
 use super::terminal::{self, LaunchError, quote};
 use super::try_package::{ToolError, find_or_build};
 
@@ -32,7 +33,7 @@ pub enum SecretsMsg {
         files: Vec<SecretFile>,
         has_rules: bool,
     },
-    Declared(Result<Vec<PlacedSecret>, FlakeError>),
+    Declared(Result<Box<Declared>, FlakeError>),
     /// Nothing was read, since no system is loaded yet.
     NoTarget,
     Failed(SecretsError),
@@ -48,11 +49,63 @@ pub struct SecretFile {
     pub untracked: bool,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct PlacedSecret {
     pub secret: DeclaredSecret,
     /// The file in the flake folder. `None` for one of another flake.
     pub file: Option<PathBuf>,
+}
+
+#[derive(Debug)]
+pub struct PlacedScope {
+    pub scope: SopsScope,
+    /// The default file in the flake folder.
+    pub file: Option<PathBuf>,
+}
+
+#[derive(Debug, Default)]
+pub struct Declared {
+    pub secrets: Vec<PlacedSecret>,
+    /// Empty without the sops-nix module.
+    pub scopes: Vec<PlacedScope>,
+    pub users: Vec<String>,
+    pub logins: Vec<String>,
+    pub groups: Vec<String>,
+    pub services: Vec<String>,
+    pub agenix: bool,
+}
+
+impl Declared {
+    fn placed(read: Secrets, dir: Option<&Path>) -> Self {
+        let place = |file: &str| {
+            let dir = dir?;
+            local_copy(file, dir).filter(|file| file.starts_with(dir))
+        };
+
+        Self {
+            secrets: read
+                .secrets
+                .into_iter()
+                .map(|secret| PlacedSecret {
+                    file: place(&secret.file),
+                    secret,
+                })
+                .collect(),
+            scopes: read
+                .scopes
+                .into_iter()
+                .map(|scope| PlacedScope {
+                    file: place(&scope.file),
+                    scope,
+                })
+                .collect(),
+            users: read.users,
+            logins: read.logins,
+            groups: read.groups,
+            services: read.services,
+            agenix: read.agenix,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,17 +179,7 @@ pub fn load_declared(hub: &Arc<Hub>) {
 
         let declared = secrets_current(nix, &target, &hub.caches().for_target(&target))
             .inspect_err(|error| log::warn!("no list of secrets: {error}"))
-            .map(|secrets| {
-                secrets
-                    .into_iter()
-                    .map(|secret| PlacedSecret {
-                        file: dir.as_deref().and_then(|dir| {
-                            local_copy(&secret.file, dir).filter(|file| file.starts_with(dir))
-                        }),
-                        secret,
-                    })
-                    .collect()
-            });
+            .map(|read| Box::new(Declared::placed(read, dir.as_deref())));
 
         hub.post_about_target(epoch, |mail| {
             mail.secrets.post(SecretsMsg::Declared(declared));
@@ -188,6 +231,14 @@ fn report(hub: &Hub, result: Result<(), SecretsError>) {
         log::warn!("secrets: {error}");
         hub.mail.secrets.post(SecretsMsg::Failed(error));
     }
+}
+
+/// The folder of the generated file below the flake. `None` for a file outside of it.
+pub fn entry_folder(hub: &Hub) -> Option<PathBuf> {
+    let dir = flake_dir(hub).ok()?;
+    let entry = relative_to(&hub.managed_file().ok()?, &dir)?;
+
+    entry.parent().map(Path::to_owned)
 }
 
 fn flake_dir(hub: &Hub) -> Result<PathBuf, SecretsError> {

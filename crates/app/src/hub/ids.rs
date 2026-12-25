@@ -95,6 +95,12 @@ counter!(
     next
 );
 
+counter!(
+    CustomiseNumber,
+    "One job of the page that customises a package: the answer of a stopped one is dropped.",
+    next
+);
+
 pub struct Sequence(AtomicU64);
 
 impl Sequence {

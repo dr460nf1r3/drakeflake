@@ -1,3 +1,5 @@
+mod customised;
+
 use core::fmt;
 use std::io::{self, ErrorKind};
 use std::path::PathBuf;
@@ -6,6 +8,8 @@ use drakeflake_exec::ExecError;
 use drakeflake_plan::{Origin, Priority, Refusal, StateError, SyntaxError};
 use drakeflake_render::{OptionName, PackageAttr};
 use drakeflake_validate::{ExpressionError, InputError};
+
+pub use self::customised::CustomisedError;
 
 #[derive(Debug)]
 pub enum FileError {
@@ -21,6 +25,7 @@ pub enum FileError {
     },
     /// A package or module whose source has no pinned revision.
     MissingSource(Origin),
+    Customised(CustomisedError),
     Option {
         name: OptionName,
         source: Box<Self>,
@@ -70,6 +75,7 @@ impl FileError {
             | Self::HostScopeNotAllowed(_)
             | Self::Package { attr: _, source: _ }
             | Self::MissingSource(_)
+            | Self::Customised(_)
             | Self::Option { name: _, source: _ }
             | Self::Encode(_)
             | Self::StateTooLarge(_)
@@ -117,6 +123,7 @@ impl fmt::Display for FileError {
             Self::MissingSource(origin) => {
                 write!(f, "there is no pinned revision of {}", origin.label())
             }
+            Self::Customised(error) => error.fmt(f),
             Self::Option { name, source } => write!(f, "{name}: {source}"),
             Self::Encode(error) => error.fmt(f),
             Self::StateTooLarge(bytes) => {
@@ -175,6 +182,7 @@ impl core::error::Error for FileError {
             Self::Expression(error) => Some(error),
             Self::Syntax(error) => Some(error),
             Self::Option { name: _, source } => Some(source.as_ref()),
+            Self::Customised(error) => error.source(),
             Self::Encode(error) => Some(error),
             Self::State(error) => Some(error),
             Self::Refused(error) => Some(error),

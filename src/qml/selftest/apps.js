@@ -1,4 +1,5 @@
 .pragma library
+.import "../main/helpers.js" as Helpers
 .import "../main/kinds.js" as Kinds
 
 function steps(test) {
@@ -98,7 +99,7 @@ function steps(test) {
         },
         {
             name: "back from the apps",
-            run: () => test.app.pageStack.pop(test.app.sectionPages.packages),
+            run: () => Helpers.popTo(test.app.pageStack, test.app.sectionPages.packages),
             delay: 300
         }
     ];

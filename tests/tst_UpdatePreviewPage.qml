@@ -17,6 +17,8 @@ Item {
         property bool previewing: false
         property var preview: null
         property int previews: 0
+        readonly property FakeCaches caches: FakeCaches {
+        }
 
         function preview_update(): void {
             fakeModel.previews += 1;
@@ -30,6 +32,9 @@ Item {
         readonly property var pageStack: null
         readonly property QtObject systemModel: QtObject {
             property bool target_ready: true
+            readonly property var capabilities: ({
+                    whole_system: true
+                })
         }
 
         function showSection(name: string): void {

@@ -15,10 +15,16 @@ Item {
         property string host: "alpha"
         property var hosts: [
             {
-                name: "alpha"
+                name: "alpha",
+                kind: "nixos"
             },
             {
-                name: "beta"
+                name: "beta",
+                kind: "nixos"
+            },
+            {
+                name: "alice@alpha",
+                kind: "home"
             }
         ]
         property string flake: "/etc/nixos"
@@ -29,14 +35,16 @@ Item {
         property bool running: false
         property string refusal: ""
         property int retargets: 0
+        property string askedKind: ""
         property var capabilities: ({
                 default_flake: "/etc/nixos"
             })
 
         signal state_changed
 
-        function retarget(flake: string, host: string, managed: string): string {
+        function retarget(flake: string, host: string, managed: string, kind: string): string {
             fakeSystem.retargets += 1;
+            fakeSystem.askedKind = kind;
             return fakeSystem.refusal;
         }
 
@@ -165,8 +173,17 @@ Item {
 
         function test_aPickedHostIsWrittenIntoTheField(): void {
             const section = createTemporaryObject(sectionComponent, root);
-            findChild(section, "settingsHosts").picked("beta");
+            findChild(section, "settingsHosts").picked("nixos:beta");
             compare(hostField(section).text, "beta");
+            hostField(section).accepted();
+            compare(fakeSystem.askedKind, "nixos");
+        }
+
+        function test_aTypedHostHasNoKind(): void {
+            const section = createTemporaryObject(sectionComponent, root);
+            type(hostField(section), "gamma");
+            hostField(section).accepted();
+            compare(fakeSystem.askedKind, "");
         }
 
         function test_enterWithoutAFlakeDoesNotRetarget(): void {

@@ -88,6 +88,8 @@ impl ChangeModel {
             return;
         };
 
+        let nix_value = self.stand_in(&setting).unwrap_or(nix_value);
+
         self.checks.insert(
             setting.clone(),
             Check {

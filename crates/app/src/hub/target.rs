@@ -1,21 +1,37 @@
 use std::sync::Arc;
 
 use drakeflake_file::GitState;
-use drakeflake_flake::{Nix, Target};
+use drakeflake_flake::{Nix, SystemKind, Target, same_flake};
 
-use super::console::Console;
-use super::host_list::hosts_of;
+use super::host_list::{hosts_of, last_known};
 use super::ids::LoadGeneration;
+use super::impact::{self, ImpactMsg};
+use super::scans::generations_of;
 use super::services::Services;
 use super::{
-    CacheUse, ChangesMsg, Hub, ManagedError, SystemMsg, TargetInfo, Warning, WarningId, import,
+    CacheUse, Capabilities, ChangesMsg, GenerationsMsg, Hub, ManagedError, SystemMsg, TargetInfo,
+    Warning, WarningId, home_place, import,
 };
 
 #[derive(Debug, Clone, Copy)]
 pub struct Requested<'a> {
     pub flake: &'a str,
     pub preferred_host: Option<&'a str>,
+    pub preferred_kind: Option<SystemKind>,
     pub cache_use: CacheUse,
+}
+
+pub(super) fn is_same_system(
+    current: Option<&Target>,
+    flake: &str,
+    host: Option<&str>,
+    kind: Option<SystemKind>,
+) -> bool {
+    current.is_some_and(|target| {
+        same_flake(&target.flake, flake)
+            && host.is_some_and(|host| host == target.host)
+            && kind.is_none_or(|kind| kind == target.kind)
+    })
 }
 
 pub(super) fn resolve(
@@ -27,12 +43,13 @@ pub(super) fn resolve(
     let Requested {
         flake: requested,
         preferred_host: preferred,
+        preferred_kind: kind,
         cache_use,
     } = asked;
 
     let flake = drakeflake_flake::normalize_flake(requested);
 
-    let is_same = drakeflake_flake::same_flake(requested, &flake);
+    let is_same = same_flake(requested, &flake);
 
     if !is_same {
         services.console.warn(format!(
@@ -60,9 +77,9 @@ pub(super) fn resolve(
     }
 
     let (host, hosts) = match hosts {
-        Ok(list) => (choose_listed(nix.context(), &list, preferred), list),
+        Ok(list) => (choose_listed(nix.context(), &list, preferred, kind), list),
         Err(error) => (
-            fallback_host(services.console, error, preferred),
+            fallback_host(services, &flake, error, preferred, kind),
             Vec::new(),
         ),
     };
@@ -82,9 +99,11 @@ pub(super) fn resolve(
         kind: host.kind,
     };
 
+    let place = home_place::find(services, nix, &target, cache_use);
+
     if !services
         .session
-        .store_target_if_current(generation, &target)
+        .store_target_if_current(generation, &target, place)
     {
         log::debug!("load generation {generation} superseded before the target was set");
         return None;
@@ -162,6 +181,7 @@ fn announce(
         kind: target.kind,
         hosts,
         managed_path: managed.as_ref().ok().cloned(),
+        home_place: services.session.home_place(),
     };
 
     let state = managed.map_err(ManagedError::File).and_then(|path| {
@@ -171,8 +191,19 @@ fn announce(
             .map_err(ManagedError::State)
     });
 
+    let here = impact::is_here(nix, target);
+    let generations = generations_of(Capabilities::selected(services.session));
+
     services.session.post_if_output_is(generation, epoch, || {
         services.mail.system.post(SystemMsg::Target(info));
+        services
+            .mail
+            .generations
+            .post(GenerationsMsg::Generations(generations));
+        services
+            .mail
+            .changes
+            .post(ChangesMsg::Impact(ImpactMsg::Here(here)));
         services.mail.changes.post(ChangesMsg::Managed(state));
     });
 
@@ -183,30 +214,31 @@ fn choose_listed(
     context: &drakeflake_exec::Context,
     list: &[drakeflake_flake::Host],
     preferred: Option<&str>,
+    kind: Option<SystemKind>,
 ) -> Result<drakeflake_flake::Host, drakeflake_flake::FlakeError> {
-    let local = drakeflake_flake::local_hostname(context);
-    log::debug!(
-        "hosts {list:?}, preferred {preferred:?}, local hostname {:?}",
-        local.as_deref()
-    );
-    drakeflake_flake::choose_host(list, preferred, local.as_deref())
+    log::debug!("hosts {list:?}, preferred {preferred:?} {kind:?}");
+    drakeflake_flake::find_host(context, list, preferred, kind)
 }
 
+/// A guessed kind could save the settings of a system into a home, so only a host of the last list is tried.
 fn fallback_host(
-    console: &Console,
+    services: Services<'_>,
+    flake: &str,
     error: drakeflake_flake::FlakeError,
     preferred: Option<&str>,
+    kind: Option<SystemKind>,
 ) -> Result<drakeflake_flake::Host, drakeflake_flake::FlakeError> {
-    match preferred {
-        Some(name) if drakeflake_flake::validate_host(name).is_ok() => {
-            console.warn(format!("Could not list hosts ({error}). Trying \"{name}\""));
-            Ok(drakeflake_flake::Host {
-                name: name.into(),
-                kind: drakeflake_flake::SystemKind::native(),
-            })
-        }
-        _ => Err(error),
-    }
+    let host = preferred.and_then(|name| last_known(services, flake, name, kind));
+
+    let Some(host) = host else {
+        return Err(error);
+    };
+
+    services.console.warn(format!(
+        "Could not list hosts ({error}). Trying \"{}\"",
+        host.name
+    ));
+    Ok(host)
 }
 
 pub(super) fn check(

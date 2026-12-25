@@ -9,6 +9,7 @@ import "../components"
 import "configured"
 import "options"
 import "../main/helpers.js" as Helpers
+import "entries/open.js" as Entries
 
 Kirigami.ScrollablePage {
     id: page
@@ -82,6 +83,7 @@ Kirigami.ScrollablePage {
                 list.currentIndex = row.index;
                 page.app.showOption(name);
             }
+            onEntriesRequested: name => Entries.showEntries(page.app, page.app.optionModel, name, page)
         }
         footer: ShowMoreFooter {
             shown: list.count

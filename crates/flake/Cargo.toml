@@ -15,10 +15,10 @@ drakeflake-render.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 log.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true
 
 [dev-dependencies]
-tempfile.workspace = true
 drakeflake-exec = { workspace = true, features = ["testing"] }

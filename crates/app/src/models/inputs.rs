@@ -1,15 +1,20 @@
+mod adding;
+mod caches;
 mod guided;
 mod preview;
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use adding::Adding;
+use caches::CacheList;
 use drakeflake_flake::lock::{LockedInput, UpdateCheck};
 use guided::Guided;
 use qtbridge::qobject;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::hub::caches::Wanted;
 use crate::hub::guided::GuidedMsg;
 use crate::hub::{Hub, HubError, InputsMsg, LockReadError, Mode, PreviewNumber, Upstream};
 use crate::models::relay::{Relay, SystemNote};
@@ -35,7 +40,11 @@ pub struct InputsModel {
     preview: Value,
     previewing: bool,
     preview_number: PreviewNumber,
+    /// What the last preview has to build.
+    upcoming: Vec<String>,
     guided: Guided,
+    adding: Adding,
+    caches: CacheList,
 }
 
 impl InputsModel {
@@ -61,13 +70,13 @@ impl InputsModel {
     fn handle(&mut self, message: InputsMsg) {
         match message {
             InputsMsg::Flake(flake) => {
-                self.forget_preview();
+                self.forget_target();
                 self.guided = Guided::default();
                 self.flake = flake;
                 self.read_new_flake();
             }
             InputsMsg::Host => {
-                self.forget_preview();
+                self.forget_target();
                 self.guided.start_over();
             }
             InputsMsg::Lock { flake, result } if flake == self.flake => self.on_lock(result),
@@ -94,15 +103,27 @@ impl InputsModel {
             {
                 self.previewing = false;
                 self.preview = preview::json_of(&result);
+                self.upcoming = result
+                    .map(|found| preview::derivations(&found.upcoming))
+                    .unwrap_or_default();
             }
             InputsMsg::Preview(_, _) => log::debug!("dropping the preview of another target"),
             InputsMsg::Guided(message) => self.on_guided(message),
+            InputsMsg::Adding(message) => {
+                if self.adding.handle(message) {
+                    self.read_again();
+                }
+            }
+            InputsMsg::Caches(message) => self.caches.handle(message),
         }
     }
 
-    fn forget_preview(&mut self) {
+    fn forget_target(&mut self) {
         self.preview = Value::Null;
         self.previewing = false;
+        self.adding.stop();
+        self.caches.stop_asking();
+        self.caches = CacheList::default();
     }
 
     fn read_new_flake(&mut self) {
@@ -167,6 +188,8 @@ impl InputsModel {
     qproperty!("preview", Read = preview, Notify = state_changed);
     qproperty!("previewing", Read = previewing, Notify = state_changed);
     qproperty!("guided", Read = guided, Notify = state_changed);
+    qproperty!("adding", Read = adding, Notify = state_changed);
+    qproperty!("caches", Read = caches, Notify = state_changed);
 
     pub fn inputs(&self) -> Value {
         json!(self.rows())
@@ -190,6 +213,14 @@ impl InputsModel {
 
     pub fn guided(&self) -> Value {
         self.guided.json()
+    }
+
+    pub fn adding(&self) -> Value {
+        self.adding.json(&self.flake, &self.inputs)
+    }
+
+    pub fn caches(&self) -> Value {
+        self.caches.json()
     }
 
     #[qsignal]
@@ -254,6 +285,75 @@ impl InputsModel {
     pub fn guided_start_over(&mut self) {
         self.guided.start_over();
         self.preview_update();
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn look_up_flake(&mut self, reference: String) {
+        self.adding.look_up(&self.hub, &reference);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn plan_input(&mut self, chosen: Value) {
+        self.adding.plan(&self.hub, &chosen);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn plan_input_removal(&mut self, name: String) {
+        self.adding.plan_removal(&self.hub, name);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn change_inputs(&mut self) {
+        self.adding.apply(&self.hub);
+        self.state_changed();
+    }
+
+    /// Keeps what was read about the flake.
+    #[qslot]
+    pub fn drop_input_plan(&mut self) {
+        self.adding.forget_plan();
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn stop_adding(&mut self) {
+        self.adding.stop();
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn load_caches(&mut self) {
+        self.caches.load(&self.hub);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn test_cache(&mut self, address: String) {
+        self.caches.test(&self.hub, &address);
+        self.state_changed();
+    }
+
+    /// An empty name forgets the last answer.
+    #[qslot]
+    pub fn look_up_cachix(&mut self, name: String) {
+        self.caches.look_up(&self.hub, &name);
+        self.state_changed();
+    }
+
+    /// Without `paths`, asks for what the last preview has to build.
+    #[qslot]
+    pub fn who_has(&mut self, paths: Vec<String>) {
+        let wanted = if paths.is_empty() {
+            Wanted::Derivations(self.upcoming.clone())
+        } else {
+            Wanted::Paths(paths)
+        };
+
+        self.caches.ask(&self.hub, wanted);
         self.state_changed();
     }
 }

@@ -1,13 +1,14 @@
 use drakeflake_config::{Config, Nix, Targets};
-use drakeflake_open::Section;
+use drakeflake_open::{OpenOption, OpenRequest, Section};
 use drakeflake_render::HostName;
 
-use super::{Launch, Overrides, Startup, section, select_target};
+use super::{Launch, Overrides, Startup, known, select_target};
 
 fn saved() -> Nix {
     Nix {
         flake_path: "/saved".to_owned(),
         host: Some(HostName::from("saved-host")),
+        kind: None,
         managed_path: Some("saved.nix".to_owned()),
     }
 }
@@ -53,6 +54,7 @@ fn blank_saved_values_count_as_unset() {
     let nix = Overrides::default().apply(&Nix {
         flake_path: "/saved".to_owned(),
         host: Some(HostName::from(" ")),
+        kind: None,
         managed_path: Some(String::new()),
     });
 
@@ -88,8 +90,10 @@ fn a_specialisation_alone_opens_something() {
         config: Config::default(),
         overrides: Overrides::default(),
         launch: Launch::Load,
-        section: None,
-        specialisation: specialisation.map(ToOwned::to_owned),
+        opens: OpenRequest {
+            specialisation: specialisation.map(ToOwned::to_owned),
+            ..OpenRequest::default()
+        },
         warning: None,
     };
 
@@ -100,9 +104,31 @@ fn a_specialisation_alone_opens_something() {
 
 #[test]
 fn the_environment_opens_only_a_known_page() {
-    let named = |name: &str| section(Some(name.to_owned()));
+    let named = |name: &str| known("DRAKEFLAKE_SECTION", Some(name.to_owned()));
 
     assert_eq!(named(" inputs "), Some(Section::Inputs));
     assert_eq!(named("nowhere"), None);
     assert_eq!(named(" "), None);
+
+    let option = |name: &str| known::<OpenOption>("DRAKEFLAKE_OPTION", Some(name.to_owned()));
+
+    assert!(option("services.openssh.enable").is_some());
+    assert_eq!(option("a\nb"), None);
+}
+
+#[test]
+fn the_saved_kind_belongs_to_the_saved_host() {
+    let kept = Nix {
+        kind: Some("home".to_owned()),
+        ..saved()
+    };
+
+    let kind = |values| overrides(values).apply(&kept).kind;
+
+    assert_eq!(
+        kind(&[("DRAKEFLAKE_MANAGED_FILE", "x.nix")]).as_deref(),
+        Some("home")
+    );
+    assert_eq!(kind(&[("DRAKEFLAKE_HOST", "other")]), None);
+    assert_eq!(kind(&[("DRAKEFLAKE_FLAKE", "/other")]), None);
 }

@@ -25,6 +25,9 @@ Item {
             property string section: "overview"
             property int clicks: 0
             property string target: ""
+            property var systemModel: ({
+                    capabilities: {}
+                })
 
             width: 1200
             height: 600
@@ -103,6 +106,19 @@ Item {
                 wait(50);
                 compare(list.contentY, end, section);
             }
+        }
+
+        function test_aHomeHidesWhatOnlyASystemHas(): void {
+            const window = opened(600);
+            const shown = name => window.globalDrawer.leaf(name).visible;
+            verify(shown("home") && shown("impermanence"));
+            window.systemModel = {
+                capabilities: {
+                    whole_system: false
+                }
+            };
+            verify(!shown("home") && !shown("impermanence"));
+            verify(shown("generations") && shown("packages"));
         }
 
         function test_theTargetButtonFitsIntoTheHeader(): void {

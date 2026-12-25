@@ -36,3 +36,14 @@ pub fn priority_choices_value(type_name: &str, input: &str, mode: &str) -> Value
 
     json!({ "choices": choices, "implicit": offered.implicit.to_string() })
 }
+
+/// Version 1.1 had no text field for the types of `/etc/passwd` and kept the quotes of the user.
+pub(super) fn editor_text(option: &ManagedOption) -> String {
+    option
+        .type_name
+        .strip_suffix(", not containing newlines or colons")
+        .and_then(|_| option.input.strip_prefix('"')?.strip_suffix('"'))
+        .filter(|text| !text.contains(['"', '\\', '$']))
+        .unwrap_or(&option.input)
+        .to_owned()
+}

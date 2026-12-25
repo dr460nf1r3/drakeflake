@@ -127,6 +127,17 @@ impl OptionIndex {
         self.entries.get(index)
     }
 
+    pub(crate) fn below(&self, prefix: &str) -> &[OptionDecl] {
+        let start = self
+            .entries
+            .partition_point(|entry| entry.name.as_str() < prefix);
+
+        let after = self.entries.get(start..).unwrap_or_default();
+        let count = after.partition_point(|entry| entry.name.as_str().starts_with(prefix));
+
+        after.get(..count).unwrap_or_default()
+    }
+
     #[must_use = "the ranked matches are the only result of the search"]
     pub fn search(&self, query: &str, keep: impl Fn(&OptionDecl) -> bool) -> Vec<usize> {
         rank(query, self.entries.len(), |index| {

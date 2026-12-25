@@ -83,3 +83,18 @@ fn own_profiles_are_the_links_to_a_generation() {
 
     assert_eq!(own_profiles(home.path(), None), [dir.join("home-manager")]);
 }
+
+#[test]
+fn the_profile_of_home_manager_is_found_in_the_home() {
+    let home = tempfile::tempdir().unwrap();
+    assert_eq!(home_profile(home.path(), None), None);
+
+    let dir = home.path().join(".local/state/nix/profiles");
+    std::fs::create_dir_all(&dir).unwrap();
+    symlink("home-manager-3-link", dir.join("home-manager")).unwrap();
+
+    assert_eq!(
+        home_profile(home.path(), Some("alice")),
+        Some(dir.join("home-manager"))
+    );
+}

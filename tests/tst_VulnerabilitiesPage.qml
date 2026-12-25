@@ -75,6 +75,11 @@ Item {
 
         readonly property var vulnerabilityModel: fakeModel
         readonly property bool vibrancy: false
+        property var systemModel: ({
+                capabilities: {
+                    whole_system: true
+                }
+            })
 
         function openExternal(url: string): void {
             root.opened = url;
@@ -120,6 +125,21 @@ Item {
             page.actions[0].trigger();
             compare(fakeModel.scans, 1);
             compare(fakeModel.cancels, 1);
+        }
+
+        function test_aHomeIsNamed(): void {
+            verify(placeholder().explanation.includes("running system"));
+            fakeApp.systemModel = {
+                capabilities: {
+                    whole_system: false
+                }
+            };
+            verify(placeholder().explanation.includes("your home"));
+            fakeApp.systemModel = {
+                capabilities: {
+                    whole_system: true
+                }
+            };
         }
 
         function test_aFailedFirstScanShowsItsReason(): void {

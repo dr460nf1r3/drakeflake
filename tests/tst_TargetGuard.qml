@@ -55,8 +55,9 @@ Item {
         id: fakeStack
 
         property int depth: 1
+        readonly property var items: [null]
 
-        function pop(page: var): void {
+        function pop(): void {
             fakeStack.depth = 1;
         }
     }
@@ -299,6 +300,36 @@ Item {
             guard.open("", "");
             compare(fakeApp.section, "inputs");
             compare(fakeTargets.calls, []);
+        }
+
+        function test_aPageOfAWholeSystemStaysClosedForAHome(): void {
+            const guard = opened();
+            fakeSystem.capabilities = {
+                specialisations: false,
+                whole_system: false
+            };
+            guard.open("", "caches");
+            compare(fakeApp.section, "options");
+            compare(fakeApp.notes.length, 1);
+            guard.open("", "inputs");
+            compare(fakeApp.section, "inputs");
+        }
+
+        function test_aPageOfAWholeSystemClosesAfterASwitchToAHome(): void {
+            fakeSystem.capabilities = {
+                specialisations: true,
+                whole_system: true
+            };
+            opened().open("Servers", "impermanence");
+            compare(fakeApp.section, "impermanence");
+            fakeSystem.target_ready = false;
+            fakeSystem.state_changed();
+            fakeSystem.capabilities = {
+                specialisations: false,
+                whole_system: false
+            };
+            fakeSystem.target_ready = true;
+            tryCompare(fakeApp, "section", "overview");
         }
 
         function test_theTrayAsksBeforeItOpensAnotherTarget(): void {

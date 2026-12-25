@@ -13,6 +13,7 @@ use drakeflake_open::Section;
 pub use generations::PROFILES;
 use generations::old_generations;
 
+const CURRENT_SYSTEM: &str = "/run/current-system";
 const GIB: u64 = 1024 * 1024 * 1024;
 const LOW_SPACE: u64 = 5 * GIB;
 const BOOT_PARTS: [&str; 3] = ["kernel", "initrd", "kernel-modules"];
@@ -47,10 +48,7 @@ impl Health {
 
         Self {
             restart_needed: reports.restart
-                && restart_needed(
-                    Path::new("/run/booted-system"),
-                    Path::new("/run/current-system"),
-                ),
+                && restart_needed(Path::new("/run/booted-system"), Path::new(CURRENT_SYSTEM)),
             staged: if reports.staged {
                 drakeflake_file::staged_dir()
                     .inspect_err(|err| drakeflake_log::warn!("staged edits not counted: {err}"))
@@ -58,7 +56,8 @@ impl Health {
             } else {
                 0
             },
-            failed_units: if reports.failed_services {
+            // Without a system made by Nix, its services are the matter of another system.
+            failed_units: if reports.failed_services && Path::new(CURRENT_SYSTEM).exists() {
                 failed_units(exec)
             } else {
                 Vec::new()

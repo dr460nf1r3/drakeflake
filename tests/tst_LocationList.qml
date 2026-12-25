@@ -37,6 +37,12 @@ Item {
         signalName: "opened"
     }
 
+    SignalSpy {
+        id: changeSpy
+
+        signalName: "changeRequested"
+    }
+
     TestCase {
         function test_returnOpensTheFocusedLocation(): void {
             const list = createTemporaryObject(listComponent, root);
@@ -48,6 +54,32 @@ Item {
             compare(openedSpy.count, 1);
             compare(openedSpy.signalArguments[0][0], "/etc/nixos/configuration.nix");
             compare(openedSpy.signalArguments[0][1], 12);
+        }
+
+        function test_aFileOfTheFlakeCanBeChangedOrSaysWhyNot(): void {
+            const list = createTemporaryObject(listComponent, root);
+            const change = findChild(list, "changeInFile");
+            verify(!change.visible);
+
+            const place = (refusal, generated) => ({
+                        "/etc/nixos/configuration.nix": {
+                            input: "5",
+                            refusal: refusal,
+                            generated: generated
+                        }
+                    });
+            list.places = place("A <b>condition</b>.", false);
+            verify(change.visible && !change.enabled);
+            compare(findChild(list, "changeRefusal").text, "A <b>condition</b>.");
+
+            list.places = place("Generated.", true);
+            verify(!change.visible);
+            verify(!findChild(list, "changeRefusal").visible);
+
+            list.places = place("", false);
+            changeSpy.target = list;
+            change.clicked();
+            compare(changeSpy.signalArguments[0][1], "5");
         }
 
         function test_pathsStayPlainText(): void {

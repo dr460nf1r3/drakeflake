@@ -13,8 +13,9 @@ hm) fixture=hmflake host=hmhost ;;
 darwin) fixture=darwinflake host=darwinhost ;;
 missing) fixture=testflake host=testhost ;;
 hive) fixture=hiveflake host=alpha ;;
+standalone) fixture=homeflake host=alice@alpha ;;
 *)
-	echo "usage: $0 [plain|hm|darwin|missing|hive] [run-name]" >&2
+	echo "usage: $0 [plain|hm|darwin|missing|hive|standalone] [run-name]" >&2
 	exit 2
 	;;
 esac
@@ -124,6 +125,13 @@ chmod +x "$dir/bin/git"
 sh "$repo/tests/fixtures/hardware/root.sh" "$dir/hardware"
 cp -r "$repo/tests/fixtures/hardware/nixos-hardware" "$dir/bin/"
 export DRAKEFLAKE_HARDWARE_ROOT="$dir/hardware"
+if [ "$kind" = plain ] || [ "$kind" = hm ]; then
+	# The impact check compares two recorded systems, whatever this machine runs.
+	mkdir -p "$dir/bin/impact"
+	cp "$repo"/tests/fixtures/impact/closure-* "$dir/bin/impact/"
+	sh "$repo/tests/fixtures/impact/systems.sh" "$dir/bin/impact"
+	export DRAKEFLAKE_RUN_ROOT="$dir/bin/impact/run"
+fi
 # The Cleanup page gets recorded links and sizes, so its pictures show nothing of this machine.
 {
 	echo '#!/bin/sh'
@@ -138,6 +146,9 @@ export DRAKEFLAKE_HARDWARE_ROOT="$dir/hardware"
 } >"$dir/bin/nix-store"
 cp "$repo/tests/fixtures/store/paths.json" "$repo/tests/fixtures/store/profile.json" "$dir/bin/"
 sh "$repo/tests/fixtures/store/links.sh" "$dir/links"
+# A flake to add and the binary caches, so neither needs the network.
+cp "$repo/tests/fixtures/inputs/nix-config.json" "$repo/tests/fixtures/inputs/cachix.json" "$repo/tests/fixtures/inputs/sops-nix.lock" "$dir/bin/"
+cp "$repo/tests/fixtures/inputs/metadata.json" "$dir/bin/sops-metadata.json"
 if [ "$kind" = plain ]; then
 	{
 		echo '#!/bin/sh'
@@ -187,6 +198,13 @@ touch "$dir/blank/etc/hosts"
 export DRAKEFLAKE_PERSIST_ROOT="$dir/root" DRAKEFLAKE_PERSIST_SNAPSHOT="$dir/blank"
 export DRAKEFLAKE_SELFTEST_DIR="$dir/shots" DRAKEFLAKE_SELFTEST_APPLY="${SELFTEST_APPLY-save}" DRAKEFLAKE_SELFTEST_SUITE="$kind"
 
+if [ "$kind" = standalone ]; then
+	# The home belongs to alice, so the app runs as her in a folder of its own. No activation reaches a real home.
+	sed -i "s|\"/home/|\"$dir/homes/|; s|x86_64-linux|$(uname -m)-linux|" "$dir/flake/flake.nix"
+	sh "$repo/tests/fixtures/home/generations.sh" "$dir/homes/alice"
+	export USER=alice HOME="$dir/homes/alice"
+fi
+
 cd "$repo"
 start=$(date +%s)
 set +e
@@ -200,6 +218,15 @@ else
 fi
 code=$?
 set -e
+
+qml_dir=${DRAKEFLAKE_QML_DIR:-$repo/src/qml}
+problems=$(grep -E "\.(qml|js|mjs):[0-9]+(:[0-9]+)?: [A-Za-z]*Error:|^file://$qml_dir/[^ ]+:[0-9]+: |Specified pages do not conform" "$dir/out.log" |
+	sort | uniq -c | sort -rn || true)
+if [ -n "$problems" ]; then
+	echo "SELFTEST FAIL: QML errors in the log" >>"$dir/out.log"
+	echo "$problems"
+	[ "$code" -ne 0 ] || code=1
+fi
 
 elapsed=$(($(date +%s) - start))
 printf '%s %s\n' "$code" "$elapsed" >"$dir/result"

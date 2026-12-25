@@ -1,7 +1,8 @@
 # Self-test
 
-`scripts/selftest.sh [plain|hm|darwin|missing|hive] [run]` copies a fixture flake to a
-temp dir. Do not run it in the repo: the app would `git add` the generated files.
+`scripts/selftest.sh [plain|hm|darwin|missing|hive|standalone] [run]` copies a
+fixture flake to a temp dir. Do not run it in the repo: the app would `git add`
+the generated files.
 
 It runs the app headless (`QT_QPA_PLATFORM=offscreen`) and prints `SELFTEST PASS`
 or `FAIL`. Shots land in the run's `shots/`. `hm` also runs a real
@@ -13,13 +14,23 @@ debug output is filtered.
 - Every suite runs with a `curl` that answers for `api.github.com/repos` from
   `tests/fixtures/github/curl` and hands all other addresses to the real one.
   Its `gh` prints a made-up token.
+- The same `curl` answers for binary caches, Cachix and one patch. The `nix` in
+  `tests/fixtures/store` answers for flakes that are read before they are added,
+  test builds and the impact check. It hands every other call to the real one. A
+  new command of the app that reaches the network or builds needs an answer there.
 - `plain`, `hm` and `darwin` use the fixtures `testflake`, `hmflake` and
   `darwinflake`, in the step order of `SelfTest.qml`.
 - `missing` runs only `selftest/missing.js`, with no flake folder.
 - `hive` runs only the `selftest/fleet*.js` steps on `hiveflake`, with
   `DRAKEFLAKE_COLMENA` and `DRAKEFLAKE_NIXOS_ANYWHERE` set to the fixture's
   stubs. The stubs print recorded output and never reach a host or a disk.
-- CI, `scripts/coverage.sh` and `AGENTS.md` run all five. A new suite goes into
+- `standalone` runs only `selftest/standalone.js` on `homeflake`, a flake with
+  `homeConfigurations` and no system. The app runs with `USER=alice` and a
+  `HOME` inside the run. `tests/fixtures/home` gives that home two generations.
+  The older one has a stand-in for the activation script, so a switch to it, a
+  file in the way and the backup are tested. Never let a step switch to a home
+  that Nix built. It needs Linux.
+- CI, `scripts/coverage.sh` and `AGENTS.md` run all six. A new suite goes into
   all three.
 
 ## Environment
@@ -49,8 +60,23 @@ debug output is filtered.
   after `then`, before the next step. A `ListView` on a page opened in `run`
   has only its first row then, so wait with `until` for the row you check.
 
+## QML errors
+
+A run fails when its log holds a QML error from any file, a warning from a file
+in `src/qml`, or a page that the page stack refused. Fix the cause. A Breeze
+button that a `Repeater` or a `Loader` creates directly logs
+`hasOwnProperty of null` when it goes away. Use `SearchField` instead of
+`Kirigami.SearchField` for that reason.
+
+The app turns the warnings of the engine off after the event loop ended
+(`quiet_engine.rs`), as every open page logs errors while it is taken apart.
+
 ## Driving controls
 
+- `findChild` walks the visual children, so it never finds a dialog, a sheet or a
+  menu. Give the page an alias for it, for example `declareDialog`.
+- `opened` of a dialog is true only after its animation. Wait for it in `until`.
+- An error in `until` counts as "not yet" and is named when the step times out.
 - Reach controls with `test.findChild(item, objectName)` and call signals
   (`button.clicked()`), so the wiring is tested. Calling a model slot directly
   skips it.

@@ -1,10 +1,17 @@
+mod batch;
+mod caches;
 mod check;
+mod customised;
+mod entries;
+mod impact;
 mod json;
+mod more_rows;
 mod persist;
 mod preview;
 mod rows;
 mod scope;
 mod sources;
+mod state;
 #[cfg(test)]
 mod tests;
 
@@ -13,25 +20,18 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use check::{Check, CheckState};
-use drakeflake_file::{ChangeKey, SettingName, StagedChanges};
-use drakeflake_plan::{ManagedOption, ManagedState};
+use drakeflake_file::{Allowance, SettingName, StagedChanges};
+use drakeflake_plan::{Customisation, ManagedOption, ManagedState};
 use drakeflake_render::{OptionName, SpecialisationName};
 use drakeflake_validate::{OptionType, parse_input};
 use qtbridge::qobject;
 use rows::ChangeRow;
 use serde_json::{Value, json};
+use state::ManagedRead;
 
 use crate::hub::Hub;
 use crate::models::count_i32;
 use crate::models::vec_model::{handle_all, vec_list_model};
-
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
-enum ManagedRead {
-    #[default]
-    Pending,
-    Done,
-    Failed(String),
-}
 
 #[derive(Default)]
 pub struct ChangeModel {
@@ -48,6 +48,7 @@ pub struct ChangeModel {
     /// before that would overwrite them.
     draft: Option<PathBuf>,
     revision: i32,
+    impact: impact::Check,
 }
 
 vec_list_model!(ChangeModel, ChangeRow, rows, notify = changed);
@@ -58,25 +59,6 @@ impl ChangeModel {
             hub,
             ..Self::default()
         }
-    }
-
-    fn plan(&self) -> ManagedState {
-        self.changes.plan(&self.managed)
-    }
-
-    fn normalize(&mut self) {
-        // An unread file looks empty, and every reset and removal would be dropped.
-        if self.managed_read == ManagedRead::Done {
-            self.changes.normalize(&self.managed);
-        }
-
-        let changes = &self.changes;
-        self.checks.retain(|setting, check| {
-            changes
-                .of(setting.specialisation.as_ref())
-                .staged_option(&setting.option)
-                .is_some_and(|option| drakeflake_file::check_key(option) == check.input)
-        });
     }
 }
 
@@ -89,6 +71,7 @@ impl ChangeModel {
     qproperty!("revision", Read = revision, Notify = changed);
     qproperty!("checks_pending", Read = checks_pending, Notify = changed);
     qproperty!("checks_failed", Read = checks_failed, Notify = changed);
+    qproperty!("impact", Read = impact, Notify = changed);
 
     pub fn checks_pending(&self) -> i32 {
         count_i32(self.count_pending())
@@ -119,6 +102,10 @@ impl ChangeModel {
 
     pub const fn revision(&self) -> i32 {
         self.revision
+    }
+
+    pub fn impact(&self) -> Value {
+        self.impact_value()
     }
 
     #[qsignal]
@@ -179,61 +166,51 @@ impl ChangeModel {
     /// Moves a generated option to its new name, with the same value, priority and host.
     #[qslot]
     pub fn stage_rename(&mut self, from: String, to: String) -> String {
-        let settings = self.staged_settings(from.clone());
-
-        let Some(option) = self
-            .changes
-            .current_option(&from.as_str().into(), &self.managed)
-            .cloned()
-        else {
-            return format!("{from} is not in the generated file.");
-        };
-
-        let error = self.stage_setting(to, option.type_name, option.input, settings);
-
-        if error.is_empty() {
-            self.stage_reset(from);
-        }
-
-        error
+        self.rename(from, to)
     }
 
     #[qslot]
     pub fn stage_package(&mut self, attr: String, add: bool) -> String {
-        self.package_in(&attr, add, None)
+        self.package_in(&attr, add, "")
     }
 
     #[qslot]
-    pub fn stage_package_in(&mut self, attr: String, add: bool, specialisation: String) -> String {
-        self.scoped(&specialisation, |model, scope| {
-            model.package_in(&attr, add, scope)
-        })
+    pub fn stage_package_in(&mut self, attr: String, add: bool, place: String) -> String {
+        self.package_in(&attr, add, &place)
+    }
+
+    /// Lets nixpkgs build an unfree package, by its name or `*` for all of them.
+    #[qslot]
+    pub fn stage_unfree(&mut self, name: String, mergeable: bool) {
+        self.allow(if name == drakeflake_plan::EVERY_UNFREE {
+            Allowance::EveryUnfree
+        } else {
+            Allowance::Unfree {
+                pname: name,
+                mergeable,
+            }
+        });
+    }
+
+    #[qslot]
+    pub fn stage_insecure(&mut self, name: String) {
+        self.allow(Allowance::Insecure(name));
+    }
+
+    #[qslot]
+    pub fn stage_allowance_removal(&mut self, name: String) {
+        self.changes.stage_allowance_removal(&name, &self.managed);
+        self.refresh();
     }
 
     #[qslot]
     pub fn unstage(&mut self, key: String) {
-        if let Ok(parsed) = key.parse::<ChangeKey>() {
-            self.changes.unstage(&parsed);
-            log::debug!("unstaged {key}");
-        } else {
-            log::warn!("ignoring unknown change key {key:?}");
-        }
-
-        self.normalize();
-        self.refresh();
+        self.drop_change(&key);
     }
 
     #[qslot]
     pub fn clear(&mut self) {
-        log::info!(
-            "unstaged all: {} options, {} packages",
-            self.changes.options().len(),
-            self.changes.packages().len()
-        );
-        self.cleared = Some(self.changes.clone());
-        self.changes.clear();
-        self.normalize();
-        self.refresh();
+        self.drop_all();
     }
 
     /// Edits staged since the clear win over the restored ones.
@@ -271,7 +248,7 @@ impl ChangeModel {
     pub fn staged_input(&self, name: String) -> String {
         self.changes
             .current_option(&name.into(), &self.managed)
-            .map(|option| option.input.clone())
+            .map(json::editor_text)
             .unwrap_or_default()
     }
 
@@ -289,9 +266,8 @@ impl ChangeModel {
     }
 
     #[qslot]
-    #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
     pub fn host_scope_allowed(&self, name: String) -> bool {
-        drakeflake_file::host_scope_allowed(&name)
+        self.hub.capabilities().whole_system() && drakeflake_file::host_scope_allowed(&name)
     }
 
     #[qslot]
@@ -316,7 +292,13 @@ impl ChangeModel {
         self.setting_value(name.into(), &specialisation)
     }
 
-    /// Each specialisation with the state of this package in it.
+    /// Empty, `package` or `overlay` with the staged changes.
+    #[qslot]
+    pub fn customised(&self, attr: String) -> String {
+        self.scope_of(&attr.into()).to_owned()
+    }
+
+    /// Each specialisation and user with the state of this package there.
     #[qslot]
     pub fn package_states(&self, attr: String) -> Value {
         self.package_scopes(&attr.into())
@@ -346,10 +328,64 @@ impl ChangeModel {
         self.source_rows()
     }
 
+    /// The entries of `parent` that are saved or staged here.
+    #[qslot]
+    pub fn entries(&self, parent: String) -> Value {
+        self.entry_rows(&parent)
+    }
+
+    #[qslot]
+    pub fn entry_options(&self, entry: String, specialisation: String) -> Value {
+        self.options_of(&entry, &specialisation)
+    }
+
+    /// Makes the entry exist without setting anything of it.
+    #[qslot]
+    pub fn stage_entry(&mut self, entry: String, host: String, specialisation: String) -> String {
+        self.stage_empty(entry.into(), &host, &specialisation)
+    }
+
+    /// In every specialisation too.
+    #[qslot]
+    pub fn remove_entry(&mut self, entry: String) {
+        self.drop_entry(&entry);
+    }
+
+    #[qslot]
+    pub fn unstage_entry(&mut self, entry: String) {
+        self.keep_entry(&entry);
+    }
+
     #[qslot]
     pub fn stage_module_removal(&mut self, path: String) {
         self.stage_removal_of(&path);
         self.refresh();
+    }
+
+    /// Returns why nothing started, or an empty text.
+    #[qslot]
+    pub fn check_impact(&mut self) -> String {
+        let refused = self.start_impact();
+        self.refresh();
+        refused
+    }
+
+    #[qslot]
+    pub fn stage_uncustomised(&mut self, attr: String) {
+        self.stage_custom(&attr.into(), Customisation::default());
+        self.refresh();
+    }
+
+    #[qslot]
+    pub fn stage_flake_module_removal(&mut self, module: String) {
+        self.stage_flake_module_removal_of(&module);
+        self.refresh();
+    }
+
+    /// Empty once the cache and its keys are staged, otherwise the reason.
+    #[qslot]
+    pub fn stage_cache(&mut self, address: String, keys: String) -> String {
+        self.add_cache(&address, &keys).err().unwrap_or_default()
     }
 
     #[qslot]

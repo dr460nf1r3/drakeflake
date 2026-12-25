@@ -6,6 +6,8 @@ use serde_json::Value;
 use super::OptionDecl;
 use crate::raw::{Lenient, present};
 
+const PASSWD_ENTRY_CLAUSE: &str = ", not containing newlines or colons";
+
 #[derive(Deserialize)]
 pub struct RawOption {
     #[serde(default, deserialize_with = "present")]
@@ -72,10 +74,11 @@ impl RawOption {
         Some(OptionDecl {
             name: OptionName::new(name),
             description: self.description.and_then(Doc::text).unwrap_or_default(),
-            type_name: self
-                .type_name
-                .valid()
-                .unwrap_or_else(|| "unspecified".to_owned()),
+            type_name: self.type_name.valid().map_or_else(
+                || "unspecified".to_owned(),
+                // The " or " of the clause reads as a choice of types.
+                |text| text.replace(PASSWD_ENTRY_CLAUSE, ""),
+            ),
             default_text: self.default.and_then(Doc::text),
             example_text: self.example.and_then(Doc::text),
             declarations: self

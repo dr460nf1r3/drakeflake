@@ -55,6 +55,7 @@ fn staging_and_committing_round_trip() {
         &after,
         Some(&old_lock),
         worktree_lock(path).as_deref(),
+        drakeflake_file::ModuleKind::System,
     );
 
     if body.is_empty() {

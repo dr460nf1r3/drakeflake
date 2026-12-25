@@ -17,6 +17,8 @@ ColumnLayout {
     // The other specialisations that set this option.
     required property var elsewhere
     required property string scopeHost
+    // The settings the choice is for do not agree.
+    property bool mixedHosts: false
     required property string currentHost
     required property string hostState
     readonly property string onlyHost: picker.scopeHost || picker.currentHost
@@ -40,11 +42,15 @@ ColumnLayout {
                 value: picker.onlyHost,
                 label: picker.scopeHost.length > 0 ? qsTr("Only %1").arg(picker.scopeHost) : qsTr("Only this host (%1)").arg(picker.currentHost)
             };
-            return picker.onlyHost.length > 0 ? [all, only] : [all];
+            const mixed = {
+                value: "*",
+                label: qsTr("Different for each option")
+            };
+            return [].concat(picker.mixedHosts ? [mixed] : [], [all], picker.onlyHost.length > 0 ? [only] : []);
         }
-        generalValue: picker.scopeHost
+        generalValue: picker.mixedHosts ? "*" : picker.scopeHost
         purpose: qsTr("Applies to")
-        enabled: picker.onlyHost.length > 0 || picker.specialisationsAllowed
+        enabled: picker.mixedHosts || picker.onlyHost.length > 0 || picker.specialisationsAllowed
 
         onGeneralPicked: host => picker.picked("", host)
         onSpecialisationPicked: name => picker.picked(name, "")
@@ -59,6 +65,8 @@ ColumnLayout {
         text: {
             if (picker.specialisation.length > 0)
                 return qsTr("A specialisation is a named variant of the system that you can switch to. This value applies only while %1 runs and wins over the normal one. Items of a list are added.").arg(picker.specialisation);
+            if (picker.mixedHosts)
+                return qsTr("Some options of this entry are saved for one host only. A choice here applies to all of them.");
             if (picker.scopeHost.length > 0)
                 return qsTr("Written under lib.mkIf (config.networking.hostName == \"%1\"): other hosts importing the file ignore it.").arg(picker.scopeHost);
             if (picker.currentHost.length > 0)

@@ -199,10 +199,11 @@ function historyGroup(app, query) {
 
 function groups(app, query) {
     const can = app.systemModel.capabilities;
-    const offered = entry => Sections.offered(entry.open.section, app.macos) && (can.generations || entry.open.section !== "generations") && (can.images || !entry.open.images) && (entry.open.kind !== "rebuild" || can.rebuild.includes(entry.open.mode));
+    const offered = entry => Sections.offered(entry.open.section, app.macos, can.whole_system) && (can.generations || entry.open.section !== "generations") && (can.images || !entry.open.images) && (entry.open.kind !== "rebuild" || can.rebuild.includes(entry.open.mode));
     const pages = Entries.pages().filter(offered);
     const actions = Entries.actions().filter(offered);
-    const optionsTitle = app.systemModel.kind === "darwin" ? qsTr("nix-darwin Options") : qsTr("NixOS Options");
+    const systemTitle = app.systemModel.kind === "darwin" ? qsTr("nix-darwin Options") : qsTr("NixOS Options");
+    const optionsTitle = can.whole_system === false ? qsTr("Home Manager Options") : systemTitle;
     const homePrefix = name => name.split(".").slice(3).join(".");
     const all = [entryGroup("pages", qsTr("Pages"), pages, query), entryGroup("actions", qsTr("Actions"), actions, query), entryGroup("settings", qsTr("Settings"), Entries.settings(), query), optionGroup("options", optionsTitle, qsTr("All %1 in Options"), app.optionModel, query, "option", name => name), optionGroup("configured", qsTr("Set in Your Flake"), qsTr("All %1 in Configured"), app.configuredModel, query, "configured", name => name)];
     const source = sourceGroup(app, query);

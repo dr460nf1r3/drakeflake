@@ -9,7 +9,7 @@ pub use refresh::{PublishedCommit, Refresh, RefreshError, StagedCommit, Wait, Wr
 
 pub(crate) const APP_PACKAGES_FILE: &str = "app-packages.json";
 pub const FINGERPRINT_FILE: &str = "fingerprint";
-pub(crate) const FLEET_FILE: &str = "fleet.json";
+pub const FLEET_FILE: &str = "fleet.json";
 pub const HOME_FILE_PREFIX: &str = "hm-";
 pub const HOME_VALUES_SUFFIX: &str = "-values.json";
 pub const HOME_USERS_FILE: &str = "home-users.json";
@@ -25,6 +25,7 @@ pub(crate) const OPTIONS_SKIP_FILE: &str = "options-skip.json";
 pub(crate) const OLD_SKIP_SUFFIX: &str = "-skip-old.json";
 pub const SKIP_SUFFIX: &str = "-skip.json";
 pub const PACKAGES_FILE: &str = "packages.json";
+pub const PACKAGE_USERS_FILE: &str = "package-users.json";
 pub const PACKAGES_SKIP_FILE: &str = "packages-skip.json";
 pub(crate) const PERSISTENCE_FILE: &str = "persistence.json";
 pub(crate) const SECRETS_FILE: &str = "secrets.json";

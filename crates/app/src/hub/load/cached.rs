@@ -2,7 +2,9 @@ use core::str::FromStr as _;
 use std::sync::Arc;
 
 use drakeflake_evaluate::Cache;
-use drakeflake_evaluate::cache::{INSTALLED_FILE, OPTIONS_FILE, PACKAGES_FILE, VALUES_FILE};
+use drakeflake_evaluate::cache::{
+    INSTALLED_FILE, OPTIONS_FILE, PACKAGE_USERS_FILE, PACKAGES_FILE, VALUES_FILE,
+};
 use drakeflake_render::PackageAttr;
 use drakeflake_store::{OptionIndex, PackageIndex, ValueSnapshot};
 
@@ -19,6 +21,12 @@ impl Loader<'_> {
                     installed.into_iter().map(PackageAttr::from).collect(),
                 ));
             });
+        }
+
+        if let Some(users) =
+            cache.read_parsed(PACKAGE_USERS_FILE, |text| serde_json::from_str(text))
+        {
+            self.post(|mail| mail.packages.post(PackagesMsg::Users(users)));
         }
 
         let options = cache.read_parsed(OPTIONS_FILE, OptionIndex::from_str);

@@ -2,7 +2,7 @@
 //! and burns CPU on every start.
 
 use drakeflake_evaluate::cache::HOSTS_FILE;
-use drakeflake_flake::{FlakeError, Host, Nix};
+use drakeflake_flake::{FlakeError, Host, HostList, Nix, SystemKind};
 use serde::{Deserialize, Serialize};
 
 use super::CacheUse;
@@ -18,6 +18,22 @@ struct CachedHosts {
 struct HostsToCache<'a> {
     key: &'a str,
     hosts: &'a [Host],
+}
+
+/// `name` in the list of the last load, whose sources may have changed since.
+pub(super) fn last_known(
+    services: Services<'_>,
+    flake: &str,
+    name: &str,
+    kind: Option<SystemKind>,
+) -> Option<Host> {
+    services
+        .caches
+        .for_flake(flake)
+        .read_parsed(HOSTS_FILE, |text| serde_json::from_str::<CachedHosts>(text))?
+        .hosts
+        .into_iter()
+        .find(|host| host.name == name && kind.is_none_or(|kind| kind == host.kind))
 }
 
 pub(super) fn hosts_of(
@@ -40,7 +56,7 @@ pub(super) fn hosts_of(
         return Ok(cached.hosts);
     }
 
-    let hosts = {
+    let HostList { hosts, complete } = {
         let _activity = services
             .console
             .activity("target", "Reading hosts from the flake…");
@@ -48,7 +64,8 @@ pub(super) fn hosts_of(
         drakeflake_flake::list_hosts(nix, flake)?
     };
 
-    if let Some(key) = key {
+    // The key would hide the missing homes until the flake changes.
+    if let Some(key) = key.filter(|_| complete) {
         let cached = HostsToCache {
             key: &key,
             hosts: &hosts,

@@ -107,6 +107,12 @@ GridLayout {
         }
     }
 
+    SecretWarning {
+        Layout.fillWidth: true
+        Layout.columnSpan: 2
+        file: editor.info.secretFile ?? null
+    }
+
     FieldLabel {
         visible: editor.priorityShown
         text: qsTr("Priority:")

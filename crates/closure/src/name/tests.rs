@@ -42,3 +42,11 @@ fn a_suffix_does_not_make_another_release() {
         "0.6.0-unstable-2026-11-20"
     );
 }
+
+#[test]
+fn a_name_without_a_version_has_a_short_label() {
+    let label = |path: &str| StoreName::of(path).label();
+
+    assert_eq!(label("/nix/store/a-git-2.50"), "git 2.50");
+    assert_eq!(label("/nix/store/a-etc"), "etc");
+}

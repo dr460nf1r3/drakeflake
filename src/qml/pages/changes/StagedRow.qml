@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "exceptions.js" as Exceptions
 
 Controls.ItemDelegate {
     id: row
@@ -24,10 +25,23 @@ Controls.ItemDelegate {
     required property string host
     required property string note
     required property string specialisation
-    readonly property string settings: settingText.summary(row.priority, row.mode, row.host, row.specialisation)
+    required property string user
+    readonly property string settings: [row.user.length > 0 ? qsTr("for user %1").arg(row.user) : "", settingText.summary(row.priority, row.mode, row.host, row.specialisation)].filter(part => part.length > 0).join(" · ")
 
     signal unstageRequested
     signal optionOpened
+    signal packageOpened
+
+    function customisedText(): string {
+        switch (row.after) {
+        case "package":
+            return qsTr("Customise: %1").arg(row.note);
+        case "overlay":
+            return qsTr("Customise everywhere: %1").arg(row.note);
+        default:
+            return qsTr("The package of nixpkgs again");
+        }
+    }
 
     Layout.fillWidth: true
     focusPolicy: Qt.StrongFocus
@@ -62,7 +76,7 @@ Controls.ItemDelegate {
             Controls.Label {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
-                text: row.name
+                text: Exceptions.nameOf(row.kind, row.name)
                 font.family: Kirigami.Theme.fixedWidthFont.family
                 font.bold: true
                 wrapMode: Text.WrapAnywhere
@@ -75,14 +89,27 @@ Controls.ItemDelegate {
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: {
+                    if (row.kind === "customised")
+                        return row.customisedText();
+                    if (row.kind === "unfree-list")
+                        return qsTr("Write it the way the nixpkgs of your flake reads it");
+
                     switch (row.change_type) {
                     case "add":
                         if (row.kind === "module")
                             return qsTr("Import from nixos-hardware");
+                        if (Exceptions.isException(row.kind))
+                            return qsTr("Let nixpkgs build it");
+                        if (row.kind === "flake-module")
+                            return qsTr("Import from the input");
                         return row.before.length > 0 ? qsTr("Normal package instead of the one from %1").arg(row.before) : qsTr("Add package");
                     case "remove":
                         if (row.kind === "module")
                             return qsTr("Remove the import from nixos-hardware");
+                        if (Exceptions.isException(row.kind))
+                            return qsTr("Do not let nixpkgs build it any more");
+                        if (row.kind === "flake-module")
+                            return qsTr("Remove the import from the input");
                         return row.before.length > 0 ? qsTr("Remove package from %1").arg(row.before) : qsTr("Remove package");
                     case "take":
                         return row.note.length > 0 ? Helpers.fill(qsTr("Take package from %1: %2"), row.after, row.note) : qsTr("Take package from %1").arg(row.after);
@@ -136,6 +163,8 @@ Controls.ItemDelegate {
     onClicked: {
         if (row.kind === "option")
             row.optionOpened();
+        else if (row.kind === "customised")
+            row.packageOpened();
     }
     Keys.onReturnPressed: row.clicked()
     Keys.onEnterPressed: row.clicked()

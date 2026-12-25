@@ -50,6 +50,8 @@ pub enum UpgradeMsg {
         next_release: Option<String>,
     },
     Checked(Result<UpgradeReport, PreviewError>),
+    /// Files of the user changed.
+    Outdated,
 }
 
 #[derive(Debug)]

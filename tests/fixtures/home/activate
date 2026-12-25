@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stands in for the script of an older generation, so the self-test never changes a real home.
+file="$HOME/.bashrc"
+if [ -f "$file" ]; then
+	if [ -z "$HOME_MANAGER_BACKUP_EXT" ]; then
+		echo "Existing file '$file' would be clobbered"
+		exit 1
+	fi
+	mv "$file" "$file.$HOME_MANAGER_BACKUP_EXT"
+fi
+ln -sfn home-manager-1-link "$HOME/.local/state/nix/profiles/home-manager"
+echo "Activated the older generation"

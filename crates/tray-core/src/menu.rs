@@ -49,28 +49,12 @@ impl MenuItem {
     fn open(label: impl Into<String>, request: impl Into<OpenRequest>) -> Self {
         let request = request.into();
         let icon = match (request.section, &request.target) {
-            (Some(section), _) => icon_of(section),
+            (Some(section), _) => section.icon(),
             (None, Some(_)) => "folder-open",
             (None, None) => "drakeflake",
         };
 
         Self::new(label, icon, Action::Open(request))
-    }
-}
-
-/// The icon the page has in the sidebar.
-const fn icon_of(section: Section) -> &'static str {
-    match section {
-        Section::Changes => "document-edit",
-        Section::Inputs => "download",
-        Section::Generations => "view-history",
-        Section::Cleanup => "edit-clear-all",
-        Section::Vulnerabilities => "tools-report-bug",
-        Section::Upgrade => "arrow-up-double",
-        Section::Pulls => "vcs-merge-request",
-        Section::Fleet => "network-connect",
-        Section::History => "document-revert",
-        Section::Log => "dialog-scripts",
     }
 }
 
@@ -137,7 +121,7 @@ fn fleet(state: &State) -> Vec<MenuEntry> {
         if count > 1 {
             entries.push(MenuEntry::Submenu {
                 label: format!("Fleet {name}: {count} nodes need attention"),
-                icon: icon_of(Section::Fleet),
+                icon: Section::Fleet.icon(),
                 items: nodes
                     .map(|line| MenuItem::open(line, request.clone()))
                     .collect(),
@@ -178,7 +162,7 @@ fn pulls(state: &State) -> Option<MenuEntry> {
                 "{} pull requests in your next update",
                 state.pulls.waiting.len()
             ),
-            icon: icon_of(Section::Pulls),
+            icon: Section::Pulls.icon(),
             items,
         })
     } else {
@@ -207,7 +191,7 @@ fn inputs(state: &State) -> Option<MenuEntry> {
 
             Some(MenuEntry::Submenu {
                 label: format!("{} input updates", several.len()),
-                icon: icon_of(Section::Inputs),
+                icon: Section::Inputs.icon(),
                 items: core::iter::once(MenuItem::open("Show in DrakeFlake", Section::Inputs))
                     .chain(compare)
                     .collect(),

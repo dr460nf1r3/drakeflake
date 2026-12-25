@@ -1,9 +1,13 @@
+mod declare;
+mod usage;
+
 use std::path::PathBuf;
 
-use drakeflake_flake::DeclaredSecret;
+use drakeflake_flake::{DeclaredSecret, SystemKind};
 use drakeflake_sops::{Encrypted, Format};
 
 use super::*;
+use crate::hub::test_support::hub_with;
 
 fn file(name: &str, format: Format, keys: &[&str]) -> SecretFile {
     SecretFile {
@@ -22,12 +26,11 @@ fn file(name: &str, format: Format, keys: &[&str]) -> SecretFile {
 fn secret(name: &str, key: &str, file: Option<&str>) -> PlacedSecret {
     PlacedSecret {
         secret: DeclaredSecret {
-            user: None,
             name: name.to_owned(),
             key: key.to_owned(),
             format: "yaml".to_owned(),
             path: format!("/run/secrets/{name}"),
-            file: String::new(),
+            ..DeclaredSecret::default()
         },
         file: file.map(|file| PathBuf::from("/flake").join(file)),
     }
@@ -45,7 +48,7 @@ fn secrets_belong_to_their_file_and_a_missing_key_is_counted() {
         secret("vpn", "vpn", Some("a.yaml")),
     ];
 
-    let found = rows::search(&files, Some(&declared), "");
+    let found = rows::search(&files, Some(&declared), &Planned::default(), "");
     let row = &found["rows"][0];
 
     assert_eq!(row["missing"], 1_i32);
@@ -58,8 +61,13 @@ fn secrets_belong_to_their_file_and_a_missing_key_is_counted() {
 fn nothing_counts_as_unused_before_the_system_is_known_or_when_the_whole_file_is_taken() {
     let files = [file("a.yaml", Format::Yaml, &["wifi"])];
 
-    let unknown = rows::search(&files, None, "");
-    let whole = rows::search(&files, Some(&[secret("all", "", Some("a.yaml"))]), "");
+    let unknown = rows::search(&files, None, &Planned::default(), "");
+    let whole = rows::search(
+        &files,
+        Some(&[secret("all", "", Some("a.yaml"))]),
+        &Planned::default(),
+        "",
+    );
 
     for found in [unknown, whole] {
         assert_eq!(found["rows"][0]["unused"], serde_json::json!([]));
@@ -74,7 +82,7 @@ fn a_secret_of_a_plain_file_is_told_from_one_of_another_flake() {
         secret("shared", "x", None),
     ];
 
-    let found = rows::search(&[], Some(&declared), "");
+    let found = rows::search(&[], Some(&declared), &Planned::default(), "");
 
     assert_eq!(found["elsewhere"][0]["plain"], true);
     assert_eq!(found["elsewhere"][1]["plain"], false);
@@ -90,7 +98,7 @@ fn a_search_looks_at_files_keys_and_secrets() {
     let declared = [secret("mail", "x", Some("b.yaml"))];
 
     for (query, name) in [("borg", "a.yaml"), ("mail", "b.yaml"), ("a.y", "a.yaml")] {
-        let found = rows::search(&files, Some(&declared), query);
+        let found = rows::search(&files, Some(&declared), &Planned::default(), query);
 
         assert_eq!(found["rows"].as_array().unwrap().len(), 1, "{query}");
         assert_eq!(found["rows"][0]["name"], name);
@@ -110,7 +118,7 @@ fn another_host_starts_without_the_secrets_of_the_last_one() {
     };
 
     model.handle(shown("alpha"));
-    model.handle(SecretsMsg::Declared(Ok(vec![secret("wifi", "wifi", None)])));
+    model.handle(SecretsMsg::Declared(Ok(Box::default())));
     model.handle(shown("alpha"));
     assert!(model.declared.is_some());
 
@@ -128,11 +136,26 @@ fn a_secret_of_an_env_or_ini_file_is_the_whole_file() {
         let mut placed = secret("app", "app", Some(name));
         declared.clone_into(&mut placed.secret.format);
 
-        let found = rows::search(&files, Some(&[placed]), "");
+        let found = rows::search(&files, Some(&[placed]), &Planned::default(), "");
 
         assert_eq!(found["rows"][0]["missing"], 0_i32, "{name}");
         assert_eq!(found["rows"][0]["unused"], serde_json::json!([]), "{name}");
     }
+}
+
+#[test]
+fn an_option_of_a_home_on_its_own_takes_no_secret() {
+    let takes = |kind| {
+        let hub = hub_with(Some(Target {
+            kind,
+            ..Target::default()
+        }));
+
+        SecretsModel::new(hub).takes("services.x.passwordFile".into())
+    };
+
+    assert!(takes(SystemKind::NixOs));
+    assert!(!takes(SystemKind::Home));
 }
 
 #[test]

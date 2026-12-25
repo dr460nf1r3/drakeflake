@@ -22,18 +22,38 @@ User-facing text is in `docs/src/security.md`.
   passphrase, a PIN and a translated `sudo` count too. Console passwords are never
   logged.
 
-## Requests from the tray
+## Foreign flakes
+
+- `foreign.rs` evaluates another flake only after `foreign/origin.rs` accepted
+  the address of the flake and of every locked input. A pure evaluation can still
+  read each input, so a `path:` or `file://` one is a read of a local file.
+- The list of accepted types is closed. A new fetcher type stays refused until it
+  is added there with a test.
+- The evaluation uses the locked address and the lock that was checked. Never
+  pass the typed reference to `nix eval`, because it could resolve anew.
+
+## Requests from the tray and KRunner
 
 - `crates/open` holds the message, the socket and both of its ends. The message
   is one JSON object of at most 4096 bytes with a `Section`, a target name and an
-  activation token. Never add a path, an option name or a command to it.
+  activation token. Never add a path or a command to it.
+- It can also hold an option name with its Home Manager user, or a package
+  attribute, because a KRunner result opens one. They are `OpenOption` and
+  `OpenPackage`, checked when the message is read. They only navigate and
+  search. Never stage, install, run or build something because of them.
+- A window of an older version refuses fields it does not know. Leave a new
+  field out when it is unset. `launch.rs` repeats a refused request with fewer
+  fields, and starts the app only when no window answers.
+- A KRunner match ID comes back from outside and is parsed like any other input
+  (`Hit` in `crates/krunner`).
 - It can also hold the name of a specialisation. The name only preselects an entry
   of the dialog on the Generations page. `refusal` in `hub/generations.rs`
   accepts it only when the generation has it, before it becomes part of a path.
 - The file lock `drakeflake-window.lock` decides which window listens, so a socket
   found under that lock is stale and is replaced.
 - A self-test run neither listens nor starts the tray. Its steps emit
-  `open_requested` of `targetsModel` instead.
+  `open_requested`, `option_requested` and `package_requested` of `targetsModel`
+  instead.
 
 ## Elevation
 

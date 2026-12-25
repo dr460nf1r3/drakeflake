@@ -9,6 +9,7 @@ fn request(flake: &str) -> LoadRequest {
     LoadRequest {
         flake: flake.to_owned(),
         preferred_host: Some("box".to_owned()),
+        preferred_kind: None,
         managed_setting: None,
         cache_use: CacheUse::Reuse,
     }

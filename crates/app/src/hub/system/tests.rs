@@ -242,7 +242,7 @@ fn darwin_rebuild_review_and_generations_only_switch() {
     };
 
     assert_eq!(
-        System::Darwin.rebuild_as_root(
+        System::Darwin.rebuild(
             &run,
             Rebuild {
                 installable: "/etc/nix-darwin#macbook",

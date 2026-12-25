@@ -1,6 +1,7 @@
 use drakeflake_plan::{InputMode, ManagedOption, Priority};
 
 use super::*;
+use crate::FileError;
 
 const PORTS: &str = "list of 16 bit unsigned integer; between 0 and 65535 (both inclusive)";
 
@@ -87,6 +88,46 @@ fn choices_and_normalisation() {
     assert_eq!(chosen.normalized().priority, None);
 }
 
+/// The exceptions for unfree packages set the same option, and a stronger definition drops them.
+#[test]
+fn the_config_of_nixpkgs_never_wins_over_other_definitions() {
+    let config = ManagedOption {
+        mode: InputMode::Expression,
+        ..ManagedOption::typed("nixpkgs config", "{ allowBroken = true; }")
+    };
+
+    let with = |priority| ManagedOption {
+        priority: Some(priority),
+        ..config.clone()
+    };
+
+    let plain = "({ allowBroken = true; })";
+    let name = "nixpkgs.config";
+    assert_eq!(config.priority_choices(), [Priority::Merge]);
+    assert_eq!(config.render(name).unwrap().text, plain);
+    assert_eq!(config.render_over(Some(&config), name).unwrap().text, plain);
+
+    let saved = with(Priority::Normal);
+    assert_eq!(saved.render(name).unwrap().text, plain);
+    assert_eq!(saved.render_over(Some(&saved), name).unwrap().text, plain);
+    assert_eq!(saved.normalized(), config);
+
+    for priority in [
+        Priority::Override,
+        Priority::Force,
+        Priority::Replace,
+        Priority::Default,
+    ] {
+        assert!(
+            matches!(
+                with(priority).check_settings(name),
+                Err(FileError::PriorityNotApplicable(refused)) if refused == priority
+            ),
+            "{priority}"
+        );
+    }
+}
+
 #[test]
 fn expressions_are_parenthesised() {
     let option = ManagedOption {
@@ -135,4 +176,20 @@ fn host_scope_rules() {
     };
 
     assert!(empty.check_settings("networking.domain").is_err());
+}
+
+#[test]
+fn a_file_of_the_user_gets_no_priority_that_was_not_chosen() {
+    let mut option = ManagedOption::typed("signed integer", "-3");
+    assert_eq!(own_value(&option, "a").unwrap(), "-3");
+
+    option.priority = Some(Priority::Force);
+    assert_eq!(own_value(&option, "a").unwrap(), "lib.mkForce (-3)");
+
+    option.host = Some("alpha".into());
+    assert_eq!(
+        own_value(&option, "a").unwrap(),
+        r#"lib.mkIf (config.networking.hostName == "alpha") (lib.mkForce (-3))"#
+    );
+    own_value(&option, "networking.hostName").unwrap_err();
 }

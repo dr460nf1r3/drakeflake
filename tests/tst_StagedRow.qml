@@ -27,6 +27,7 @@ Item {
             host: ""
             note: ""
             specialisation: ""
+            user: ""
         }
     }
 
@@ -75,12 +76,60 @@ Item {
                     text: "Update from 1111111 to 2222222"
                 },
                 {
+                    tag: "customised",
+                    kind: "customised",
+                    change_type: "set",
+                    before: "",
+                    after: "overlay",
+                    text: "Customise everywhere: fixes a crash"
+                },
+                {
+                    tag: "no longer customised",
+                    kind: "customised",
+                    change_type: "remove",
+                    before: "",
+                    after: "",
+                    text: "The package of nixpkgs again"
+                },
+                {
                     tag: "module",
                     kind: "module",
                     change_type: "remove",
                     before: "",
                     after: "",
                     text: "Remove the import from nixos-hardware"
+                },
+                {
+                    tag: "form of the unfree names",
+                    kind: "unfree-list",
+                    change_type: "add",
+                    before: "",
+                    after: "",
+                    text: "Write it the way the nixpkgs of your flake reads it"
+                },
+                {
+                    tag: "unfree",
+                    kind: "unfree",
+                    change_type: "add",
+                    before: "",
+                    after: "",
+                    text: "Let nixpkgs build it"
+                },
+                {
+                    tag: "no longer insecure",
+                    kind: "insecure",
+                    change_type: "remove",
+                    before: "",
+                    after: "",
+                    text: "Do not let nixpkgs build it any more"
+                },
+                {
+                    tag: "module of an input",
+                    kind: "flake-module",
+                    change_type: "add",
+                    before: "",
+                    after: "",
+                    text: "Import from the input"
                 }
             ];
         }
@@ -101,6 +150,8 @@ Item {
             compare(row.settings, "");
             row.specialisation = "gaming";
             verify(row.settings.includes("gaming"), row.settings);
+            row.user = "alice";
+            compare(row.settings, qsTr("for user %1").arg("alice") + " · " + qsTr("in specialisation %1").arg("gaming"));
         }
 
         function test_aMarkerInAValueStays(): void {

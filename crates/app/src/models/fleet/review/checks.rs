@@ -14,7 +14,7 @@ pub fn checks_json(checks: Option<&NodeChecks>) -> Value {
     })
 }
 
-fn finding_json(finding: &Finding) -> Value {
+pub fn finding_json(finding: &Finding) -> Value {
     let space =
         |kind: &str, need: u64, free: u64| json!({ "kind": kind, "need": need, "free": free });
 
@@ -41,7 +41,7 @@ fn units_json(units: &UnitCheck) -> Value {
     }
 }
 
-fn changes_json(changes: &UnitChanges) -> Value {
+pub fn changes_json(changes: &UnitChanges) -> Value {
     json!({
         "state": "changes",
         "stop": names(&changes.stop),

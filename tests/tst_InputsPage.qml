@@ -9,7 +9,7 @@ Item {
     width: 900
     height: 700
 
-    QtObject {
+    FakeAdding {
         id: fakeInputs
 
         property var inputs: []
@@ -17,6 +17,8 @@ Item {
         property bool checking: false
         property bool previewing: false
         property var preview: null
+        readonly property FakeCaches caches: FakeCaches {
+        }
         property var guided: ({
                 state: "ready",
                 step: "apply",
@@ -41,9 +43,12 @@ Item {
 
         property bool running: false
         property bool lock_updated: false
+        property string kind: "nixos"
+        property string operation: ""
         property bool target_ready: true
         property string last_result: ""
         property var capabilities: ({
+                whole_system: true,
                 rebuild: ["build", "switch"]
             })
 
@@ -72,8 +77,12 @@ Item {
             fakeStack.items = fakeStack.items.concat([page]);
         }
 
-        function pop(page: var): void {
-            fakeStack.items = fakeStack.items.slice(0, fakeStack.items.indexOf(page) + 1);
+        function pop(): void {
+            fakeStack.items = fakeStack.items.slice(0, -1);
+        }
+
+        function removePage(page: var): void {
+            fakeStack.items = fakeStack.items.filter(item => item !== page);
         }
     }
 
@@ -88,6 +97,7 @@ Item {
         readonly property var systemModel: fakeSystem
         readonly property var pageStack: fakeStack
         readonly property var pinsModel: fakePins
+        readonly property string highlightTheme: ""
         readonly property var changeModel: ({
                 revision: 0,
                 source_list: () => []
@@ -116,6 +126,7 @@ Item {
         function init(): void {
             fakeInputs.error = "";
             fakeInputs.previewing = false;
+            fakeInputs.adding = fakeInputs.state({});
             testCase.page = createTemporaryObject(pageComponent, root);
             fakeStack.items = [testCase.page];
         }
@@ -149,6 +160,41 @@ Item {
             testCase.page.showPreview();
             compare(fakeStack.depth, 2);
             compare(fakeStack.items[1].title, "Update Preview");
+        }
+
+        function test_aReviewClosesOntoThePageItCameFrom(): void {
+            testCase.page.actions.find(action => action.objectName === "addInputAction").trigger();
+            compare(fakeStack.items[1].title, "Add Input");
+            fakeInputs.adding = fakeInputs.state({
+                offer: fakeInputs.offer({})
+            });
+            fakeStack.items[1].review();
+            compare(fakeStack.items[2].title, "Review Input");
+
+            fakeStack.items[2].closed();
+            compare(fakeStack.depth, 2);
+            compare(fakeInputs.calls[fakeInputs.calls.length - 1], "drop");
+
+            fakeStack.items[1].review();
+            fakeInputs.adding = fakeInputs.state({
+                done: true,
+                plan: {
+                    name: "sops-nix",
+                    removes: false,
+                    changes: [],
+                    modules: [],
+                    refusal: null
+                }
+            });
+            fakeStack.items[2].closed();
+            compare(fakeStack.depth, 1);
+        }
+
+        function test_aRemovalIsReviewedFirst(): void {
+            fakeInputs.calls = [];
+            testCase.page.remove("sops-nix");
+            compare(fakeInputs.calls, ["remove sops-nix"]);
+            compare(fakeStack.depth, 2);
         }
 
         name: "InputsPage"

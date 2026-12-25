@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
+import "places.js" as Places
 
 Controls.ItemDelegate {
     id: row
@@ -22,6 +23,10 @@ Controls.ItemDelegate {
     readonly property string pkgState: {
         void row.changes.revision;
         return row.changes.package_state(row.attr);
+    }
+    readonly property var users: {
+        void row.changes.revision;
+        return Places.userScopes(row.changes, row.attr);
     }
 
     signal stageRequested(bool add)
@@ -95,6 +100,9 @@ Controls.ItemDelegate {
                 Layout.topMargin: Kirigami.Units.smallSpacing
                 installed: row.installed
                 pkgState: row.pkgState
+                users: row.users
+                changes: row.changes
+                attr: row.attr
             }
         }
 
@@ -129,7 +137,7 @@ Controls.ItemDelegate {
         }
 
         Controls.Label {
-            visible: row.pkgState === "" && row.installed
+            visible: row.pkgState === "" && row.users.length === 0 && row.installed
             text: qsTr("Set in your configuration")
             opacity: 0.75
             font: Kirigami.Theme.smallFont

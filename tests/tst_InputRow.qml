@@ -30,6 +30,12 @@ Item {
         signalName: "updateRequested"
     }
 
+    SignalSpy {
+        id: removeSpy
+
+        signalName: "removeRequested"
+    }
+
     TestCase {
         function baseData(): var {
             return {
@@ -150,6 +156,17 @@ Item {
             updateSpy.clear();
             mouseClick(button);
             tryCompare(updateSpy, "count", 1);
+        }
+
+        function test_everyInputCanBeRemoved(): void {
+            let data = baseData();
+            data.follows = "master";
+            let row = rowWith(data);
+            removeSpy.target = row;
+            removeSpy.clear();
+            findChild(row, "removeButton").clicked();
+            compare(removeSpy.count, 1);
+            verify(!findChild(rowWith(data, false, true), "removeButton").enabled);
         }
 
         function test_busyDisablesUpdate(): void {

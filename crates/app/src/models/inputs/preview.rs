@@ -39,6 +39,7 @@ pub fn json_of(preview: &Result<UpdatePreview, PreviewError>) -> Value {
 
     let Upcoming {
         built,
+        derivations: _,
         fetched,
         download,
         unpacked,
@@ -49,7 +50,7 @@ pub fn json_of(preview: &Result<UpdatePreview, PreviewError>) -> Value {
         .filter(|name| is_package(name))
         .map(|name| {
             json!({
-                "name": format!("{} {}", name.name, name.version),
+                "name": name.label(),
                 "seconds": found.last_builds.took(name).map(|took| took.as_secs()),
             })
         })
@@ -65,6 +66,17 @@ pub fn json_of(preview: &Result<UpdatePreview, PreviewError>) -> Value {
         "download": download,
         "unpacked": unpacked,
     })
+}
+
+/// The derivations of the packages in `built` of the JSON.
+pub fn derivations(upcoming: &Upcoming) -> Vec<String> {
+    upcoming
+        .built
+        .iter()
+        .zip(&upcoming.derivations)
+        .filter(|(name, _)| is_package(name))
+        .map(|(_, derivation)| derivation.clone())
+        .collect()
 }
 
 /// Whether the configuration does not evaluate, which the Upgrade Assistant can help with.

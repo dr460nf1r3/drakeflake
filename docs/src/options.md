@@ -62,9 +62,12 @@ To re-evaluate options and values, click **Refresh** at the top.
 - **Set in my configuration**: show only options your own files define. It
   becomes available once the current values are evaluated.
 - **Include `<name>` templates**: also show options of named entries, such as
-  `users.users.<name>.shell`. You cannot set these directly. Search for the
-  concrete name instead (for example `users.users.alice.shell`) or set them in
-  your own configuration.
+  `users.users.<name>.shell`. Click **Edit Entries…** in such a row to set the
+  option for one entry (see [Named entries](#named-entries)).
+
+If you type the full name of an option inside an entry, for example
+`users.users.alice.shell`, the search offers that name first. The entry does not
+have to exist yet.
 
 For keys that work in the filter pickers, see
 [Keyboard](introduction.md#keyboard).
@@ -107,7 +110,9 @@ The page shows:
   - **staged** or **staged reset**: a change waits on the **Changes**
     page. A second tag sums up its settings when they are not the defaults,
     for example "Force · only on laptop".
-  - **read-only** or **template**: you cannot set it here
+  - **read-only**: you cannot set it
+  - **template**: each named entry has its own value. Click **Edit Entries…** to
+    set it.
 - the description
 - **Current Value**: the value your configuration evaluates to. It is evaluated
   when you open the option, and shows **Evaluating your configuration…** until
@@ -115,7 +120,9 @@ The page shows:
   the value was not evaluated, click **Evaluate Current Value**.
 - **Set in:**: the files of your configuration that set the option, with the
   line. Click one to open it in your editor (see
-  [Where is this set?](#where-is-this-set)).
+  [Where is this set?](#where-is-this-set)). A file of your own also has
+  **Change in This File…** (see
+  [Change a setting in your own file](#change-a-setting-in-your-own-file)).
 - **Default**, **Example** and **Declared In**: the option's documentation. For
   options from nixpkgs, **Declared In** links to the module on GitHub.
 
@@ -147,9 +154,18 @@ one more change.
 > [Reviewing and applying](applying.md)). Until then, **Unstage** drops the
 > change.
 
+An option that takes a file with a password or token, for example one named
+`passwordFile`, also has **Use a Secret…**. It sets the option to the path of a
+secret from sops-nix. The button is hidden while **Only this host** is chosen,
+because the path is staged for all hosts. See
+[Secrets](secrets.md#use-a-secret).
+
 Read-only and template options have no editor. The **Change** section
-says **This option is read-only and cannot be set.** or explains which concrete
-name to search for instead.
+says **This option is read-only and cannot be set.** or points to
+**Edit Entries…**, if the names of the entries can be listed.
+
+If the option holds a password or another secret as text, a warning says that
+the value ends in the Nix store, where every user of the machine can read it.
 
 ### Enter as
 
@@ -170,6 +186,10 @@ name to search for instead.
   scope, so you can write for example `config.networking.hostName + "-vm"`. The
   expression is written as typed (in parentheses). It is parsed and type-checked
   before saving.
+
+  A relative path such as `./secrets.yaml` starts in the folder of the generated
+  entry file, for example `drakeflake.nix`. If the setting ends up in a file of
+  another folder, the path is adjusted so that it leads to the same file.
 
 Options whose type has no simple editor (for example an attribute set such as
 `{ foo = "bar"; }`) are always entered as a Nix expression. They are
@@ -206,6 +226,10 @@ If you do not choose one, the app picks:
   "string or signed integer") entered as a plain value
 
 The hint next to the field explains the chosen priority.
+
+`nixpkgs.config` can only be added to your configuration. Another choice would
+also drop the exceptions for
+[unfree packages](packages.md#where-the-exceptions-go).
 
 ![Adding a port first with the Add first priority](images/option-priority.png)
 
@@ -270,12 +294,13 @@ nix-darwin has no specialisations, so they are not offered there.
 
 ### Stage, revert or remove
 
-| Button                                         | What it does                                                                                                             |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **Stage Change** (or **Update Staged Change**) | Puts the change into the list on the **Changes** page. Nothing is written yet.                                           |
-| **Revert**                                     | Undoes your edits in the editor. Edits you neither stage nor revert are kept until the app closes, marked **not staged** |
-| **Unstage**                                    | Drops the staged change                                                                                                  |
-| **Remove from DrakeFlake File**                | For an option the generated file already sets: stages its removal. The rest of your configuration then decides.          |
+| Button                                         | What it does                                                                                                                        |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Stage Change** (or **Update Staged Change**) | Puts the change into the list on the **Changes** page. Nothing is written yet.                                                      |
+| **Revert**                                     | Undoes your edits in the editor. Edits you neither stage nor revert are kept until the app closes, marked **not staged**            |
+| **Unstage**                                    | Drops the staged change                                                                                                             |
+| **Remove from DrakeFlake File**                | For an option the generated file already sets: stages its removal. The rest of your configuration then decides.                     |
+| **Move to My Files…**                          | For an option the generated file already sets: moves it to a file of yours. See [Move a setting](#move-a-setting-to-your-own-files) |
 
 > **Note:** **Remove from DrakeFlake File** only stages the removal. The tag
 > **staged reset** appears. Click **Unstage** to keep the setting.
@@ -296,6 +321,66 @@ If a staged value does not match, see
 
 ![A value that does not match the option type](images/option-type-error.png)
 
+## Named entries
+
+Some options hold entries that you name yourself, such as the users in
+`users.users`, the mount points in `fileSystems` or the sites in
+`services.nginx.virtualHosts`. To see the entries of such an option, click
+**Edit Entries…** in its row or on its details page.
+
+The list shows the entries that your configuration, DrakeFlake or a staged change
+sets. An entry of your own files comes with a link to the file. Entries that only
+a NixOS module adds, for example the user `root`, are hidden until you choose
+**All entries**.
+
+![The options of a new user below users.users](images/entries.png)
+
+If the entries cannot be evaluated, the page shows the error and a **Try Again**
+button. You can still add an entry.
+
+### Add or change an entry
+
+1. Click **Add Entry…**, type the name and click **Continue**. To change an entry
+   that exists, click its row instead.
+2. Fill in the options. **Needed** comes first, then **Set** and **Often Used**.
+   To find another option, use the search field or **Show … More Options**.
+3. Optional: choose the hosts or the specialisation at the top. The form opens with
+   the hosts the entry is saved for, or with **Different for each option**. Another
+   choice of hosts applies to all values of the entry, also to the saved ones.
+4. Click **Stage … Options**.
+
+The arrow next to an option opens its description, default and example, and lets
+you enter a Nix expression or choose a priority. For an option that has entries
+of its own, such as `locations` of an nginx site, the form shows
+**Edit Entries…**.
+
+A new entry cannot be staged while a needed option has no value. For example, a
+file system needs `device` and `fsType`. Some modules declare an option without a
+default and never read it. In that case, use **Stage Anyway**. If the value was
+needed after all, the build fails and names the option.
+
+**Stage Empty Entry** adds the entry with the defaults of its module. Settings
+of the same entry in your own files stay.
+
+Values that you typed but did not stage are kept until the app closes. The entry
+is marked **not staged**, and **Discard Input** drops the values.
+
+### Remove an entry
+
+**Remove** stages the removal of every option that DrakeFlake sets in the entry,
+also in specialisations. **Unstage** takes this back.
+
+DrakeFlake does not remove entries from your own files. Open the file with the
+link in the row and delete the entry there.
+
+> **Warning:** If you remove the user you are logged in as, you may not be able to
+> log in again. Without `/`, `/boot` or `/nix`, the system may not boot. The app
+> asks first in these cases. If it happened, start an older generation from the
+> boot menu and add the entry again.
+
+Keys that a module accepts but does not document do not appear in the form. Set
+them in your own files, or set the whole option as a Nix expression.
+
 ## Where is this set?
 
 Under **Current Value**, **Set in:** lists the files that define the option,
@@ -310,6 +395,91 @@ To open a file, click its location. It opens in your default text editor.
   also Kate, KWrite, GNOME Text Editor and Emacs. On a Mac also Sublime Text.
 - On a Mac, the default editor is the app set for plain text files. To change
   it, select a `.txt` file in Finder and use Get Info → Open with → Change All….
+
+## Change a setting in your own file
+
+To change a value where you wrote it, use the button next to the file:
+
+1. Under **Set in:**, click **Change in This File…**.
+2. Enter the new value. The editor starts with the value from the file. It starts
+   empty for a path, and for a list with an item of several lines.
+3. Click **Show the Change…**. The value is checked against the option type.
+4. Read the diff. Under the name of the file, **Used by:** lists the hosts of the
+   flake that import it. They all get the new value.
+5. Click **Change 1 File**.
+
+> **Warning:** This writes to a file you wrote yourself. It does not rebuild the
+> system, but the next rebuild uses the new value. To take the change back later,
+> use git, for example `git restore configuration.nix`. That also drops other
+> uncommitted changes in the file.
+
+Only the value is replaced. Comments and `lib.mkDefault`, `lib.mkForce` or
+`lib.mkOverride` around it stay. A file that was edited after the diff was made
+is left alone.
+
+After the write the app evaluates the option again. If the value is not the one
+you entered, for example because another file wins, or if it cannot be
+evaluated, a message says so and offers **Undo**. **Undo** puts the old text
+back, unless the file was edited in the meantime. Only the option is evaluated,
+so a build can still fail.
+
+The button is disabled, with the reason below it, in these cases:
+
+- You may not write to the file or its folder.
+- The file is a link to a place outside of the flake folder.
+- The file sets the option in more than one place, or in a way the app cannot
+  find, for example through a function.
+- The value depends on a condition such as `lib.mkIf`, has comments inside it, or
+  is an expression. A list with `pkgs.git` in it is an expression too.
+
+A file from a flake input and a generated file have no such button.
+
+The change is not committed. See
+[Your own files and commits](applying.md#your-own-files-and-commits).
+
+## Move a setting to your own files
+
+A setting that DrakeFlake manages can move from the generated file to one of your
+own files:
+
+1. Click **Move to My Files…** on the page of the option, or in its row under
+   **Managed by DrakeFlake** on the **Changes** page.
+2. Click a file. The list has the files that the host imports. A file that cannot
+   take the setting is disabled, with the reason below it.
+3. Read the diffs, then click **Change 2 Files**.
+
+> **Warning:** This writes to a file you wrote yourself. To take the move back
+> later, use git. With automatic commits on, `git revert` with the commit of the
+> move undoes it in both files.
+
+![The diffs of a move, one for each file](images/move-to-own-file.png)
+
+Either all files change, or none. If the value is not the same afterwards, a
+message says so and offers **Undo**, and nothing is committed. See
+[Your own files and commits](applying.md#your-own-files-and-commits).
+
+- The setting is added to the attribute set of the module, next to a related one
+  if there is one. A file that is not an attribute set or a function with
+  `{ … }:` cannot take it.
+- A setting with the priority **Override** gets the normal priority. Other
+  priorities are kept.
+- A setting limited to one host stays limited to it.
+- A relative path in the value is adjusted to the folder of your file.
+
+A move is refused in these cases:
+
+- The setting has a staged change. Apply, save or unstage it first.
+- Another file of yours already sets the option, and it takes a single value.
+  Change the value there, and click **Remove from DrakeFlake File** instead.
+- A specialisation sets the option too.
+- The layout of the generated files was changed in the settings, but not saved
+  yet.
+- The value holds a relative path, and the generated entry file is outside of the
+  flake folder.
+- An inline module under `imports` of that file already sets the option.
+
+`flake.nix` is not offered. For a nix-darwin host the list can miss files that
+set no option.
 
 ## See everything your host sets
 

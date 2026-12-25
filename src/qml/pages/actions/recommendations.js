@@ -17,7 +17,7 @@ function microcode(cpu) {
     return "hardware.cpu." + cpu + ".updateMicrocode";
 }
 
-function list(options, changes, darwin, generations, inputs, cpu) {
+function list(options, changes, darwin, generations, inputs, cpu, wholeSystem) {
     const value = name => options.details(name).valueDisplay;
     const unstaged = name => changes.option_state(name) === "";
 
@@ -120,7 +120,7 @@ function list(options, changes, darwin, generations, inputs, cpu) {
     if (generations.length > 20)
         found.push({
             key: "generations",
-            title: qsTranslate("ActionsPage", "%1 system generations are kept").arg(generations.length),
+            title: (wholeSystem === false ? qsTranslate("ActionsPage", "%1 generations of your home are kept") : qsTranslate("ActionsPage", "%1 system generations are kept")).arg(generations.length),
             text: qsTranslate("ActionsPage", "Old generations keep their packages on disk. Remove the old ones in Cleanup."),
             section: "cleanup"
         });

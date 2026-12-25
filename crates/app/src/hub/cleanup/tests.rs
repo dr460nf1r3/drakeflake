@@ -94,13 +94,13 @@ fn the_live_store_has_no_more_free_space_than_its_size() {
             .unwrap();
     }
 
-    let usage = usage_in(Some(tried.path()));
+    let usage = usage_in(Some(tried.path()), SystemKind::native());
     assert!(
         usage.space.is_none_or(|space| space.total >= space.free),
         "{usage:?}"
     );
     assert_eq!(usage.tried, 2);
-    assert_eq!(usage_in(None).tried, 0);
+    assert_eq!(usage_in(None, SystemKind::native()).tried, 0);
 }
 
 #[test]

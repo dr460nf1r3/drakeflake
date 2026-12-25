@@ -1,8 +1,10 @@
 use core::fmt;
 use core::str::FromStr;
 
-use drakeflake_plan::{ManagedOption, ModulePath, Origin, PinnedPackage};
-use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
+use drakeflake_plan::{
+    Customisation, FlakeModule, ManagedOption, ModulePath, Origin, PinnedPackage,
+};
+use drakeflake_render::{OptionName, PackageAttr, SpecialisationName, UserName};
 use serde::{Deserialize, Serialize};
 
 /// The variant names are those of the saved files, so staged changes from before still load.
@@ -20,21 +22,48 @@ pub enum PackageChange {
     Take(PinnedPackage),
 }
 
+/// Of a module, a package of a user, or an exception in `nixpkgs.config`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ModuleChange {
+pub enum EntryChange {
     Add,
     Remove,
 }
 
-/// Names one row of the changes list, as `option:<name>`, `package:<attr>`, `module:<path>`,
-/// `source:<origin>` or `specialisation:<name>:` in front of an option or package in QML.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CustomChange {
+    Set(Customisation),
+    /// Back to the package as nixpkgs builds it.
+    Remove,
+}
+
+/// Names one row of the changes list in QML.
+///
+/// As `option:<name>`, `package:<attr>`, `module:<path>`, `source:<origin>`, `custom:<attr>`,
+/// `flake-module:<input>:<kind>:<name>`, `home-package:<user>:<attr>`,
+/// `user-package:<user>:<attr>`, `allow:<name>` or `specialisation:<name>:` in front of one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ChangeKey {
     Option(OptionName),
     Package(PackageAttr),
     Module(ModulePath),
     Source(Origin),
+    HomePackage(UserName, PackageAttr),
+    UserPackage(UserName, PackageAttr),
+    /// An unfree or insecure package that nixpkgs may build.
+    Allow(String),
+    Custom(PackageAttr),
+    FlakeModule(FlakeModule),
     In(SpecialisationName, Box<Self>),
+}
+
+impl ChangeKey {
+    #[must_use = "only builds the key"]
+    pub fn within(self, scope: Option<&SpecialisationName>) -> Self {
+        match scope {
+            Some(name) => Self::In(name.clone(), Box::new(self)),
+            None => self,
+        }
+    }
 }
 
 /// The same option can be set in the configuration and in each specialisation.
@@ -82,10 +111,24 @@ impl FromStr for ChangeKey {
         match key.split_once(':') {
             Some(("option", name)) => Ok(Self::Option(name.into())),
             Some(("package", attr)) => Ok(Self::Package(attr.into())),
+            Some(("custom", attr)) => Ok(Self::Custom(attr.into())),
             Some(("module", path)) => path.parse().map(Self::Module).map_err(|_invalid| unknown()),
             Some(("source", origin)) => origin
                 .parse()
                 .map(Self::Source)
+                .map_err(|_invalid| unknown()),
+            Some(("home-package", entry)) => entry
+                .split_once(':')
+                .map(|(user, attr)| Self::HomePackage(user.into(), attr.into()))
+                .ok_or_else(unknown),
+            Some(("user-package", entry)) => entry
+                .split_once(':')
+                .map(|(user, attr)| Self::UserPackage(user.into(), attr.into()))
+                .ok_or_else(unknown),
+            Some(("allow", name)) => Ok(Self::Allow(name.to_owned())),
+            Some(("flake-module", module)) => module
+                .parse()
+                .map(Self::FlakeModule)
                 .map_err(|_invalid| unknown()),
             Some(("specialisation", inner)) => {
                 let (name, inner) = inner.split_once(':').ok_or_else(unknown)?;
@@ -105,6 +148,11 @@ impl fmt::Display for ChangeKey {
             Self::Package(attr) => write!(f, "package:{attr}"),
             Self::Module(path) => write!(f, "module:{path}"),
             Self::Source(origin) => write!(f, "source:{origin}"),
+            Self::HomePackage(user, attr) => write!(f, "home-package:{user}:{attr}"),
+            Self::UserPackage(user, attr) => write!(f, "user-package:{user}:{attr}"),
+            Self::Allow(name) => write!(f, "allow:{name}"),
+            Self::Custom(attr) => write!(f, "custom:{attr}"),
+            Self::FlakeModule(module) => write!(f, "flake-module:{module}"),
             Self::In(name, inner) => write!(f, "specialisation:{name}:{inner}"),
         }
     }

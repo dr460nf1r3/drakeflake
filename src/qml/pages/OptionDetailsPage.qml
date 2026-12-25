@@ -8,6 +8,7 @@ import "../components"
 import "optiondetails"
 import "../main/helpers.js" as Helpers
 import "../main/kinds.js" as Kinds
+import "ownfiles/open.js" as OwnFiles
 
 Kirigami.ScrollablePage {
     id: page
@@ -55,6 +56,7 @@ Kirigami.ScrollablePage {
         return page.changes.priority_choices(page.info.type, page.editText, page.inputMode);
     }
     readonly property string shownPriority: page.priority.length > 0 ? page.priority : page.priorityInfo.implicit
+    readonly property string templateHint: page.options.entry_parent(page.optionName).length > 0 ? qsTr("Each named entry has its own value for this option. Edit Entries… sets it for one of them.") : qsTr("Each named entry has its own value for this option, so it cannot be set here.")
     readonly property bool hostScopeAllowed: page.known && page.changes.host_scope_allowed(page.optionName)
     readonly property var hostInfo: {
         void page.app.optionModel.revision;
@@ -244,6 +246,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.known
             app: page.app
+            options: page.options
             optionName: page.optionName
             info: page.info
             stagedState: page.stagedState
@@ -271,7 +274,7 @@ Kirigami.ScrollablePage {
             visible: page.known && !page.editable
             type: Kirigami.MessageType.Information
             // Escaped: "<name>" would otherwise be read as a tag and vanish.
-            text: Helpers.richText(page.info.templated ? qsTr("This option belongs to a named entry (<name>). Search for the concrete name, e.g. users.users.alice.…, or set it in your own configuration.") : qsTr("This option is read-only and cannot be set."))
+            text: Helpers.richText(page.info.templated ? page.templateHint : qsTr("This option is read-only and cannot be set."))
         }
 
         SettingEditor {
@@ -312,6 +315,7 @@ Kirigami.ScrollablePage {
             stagedState: page.stagedState
             checkStatus: page.checkStatus
             checkMessage: page.setting.checkMessage
+            movable: page.specialisation.length === 0
 
             onStageRequested: page.stage()
             onRevertRequested: page.revert()
@@ -320,6 +324,16 @@ Kirigami.ScrollablePage {
                 page.revert();
             }
             onRemoveRequested: page.changes.stage_reset_in(page.optionName, page.specialisation)
+            onMoveRequested: OwnFiles.move(page.app, page.optionName)
+        }
+
+        SecretAction {
+            app: page.app
+            info: page.info
+            // The path of a secret is staged for all hosts.
+            editable: page.editable && page.specialisation.length === 0 && page.scopeHost.length === 0
+
+            onStaged: page.revert()
         }
 
         ReferenceSection {

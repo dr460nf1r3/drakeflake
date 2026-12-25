@@ -63,11 +63,10 @@ Kirigami.ScrollablePage {
         contentItem: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
 
-            Kirigami.SearchField {
+            SearchField {
                 id: search
 
                 objectName: "docsSearch"
-                focusSequences: []
                 Layout.fillWidth: true
                 placeholderText: qsTr("Search the documentation")
 

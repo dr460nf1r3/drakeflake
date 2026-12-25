@@ -1,7 +1,9 @@
 # Targets
 
 A target is a flake together with a host and an output file, saved under a
-name, for example one for your own machine and one for a flake with servers.
+name, for example one for your own machine and one for a flake with servers. The
+host can also be an entry of `homeConfigurations`, see
+[Home Manager on its own](home-manager.md#home-manager-on-its-own).
 One target is loaded at a time, and every page shows that target. The target
 you used last loads at the next start.
 
@@ -12,7 +14,7 @@ you used last loads at the next start.
    folder becomes the name of the target. You can type another name (up to 40
    characters). Two targets cannot have the same name.
 3. **Host** can stay empty. DrakeFlake then picks the host when it loads the
-   flake.
+   flake. For a home, enter its full name, for example `alice@alpha`.
 4. **Output file** can stay empty for `drakeflake.nix` next to `flake.nix`.
 5. Click **Add**.
 

@@ -1,16 +1,21 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use drakeflake_caches::{CacheAddress, CachixName};
 use drakeflake_catalog::Languages;
 use drakeflake_checkup::Fix;
 use drakeflake_closure::{Closure, Store};
 use drakeflake_exec::CancelToken;
-use drakeflake_plan::Origin;
-use drakeflake_render::PackageAttr;
+use drakeflake_flake::FlakeReference;
+use drakeflake_plan::{Customisation, ManagedState, Origin};
+use drakeflake_render::{OptionName, PackageAttr};
 
+use crate::hub::entries::{self, EntryList};
+use crate::hub::ownfiles::OwnOption;
 use crate::hub::{
-    Hub, HubError, Mode, PlanNumber, catalog, checkup, comparison, gitsync, guided, installed,
-    keepers, pins, pulls, secrets, upgrade, vulnerabilities,
+    CustomiseNumber, EvalError, Hub, HubError, Mailboxes, Mode, PlanNumber, caches, catalog,
+    checkup, comparison, customise, gitsync, guided, impact, installed, keepers, ownfiles, pins,
+    pulls, secrets, system, upgrade, vulnerabilities,
 };
 
 impl Hub {
@@ -21,14 +26,24 @@ impl Hub {
     /// Without a saved host the target used the one of this machine.
     pub fn forget_cache(self: &Arc<Self>, target: drakeflake_config::Nix) {
         self.spawn_background("forget-cache", move |hub, nix| {
-            let host = target.host.or_else(|| {
-                drakeflake_flake::local_hostname(nix.context())
-                    .map(drakeflake_render::HostName::from)
-            });
+            let flake = drakeflake_flake::normalize_flake(&target.flake_path);
 
-            if let Some(host) = host {
-                let flake = drakeflake_flake::normalize_flake(&target.flake_path);
-                hub.caches.forget(&flake, &host);
+            let hosts = target.host.map_or_else(
+                || {
+                    let local = drakeflake_flake::local_hostname(nix.context());
+                    let homes = drakeflake_flake::local_home_names(nix.context(), local.as_deref());
+
+                    local
+                        .into_iter()
+                        .chain(homes)
+                        .map(drakeflake_render::HostName::from)
+                        .collect()
+                },
+                |host| vec![host],
+            );
+
+            for host in &hosts {
+                hub.caches.forget(&flake, host);
             }
         });
     }
@@ -36,6 +51,14 @@ impl Hub {
     #[cfg(test)]
     pub fn cache_of(&self, target: &drakeflake_flake::Target) -> drakeflake_evaluate::Cache {
         self.caches.for_target(target)
+    }
+
+    pub fn load_entries(
+        self: &Arc<Self>,
+        parent: OptionName,
+        answer: impl FnOnce(&Mailboxes, OptionName, Result<EntryList, EvalError>) + Send + 'static,
+    ) {
+        entries::load(self, parent, answer);
     }
 
     pub fn load_installed(self: &Arc<Self>, known: Vec<PathBuf>) {
@@ -93,6 +116,14 @@ impl Hub {
         guided::put_back(self, change)
     }
 
+    pub fn retry_with_backups(self: &Arc<Self>) -> Result<(), HubError> {
+        system::retry_with_backups(self)
+    }
+
+    pub fn check_impact(self: &Arc<Self>, plan: ManagedState) -> Result<(), HubError> {
+        impact::start(self, plan)
+    }
+
     pub fn load_catalog(self: &Arc<Self>, languages: Languages) {
         catalog::load(self, languages);
     }
@@ -130,6 +161,69 @@ impl Hub {
         changes: Vec<checkup::FileChange>,
     ) -> Result<(), HubError> {
         checkup::apply(self, changes)
+    }
+
+    pub fn look_at_own_files(self: &Arc<Self>, option: OwnOption, files: Vec<PathBuf>) {
+        ownfiles::look(self, option, files);
+    }
+
+    pub fn list_own_files(self: &Arc<Self>, option: OptionName) -> CancelToken {
+        ownfiles::list_targets(self, option)
+    }
+
+    pub fn plan_own_files(
+        self: &Arc<Self>,
+        number: PlanNumber,
+        request: ownfiles::Request,
+    ) -> CancelToken {
+        ownfiles::plan(self, number, request)
+    }
+
+    pub fn write_own_files(
+        self: &Arc<Self>,
+        plan: ownfiles::OwnPlan,
+        direction: ownfiles::Direction,
+    ) -> Result<(), HubError> {
+        ownfiles::write(self, plan, direction)
+    }
+
+    pub fn look_up_flake(self: &Arc<Self>, reference: FlakeReference) -> CancelToken {
+        checkup::inputs::look_up(self, reference)
+    }
+
+    pub fn plan_input(self: &Arc<Self>, request: checkup::inputs::InputRequest) -> CancelToken {
+        checkup::inputs::plan_new(self, request)
+    }
+
+    pub fn plan_input_removal(self: &Arc<Self>, name: String) -> CancelToken {
+        checkup::inputs::plan_removal(self, name)
+    }
+
+    pub fn change_inputs(
+        self: &Arc<Self>,
+        plan: checkup::inputs::InputPlan,
+    ) -> Result<(), HubError> {
+        checkup::inputs::apply(self, plan)
+    }
+
+    pub fn load_caches(self: &Arc<Self>) {
+        caches::load(self);
+    }
+
+    pub fn test_cache(self: &Arc<Self>, address: CacheAddress) {
+        caches::test(self, address);
+    }
+
+    pub fn look_up_cachix(self: &Arc<Self>, name: CachixName) {
+        caches::look_up(self, name);
+    }
+
+    pub fn who_has(
+        self: &Arc<Self>,
+        wanted: caches::Wanted,
+        known: Option<Vec<String>>,
+    ) -> CancelToken {
+        caches::who_has(self, wanted, known)
     }
 
     pub fn load_vulnerabilities(self: &Arc<Self>) {
@@ -217,7 +311,49 @@ impl Hub {
         secrets::create(self, name)
     }
 
+    /// The folder of the generated file below the flake. `None` for a file outside of it.
+    pub fn entry_folder(&self) -> Option<PathBuf> {
+        secrets::entry_folder(self)
+    }
+
     pub fn track_secret_file(self: &Arc<Self>, file: PathBuf) {
         secrets::add_to_git(self, file);
+    }
+
+    pub fn load_customise(
+        self: &Arc<Self>,
+        number: CustomiseNumber,
+        attr: PackageAttr,
+    ) -> CancelToken {
+        customise::load(self, number, attr)
+    }
+
+    pub fn check_customised(
+        self: &Arc<Self>,
+        number: CustomiseNumber,
+        attr: PackageAttr,
+        custom: Customisation,
+    ) -> CancelToken {
+        customise::check(self, number, attr, custom)
+    }
+
+    pub fn fetch_patch(
+        self: &Arc<Self>,
+        number: CustomiseNumber,
+        origin: customise::PatchOrigin,
+    ) -> CancelToken {
+        customise::fetch_patch(self, number, origin)
+    }
+
+    pub fn test_customised(
+        self: &Arc<Self>,
+        attr: PackageAttr,
+        custom: Customisation,
+    ) -> Result<(), HubError> {
+        customise::test_build(self, attr, custom)
+    }
+
+    pub fn look_for_vanished(self: &Arc<Self>, state: &ManagedState) {
+        customise::look_for_vanished(self, state);
     }
 }

@@ -96,7 +96,7 @@ impl Timeline {
 }
 
 /// The system also holds paths such as `unit-systemd-fsck-.service` and `etc-systemd-user-preset-00`.
-fn is_package(name: &StoreName) -> bool {
+pub fn is_package(name: &StoreName) -> bool {
     name.version
         .starts_with(|first: char| first.is_ascii_digit())
         && !["unit-", "etc-"]

@@ -6,7 +6,7 @@ use drakeflake_flake::{FlakeError, SystemKind};
 
 use super::super::test_support::{console_lines, hub_with, local_target};
 use super::*;
-use crate::hub::{HubError, LoadGeneration};
+use crate::hub::{HomePlace, HubError, LoadGeneration};
 
 const FILE: &str = drakeflake_plan::FILE_NAME;
 
@@ -24,16 +24,20 @@ fn a_superseded_loader_cannot_overwrite_the_target() {
     hub.session()
         .update(|state| state.generation = LoadGeneration::from(2));
 
-    assert!(
-        !hub.session()
-            .store_target_if_current(LoadGeneration::from(1), &local_target(dir.path()))
-    );
+    assert!(!hub.session().store_target_if_current(
+        LoadGeneration::from(1),
+        &local_target(dir.path()),
+        HomePlace::Elsewhere
+    ));
+    assert_eq!(hub.session().home_place(), HomePlace::Here);
     assert!(hub.target().is_none());
-    assert!(
-        hub.session()
-            .store_target_if_current(LoadGeneration::from(2), &local_target(dir.path()))
-    );
+    assert!(hub.session().store_target_if_current(
+        LoadGeneration::from(2),
+        &local_target(dir.path()),
+        HomePlace::Elsewhere
+    ));
     assert!(hub.target().is_some());
+    assert_eq!(hub.session().home_place(), HomePlace::Elsewhere);
 }
 
 #[test]
@@ -122,22 +126,35 @@ fn generated_paths_are_the_entry_and_its_listed_parts() {
 }
 
 #[test]
-fn an_unlisted_flake_falls_back_to_a_valid_preferred_host() {
+fn an_unlisted_flake_falls_back_to_a_host_of_the_last_list() {
     let hub = hub_with(None);
+    let services = hub.services();
     let failed = || FlakeError::Nix("eval failed".to_owned());
+    let tried = |name, kind| fallback_host(services, "/flake", failed(), name, kind);
 
-    let chosen = fallback_host(hub.console(), failed(), Some("box")).unwrap();
-    assert_eq!(chosen.name, "box");
-    assert_eq!(chosen.kind, SystemKind::native());
+    services
+        .caches
+        .for_flake("/flake")
+        .write(
+            drakeflake_evaluate::cache::HOSTS_FILE,
+            r#"{"key":"older","hosts":[{"name":"alice","kind":"home"}]}"#,
+        )
+        .unwrap();
+
+    let chosen = tried(Some("alice"), None).unwrap();
+    assert_eq!(chosen.kind, SystemKind::Home);
     assert_eq!(
         console_lines(&hub),
-        vec!["Could not list hosts (eval failed). Trying \"box\"".to_owned()]
+        vec!["Could not list hosts (eval failed). Trying \"alice\"".to_owned()]
     );
 
-    for preferred in [None, Some(""), Some("box\"; rm")] {
+    let other_kind = tried(Some("alice"), Some(SystemKind::NixOs));
+    assert!(matches!(other_kind, Err(FlakeError::Nix(_))));
+
+    for preferred in [None, Some(""), Some("box"), Some("bob@alpha")] {
         assert!(
             matches!(
-                fallback_host(hub.console(), failed(), preferred),
+                tried(preferred, None),
                 Err(FlakeError::Nix(reason)) if reason == "eval failed"
             ),
             "{preferred:?}"

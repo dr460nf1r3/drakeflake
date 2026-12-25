@@ -71,9 +71,14 @@ pub fn upgrade_notices(
     let messages: Messages = match answer {
         Ok(stdout) => parse_json(&stdout, "upgrade messages")?,
         Err(FlakeError::Nix(summary)) => {
-            return unknown_option(&summary)
-                .map(|notice| vec![notice])
-                .ok_or(FlakeError::Nix(summary));
+            let found = unknown_option(&summary)
+                .map_or_else(|| failed_assertions(&summary), |notice| vec![notice]);
+
+            return if found.is_empty() {
+                Err(FlakeError::Nix(summary))
+            } else {
+                Ok(found)
+            };
         }
         Err(error) => return Err(error),
     };
@@ -150,6 +155,18 @@ fn file_of(quoted: &str) -> String {
     file.split_once(", via ")
         .map_or(file, |(file, _)| file)
         .to_owned()
+}
+
+/// Home Manager answers nothing at all while one of its assertions fails.
+fn failed_assertions(summary: &str) -> Vec<Notice> {
+    let list = summary
+        .split_once("Failed assertions:\n- ")
+        .map_or("", |(_, list)| list);
+
+    list.split("\n- ")
+        .filter(|text| !text.trim().is_empty())
+        .map(|text| notice(text, true))
+        .collect()
 }
 
 fn unknown_option(summary: &str) -> Option<Notice> {

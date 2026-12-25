@@ -13,6 +13,7 @@ Kirigami.ScrollablePage {
     id: page
 
     required property var app
+    readonly property bool ownHome: page.app.systemModel.capabilities.whole_system === false
     readonly property var vulnerabilities: page.app.vulnerabilityModel
     readonly property bool scanned: page.vulnerabilities.scanned_at > 0
     property string query: ""
@@ -102,7 +103,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.vulnerabilities.outdated && !page.vulnerabilities.scanning
             type: Kirigami.MessageType.Information
-            text: qsTr("The system changed since this scan.")
+            text: page.ownHome ? qsTr("Your home changed since this scan.") : qsTr("The system changed since this scan.")
         }
 
         Kirigami.InlineMessage {
@@ -169,7 +170,7 @@ Kirigami.ScrollablePage {
             icon.name: page.vulnerabilities.scanning ? "" : !page.scanned && page.vulnerabilities.error.length > 0 ? "data-error" : "tools-report-bug"
             text: {
                 if (page.vulnerabilities.scanning)
-                    return qsTr("Scanning the running system…");
+                    return page.ownHome ? qsTr("Scanning your home…") : qsTr("Scanning the running system…");
 
                 if (page.scanned)
                     return page.query.length > 0 || page.onlyHigh ? qsTr("No matches") : qsTr("Nothing found");
@@ -183,7 +184,7 @@ Kirigami.ScrollablePage {
                 if (page.vulnerabilities.error.length > 0)
                     return Helpers.richText(page.vulnerabilities.error);
 
-                return qsTr("vulnix compares the packages of the running system with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first scan can take several minutes.");
+                return page.ownHome ? qsTr("vulnix compares the packages of your home with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first scan can take several minutes.") : qsTr("vulnix compares the packages of the running system with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first scan can take several minutes.");
             }
         }
     }

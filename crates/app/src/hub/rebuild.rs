@@ -2,7 +2,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_flake::Target;
+use drakeflake_flake::{NIX_FEATURES, Target};
 
 use super::argv::{arg, echo};
 use super::console::Console;
@@ -52,7 +52,18 @@ impl Exclusive {
             return self.try_in_vm(target);
         }
 
-        let installable = format!("{}#{}", target.flake.trim(), target.host);
+        self.rebuild_with(target, mode, |request| {
+            request.system.rebuild(self, request)
+        })
+    }
+
+    pub(super) fn rebuild_with(
+        &self,
+        target: &Target,
+        mode: Mode,
+        activate: impl FnOnce(Rebuild<'_>) -> Outcome,
+    ) -> Outcome {
+        let installable = System::installable(target);
 
         let Some(flake_dir) = target.local_dir().or_else(|| self.work_dir()) else {
             return Outcome::Failed;
@@ -72,7 +83,7 @@ impl Exclusive {
             };
         }
 
-        request.system.rebuild_as_root(self, request)
+        activate(request)
     }
 
     pub(super) fn build(
@@ -85,7 +96,7 @@ impl Exclusive {
         let rebuild = system.rebuild_program();
 
         let Some(run) = build_run(
-            find_program("nh"),
+            find_program("nh").filter(|_| system != System::Home),
             find_program(rebuild),
             BuildTarget {
                 installable,
@@ -194,6 +205,21 @@ fn build_run(
                 arg("--out-link"),
                 arg(&out_link),
             ],
+            cwd: target.flake_dir.to_path_buf(),
+            out_link,
+        });
+    }
+
+    if target.system == System::Home {
+        let build = NIX_FEATURES.iter().map(arg).chain([
+            arg("build"),
+            arg(target.installable),
+            arg("--out-link"),
+        ]);
+
+        return rebuild.map(|nix| BuildRun {
+            program: nix,
+            args: build.chain([arg(&out_link)]).collect(),
             cwd: target.flake_dir.to_path_buf(),
             out_link,
         });

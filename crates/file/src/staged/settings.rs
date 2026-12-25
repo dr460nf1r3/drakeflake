@@ -14,6 +14,7 @@ pub enum StageError {
     UnknownMode(String),
     Option(FileError),
     Package(drakeflake_validate::InputError),
+    Customised(FileError),
 }
 
 impl fmt::Display for StageError {
@@ -22,7 +23,7 @@ impl fmt::Display for StageError {
             Self::NoOption => f.write_str("No option selected"),
             Self::InvalidSettings(error) => write!(f, "Invalid settings: {error}"),
             Self::UnknownMode(mode) => write!(f, "Unknown input mode \"{mode}\""),
-            Self::Option(error) => error.fmt(f),
+            Self::Option(error) | Self::Customised(error) => error.fmt(f),
             Self::Package(error) => error.fmt(f),
         }
     }
@@ -32,7 +33,7 @@ impl core::error::Error for StageError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::InvalidSettings(error) => Some(error),
-            Self::Option(error) => Some(error),
+            Self::Option(error) | Self::Customised(error) => Some(error),
             Self::Package(error) => Some(error),
             Self::NoOption | Self::UnknownMode(_) => None,
         }

@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../caches"
 
 Kirigami.ScrollablePage {
     id: page
@@ -26,6 +27,10 @@ Kirigami.ScrollablePage {
     title: qsTr("Build Times")
 
     actions: [
+        CachesAction {
+            objectName: "buildTimesCaches"
+            app: page.app
+        },
         Kirigami.Action {
             text: qsTr("Close")
             icon.name: "dialog-close"
@@ -91,6 +96,15 @@ Kirigami.ScrollablePage {
 
                     return parts.join(" ");
                 }
+            }
+
+            WhoHasIt {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.largeSpacing
+                Layout.topMargin: 0
+                visible: list.count > 0 && page.app.systemModel.capabilities.whole_system
+                app: page.app
+                paths: page.builds ? page.builds.rows.map(row => row.path) : []
             }
 
             Kirigami.InlineMessage {

@@ -25,6 +25,7 @@ Item {
         }
         readonly property QtObject packageModel: QtObject {
             readonly property int revision: 0
+            readonly property var users: []
 
             function details(attr: string): var {
                 return {
@@ -38,12 +39,26 @@ Item {
 
             function request_details(attr: string): void {
             }
+
+            function problems(attr: string): var {
+                return [];
+            }
         }
         readonly property QtObject changeModel: QtObject {
             readonly property int revision: 0
 
             function package_state(attr: string): string {
                 return "";
+            }
+
+            function setting(name: string, specialisation: string): var {
+                return {
+                    state: ""
+                };
+            }
+
+            function customised(attr: string): string {
+                return "overlay";
             }
 
             function package_states(attr: string): var {
@@ -56,6 +71,13 @@ Item {
 
             function source_list(): var {
                 return [];
+            }
+        }
+        readonly property QtObject optionModel: QtObject {
+            readonly property int revision: 0
+
+            function module_for(attr: string, prefix: string): string {
+                return "";
             }
         }
         readonly property FakePins pinsModel: FakePins {

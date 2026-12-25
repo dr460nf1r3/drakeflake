@@ -7,16 +7,22 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/kinds.js" as Kinds
+import "../entries/open.js" as Entries
 
 ColumnLayout {
     id: header
 
     required property var app
+    required property var options
     required property string optionName
     required property var info
     required property string stagedState
     required property var stagedSettings
     required property string specialisation
+    readonly property string entryParent: {
+        void header.options.revision;
+        return header.options.entry_parent(header.optionName);
+    }
 
     function copyName(): void {
         nameField.selectAll();
@@ -64,7 +70,7 @@ ColumnLayout {
         }
 
         Tag {
-            visible: header.info.templated === true
+            visible: header.info.templated === true && /[<*]/.test(header.optionName)
             text: qsTr("template")
         }
 
@@ -99,6 +105,15 @@ ColumnLayout {
             text: qsTr("staged reset")
             tone: "warning"
         }
+    }
+
+    LabelButton {
+        objectName: "editEntries"
+        visible: header.entryParent.length > 0
+        text: qsTr("Edit Entries…")
+        icon.name: "document-edit"
+
+        onClicked: Entries.showEntries(header.app, header.options, header.optionName, null)
     }
 
     Controls.Label {

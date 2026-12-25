@@ -5,6 +5,7 @@ pub use priority::{InputMode, Priority, UnknownMode, UnknownPriority};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ManagedOption {
     #[serde(rename = "type")]
     pub type_name: String,

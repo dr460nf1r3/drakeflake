@@ -11,8 +11,7 @@ Item {
         return {
             state: state,
             step: step,
-            changes: [],
-            cut: false,
+            impact: null,
             note: "",
             commit: "",
             undo_failed: false,
@@ -30,6 +29,8 @@ Item {
         property var preview: null
         property var guided: root.stateOf("idle", "")
         property var calls: []
+        readonly property FakeCaches caches: FakeCaches {
+        }
 
         function guided_start(): string {
             fakeInputs.calls.push("start");
@@ -59,6 +60,7 @@ Item {
             property bool running: false
             property bool target_ready: true
             property var capabilities: ({
+                    whole_system: true,
                     rebuild: ["build", "guard", "switch"]
                 })
 
@@ -206,9 +208,21 @@ Item {
             verify(action("guidedCancel").visible);
 
             const ready = root.stateOf("ready", "apply");
-            ready.changes = ["git: 1 → 2"];
+            ready.impact = {
+                same: true,
+                findings: [],
+                firewall: null,
+                removed_users: [],
+                session: [],
+                units: {
+                    state: "changes"
+                },
+                packages: [],
+                old_size: 0,
+                new_size: 0
+            };
             fakeInputs.guided = ready;
-            compare(findChild(testCase.page, "guidedChanges").text, "git: 1 → 2");
+            verify(findChild(testCase.page, "impactSame").visible);
             action("guidedApply").trigger();
             compare(fakeInputs.calls, ["apply guard"]);
             verify(findChild(testCase.page, "guidedStopped").text.includes("busy"));

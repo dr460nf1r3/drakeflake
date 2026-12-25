@@ -22,6 +22,8 @@ pub struct Body {
     /// Imports that are expressions.
     pub modules: Vec<String>,
     pub preamble: Vec<String>,
+    /// The module takes the inputs of the flake as an argument.
+    pub takes_inputs: bool,
     pub shared: Vec<Setting>,
     pub hosts: BTreeMap<HostName, Vec<Setting>>,
 }
@@ -233,8 +235,10 @@ pub fn module_text(header: &str, body: &Body) -> String {
         format!("let\n{}\nin\n", body.bindings.join("\n"))
     };
 
+    let inputs = if body.takes_inputs { "inputs, " } else { "" };
+
     format!(
-        "{header}{{ config, lib, pkgs, ... }}:\n{bindings}{{\n{}\n}}\n",
+        "{header}{{ config, {inputs}lib, pkgs, ... }}:\n{bindings}{{\n{}\n}}\n",
         lines.join("\n")
     )
 }

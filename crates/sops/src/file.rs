@@ -28,6 +28,24 @@ pub enum Format {
 }
 
 impl Format {
+    /// As sops-nix names it.
+    #[must_use = "only names the format"]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Yaml => "yaml",
+            Self::Json => "json",
+            Self::Dotenv => "dotenv",
+            Self::Ini => "ini",
+            Self::Binary => "binary",
+        }
+    }
+
+    /// sops-nix takes a single key only from these.
+    #[must_use = "only looks at the format"]
+    pub const fn has_keys(self) -> bool {
+        matches!(self, Self::Yaml | Self::Json)
+    }
+
     /// As sops picks it.
     fn of(path: &Path) -> Self {
         match path.extension().and_then(|extension| extension.to_str()) {

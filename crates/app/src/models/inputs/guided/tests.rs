@@ -55,16 +55,26 @@ fn the_comparison_waits_for_the_user() {
     let guided = after(vec![
         GuidedMsg::At(Step::Update),
         GuidedMsg::At(Step::Compare),
-        GuidedMsg::Ready(Some(Review::Changes {
-            lines: vec!["git: 1 → 2".to_owned()],
-            cut: Cut::AtLimit,
-        })),
+        GuidedMsg::Ready(Compared::Impact(Box::default())),
     ]);
 
     let json = guided.json();
     assert_eq!(json["state"], "ready");
-    assert_eq!(json["changes"][0], "git: 1 → 2");
-    assert_eq!(json["cut"], true);
+    assert_eq!(json["impact"]["same"], false);
+    assert_eq!(json["note"], "");
+}
+
+#[test]
+fn a_system_of_another_machine_is_not_compared() {
+    let guided = after(vec![
+        GuidedMsg::At(Step::Update),
+        GuidedMsg::Ready(Compared::OtherHost),
+    ]);
+
+    let json = guided.json();
+    assert_eq!(json["state"], "ready");
+    assert_eq!(json["impact"], Value::Null);
+    assert_ne!(json["note"], "");
 }
 
 #[test]
@@ -90,7 +100,7 @@ fn a_run_for_the_host_before_is_never_ready_to_apply() {
 
     guided.handle(GuidedMsg::Locked(change()));
     guided.handle(GuidedMsg::At(Step::Build));
-    guided.handle(GuidedMsg::Ready(None));
+    guided.handle(GuidedMsg::Ready(Compared::OtherHost));
 
     assert_eq!(guided.json()["state"], "idle");
     assert_eq!(guided.json()["can_put_back"], true);

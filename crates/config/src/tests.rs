@@ -111,6 +111,7 @@ fn roundtrip() {
         targets: Targets::from(Nix {
             flake_path: "/home/user/nixos".to_owned(),
             host: Some("laptop".into()),
+            kind: None,
             managed_path: Some("/home/user/nixos/modules/settings.nix".to_owned()),
         }),
         layout: LayoutConfig {
@@ -323,4 +324,15 @@ fn the_tray_probe_sees_an_exclusive_lock_and_leaves_it_free() {
     assert!(!lock_held(&path));
     tray.try_lock().unwrap();
     assert!(lock_held(&path));
+}
+
+#[test]
+fn a_target_without_a_kind_is_still_read() {
+    let read = |text: &str| toml::from_str::<Nix>(text).unwrap();
+
+    assert_eq!(read("host = \"box\"").kind, None);
+    assert_eq!(
+        read("host = \"box\"\nkind = \"darwin\"").kind.as_deref(),
+        Some("darwin")
+    );
 }

@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/kinds.js" as Kinds
+import "log"
 
 Kirigami.ScrollablePage {
     id: page
@@ -104,6 +105,14 @@ Kirigami.ScrollablePage {
                     onTriggered: page.system.rebuild("build")
                 }
             ]
+        }
+
+        HomeConflicts {
+            Layout.fillWidth: true
+            conflicts: page.consoleModel.conflicts
+            busy: page.system.running
+
+            onRetryRequested: page.consoleModel.retry_with_backups()
         }
     }
     background: Rectangle {

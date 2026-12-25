@@ -205,7 +205,8 @@ fn program_output_reaches_the_console_as_it_was_printed() {
                 session: _,
                 changes: _,
             }
-            | ConsoleMsg::Prompt(_) => None,
+            | ConsoleMsg::Prompt(_)
+            | ConsoleMsg::HomeConflict(_) => None,
         })
         .collect();
 

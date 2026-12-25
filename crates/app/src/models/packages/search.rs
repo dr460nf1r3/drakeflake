@@ -80,7 +80,7 @@ impl PackageModel {
             attr: info.attr.to_string(),
             version: info.version.clone(),
             description: one_line(&info.description, DESCRIPTION_WIDTH),
-            installed: self.installed.contains(&info.attr),
+            installed: self.is_installed(&info.attr),
         }
     }
 
@@ -136,7 +136,7 @@ impl PackageModel {
             matches.retain(|hit| {
                 index
                     .entry(*hit)
-                    .is_some_and(|info| self.installed.contains(&info.attr))
+                    .is_some_and(|info| self.is_installed(&info.attr))
             });
         }
 
@@ -158,13 +158,13 @@ impl PackageModel {
         self.bump();
     }
 
-    fn refresh_installed(&mut self) {
+    pub(super) fn refresh_installed(&mut self) {
         for position in 0..self.rows.len() {
             let Some(row) = self.rows.get(position) else {
                 continue;
             };
 
-            let installed = self.installed.contains(row.attr.as_str());
+            let installed = self.is_installed(&row.attr.as_str().into());
             if row.installed == installed {
                 continue;
             }
@@ -192,6 +192,8 @@ impl PackageModel {
                 self.set_indexes.clear();
                 self.set_error.clear();
                 self.installed.clear();
+                self.users.clear();
+                self.problems.clear();
                 self.details.clear();
                 self.pending.clear();
                 self.error.clear();
@@ -235,6 +237,8 @@ impl PackageModel {
                 self.refresh_installed();
                 Refresh::when(self.only_installed)
             }
+            PackagesMsg::Users(users) => self.on_users(users),
+            PackagesMsg::Problems(checked, found) => self.on_problems(&checked, found),
         }
     }
 

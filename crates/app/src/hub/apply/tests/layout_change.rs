@@ -147,6 +147,7 @@ fn a_save_leaves_the_files_of_another_target_alone() {
     alpha.session().set_saved_targets(vec![Nix {
         flake_path: flake.path().to_string_lossy().into_owned(),
         host: None,
+        kind: None,
         managed_path: Some(beta.to_string_lossy().into_owned()),
     }]);
 
@@ -169,6 +170,7 @@ fn a_part_never_replaces_the_entry_of_another_target() {
     hub.session().set_saved_targets(vec![Nix {
         flake_path: flake.path().to_string_lossy().into_owned(),
         host: None,
+        kind: None,
         managed_path: Some(beta.to_string_lossy().into_owned()),
     }]);
 

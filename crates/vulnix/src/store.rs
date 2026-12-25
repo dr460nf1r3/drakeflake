@@ -18,6 +18,7 @@ pub struct PackageCve {
 #[derive(Debug, Clone)]
 pub struct Store {
     cache: PathBuf,
+    report: PathBuf,
     hidden: PathBuf,
     seen: PathBuf,
 }
@@ -30,9 +31,23 @@ impl Store {
         Ok(Self::at(cache.join("vulnix"), &state))
     }
 
+    /// Apart from the reports of the system, which the tray compares with its own scans.
+    pub fn home() -> Result<Self, VulnixError> {
+        Self::user().map(Self::for_home)
+    }
+
+    fn for_home(self) -> Self {
+        Self {
+            report: self.cache.join("home-report.json"),
+            seen: self.seen.with_file_name("seen-home-vulnerabilities.json"),
+            ..self
+        }
+    }
+
     #[must_use = "only names the files"]
     pub fn at(cache: PathBuf, state: &Path) -> Self {
         Self {
+            report: cache.join("report.json"),
             cache,
             hidden: state.join("hidden-vulnerabilities.json"),
             seen: state.join("seen-vulnerabilities.json"),
@@ -44,21 +59,17 @@ impl Store {
         self.cache.join("data")
     }
 
-    fn report_file(&self) -> PathBuf {
-        self.cache.join("report.json")
-    }
-
     /// The last report. An unreadable one counts as none, because a scan replaces it.
     #[must_use = "only reads the report"]
     pub fn report(&self) -> Option<Report> {
-        read(&self.report_file())
+        read(&self.report)
             .inspect_err(|error| log::warn!("no earlier vulnerability report: {error}"))
             .ok()
             .flatten()
     }
 
     pub fn save_report(&self, report: &Report) -> Result<(), VulnixError> {
-        write(&self.report_file(), report)
+        write(&self.report, report)
     }
 
     pub fn hidden(&self) -> Result<BTreeSet<PackageCve>, VulnixError> {

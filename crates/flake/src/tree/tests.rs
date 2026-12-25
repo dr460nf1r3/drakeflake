@@ -28,6 +28,19 @@ fn option_trees() {
 }
 
 #[test]
+fn a_home_of_its_own_has_no_prefix_and_knows_its_framework() {
+    let tree = OptionSource::from(SystemKind::Home);
+
+    assert_eq!(tree, OptionSource::Home);
+    assert_eq!(OptionSource::from(SystemKind::Darwin), OptionSource::System);
+    assert_eq!(tree.prefix(), "");
+    assert_eq!(tree.options_expr(), "sys.options");
+
+    let template = tree.specialise(SNAPSHOT, &[]).unwrap();
+    assert!(template.contains("(sys.options).home.stateVersion.declarations"));
+}
+
+#[test]
 fn absolute_names_are_not_prefixed_twice() {
     let map =
         serde_json::from_str(r#"{"home-manager.users.a.home.stateVersion":1,"home.username":2}"#)

@@ -6,6 +6,7 @@ use drakeflake_validate::{ERROR_KEY, OptionType, display_value};
 use qtbridge::{QListModelBase as _, QModelItem};
 use serde_json::Value;
 
+use super::entries::in_entry;
 use super::{OptionModel, View};
 use crate::hub::{EvalError, NIX_STORE};
 use crate::models::vec_model::match_rows;
@@ -35,6 +36,7 @@ pub struct OptionRow {
     pub has_children: bool,
     pub option_count: i32,
     pub open: bool,
+    pub has_entries: bool,
 }
 
 pub(super) struct RowValues<'a> {
@@ -166,7 +168,10 @@ impl OptionModel {
     }
 
     pub(super) fn row_for(&self, info: &OptionDecl) -> OptionRow {
-        self.row_values().row_for(info)
+        OptionRow {
+            has_entries: self.index.entry_parent(info.name.as_str()).is_some(),
+            ..self.row_values().row_for(info)
+        }
     }
 
     pub(super) fn top_matches(&self, query: &str, count: usize) -> TopResult<OptionRow> {
@@ -179,20 +184,71 @@ impl OptionModel {
             !info.templated && (!only_user || self.row_values().is_user_set(&info.name))
         });
 
-        let rows = match_rows(&matches, 0, count, |position| {
-            self.index.entry(position).map(|info| self.row_for(info))
-        });
+        let concrete = if only_user {
+            Vec::new()
+        } else {
+            self.concrete_matches(query)
+        };
 
         TopResult {
-            total: matches.len(),
-            rows,
+            total: concrete.len() + matches.len(),
+            rows: self.rows_of(&concrete, &matches, 0, count),
         }
     }
 
     pub(super) fn page(&self, skip: usize) -> Vec<OptionRow> {
-        match_rows(&self.matches, skip, PAGE_SIZE, |position| {
-            self.index.entry(position).map(|info| self.row_for(info))
-        })
+        self.rows_of(&self.concrete, &self.matches, skip, PAGE_SIZE)
+    }
+
+    /// The names of real entries come before the matches in the index.
+    fn rows_of(
+        &self,
+        concrete: &[OptionDecl],
+        matches: &[usize],
+        skip: usize,
+        take: usize,
+    ) -> Vec<OptionRow> {
+        let mut rows: Vec<OptionRow> = concrete
+            .iter()
+            .skip(skip)
+            .take(take)
+            .map(|info| self.row_for(info))
+            .collect();
+
+        rows.extend(match_rows(
+            matches,
+            skip.saturating_sub(concrete.len()),
+            take - rows.len(),
+            |position| self.index.entry(position).map(|info| self.row_for(info)),
+        ));
+
+        rows
+    }
+
+    fn concrete_matches(&self, query: &str) -> Vec<OptionDecl> {
+        let typed = match self.view {
+            View::Home | View::HomeTree if !query.starts_with(self.user_prefix()) => {
+                format!("{}{query}", self.user_prefix())
+            }
+            View::Home | View::HomeTree | View::Search | View::Configured | View::Tree => {
+                query.to_owned()
+            }
+        };
+
+        self.index
+            .completions(&typed)
+            .take(PAGE_SIZE)
+            .map(|(name, option)| in_entry(name, option))
+            .collect()
+    }
+
+    /// The part of every Home Manager name that its page leaves out.
+    fn user_prefix(&self) -> &str {
+        self.index
+            .entry(0)
+            .map(|option| option.name.as_str())
+            .and_then(|name| name.get(..=attr_separators(name).nth(HOME_AREA_PART - 1)?))
+            .unwrap_or_default()
     }
 
     pub(super) fn refresh(&mut self) {
@@ -210,6 +266,15 @@ impl OptionModel {
                 && (self.namespace.is_empty() || view.namespace_of(info) == self.namespace)
                 && (!self.only_user || values.is_user_set(&info.name))
         });
+
+        self.concrete = if self.only_user {
+            Vec::new()
+        } else {
+            self.concrete_matches(self.query.trim())
+        };
+
+        self.concrete
+            .retain(|info| self.namespace.is_empty() || view.namespace_of(info) == self.namespace);
 
         log::debug!(
             "{view:?} options: {:?} matched {} of {} in {:?}",
@@ -233,9 +298,8 @@ impl OptionModel {
             .rows
             .iter()
             .map(|row| {
-                self.index
-                    .get(&row.name)
-                    .map_or_else(|| row.clone(), |info| self.row_for(info))
+                self.declaration(&row.name.as_str().into())
+                    .map_or_else(|| row.clone(), |info| self.row_for(&info))
             })
             .collect();
 

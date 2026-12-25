@@ -14,6 +14,7 @@ Item {
         id: fakeSystem
 
         property string host: "alpha"
+        property string kind: "nixos"
         property var hosts: []
         property string flake: "/flakes/alpha"
         property string managed_path: "/flakes/alpha/drakeflake.nix"
@@ -22,13 +23,15 @@ Item {
         property string target_error: ""
         property string refusal: ""
         property var asked: []
+        property string askedKind: ""
         property var capabilities: ({
                 default_flake: "/etc/nixos",
                 platform: "nixos"
             })
 
-        function retarget(flake: string, host: string, managed: string): string {
+        function retarget(flake: string, host: string, managed: string, kind: string): string {
             fakeSystem.asked = [flake, host, managed];
+            fakeSystem.askedKind = kind;
             if (fakeSystem.refusal === "") {
                 fakeSystem.flake = flake;
                 fakeSystem.managed_setting = managed;
@@ -214,6 +217,33 @@ Item {
             compare(examples(page)[1], "drakeflake.nix + drakeflake/services.nix, drakeflake/networking.nix");
             page.chooseFolder("/flakes/alpha/modules");
             compare(examples(page), ["default.nix + services/openssh.nix, networking/firewall.nix", "default.nix + services.nix, networking.nix", "drakeflake.nix"]);
+        }
+
+        function test_aHomeIsMarkedAndGetsItsOwnImportText(): void {
+            const before = fakeSystem.capabilities;
+            fakeSystem.hosts = [
+                {
+                    name: "alpha",
+                    kind: "nixos"
+                },
+                {
+                    name: "alice@alpha",
+                    kind: "home"
+                }
+            ];
+            const page = openAt(Steps.system);
+            compare(findChild(page, "setupHost").options.map(option => option.label), ["alpha", "alice@alpha (Home Manager)"]);
+
+            page.step = Steps.importing;
+            verify(findChild(page, "importHint").text.includes("configuration.nix"));
+            fakeSystem.capabilities = {
+                default_flake: "/etc/nixos",
+                platform: "nixos",
+                whole_system: false
+            };
+            verify(findChild(page, "importHint").text.includes("homeManagerConfiguration"));
+            fakeSystem.capabilities = before;
+            fakeSystem.hosts = [];
         }
 
         name: "SetupPageTests"

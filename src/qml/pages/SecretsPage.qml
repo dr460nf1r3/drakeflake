@@ -13,6 +13,7 @@ Kirigami.ScrollablePage {
     id: page
 
     required property var app
+    readonly property alias declareDialog: declareSheet
     readonly property var secrets: page.app.secretsModel
     readonly property bool targetReady: page.app.systemModel.target_ready
     property string query: ""
@@ -20,6 +21,7 @@ Kirigami.ScrollablePage {
     property var picked: []
     readonly property var found: {
         void page.secrets.ready;
+        void page.app.changeModel.revision;
         return page.secrets.search(page.query);
     }
     readonly property var chosen: page.picked.filter(file => page.found.rows.some(row => row.file === file))
@@ -30,6 +32,19 @@ Kirigami.ScrollablePage {
 
     function focusSearch(): void {
         searchField.forceActiveFocus();
+    }
+
+    function noteStaged(text: string): void {
+        page.app.showPassiveNotification(text, "long", qsTr("Show Changes"), () => page.app.showSection("changes"));
+    }
+
+    function remove(user: string, name: string): void {
+        const problem = page.secrets.remove(user, name);
+
+        if (problem.length > 0)
+            page.app.showPassiveNotification(Helpers.richText(problem), "long");
+        else
+            page.noteStaged(qsTr("Removal staged. It takes effect after you apply the changes."));
     }
 
     function pick(file: string, on: bool): void {
@@ -99,6 +114,14 @@ Kirigami.ScrollablePage {
         }
 
         Kirigami.InlineMessage {
+            objectName: "secretsUnsupported"
+            Layout.fillWidth: true
+            visible: page.secrets.host.known && page.secrets.host.scopes.length === 0
+            type: Kirigami.MessageType.Information
+            text: page.secrets.host.agenix ? qsTr("This host uses agenix. This page only supports sops, so it cannot show or declare the secrets of agenix.") : qsTr("This host does not load the sops-nix module, so no secret can be declared.")
+        }
+
+        Kirigami.InlineMessage {
             objectName: "secretsUnknown"
             Layout.fillWidth: true
             visible: page.secrets.declared_error.length > 0
@@ -153,6 +176,22 @@ Kirigami.ScrollablePage {
         secrets: page.secrets
     }
 
+    DeclareSheet {
+        id: declareSheet
+
+        secrets: page.secrets
+
+        onStaged: count => page.noteStaged(count === 1 ? qsTr("The secret is staged. It works after you apply the changes.") : qsTr("%1 secrets are staged. They work after you apply the changes.").arg(count))
+    }
+
+    UseSecretSheet {
+        id: useSheet
+
+        app: page.app
+
+        onStaged: page.noteStaged(qsTr("The option is staged. It works after you apply the changes."))
+    }
+
     ListView {
         id: list
 
@@ -166,10 +205,15 @@ Kirigami.ScrollablePage {
             open: page.openFile === row.modelData.file
             picked: page.picked.includes(row.modelData.file)
             hasRules: page.secrets.has_rules
+            canDeclare: page.secrets.host.scopes.length > 0
+            wholeSystem: page.secrets.host.whole_system
 
             onClicked: page.openFile = row.open ? "" : row.modelData.file
             onPickRequested: on => page.pick(row.modelData.file, on)
             onEditRequested: page.secrets.edit([row.modelData.file])
+            onDeclareRequested: keys => declareSheet.show(row.modelData, keys)
+            onUseRequested: name => useSheet.showSecret(name)
+            onRemoveRequested: (user, name) => page.remove(user, name)
             onUpdateKeysRequested: page.secrets.update_keys([row.modelData.file])
             onTrackRequested: page.secrets.add_to_git(row.modelData.file)
         }

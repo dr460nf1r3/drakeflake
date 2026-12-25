@@ -126,3 +126,22 @@ fn an_input_a_second_copy_could_follow_is_not_unused() {
     );
     assert!(texts.contains(&(Kind::SecondCopy, "home/nixpkgs".to_owned())));
 }
+
+#[test]
+fn the_declaration_of_an_input_is_no_use_of_it() {
+    let file = |name: &str, text: &str| SourceFile {
+        name: name.to_owned(),
+        text: text.to_owned(),
+    };
+
+    let files = [
+        file(
+            FLAKE_FILE,
+            "{ inputs.disko.url = \"github:nix-community/disko\"; outputs = { disko, ... }: { }; }",
+        ),
+        file("a.nix", "{ inputs, ... }: inputs.disko.nixosModules.disko"),
+        file("b.nix", "{ disko.enable = true; }"),
+    ];
+
+    assert_eq!(users_of(&files, "disko"), ["a.nix"]);
+}

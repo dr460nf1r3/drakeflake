@@ -78,3 +78,20 @@ fn system_flakes_are_found_below_home() {
     assert!(!found.iter().any(|dir| dir.ends_with("website")));
     assert!(!found.iter().any(|dir| dir.ends_with(".secret/nixos")));
 }
+
+#[test]
+fn a_flake_with_only_a_home_counts() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join(".config/home-manager");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("flake.nix"),
+        "{ outputs = _: { homeConfigurations = { }; }; }",
+    )
+    .unwrap();
+
+    assert_eq!(
+        find_system_flakes(Some(home.path())),
+        [dir.canonicalize().unwrap()]
+    );
+}

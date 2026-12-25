@@ -1,5 +1,6 @@
 use qtbridge::QListModelBase as _;
 
+use super::conflicts::Conflicts;
 use super::html::row_to_html;
 use super::kind::is_prompt_line;
 use super::{ActivePrompt, ConsoleModel, LogLine, MAX_LOG_LINES, PromptKind, ScreenBlock, diff};
@@ -35,6 +36,8 @@ impl ConsoleModel {
             ConsoleMsg::Lines(lines) => self.append(lines),
             ConsoleMsg::Screen { session, changes } => self.apply_screen(session, changes),
             ConsoleMsg::Prompt(question) => self.on_prompt(question),
+            ConsoleMsg::HomeConflict(None) => self.conflicts = Conflicts::default(),
+            ConsoleMsg::HomeConflict(Some(conflict)) => self.conflicts.add(conflict),
         }
     }
 

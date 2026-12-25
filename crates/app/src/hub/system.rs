@@ -1,4 +1,5 @@
 mod darwin;
+mod home;
 mod nixos;
 #[cfg(test)]
 mod tests;
@@ -8,7 +9,10 @@ use std::ffi::OsString;
 use std::path::Path;
 
 use drakeflake_exec::Context;
+use drakeflake_file::ModuleKind;
 use drakeflake_flake::{SystemKind, Target};
+use home::Backups;
+pub use home::{HomeAttempt, HomeConflict, retry_with_backups};
 pub use nixos::activate_specialisation;
 
 use super::Mode;
@@ -24,6 +28,7 @@ const REVIEW_NEEDS_NH: &str = "Review needs nh (programs.nh.enable = true). Use 
 pub enum System {
     NixOs,
     Darwin,
+    Home,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -65,6 +70,7 @@ impl From<SystemKind> for System {
         match kind {
             SystemKind::NixOs => Self::NixOs,
             SystemKind::Darwin => Self::Darwin,
+            SystemKind::Home => Self::Home,
         }
     }
 }
@@ -78,6 +84,20 @@ impl System {
         match self {
             Self::NixOs => "os",
             Self::Darwin => "darwin",
+            Self::Home => "home",
+        }
+    }
+
+    /// What to build. The rebuild tools find the output of a host on their own.
+    pub fn installable(target: &Target) -> String {
+        let (flake, name) = (target.flake.trim(), &target.host);
+
+        match target.kind {
+            SystemKind::NixOs | SystemKind::Darwin => format!("{flake}#{name}"),
+            SystemKind::Home => {
+                let (homes, package) = (target.kind.attr(), target.kind.build_attr());
+                format!("{flake}#{homes}.\"{name}\"{package}")
+            }
         }
     }
 
@@ -85,6 +105,8 @@ impl System {
         match self {
             Self::NixOs => "nixos-rebuild",
             Self::Darwin => "darwin-rebuild",
+            // Home Manager needs no tool of its own on the machine.
+            Self::Home => "nix",
         }
     }
 
@@ -112,10 +134,11 @@ impl System {
         args
     }
 
-    pub fn rebuild_as_root(self, run: &Exclusive, request: Rebuild<'_>) -> Outcome {
+    pub fn rebuild(self, run: &Exclusive, request: Rebuild<'_>) -> Outcome {
         match self {
             Self::NixOs => nixos::rebuild_as_root(run, request),
             Self::Darwin => darwin::rebuild_as_root(run, request),
+            Self::Home => home::rebuild(run, request, Backups::Refuse),
         }
     }
 
@@ -123,6 +146,7 @@ impl System {
         match self {
             Self::NixOs => nixos::review(run, target, mode, dir),
             Self::Darwin => darwin::review(run, target, mode, dir),
+            Self::Home => home::review(run, target, dir),
         }
     }
 
@@ -135,7 +159,15 @@ impl System {
         match self {
             Self::NixOs => nixos::activate_generation(run, generation, mode),
             Self::Darwin => darwin::activate_generation(run, generation, mode),
+            Self::Home => home::activate_generation(run, &generation.path),
         }
+    }
+}
+
+pub const fn module_kind(kind: SystemKind) -> ModuleKind {
+    match kind {
+        SystemKind::NixOs | SystemKind::Darwin => ModuleKind::System,
+        SystemKind::Home => ModuleKind::Home,
     }
 }
 

@@ -10,10 +10,11 @@ mod packages;
 mod scope;
 mod tools;
 
+pub use edit::NewInput;
 pub use error::CheckupError;
 pub use finding::{Finding, Fix, Kind, Replacement};
 pub use fix::{diff, fixed};
-pub use inputs::{SourceFile, input_findings};
+pub use inputs::{SourceFile, input_findings, users_of};
 pub use packages::package_findings;
 pub use tools::{Tool, run_tool};
 

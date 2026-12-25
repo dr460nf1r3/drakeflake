@@ -1,7 +1,7 @@
 use drakeflake_plan::{ManagedState, Origin};
 use drakeflake_render::{NixValue, render_attr_name, render_string};
-use drakeflake_validate::parse_package;
 
+use super::customised::package as package_expression;
 use crate::error::FileError;
 
 const PINNED: &str = "pinned";
@@ -17,10 +17,7 @@ pub fn pinned_packages(state: &ManagedState) -> Vec<Result<NixValue, FileError>>
                 return Err(FileError::MissingSource(package.from.clone()));
             }
 
-            let expression = parse_package(attr.as_str()).map_err(|source| FileError::Package {
-                attr: attr.clone(),
-                source,
-            })?;
+            let expression = package_expression(attr)?;
 
             let path = expression
                 .strip_prefix(PACKAGE_PREFIX)

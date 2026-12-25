@@ -1,7 +1,10 @@
+mod own;
+
 use std::sync::Arc;
 
 use drakeflake_checkup::{Finding, Fix, Kind, Tool};
 use drakeflake_exec::CancelToken;
+use own::OwnFiles;
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
@@ -21,11 +24,13 @@ pub struct CheckupModel {
     plan_number: PlanNumber,
     plan: Vec<FileChange>,
     error: String,
+    own: OwnFiles,
 }
 
 impl CheckupModel {
     pub fn new(hub: Arc<Hub>) -> Self {
         Self {
+            own: OwnFiles::new(Arc::clone(&hub)),
             hub,
             ..Self::default()
         }
@@ -38,7 +43,9 @@ impl CheckupModel {
                 self.running = None;
                 self.error.clear();
                 self.forget_plan();
+                self.own.reset();
             }
+            CheckupMsg::Own(own) => self.own.handle(own),
             CheckupMsg::Checked(result) => {
                 self.running = None;
 
@@ -97,6 +104,7 @@ impl CheckupModel {
     qproperty!("planning", Read = planning, Notify = state_changed);
     qproperty!("plan", Read = plan, Notify = state_changed);
     qproperty!("error", Read = error, Notify = state_changed);
+    qproperty!("own_files", Read = own_files, Notify = state_changed);
 
     pub const fn checking(&self) -> bool {
         self.running.is_some()
@@ -133,22 +141,15 @@ impl CheckupModel {
     }
 
     pub fn plan(&self) -> Value {
-        self.plan
-            .iter()
-            .map(|change| {
-                let lines: Vec<&str> = change.diff.lines().take(DIFF_LINES).collect();
-
-                json!({
-                    "file": change.file,
-                    "diff": lines.join("\n"),
-                    "more": change.diff.lines().count() - lines.len(),
-                })
-            })
-            .collect()
+        change_rows(&self.plan)
     }
 
     pub fn error(&self) -> String {
         self.error.clone()
+    }
+
+    pub fn own_files(&self) -> Value {
+        self.own.view()
     }
 
     #[qsignal]
@@ -231,6 +232,73 @@ impl CheckupModel {
         self.error.clear();
         self.state_changed();
     }
+
+    #[qslot]
+    pub fn look_at(&self, option: String, type_name: String, files: Vec<String>) {
+        self.own.look_at(option, type_name, files);
+    }
+
+    #[qslot]
+    pub fn list_targets(&mut self, option: String) {
+        self.own.list_targets(option);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn plan_change(&mut self, option: String, type_name: String, file: String, input: String) {
+        self.own.plan_change(option, type_name, file, input);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn plan_move(&mut self, option: String, file: String) {
+        self.own.plan_move(option, file);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn plan_renames(&mut self, renamings: Value) {
+        self.own.plan_renames(&renamings);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn apply_own(&mut self) {
+        self.own.apply_plan();
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn undo_own(&mut self) {
+        self.own.undo();
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn drop_own(&mut self) {
+        self.own.stop_planning();
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn dismiss_own(&mut self) {
+        self.own.dismiss();
+        self.state_changed();
+    }
+}
+
+pub fn change_row(change: &FileChange) -> Value {
+    let lines: Vec<&str> = change.diff.lines().take(DIFF_LINES).collect();
+
+    json!({
+        "file": change.file,
+        "diff": lines.join("\n"),
+        "more": change.diff.lines().count() - lines.len(),
+    })
+}
+
+pub fn change_rows(changes: &[FileChange]) -> Value {
+    changes.iter().map(change_row).collect()
 }
 
 fn row(id: usize, finding: &Finding, path: &str) -> Value {

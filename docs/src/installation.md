@@ -11,11 +11,16 @@
   `darwinConfigurations.<hostname>`) for this machine. The default folder is
   `/etc/nixos`, or `/etc/nix-darwin` on a Mac. Any folder works, for example
   one in your home folder. See [nix-darwin systems](darwin.md).
+- **Or a Home Manager configuration of its own**: a flake that defines
+  `homeConfigurations.<name>`. The default folder is `~/.config/home-manager`.
+  It works without NixOS or nix-darwin, see
+  [Other Linux distributions](#other-linux-distributions).
 - **git**, if your flake is a git repository. Flakes only see files that git
   tracks, so the app marks the generated files for git (see
   [Reviewing and applying](applying.md#git)). The package brings its own `git`
   and `curl` for this and for update checks.
-- **A way to get administrator rights** for applying. The app uses the first
+- **A way to get administrator rights** for applying. A home of its own does not
+  need them. The app uses the first
   one available:
   1. a setuid `pkexec` (on NixOS this comes with polkit),
   2. `run0`,
@@ -50,12 +55,14 @@
 ## Getting the package
 
 The repository is a flake whose output `packages.<system>.default` is the app.
-On Linux it contains three programs:
+On Linux it contains four programs:
 
 - `drakeflake`: the app, with a menu entry called **DrakeFlake** (category
   System),
 - `drakeflake-tray`: the small tray icon that checks for updates (see
   [Flake inputs](inputs.md#update-notifications-in-the-tray)),
+- `drakeflake-krunner`: answers [KRunner](krunner.md) on KDE Plasma while you
+  search,
 - `drakeflake-helper`: the helper that does the few things that need root. It
   is not put on your `PATH`. The app runs it through `pkexec` (or `run0`,
   `sudo`, or on a Mac the administrator dialog).
@@ -101,6 +108,34 @@ Installing it system-wide also installs the app's polkit actions
 (`share/polkit-1/actions/org.dr460nf1r3.drakeflake.policy`). They give each
 password prompt a description of the step it asks for. Saving files asks for
 your password every time. See [Privacy and security](security.md).
+
+### Other Linux distributions
+
+On a distribution other than NixOS, DrakeFlake manages a
+[Home Manager configuration of its own](home-manager.md#home-manager-on-its-own).
+Nix must be installed with flakes enabled. Add the package to `home.packages`:
+
+```nix
+{ pkgs, drakeflake, ... }:
+{
+  home.packages = [
+    drakeflake.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
+}
+```
+
+Pass the input to the module with
+`extraSpecialArgs = { inherit drakeflake; };` in `homeManagerConfiguration`.
+
+Programs from nixpkgs do not find the graphics drivers of another distribution.
+The app tests this at start and draws in software if the test fails, which is
+slower. To use the graphics card, set `targets.genericLinux.enable = true;` in
+Home Manager. Its activation then prints a `sudo` command that sets up the
+drivers.
+
+> **Note:** DrakeFlake was not tested on other distributions. If the window
+> stays empty, see
+> [The window stays empty or the app does not start](troubleshooting.md#the-window-stays-empty-or-the-app-does-not-start).
 
 ### Try it from a checkout
 

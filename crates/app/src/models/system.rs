@@ -1,3 +1,4 @@
+mod check;
 mod home;
 mod messages;
 mod runs;
@@ -9,13 +10,13 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+pub use check::check_target;
 use drakeflake_closure::Retention;
 use home::HomeCheck;
 use qtbridge::qobject;
 use runs::RunState;
 use serde_json::{Value, json};
 use target::TargetState;
-pub use target::check_target;
 
 use crate::hub::cleanup::{CleanupRequest, Optimise};
 use crate::hub::{Answer, CacheUse, Hub, Warning};
@@ -24,7 +25,7 @@ use crate::models::generations::dev_shells;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 67;
+const API_VERSION: i32 = 68;
 
 #[derive(Default)]
 pub struct SystemModel {
@@ -236,8 +237,8 @@ impl SystemModel {
     }
 
     #[qslot]
-    pub fn retarget(&mut self, flake: String, host: String, managed: String) -> String {
-        let refusal = self.choose_target(flake.trim(), host.trim(), managed.trim());
+    pub fn retarget(&mut self, flake: String, host: String, file: String, kind: String) -> String {
+        let refusal = self.choose_target(flake.trim(), host.trim(), file.trim(), &kind);
         self.state_changed();
         refusal
     }

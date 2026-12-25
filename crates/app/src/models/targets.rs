@@ -44,6 +44,7 @@ impl Fields {
         let nix = Nix {
             flake_path: flake.to_owned(),
             host: (!host.is_empty()).then(|| host.into()),
+            kind: None,
             managed_path: (!managed.is_empty()).then(|| managed.to_owned()),
         };
 
@@ -81,6 +82,7 @@ impl TargetsModel {
                 let Nix {
                     flake_path,
                     host,
+                    kind: _,
                     managed_path,
                 } = &target.nix;
 
@@ -100,7 +102,15 @@ impl TargetsModel {
     }
 
     fn try_edit(&self, old: &str, fields: &Value) -> Result<(), HubError> {
-        let (name, nix) = Fields::read(fields)?;
+        let (name, mut nix) = Fields::read(fields)?;
+
+        // The page shows only the name of the host, which is still the same one.
+        nix.kind = self.config.read(|config| {
+            let saved = &config.targets.find(old)?.nix;
+            let same = (&saved.flake_path, &saved.host) == (&nix.flake_path, &nix.host);
+            saved.kind.clone().filter(|_| same)
+        });
+
         let reload = self.config.read(|config| {
             let active = config.targets.active();
             active.name.as_str() == old && active.nix != nix
@@ -174,6 +184,13 @@ impl TargetsModel {
     #[qsignal]
     fn specialisation_requested(&mut self, name: String);
 
+    /// The user is empty for an option of the system.
+    #[qsignal]
+    fn option_requested(&mut self, name: String, user: String);
+
+    #[qsignal]
+    fn package_requested(&mut self, attr: String);
+
     #[qslot]
     pub fn drain(&mut self) {
         for note in self.relay.open.take() {
@@ -187,6 +204,17 @@ impl TargetsModel {
 
             if let Some(name) = request.specialisation.take() {
                 self.specialisation_requested(name);
+                continue;
+            }
+
+            if let Some(option) = request.option.take() {
+                let user = request.home_user.take().unwrap_or_default();
+                self.option_requested(option.as_str().to_owned(), user);
+                continue;
+            }
+
+            if let Some(package) = request.package.take() {
+                self.package_requested(package.as_str().to_owned());
                 continue;
             }
 

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Service
+Name=DrakeFlake
+Comment=Finds options, packages and pages of DrakeFlake
+Icon=drakeflake
+X-KDE-PluginInfo-Name=drakeflake
+X-KDE-PluginInfo-License=GPL-3.0-or-later
+X-KDE-PluginInfo-Website=https://github.com/dr460nf1r3/drakeflake
+X-KDE-PluginInfo-EnabledByDefault=true
+X-Plasma-API=DBus2
+X-Plasma-DBusRunner-Service=org.dr460nf1r3.drakeflake.krunner
+X-Plasma-DBusRunner-Path=/runner
+X-Plasma-Request-Actions-Once=true
+X-Plasma-Runner-Syntaxes=nix :q:,nixopt :q:
+X-Plasma-Runner-Syntax-Descriptions=Finds options and packages and pages of DrakeFlake,Finds options of NixOS and Home Manager

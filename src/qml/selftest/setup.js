@@ -120,7 +120,7 @@ function steps(test) {
             name: "setup: another output folder updates the import line",
             run: () => {
                 const system = test.app.systemModel;
-                system.retarget(system.flake, system.host, system.flake + "/parts/");
+                system.retarget(system.flake, system.host, system.flake + "/parts/", "");
             },
             timeout: 30000,
             until: () => test.findChild(test.app.setupItem, "importLine").text.indexOf("parts") >= 0,
@@ -130,7 +130,7 @@ function steps(test) {
             name: "setup: the output folder back at the top",
             run: () => {
                 const system = test.app.systemModel;
-                system.retarget(system.flake, system.host, "");
+                system.retarget(system.flake, system.host, "", "");
             },
             timeout: 30000,
             until: () => test.findChild(test.app.setupItem, "importLine").text === test.app.setupModel.import_line() && test.app.setupModel.import_line().indexOf("parts") < 0
@@ -154,7 +154,7 @@ function fromScratch(test) {
                 const system = test.app.systemModel;
                 test.scratchFlake = system.flake;
                 test.scratchStaged = test.app.changeModel.count;
-                system.retarget("/nonexistent-flake", "", "");
+                system.retarget("/nonexistent-flake", "", "", "");
             },
             timeout: 120000,
             until: () => test.app.systemModel.target_error.length > 0

@@ -39,6 +39,10 @@ Item {
         }
     }
 
+    FakeOwnFiles {
+        id: fakeOwn
+    }
+
     QtObject {
         id: fakeChanges
 
@@ -61,6 +65,15 @@ Item {
         id: fakeApp
 
         readonly property var upgradeModel: fakeUpgrade
+        readonly property var checkupModel: fakeOwn
+        readonly property string highlightTheme: ""
+        readonly property QtObject pageStack: QtObject {
+            property int pushed: 0
+
+            function push(page: var): void {
+                fakeApp.pageStack.pushed++;
+            }
+        }
         readonly property var changeModel: fakeChanges
         readonly property var homeModel: "home"
         readonly property QtObject systemModel: QtObject {
@@ -78,6 +91,10 @@ Item {
             function open_in_editor(file: string, line: int): void {
                 root.opened = [file, line];
             }
+        }
+
+        function createPage(component: Component, properties: var): var {
+            return null;
         }
 
         function showOption(name: string, model: var): void {
@@ -192,6 +209,36 @@ Item {
             stage.clicked();
             compare(fakeChanges.renamed, ["a.old", "a.new"]);
             verify(findChild(page, "upgradeError").text.includes("&lt;b&gt;"));
+        }
+
+        function test_ownFilesAreRenamedForTheInputsInUse(): void {
+            const wanted = {
+                from: "a.old",
+                to: "a.new",
+                file: "/flake/configuration.nix"
+            };
+            fakeOwn.reset();
+            const row = show("current", [notice("renamed", false), notice("renamed", true), notice("removed", false)]);
+            const rename = findChild(row, "upgradeRename");
+            verify(rename.visible);
+            rename.clicked();
+            page.actions[2].trigger();
+            compare(fakeOwn.calls, [["plan_renames", [wanted]], ["plan_renames", [wanted, wanted]]]);
+            compare(fakeApp.pageStack.pushed, 2);
+
+            fakeUpgrade.basis = "newest";
+            verify(!page.actions[2].visible);
+            verify(!findChild(show("newest", [notice("renamed", false)]), "upgradeRename").visible);
+        }
+
+        function test_aSettingOfTheGeneratedFileAloneIsStagedOnly(): void {
+            fakeChanges.states = {
+                "a.old": "managed"
+            };
+            const row = show("current", [notice("renamed", false)]);
+            verify(findChild(row, "upgradeStage").visible);
+            verify(!findChild(row, "upgradeRename").visible);
+            verify(!page.actions[2].visible);
         }
 
         function test_nothingIsStagedForInputsThatAreNotInUse(): void {

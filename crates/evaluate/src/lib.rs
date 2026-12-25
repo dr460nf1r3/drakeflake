@@ -1,5 +1,6 @@
 mod apps;
 pub mod cache;
+mod entries;
 mod error;
 mod evaluate;
 mod fleet;
@@ -13,6 +14,7 @@ mod upgrade_record;
 
 pub use apps::known_packages_current;
 pub use cache::Cache;
+pub use entries::entries_current;
 pub use error::EvaluateError;
 pub use evaluate::{
     EvalContext, Evaluated, IndexedPackages, Progress, Refreshed, evaluate_skipping,

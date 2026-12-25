@@ -181,7 +181,7 @@ Kirigami.ScrollablePage {
             Layout.bottomMargin: Kirigami.Units.smallSpacing
             visible: page.message.length > 0
             type: Kirigami.MessageType.Warning
-            text: Helpers.richText(page.message)
+            text: Helpers.richLines(page.message.split("\n"))
 
             actions: [
                 Kirigami.Action {

@@ -36,6 +36,8 @@ fn posted_sets(hub: &Hub) -> Vec<Vec<String>> {
                 result: _,
             }
             | PackagesMsg::CommandIndex(_)
+            | PackagesMsg::Users(_)
+            | PackagesMsg::Problems(_, _)
             | PackagesMsg::SetIndex { set: _, result: _ } => None,
         })
         .collect()

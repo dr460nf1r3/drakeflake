@@ -9,14 +9,8 @@ use crate::report::{Report, parse};
 
 /// The first run downloads and indexes the CVEs of six years.
 const TIMEOUT: Duration = Duration::from_mins(30);
-const SYSTEM: &str = "/run/current-system";
 /// The exit codes of vulnix without and with a finding.
 const DONE: [i32; 2] = [0, 2];
-
-#[must_use = "only looks up the path"]
-pub fn running_system() -> Option<PathBuf> {
-    Path::new(SYSTEM).canonicalize().ok()
-}
 
 /// `data` is the folder where vulnix keeps the downloaded CVEs.
 pub fn scan(

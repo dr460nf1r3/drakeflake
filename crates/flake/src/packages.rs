@@ -209,7 +209,7 @@ pub fn installed_packages(nix: &Nix, target: &Target) -> Result<Vec<PackageAttr>
     let installed: Vec<PackageAttr> = with_eval_slot(nix, || {
         target.eval_json(
             nix,
-            &Query::new("package list", LONG_TIMEOUT).apply(INSTALLED),
+            &Query::new("package list", LONG_TIMEOUT).apply(&fill(INSTALLED, &[])?),
         )
     })??;
 

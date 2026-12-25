@@ -140,7 +140,7 @@ ColumnLayout {
             case Kinds.editorList:
                 return qsTr("One item per line");
             case Kinds.editorRaw:
-                return qsTr("Nix expression, e.g. { foo = \"bar\"; }");
+                return /package/.test(editor.info.type || "") ? qsTr("Nix expression, e.g. pkgs.fish") : qsTr("Nix expression, e.g. { foo = \"bar\"; }");
             default:
                 return qsTr("Text");
             }

@@ -60,8 +60,8 @@ impl PersistenceModel {
                 }
             }
             PersistenceMsg::Changes { saved, plan } => {
-                self.saved = saved;
-                self.plan = plan;
+                self.saved = *saved;
+                self.plan = *plan;
             }
             PersistenceMsg::Scanned(result) => {
                 self.scanning = false;

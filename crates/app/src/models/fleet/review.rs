@@ -6,6 +6,7 @@ use drakeflake_fleet::{Cut, NodeProgress, NotComparable, Review, apply_runs};
 use serde_json::{Value, json};
 
 use self::checks::checks_json;
+pub(in crate::models) use self::checks::{changes_json, finding_json};
 use super::deploy::{Sheet, commands, outcome_word};
 use super::{FleetModel, Phase};
 use crate::hub::fleet::{NodeStates, ReviewRequest, Reviewed, UnitList};

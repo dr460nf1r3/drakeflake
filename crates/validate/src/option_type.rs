@@ -22,6 +22,8 @@ pub enum ValueShape {
     Scalar,
     List,
     Attrs,
+    /// `nixpkgs.config`, whose definitions merge only while they have the same priority.
+    PackageConfig,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -142,6 +144,8 @@ pub fn value_shape(type_name: &str) -> ValueShape {
         || lower.starts_with("open submodule")
     {
         ValueShape::Attrs
+    } else if lower == "nixpkgs config" {
+        ValueShape::PackageConfig
     } else {
         ValueShape::Scalar
     }

@@ -138,3 +138,17 @@ fn an_unknown_option_is_a_notice_and_another_failure_is_an_error() {
     let error = upgrade_notices(&nix, &target(), None).unwrap_err();
     assert!(error.to_string().contains("undefined variable"));
 }
+
+#[test]
+fn the_failed_assertions_of_a_home_come_from_its_error() {
+    let stderr = "error:\n       … while calling a builtin\n\n       error:\n       Failed assertions:\n       - The option definition `programs.old' in `/nix/store/a-source/home.nix' no longer has any effect; please remove it.\n       Use programs.new.\n       - Two editors are the default.\n";
+    let (_, exec) = ScriptedRunner::answering(vec![Ok(failed(stderr))]);
+    let found = upgrade_notices(&Nix::new(exec), &target(), None).unwrap();
+
+    assert_eq!(found.len(), 2);
+    assert!(found.iter().all(|notice| notice.blocks));
+    assert!(
+        matches!(&found[0].problem, Problem::Option { name, files: _, fix: _ } if *name == "programs.old")
+    );
+    assert_eq!(found[1].text, "Two editors are the default.");
+}

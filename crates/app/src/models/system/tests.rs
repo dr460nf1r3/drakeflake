@@ -1,4 +1,5 @@
 mod busy;
+mod kind;
 
 use std::path::PathBuf;
 
@@ -35,7 +36,9 @@ fn posted_flakes(model: &SystemModel) -> Vec<String> {
             }
             | InputsMsg::Updated
             | InputsMsg::Preview(_, _)
-            | InputsMsg::Guided(_) => None,
+            | InputsMsg::Guided(_)
+            | InputsMsg::Adding(_)
+            | InputsMsg::Caches(_) => None,
         })
         .collect()
 }
@@ -52,6 +55,7 @@ fn empty_settings_let_the_hub_choose() {
     let unset = TargetState::from(&Overrides::default().apply(&drakeflake_config::Nix {
         flake_path: "/etc/nixos".to_owned(),
         host: None,
+        kind: None,
         managed_path: None,
     }));
 
@@ -60,6 +64,7 @@ fn empty_settings_let_the_hub_choose() {
     let chosen = TargetState::from(&Overrides::default().apply(&drakeflake_config::Nix {
         flake_path: "/etc/nixos".to_owned(),
         host: Some("box".into()),
+        kind: None,
         managed_path: Some("/etc/nixos/out.nix".to_owned()),
     }));
 
@@ -153,6 +158,7 @@ fn a_target_error_then_the_loaded_target() {
     assert_eq!(model.hosts(), json!([{ "name": "box", "kind": "nixos" }]));
 
     model.handle(SystemMsg::Target(TargetInfo {
+        home_place: crate::hub::HomePlace::Here,
         generation: LoadGeneration::default(),
         flake: "/flakes/a".to_owned(),
         host: "box".into(),
@@ -213,12 +219,18 @@ fn invalid_targets_are_refused_and_the_old_one_kept() {
             target: TargetState::from(&drakeflake_config::Nix {
                 flake_path: "/flakes/a".to_owned(),
                 host: None,
+                kind: None,
                 managed_path: None,
             }),
             ..SystemModel::default()
         };
 
-        let refused = model.retarget(flake.to_owned(), host_name.to_owned(), managed.to_owned());
+        let refused = model.retarget(
+            flake.to_owned(),
+            host_name.to_owned(),
+            managed.to_owned(),
+            String::new(),
+        );
 
         assert!(refused.contains(expected), "{refused}");
         let lines = console_lines(&model.hub);

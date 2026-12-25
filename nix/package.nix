@@ -140,6 +140,13 @@ let
         substitute ${../data/org.dr460nf1r3.drakeflake.policy} \
           $out/share/polkit-1/actions/org.dr460nf1r3.drakeflake.policy \
           --replace-fail @helper@ $out/libexec/drakeflake-helper
+
+        install -Dm644 ${../data/org.dr460nf1r3.drakeflake.krunner.desktop} \
+          $out/share/krunner/dbusplugins/org.dr460nf1r3.drakeflake.krunner.desktop
+        mkdir -p $out/share/dbus-1/services
+        substitute ${../data/org.dr460nf1r3.drakeflake.krunner.service} \
+          $out/share/dbus-1/services/org.dr460nf1r3.drakeflake.krunner.service \
+          --replace-fail @krunner@ $out/bin/drakeflake-krunner
       ''
       + ''
         # Qt derives the Wayland app_id from the binary name and a wrapped `.drakeflake-wrapped` would give none.

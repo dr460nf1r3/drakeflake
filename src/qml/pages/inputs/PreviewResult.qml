@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../caches"
 
 ColumnLayout {
     id: result
@@ -179,5 +180,11 @@ ColumnLayout {
         wrapMode: Text.Wrap
         text: result.built.map(build => build.seconds === null ? build.name : qsTr("%1 (the last build took %2)").arg(build.name).arg(Helpers.duration(build.seconds))).join("\n")
         font.family: Kirigami.Theme.fixedWidthFont.family
+    }
+
+    WhoHasIt {
+        Layout.fillWidth: true
+        visible: result.built.length > 0 && result.app.systemModel.capabilities.whole_system
+        app: result.app
     }
 }

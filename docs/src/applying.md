@@ -26,9 +26,14 @@ host) and the generated entry file (**File:**).
 **Pending Changes** lists each staged change:
 
 - an option with its new value, for example "Set to true",
-- a package to add or remove (**Add package**, **Remove package**),
+- a package to add or remove (**Add package**, **Remove package**), for the
+  system or for a user,
+- an [unfree or insecure package](packages.md#allow-unfree-insecure-and-broken-packages)
+  that nixpkgs may build (**Let nixpkgs build it**),
 - a package from [another channel](packages.md#take-a-package-from-another-channel)
   or a pull request, and a new revision of such a source,
+- a [customised package](packages.md#customise-a-package), with the names of what
+  you changed,
 - a setting to remove from the generated file.
 
 Under each option you see its [specialisation](options.md#specialisations),
@@ -36,7 +41,7 @@ priority, input mode and host scope when they are not the defaults, and the
 result of the type check. While the app checks the values, a message says
 "Checking staged values against your configuration's option types…".
 
-- To see an option's details, click it.
+- To see the details of an option or a customised package, click it.
 - To unstage a change, click **Unstage** (the undo button) at the end of its
   row.
 
@@ -46,6 +51,10 @@ result of the type check. While the app checks the values, a message says
 setting back to the rest of your configuration, click **Remove** (the delete
 button, tooltip **Stage removal**) next to it. This stages its removal. The
 setting leaves the generated file when you apply.
+
+To keep the setting but hold it in a file you wrote, click **Move to My Files…**
+next to it. See
+[Move a setting to your own files](options.md#move-a-setting-to-your-own-files).
 
 ![Settings already saved in the generated file](images/managed.png)
 
@@ -74,11 +83,52 @@ preview has syntax highlighting. With a split layout, each file starts with a
 
 ![Preview of the generated files next to the Changes list](images/preview.png)
 
+## Check the impact
+
+**Check Impact…** builds the system with your staged changes and compares it
+with the one that runs. The staged changes are not saved, and nothing is
+activated. The button only exists for the host of this machine.
+
+![The impact of the staged changes with units and packages](images/impact.png)
+
+The page lists, from top to bottom:
+
+- **Watch Out For**: no room on `/boot`, a new kernel that needs a reboot, a
+  restart of the display manager or the network, containers that go down, mounts
+  of containers whose folder does not exist, ports the firewall opens or closes,
+  and removed users.
+- **Units (Estimate)**: what stops, restarts, reloads or starts.
+- **Packages**: new, removed and changed versions, and how much the system
+  grows.
+- **Settings**: each staged option with its value before and after. An option
+  that keeps its value says so, for example because another definition wins.
+
+The units are an estimate, because the exact answer of NixOS needs root. Mounts,
+swap and the units of your own user session are not part of it.
+
+If the downloads do not fit into `/nix`, nothing is built and the page says how
+much room they need. What your machine builds itself has no known size, so the
+build can still run out of space.
+
+If you change the staged changes, save or reload the flake afterwards, the page
+says that the result is old. Click **Check Again** then.
+
+> **Note:** The button is **Save and Check Impact…** when a staged expression
+> holds a relative path such as `./secrets.yaml`, when you added a module of
+> nixos-hardware, or when a customised package has a patch. These only work
+> inside of the flake, so the files are written before the build.
+
+The check only works when your configuration imports the generated file by its
+path. With `(import ./drakeflake.nix)` it stops with a message. Remove the
+`import` and the brackets, or save the changes and check again.
+
+On a nix-darwin system the page shows packages, sizes and settings only.
+
 ## Applying
 
 To apply your changes, click **Apply** in the toolbar. The toolbar holds
-**Preview File**, **Apply** and **Review and Apply…**. The menu (⋮) at the end
-of the toolbar holds the others.
+**Preview File**, **Check Impact…**, **Apply** and **Review and Apply…**. The
+menu (⋮) at the end of the toolbar holds the others.
 
 > **Warning:** **Apply** changes the running system and asks for your password.
 > To go back, switch to an earlier generation on the
@@ -297,6 +347,29 @@ ever pushed. If git
 refuses (for example in a root-owned `/etc/nixos`), the console shows a
 warning. To commit yourself, switch it off in [Settings](settings.md#applying)
 under **Applying**.
+
+### Your own files and commits
+
+An automatic commit treats a change of a file you wrote as follows:
+
+| Action                   | Commit                                                          |
+| ------------------------ | --------------------------------------------------------------- |
+| **Move to My Files…**    | One commit with both files, as soon as the new value is checked |
+| **Change in This File…** | None. Commit the file yourself                                  |
+| **Rename in My Files…**  | None. Commit the files yourself                                 |
+| **Undo** of any of them  | None. After a committed move, the next one has both files       |
+
+The commit of a move holds the whole file. If your own file had other uncommitted
+changes, they are part of it.
+
+A move is not committed when the value changed or could not be checked. If you
+keep such a move, the next automatic commit contains your own file as well. If
+the file has other changes by then, the commit leaves it out and the Console
+says so. Commit the file yourself in this case. The app remembers the file only
+until it is closed.
+
+If the flake has no git repository yet, the first automatic commit creates one
+and holds the whole flake folder, with every file you changed until then.
 
 ## Fetch and pull
 

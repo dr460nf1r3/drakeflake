@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 out=$(realpath -m "${1:-$repo/target/coverage/report}")
-suites=${COVERAGE_SELFTESTS-plain hm darwin missing hive}
+suites=${COVERAGE_SELFTESTS-plain hm darwin missing hive standalone}
 
 ignore=(--ignore-filename-regex '(^|/)tests(\.rs$|/)|/flake/src/live\.rs$|/integration\.rs$')
 

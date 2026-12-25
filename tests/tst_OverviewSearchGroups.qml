@@ -18,6 +18,7 @@ Item {
             return {
                 systemModel: {
                     capabilities: {
+                        whole_system: true,
                         generations: true,
                         images: true,
                         rebuild: ["switch", "boot", "test", "build"]
@@ -280,6 +281,7 @@ Item {
         function test_groupsHideUnoffered(): void {
             let app = stubApp();
             app.systemModel.capabilities = {
+                whole_system: false,
                 generations: false,
                 images: false,
                 rebuild: []
@@ -289,6 +291,18 @@ Item {
             compare(groupByKey(Search.groups(app, "generations"), "pages").items.length, 0);
             compare(groupByKey(Search.groups(app, "rebuild"), "actions").items.length, 0);
             compare(groupByKey(Search.groups(app, "image"), "actions").items.length, 0);
+        }
+
+        function test_aHomeFindsItsOwnOptionsAndNoUsers(): void {
+            const app = stubApp();
+            app.systemModel.capabilities = {
+                generations: true,
+                images: false,
+                rebuild: ["switch", "build"],
+                whole_system: false
+            };
+            compare(groupByKey(Search.groups(app, "git"), "options").title, "Home Manager Options");
+            verify(!groupByKey(Search.groups(app, "home"), "pages").items.some(item => item.open.section === "home"));
         }
 
         function test_groupsOfferCapabilities(): void {

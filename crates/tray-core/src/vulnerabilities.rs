@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_config::Config;
 use drakeflake_flake::Nix;
-use drakeflake_vulnix::{PackageCve, Report, Store, VulnixError, running_system};
+use drakeflake_vulnix::{PackageCve, Report, Store, VulnixError};
 
 use crate::evaluate::lower_priority;
 use crate::pulls::{Ask, now};
@@ -42,7 +42,7 @@ impl Vulnerabilities {
 }
 
 pub fn check_vulnerabilities(nix: &Nix, _: &Config, ask: Ask) -> Checked<Vulnerabilities> {
-    let Some(system) = running_system() else {
+    let Ok(system) = Path::new("/run/current-system").canonicalize() else {
         return Checked::default();
     };
 

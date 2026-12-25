@@ -89,6 +89,37 @@ fn only_a_changed_flake_of_the_loaded_target_loads_again() {
 }
 
 #[test]
+fn an_edit_keeps_the_kind_of_the_same_host() {
+    let Fixture { model, _dir } = fixture(Arc::default());
+    let kind = || {
+        model
+            .config
+            .read(|config| config.targets.find("Lab").unwrap().nix.kind.clone())
+    };
+
+    model.add(fields("Lab", "/srv/lab", "alice"));
+    model.config.update(|config| {
+        config.targets.select("Lab").unwrap();
+        config.targets.set_active_nix(Nix {
+            flake_path: "/srv/lab".to_owned(),
+            host: Some("alice".into()),
+            kind: Some("home".to_owned()),
+            managed_path: None,
+        });
+    });
+
+    assert_eq!(
+        model.edit("Lab".to_owned(), fields("Lab", "/srv/lab", "alice")),
+        ""
+    );
+    assert_eq!(kind().as_deref(), Some("home"));
+    assert_eq!(notes(&model), 0, "nothing changed");
+
+    model.edit("Lab".to_owned(), fields("Lab", "/srv/lab", "box"));
+    assert_eq!(kind(), None);
+}
+
+#[test]
 fn removing_a_target_removes_its_cache_unless_another_one_uses_it() {
     let hub = hub_with(None);
     let Fixture { model, _dir } = fixture(Arc::clone(&hub));

@@ -1,9 +1,12 @@
+mod home;
+
 use core::str::FromStr;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
+pub use home::{list_for, running};
 use serde::Serialize;
 
 use super::argv::arg;
@@ -132,14 +135,14 @@ impl Exclusive {
             return Outcome::Failed;
         };
 
-        let command = delete_command(
-            &elevation.prefix(),
-            &env,
-            &Path::new(PROFILES).join("system"),
-            &[generation.id],
-        );
+        let profile = Path::new(PROFILES).join("system");
+        self.delete_from(&profile, &elevation.prefix(), &env, generation.id)
+    }
 
+    fn delete_from(&self, profile: &Path, prefix: &[OsString], env: &Path, id: u32) -> Outcome {
+        let command = delete_command(prefix, env, profile, &[id]);
         let outcome = self.in_work_dir(|dir| self.stream_command(&command, dir));
+
         self.mail().generations.post(GenerationsMsg::StoreChanged);
         outcome
     }
@@ -190,6 +193,10 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
     let system = hub
         .target()
         .map_or_else(System::native, |target| System::from(target.kind));
+
+    if system == System::Home {
+        return home::act(hub, id, &action);
+    }
 
     let generation = generation_by_id(Path::new(PROFILES), id)
         .ok_or_else(|| HubError::invalid(format!("Generation {id} does not exist")))?;
@@ -243,7 +250,7 @@ fn refusal(generation: &Generation, action: &GenerationAction) -> Option<String>
 }
 
 fn system_version(target: &Path) -> Option<String> {
-    ["nixos-version", "darwin-version"]
+    ["nixos-version", "darwin-version", "hm-version"]
         .iter()
         .find_map(|file| std::fs::read_to_string(target.join(file)).ok())
         .map(|text| text.trim().to_owned())

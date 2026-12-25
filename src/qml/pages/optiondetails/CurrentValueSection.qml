@@ -8,17 +8,31 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
+import "../ownfiles/open.js" as OwnFiles
 
 ColumnLayout {
     id: section
 
     required property var app
     required property var info
+    readonly property var checkup: section.app.checkupModel ?? null
+    readonly property var own: section.checkup?.own_files ?? null
+    readonly property var ownFiles: (section.info.locations || []).filter(location => location.local).map(location => location.file)
+    // Looked at again after a write.
+    readonly property string wanted: [section.info.name, section.own?.outcome.state, ...section.ownFiles].join("\n")
 
     signal evaluateRequested
     signal openLocation(string file, int line)
 
+    function lookAtFiles(): void {
+        if (section.checkup && section.ownFiles.length > 0)
+            section.checkup.look_at(section.info.name, section.info.type, section.ownFiles);
+    }
+
     spacing: Kirigami.Units.largeSpacing
+
+    onWantedChanged: Qt.callLater(section.lookAtFiles)
+    Component.onCompleted: section.lookAtFiles()
 
     SectionHeading {
         text: qsTr("Current Value")
@@ -81,7 +95,9 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: locationList.locations.length > 0
         locations: section.info.locations || []
+        places: section.own?.option === section.info.name ? section.own.places : ({})
 
         onOpened: (file, line) => section.openLocation(file, line)
+        onChangeRequested: (location, input) => OwnFiles.change(section.app, section.info, location, input)
     }
 }

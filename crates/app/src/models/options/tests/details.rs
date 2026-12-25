@@ -86,6 +86,7 @@ fn details_keep_the_keys_qml_reads() {
             "name",
             "nullable",
             "readOnly",
+            "secretFile",
             "templated",
             "type",
             "userFiles",
@@ -102,5 +103,24 @@ fn details_keep_the_keys_qml_reads() {
             &details["default"]
         ),
         (&json!("ready"), &json!("2"), &json!("1"))
+    );
+}
+
+#[test]
+fn a_module_is_named_for_its_package_and_user() {
+    let infos = vec![
+        info("programs.steam.enable", None),
+        info("programs.steam.package", Some("pkgs.steam")),
+        info("home-manager.users.alice.programs.git.enable", None),
+    ];
+
+    let model = model(View::Search, infos, "{}");
+    let module = |attr: &str, prefix: &str| model.module_for(attr.to_owned(), prefix.to_owned());
+
+    assert_eq!(module("steam", ""), "programs.steam.enable");
+    assert_eq!(module("git", ""), "");
+    assert_eq!(
+        module("git", "home-manager.users.alice."),
+        "home-manager.users.alice.programs.git.enable"
     );
 }

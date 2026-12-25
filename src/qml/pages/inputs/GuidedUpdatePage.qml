@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../changes"
 import "steps.js" as Steps
 
 Kirigami.ScrollablePage {
@@ -233,17 +234,12 @@ Kirigami.ScrollablePage {
             visible: page.guided.state === "ready" && text.length > 0
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            text: page.guided.note.length > 0 ? page.guided.note : page.guided.changes.length === 0 ? qsTr("No package changes its version or its size much.") : ""
+            text: page.guided.note
         }
 
-        Controls.Label {
-            objectName: "guidedChanges"
+        ImpactReport {
             Layout.fillWidth: true
-            visible: page.guided.changes.length > 0
-            textFormat: Text.PlainText
-            wrapMode: Text.WrapAnywhere
-            font.family: Kirigami.Theme.fixedWidthFont.family
-            text: page.guided.changes.join("\n") + (page.guided.cut ? "\n…" : "")
+            impact: page.guided.impact
         }
 
         PreviewResult {

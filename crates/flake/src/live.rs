@@ -293,7 +293,7 @@ fn live_packages_snapshot() {
 fn live_flake_roundtrip() {
     let target = target();
 
-    let hosts = list_hosts(&nix(), &target.flake).unwrap();
+    let hosts = list_hosts(&nix(), &target.flake).unwrap().hosts;
     assert!(hosts.iter().any(|host| host.name == target.host));
 
     let path = build_options_json(&nix(), &target).unwrap();

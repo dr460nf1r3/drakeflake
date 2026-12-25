@@ -10,6 +10,7 @@ fn another_target_resets_the_models_that_describe_one() {
             LoadRequest {
                 flake: "/nonexistent-flake".to_owned(),
                 preferred_host: Some(host.to_owned()),
+                preferred_kind: None,
                 managed_setting: None,
                 cache_use: CacheUse::Reuse,
             },

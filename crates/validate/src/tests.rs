@@ -289,6 +289,7 @@ fn shapes() {
         ValueShape::Attrs
     );
     assert_eq!(value_shape("submodule"), ValueShape::Attrs);
+    assert_eq!(value_shape("nixpkgs config"), ValueShape::PackageConfig);
     assert_eq!(value_shape("string or signed integer"), ValueShape::Scalar);
     assert_eq!(value_shape(""), ValueShape::Scalar);
 }

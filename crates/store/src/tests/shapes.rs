@@ -33,6 +33,20 @@ fn option_fields_of_the_wrong_type_fall_back() {
 }
 
 #[test]
+fn an_entry_of_passwd_has_its_plain_type() {
+    let index = OptionIndex::from_str(
+        r#"{
+            "a": {"type": "string, not containing newlines or colons"},
+            "b": {"type": "null or (string, not containing newlines or colons)"}
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(index.get("a").unwrap().type_name, "string");
+    assert_eq!(index.get("b").unwrap().type_name, "null or (string)");
+}
+
+#[test]
 fn doc_texts_keep_every_shape() {
     let index = OptionIndex::from_str(
         r#"{"a": {

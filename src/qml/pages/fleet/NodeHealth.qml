@@ -14,9 +14,10 @@ ColumnLayout {
     required property var modelData
     readonly property var reasons: part.modelData.health_reasons || []
     readonly property bool earlierRecord: (part.modelData.rollback || {}).earlier === true
+    readonly property bool unrecorded: part.modelData.unrecorded === true || part.earlierRecord
 
     spacing: Kirigami.Units.smallSpacing
-    visible: part.reasons.length > 0 || unrecorded.visible
+    visible: part.reasons.length > 0 || part.unrecorded
 
     Repeater {
         model: part.reasons
@@ -35,11 +36,9 @@ ColumnLayout {
     }
 
     Controls.Label {
-        id: unrecorded
-
         objectName: "nodeUnrecorded"
         Layout.fillWidth: true
-        visible: part.modelData.unrecorded === true || part.earlierRecord
+        visible: part.unrecorded
         textFormat: Text.PlainText
         text: part.earlierRecord ? qsTr("The state of this node could not be read before the last deploy, so its roll back record is from an earlier one.") : qsTr("No roll back record: the state of this node could not be read before the deploy.")
         color: Kirigami.Theme.neutralTextColor

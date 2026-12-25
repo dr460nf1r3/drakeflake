@@ -71,9 +71,17 @@ function basics(test) {
             delay: 500
         },
         {
+            name: "screenshot of a value that is not staged",
+            run: () => test.app.pageStack.currentItem.edit("[ 2222 ]"),
+            until: () => test.findChild(test.app.pageStack.currentItem, "notStaged").visible,
+            then: () => test.shot("04b-details-not-staged"),
+            delay: 500
+        },
+        {
             name: "list edits from the field menu reach the page",
             run: () => {
                 const page = test.app.pageStack.currentItem;
+                page.revert();
                 const menu = test.findChild(test.findChild(page, "area"), "fieldMenu");
                 test.check(menu !== null, "the list editor has no field menu");
                 const before = page.editText;

@@ -1,4 +1,4 @@
-use drakeflake_flake::{DeclaredSecret, FlakeError, Nix, Persistence, Target};
+use drakeflake_flake::{FlakeError, Nix, Persistence, Secrets, Target};
 
 use crate::cache::{Cache, PERSISTENCE_FILE, SECRETS_FILE};
 use crate::keyed::cached_or;
@@ -24,14 +24,10 @@ pub fn persistence_for(
     })
 }
 
-pub fn secrets_current(
-    nix: &Nix,
-    target: &Target,
-    cache: &Cache,
-) -> Result<Vec<DeclaredSecret>, FlakeError> {
+pub fn secrets_current(nix: &Nix, target: &Target, cache: &Cache) -> Result<Secrets, FlakeError> {
     let fingerprint = drakeflake_flake::fingerprint(nix, target)?;
 
     cached_or(cache, SECRETS_FILE, &fingerprint, || {
-        drakeflake_flake::declared_secrets(nix, target)
+        drakeflake_flake::secrets(nix, target)
     })
 }

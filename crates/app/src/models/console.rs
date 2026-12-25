@@ -1,3 +1,4 @@
+mod conflicts;
 mod diff;
 mod html;
 mod item;
@@ -9,6 +10,7 @@ mod tests;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
+use conflicts::Conflicts;
 use qtbridge::{QListModel, QListModelBase as _, qobject};
 use serde::Deserialize as _;
 use serde_json::Value;
@@ -50,6 +52,7 @@ pub struct ConsoleModel {
     prompt: Option<ActivePrompt>,
     /// Questions shown in the answer bar. Log lines repeating them are hidden.
     asked: Vec<String>,
+    conflicts: Conflicts,
 }
 
 impl QListModel for ConsoleModel {
@@ -114,9 +117,14 @@ impl ConsoleModel {
         Read = prompt_password,
         Notify = state_changed
     );
+    qproperty!("conflicts", Read = conflicts, Notify = state_changed);
 
     pub fn line_count(&self) -> i32 {
         count_i32(self.log.len())
+    }
+
+    pub fn conflicts(&self) -> Value {
+        self.conflicts.json()
     }
 
     pub fn prompt(&self) -> String {
@@ -178,6 +186,13 @@ impl ConsoleModel {
         self.reset();
         self.screen_block = None;
         self.state_changed();
+    }
+
+    #[qslot]
+    pub fn retry_with_backups(&self) {
+        if let Err(error) = self.hub.retry_with_backups() {
+            self.hub.log_warn(error.to_string());
+        }
     }
 
     #[qslot]

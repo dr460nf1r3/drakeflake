@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::flake_target::SystemKind;
 
-const USUAL_FLAKE_DIRS: [&str; 11] = [
+const USUAL_FLAKE_DIRS: [&str; 12] = [
     "nixos",
     ".nixos",
     "nixos-config",
@@ -15,6 +15,7 @@ const USUAL_FLAKE_DIRS: [&str; 11] = [
     ".config/nix",
     "nix-darwin",
     ".config/nix-darwin",
+    ".config/home-manager",
 ];
 const SCAN_DEPTH: usize = 3;
 const SCAN_LIMIT: usize = 4000;
@@ -42,7 +43,7 @@ pub fn find_system_flakes(home: Option<&Path>) -> Vec<PathBuf> {
 
     let native = SystemKind::native();
     let other = match native {
-        SystemKind::NixOs => SystemKind::Darwin,
+        SystemKind::NixOs | SystemKind::Home => SystemKind::Darwin,
         SystemKind::Darwin => SystemKind::NixOs,
     };
 
@@ -99,7 +100,9 @@ fn scan(home: &Path, visit: &mut impl FnMut(&Path)) {
 
 fn defines_systems(dir: &Path) -> bool {
     std::fs::read_to_string(dir.join("flake.nix")).is_ok_and(|text| {
-        text.contains("nixosConfigurations") || text.contains("darwinConfigurations")
+        [SystemKind::NixOs, SystemKind::Darwin, SystemKind::Home]
+            .iter()
+            .any(|kind| text.contains(kind.attr()))
     })
 }
 

@@ -1,5 +1,6 @@
 //! One JSON message per connection, ended by the sender, and a short answer once the window has it.
 
+use core::fmt;
 use core::time::Duration;
 use std::fs::{File, OpenOptions, Permissions, TryLockError};
 use std::io::{self, ErrorKind, Read as _, Write as _};
@@ -33,14 +34,40 @@ impl Drop for Listener {
     }
 }
 
+#[derive(Debug)]
+pub enum SendError {
+    NoWindow(io::Error),
+    /// A window of an older version does not know every page and field.
+    Refused,
+    Broken(io::Error),
+}
+
+impl fmt::Display for SendError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoWindow(error) => write!(f, "no window is open: {error}"),
+            Self::Refused => f.write_str("the window refused the request"),
+            Self::Broken(error) => write!(f, "the window did not answer: {error}"),
+        }
+    }
+}
+
+impl core::error::Error for SendError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::NoWindow(error) | Self::Broken(error) => Some(error),
+            Self::Refused => None,
+        }
+    }
+}
+
 /// `None` while another window listens.
 pub fn listen(handle: impl Fn(OpenRequest) + Send + 'static) -> io::Result<Option<Listener>> {
     listen_in(&runtime_dir()?, PATIENCE, handle)
 }
 
-/// Fails when no window answers, which leaves it to the caller to start one.
-pub fn send(request: &OpenRequest) -> io::Result<()> {
-    send_in(&runtime_dir()?, request)
+pub fn send(request: &OpenRequest) -> Result<(), SendError> {
+    send_in(&runtime_dir().map_err(SendError::NoWindow)?, request)
 }
 
 fn runtime_dir() -> io::Result<PathBuf> {
@@ -127,8 +154,18 @@ fn answer(
     stream.write_all(ANSWER)
 }
 
-fn send_in(dir: &Path, request: &OpenRequest) -> io::Result<()> {
-    let mut stream = UnixStream::connect(dir.join(SOCKET))?;
+pub fn send_in(dir: &Path, request: &OpenRequest) -> Result<(), SendError> {
+    let stream = UnixStream::connect(dir.join(SOCKET)).map_err(SendError::NoWindow)?;
+    let answer = exchange(stream, request).map_err(SendError::Broken)?;
+
+    if answer == ANSWER {
+        Ok(())
+    } else {
+        Err(SendError::Refused)
+    }
+}
+
+fn exchange(mut stream: UnixStream, request: &OpenRequest) -> io::Result<Vec<u8>> {
     stream.set_read_timeout(Some(PATIENCE))?;
     stream.set_write_timeout(Some(PATIENCE))?;
 
@@ -137,15 +174,7 @@ fn send_in(dir: &Path, request: &OpenRequest) -> io::Result<()> {
 
     let mut answer = Vec::new();
     stream.take(MAX_BYTES).read_to_end(&mut answer)?;
-
-    if answer == ANSWER {
-        Ok(())
-    } else {
-        Err(io::Error::new(
-            ErrorKind::InvalidData,
-            "the window refused the request",
-        ))
-    }
+    Ok(answer)
 }
 
 #[cfg(test)]

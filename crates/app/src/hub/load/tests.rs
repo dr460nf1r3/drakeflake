@@ -41,11 +41,15 @@ fn staged_edits_survive_only_a_reload_of_the_same_system() {
 
     for (loaded, flake, host, same) in cases {
         assert_eq!(
-            is_same_system(loaded, flake, host),
+            is_same_system(loaded, flake, host, None),
             same,
             "{flake} {host:?}"
         );
     }
+
+    let as_kind = |kind| is_same_system(Some(&current), "/etc/nixos", Some("box"), Some(kind));
+    assert!(as_kind(SystemKind::NixOs));
+    assert!(!as_kind(SystemKind::Home), "a home of the same name");
 }
 
 #[test]

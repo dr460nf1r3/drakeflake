@@ -48,7 +48,10 @@ fn the_open_window_gets_the_request() {
     assert_eq!(mode & 0o777, OWNER_ONLY);
 
     drop(listener);
-    send_in(dir.path(), &OpenRequest::default()).unwrap_err();
+    assert!(matches!(
+        send_in(dir.path(), &OpenRequest::default()),
+        Err(SendError::NoWindow(_))
+    ));
 }
 
 #[test]
@@ -58,7 +61,7 @@ fn bad_messages_are_refused_and_the_next_one_is_read() {
     let long = format!(r#"{{"target":"{}"}}"#, "x".repeat(5000));
 
     for message in [
-        b"{\"section\":\"settings\"}".as_slice(),
+        b"{\"section\":\"nowhere\"}".as_slice(),
         b"\xff",
         b"",
         long.as_bytes(),
@@ -108,4 +111,21 @@ fn a_socket_left_by_a_crash_is_replaced() {
     let (_listener, requests) = window(dir.path());
     send_in(dir.path(), &OpenRequest::default()).unwrap();
     requests.try_recv().unwrap();
+}
+
+#[test]
+fn a_refusal_is_not_a_missing_window() {
+    let dir = tempfile::tempdir().unwrap();
+    let socket = UnixListener::bind(dir.path().join(SOCKET)).unwrap();
+
+    let older = thread::spawn(move || {
+        let (mut stream, _) = socket.accept().unwrap();
+        stream.read_to_end(&mut Vec::new()).unwrap();
+    });
+
+    assert!(matches!(
+        send_in(dir.path(), &OpenRequest::default()),
+        Err(SendError::Refused)
+    ));
+    older.join().unwrap();
 }

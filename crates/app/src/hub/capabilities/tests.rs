@@ -81,3 +81,41 @@ fn json_names_the_modes() {
     assert_eq!(json["generation_modes"], json!(["switch"]));
     assert_eq!(json["images"], json!(false));
 }
+
+#[test]
+fn a_home_is_switched_by_its_user_and_never_booted() {
+    let caps = Capabilities::at(SystemKind::Home, HomePlace::Here);
+
+    assert_eq!(caps.apply, [Mode::Save, Mode::Build, Mode::Switch]);
+    assert_eq!(caps.review, [Mode::Switch]);
+    assert_eq!(caps.generation_modes, [Mode::Switch]);
+    assert!(caps.native && caps.generations && !caps.images);
+    assert!(!caps.whole_system() && !caps.specialisations());
+}
+
+#[test]
+fn a_home_of_someone_else_can_only_be_saved() {
+    let caps = Capabilities::at(SystemKind::Home, HomePlace::Elsewhere);
+
+    assert_eq!(caps.apply, [Mode::Save]);
+    assert!(!caps.native && !caps.generations && !caps.whole_system());
+    assert!(caps.review.is_empty() && caps.rebuild.is_empty());
+}
+
+#[test]
+fn the_place_of_a_home_says_nothing_about_a_system() {
+    for kind in KINDS {
+        assert_eq!(
+            Capabilities::at(kind, HomePlace::Elsewhere),
+            Capabilities::here(kind)
+        );
+        assert_eq!(
+            Value::from(Capabilities::here(kind))["whole_system"],
+            json!(true)
+        );
+    }
+
+    let apps = |native| Value::from(Capabilities::of(SystemKind::Home, native))["apps"].clone();
+    assert_eq!(apps(SystemKind::NixOs), json!(true));
+    assert_eq!(apps(SystemKind::Darwin), json!(false));
+}

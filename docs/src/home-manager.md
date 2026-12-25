@@ -1,10 +1,15 @@
 # Home Manager
 
-Use the **Home Manager** page to search and change the Home Manager options of
-the users on your host. The sidebar always has this entry. It lists options
-only when your host uses Home Manager as a NixOS (or nix-darwin) module.
+Home Manager can be used in two ways, and DrakeFlake supports both:
+
+- As a module of NixOS or nix-darwin. The settings of each user are part of the
+  host, and the **Home Manager** page lists them.
+- On its own, with `homeConfigurations` in the flake. The home is then a target
+  like a host. See [Home Manager on its own](#home-manager-on-its-own).
 
 ## Before you start
+
+The page lists options only when your host uses Home Manager as a module.
 
 - Select a system. Without one, the page shows **No system selected**.
 - Import Home Manager as a system module in your host configuration:
@@ -12,10 +17,6 @@ only when your host uses Home Manager as a NixOS (or nix-darwin) module.
   - `home-manager.darwinModules.home-manager` on nix-darwin
 - Set up your user in `home-manager.users.<name>`, for example
   `home-manager.users.alice`.
-
-The app does not manage a standalone Home Manager setup (with its own
-`home-manager switch`). It only sees Home Manager through your system
-configuration, so a standalone setup does not show here.
 
 ### What the page shows instead of options
 
@@ -54,6 +55,10 @@ Apply it there (see [Reviewing and applying](applying.md)).
 
 ![A Home Manager option of the user alice](images/home-manager.png)
 
+Options with named entries, such as `accounts.email.accounts`, have an
+**Edit Entries…** button. It works as described in
+[Named entries](options.md#named-entries), for the user you chose.
+
 To browse Home Manager options as a tree, open the **Tree** view of **Options** and choose
 **Home Manager options** in its dropdown (see
 [Browse all options as a tree](options.md#browse-all-options-as-a-tree)).
@@ -81,8 +86,80 @@ system rebuild, because Home Manager runs as part of your system configuration.
 With a split layout they go into a `home-manager/<name>/` folder next to the
 other parts, using the same layout inside it.
 
+Packages for the environment of a user are added on the **Packages** page. See
+[Add a package for a user](packages.md#add-a-package-for-a-user).
+
+## Home Manager on its own
+
+Choose an entry of `homeConfigurations`, for example `alice@alpha`, as the host
+in the [setup assistant](setup.md#choose-the-host) or in
+**Settings → System**. The list marks these entries with **(Home Manager)**.
+This also works on a distribution other than NixOS.
+
+If no host is chosen, DrakeFlake takes the first of these names that exists in
+the flake, where `<user>` is your user name:
+
+1. `<user>@<full name of the machine>`
+2. `<user>@<hostname>`
+3. `<user>@<hostname without the domain>`
+4. `<user>`
+
+On NixOS and nix-darwin, the configuration of the system comes first.
+
+### What is different
+
+- The **Options** page lists the options of Home Manager directly, for example
+  `programs.git.enable`. The sidebar has no **Home Manager** entry.
+- The generated file is a Home Manager module. Packages go to `home.packages`.
+- A change always applies to this home. There is no choice of a host and there
+  are no specialisations.
+- Nothing asks for your password.
+- Images, the VM, **Test**, **Boot**, the safety timer and the **Impermanence**
+  page are not available.
+
+### Apply
+
+**Apply** builds `homeConfigurations."<name>".activationPackage` and runs its
+`activate` script in the Console. **Review and Apply…** needs nh. It runs
+`nh home switch`, which shows what changes and asks first.
+
+Home Manager does not replace a file that it did not create itself. If there is
+such a file, e.g. a `~/.bashrc` you wrote by hand, it changes nothing and the
+Console lists the files. You can move them away and apply again, or click
+**Try Again with Backups**. Home Manager then renames each file to end in
+`.backup`, for example `~/.bashrc.backup`.
+
+A backup is never overwritten. If `~/.bashrc.backup` already exists, the Console
+names it and does not offer another try. Move the old backup away first. The same
+applies to a symbolic link that something else made, because Home Manager never
+makes a backup of a link.
+
+> **Note:** The changes applied with **Try Again with Backups** are not
+> committed automatically.
+
+### Generations and cleanup
+
+The **Generations** page lists the generations of your home. **Switch To…** runs
+the `activate` script of the older one. The generations of the system are not
+listed.
+
+**Cleanup** removes older generations of your home and of your other profiles,
+then the unused paths in the store. It does not use nh, because `nh clean all`
+cleans the whole system.
+
+### The home of another user
+
+A home can only be built and switched to by its user, in the home folder that
+the configuration names and on its platform. For every other home the
+**Changes** page offers only **Save Only**.
+
+> **Note:** DrakeFlake remembers whom a home belongs to. If you change
+> `home.username` or `home.homeDirectory`, use **Settings → System → Rebuild
+> Caches**.
+
 ## Related
 
 - [Searching and changing options](options.md)
 - [Reviewing and applying](applying.md)
 - [nix-darwin systems](darwin.md)
+- [Targets](targets.md)

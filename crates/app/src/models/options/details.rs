@@ -28,6 +28,8 @@ pub(super) struct OptionDetails<'a> {
     pub templated: bool,
     pub user_files: &'a [String],
     pub locations: &'a [Location],
+    /// Set for a password, which ends in the Nix store. Empty without an option that reads a file.
+    pub secret_file: Option<String>,
     #[serde(flatten)]
     pub value: ValueDetails,
 }

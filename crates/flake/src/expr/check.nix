@@ -3,6 +3,7 @@ let
   pkgs = sys.pkgs;
   lib = pkgs.lib;
   config = sys.config;
+  __OPTION_AT__
   hmLoc =
     if builtins.length loc > 3 && builtins.elemAt loc 0 == "home-manager" && builtins.elemAt loc 1 == "users"
     then lib.drop 3 loc else null;
@@ -13,8 +14,8 @@ let
     else u.type.getSubOptions [ ];
   opt =
     if hmLoc != null && sys.options ? home-manager && sys.options.home-manager ? users
-    then lib.attrByPath hmLoc null (hmTree (builtins.elemAt loc 2))
-    else lib.attrByPath loc null sys.options;
+    then optionAt (hmTree (builtins.elemAt loc 2)) hmLoc
+    else optionAt sys.options loc;
   elemOf = t: t.nestedTypes.elemType or null;
   deep = t: v:
     let name = t.name or ""; e = elemOf t; in

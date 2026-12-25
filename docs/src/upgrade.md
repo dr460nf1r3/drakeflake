@@ -62,8 +62,31 @@ update, so there is nothing to compare before the first one or after
   Value, priority and host are kept. Then apply it on the
   [Changes](applying.md) page. The button is only there after a check with the
   current inputs, because the new name may not exist before the update.
-- For an option in another file, select the file name to open it in your editor.
-  DrakeFlake does not rewrite files it did not generate.
+- For a **renamed** option in a file of your own, select
+  **Rename in My Files…**. To rename all of them at once, select
+  **Rename All in My Files…** in the toolbar. Both are hidden when only the
+  generated file has the old names.
+- For any other entry, select the file name to open it in your editor. The value
+  has to be written again, which the app cannot do for you.
+
+### Rename options in your own files
+
+1. Select **Rename in My Files…** or **Rename All in My Files…**.
+2. Read the diff of each file. **Used by:** lists the hosts that import it.
+3. Select **Change 1 File**, or **Change 2 Files** and so on.
+
+> **Warning:** This writes to files you wrote yourself. To take the change back
+> later, use git, for example `git restore configuration.nix`. That also drops
+> other uncommitted changes in the file.
+
+Only the name changes. An entry that cannot be renamed is named above the diffs
+with the reason, for example when the option is set in more than one place of a
+file. The other entries are renamed. A file that was edited after the diff was
+made is left alone, and so are the others.
+
+Afterwards the app evaluates the new options. If a value is not the same as
+before, a message says so and offers **Undo**. Then the page checks again. The
+files are not committed.
 
 To move to a new release, change the branch in `flake.nix` yourself. Check with
 the release first, fix what is listed as removed, then update.

@@ -10,6 +10,7 @@ use crate::models::changes::ChangeModel;
 use crate::models::checkup::CheckupModel;
 use crate::models::config::{SaveTo, SavedConfig};
 use crate::models::console::ConsoleModel;
+use crate::models::customise::CustomiseModel;
 use crate::models::docs::DocsModel;
 use crate::models::fleet::FleetModel;
 use crate::models::functions::FunctionModel;
@@ -62,6 +63,7 @@ pub struct Models {
     checkup: Rc<RefCell<CheckupModel>>,
     catalog: Rc<RefCell<CatalogModel>>,
     pins: Rc<RefCell<PinsModel>>,
+    customise: Rc<RefCell<CustomiseModel>>,
 }
 
 impl Models {
@@ -120,6 +122,7 @@ impl Models {
             checkup: shared(CheckupModel::new(Arc::clone(hub))),
             catalog: shared(CatalogModel::new(Arc::clone(hub))),
             pins: shared(PinsModel::new(Arc::clone(hub))),
+            customise: shared(CustomiseModel::new(Arc::clone(hub))),
             pulls: shared(PullsModel::new(Arc::clone(hub), Rc::clone(&config))),
             targets: shared(TargetsModel::new(
                 Arc::clone(hub),
@@ -157,7 +160,8 @@ impl Models {
             .set_initial_object("targetsModel", Rc::clone(&self.targets))
             .set_initial_object("checkupModel", Rc::clone(&self.checkup))
             .set_initial_object("catalogModel", Rc::clone(&self.catalog))
-            .set_initial_object("pinsModel", Rc::clone(&self.pins));
+            .set_initial_object("pinsModel", Rc::clone(&self.pins))
+            .set_initial_object("customiseModel", Rc::clone(&self.customise));
     }
 
     pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
@@ -201,6 +205,7 @@ impl Models {
         connect(invoker(&self.checkup), &|it| mail.checkup.attach(it));
         connect(invoker(&self.catalog), &|it| mail.catalog.attach(it));
         connect(invoker(&self.pins), &|it| mail.pins.attach(it));
+        connect(invoker(&self.customise), &|it| mail.customise.attach(it));
         connect(invoker(&self.targets), &|it| relay.open.attach(it));
 
         match launch {

@@ -21,11 +21,13 @@ ColumnLayout {
     required property string stagedState
     required property string checkStatus
     required property string checkMessage
+    property bool movable: false
 
     signal stageRequested
     signal revertRequested
     signal unstageRequested
     signal removeRequested
+    signal moveRequested
 
     // An empty group would still add spacing in the page's column.
     visible: changeActions.editable || changeActions.checkStatus.length > 0
@@ -60,14 +62,26 @@ ColumnLayout {
         visible: changeActions.editable
         spacing: Kirigami.Units.smallSpacing
 
-        Tag {
-            objectName: "notStaged"
+        // A Flow puts its items at the top of the line, and a tag is lower than a button.
+        Item {
             visible: changeActions.dirty
-            text: qsTr("not staged")
-            tone: "warning"
+            width: Math.min(notStaged.implicitWidth, parent.width)
+            height: stage.height
+
+            Tag {
+                id: notStaged
+
+                objectName: "notStaged"
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("not staged")
+                tone: "warning"
+            }
         }
 
         LabelButton {
+            id: stage
+
+            objectName: "stageChange"
             text: changeActions.stagedState === Kinds.stagedSet ? qsTr("Update Staged Change") : qsTr("Stage Change")
             icon.name: "dialog-ok-apply"
             highlighted: true
@@ -98,6 +112,15 @@ ColumnLayout {
             icon.name: "edit-delete"
 
             onClicked: changeActions.removeRequested()
+        }
+
+        LabelButton {
+            objectName: "moveToMyFiles"
+            visible: changeActions.movable && changeActions.stagedState === Kinds.stagedManaged
+            text: qsTr("Move to My Files…")
+            icon.name: "document-save-as"
+
+            onClicked: changeActions.moveRequested()
         }
     }
 

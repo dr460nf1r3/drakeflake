@@ -69,6 +69,10 @@ If the cause is certain, the row names it:
 - **Its license is unfree, and the public cache of NixOS has no unfree
   packages.** Another binary cache may have it.
 
+**Who Has It?** asks your binary caches and a few known ones which of these
+packages they have. See
+[Find a cache for what you build](binary-caches.md#find-a-cache-for-what-you-build).
+
 The causes appear a few seconds after the list. They need the configuration of
 this machine to be selected, and packages that still build the same way as in
 the running system. For all other packages no cause is shown, for example for
