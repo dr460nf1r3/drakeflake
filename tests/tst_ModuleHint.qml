@@ -24,7 +24,7 @@ Item {
             })
     }
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property int revision: 0
@@ -33,10 +33,10 @@ Item {
         property string refuses: ""
 
         function setting(name: string, specialisation: string): var {
-            return fakeChanges.staged[name] ?? {
+            return fakeChanges.like("setting", fakeChanges.staged[name] ?? {
                 state: "",
                 input: ""
-            };
+            });
         }
 
         function stage_setting(name: string, type: string, input: string, settings: var): string {
@@ -48,30 +48,32 @@ Item {
             fakeChanges.calls.push([attr, add, place]);
             return "";
         }
+
+        of: "ChangeModel"
+        helpers: ["staged", "calls", "refuses"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property var shown: []
-        property var systemModel: ({
-                home_user: "alice",
-                home_users: ["alice", "bob"],
-                select_home_user: () => {}
-            })
-        readonly property var optionModel: FakeOptions {
+        systemModel: FakeModel {
+            property string home_user: "alice"
+            property var home_users: like("home_users", ["alice", "bob"])
+
+            function select_home_user(user: string): void {
+            }
+
+            of: "SystemModel"
+        }
+        optionModel: FakeOptions {
             modules: ({
                     steam: "programs.steam.enable"
                 })
         }
-        readonly property var homeModel: FakeOptions {
+        homeModel: FakeOptions {
             modules: ({
                     "home-manager.users.alice.git": "home-manager.users.alice.programs.git.enable"
                 })
-        }
-
-        function showOption(name: string, model: var): void {
-            fakeApp.shown.push([name, model === fakeApp.homeModel]);
         }
     }
 
@@ -143,7 +145,7 @@ Item {
             hint.actions[1].trigger();
             compare(fakeChanges.calls, [["home-manager.users.bob.programs.git.enable", "boolean", "true", ""]]);
             hint.actions[0].trigger();
-            compare(fakeApp.shown, [["home-manager.users.bob.programs.git.enable", true]]);
+            compare(fakeApp.shown, [["option", "home-manager.users.bob.programs.git.enable", "homeModel"]]);
         }
 
         function test_aModuleInUseIsNotOfferedAgain(): void {
@@ -170,21 +172,26 @@ Item {
         when: windowShown
     }
 
-    component FakeOptions: QtObject {
+    component FakeOptions: FakeModel {
+        id: options
+
         required property var modules
         property string value: ""
         readonly property int revision: 0
 
         function module_for(attr: string, prefix: string): string {
-            return modules[prefix + attr] ?? "";
+            return options.modules[prefix + attr] ?? "";
         }
 
         function details(name: string): var {
-            return {
+            return options.like("details", {
                 type: "boolean",
-                valueDisplay: value,
+                valueDisplay: options.value,
                 description: "Whether to enable <b>{option}`x`.\nMore"
-            };
+            });
         }
+
+        of: "OptionModel"
+        helpers: ["modules", "value"]
     }
 }

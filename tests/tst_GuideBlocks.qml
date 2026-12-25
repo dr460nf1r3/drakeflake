@@ -9,14 +9,8 @@ Item {
     width: 600
     height: 600
 
-    QtObject {
+    FakeApp {
         id: fakeApp
-
-        property string highlightTheme: ""
-
-        function guideText(text: string): string {
-            return text;
-        }
     }
 
     Component {

@@ -1,0 +1,716 @@
+{
+  "examples": {
+    "entries": [
+      [
+        {
+          "label": "web-1",
+          "managed": false,
+          "option": "users.users.web-1",
+          "removed": false,
+          "risk": "none",
+          "staged": true
+        }
+      ]
+    ],
+    "entry_options": [
+      [
+        "users.users.web-1.shell"
+      ]
+    ],
+    "impact": [
+      {
+        "available": true,
+        "old": false,
+        "report": null,
+        "saves_first": false,
+        "state": "running",
+        "step": "evaluate"
+      },
+      {
+        "available": false,
+        "old": false,
+        "report": null,
+        "saves_first": false,
+        "state": "running",
+        "step": "build"
+      },
+      {
+        "available": false,
+        "old": false,
+        "report": {
+          "impact": {
+            "findings": [
+              {
+                "free": 1,
+                "kind": "store_full",
+                "need": 2
+              },
+              {
+                "kind": "reboot"
+              },
+              {
+                "container": "web",
+                "kind": "missing_source",
+                "path": "/srv/web"
+              }
+            ],
+            "firewall": {
+              "closed": [
+                "80/tcp"
+              ],
+              "opened": [
+                "22/tcp"
+              ],
+              "state": "ports"
+            },
+            "new_size": 2,
+            "old_size": 1,
+            "packages": [
+              {
+                "name": "zlib",
+                "new": [
+                  "1.3"
+                ],
+                "new_size": 2,
+                "old": [
+                  "1.2"
+                ],
+                "old_size": 1
+              }
+            ],
+            "removed_users": [
+              "bob"
+            ],
+            "same": false,
+            "session": [
+              "display-manager.service"
+            ],
+            "units": {
+              "connection": [],
+              "containers": [],
+              "kept": [
+                "sshd.service"
+              ],
+              "reload": [
+                "dbus.service"
+              ],
+              "restart": [
+                "display-manager.service"
+              ],
+              "start": [
+                "container@web.service"
+              ],
+              "state": "changes",
+              "stop": [
+                "cups.service"
+              ]
+            }
+          },
+          "settings": [
+            {
+              "after": "true",
+              "before": "false",
+              "name": "a.enable",
+              "same": false
+            },
+            {
+              "after": null,
+              "before": null,
+              "name": "a.enable",
+              "same": false
+            }
+          ]
+        },
+        "saves_first": false,
+        "state": "compared",
+        "step": ""
+      },
+      {
+        "available": false,
+        "old": false,
+        "report": {
+          "impact": {
+            "findings": [
+              {
+                "free": 1,
+                "kind": "store_full",
+                "need": 2
+              },
+              {
+                "kind": "reboot"
+              },
+              {
+                "container": "web",
+                "kind": "missing_source",
+                "path": "/srv/web"
+              }
+            ],
+            "firewall": {
+              "state": "on"
+            },
+            "new_size": 2,
+            "old_size": 1,
+            "packages": [
+              {
+                "name": "zlib",
+                "new": [
+                  "1.3"
+                ],
+                "new_size": 2,
+                "old": [
+                  "1.2"
+                ],
+                "old_size": 1
+              }
+            ],
+            "removed_users": [
+              "bob"
+            ],
+            "same": false,
+            "session": [
+              "display-manager.service"
+            ],
+            "units": {
+              "connection": [],
+              "containers": [],
+              "kept": [
+                "sshd.service"
+              ],
+              "reload": [
+                "dbus.service"
+              ],
+              "restart": [
+                "display-manager.service"
+              ],
+              "start": [
+                "container@web.service"
+              ],
+              "state": "changes",
+              "stop": [
+                "cups.service"
+              ]
+            }
+          },
+          "settings": [
+            {
+              "after": "true",
+              "before": "false",
+              "name": "a.enable",
+              "same": false
+            },
+            {
+              "after": null,
+              "before": null,
+              "name": "a.enable",
+              "same": false
+            }
+          ]
+        },
+        "saves_first": false,
+        "state": "compared",
+        "step": ""
+      },
+      {
+        "available": false,
+        "old": false,
+        "report": {
+          "impact": {
+            "findings": [
+              {
+                "free": 1,
+                "kind": "store_full",
+                "need": 2
+              },
+              {
+                "kind": "reboot"
+              },
+              {
+                "container": "web",
+                "kind": "missing_source",
+                "path": "/srv/web"
+              }
+            ],
+            "firewall": null,
+            "new_size": 2,
+            "old_size": 1,
+            "packages": [
+              {
+                "name": "zlib",
+                "new": [
+                  "1.3"
+                ],
+                "new_size": 2,
+                "old": [
+                  "1.2"
+                ],
+                "old_size": 1
+              }
+            ],
+            "removed_users": [
+              "bob"
+            ],
+            "same": false,
+            "session": [
+              "display-manager.service"
+            ],
+            "units": {
+              "connection": [],
+              "containers": [],
+              "kept": [
+                "sshd.service"
+              ],
+              "reload": [
+                "dbus.service"
+              ],
+              "restart": [
+                "display-manager.service"
+              ],
+              "start": [
+                "container@web.service"
+              ],
+              "state": "changes",
+              "stop": [
+                "cups.service"
+              ]
+            }
+          },
+          "settings": [
+            {
+              "after": "true",
+              "before": "false",
+              "name": "a.enable",
+              "same": false
+            },
+            {
+              "after": null,
+              "before": null,
+              "name": "a.enable",
+              "same": false
+            }
+          ]
+        },
+        "saves_first": false,
+        "state": "compared",
+        "step": ""
+      },
+      {
+        "available": false,
+        "old": false,
+        "report": {
+          "free": 1,
+          "need": 2
+        },
+        "saves_first": false,
+        "state": "no-room",
+        "step": ""
+      }
+    ],
+    "managed_list": [
+      [
+        {
+          "kind": "option",
+          "name": "a.enable",
+          "place": "",
+          "specialisation": "",
+          "value": "true"
+        },
+        {
+          "kind": "package",
+          "name": "git",
+          "place": "",
+          "specialisation": "",
+          "value": ""
+        },
+        {
+          "kind": "module",
+          "name": "lenovo/thinkpad/t480",
+          "place": "",
+          "specialisation": "",
+          "value": ""
+        },
+        {
+          "kind": "option",
+          "name": "a.enable",
+          "place": "gaming",
+          "specialisation": "gaming",
+          "value": "true"
+        },
+        {
+          "kind": "package",
+          "name": "git",
+          "place": "gaming",
+          "specialisation": "gaming",
+          "value": ""
+        }
+      ]
+    ],
+    "package_states": [
+      [
+        {
+          "name": "gaming",
+          "state": "managed"
+        },
+        {
+          "name": "home:alice",
+          "state": ""
+        }
+      ]
+    ],
+    "priority_choices": [
+      {
+        "choices": [
+          "merge",
+          "before",
+          "after",
+          "replace"
+        ],
+        "implicit": "merge"
+      }
+    ],
+    "setting": [
+      {
+        "check": "",
+        "checkMessage": "",
+        "elsewhere": [
+          "gaming"
+        ],
+        "input": "true",
+        "settings": {
+          "effectivePriority": "override",
+          "host": "",
+          "mode": "typed",
+          "priority": ""
+        },
+        "state": "managed"
+      },
+      {
+        "check": "",
+        "checkMessage": "",
+        "elsewhere": [],
+        "input": "",
+        "settings": {},
+        "state": ""
+      }
+    ],
+    "source_list": [
+      [
+        {
+          "date": 1797958500,
+          "fixed": false,
+          "key": "pull:7",
+          "label": "nixpkgs #7",
+          "modules": [],
+          "packages": [
+            {
+              "name": "git",
+              "note": "fixes a crash"
+            }
+          ],
+          "rev": "2222222222222222222222222222222222222222",
+          "url": "https://github.com/NixOS/nixpkgs/commit/2222222222222222222222222222222222222222"
+        },
+        {
+          "date": 1797958500,
+          "fixed": false,
+          "key": "hardware",
+          "label": "nixos-hardware",
+          "modules": [
+            "lenovo/thinkpad/t480"
+          ],
+          "packages": [],
+          "rev": "1111111111111111111111111111111111111111",
+          "url": "https://github.com/NixOS/nixos-hardware/commit/1111111111111111111111111111111111111111"
+        }
+      ]
+    ],
+    "specialisations": [
+      [
+        "gaming"
+      ]
+    ],
+    "staged_settings": [
+      {
+        "effectivePriority": "force",
+        "host": "alpha",
+        "mode": "typed",
+        "priority": "force"
+      },
+      {}
+    ]
+  },
+  "properties": {
+    "checks_failed": "int",
+    "checks_pending": "int",
+    "count": "int",
+    "error": "string",
+    "impact": "json",
+    "managed_count": "int",
+    "ready": "bool",
+    "revision": "int"
+  },
+  "signals": {
+    "changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "check_impact": {
+      "returns": "string",
+      "takes": []
+    },
+    "check_message": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "check_specialisation": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "check_status": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "clear": {
+      "returns": "void",
+      "takes": []
+    },
+    "customised": {
+      "returns": "string",
+      "takes": [
+        "attr: string"
+      ]
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "entries": {
+      "returns": "json",
+      "takes": [
+        "parent: string"
+      ]
+    },
+    "entry_options": {
+      "returns": "json",
+      "takes": [
+        "entry: string",
+        "specialisation: string"
+      ]
+    },
+    "host_scope_allowed": {
+      "returns": "bool",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "managed_list": {
+      "returns": "json",
+      "takes": []
+    },
+    "option_state": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "own_refusal": {
+      "returns": "string",
+      "takes": [
+        "typed: json"
+      ]
+    },
+    "package_state": {
+      "returns": "string",
+      "takes": [
+        "attr: string"
+      ]
+    },
+    "package_states": {
+      "returns": "json",
+      "takes": [
+        "attr: string"
+      ]
+    },
+    "preview": {
+      "returns": "string",
+      "takes": []
+    },
+    "priority_choices": {
+      "returns": "json",
+      "takes": [
+        "type_name: string",
+        "input: string",
+        "mode: string",
+        "specialisation: string"
+      ]
+    },
+    "remove_entry": {
+      "returns": "void",
+      "takes": [
+        "entry: string"
+      ]
+    },
+    "restore_cleared": {
+      "returns": "void",
+      "takes": []
+    },
+    "setting": {
+      "returns": "json",
+      "takes": [
+        "name: string",
+        "specialisation: string"
+      ]
+    },
+    "source_list": {
+      "returns": "json",
+      "takes": []
+    },
+    "specialisations": {
+      "returns": "json",
+      "takes": []
+    },
+    "stage_allowance_removal": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "stage_cache": {
+      "returns": "string",
+      "takes": [
+        "address: string",
+        "keys: string"
+      ]
+    },
+    "stage_entry": {
+      "returns": "string",
+      "takes": [
+        "entry: string",
+        "host: string",
+        "specialisation: string"
+      ]
+    },
+    "stage_flake_module_removal": {
+      "returns": "void",
+      "takes": [
+        "module: string"
+      ]
+    },
+    "stage_insecure": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "stage_module_removal": {
+      "returns": "void",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "stage_option": {
+      "returns": "string",
+      "takes": [
+        "name: string",
+        "type_name: string",
+        "input: string"
+      ]
+    },
+    "stage_package": {
+      "returns": "string",
+      "takes": [
+        "attr: string",
+        "add: bool"
+      ]
+    },
+    "stage_package_in": {
+      "returns": "string",
+      "takes": [
+        "attr: string",
+        "add: bool",
+        "place: string"
+      ]
+    },
+    "stage_rename": {
+      "returns": "string",
+      "takes": [
+        "from: string",
+        "to: string"
+      ]
+    },
+    "stage_reset": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "stage_reset_in": {
+      "returns": "void",
+      "takes": [
+        "name: string",
+        "specialisation: string"
+      ]
+    },
+    "stage_setting": {
+      "returns": "string",
+      "takes": [
+        "name: string",
+        "type_name: string",
+        "input: string",
+        "settings: json"
+      ]
+    },
+    "stage_uncustomised": {
+      "returns": "void",
+      "takes": [
+        "attr: string"
+      ]
+    },
+    "stage_unfree": {
+      "returns": "void",
+      "takes": [
+        "name: string",
+        "mergeable: bool"
+      ]
+    },
+    "staged_input": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "staged_settings": {
+      "returns": "json",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "unstage": {
+      "returns": "void",
+      "takes": [
+        "key: string"
+      ]
+    },
+    "unstage_entry": {
+      "returns": "void",
+      "takes": [
+        "entry: string"
+      ]
+    },
+    "validate": {
+      "returns": "string",
+      "takes": [
+        "type_name: string",
+        "input: string",
+        "mode: string"
+      ]
+    }
+  }
+}

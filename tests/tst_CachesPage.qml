@@ -20,7 +20,7 @@ Item {
         id: fakeCaches
     }
 
-    QtObject {
+    FakeModel {
         id: fakeInputs
 
         readonly property var caches: fakeCaches
@@ -36,39 +36,44 @@ Item {
         function look_up_cachix(name: string): void {
             root.record("look-up " + name);
         }
+
+        of: "InputsModel"
     }
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool running: false
         property bool target_ready: true
         property string host: "alpha"
+
+        of: "SystemModel"
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var inputsModel: fakeInputs
-        readonly property var systemModel: fakeSystem
-        readonly property QtObject changeModel: QtObject {
+        function showPassiveNotification(text: string, time: string, action: string, callback: var): void {
+            callback();
+        }
+
+        inputsModel: fakeInputs
+        systemModel: fakeSystem
+
+        changeModel: FakeModel {
             function stage_cache(address: string, key: string): string {
                 root.staged = address + " " + key;
                 return key.includes("bad") ? "This is not a key <b>." : "";
             }
+
+            of: "ChangeModel"
         }
-        readonly property QtObject optionModel: QtObject {
+        optionModel: FakeModel {
             function open_in_editor(file: string, line: int): void {
                 root.record("open " + file + ":" + line);
             }
-        }
 
-        function showSection(name: string): void {
-            root.record("section " + name);
-        }
-
-        function showPassiveNotification(text: string, time: string, action: string, callback: var): void {
-            callback();
+            of: "OptionModel"
         }
     }
 
@@ -123,6 +128,7 @@ Item {
         function init(): void {
             root.calls = [];
             root.staged = "";
+            fakeApp.section = "";
             fakeSystem.running = false;
             fakeCaches.loaded = true;
             fakeCaches.enabled = true;
@@ -227,7 +233,7 @@ Item {
             verify(footer(sheet, "stageCache").enabled);
             footer(sheet, "stageCache").trigger();
             compare(root.staged, "https://nix-community.cachix.org nix-community.cachix.org-1:key=");
-            verify(root.calls.includes("section changes"));
+            compare(fakeApp.section, "changes");
             tryCompare(sheet, "opened", false);
         }
 

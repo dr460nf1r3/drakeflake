@@ -4,7 +4,7 @@ use super::model_with_managed;
 use crate::hub::ChangesMsg;
 use crate::hub::pins::Pinned;
 
-fn pin(digit: char) -> Pin {
+pub fn pin(digit: char) -> Pin {
     Pin {
         rev: digit.to_string().repeat(40).parse().unwrap(),
         hash: "sha256-xjuiIqhOLyxfK163UxnnctDbedzKKRkDQzD9FY74Fig="
@@ -14,7 +14,7 @@ fn pin(digit: char) -> Pin {
     }
 }
 
-fn from_pull(note: &str) -> PinnedPackage {
+pub fn from_pull(note: &str) -> PinnedPackage {
     PinnedPackage::new(Origin::Pull(7), note)
 }
 

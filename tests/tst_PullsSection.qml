@@ -9,14 +9,14 @@ Item {
     width: 900
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakePulls
 
-        property var settings: ({
-                check: "app_tray",
-                check_minutes: 60,
-                github_login: false
-            })
+        property var settings: fakePulls.like("settings", {
+            check: "app_tray",
+            check_minutes: 60,
+            github_login: false
+        })
         property var calls: []
 
         function set_check(name: string): string {
@@ -32,6 +32,9 @@ Item {
             fakePulls.calls = fakePulls.calls.concat([minutes]);
             return "refused";
         }
+
+        of: "PullsModel"
+        helpers: ["calls"]
     }
 
     PullsSection {

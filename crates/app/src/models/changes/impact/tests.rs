@@ -1,9 +1,12 @@
+use drakeflake_fleet::Space;
+use drakeflake_impact::FirewallChange;
 use drakeflake_state::ManagedOption;
 use serde_json::json;
 
 use super::*;
 use crate::hub::{ChangesMsg, Staged};
 use crate::models::changes::ManagedRead;
+use crate::models::recorded;
 
 fn report(before: Value, after: Value) -> ImpactMsg {
     ImpactMsg::Ended(Ending::Compared(Box::new(Report {
@@ -14,6 +17,40 @@ fn report(before: Value, after: Value) -> ImpactMsg {
         }],
         ..Report::default()
     })))
+}
+
+pub fn every_form() -> impl Iterator<Item = Value> {
+    let compared = |firewall| {
+        let setting = |before, after| SettingChange {
+            name: "a.enable".into(),
+            before,
+            after,
+        };
+
+        ImpactMsg::Ended(Ending::Compared(Box::new(Report {
+            impact: recorded::impact(firewall),
+            settings: vec![
+                setting(Some(json!(false)), Some(json!(true))),
+                setting(None, None),
+            ],
+        })))
+    };
+
+    [
+        ImpactMsg::Here(true),
+        ImpactMsg::At(Step::Build),
+        compared(Some(recorded::ports())),
+        compared(Some(FirewallChange::TurnedOn)),
+        compared(None),
+        ImpactMsg::Ended(Ending::NoRoom(Space { need: 2, free: 1 })),
+    ]
+    .into_iter()
+    .map(|message| {
+        let mut check = Check::default();
+        check.start(ManagedState::default());
+        check.handle(message);
+        check.json(&ManagedState::default(), true)
+    })
 }
 
 /// A model with one staged change and a finished check of it.

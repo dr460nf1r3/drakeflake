@@ -1,3 +1,5 @@
+mod recorded;
+
 use super::*;
 use crate::hub::{PreviewError, Ticket, Unanswered};
 

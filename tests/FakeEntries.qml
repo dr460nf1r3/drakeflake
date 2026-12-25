@@ -1,85 +1,114 @@
 import QtQuick
 
-import "../src/qml/main"
-
 // The window as the pages for entries see it, with users of which only bob is saved by the app.
-QtObject {
+FakeApp {
     id: fake
 
-    readonly property bool vibrancy: false
-    readonly property string highlightTheme: ""
-    readonly property var optionModel: fakeOptions
-    readonly property var changeModel: fakeChanges
-    readonly property var ownFilesModel: FakeOwnFiles {
-    }
-    readonly property var systemModel: QtObject {
-        property var capabilities: ({
-                specialisations: true
-            })
-    }
-    property var pageStack: null
-    readonly property Drafts drafts: Drafts {
-        changes: fakeChanges
-        target: "all"
-    }
     property list<string> calls: []
-    readonly property QtObject options: QtObject {
+    readonly property var found: [
+        {
+            option: "users.users.alice",
+            label: "alice",
+            locations: [
+                {
+                    file: "/flake/users.nix",
+                    line: 4,
+                    display: "users.nix",
+                    local: true
+                }
+            ]
+        },
+        {
+            option: "users.users.root",
+            label: "root",
+            locations: []
+        }
+    ]
+    readonly property var allFields: [
+        {
+            path: "uid",
+            group: "required",
+            kind: "string"
+        },
+        {
+            path: "isNormalUser",
+            group: "usual",
+            kind: "bool",
+            preset: "true"
+        },
+        {
+            path: "password",
+            group: "usual",
+            kind: "string",
+            secretFile: "hashedPasswordFile"
+        },
+        {
+            path: "keys",
+            group: "other",
+            kind: "raw",
+            entries: true
+        }
+    ]
+    readonly property var saved: [
+        {
+            option: "users.users.bob",
+            label: "bob",
+            managed: true,
+            staged: false,
+            removed: false,
+            risk: "none"
+        }
+    ]
+
+    function reset(): void {
+        Object.assign(fake.optionModel, {
+            state: "ready",
+            error: "",
+            rows: fake.found,
+            fields: fake.allFields
+        });
+        Object.assign(fake.changeModel, {
+            hostScope: true,
+            staged: {},
+            asked: null,
+            hosts: {},
+            rows: fake.saved
+        });
+        fake.ownFilesModel.reset();
+        fake.drafts.byTarget = {};
+        fake.calls = [];
+    }
+
+    function createPage(component: Component, properties: var): var {
+        const page = component.createObject(null, properties);
+        fake.calls.push("page " + (properties.entry ?? properties.parentName));
+        return page;
+    }
+
+    ownFilesModel: FakeOwnFiles {
+    }
+    systemModel: FakeModel {
+        property var capabilities: like("capabilities", {
+            specialisations: true
+        })
+
+        of: "SystemModel"
+    }
+    optionModel: FakeModel {
         id: fakeOptions
 
         property int revision: 0
         property string state: "ready"
         property string error: ""
-        property var rows: [
-            {
-                option: "users.users.alice",
-                label: "alice",
-                locations: [
-                    {
-                        file: "/flake/users.nix",
-                        line: 4,
-                        display: "users.nix",
-                        local: true
-                    }
-                ]
-            },
-            {
-                option: "users.users.root",
-                label: "root",
-                locations: []
-            }
-        ]
-        property var fields: [
-            {
-                path: "uid",
-                group: "required",
-                kind: "string"
-            },
-            {
-                path: "isNormalUser",
-                group: "usual",
-                kind: "bool",
-                preset: "true"
-            },
-            {
-                path: "password",
-                group: "usual",
-                kind: "string",
-                secretFile: "hashedPasswordFile"
-            },
-            {
-                path: "keys",
-                group: "other",
-                kind: "raw",
-                entries: true
-            }
-        ]
+        property var rows: fake.found
+        property var fields: fake.allFields
 
         function entries(parentName: string): var {
-            return {
+            return fakeOptions.like("entries", {
                 state: fakeOptions.state,
                 error: fakeOptions.error,
                 rows: fakeOptions.rows
-            };
+            });
         }
 
         function request_entries(parentName: string): void {
@@ -95,19 +124,19 @@ QtObject {
         }
 
         function entry_fields(entry: string, staged: var): var {
-            return fakeOptions.fields.map(field => ({
+            return fakeOptions.like("entry_fields", fakeOptions.fields.map(field => ({
                         name: entry + "." + field.path,
                         path: field.path,
                         group: field.group,
                         summary: "About " + field.path,
                         entries: field.entries === true,
                         preset: field.preset ?? ""
-                    }));
+                    })));
         }
 
         function details(name: string): var {
             const field = fakeOptions.fields.find(each => name.endsWith("." + each.path));
-            return field ? {
+            return fakeOptions.like("details", field ? {
                 name: name,
                 type: field.kind,
                 kind: field.kind,
@@ -117,7 +146,7 @@ QtObject {
                 userFiles: [],
                 secretFile: field.secretFile ?? null,
                 valueState: "unknown"
-            } : {};
+            } : {});
         }
 
         function request_value(name: string): void {
@@ -127,8 +156,11 @@ QtObject {
         function open_in_editor(file: string, line: int): void {
             fake.calls.push("open " + file + ":" + line);
         }
+
+        of: "OptionModel"
+        helpers: ["state", "rows", "fields"]
     }
-    readonly property QtObject changes: QtObject {
+    changeModel: FakeModel {
         id: fakeChanges
 
         property int revision: 0
@@ -137,23 +169,14 @@ QtObject {
         property var asked: null
         // The host of each option that applies to one only.
         property var hosts: ({})
-        property var rows: [
-            {
-                option: "users.users.bob",
-                label: "bob",
-                managed: true,
-                staged: false,
-                removed: false,
-                risk: "none"
-            }
-        ]
+        property var rows: fake.saved
 
         function entries(parentName: string): var {
-            return fakeChanges.rows;
+            return fakeChanges.like("entries", fakeChanges.rows);
         }
 
         function entry_options(entry: string, specialisation: string): var {
-            return Object.keys(fakeChanges.staged).filter(key => key.startsWith(specialisation + entry + ".")).map(key => key.slice(specialisation.length));
+            return fakeChanges.like("entry_options", Object.keys(fakeChanges.staged).filter(key => key.startsWith(specialisation + entry + ".")).map(key => key.slice(specialisation.length)));
         }
 
         function host_scope_allowed(name: string): bool {
@@ -162,16 +185,16 @@ QtObject {
 
         function setting(name: string, specialisation: string): var {
             const input = fakeChanges.staged[specialisation + name];
-            return {
+            return fakeChanges.like("setting", {
                 state: input === undefined ? "" : "set",
                 input: input ?? "",
                 settings: {
-                    host: fakeChanges.hosts[name] ?? null
+                    host: fakeChanges.hosts[name] ?? ""
                 },
                 check: "",
                 checkMessage: "",
                 elsewhere: []
-            };
+            });
         }
 
         function stage_setting(name: string, type: string, input: string, settings: var): string {
@@ -205,24 +228,17 @@ QtObject {
         }
 
         function priority_choices(type: string, input: string, mode: string, specialisation: string): var {
-            return {
+            return fakeChanges.like("priority_choices", {
                 choices: ["override", "force"],
                 implicit: "override"
-            };
+            });
         }
 
         function specialisations(): var {
-            return ["travel"];
+            return fakeChanges.like("specialisations", ["travel"]);
         }
-    }
 
-    function docText(text: string): string {
-        return text;
-    }
-
-    function createPage(component: Component, properties: var): var {
-        const page = component.createObject(null, properties);
-        fake.calls.push("page " + (properties.entry ?? properties.parentName));
-        return page;
+        of: "ChangeModel"
+        helpers: ["hostScope", "staged", "asked", "hosts", "rows"]
     }
 }

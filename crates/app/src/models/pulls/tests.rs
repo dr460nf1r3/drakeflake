@@ -1,3 +1,5 @@
+mod recorded;
+
 use drakeflake_config::{Config, PullCheck, PullRequests};
 use drakeflake_flake::lock::{InputKind, LockedInput};
 use drakeflake_pulls::PullState;

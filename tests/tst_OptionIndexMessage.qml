@@ -9,29 +9,29 @@ Item {
     width: 600
     height: 400
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
         property int reloads: 0
-        property string settingsTab: ""
-        property QtObject systemModel: QtObject {
+
+        systemModel: FakeModel {
             property string target_error: ""
 
             function reload(): void {
                 fakeApp.reloads++;
             }
-        }
 
-        function showSettings(tab: string): void {
-            fakeApp.settingsTab = tab;
+            of: "SystemModel"
         }
     }
 
-    QtObject {
+    FakeModel {
         id: fakeOptions
 
         property int size: 0
         property string error: ""
+
+        of: "OptionModel"
     }
 
     Component {
@@ -81,7 +81,7 @@ Item {
             const message = createTemporaryObject(systemComponent, root);
             verify(message.visible);
             message.helpfulAction.trigger();
-            compare(fakeApp.settingsTab, "system");
+            compare(fakeApp.shownOf("settings"), ["system"]);
         }
 
         name: "OptionIndexMessage"

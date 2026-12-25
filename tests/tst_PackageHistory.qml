@@ -16,7 +16,7 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeModel
 
         property bool timeline_loading: false
@@ -33,7 +33,7 @@ Item {
                         after: after,
                         oldest: oldest
                     });
-            return query === "" || fakeModel.timeline_error !== "" ? {
+            return fakeModel.like("package_history", query === "" || fakeModel.timeline_error !== "" ? {
                 matches: 0,
                 rows: []
             } : {
@@ -45,16 +45,16 @@ Item {
                         steps: [step(9, "141.0", "", false), step(8, "140.0", "141.0", false), step(7, "", "140.0", false), step(1, "", "139.0", true)]
                     }
                 ]
-            };
+            });
         }
+
+        of: "GenerationsModel"
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var generationsModel: fakeModel
-        readonly property var pageStack: null
-        readonly property bool vibrancy: false
+        generationsModel: fakeModel
     }
 
     Component {

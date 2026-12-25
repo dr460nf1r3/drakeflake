@@ -7,7 +7,7 @@ fn arrive(compared: &mut Compared, comparison: Comparison) {
     compared.arrived(reply);
 }
 
-fn compared() -> Compared {
+pub fn compared() -> Compared {
     let part = |at: &[&str], before: Option<Value>, after: Option<Value>| DifferentPart {
         at: at.iter().map(|&key| key.to_owned()).collect(),
         before,

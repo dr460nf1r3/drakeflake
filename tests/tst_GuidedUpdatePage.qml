@@ -22,7 +22,7 @@ Item {
     width: 800
     height: 700
 
-    QtObject {
+    FakeModel {
         id: fakeInputs
 
         property bool previewing: false
@@ -50,23 +50,29 @@ Item {
         function guided_start_over(): void {
             fakeInputs.calls.push("again");
         }
+
+        of: "InputsModel"
+        helpers: ["calls"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var inputsModel: fakeInputs
-        readonly property QtObject systemModel: QtObject {
+        inputsModel: fakeInputs
+
+        systemModel: FakeModel {
             property bool running: false
             property bool target_ready: true
-            property var capabilities: ({
-                    whole_system: true,
-                    rebuild: ["build", "guard", "switch"]
-                })
+            property var capabilities: like("capabilities", {
+                whole_system: true,
+                rebuild: ["build", "guard", "switch"]
+            })
 
             function cancel(): void {
                 fakeInputs.calls.push("cancel");
             }
+
+            of: "SystemModel"
         }
     }
 

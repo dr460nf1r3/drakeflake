@@ -9,23 +9,23 @@ Item {
     width: 1100
     height: 900
 
-    QtObject {
+    FakeModel {
         id: fakePulls
 
         property bool adding: false
         property string add_error: ""
-        property var inputs: [
+        property var inputs: fakePulls.like("inputs", [
             {
                 name: "nixpkgs",
                 repo: "NixOS/nixpkgs"
             }
-        ]
+        ])
         property var offered: ["nixpkgs"]
         property var calls: []
         property int cancelled: 0
 
         function inputs_for(text: string): var {
-            return fakePulls.offered;
+            return fakePulls.like("inputs_for", fakePulls.offered);
         }
 
         function forget_add_error(): void {
@@ -40,6 +40,9 @@ Item {
         function cancel_add(): void {
             fakePulls.cancelled += 1;
         }
+
+        of: "PullsModel"
+        helpers: ["offered", "calls", "cancelled"]
     }
 
     Component {

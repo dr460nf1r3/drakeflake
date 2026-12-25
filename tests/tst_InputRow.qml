@@ -9,6 +9,10 @@ Item {
     width: 800
     height: 600
 
+    FakeApp {
+        id: fakeApp
+    }
+
     Component {
         id: inputRowComponent
 
@@ -58,12 +62,9 @@ Item {
         }
 
         function rowWith(data: var, checking: var, busy: var): var {
-            let app = {
-                openExternal: () => {}
-            };
             let row = createTemporaryObject(inputRowComponent, root, {
                 modelData: data,
-                app: app,
+                app: fakeApp,
                 checking: checking !== undefined ? checking : false,
                 busy: busy !== undefined ? busy : false,
                 open: false

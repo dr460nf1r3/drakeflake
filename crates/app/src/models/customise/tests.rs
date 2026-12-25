@@ -1,3 +1,5 @@
+mod recorded;
+
 use drakeflake_customise::{Package, PatchError};
 use drakeflake_state::{Argument, Extra};
 use serde_json::json;

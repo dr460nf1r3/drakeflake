@@ -9,6 +9,20 @@ Item {
     width: 800
     height: 600
 
+    FakeModel {
+        id: fakeChanges
+
+        property int revision: 0
+        property string state: ""
+
+        function option_state(name: string): string {
+            return fakeChanges.state;
+        }
+
+        of: "ChangeModel"
+        helpers: ["state"]
+    }
+
     Component {
         id: rowComponent
 
@@ -25,6 +39,7 @@ Item {
 
     TestCase {
         function rowWith(name: string, prefix: string, state: string): var {
+            fakeChanges.state = state;
             return createTemporaryObject(rowComponent, root, {
                 index: 0,
                 name: name,
@@ -34,10 +49,7 @@ Item {
                 read_only: false,
                 has_entries: false,
                 prefix: prefix,
-                changes: {
-                    revision: 0,
-                    option_state: () => state
-                }
+                changes: fakeChanges
             });
         }
 

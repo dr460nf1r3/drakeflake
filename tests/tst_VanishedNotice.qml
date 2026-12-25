@@ -6,20 +6,16 @@ import "../src/qml/pages/customise"
 Item {
     id: root
 
-    property string shown: ""
-
     width: 600
     height: 200
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property var customiseModel: ({
-                vanished: {}
-            })
+        customiseModel: FakeModel {
+            property var vanished: like("vanished", {})
 
-        function showPackage(attr: string): void {
-            root.shown = attr;
+            of: "CustomiseModel"
         }
     }
 
@@ -33,26 +29,22 @@ Item {
     TestCase {
         function test_lost_arguments_are_named(): void {
             verify(!notice.visible);
-            fakeApp.customiseModel = {
-                vanished: {
-                    waybar: ["withOld", "withOlder"],
-                    gone: null
-                }
+            fakeApp.customiseModel.vanished = {
+                waybar: ["withOld", "withOlder"],
+                gone: null
             };
             verify(notice.visible);
             verify(notice.text.includes("withOld, withOlder"));
             verify(notice.text.includes("gone is no longer in nixpkgs"));
             notice.actions[0].trigger();
-            compare(root.shown, "waybar");
+            compare(fakeApp.shown, [["package", "waybar"]]);
             compare(notice.actions[1].text, "Open gone");
             notice.actions[1].trigger();
-            compare(root.shown, "gone");
+            compare(fakeApp.shown[1], ["package", "gone"]);
             verify(notice.text.includes("<br>"));
 
-            fakeApp.customiseModel = {
-                vanished: {
-                    gone: null
-                }
+            fakeApp.customiseModel.vanished = {
+                gone: null
             };
             compare(Array.from(notice.actions).map(action => action.text), ["Open gone"]);
         }

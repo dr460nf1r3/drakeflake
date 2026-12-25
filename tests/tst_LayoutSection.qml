@@ -9,11 +9,13 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeSettings
 
         property string layout_mode: "area-module"
         property string layout_rules: ""
+
+        of: "SettingsModel"
     }
 
     Component {

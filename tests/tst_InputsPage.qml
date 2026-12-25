@@ -22,8 +22,6 @@ Item {
         property var guided: ({
                 state: "ready",
                 step: "apply",
-                changes: [],
-                cut: false,
                 note: "",
                 commit: "",
                 undo_failed: false,
@@ -38,7 +36,7 @@ Item {
         }
     }
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool running: false
@@ -47,10 +45,10 @@ Item {
         property string operation: ""
         property bool target_ready: true
         property string last_result: ""
-        property var capabilities: ({
-                whole_system: true,
-                rebuild: ["build", "switch"]
-            })
+        property var capabilities: fakeSystem.like("capabilities", {
+            whole_system: true,
+            rebuild: ["build", "switch"]
+        })
 
         signal state_changed
 
@@ -65,6 +63,9 @@ Item {
             fakeSystem.lock_updated = updated;
             fakeSystem.state_changed();
         }
+
+        of: "SystemModel"
+        helpers: ["finish"]
     }
 
     QtObject {
@@ -91,21 +92,20 @@ Item {
         id: fakePins
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var inputsModel: fakeInputs
-        readonly property var systemModel: fakeSystem
-        readonly property var pageStack: fakeStack
-        readonly property var pinsModel: fakePins
-        readonly property string highlightTheme: ""
-        readonly property var changeModel: ({
-                revision: 0,
-                source_list: () => []
-            })
+        inputsModel: fakeInputs
+        systemModel: fakeSystem
+        pageStack: fakeStack
+        pinsModel: fakePins
+        pageParent: root
 
-        function createPage(component: Component): var {
-            return component.createObject(root);
+        changeModel: FakeModel {
+            property int revision: 0
+            property var source_list: () => []
+
+            of: "ChangeModel"
         }
     }
 

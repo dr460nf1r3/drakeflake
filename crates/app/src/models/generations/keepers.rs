@@ -230,4 +230,4 @@ fn first_name(keeper: &Keeper) -> String {
 }
 
 #[cfg(test)]
-mod tests;
+pub mod tests;

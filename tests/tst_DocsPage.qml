@@ -7,30 +7,25 @@ import "../src/qml/pages"
 Item {
     id: root
 
-    property string shown: ""
-
     width: 700
     height: 500
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property bool vibrancy: false
-        readonly property QtObject docsModel: QtObject {
+        docsModel: FakeModel {
             function contents(): var {
-                return {
+                return like("contents", {
                     error: "",
                     entries: ["alpha", "beta", "gamma"].map(name => ({
                                 part: "",
                                 title: name,
                                 file: name + ".md"
                             }))
-                };
+                });
             }
-        }
 
-        function showDoc(file: string, anchor: string): void {
-            root.shown = file;
+            of: "DocsModel"
         }
     }
 
@@ -61,7 +56,7 @@ Item {
             keyClick(Qt.Key_Down);
             compare(marked(list), [1]);
             keyClick(Qt.Key_Return);
-            compare(root.shown, "beta.md");
+            compare(fakeApp.shownOf("doc"), ["beta.md"]);
         }
 
         name: "DocsPage"

@@ -24,7 +24,7 @@ pub use error::OwnFileError;
 use files::Files;
 pub use files::Hosts;
 #[cfg(test)]
-pub use lists::ListPlace;
+pub use lists::{Holder, ListPlace};
 pub use lists::{ListChange, ListEdit, ListPlaces, ListQuery, look_for_lists};
 pub use moving::MoveTarget;
 pub use place::Place;

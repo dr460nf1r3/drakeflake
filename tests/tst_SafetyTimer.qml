@@ -17,7 +17,7 @@ Item {
     width: 600
     height: 400
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property real guard_until: 0
@@ -27,6 +27,9 @@ Item {
             fakeSystem.answers = fakeSystem.answers.concat([keep]);
             fakeSystem.guard_until = 0;
         }
+
+        of: "SystemModel"
+        helpers: ["answers"]
     }
 
     SafetyTimer {

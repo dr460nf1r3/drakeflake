@@ -1,3 +1,5 @@
+mod recorded;
+
 use std::collections::HashSet;
 use std::sync::Arc;
 

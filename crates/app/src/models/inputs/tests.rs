@@ -1,3 +1,5 @@
+mod recorded;
+
 use drakeflake_flake::FlakeError;
 
 use super::*;

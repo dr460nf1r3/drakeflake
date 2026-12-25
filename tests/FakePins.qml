@@ -1,7 +1,7 @@
 import QtQuick
 
 // Records the calls of the pages in place of `pinsModel`.
-QtObject {
+FakeModel {
     id: pins
 
     property string job: ""
@@ -65,4 +65,7 @@ QtObject {
         pins.error = "";
         pins.current = "";
     }
+
+    of: "PinsModel"
+    helpers: ["calls", "note", "reset"]
 }

@@ -1,6 +1,6 @@
 import QtQuick
 
-QtObject {
+FakeModel {
     id: fake
 
     property var calls: []
@@ -117,4 +117,7 @@ QtObject {
     function dismiss(): void {
         fake.calls.push(["dismiss"]);
     }
+
+    of: "OwnFilesModel"
+    helpers: ["calls", "state", "reset", "settle"]
 }

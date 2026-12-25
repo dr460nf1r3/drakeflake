@@ -27,37 +27,36 @@ Item {
         }
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var ownFilesModel: fakeOwn
-        readonly property var pageStack: fakeStack
-        readonly property string highlightTheme: ""
-        readonly property QtObject systemModel: QtObject {
+        ownFilesModel: fakeOwn
+        pageStack: fakeStack
+        pageParent: root
+
+        systemModel: FakeModel {
             property bool running: false
             property string host: "alpha"
+
+            of: "SystemModel"
         }
-        readonly property QtObject packageModel: QtObject {
-            property var users: [
+        packageModel: FakeModel {
+            property var users: like("users", [
                 {
                     name: "alice",
                     place: "home:alice"
                 }
-            ]
+            ])
             property var installed: []
 
             function details(attr: string): var {
-                return {
+                return like("details", {
                     installed: fakeApp.packageModel.installed.includes(attr)
-                };
+                });
             }
-        }
 
-        function createPage(component: Component, properties: var): var {
-            return component.createObject(root, Object.assign({
-                width: root.width,
-                height: root.height
-            }, properties));
+            of: "PackageModel"
+            helpers: ["installed"]
         }
     }
 

@@ -6,12 +6,10 @@ import "../src/qml/pages/inputs"
 Item {
     id: root
 
-    property string section: ""
-
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeModel
 
         property bool previewing: false
@@ -23,22 +21,23 @@ Item {
         function preview_update(): void {
             fakeModel.previews += 1;
         }
+
+        of: "InputsModel"
+        helpers: ["previews"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var inputsModel: fakeModel
-        readonly property var pageStack: null
-        readonly property QtObject systemModel: QtObject {
-            property bool target_ready: true
-            readonly property var capabilities: ({
-                    whole_system: true
-                })
-        }
+        inputsModel: fakeModel
 
-        function showSection(name: string): void {
-            root.section = name;
+        systemModel: FakeModel {
+            property bool target_ready: true
+            readonly property var capabilities: like("capabilities", {
+                whole_system: true
+            })
+
+            of: "SystemModel"
         }
     }
 
@@ -185,7 +184,7 @@ Item {
             const assistant = findChild(page, "previewError").actions.find(action => action.objectName === "previewAssistant");
             verify(assistant.visible);
             assistant.trigger();
-            compare(root.section, "upgrade");
+            compare(fakeApp.section, "upgrade");
         }
 
         name: "UpdatePreviewPage"

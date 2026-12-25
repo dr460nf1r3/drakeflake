@@ -67,11 +67,16 @@ Item {
     width: 800
     height: 900
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
         property var calls: []
-        readonly property QtObject changeModel: QtObject {
+
+        function startApply(mode: string): void {
+            fakeApp.calls.push("apply " + mode);
+        }
+
+        changeModel: FakeModel {
             property var impact: root.stateOf("none")
             property bool ready: true
             property int count: 1
@@ -82,13 +87,15 @@ Item {
                 fakeApp.calls.push("check");
                 return "";
             }
+
+            of: "ChangeModel"
         }
-        readonly property QtObject systemModel: QtObject {
+        systemModel: FakeModel {
             property bool running: false
             property bool target_ready: true
-            property var capabilities: ({
-                    apply: ["save", "build", "guard", "switch"]
-                })
+            property var capabilities: like("capabilities", {
+                apply: ["save", "build", "guard", "switch"]
+            })
 
             function rebuild(mode: string): string {
                 fakeApp.calls.push("rebuild " + mode);
@@ -98,14 +105,8 @@ Item {
             function cancel(): void {
                 fakeApp.calls.push("cancel");
             }
-        }
 
-        function startApply(mode: string): void {
-            fakeApp.calls.push("apply " + mode);
-        }
-
-        function showSection(name: string): void {
-            fakeApp.calls.push("show " + name);
+            of: "SystemModel"
         }
     }
 

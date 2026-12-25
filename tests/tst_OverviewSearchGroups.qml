@@ -9,59 +9,73 @@ Item {
     width: 200
     height: 200
 
+    FakeApp {
+        id: fakeApp
+
+        optionModel: FakeTop {
+        }
+        configuredModel: FakeTop {
+        }
+        homeModel: FakeTop {
+        }
+        functionModel: FakeTop {
+            of: "FunctionModel"
+        }
+        packageModel: FakeTop {
+            property var overview_commands: ({
+                    command: "",
+                    attrs: []
+                })
+
+            of: "PackageModel"
+        }
+        searchModel: FakeModel {
+            property var flake_hits: like("flake_hits", {})
+
+            of: "SearchModel"
+        }
+        inputsModel: FakeModel {
+            property var inputs: []
+
+            of: "InputsModel"
+        }
+        generationsModel: FakeModel {
+            property var generations: []
+            property var history: []
+
+            of: "GenerationsModel"
+        }
+        systemModel: FakeModel {
+            property string kind: "nixos"
+            property string home_user: "alice"
+            property var capabilities: ({})
+
+            of: "SystemModel"
+        }
+    }
+
     TestCase {
-        function stubApp(): var {
-            let empty = {
-                rows: [],
-                total: 0
+        function init(): void {
+            for (const model of [fakeApp.optionModel, fakeApp.packageModel, fakeApp.functionModel])
+                answer(model, [], 0);
+            fakeApp.hasHomeManager = false;
+            fakeApp.homeModel.size = 0;
+            fakeApp.packageModel.overview_commands = {
+                command: "",
+                attrs: []
             };
-            return {
-                systemModel: {
-                    capabilities: {
-                        whole_system: true,
-                        generations: true,
-                        images: true,
-                        rebuild: ["switch", "boot", "test", "build"]
-                    },
-                    kind: "nixos",
-                    home_user: "alice"
-                },
-                optionModel: {
-                    top: (query, n) => empty
-                },
-                configuredModel: {
-                    top: (query, n) => empty
-                },
-                homeModel: {
-                    size: 0,
-                    top: (query, n) => empty
-                },
-                hasHomeManager: false,
-                packageModel: {
-                    top: (query, n) => empty,
-                    overview_commands: {
-                        command: "",
-                        attrs: []
-                    }
-                },
-                functionModel: {
-                    top: (query, n) => empty
-                },
-                searchModel: {
-                    flake_hits: {
-                        query: "",
-                        total: 0,
-                        hits: []
-                    }
-                },
-                inputsModel: {
-                    inputs: []
-                },
-                generationsModel: {
-                    generations: [],
-                    history: []
-                }
+            fakeApp.systemModel.kind = "nixos";
+            fakeApp.systemModel.capabilities = {
+                whole_system: true,
+                generations: true,
+                images: true,
+                rebuild: ["switch", "boot", "test", "build"]
             };
+        }
+
+        function answer(model: var, rows: var, hits: int): void {
+            model.rows = rows;
+            model.hits = hits;
         }
 
         function groupByKey(groups: var, key: string): var {
@@ -71,20 +85,15 @@ Item {
         }
 
         function test_optionGroupConfigured(): void {
-            let model = {
-                top: (query, n) => ({
-                            rows: [
-                                {
-                                    name: "services.foo",
-                                    summary: "summary",
-                                    value: "true",
-                                    defined_in: "flake.nix"
-                                }
-                            ],
-                            total: 7
-                        })
-            };
-            let grouped = Search.optionGroup("configured", "T", qsTr("All %1 in X"), model, "q", "configured", name => name);
+            answer(fakeApp.optionModel, [
+                {
+                    name: "services.foo",
+                    summary: "summary",
+                    value: "true",
+                    defined_in: "flake.nix"
+                }
+            ], 7);
+            let grouped = Search.optionGroup("configured", "T", qsTr("All %1 in X"), fakeApp.optionModel, "q", "configured", name => name);
             compare(grouped.items.length, 1);
             compare(grouped.items[0].title, "services.foo");
             compare(grouped.items[0].subtitle, qsTr("Set in %1").arg("flake.nix"));
@@ -97,35 +106,26 @@ Item {
         }
 
         function test_optionGroupPlainSubtitle(): void {
-            let model = {
-                top: (query, n) => ({
-                            rows: [
-                                {
-                                    name: "services.foo",
-                                    summary: "summary",
-                                    value: "true"
-                                }
-                            ],
-                            total: 1
-                        })
-            };
-            let grouped = Search.optionGroup("options", "T", qsTr("All %1 in X"), model, "q", "option", name => name);
+            answer(fakeApp.optionModel, [
+                {
+                    name: "services.foo",
+                    summary: "summary",
+                    value: "true"
+                }
+            ], 1);
+            let grouped = Search.optionGroup("options", "T", qsTr("All %1 in X"), fakeApp.optionModel, "q", "option", name => name);
             compare(grouped.items[0].subtitle, "summary");
         }
 
         function test_packageGroupMapsRows(): void {
-            let app = stubApp();
-            app.packageModel.top = (query, n) => ({
-                        rows: [
-                            {
-                                attr: "firefox",
-                                description: "browser",
-                                installed: true
-                            }
-                        ],
-                        total: 1
-                    });
-            let grouped = Search.packageGroup(app, "fox");
+            answer(fakeApp.packageModel, [
+                {
+                    attr: "firefox",
+                    description: "browser",
+                    installed: true
+                }
+            ], 1);
+            let grouped = Search.packageGroup(fakeApp, "fox");
             compare(grouped.items.length, 1);
             compare(grouped.items[0].title, "firefox");
             compare(grouped.items[0].trailing, qsTr("installed"));
@@ -135,21 +135,19 @@ Item {
         }
 
         function test_commandGroupMatches(): void {
-            let app = stubApp();
-            app.packageModel.overview_commands = {
+            fakeApp.packageModel.overview_commands = {
                 command: "git",
                 attrs: ["git"]
             };
-            let grouped = Search.commandGroup(app, "git");
+            let grouped = Search.commandGroup(fakeApp, "git");
             verify(grouped !== null);
             compare(grouped.items.length, 1);
             compare(grouped.items[0].open.attr, "git");
-            compare(Search.commandGroup(app, "vim"), null);
+            compare(Search.commandGroup(fakeApp, "vim"), null);
         }
 
         function test_sourceGroupShowsAttributesAndValues(): void {
-            let app = stubApp();
-            app.searchModel.flake_hits = {
+            fakeApp.searchModel.flake_hits = {
                 query: "ssh",
                 total: 2,
                 hits: [
@@ -171,7 +169,7 @@ Item {
                     }
                 ]
             };
-            let grouped = Search.sourceGroup(app, "ssh");
+            let grouped = Search.sourceGroup(fakeApp, "ssh");
             compare(grouped.items[0].title, "services.openssh.enable");
             compare(grouped.items[0].subtitle, "hosts/a.nix:4 · true");
             compare(grouped.items[1].title, "pkgs.sshfs");
@@ -181,8 +179,7 @@ Item {
         }
 
         function test_sourceGroupIgnoresOlderQueries(): void {
-            let app = stubApp();
-            app.searchModel.flake_hits = {
+            fakeApp.searchModel.flake_hits = {
                 query: "ss",
                 total: 1,
                 hits: [
@@ -196,33 +193,28 @@ Item {
                     }
                 ]
             };
-            compare(Search.sourceGroup(app, "ssh"), null);
-            compare(Search.sourceGroup(app, "ss").items.length, 1);
+            compare(Search.sourceGroup(fakeApp, "ssh"), null);
+            compare(Search.sourceGroup(fakeApp, "ss").items.length, 1);
         }
 
         function test_commandGroupEmptyAttrs(): void {
-            let app = stubApp();
-            app.packageModel.overview_commands = {
+            fakeApp.packageModel.overview_commands = {
                 command: "git",
                 attrs: []
             };
-            compare(Search.commandGroup(app, "git"), null);
+            compare(Search.commandGroup(fakeApp, "git"), null);
         }
 
         function test_functionGroupBuiltin(): void {
-            let app = stubApp();
-            app.functionModel.top = (query, n) => ({
-                        rows: [
-                            {
-                                path: "builtins.map",
-                                signature: "",
-                                summary: "summary",
-                                builtin: true
-                            }
-                        ],
-                        total: 1
-                    });
-            let grouped = Search.functionGroup(app, "map");
+            answer(fakeApp.functionModel, [
+                {
+                    path: "builtins.map",
+                    signature: "",
+                    summary: "summary",
+                    builtin: true
+                }
+            ], 1);
+            let grouped = Search.functionGroup(fakeApp, "map");
             compare(grouped.items[0].title, "builtins.map");
             compare(grouped.items[0].trailing, qsTr("builtin"));
             compare(grouped.items[0].open.kind, "function");
@@ -230,8 +222,7 @@ Item {
         }
 
         function test_inputGroupMarksUpdate(): void {
-            let app = stubApp();
-            app.inputsModel.inputs = [
+            fakeApp.inputsModel.inputs = [
                 {
                     name: "nixpkgs",
                     source: "github:NixOS/nixpkgs",
@@ -240,7 +231,7 @@ Item {
                     }
                 }
             ];
-            let grouped = Search.inputGroup(app, "");
+            let grouped = Search.inputGroup(fakeApp, "");
             compare(grouped.items.length, 1);
             compare(grouped.items[0].title, "nixpkgs");
             compare(grouped.items[0].trailing, qsTr("update available"));
@@ -248,8 +239,7 @@ Item {
         }
 
         function test_generationGroupRunning(): void {
-            let app = stubApp();
-            app.generationsModel.generations = [
+            fakeApp.generationsModel.generations = [
                 {
                     id: 2,
                     date: 1577836800,
@@ -258,135 +248,116 @@ Item {
                     running: true
                 }
             ];
-            let grouped = Search.generationGroup(app, "");
+            let grouped = Search.generationGroup(fakeApp, "");
             compare(grouped.items.length, 1);
             compare(grouped.items[0].title, qsTr("Generation %1").arg(2));
             compare(grouped.items[0].trailing, qsTr("running"));
         }
 
         function test_historyGroupEarlier(): void {
-            let app = stubApp();
-            app.generationsModel.history = [
+            fakeApp.generationsModel.history = [
                 {
                     saved: 0,
                     changes: ["a", "b", "c", "d"]
                 }
             ];
-            let grouped = Search.historyGroup(app, "");
+            let grouped = Search.historyGroup(fakeApp, "");
             compare(grouped.items.length, 1);
             compare(grouped.items[0].title, qsTr("Earlier Settings"));
             compare(grouped.items[0].subtitle, "a, b, c");
         }
 
         function test_groupsHideUnoffered(): void {
-            let app = stubApp();
-            app.systemModel.capabilities = {
+            fakeApp.systemModel.capabilities = {
                 whole_system: false,
                 generations: false,
                 images: false,
                 rebuild: []
             };
-            let groups = Search.groups(app, "inputs");
+            let groups = Search.groups(fakeApp, "inputs");
             compare(groupByKey(groups, "pages").items[0].open.section, "inputs");
-            compare(groupByKey(Search.groups(app, "generations"), "pages").items.length, 0);
-            compare(groupByKey(Search.groups(app, "rebuild"), "actions").items.length, 0);
-            compare(groupByKey(Search.groups(app, "image"), "actions").items.length, 0);
+            compare(groupByKey(Search.groups(fakeApp, "generations"), "pages").items.length, 0);
+            compare(groupByKey(Search.groups(fakeApp, "rebuild"), "actions").items.length, 0);
+            compare(groupByKey(Search.groups(fakeApp, "image"), "actions").items.length, 0);
         }
 
         function test_aHomeFindsItsOwnOptionsAndNoUsers(): void {
-            const app = stubApp();
-            app.systemModel.capabilities = {
+            fakeApp.systemModel.capabilities = {
                 generations: true,
                 images: false,
                 rebuild: ["switch", "build"],
                 whole_system: false
             };
-            compare(groupByKey(Search.groups(app, "git"), "options").title, "Home Manager Options");
-            verify(!groupByKey(Search.groups(app, "home"), "pages").items.some(item => item.open.section === "home"));
+            compare(groupByKey(Search.groups(fakeApp, "git"), "options").title, "Home Manager Options");
+            verify(!groupByKey(Search.groups(fakeApp, "home"), "pages").items.some(item => item.open.section === "home"));
         }
 
         function test_groupsOfferCapabilities(): void {
-            let app = stubApp();
-            let actions = groupByKey(Search.groups(app, "rebuild"), "actions");
+            let actions = groupByKey(Search.groups(fakeApp, "rebuild"), "actions");
             verify(actions.items.some(item => item.open.kind === "rebuild" && item.open.mode === "switch"));
-            let imaged = Search.groups(app, "image");
+            let imaged = Search.groups(fakeApp, "image");
             verify(groupByKey(imaged, "actions").items.some(item => item.open.images));
         }
 
         function test_groupsDarwinTitle(): void {
-            let app = stubApp();
-            app.systemModel.kind = "darwin";
-            let groups = Search.groups(app, "");
+            fakeApp.systemModel.kind = "darwin";
+            let groups = Search.groups(fakeApp, "");
             compare(groupByKey(groups, "options").title, qsTr("nix-darwin Options"));
         }
 
         function test_groupsHomeSection(): void {
-            let app = stubApp();
-            app.hasHomeManager = true;
-            app.homeModel.size = 1;
-            let groups = Search.groups(app, "");
+            fakeApp.hasHomeManager = true;
+            fakeApp.homeModel.size = 1;
+            let groups = Search.groups(fakeApp, "");
             compare(groupByKey(groups, "home").title, qsTr("Home Manager · %1").arg("alice"));
-            app.homeModel.size = 0;
-            verify(!Search.groups(app, "").some(group => group.key === "home"), "a home group without Home Manager options");
+            fakeApp.homeModel.size = 0;
+            verify(!Search.groups(fakeApp, "").some(group => group.key === "home"), "a home group without Home Manager options");
         }
 
         function test_optionGroupEmpty(): void {
-            let model = {
-                top: (query, n) => ({
-                            rows: [],
-                            total: 0
-                        })
-            };
-            let grouped = Search.optionGroup("options", "T", qsTr("All %1 in X"), model, "q", "option", name => name);
+            let grouped = Search.optionGroup("options", "T", qsTr("All %1 in X"), fakeApp.optionModel, "q", "option", name => name);
             compare(grouped.items.length, 0);
             compare(grouped.total, 0);
             compare(grouped.more, "");
         }
 
         function test_packageGroupNotInstalled(): void {
-            let app = stubApp();
-            app.packageModel.top = (query, n) => ({
-                        rows: [
-                            {
-                                attr: "vim",
-                                description: "editor",
-                                installed: false
-                            }
-                        ],
-                        total: 1
-                    });
-            let grouped = Search.packageGroup(app, "vim");
+            answer(fakeApp.packageModel, [
+                {
+                    attr: "vim",
+                    description: "editor",
+                    installed: false
+                }
+            ], 1);
+            let grouped = Search.packageGroup(fakeApp, "vim");
             compare(grouped.items[0].trailing, "");
         }
 
         function test_commandGroupTrimsQuery(): void {
-            let app = stubApp();
-            app.packageModel.overview_commands = {
+            fakeApp.packageModel.overview_commands = {
                 command: "git",
                 attrs: ["git"]
             };
-            let grouped = Search.commandGroup(app, "  git  ");
+            let grouped = Search.commandGroup(fakeApp, "  git  ");
             verify(grouped !== null);
             compare(grouped.items[0].open.attr, "git");
         }
 
         function test_historyGroupReplaced(): void {
-            let app = stubApp();
-            app.generationsModel.history = [
+            fakeApp.generationsModel.history = [
                 {
                     saved: 1577836800,
                     changes: []
                 }
             ];
-            let grouped = Search.historyGroup(app, "");
+            let grouped = Search.historyGroup(fakeApp, "");
             compare(grouped.items.length, 1);
             verify(grouped.items[0].title.startsWith(qsTr("Replaced")));
             compare(grouped.items[0].subtitle, "");
         }
 
         function test_generationGroupIdle(): void {
-            let app = stubApp();
-            app.generationsModel.generations = [
+            fakeApp.generationsModel.generations = [
                 {
                     id: 3,
                     date: 1577836800,
@@ -395,13 +366,12 @@ Item {
                     running: false
                 }
             ];
-            let grouped = Search.generationGroup(app, "");
+            let grouped = Search.generationGroup(fakeApp, "");
             compare(grouped.items[0].trailing, "");
         }
 
         function test_groupsEmptyQuery(): void {
-            let app = stubApp();
-            compare(Search.rows(Search.groups(app, "zzz-no-match")).length, 0);
+            compare(Search.rows(Search.groups(fakeApp, "zzz-no-match")).length, 0);
         }
 
         name: "OverviewSearchGroupTests"

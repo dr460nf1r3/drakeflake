@@ -1,0 +1,146 @@
+{
+  "examples": {
+    "tray_settings": [
+      {
+        "check_hours": 6,
+        "failed_services": true,
+        "health_minutes": 1,
+        "low_space": true,
+        "new_generation": true,
+        "old_generations": true,
+        "remote": false,
+        "restart": true,
+        "staged": true,
+        "updates": true,
+        "upgrade": false,
+        "vulnerabilities": false,
+        "watch_flake": false
+      }
+    ],
+    "window_geometry": [
+      {
+        "height": 600,
+        "width": 800,
+        "x": 10,
+        "y": 20
+      },
+      {
+        "height": null,
+        "width": null,
+        "x": null,
+        "y": null
+      }
+    ]
+  },
+  "properties": {
+    "auto_commit": "bool",
+    "blur": "string",
+    "blur_effective": "bool",
+    "desktop_theme": "string",
+    "global_menu": "bool",
+    "highlight_theme": "string",
+    "layout_mode": "string",
+    "layout_rules": "string",
+    "log_level": "string",
+    "tray_autostart": "bool",
+    "tray_settings": "json",
+    "version": "string",
+    "window_geometry": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "blur_env": {
+      "returns": "string",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "krunner_installed": {
+      "returns": "bool",
+      "takes": []
+    },
+    "log_file": {
+      "returns": "string",
+      "takes": []
+    },
+    "open_log": {
+      "returns": "void",
+      "takes": []
+    },
+    "save_window_geometry": {
+      "returns": "void",
+      "takes": [
+        "x: int",
+        "y: int",
+        "width: int",
+        "height: int"
+      ]
+    },
+    "set_auto_commit": {
+      "returns": "void",
+      "takes": [
+        "enabled: bool"
+      ]
+    },
+    "set_blur": {
+      "returns": "string",
+      "takes": [
+        "mode: string"
+      ]
+    },
+    "set_highlight_theme": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "set_layout": {
+      "returns": "string",
+      "takes": [
+        "mode: string",
+        "rules: string"
+      ]
+    },
+    "set_log_level": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "set_tray_autostart": {
+      "returns": "void",
+      "takes": [
+        "enabled: bool"
+      ]
+    },
+    "set_tray_interval": {
+      "returns": "string",
+      "takes": [
+        "name: string",
+        "value: int"
+      ]
+    },
+    "set_tray_report": {
+      "returns": "void",
+      "takes": [
+        "name: string",
+        "enabled: bool"
+      ]
+    },
+    "show_log_folder": {
+      "returns": "void",
+      "takes": []
+    },
+    "start_tray": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

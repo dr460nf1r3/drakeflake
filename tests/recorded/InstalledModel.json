@@ -1,0 +1,155 @@
+{
+  "examples": {
+    "builds": [
+      {
+        "rows": [
+          {
+            "cause": "unfree",
+            "has_log": true,
+            "name": "app",
+            "path": "/nix/store/d-app-1.0",
+            "reason": {
+              "chain": [
+                "nixos-system-alpha",
+                "system-path",
+                "app-1.0"
+              ],
+              "option": "environment.systemPackages",
+              "origin": "system-packages",
+              "unit": ""
+            },
+            "seconds": 90,
+            "version": "1.0"
+          },
+          {
+            "cause": "unfree",
+            "has_log": true,
+            "name": "app",
+            "path": "/nix/store/d-app-1.0",
+            "reason": null,
+            "seconds": null,
+            "version": "1.0"
+          }
+        ],
+        "seconds": 90,
+        "short": 0,
+        "short_seconds": 0,
+        "untimed": 0
+      },
+      null
+    ],
+    "by_hand": [
+      [
+        {
+          "attr": "app",
+          "element": "app",
+          "name": "app",
+          "version": "1.0"
+        }
+      ]
+    ],
+    "reasons": [
+      {
+        "chains": [
+          {
+            "chain": [
+              "nixos-system-alpha",
+              "system-path",
+              "app-1.0"
+            ],
+            "option": "environment.systemPackages",
+            "origin": "system-packages",
+            "unit": ""
+          }
+        ],
+        "more": 0
+      }
+    ],
+    "search": [
+      {
+        "matches": 1,
+        "rows": [
+          {
+            "freed": 8,
+            "name": "app",
+            "output": "",
+            "path": "/nix/store/d-app-1.0",
+            "several": false,
+            "size": 8,
+            "users": 1,
+            "version": "1.0"
+          }
+        ]
+      }
+    ],
+    "total_size": [
+      11
+    ]
+  },
+  "properties": {
+    "builds": "json",
+    "by_hand": "json",
+    "count": "int",
+    "error": "string",
+    "loading": "bool",
+    "total_size": "json"
+  },
+  "signals": {
+    "builds_changed": {
+      "returns": "void",
+      "takes": []
+    },
+    "by_hand_changed": {
+      "returns": "void",
+      "takes": []
+    },
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "load": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_builds": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_by_hand": {
+      "returns": "void",
+      "takes": []
+    },
+    "reasons": {
+      "returns": "json",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "remove_by_hand": {
+      "returns": "string",
+      "takes": [
+        "element: string"
+      ]
+    },
+    "search": {
+      "returns": "json",
+      "takes": [
+        "query: string",
+        "order: string",
+        "several: bool"
+      ]
+    },
+    "show_build_log": {
+      "returns": "string",
+      "takes": [
+        "path: string"
+      ]
+    }
+  }
+}

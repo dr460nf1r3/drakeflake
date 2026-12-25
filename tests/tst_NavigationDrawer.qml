@@ -12,6 +12,14 @@ Item {
     width: 100
     height: 100
 
+    FakeModel {
+        id: fakeSystem
+
+        property var capabilities: ({})
+
+        of: "SystemModel"
+    }
+
     FakeTargets {
         id: fakeTargets
     }
@@ -25,9 +33,7 @@ Item {
             property string section: "overview"
             property int clicks: 0
             property string target: ""
-            property var systemModel: ({
-                    capabilities: {}
-                })
+            property var systemModel: fakeSystem
 
             width: 1200
             height: 600
@@ -57,6 +63,12 @@ Item {
     }
 
     TestCase {
+        function init(): void {
+            fakeSystem.capabilities = {
+                whole_system: true
+            };
+        }
+
         function opened(height: real): var {
             const window = createTemporaryObject(windowComponent, root, {
                 height: height
@@ -112,10 +124,8 @@ Item {
             const window = opened(600);
             const shown = name => window.globalDrawer.leaf(name).visible;
             verify(shown("home") && shown("impermanence"));
-            window.systemModel = {
-                capabilities: {
-                    whole_system: false
-                }
+            fakeSystem.capabilities = {
+                whole_system: false
             };
             verify(!shown("home") && !shown("impermanence"));
             verify(shown("generations") && shown("packages"));

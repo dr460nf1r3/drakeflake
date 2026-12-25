@@ -10,21 +10,21 @@ use crate::hub::test_support::{hub_with, local_target};
 use crate::models::generations::GenerationsModel;
 use crate::models::relay::{Relay, SystemNote};
 
-fn on_main(upstream: Option<Upstream>) -> Head {
+pub fn on_main(upstream: Option<Upstream>) -> Head {
     Head::Branch {
         name: "main".to_owned(),
         upstream,
     }
 }
 
-fn origin(distance: Option<(usize, usize)>) -> Upstream {
+pub fn origin(distance: Option<(usize, usize)>) -> Upstream {
     Upstream {
         name: "origin/main".to_owned(),
         distance: distance.map(|(ahead, behind)| Distance { ahead, behind }),
     }
 }
 
-fn followed(head: Head) -> Followed {
+pub fn followed(head: Head) -> Followed {
     let mut followed = Followed::default();
     let synced = Synced {
         checkout: Checkout {

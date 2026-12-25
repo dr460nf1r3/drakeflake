@@ -7,12 +7,11 @@ Item {
     id: root
 
     property var places: []
-    property var shownPackages: []
 
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeModel
 
         property int loads: 0
@@ -25,14 +24,14 @@ Item {
         property var plan: []
         property var planned: []
         property int searches: 0
-        property var useless: ({
-                searching: false,
-                searched: false,
-                notes: []
-            })
+        property var useless: fakeModel.like("useless", {
+            searching: false,
+            searched: false,
+            notes: []
+        })
         property int applied: 0
         property int dropped: 0
-        property var rows: [
+        property var rows: fakeModel.like("rows", [
             {
                 id: "0",
                 kind: "unused",
@@ -88,7 +87,7 @@ Item {
                 },
                 fixable: true
             }
-        ]
+        ])
 
         function load(): void {
             fakeModel.loads++;
@@ -116,6 +115,9 @@ Item {
         function drop_plan(): void {
             fakeModel.dropped++;
         }
+
+        of: "CheckupModel"
+        helpers: ["loads", "planned", "searches", "applied", "dropped"]
     }
 
     QtObject {
@@ -134,29 +136,25 @@ Item {
         }
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var checkupModel: fakeModel
-        readonly property var pageStack: fakeStack
-        readonly property bool vibrancy: false
-        readonly property string highlightTheme: ""
-        property QtObject systemModel: QtObject {
+        checkupModel: fakeModel
+        pageStack: fakeStack
+        pageParent: root
+
+        systemModel: FakeModel {
             property bool running: false
             property bool target_ready: true
+
+            of: "SystemModel"
         }
-        readonly property QtObject optionModel: QtObject {
+        optionModel: FakeModel {
             function open_in_editor(file: string, line: int): void {
                 root.places = [file, line];
             }
-        }
 
-        function createPage(component: Component, properties: var): var {
-            return component.createObject(root, properties);
-        }
-
-        function showPackage(attr: string): void {
-            root.shownPackages = root.shownPackages.concat([attr]);
+            of: "OptionModel"
         }
     }
 
@@ -252,7 +250,7 @@ Item {
             verify(note.text.startsWith("statix"));
             verify(!note.actions[0].visible);
             note.actions[1].trigger();
-            compare(root.shownPackages, ["statix"]);
+            compare(fakeApp.shownOf("package"), ["statix"]);
         }
 
         function test_a_setting_without_effect_says_why(): void {

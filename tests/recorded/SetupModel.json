@@ -1,0 +1,123 @@
+{
+  "examples": {
+    "flake_candidates": [
+      [
+        "/etc/nixos"
+      ]
+    ],
+    "picked": [
+      null,
+      {
+        "error": null,
+        "path": "/etc/nixos",
+        "purpose": "flake",
+        "serial": 1
+      },
+      {
+        "error": "no portal",
+        "path": null,
+        "purpose": "flake",
+        "serial": 1
+      }
+    ]
+  },
+  "properties": {
+    "flake_candidates": "json",
+    "flake_scanning": "bool",
+    "import_error": "string",
+    "import_status": "string",
+    "needs_setup": "bool",
+    "picked": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "check_import": {
+      "returns": "void",
+      "takes": []
+    },
+    "create_folder": {
+      "returns": "string",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "effective_folder": {
+      "returns": "string",
+      "takes": [
+        "folder: string",
+        "flake_root: string"
+      ]
+    },
+    "finish_setup": {
+      "returns": "void",
+      "takes": []
+    },
+    "flake_root": {
+      "returns": "string",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "folder_exists": {
+      "returns": "bool",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "folder_in_flake": {
+      "returns": "bool",
+      "takes": [
+        "folder: string",
+        "flake: string"
+      ]
+    },
+    "import_line": {
+      "returns": "string",
+      "takes": []
+    },
+    "normalize_folder": {
+      "returns": "string",
+      "takes": [
+        "text: string"
+      ]
+    },
+    "pick_folder": {
+      "returns": "void",
+      "takes": [
+        "purpose: string",
+        "title: string",
+        "start: string"
+      ]
+    },
+    "pick_open_file": {
+      "returns": "void",
+      "takes": [
+        "purpose: string",
+        "title: string",
+        "start: string"
+      ]
+    },
+    "pick_save_file": {
+      "returns": "void",
+      "takes": [
+        "purpose: string",
+        "title: string",
+        "start: string",
+        "name: string"
+      ]
+    },
+    "scan_flakes": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

@@ -1,3 +1,5 @@
+mod recorded;
+
 use drakeflake_catalog::{CatalogError, Category};
 
 use super::*;

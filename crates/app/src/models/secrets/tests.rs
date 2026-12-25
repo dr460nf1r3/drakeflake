@@ -1,4 +1,5 @@
 mod declare;
+mod recorded;
 mod usage;
 
 use std::path::PathBuf;

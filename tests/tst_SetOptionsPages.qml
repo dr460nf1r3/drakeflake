@@ -12,6 +12,10 @@ Item {
     ListModel {
         id: options
 
+        property FakeModel recorded: FakeModel {
+            of: "OptionModel"
+            fake: options
+        }
         property int total: 240
         property int size: 0
         property bool has_more: false
@@ -29,7 +33,7 @@ Item {
         }
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
         property string configuredQuery: ""
@@ -37,18 +41,20 @@ Item {
         property string homeNamespace: ""
         property bool homeOnlyUser: false
         property bool homeShowTemplated: false
-        readonly property bool vibrancy: false
-        readonly property var configuredModel: options
-        readonly property var homeModel: options
-        readonly property var changeModel: null
-        readonly property QtObject systemModel: QtObject {
+
+        configuredModel: options
+        homeModel: options
+
+        systemModel: FakeModel {
             property bool busy: false
             property string host: "alpha"
             property string target_error: ""
-            property var home_users: ["alice"]
+            property var home_users: like("home_users", ["alice"])
             property string home_user: "alice"
             property string home_state: "available"
             property string home_error: ""
+
+            of: "SystemModel"
         }
     }
 

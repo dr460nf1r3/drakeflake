@@ -14,7 +14,7 @@ Item {
         id: fakePins
     }
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property int revision: 0
@@ -22,7 +22,7 @@ Item {
         property var calls: []
 
         function source_list(): var {
-            return fakeChanges.sources;
+            return fakeChanges.like("source_list", fakeChanges.sources);
         }
 
         function stage_package(attr: string, add: bool): string {
@@ -33,13 +33,16 @@ Item {
         function stage_module_removal(path: string): void {
             fakeChanges.calls = fakeChanges.calls.concat([path]);
         }
+
+        of: "ChangeModel"
+        helpers: ["sources", "calls"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property var pinsModel: fakePins
-        property var changeModel: fakeChanges
+        pinsModel: fakePins
+        changeModel: fakeChanges
     }
 
     Component {

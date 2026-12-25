@@ -60,3 +60,23 @@
   colour). `text-x-log` is the one exception, since `viewlog` draws as a speech
   bubble. Own icons come from `scripts/make-icons.py`.
 - File choosers use `PortalPicker` (xdg-desktop-portal via zbus).
+
+## Fakes in the QML tests
+
+- `tests/recorded/<Model>.json` holds the properties, slots and signals of each
+  model, and one example of each JSON form. The app tests write it, and fail
+  while it is out of date. After a change to a model run
+  `scripts/record-models.sh`, then `scripts/qmltest.sh`, which names the fakes to
+  change.
+- A new model, JSON member or JSON form gets its example in
+  `models/<model>/tests/recorded.rs`. An `Option` needs one example with and one
+  without a value. A map with free keys needs a key that is no identifier, such
+  as `users.users.alice`.
+- A fake is a `FakeModel` with `of: "<Model>"`. A member that only the tests use
+  goes into `helpers`. A slot returns its JSON through `like`, which checks it and
+  adds an empty value for each key left out. A fake with rows is a `ListModel`
+  that holds a `FakeModel` in `recorded`.
+- `FakeApp` stands for the window. A test sets only the models that it needs, and
+  reads requests such as `showOption` from `shown` or `shownOf`.
+- Fakes belong to the file and get reset in `init`. One made inside a test hangs
+  the run, since it holds a `TestCase` of its own.

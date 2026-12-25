@@ -15,10 +15,10 @@ Item {
         id: fakeFleet
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property var fleetModel: fakeFleet
+        fleetModel: fakeFleet
     }
 
     Component {

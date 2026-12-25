@@ -1,12 +1,12 @@
 import QtQuick
 
-QtObject {
+FakeModel {
     id: fake
 
     property var calls: []
     property string refusal: ""
     readonly property string active: fake.targets.find(target => target.active).name
-    property var targets: [
+    property var targets: fake.like("targets", [
         {
             name: "Personal",
             flake: "/etc/nixos",
@@ -23,7 +23,7 @@ QtObject {
             tray: false,
             active: false
         }
-    ]
+    ])
 
     signal open_requested(section: string, target: string)
     signal specialisation_requested(name: string)
@@ -66,4 +66,7 @@ QtObject {
     function set_tray(name: string, enabled: bool): string {
         return fake.record("tray " + name + " " + enabled);
     }
+
+    of: "TargetsModel"
+    helpers: ["calls", "refusal", "record"]
 }

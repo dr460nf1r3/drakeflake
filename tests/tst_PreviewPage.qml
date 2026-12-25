@@ -16,7 +16,7 @@ Item {
     width: 600
     height: 400
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property bool ready: true
@@ -28,22 +28,24 @@ Item {
         function preview(): string {
             return "{ }";
         }
+
+        of: "ChangeModel"
     }
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool target_ready: true
         property bool running: false
+
+        of: "SystemModel"
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var changeModel: fakeChanges
-        readonly property var systemModel: fakeSystem
-        readonly property var pageStack: null
-        readonly property string highlightTheme: ""
+        changeModel: fakeChanges
+        systemModel: fakeSystem
     }
 
     Component {

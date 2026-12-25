@@ -16,7 +16,7 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeOptions
 
         property int revision: 0
@@ -27,15 +27,22 @@ Item {
 
         function top(query: string, limit: int): var {
             fakeOptions.searches.push(query);
-            return {
+            return fakeOptions.like("top", {
                 rows: []
-            };
+            });
         }
+
+        of: "OptionModel"
+        helpers: ["searches"]
     }
 
     ListModel {
         id: fakeTree
 
+        property FakeModel recorded: FakeModel {
+            of: "OptionModel"
+            fake: fakeTree
+        }
         property bool all_open: false
         property bool tree_building: false
 
@@ -43,21 +50,25 @@ Item {
         }
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property bool vibrancy: false
-        readonly property var optionModel: fakeOptions
-        readonly property var homeModel: ({
-                size: 0
-            })
-        readonly property var treeModel: fakeTree
-        readonly property var systemModel: ({
-                home_users: [],
-                home_user: "",
-                target_error: "",
-                busy: false
-            })
+        optionModel: fakeOptions
+        treeModel: fakeTree
+
+        homeModel: FakeModel {
+            property int size: 0
+
+            of: "OptionModel"
+        }
+        systemModel: FakeModel {
+            property var home_users: like("home_users", [])
+            property string home_user: ""
+            property string target_error: ""
+            property bool busy: false
+
+            of: "SystemModel"
+        }
     }
 
     Component {

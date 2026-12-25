@@ -9,11 +9,11 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property string host: "alpha"
-        property var hosts: [
+        property var hosts: fakeSystem.like("hosts", [
             {
                 name: "alpha",
                 kind: "nixos"
@@ -26,7 +26,7 @@ Item {
                 name: "alice@alpha",
                 kind: "home"
             }
-        ]
+        ])
         property string flake: "/etc/nixos"
         property string kind: "nixos"
         property string managed_path: "/etc/nixos/drakeflake.nix"
@@ -36,9 +36,9 @@ Item {
         property string refusal: ""
         property int retargets: 0
         property string askedKind: ""
-        property var capabilities: ({
-                default_flake: "/etc/nixos"
-            })
+        property var capabilities: fakeSystem.like("capabilities", {
+            default_flake: "/etc/nixos"
+        })
 
         signal state_changed
 
@@ -58,14 +58,19 @@ Item {
             fakeSystem.host = name;
             fakeSystem.state_changed();
         }
+
+        of: "SystemModel"
+        helpers: ["refusal", "retargets", "askedKind", "moveTo"]
     }
 
-    QtObject {
+    FakeModel {
         id: fakeSetup
 
         function normalize_folder(path: string): string {
             return path;
         }
+
+        of: "SetupModel"
     }
 
     Component {

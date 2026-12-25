@@ -9,16 +9,17 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property bool vibrancy: false
-        readonly property var changeModel: QtObject {
+        changeModel: FakeModel {
             readonly property int revision: 0
+
+            of: "ChangeModel"
         }
     }
 
-    QtObject {
+    FakeModel {
         id: fakePackages
 
         property bool command_mode: false
@@ -33,7 +34,7 @@ Item {
         readonly property int revision: 0
 
         function problems(attr: string): var {
-            return [];
+            return fakePackages.like("problems", []);
         }
 
         function search(query: string): void {
@@ -49,6 +50,8 @@ Item {
 
         function download_command_index(): void {
         }
+
+        of: "PackageModel"
     }
 
     Component {

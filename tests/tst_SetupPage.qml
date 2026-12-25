@@ -10,7 +10,7 @@ Item {
     width: 1000
     height: 900
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property string host: "alpha"
@@ -24,10 +24,11 @@ Item {
         property string refusal: ""
         property var asked: []
         property string askedKind: ""
-        property var capabilities: ({
-                default_flake: "/etc/nixos",
-                platform: "nixos"
-            })
+        property var capabilities: fakeSystem.like("capabilities", {
+            default_flake: "/etc/nixos",
+            platform: "nixos",
+            whole_system: true
+        })
 
         function retarget(flake: string, host: string, managed: string, kind: string): string {
             fakeSystem.asked = [flake, host, managed];
@@ -39,12 +40,15 @@ Item {
             }
             return fakeSystem.refusal;
         }
+
+        of: "SystemModel"
+        helpers: ["refusal", "asked", "askedKind"]
     }
 
-    QtObject {
+    FakeModel {
         id: fakeSetup
 
-        property var flake_candidates: ["/etc/nixos"]
+        property var flake_candidates: fakeSetup.like("flake_candidates", ["/etc/nixos"])
         property bool flake_scanning: false
         property bool needs_setup: false
         property string import_status: ""
@@ -75,15 +79,17 @@ Item {
         function import_line(): string {
             return "";
         }
+
+        of: "SetupModel"
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var systemModel: fakeSystem
-        readonly property var setupModel: fakeSetup
-        readonly property string highlightTheme: ""
-        readonly property var settingsModel: QtObject {
+        systemModel: fakeSystem
+        setupModel: fakeSetup
+
+        settingsModel: FakeModel {
             property string layout_mode: "area-module"
             property string layout_rules: ""
             property bool auto_commit: true
@@ -98,6 +104,8 @@ Item {
 
             function set_tray_report(name: string, on: bool): void {
             }
+
+            of: "SettingsModel"
         }
     }
 

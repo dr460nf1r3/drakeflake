@@ -6,7 +6,7 @@ import "../src/qml/components"
 Item {
     id: root
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool busy: false
@@ -15,6 +15,9 @@ Item {
         function reload(): void {
             fakeSystem.reloads += 1;
         }
+
+        of: "SystemModel"
+        helpers: ["reloads"]
     }
 
     Component {

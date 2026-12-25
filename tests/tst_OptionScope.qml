@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtTest
 
-import "../src/qml/main"
 import "../src/qml/pages"
 
 Item {
@@ -21,13 +20,13 @@ Item {
         id: fakeChanges
     }
 
-    QtObject {
+    FakeModel {
         id: fakeOptions
 
         property int revision: 0
 
         function details(name: string): var {
-            return name.startsWith("a.") ? {
+            return fakeOptions.like("details", name.startsWith("a.") ? {
                 name: name,
                 type: name === "a.names" ? "list of string" : "boolean",
                 kind: name === "a.names" ? "raw" : "bool",
@@ -35,7 +34,7 @@ Item {
                 userFiles: [],
                 valueState: "ready",
                 valueInput: "false"
-            } : {};
+            } : {});
         }
 
         function entry_parent(name: string): string {
@@ -44,38 +43,34 @@ Item {
 
         function request_value(name: string): void {
         }
+
+        of: "OptionModel"
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var optionModel: fakeOptions
-        readonly property QtObject secretsModel: QtObject {
-            readonly property var host: ({
-                    known: true
-                })
+        optionModel: fakeOptions
+        changeModel: fakeChanges
+
+        secretsModel: FakeModel {
+            readonly property var host: like("host", {
+                known: true
+            })
             readonly property bool reading: false
 
             function takes(name: string): bool {
                 return name === "a.names";
             }
-        }
-        readonly property var changeModel: fakeChanges
-        readonly property var systemModel: QtObject {
-            property var capabilities: ({
-                    specialisations: true
-                })
-        }
-        readonly property var pageStack: null
-        readonly property bool vibrancy: false
-        readonly property string highlightTheme: ""
-        readonly property Drafts drafts: Drafts {
-            changes: fakeChanges
-            target: "/flake#alpha"
-        }
 
-        function docText(text: string): string {
-            return text;
+            of: "SecretsModel"
+        }
+        systemModel: FakeModel {
+            property var capabilities: like("capabilities", {
+                specialisations: true
+            })
+
+            of: "SystemModel"
         }
     }
 

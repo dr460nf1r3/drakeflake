@@ -336,4 +336,4 @@ pub(super) fn options_read(place: Place<'_>) -> BTreeSet<&'static str> {
 }
 
 #[cfg(test)]
-mod tests;
+pub mod tests;

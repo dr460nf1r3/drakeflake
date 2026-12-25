@@ -7,7 +7,6 @@ Item {
     id: root
 
     property string opened: ""
-    property string section: ""
 
     width: 800
     height: 900
@@ -16,23 +15,23 @@ Item {
         id: fakeInputs
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var inputsModel: fakeInputs
-        readonly property string highlightTheme: ""
-        readonly property QtObject systemModel: QtObject {
+        inputsModel: fakeInputs
+
+        systemModel: FakeModel {
             property bool running: false
             property string operation: ""
+
+            of: "SystemModel"
         }
-        readonly property QtObject optionModel: QtObject {
+        optionModel: FakeModel {
             function open_in_editor(file: string, line: int): void {
                 root.opened = file;
             }
-        }
 
-        function showSection(name: string): void {
-            root.section = name;
+            of: "OptionModel"
         }
     }
 
@@ -88,7 +87,7 @@ Item {
 
         function init(): void {
             root.opened = "";
-            root.section = "";
+            fakeApp.section = "";
             fakeApp.systemModel.running = false;
             fakeApp.systemModel.operation = "";
         }
@@ -122,7 +121,7 @@ Item {
             const message = findChild(page, "planDone");
             verify(message.visible && !apply(page).visible);
             message.actions[0].trigger();
-            compare(root.section, "changes");
+            compare(fakeApp.section, "changes");
         }
 
         function test_aHostWithoutInputsGetsTheLinesToAdd(): void {

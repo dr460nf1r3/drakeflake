@@ -18,25 +18,27 @@ Item {
         }
     }
 
-    Component {
-        id: changesComponent
+    FakeModel {
+        id: fakeChanges
 
-        QtObject {
-            property int revision: 0
-            property var states: ({})
+        property int revision: 0
+        property var states: ({})
+        property var users: []
 
-            function package_state(name: string): string {
-                return states[name] || "";
-            }
-
-            function package_states(name: string): var {
-                return [];
-            }
-
-            function customised(name: string): string {
-                return "";
-            }
+        function package_state(name: string): string {
+            return fakeChanges.states[name] || "";
         }
+
+        function package_states(name: string): var {
+            return fakeChanges.like("package_states", fakeChanges.users);
+        }
+
+        function customised(name: string): string {
+            return name === "waybar" ? "package" : "";
+        }
+
+        of: "ChangeModel"
+        helpers: ["states", "users"]
     }
 
     SignalSpy {
@@ -53,19 +55,15 @@ Item {
 
     TestCase {
         function rowWith(attr: var, states: var, installed: var, packageSet: var, description: var, users: var): var {
-            let changes = {
-                revision: 0,
-                package_state: name => states[name] || "",
-                package_states: () => users || [],
-                customised: name => name === "waybar" ? "package" : ""
-            };
+            fakeChanges.states = states;
+            fakeChanges.users = users || [];
             let row = createTemporaryObject(packageRowComponent, root, {
                 index: 0,
                 attr: attr,
                 version: "1.0",
                 description: description !== undefined ? description : "description",
                 installed: installed,
-                changes: changes,
+                changes: fakeChanges,
                 packageSet: packageSet || ""
             });
             verify(!!row, "Component exists");
@@ -80,22 +78,22 @@ Item {
         }
 
         function test_revisionReevaluatesState(): void {
-            let changes = createTemporaryObject(changesComponent, root);
+            fakeChanges.states = {};
             let row = createTemporaryObject(packageRowComponent, root, {
                 index: 0,
                 attr: "firefox",
                 version: "1.0",
                 description: "",
                 installed: false,
-                changes: changes,
+                changes: fakeChanges,
                 packageSet: ""
             });
             compare(row.pkgState, "");
 
-            changes.states.firefox = "add";
+            fakeChanges.states.firefox = "add";
             compare(row.pkgState, "", "only the revision tells the row to look again");
 
-            changes.revision += 1;
+            fakeChanges.revision += 1;
             compare(row.pkgState, "add");
         }
 

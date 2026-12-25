@@ -1,0 +1,323 @@
+{
+  "examples": {
+    "cleanup_info": [
+      {
+        "free": 40,
+        "generations": 2,
+        "total": 100,
+        "tried": 1
+      },
+      {}
+    ],
+    "cleanup_preview": [
+      {
+        "freed": 580,
+        "parts": [
+          {
+            "count": 1,
+            "generations": [],
+            "kind": "shell",
+            "path": "/flake"
+          }
+        ]
+      },
+      null
+    ],
+    "comparison": [
+      {
+        "from": "4f2c",
+        "rows": [
+          {
+            "kind": "changed",
+            "lines": [
+              "hosts.a: 80 → 81",
+              "+ «derivation git-2»",
+              "old: − true"
+            ],
+            "more": 0,
+            "name": "services.web"
+          }
+        ],
+        "skipped": 2,
+        "to": "now",
+        "unread": [
+          "bob"
+        ]
+      },
+      null
+    ],
+    "generations": [
+      [
+        {
+          "booted": false,
+          "current": true,
+          "date": 1750000000,
+          "id": 2,
+          "kernel": "6.12.8",
+          "path": "/nix/var/nix/profiles/system-2-link",
+          "running": true,
+          "running_specialisation": "gaming",
+          "specialisations": [
+            "gaming"
+          ],
+          "version": "26.11"
+        },
+        {
+          "booted": false,
+          "current": true,
+          "date": 1750000000,
+          "id": 1,
+          "kernel": "6.12.8",
+          "path": "/nix/var/nix/profiles/system-1-link",
+          "running": true,
+          "running_specialisation": null,
+          "specialisations": [
+            "gaming"
+          ],
+          "version": "26.11"
+        }
+      ]
+    ],
+    "git_status": [
+      {
+        "ahead": 0,
+        "behind": 1,
+        "branch": "main",
+        "changed": 3,
+        "commits": [
+          {
+            "date": 1740000000,
+            "short": "0123456",
+            "subject": "<b>new</b>"
+          }
+        ],
+        "fetched": 1750000000,
+        "folder": "nix",
+        "state": "behind",
+        "upstream": "origin/main"
+      },
+      {
+        "state": ""
+      }
+    ],
+    "history": [
+      [
+        {
+          "changes": [
+            "networking.hostName"
+          ],
+          "file": "/state/backup/drakeflake.nix",
+          "options": 3,
+          "packages": 1,
+          "saved": 1750000000
+        }
+      ]
+    ],
+    "keepers": [
+      {
+        "error": "",
+        "nh": true,
+        "rows": [
+          {
+            "changed": null,
+            "count": 2,
+            "freed": 501,
+            "id": "shell:/work/site",
+            "kept": false,
+            "kind": "shell",
+            "name": "site-env",
+            "path": "/work/site",
+            "removable": true
+          },
+          {
+            "changed": null,
+            "count": 1,
+            "freed": 30,
+            "id": "pin:/state/pins/c",
+            "kept": true,
+            "kind": "pin",
+            "name": "old",
+            "path": "/state/pins/c",
+            "removable": false
+          },
+          {
+            "changed": null,
+            "count": 1,
+            "freed": 2,
+            "id": "other:/work/.config.yaml",
+            "kept": false,
+            "kind": "other",
+            "name": "config",
+            "path": "/work/.config.yaml",
+            "removable": false
+          },
+          {
+            "changed": null,
+            "count": 1,
+            "freed": 0,
+            "id": "result:/work/result",
+            "kept": true,
+            "kind": "result",
+            "name": "hello",
+            "path": "/work/result",
+            "removable": true
+          }
+        ],
+        "unused": 7
+      },
+      null
+    ],
+    "package_history": [
+      {
+        "matches": 1,
+        "rows": [
+          {
+            "name": "git",
+            "now": "2.51",
+            "steps": [
+              {
+                "after": "2.51",
+                "before": "2.50",
+                "date": 1750000000,
+                "id": 2,
+                "oldest": false
+              },
+              {
+                "after": "2.50",
+                "before": "",
+                "date": 1750000000,
+                "id": 1,
+                "oldest": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "revisions": [
+      {
+        "commits": [
+          {
+            "date": 1740000000,
+            "hash": "0123456789abcdef",
+            "subject": "feat: a host"
+          }
+        ],
+        "known": true
+      }
+    ]
+  },
+  "properties": {
+    "cleanup_info": "json",
+    "cleanup_loading": "bool",
+    "comparing": "bool",
+    "comparison": "json",
+    "comparison_error": "string",
+    "generations": "json",
+    "generations_loading": "bool",
+    "git_behind": "int",
+    "git_problem": "string",
+    "git_status": "json",
+    "history": "json",
+    "history_loading": "bool",
+    "keepers": "json",
+    "keepers_loading": "bool",
+    "revisions": "json",
+    "timeline_error": "string",
+    "timeline_loading": "bool"
+  },
+  "signals": {
+    "keepers_changed": {
+      "returns": "void",
+      "takes": []
+    },
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "cancel_comparison": {
+      "returns": "void",
+      "takes": []
+    },
+    "change_keeper": {
+      "returns": "void",
+      "takes": [
+        "id: string",
+        "action: string"
+      ]
+    },
+    "cleanup_preview": {
+      "returns": "json",
+      "takes": [
+        "keep: int",
+        "days: int",
+        "keep_shells: bool"
+      ]
+    },
+    "compare": {
+      "returns": "void",
+      "takes": [
+        "from: string",
+        "to: string"
+      ]
+    },
+    "dismiss_git_problem": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "fetch_git": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_cleanup_info": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_generations": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_git": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_history": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_keepers": {
+      "returns": "void",
+      "takes": [
+        "again: bool"
+      ]
+    },
+    "load_revisions": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_timeline": {
+      "returns": "void",
+      "takes": []
+    },
+    "package_history": {
+      "returns": "json",
+      "takes": [
+        "query: string"
+      ]
+    },
+    "pull_git": {
+      "returns": "void",
+      "takes": []
+    },
+    "remove_tried": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

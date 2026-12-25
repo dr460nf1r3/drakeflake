@@ -9,22 +9,22 @@ Item {
     width: 900
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeFleet
 
-        property var settings: ({
-                status_refresh: "app",
-                status_minutes: 5,
-                status_timeout: 10,
-                health_timeout: 120,
-                log_lines: 50,
-                colmena_source: "path",
-                deploy: {
-                    goal: "test",
-                    parallel: 4,
-                    nix_options: []
-                }
-            })
+        property var settings: fakeFleet.like("settings", {
+            status_refresh: "app",
+            status_minutes: 5,
+            status_timeout: 10,
+            health_timeout: 120,
+            log_lines: 50,
+            colmena_source: "path",
+            deploy: {
+                goal: "test",
+                parallel: 4,
+                nix_options: []
+            }
+        })
         property string lastRefresh: ""
         property string lastSource: ""
         property string lastNumber: ""
@@ -44,10 +44,10 @@ Item {
         }
 
         function deploy_rules(options: var, change: var): var {
-            return {
+            return fakeFleet.like("deploy_rules", {
                 implied: {},
                 keys_only: false
-            };
+            });
         }
 
         function set_deploy_defaults(options: var): string {
@@ -74,6 +74,9 @@ Item {
             fakeFleet.lastNumber = name + "=" + value;
             return value === 130 ? "status_timeout must be <b>between</b> 2 and 120, not 130" : "";
         }
+
+        of: "FleetModel"
+        helpers: ["lastRefresh", "lastSource", "lastNumber", "lastDeploy", "lastAnywhere", "lastBootstrap", "lastTray"]
     }
 
     Component {

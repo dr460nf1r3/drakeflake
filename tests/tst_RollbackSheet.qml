@@ -11,18 +11,18 @@ Item {
     width: 1100
     height: 900
 
-    QtObject {
+    FakeModel {
         id: fakeFleet
 
         property bool deploying: false
         property bool loading: false
         property var bootstrap: ({})
-        property var rollback: ({
-                node: "",
-                running: false,
-                result: "",
-                detail: ""
-            })
+        property var rollback: fakeFleet.like("rollback", {
+            node: "",
+            running: false,
+            result: "",
+            detail: ""
+        })
         property string refusal: ""
         property var calls: []
 
@@ -35,6 +35,9 @@ Item {
             ]);
             return fakeFleet.refusal;
         }
+
+        of: "FleetModel"
+        helpers: ["refusal", "calls"]
     }
 
     Component {

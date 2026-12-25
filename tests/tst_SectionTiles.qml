@@ -9,49 +9,74 @@ Item {
     width: 900
     height: 600
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property bool vibrancy: false
-        property QtObject systemModel: QtObject {
+        property var opened: []
+
+        function showSection(section: string): void {
+            fakeApp.opened.push(section);
+            fakeApp.sectionPages[section] = {
+                pickedBasis: "current"
+            };
+        }
+
+        systemModel: FakeModel {
             property bool target_ready: true
             property string target_error: ""
             property string home_state: "none"
             property string home_user: ""
-            property var capabilities: ({
-                    generations: false,
-                    images: true
-                })
+            property var capabilities: like("capabilities", {
+                generations: false,
+                whole_system: true,
+                images: true
+            })
+
+            of: "SystemModel"
         }
-        property QtObject generationsModel: QtObject {
+        generationsModel: FakeModel {
             property var generations: []
+
+            of: "GenerationsModel"
         }
-        property QtObject inputsModel: QtObject {
+        inputsModel: FakeModel {
             property var inputs: []
+
+            of: "InputsModel"
         }
-        property QtObject changeModel: QtObject {
+        changeModel: FakeModel {
             property int count: 0
+
+            of: "ChangeModel"
         }
-        property QtObject optionModel: QtObject {
+        optionModel: FakeModel {
             property int size: 0
             property string error: ""
             property bool values_ready: false
             property string values_error: ""
+
+            of: "OptionModel"
         }
-        property QtObject packageModel: QtObject {
+        packageModel: FakeModel {
             property string error: ""
             property int total: 0
             property int installed_count: 0
+
+            of: "PackageModel"
         }
-        property QtObject homeModel: QtObject {
+        homeModel: FakeModel {
             property int size: 0
             property string error: ""
+
+            of: "OptionModel"
         }
-        property QtObject functionModel: QtObject {
+        functionModel: FakeModel {
             property string state: "loading"
             property int size: 0
+
+            of: "FunctionModel"
         }
-        property QtObject upgradeModel: QtObject {
+        upgradeModel: FakeModel {
             property bool checking: false
             property string basis: ""
             property string error: ""
@@ -61,19 +86,15 @@ Item {
             function check(basis: string): void {
                 fakeApp.upgradeModel.checks.push(basis);
             }
+
+            of: "UpgradeModel"
+            helpers: ["checks"]
         }
-        property QtObject pullsModel: QtObject {
+        pullsModel: FakeModel {
             property var pulls: []
             property int waiting_count: 0
-        }
-        property var sectionPages: ({})
-        property var opened: []
 
-        function showSection(section: string): void {
-            fakeApp.opened.push(section);
-            fakeApp.sectionPages[section] = {
-                pickedBasis: "current"
-            };
+            of: "PullsModel"
         }
     }
 

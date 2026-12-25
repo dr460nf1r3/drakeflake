@@ -16,7 +16,7 @@ fn option(name: &str, type_name: &str) -> OptionDecl {
     }
 }
 
-fn model() -> OptionModel {
+pub fn model() -> OptionModel {
     let mut options = vec![
         option("fileSystems", "attribute set of (submodule)"),
         option("fileSystems.<name>.device", "null or string"),
@@ -48,7 +48,12 @@ fn model() -> OptionModel {
     model_of(View::Search, options, EMPTY_SNAPSHOT)
 }
 
-fn answer(model: &mut OptionModel, parent: &str, entries: &[(&str, &[&str])], required: &[&str]) {
+pub fn answer(
+    model: &mut OptionModel,
+    parent: &str,
+    entries: &[(&str, &[&str])],
+    required: &[&str],
+) {
     let entries = entries
         .iter()
         .map(|(label, paths)| Entry {

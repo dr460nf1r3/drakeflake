@@ -1,3 +1,4 @@
+use drakeflake_flake::Output;
 use drakeflake_flake::lock::LockedInput;
 
 use super::*;
@@ -45,6 +46,39 @@ fn plan(after: After, refusal: Option<Refusal>) -> InputPlan {
 fn read_offer(adding: &mut Adding) {
     let reply = adding.request.pretend((), Ok(offer()));
     adding.handle(AddingMsg::Offered(reply));
+}
+
+/// Before a flake is read, then with a plan whose modules are taken, and with one that refuses them.
+pub fn every_form(inputs: &[LockedInput]) -> [Value; 3] {
+    let mut adding = Adding::default();
+    let empty = adding.json("/flake", inputs);
+
+    let offer = Offer {
+        outputs: vec![Output {
+            kind: "nixosModules".to_owned(),
+            names: vec!["sops".to_owned()],
+        }],
+        unread: vec!["packages".to_owned()],
+        ..offer()
+    };
+
+    let reply = adding.request.pretend((), Ok(offer));
+    adding.handle(AddingMsg::Offered(reply));
+
+    let after = || After::Stage(vec!["sops-nix:nixosModules:sops".parse().unwrap()]);
+    answer(&mut adding, Ok(plan(after(), None)));
+    let taken = adding.json("/flake", inputs);
+
+    answer(&mut adding, Ok(plan(after(), Some(refusal()))));
+    [empty, taken, adding.json("/flake", inputs)]
+}
+
+fn refusal() -> Refusal {
+    Refusal {
+        reason: Reason::NoInputs,
+        host: "alpha".into(),
+        lines: "imports = [ ];".to_owned(),
+    }
 }
 
 fn answer(adding: &mut Adding, result: Result<InputPlan, PlanFailure>) {
@@ -97,15 +131,9 @@ fn a_plan_names_its_modules_or_why_they_are_left_out() {
     assert_eq!(shown["changes"][0]["file"], "flake.nix");
     assert_eq!(shown["removes"], false);
 
-    let refusal = Refusal {
-        reason: Reason::NoInputs,
-        host: "alpha".into(),
-        lines: "imports = [ ];".to_owned(),
-    };
-
     answer(
         &mut adding,
-        Ok(plan(After::Stage(Vec::new()), Some(refusal))),
+        Ok(plan(After::Stage(Vec::new()), Some(refusal()))),
     );
 
     assert_eq!(

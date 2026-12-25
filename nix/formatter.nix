@@ -48,6 +48,8 @@ treefmt-nix.lib.evalModule pkgs {
         "crates/sops/tests/files/*"
         "tests/fixtures/hmflake/secrets/*"
         "tests/fixtures/sops/*"
+        # Written by scripts/record-models.sh, and a test compares the text.
+        "tests/recorded/*"
       ];
     };
   };

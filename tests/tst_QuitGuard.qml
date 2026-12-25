@@ -9,7 +9,7 @@ Item {
     width: 600
     height: 400
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool running: false
@@ -21,17 +21,15 @@ Item {
         function cancel(): void {
             fakeSystem.cancels += 1;
         }
+
+        of: "SystemModel"
+        helpers: ["cancels"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property QtObject systemModel: fakeSystem
-        property int closes: 0
-
-        function close(): void {
-            fakeApp.closes += 1;
-        }
+        systemModel: fakeSystem
     }
 
     Component {
@@ -47,7 +45,7 @@ Item {
         function init(): void {
             fakeSystem.running = false;
             fakeSystem.cancels = 0;
-            fakeApp.closes = 0;
+            fakeApp.shown = [];
         }
 
         function test_idleCloseIsAccepted(): void {
@@ -93,14 +91,14 @@ Item {
             const guard = createTemporaryObject(guardComponent, root);
             guard.quit();
             compare(fakeSystem.cancels, 1);
-            compare(fakeApp.closes, 0);
+            compare(fakeApp.shownOf("close").length, 0);
 
             fakeSystem.state_changed();
-            compare(fakeApp.closes, 0);
+            compare(fakeApp.shownOf("close").length, 0);
 
             fakeSystem.running = false;
             fakeSystem.state_changed();
-            compare(fakeApp.closes, 1);
+            compare(fakeApp.shownOf("close").length, 1);
 
             const close = {
                 accepted: true
@@ -130,7 +128,7 @@ Item {
             });
             fakeSystem.running = false;
             guard.quit();
-            compare(fakeApp.closes, 1);
+            compare(fakeApp.shownOf("close").length, 1);
             compare(fakeSystem.cancels, 0);
         }
 

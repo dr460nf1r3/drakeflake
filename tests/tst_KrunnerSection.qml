@@ -9,22 +9,33 @@ Item {
     width: 900
     height: 600
 
+    FakeModel {
+        id: fakeSettings
+
+        property bool installed: false
+
+        function krunner_installed(): bool {
+            return fakeSettings.installed;
+        }
+
+        of: "SettingsModel"
+        helpers: ["installed"]
+    }
+
     Component {
         id: sectionComponent
 
         KrunnerSection {
             width: 800
             labelColumnWidth: 120
+            settingsModel: fakeSettings
         }
     }
 
     TestCase {
         function shown(installed: bool): string {
-            const section = createTemporaryObject(sectionComponent, root, {
-                settingsModel: {
-                    krunner_installed: () => installed
-                }
-            });
+            fakeSettings.installed = installed;
+            const section = createTemporaryObject(sectionComponent, root);
             return findChild(section, "krunnerState").text;
         }
 

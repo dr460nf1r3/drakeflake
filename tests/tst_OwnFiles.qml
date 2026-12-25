@@ -1,7 +1,6 @@
 import QtQuick
 import QtTest
 
-import "../src/qml/main"
 import "../src/qml/pages/optiondetails"
 import "../src/qml/pages/ownfiles"
 import "../src/qml/pages/ownfiles/open.js" as OwnFiles
@@ -31,20 +30,19 @@ Item {
         }
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property Drafts drafts: Drafts {
-            changes: fakeApp.changeModel
-            target: "all"
-        }
-        readonly property var ownFilesModel: fakeOwn
-        readonly property var pageStack: fakeStack
-        readonly property string highlightTheme: ""
-        readonly property QtObject systemModel: QtObject {
+        ownFilesModel: fakeOwn
+        pageStack: fakeStack
+        pageParent: root
+
+        systemModel: FakeModel {
             property bool running: false
+
+            of: "SystemModel"
         }
-        readonly property QtObject changeModel: QtObject {
+        changeModel: FakeModel {
             property int revision: 0
             property string state: "managed"
 
@@ -55,13 +53,9 @@ Item {
             function option_state(name: string): string {
                 return fakeApp.changeModel.state;
             }
-        }
 
-        function createPage(component: Component, properties: var): var {
-            return component.createObject(root, Object.assign({
-                width: root.width,
-                height: root.height
-            }, properties));
+            of: "ChangeModel"
+            helpers: ["state"]
         }
     }
 

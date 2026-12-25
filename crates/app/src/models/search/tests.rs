@@ -1,3 +1,5 @@
+mod recorded;
+
 use super::*;
 
 #[test]

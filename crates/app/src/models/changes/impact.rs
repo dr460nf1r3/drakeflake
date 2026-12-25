@@ -140,4 +140,4 @@ fn setting_json(setting: &SettingChange) -> Value {
 }
 
 #[cfg(test)]
-mod tests;
+pub mod tests;

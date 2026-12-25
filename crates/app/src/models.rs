@@ -43,6 +43,8 @@ mod vec_model;
 pub mod vulnerabilities;
 
 #[cfg(test)]
+mod recorded;
+#[cfg(test)]
 mod test_rng;
 #[cfg(test)]
 mod tests;

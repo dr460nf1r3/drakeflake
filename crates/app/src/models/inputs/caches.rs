@@ -263,4 +263,4 @@ fn names<'a>(keys: impl Iterator<Item = &'a String>) -> Vec<&'a str> {
 }
 
 #[cfg(test)]
-mod tests;
+pub mod tests;

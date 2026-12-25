@@ -152,7 +152,7 @@ TestCase {
     width: 700
     height: 900
 
-    QtObject {
+    FakeModel {
         id: model
 
         property var keepers: ({})
@@ -162,6 +162,9 @@ TestCase {
         function change_keeper(id: string, action: string): void {
             model.changes = model.changes.concat([id + " " + action]);
         }
+
+        of: "GenerationsModel"
+        helpers: ["changes"]
     }
 
     SignalSpy {

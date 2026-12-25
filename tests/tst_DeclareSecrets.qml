@@ -10,7 +10,7 @@ Item {
     width: 800
     height: 700
 
-    QtObject {
+    FakeModel {
         id: fakeSecrets
 
         property var host: ({})
@@ -33,7 +33,7 @@ Item {
         }
 
         function usable(): var {
-            return fakeSecrets.names;
+            return fakeSecrets.like("usable", fakeSecrets.names);
         }
 
         function takes(name: string): bool {
@@ -44,24 +44,32 @@ Item {
             fakeSecrets.used = [name, option, type];
             return fakeSecrets.refuse;
         }
+
+        of: "SecretsModel"
+        helpers: ["refuse", "request", "used", "names", "loads"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var secretsModel: fakeSecrets
-        readonly property QtObject changeModel: QtObject {
+        secretsModel: fakeSecrets
+
+        changeModel: FakeModel {
             property int revision: 0
+
+            of: "ChangeModel"
         }
-        readonly property QtObject optionModel: QtObject {
+        optionModel: FakeModel {
             function file_options(): var {
-                return [
+                return like("file_options", [
                     {
                         name: "services.x.passwordFile",
                         type: "absolute path"
                     }
-                ];
+                ]);
             }
+
+            of: "OptionModel"
         }
     }
 

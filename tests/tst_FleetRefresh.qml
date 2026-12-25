@@ -9,44 +9,43 @@ Item {
     width: 100
     height: 100
 
-    Component {
-        id: fleetComponent
+    FakeModel {
+        id: fleet
 
-        QtObject {
-            id: fake
-
-            property bool available: true
-            property bool loading: false
-            property string problem: ""
-            property var nodes: [
-                {
-                    name: "alpha"
-                }
-            ]
-            property bool checking: false
-            property bool due: true
-            property int checks: 0
-            property var settings: ({
-                    status_refresh: "app",
-                    status_minutes: 5
-                })
-            property int compares: 0
-
-            function check_due(): bool {
-                return fake.due;
+        property bool available: true
+        property bool loading: false
+        property string problem: ""
+        property var nodes: fleet.like("nodes", [
+            {
+                name: "alpha"
             }
+        ])
+        property bool checking: false
+        property bool due: true
+        property int checks: 0
+        property var settings: ({
+                status_refresh: "app",
+                status_minutes: 5
+            })
+        property int compares: 0
 
-            function check_all(): string {
-                fake.checks += 1;
-                fake.nodes = fake.nodes.slice();
-                return "";
-            }
-
-            function compare(): string {
-                fake.compares += 1;
-                return "";
-            }
+        function check_due(): bool {
+            return fleet.due;
         }
+
+        function check_all(): string {
+            fleet.checks += 1;
+            fleet.nodes = fleet.nodes.slice();
+            return "";
+        }
+
+        function compare(): string {
+            fleet.compares += 1;
+            return "";
+        }
+
+        of: "FleetModel"
+        helpers: ["due", "checks", "compares"]
     }
 
     Component {
@@ -62,12 +61,18 @@ Item {
         }
 
         function make(mode: string, pageOpen: bool, extra: var): var {
-            const fleet = createTemporaryObject(fleetComponent, root, Object.assign({
+            Object.assign(fleet, {
+                loading: false,
+                problem: "",
+                checking: false,
+                due: true,
                 settings: {
                     status_refresh: mode,
                     status_minutes: 5
-                }
-            }, extra || {}));
+                },
+                checks: 0,
+                compares: 0
+            }, extra || {});
             const refresh = createTemporaryObject(refreshComponent, root, {
                 fleet: fleet,
                 pageOpen: pageOpen

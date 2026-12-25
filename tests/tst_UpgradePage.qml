@@ -11,7 +11,7 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeUpgrade
 
         property int loads: 0
@@ -37,13 +37,16 @@ Item {
         function cancel(): void {
             fakeUpgrade.cancels++;
         }
+
+        of: "UpgradeModel"
+        helpers: ["loads", "checks", "cancels"]
     }
 
     FakeOwnFiles {
         id: fakeOwn
     }
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property int count: 0
@@ -59,46 +62,51 @@ Item {
             fakeChanges.renamed = [from, to];
             return "not <b>possible</b>";
         }
+
+        of: "ChangeModel"
+        helpers: ["states", "renamed"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var upgradeModel: fakeUpgrade
-        readonly property var ownFilesModel: fakeOwn
-        readonly property string highlightTheme: ""
-        readonly property QtObject pageStack: QtObject {
+        function createPage(component: Component, properties: var): var {
+            return null;
+        }
+
+        upgradeModel: fakeUpgrade
+        ownFilesModel: fakeOwn
+        changeModel: fakeChanges
+
+        homeModel: FakeModel {
+            of: "OptionModel"
+        }
+        pageStack: QtObject {
             property int pushed: 0
 
             function push(page: var): void {
                 fakeApp.pageStack.pushed++;
             }
         }
-        readonly property var changeModel: fakeChanges
-        readonly property var homeModel: "home"
-        readonly property QtObject systemModel: QtObject {
+        systemModel: FakeModel {
             property bool target_ready: true
             property string target_error: ""
-            property var home_users: ["alice", "bob"]
+            property var home_users: like("home_users", ["alice", "bob"])
             property string selected: ""
 
             function select_home_user(user: string): void {
                 fakeApp.systemModel.selected = user;
             }
+
+            of: "SystemModel"
+            helpers: ["selected"]
         }
-        readonly property bool vibrancy: false
-        readonly property QtObject optionModel: QtObject {
+        optionModel: FakeModel {
             function open_in_editor(file: string, line: int): void {
                 root.opened = [file, line];
             }
-        }
 
-        function createPage(component: Component, properties: var): var {
-            return null;
-        }
-
-        function showOption(name: string, model: var): void {
-            root.opened = [name, model];
+            of: "OptionModel"
         }
     }
 
@@ -116,6 +124,7 @@ Item {
         property var page: null
 
         function init(): void {
+            fakeApp.shown = [];
             fakeUpgrade.checking = false;
             fakeUpgrade.next_release = "";
             fakeUpgrade.basis = "";
@@ -260,7 +269,7 @@ Item {
 
         function test_aHomeOptionOpensWithTheHomeModel(): void {
             page.openOption("home-manager.users.alice.a.new");
-            compare(root.opened, ["home-manager.users.alice.a.new", "home"]);
+            compare(fakeApp.shown, [["option", "home-manager.users.alice.a.new", "homeModel"]]);
             compare(fakeApp.systemModel.selected, "alice");
             page.openOption("home-manager.users.bob.a.new");
             compare(fakeApp.systemModel.selected, "bob");
@@ -308,7 +317,7 @@ Item {
             tryVerify(() => row.height > 0);
             compare(row.width, findChild(page, "upgradeList").width);
             findChild(row, "newOptionShow").clicked();
-            compare(root.opened, ["programs.tool.enable", null]);
+            compare(fakeApp.shown, [["option", "programs.tool.enable", ""]]);
         }
 
         function test_anOptionOfOtherInputsCanOnlyBeCopied(): void {

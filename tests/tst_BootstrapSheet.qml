@@ -11,7 +11,7 @@ Item {
     height: 1000
 
     // The bootstrap slots of fleetModel. The plan builds the argv in the model's order.
-    QtObject {
+    FakeModel {
         id: fakeFleet
 
         property bool deploying: false
@@ -31,7 +31,7 @@ Item {
             })
 
         function bootstrap_sheet(node: string): var {
-            return {
+            return fakeFleet.like("bootstrap_sheet", {
                 node: node,
                 host: "192.0.2.11",
                 user: "root",
@@ -40,11 +40,14 @@ Item {
                 this_machine: node === "delta",
                 flake: "/flake",
                 options: Object.assign({
+                    phases: ["kexec", "disko", "install", "reboot"],
+                    build_on: "auto",
+                    hardware_config: "none",
                     copy_host_keys: true,
                     substitute_on_destination: true
                 }, fakeFleet.remembered),
                 hardware_path: fakeFleet.remembered.hardware_config ? "/flake/hosts/alpha/facter.json" : ""
-            };
+            });
         }
 
         // The rows of the node list, which a read of the hive replaces.
@@ -84,21 +87,21 @@ Item {
         function bootstrap_plan(sheet: var): var {
             fakeFleet.asked.plans += 1;
             if (sheet.node === "delta")
-                return {
+                return fakeFleet.like("bootstrap_plan", {
                     command: "",
                     wipes: false,
                     error: "delta is this machine. DrakeFlake never installs over the system it runs on.",
                     unsaved: fakeFleet.unsaved
-                };
+                });
             const args = fakeFleet.argv(Object.assign({
                 flake: "/flake"
             }, sheet));
-            return {
+            return fakeFleet.like("bootstrap_plan", {
                 command: args === null ? "" : "nixos-anywhere " + args.join(" "),
                 wipes: (sheet.options.phases || ["disko"]).includes("disko"),
                 error: args === null ? "The hardware config must be written inside the flake folder." : "",
                 unsaved: fakeFleet.unsaved
-            };
+            });
         }
 
         function bootstrap_node(sheet: var, typed: string): string {
@@ -125,6 +128,9 @@ Item {
             fakeFleet.rememberRefusal = "";
             fakeFleet.remembered = {};
         }
+
+        of: "FleetModel"
+        helpers: ["unsaved", "refusal", "calls", "remembers", "rememberRefusal", "remembered", "asked", "readHive", "argv", "reset"]
     }
 
     Component {

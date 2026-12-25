@@ -1,0 +1,71 @@
+{
+  "examples": {
+    "new_options": [
+      [
+        {
+          "by": "programs.git",
+          "more": 2,
+          "option": "programs.git.lfs.enable",
+          "reason": "used",
+          "summary": "Large files",
+          "type": "boolean"
+        }
+      ]
+    ],
+    "rows": [
+      [
+        {
+          "blocks": false,
+          "kind": "renamed",
+          "option": "a.old",
+          "places": [
+            {
+              "display": "hosts/alpha.nix",
+              "file": "/flake/hosts/alpha.nix",
+              "line": 3,
+              "local": true
+            }
+          ],
+          "text": "",
+          "to": "a.new"
+        }
+      ]
+    ]
+  },
+  "properties": {
+    "basis": "string",
+    "checking": "bool",
+    "error": "string",
+    "new_options": "json",
+    "new_options_error": "string",
+    "new_options_state": "string",
+    "next_release": "string",
+    "rows": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "cancel": {
+      "returns": "void",
+      "takes": []
+    },
+    "check": {
+      "returns": "void",
+      "takes": [
+        "basis: string"
+      ]
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "load": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

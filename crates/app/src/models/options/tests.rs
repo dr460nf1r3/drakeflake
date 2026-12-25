@@ -1,5 +1,6 @@
 mod details;
 mod entries;
+mod recorded;
 mod tree;
 mod values;
 

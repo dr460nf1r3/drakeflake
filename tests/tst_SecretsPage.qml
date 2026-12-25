@@ -9,7 +9,7 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeSecrets
 
         property int loads: 0
@@ -39,10 +39,10 @@ Item {
         }
 
         function search(query: string): var {
-            return {
+            return fakeSecrets.like("search", {
                 rows: fakeSecrets.rows.filter(row => row.name.includes(query)),
                 elsewhere: fakeSecrets.elsewhere
-            };
+            });
         }
 
         function remove(user: string, name: string): string {
@@ -66,22 +66,15 @@ Item {
             fakeSecrets.created = name;
             return name.startsWith("..") ? "not inside" : "";
         }
+
+        of: "SecretsModel"
+        helpers: ["loads", "edited", "updated", "tracked", "created", "elsewhere", "rows", "removed"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var secretsModel: fakeSecrets
-        readonly property QtObject systemModel: QtObject {
-            property bool target_ready: true
-            property string target_error: ""
-        }
-        readonly property QtObject changeModel: QtObject {
-            property int revision: 0
-        }
-        readonly property bool vibrancy: false
         property string notice: ""
-        property string shown: ""
 
         function showPassiveNotification(text: string, time: string, action: string, callback: var): void {
             fakeApp.notice = text;
@@ -89,8 +82,18 @@ Item {
                 callback();
         }
 
-        function showSection(name: string): void {
-            fakeApp.shown = name;
+        secretsModel: fakeSecrets
+
+        systemModel: FakeModel {
+            property bool target_ready: true
+            property string target_error: ""
+
+            of: "SystemModel"
+        }
+        changeModel: FakeModel {
+            property int revision: 0
+
+            of: "ChangeModel"
         }
     }
 
@@ -300,7 +303,7 @@ Item {
             findChild(row, "removeSecret").clicked();
             compare(fakeSecrets.removed, "alice/wifi");
             verify(fakeApp.notice.length > 0);
-            compare(fakeApp.shown, "changes");
+            compare(fakeApp.section, "changes");
         }
 
         function test_aSecretOfAHomeOnItsOwnIsForNoSystemOption(): void {

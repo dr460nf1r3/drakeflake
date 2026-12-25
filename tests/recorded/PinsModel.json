@@ -1,0 +1,104 @@
+{
+  "examples": {
+    "found": [
+      {
+        "attr": "hello",
+        "date": 1797958500,
+        "label": "nixpkgs #605218",
+        "rev": "1111111111111111111111111111111111111111",
+        "version": "2.12.3"
+      },
+      null
+    ],
+    "hardware": [
+      {
+        "cpu": "amd",
+        "name": "Example Desk",
+        "wantsModule": true
+      },
+      null
+    ],
+    "modules": [
+      [
+        "common-cpu-amd"
+      ],
+      null
+    ],
+    "newest": [
+      {
+        "channel:nixos-unstable": "1111111111111111111111111111111111111111"
+      }
+    ]
+  },
+  "properties": {
+    "current": "string",
+    "error": "string",
+    "failed": "string",
+    "found": "json",
+    "hardware": "json",
+    "job": "string",
+    "modules": "json",
+    "newest": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "cancel": {
+      "returns": "void",
+      "takes": []
+    },
+    "check": {
+      "returns": "void",
+      "takes": []
+    },
+    "dismiss": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "find_modules": {
+      "returns": "void",
+      "takes": []
+    },
+    "forget": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_hardware": {
+      "returns": "void",
+      "takes": []
+    },
+    "look_up": {
+      "returns": "void",
+      "takes": [
+        "attr: string",
+        "source: string"
+      ]
+    },
+    "take": {
+      "returns": "void",
+      "takes": [
+        "note: string"
+      ]
+    },
+    "update": {
+      "returns": "void",
+      "takes": [
+        "source: string"
+      ]
+    },
+    "use_module": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    }
+  }
+}

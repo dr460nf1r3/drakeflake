@@ -1,0 +1,216 @@
+{
+  "examples": {
+    "inputs": [
+      [
+        {
+          "name": "nixpkgs",
+          "repo": "NixOS/nixpkgs"
+        }
+      ]
+    ],
+    "inputs_for": [
+      [
+        "nixpkgs"
+      ]
+    ],
+    "pulls": [
+      [
+        {
+          "checked_at": 0,
+          "done": false,
+          "input": "gone",
+          "name": "nixpkgs",
+          "note": {
+            "kind": "no-input"
+          },
+          "number": 4,
+          "repo": "NixOS/nixpkgs",
+          "state": "merged",
+          "steps": [],
+          "title": "firefox: update",
+          "unchecked": false,
+          "url": "https://github.com/NixOS/nixpkgs/pull/4",
+          "waits_for_update": false
+        },
+        {
+          "checked_at": 0,
+          "done": false,
+          "input": "nixpkgs",
+          "name": "nixpkgs",
+          "note": {
+            "base": "staging",
+            "follows": "nixos-26.11",
+            "kind": "other-branch"
+          },
+          "number": 3,
+          "repo": "NixOS/nixpkgs",
+          "state": "merged",
+          "steps": [
+            {
+              "at": 0,
+              "branch": "",
+              "reached": true,
+              "step": "merged"
+            },
+            {
+              "at": 0,
+              "branch": "",
+              "reached": false,
+              "step": "lock"
+            }
+          ],
+          "title": "firefox: update",
+          "unchecked": true,
+          "url": "https://github.com/NixOS/nixpkgs/pull/3",
+          "waits_for_update": false
+        },
+        {
+          "checked_at": 0,
+          "done": false,
+          "input": "nixpkgs",
+          "name": "nixpkgs",
+          "note": {
+            "base": "master",
+            "follows": "nixos-26.11",
+            "kind": "other-branch"
+          },
+          "number": 2,
+          "repo": "NixOS/nixpkgs",
+          "state": "merged",
+          "steps": [
+            {
+              "at": 0,
+              "branch": "",
+              "reached": true,
+              "step": "merged"
+            },
+            {
+              "at": 0,
+              "branch": "",
+              "reached": false,
+              "step": "lock"
+            }
+          ],
+          "title": "firefox: update",
+          "unchecked": true,
+          "url": "https://github.com/NixOS/nixpkgs/pull/2",
+          "waits_for_update": false
+        }
+      ]
+    ],
+    "settings": [
+      {
+        "check": "app_tray",
+        "check_minutes": 60,
+        "github_login": false
+      }
+    ],
+    "suggested": [
+      {
+        "names": [
+          "hello"
+        ],
+        "number": 5
+      },
+      null
+    ]
+  },
+  "properties": {
+    "add_error": "string",
+    "adding": "bool",
+    "checking": "bool",
+    "error": "string",
+    "inputs": "json",
+    "limited_until": "real",
+    "loaded": "bool",
+    "problem": "string",
+    "pulls": "json",
+    "settings": "json",
+    "suggested": "json",
+    "waiting_count": "int"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "add": {
+      "returns": "void",
+      "takes": [
+        "text: string",
+        "input: string"
+      ]
+    },
+    "cancel_add": {
+      "returns": "void",
+      "takes": []
+    },
+    "check": {
+      "returns": "void",
+      "takes": []
+    },
+    "check_if_due": {
+      "returns": "void",
+      "takes": []
+    },
+    "clear_done": {
+      "returns": "void",
+      "takes": []
+    },
+    "dismiss_problem": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "forget_add_error": {
+      "returns": "void",
+      "takes": []
+    },
+    "inputs_for": {
+      "returns": "json",
+      "takes": [
+        "text: string"
+      ]
+    },
+    "load": {
+      "returns": "void",
+      "takes": []
+    },
+    "remove": {
+      "returns": "void",
+      "takes": [
+        "repo: string",
+        "number: int"
+      ]
+    },
+    "set_check": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "set_check_minutes": {
+      "returns": "string",
+      "takes": [
+        "minutes: int"
+      ]
+    },
+    "set_github_login": {
+      "returns": "void",
+      "takes": [
+        "enabled: bool"
+      ]
+    },
+    "suggest_packages": {
+      "returns": "void",
+      "takes": [
+        "number: int"
+      ]
+    }
+  }
+}

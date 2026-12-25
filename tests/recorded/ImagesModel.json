@@ -1,0 +1,49 @@
+{
+  "examples": {
+    "formats": [
+      [
+        "iso"
+      ]
+    ]
+  },
+  "properties": {
+    "error": "string",
+    "file": "string",
+    "format": "string",
+    "formats": "json",
+    "loading": "bool",
+    "saving": "bool"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_formats": {
+      "returns": "void",
+      "takes": [
+        "host: string"
+      ]
+    },
+    "save": {
+      "returns": "void",
+      "takes": [
+        "destination: string"
+      ]
+    },
+    "show": {
+      "returns": "void",
+      "takes": []
+    },
+    "start": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

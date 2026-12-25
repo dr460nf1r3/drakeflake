@@ -9,7 +9,7 @@ Item {
     width: 800
     height: 100
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool busy: true
@@ -21,6 +21,9 @@ Item {
         function cancel(): void {
             fakeSystem.cancels++;
         }
+
+        of: "SystemModel"
+        helpers: ["cancels"]
     }
 
     Component {

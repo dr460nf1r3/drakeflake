@@ -9,44 +9,49 @@ Item {
     width: 700
     height: 360
 
-    QtObject {
+    FakeModel {
         id: fakeGenerations
 
         property var history: []
         property bool history_loading: false
         property string git_problem: ""
-        property var git_status: ({
-                state: "behind",
-                branch: "main",
-                upstream: "origin/main",
-                ahead: 0,
-                behind: 9,
-                changed: 0,
-                folder: "",
-                fetched: 1766480000,
-                commits: ["1", "2", "3", "4", "5", "6"].map(short => ({
-                            short: short,
-                            subject: "commit " + short,
-                            date: 1766480000
-                        }))
-            })
+        property var git_status: fakeGenerations.like("git_status", {
+            state: "behind",
+            branch: "main",
+            upstream: "origin/main",
+            ahead: 0,
+            behind: 9,
+            changed: 0,
+            folder: "",
+            fetched: 1766480000,
+            commits: ["1", "2", "3", "4", "5", "6"].map(short => ({
+                        short: short,
+                        subject: "commit " + short,
+                        date: 1766480000
+                    }))
+        })
 
         function load_history(): void {
         }
 
         function load_git(): void {
         }
+
+        of: "GenerationsModel"
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var generationsModel: fakeGenerations
-        readonly property QtObject systemModel: QtObject {
+        generationsModel: fakeGenerations
+
+        systemModel: FakeModel {
             property bool target_ready: true
             property bool running: false
             property string operation: ""
             property string managed_path: ""
+
+            of: "SystemModel"
         }
     }
 

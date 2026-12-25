@@ -12,6 +12,11 @@ Item {
     ListModel {
         id: lines
 
+        property FakeModel recorded: FakeModel {
+            of: "ConsoleModel"
+            fake: lines
+            helpers: ["retries"]
+        }
         property int line_count: 0
         property string prompt: ""
         property var conflicts: ({
@@ -29,26 +34,29 @@ Item {
         }
     }
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool running: false
         property string last_result: ""
         property bool lock_updated: false
         property bool can_restore: false
-        property var capabilities: ({
-                rebuild: []
-            })
+        property var capabilities: fakeSystem.like("capabilities", {
+            rebuild: []
+        })
+
+        of: "SystemModel"
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var systemModel: fakeSystem
-        readonly property var consoleModel: lines
         readonly property var consoleColors: ({
                 loaded: false
             })
+
+        systemModel: fakeSystem
+        consoleModel: lines
     }
 
     LogPage {

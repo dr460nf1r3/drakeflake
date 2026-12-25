@@ -1,0 +1,254 @@
+{
+  "examples": {
+    "view": [
+      {
+        "adoption": {
+          "option": "networking.hostName",
+          "refusal": ""
+        },
+        "entries": {
+          "users.users": {
+            "users.users.alice": {
+              "fields": {
+                "users.users.alice.description": {
+                  "file": "own.nix",
+                  "input": "Alice",
+                  "refusal": ""
+                }
+              },
+              "files": [
+                {
+                  "name": "own.nix",
+                  "path": "/flake/own.nix",
+                  "refusal": ""
+                }
+              ],
+              "removal": "",
+              "risk": "none"
+            }
+          }
+        },
+        "error": "",
+        "listing": false,
+        "lists": {
+          "elsewhere": [
+            {
+              "file": "more.nix",
+              "option": "programs.git.package"
+            }
+          ],
+          "error": "",
+          "looking": false,
+          "places": [
+            {
+              "file": "own.nix",
+              "fresh": false,
+              "option": "environment.systemPackages",
+              "refusal": ""
+            }
+          ]
+        },
+        "moves": true,
+        "notes": [
+          "note"
+        ],
+        "option": "networking.hostName",
+        "outcome": {
+          "detail": "",
+          "option": "",
+          "state": ""
+        },
+        "places": {
+          "/flake/more.nix": {
+            "expression": null,
+            "generated": false,
+            "input": "",
+            "refusal": "The file already has this value.",
+            "removalRefusal": "no"
+          },
+          "/flake/own.nix": {
+            "expression": "\"alpha\"",
+            "generated": false,
+            "input": "alpha",
+            "refusal": "",
+            "removalRefusal": null
+          }
+        },
+        "plan": [
+          {
+            "diff": "@@",
+            "file": "own.nix",
+            "hosts": "alpha, beta",
+            "incomplete": true,
+            "more": 0
+          },
+          {
+            "diff": "@@",
+            "file": "drakeflake.nix",
+            "hosts": "",
+            "incomplete": false,
+            "more": 0
+          }
+        ],
+        "planning": false,
+        "targets": [
+          {
+            "file": "own.nix",
+            "refusal": ""
+          }
+        ],
+        "targetsError": "",
+        "written": [
+          "networking.hostName"
+        ]
+      },
+      {
+        "adoption": null,
+        "entries": {},
+        "error": "",
+        "listing": false,
+        "lists": {
+          "elsewhere": [],
+          "error": "",
+          "looking": false,
+          "places": []
+        },
+        "moves": false,
+        "notes": [],
+        "option": "",
+        "outcome": {
+          "detail": "",
+          "option": "",
+          "state": ""
+        },
+        "places": {},
+        "plan": [],
+        "planning": false,
+        "targets": [],
+        "targetsError": "",
+        "written": []
+      }
+    ]
+  },
+  "properties": {
+    "view": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "apply_plan": {
+      "returns": "void",
+      "takes": []
+    },
+    "dismiss": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "drop_plan": {
+      "returns": "void",
+      "takes": []
+    },
+    "list_places": {
+      "returns": "void",
+      "takes": [
+        "setting: json"
+      ]
+    },
+    "list_targets": {
+      "returns": "void",
+      "takes": [
+        "option: string"
+      ]
+    },
+    "look_at": {
+      "returns": "void",
+      "takes": [
+        "option: string",
+        "type_name: string",
+        "files: list<string>"
+      ]
+    },
+    "look_at_entries": {
+      "returns": "void",
+      "takes": [
+        "key: string",
+        "entries: json"
+      ]
+    },
+    "look_for_lists": {
+      "returns": "void",
+      "takes": [
+        "attr: string",
+        "places: list<string>",
+        "add: bool"
+      ]
+    },
+    "plan_adoption": {
+      "returns": "void",
+      "takes": []
+    },
+    "plan_change": {
+      "returns": "void",
+      "takes": [
+        "option: string",
+        "type_name: string",
+        "file: string",
+        "input: string"
+      ]
+    },
+    "plan_entry": {
+      "returns": "void",
+      "takes": [
+        "action: string",
+        "entry: json"
+      ]
+    },
+    "plan_expression": {
+      "returns": "void",
+      "takes": [
+        "option: string",
+        "file: string",
+        "text: string"
+      ]
+    },
+    "plan_list": {
+      "returns": "void",
+      "takes": [
+        "option: string",
+        "file: string"
+      ]
+    },
+    "plan_move": {
+      "returns": "void",
+      "takes": [
+        "option: string",
+        "file: string"
+      ]
+    },
+    "plan_removal": {
+      "returns": "void",
+      "takes": [
+        "option: string",
+        "file: string"
+      ]
+    },
+    "plan_renames": {
+      "returns": "void",
+      "takes": [
+        "renamings: json"
+      ]
+    },
+    "undo": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

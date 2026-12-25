@@ -91,14 +91,8 @@ fn a_test_shows_that_it_runs_and_what_it_found() {
         rows.iter().find(|row| row["address"] == NIXOS).unwrap()["test"].clone()
     };
 
-    let info = CacheInfo {
-        store_dir: "/nix/store".to_owned(),
-        priority: Some(40),
-        seconds: 0.5,
-    };
-
     let first = list.tests.entry(address.clone()).or_default();
-    let reply = first.request.pretend((), Ok(info));
+    let reply = first.request.pretend((), Ok(info(Some(40))));
     assert_eq!(test(&list)["running"], true);
 
     list.handle(CachesMsg::Tested(address.clone(), reply));
@@ -135,6 +129,64 @@ fn a_question_that_a_reload_ends_says_so() {
     let shown = list.json();
     assert_eq!(shown["asking"], false);
     assert_ne!(shown["holders"]["error"], "");
+}
+
+/// Before the caches are read, then as their tests, the search and the question are answered.
+pub fn every_form() -> impl Iterator<Item = Value> {
+    let nixos = || NIXOS.parse::<CacheAddress>().unwrap();
+    let mut shown = vec![CacheList::default().json()];
+
+    let place = Location {
+        file: "/flake/nix.nix".into(),
+        line: 3,
+        display: "nix.nix".to_owned(),
+        local: true,
+    };
+
+    let mut list = list();
+
+    if let Some(Ok(host)) = list.caches.as_mut().map(|caches| caches.host.as_mut()) {
+        host.substituters[0].1.push(place);
+    }
+
+    shown.push(list.json());
+
+    for result in [Ok(info(None)), Ok(info(Some(40))), Err(CacheError::NoCache)] {
+        let test = list.tests.entry(nixos()).or_default();
+        let reply = test.request.pretend((), result.map_err(Unanswered::Failed));
+        list.handle(CachesMsg::Tested(nixos(), reply));
+        shown.push(list.json());
+    }
+
+    let cachix = Cachix {
+        address: nixos(),
+        keys: vec![NIXOS_KEY.parse().unwrap()],
+    };
+
+    let reply = list.looking.pretend((), Ok(cachix));
+    list.handle(CachesMsg::Cachix(reply));
+
+    let holders = Holders {
+        found: BTreeMap::from([("zfs-2.5.0".to_owned(), vec![nixos()])]),
+        asked: vec![nixos()],
+        silent: vec![nixos()],
+        unasked: vec!["daemon".to_owned()],
+        packages: 1,
+        left_out: 0,
+    };
+
+    let held = list.asking.pretend((), Ok((None, holders)));
+    list.handle(CachesMsg::Held(held));
+    shown.push(list.json());
+    shown.into_iter()
+}
+
+fn info(priority: Option<u32>) -> CacheInfo {
+    CacheInfo {
+        store_dir: "/nix/store".to_owned(),
+        priority,
+        seconds: 0.5,
+    }
 }
 
 /// Else the page would wait for a list that never comes.

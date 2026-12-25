@@ -14,6 +14,13 @@ fn found() -> ListPlaces {
     }
 }
 
+pub fn answered(places: ListPlaces) -> Lists {
+    let mut lists = Lists::default();
+    let reply = lists.looking.pretend((), Ok(places));
+    lists.found(reply);
+    lists
+}
+
 #[test]
 fn a_new_search_forgets_the_error_and_the_answer_of_the_last_one() {
     let mut lists = Lists::default();

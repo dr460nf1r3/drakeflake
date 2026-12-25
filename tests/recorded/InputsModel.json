@@ -1,0 +1,1027 @@
+{
+  "examples": {
+    "adding": [
+      {
+        "done": false,
+        "error": "",
+        "flake_file": "/flake/flake.nix",
+        "lines": "",
+        "offer": null,
+        "plan": null,
+        "running": false
+      },
+      {
+        "done": false,
+        "error": "",
+        "flake_file": "/flake/flake.nix",
+        "lines": "",
+        "offer": {
+          "description": "Secrets",
+          "follows": [
+            "nixpkgs"
+          ],
+          "inputs": [
+            "nixpkgs",
+            "systems"
+          ],
+          "last_modified": 1,
+          "name": "sops-nix",
+          "outputs": [
+            {
+              "kind": "nixosModules",
+              "names": [
+                "sops"
+              ]
+            }
+          ],
+          "reference": "github:Mic92/sops-nix",
+          "unread": [
+            "packages"
+          ]
+        },
+        "plan": {
+          "changes": [
+            {
+              "diff": "@@",
+              "file": "flake.nix",
+              "more": 0
+            }
+          ],
+          "modules": [
+            "nixosModules.sops"
+          ],
+          "name": "sops-nix",
+          "refusal": null,
+          "removes": false
+        },
+        "running": false
+      },
+      {
+        "done": false,
+        "error": "",
+        "flake_file": "/flake/flake.nix",
+        "lines": "",
+        "offer": {
+          "description": "Secrets",
+          "follows": [
+            "nixpkgs"
+          ],
+          "inputs": [
+            "nixpkgs",
+            "systems"
+          ],
+          "last_modified": 1,
+          "name": "sops-nix",
+          "outputs": [
+            {
+              "kind": "nixosModules",
+              "names": [
+                "sops"
+              ]
+            }
+          ],
+          "reference": "github:Mic92/sops-nix",
+          "unread": [
+            "packages"
+          ]
+        },
+        "plan": {
+          "changes": [
+            {
+              "diff": "@@",
+              "file": "flake.nix",
+              "more": 0
+            }
+          ],
+          "modules": [
+            "nixosModules.sops"
+          ],
+          "name": "sops-nix",
+          "refusal": {
+            "host": "alpha",
+            "lines": "imports = [ ];",
+            "reason": "no-inputs"
+          },
+          "removes": false
+        },
+        "running": false
+      }
+    ],
+    "caches": [
+      {
+        "asking": false,
+        "cachix": null,
+        "cachix_error": "",
+        "enabled": true,
+        "error": "",
+        "holders": null,
+        "is_here": false,
+        "keys": [],
+        "known": [
+          {
+            "address": "https://nix-community.cachix.org",
+            "key": "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=",
+            "name": "nix-community"
+          },
+          {
+            "address": "https://hyprland.cachix.org",
+            "key": "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=",
+            "name": "Hyprland"
+          },
+          {
+            "address": "https://niri.cachix.org",
+            "key": "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964=",
+            "name": "niri"
+          },
+          {
+            "address": "https://cache.nixos-cuda.org",
+            "key": "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=",
+            "name": "CUDA"
+          }
+        ],
+        "loaded": false,
+        "loading": false,
+        "local_error": "",
+        "looking": false,
+        "rows": []
+      },
+      {
+        "asking": false,
+        "cachix": null,
+        "cachix_error": "",
+        "enabled": true,
+        "error": "",
+        "holders": null,
+        "is_here": true,
+        "keys": [
+          {
+            "here": true,
+            "host": true,
+            "key": "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+          }
+        ],
+        "known": [
+          {
+            "address": "https://nix-community.cachix.org",
+            "key": "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=",
+            "name": "nix-community"
+          },
+          {
+            "address": "https://hyprland.cachix.org",
+            "key": "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=",
+            "name": "Hyprland"
+          },
+          {
+            "address": "https://niri.cachix.org",
+            "key": "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964=",
+            "name": "niri"
+          },
+          {
+            "address": "https://cache.nixos-cuda.org",
+            "key": "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=",
+            "name": "CUDA"
+          }
+        ],
+        "loaded": true,
+        "loading": false,
+        "local_error": "",
+        "looking": false,
+        "rows": [
+          {
+            "address": "daemon",
+            "here": true,
+            "here_lacks_key": false,
+            "host": false,
+            "host_lacks_key": false,
+            "places": [],
+            "test": null,
+            "testable": false
+          },
+          {
+            "address": "https://alpha.example.org",
+            "here": false,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": true,
+            "places": [],
+            "test": null,
+            "testable": true
+          },
+          {
+            "address": "https://cache.nixos.org",
+            "here": true,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": false,
+            "places": [
+              {
+                "display": "nix.nix",
+                "file": "/flake/nix.nix",
+                "line": 3,
+                "local": true
+              }
+            ],
+            "test": null,
+            "testable": true
+          }
+        ]
+      },
+      {
+        "asking": false,
+        "cachix": null,
+        "cachix_error": "",
+        "enabled": true,
+        "error": "",
+        "holders": null,
+        "is_here": true,
+        "keys": [
+          {
+            "here": true,
+            "host": true,
+            "key": "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+          }
+        ],
+        "known": [
+          {
+            "address": "https://nix-community.cachix.org",
+            "key": "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=",
+            "name": "nix-community"
+          },
+          {
+            "address": "https://hyprland.cachix.org",
+            "key": "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=",
+            "name": "Hyprland"
+          },
+          {
+            "address": "https://niri.cachix.org",
+            "key": "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964=",
+            "name": "niri"
+          },
+          {
+            "address": "https://cache.nixos-cuda.org",
+            "key": "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=",
+            "name": "CUDA"
+          }
+        ],
+        "loaded": true,
+        "loading": false,
+        "local_error": "",
+        "looking": false,
+        "rows": [
+          {
+            "address": "daemon",
+            "here": true,
+            "here_lacks_key": false,
+            "host": false,
+            "host_lacks_key": false,
+            "places": [],
+            "test": null,
+            "testable": false
+          },
+          {
+            "address": "https://alpha.example.org",
+            "here": false,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": true,
+            "places": [],
+            "test": null,
+            "testable": true
+          },
+          {
+            "address": "https://cache.nixos.org",
+            "here": true,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": false,
+            "places": [
+              {
+                "display": "nix.nix",
+                "file": "/flake/nix.nix",
+                "line": 3,
+                "local": true
+              }
+            ],
+            "test": {
+              "error": "",
+              "priority": null,
+              "running": false,
+              "seconds": 0.5,
+              "store_dir": "/nix/store"
+            },
+            "testable": true
+          }
+        ]
+      },
+      {
+        "asking": false,
+        "cachix": null,
+        "cachix_error": "",
+        "enabled": true,
+        "error": "",
+        "holders": null,
+        "is_here": true,
+        "keys": [
+          {
+            "here": true,
+            "host": true,
+            "key": "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+          }
+        ],
+        "known": [
+          {
+            "address": "https://nix-community.cachix.org",
+            "key": "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=",
+            "name": "nix-community"
+          },
+          {
+            "address": "https://hyprland.cachix.org",
+            "key": "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=",
+            "name": "Hyprland"
+          },
+          {
+            "address": "https://niri.cachix.org",
+            "key": "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964=",
+            "name": "niri"
+          },
+          {
+            "address": "https://cache.nixos-cuda.org",
+            "key": "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=",
+            "name": "CUDA"
+          }
+        ],
+        "loaded": true,
+        "loading": false,
+        "local_error": "",
+        "looking": false,
+        "rows": [
+          {
+            "address": "daemon",
+            "here": true,
+            "here_lacks_key": false,
+            "host": false,
+            "host_lacks_key": false,
+            "places": [],
+            "test": null,
+            "testable": false
+          },
+          {
+            "address": "https://alpha.example.org",
+            "here": false,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": true,
+            "places": [],
+            "test": null,
+            "testable": true
+          },
+          {
+            "address": "https://cache.nixos.org",
+            "here": true,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": false,
+            "places": [
+              {
+                "display": "nix.nix",
+                "file": "/flake/nix.nix",
+                "line": 3,
+                "local": true
+              }
+            ],
+            "test": {
+              "error": "",
+              "priority": 40,
+              "running": false,
+              "seconds": 0.5,
+              "store_dir": "/nix/store"
+            },
+            "testable": true
+          }
+        ]
+      },
+      {
+        "asking": false,
+        "cachix": null,
+        "cachix_error": "",
+        "enabled": true,
+        "error": "",
+        "holders": null,
+        "is_here": true,
+        "keys": [
+          {
+            "here": true,
+            "host": true,
+            "key": "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+          }
+        ],
+        "known": [
+          {
+            "address": "https://nix-community.cachix.org",
+            "key": "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=",
+            "name": "nix-community"
+          },
+          {
+            "address": "https://hyprland.cachix.org",
+            "key": "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=",
+            "name": "Hyprland"
+          },
+          {
+            "address": "https://niri.cachix.org",
+            "key": "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964=",
+            "name": "niri"
+          },
+          {
+            "address": "https://cache.nixos-cuda.org",
+            "key": "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=",
+            "name": "CUDA"
+          }
+        ],
+        "loaded": true,
+        "loading": false,
+        "local_error": "",
+        "looking": false,
+        "rows": [
+          {
+            "address": "daemon",
+            "here": true,
+            "here_lacks_key": false,
+            "host": false,
+            "host_lacks_key": false,
+            "places": [],
+            "test": null,
+            "testable": false
+          },
+          {
+            "address": "https://alpha.example.org",
+            "here": false,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": true,
+            "places": [],
+            "test": null,
+            "testable": true
+          },
+          {
+            "address": "https://cache.nixos.org",
+            "here": true,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": false,
+            "places": [
+              {
+                "display": "nix.nix",
+                "file": "/flake/nix.nix",
+                "line": 3,
+                "local": true
+              }
+            ],
+            "test": {
+              "error": "The server answers, but not as a binary cache.",
+              "priority": null,
+              "running": false,
+              "seconds": null,
+              "store_dir": null
+            },
+            "testable": true
+          }
+        ]
+      },
+      {
+        "asking": false,
+        "cachix": {
+          "address": "https://cache.nixos.org",
+          "keys": [
+            "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+          ]
+        },
+        "cachix_error": "",
+        "enabled": true,
+        "error": "",
+        "holders": {
+          "asked": [
+            "https://cache.nixos.org"
+          ],
+          "error": "",
+          "found": {
+            "zfs-2.5.0": [
+              {
+                "address": "https://cache.nixos.org",
+                "configured": true,
+                "key": "",
+                "name": "cache.nixos.org"
+              }
+            ]
+          },
+          "left_out": 0,
+          "packages": 1,
+          "silent": [
+            "https://cache.nixos.org"
+          ],
+          "unasked": [
+            "daemon"
+          ]
+        },
+        "is_here": true,
+        "keys": [
+          {
+            "here": true,
+            "host": true,
+            "key": "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+          }
+        ],
+        "known": [
+          {
+            "address": "https://nix-community.cachix.org",
+            "key": "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=",
+            "name": "nix-community"
+          },
+          {
+            "address": "https://hyprland.cachix.org",
+            "key": "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=",
+            "name": "Hyprland"
+          },
+          {
+            "address": "https://niri.cachix.org",
+            "key": "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964=",
+            "name": "niri"
+          },
+          {
+            "address": "https://cache.nixos-cuda.org",
+            "key": "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=",
+            "name": "CUDA"
+          }
+        ],
+        "loaded": true,
+        "loading": false,
+        "local_error": "",
+        "looking": false,
+        "rows": [
+          {
+            "address": "daemon",
+            "here": true,
+            "here_lacks_key": false,
+            "host": false,
+            "host_lacks_key": false,
+            "places": [],
+            "test": null,
+            "testable": false
+          },
+          {
+            "address": "https://alpha.example.org",
+            "here": false,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": true,
+            "places": [],
+            "test": null,
+            "testable": true
+          },
+          {
+            "address": "https://cache.nixos.org",
+            "here": true,
+            "here_lacks_key": false,
+            "host": true,
+            "host_lacks_key": false,
+            "places": [
+              {
+                "display": "nix.nix",
+                "file": "/flake/nix.nix",
+                "line": 3,
+                "local": true
+              }
+            ],
+            "test": {
+              "error": "The server answers, but not as a binary cache.",
+              "priority": null,
+              "running": false,
+              "seconds": null,
+              "store_dir": null
+            },
+            "testable": true
+          }
+        ]
+      }
+    ],
+    "guided": [
+      {
+        "can_put_back": false,
+        "commit": "",
+        "impact": {
+          "findings": [
+            {
+              "free": 1,
+              "kind": "store_full",
+              "need": 2
+            },
+            {
+              "kind": "reboot"
+            },
+            {
+              "container": "web",
+              "kind": "missing_source",
+              "path": "/srv/web"
+            }
+          ],
+          "firewall": null,
+          "new_size": 2,
+          "old_size": 1,
+          "packages": [
+            {
+              "name": "zlib",
+              "new": [
+                "1.3"
+              ],
+              "new_size": 2,
+              "old": [
+                "1.2"
+              ],
+              "old_size": 1
+            }
+          ],
+          "removed_users": [
+            "bob"
+          ],
+          "same": false,
+          "session": [
+            "display-manager.service"
+          ],
+          "units": {
+            "connection": [],
+            "containers": [],
+            "kept": [
+              "sshd.service"
+            ],
+            "reload": [
+              "dbus.service"
+            ],
+            "restart": [
+              "display-manager.service"
+            ],
+            "start": [
+              "container@web.service"
+            ],
+            "state": "changes",
+            "stop": [
+              "cups.service"
+            ]
+          }
+        },
+        "note": "",
+        "state": "ready",
+        "step": "apply",
+        "undo_failed": false
+      },
+      {
+        "can_put_back": false,
+        "commit": "",
+        "impact": {
+          "findings": [
+            {
+              "free": 1,
+              "kind": "store_full",
+              "need": 2
+            },
+            {
+              "kind": "reboot"
+            },
+            {
+              "container": "web",
+              "kind": "missing_source",
+              "path": "/srv/web"
+            }
+          ],
+          "firewall": {
+            "closed": [
+              "80/tcp"
+            ],
+            "opened": [
+              "22/tcp"
+            ],
+            "state": "ports"
+          },
+          "new_size": 2,
+          "old_size": 1,
+          "packages": [
+            {
+              "name": "zlib",
+              "new": [
+                "1.3"
+              ],
+              "new_size": 2,
+              "old": [
+                "1.2"
+              ],
+              "old_size": 1
+            }
+          ],
+          "removed_users": [
+            "bob"
+          ],
+          "same": false,
+          "session": [
+            "display-manager.service"
+          ],
+          "units": {
+            "connection": [],
+            "containers": [],
+            "kept": [
+              "sshd.service"
+            ],
+            "reload": [
+              "dbus.service"
+            ],
+            "restart": [
+              "display-manager.service"
+            ],
+            "start": [
+              "container@web.service"
+            ],
+            "state": "changes",
+            "stop": [
+              "cups.service"
+            ]
+          }
+        },
+        "note": "",
+        "state": "ready",
+        "step": "apply",
+        "undo_failed": false
+      },
+      {
+        "can_put_back": false,
+        "commit": "",
+        "impact": null,
+        "note": "",
+        "state": "idle",
+        "step": "",
+        "undo_failed": false
+      }
+    ],
+    "inputs": [
+      [
+        {
+          "check": {
+            "state": "up-to-date"
+          },
+          "commit_url": null,
+          "follows": null,
+          "kind": "",
+          "last_modified": 1,
+          "name": "nixpkgs",
+          "nested": [
+            {
+              "could_follow": null,
+              "follows": null,
+              "follows_root": false,
+              "last_modified": null,
+              "name": "nixpkgs",
+              "rev": null,
+              "same_as": null,
+              "source": null
+            }
+          ],
+          "pinned": true,
+          "reference": null,
+          "rev": "0123456789abcdef0123456789abcdef01234567",
+          "source": "",
+          "web_url": null
+        },
+        {
+          "check": {
+            "compare_url": "https://example.org/compare",
+            "rev": "0123456789abcdef0123456789abcdef01234567",
+            "state": "available"
+          },
+          "commit_url": null,
+          "follows": null,
+          "kind": "",
+          "last_modified": 1,
+          "name": "home",
+          "nested": [
+            {
+              "could_follow": null,
+              "follows": null,
+              "follows_root": false,
+              "last_modified": null,
+              "name": "nixpkgs",
+              "rev": null,
+              "same_as": null,
+              "source": null
+            }
+          ],
+          "pinned": true,
+          "reference": null,
+          "rev": "0123456789abcdef0123456789abcdef01234567",
+          "source": "",
+          "web_url": null
+        },
+        {
+          "check": {
+            "reason": "a local path",
+            "state": "not-checkable"
+          },
+          "commit_url": null,
+          "follows": null,
+          "kind": "",
+          "last_modified": 1,
+          "name": "own",
+          "nested": [
+            {
+              "could_follow": null,
+              "follows": null,
+              "follows_root": false,
+              "last_modified": null,
+              "name": "nixpkgs",
+              "rev": null,
+              "same_as": null,
+              "source": null
+            }
+          ],
+          "pinned": true,
+          "reference": null,
+          "rev": "0123456789abcdef0123456789abcdef01234567",
+          "source": "",
+          "web_url": null
+        },
+        {
+          "check": {
+            "error": "offline",
+            "state": "failed"
+          },
+          "commit_url": null,
+          "follows": null,
+          "kind": "",
+          "last_modified": 1,
+          "name": "extra",
+          "nested": [
+            {
+              "could_follow": null,
+              "follows": null,
+              "follows_root": false,
+              "last_modified": null,
+              "name": "nixpkgs",
+              "rev": null,
+              "same_as": null,
+              "source": null
+            }
+          ],
+          "pinned": true,
+          "reference": null,
+          "rev": "0123456789abcdef0123456789abcdef01234567",
+          "source": "",
+          "web_url": null
+        }
+      ]
+    ],
+    "preview": [
+      {
+        "built": [
+          {
+            "name": "zfs 2.5.0",
+            "seconds": null
+          }
+        ],
+        "changes": [
+          {
+            "built": true,
+            "name": "zfs",
+            "new": [
+              "2.5.0"
+            ],
+            "old": [
+              "2.4.0"
+            ]
+          }
+        ],
+        "download": "6.9 MiB",
+        "error": "",
+        "fetched": 0,
+        "generated": 0,
+        "moved": [
+          {
+            "from": "0123456789abcdef0123456789abcdef01234567",
+            "input": "nixpkgs",
+            "to": "0123456789abcdef0123456789abcdef01234567"
+          },
+          {
+            "from": null,
+            "input": "own",
+            "to": null
+          }
+        ],
+        "unpacked": "20 MiB"
+      },
+      {
+        "built": [],
+        "changes": null,
+        "config_fails": false,
+        "error": "This needs a local flake directory.",
+        "moved": []
+      },
+      null
+    ]
+  },
+  "properties": {
+    "adding": "json",
+    "caches": "json",
+    "checking": "bool",
+    "error": "string",
+    "guided": "json",
+    "inputs": "json",
+    "preview": "json",
+    "previewing": "bool"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "change_inputs": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "drop_input_plan": {
+      "returns": "void",
+      "takes": []
+    },
+    "guided_apply": {
+      "returns": "string",
+      "takes": [
+        "mode: string"
+      ]
+    },
+    "guided_put_back": {
+      "returns": "string",
+      "takes": []
+    },
+    "guided_start": {
+      "returns": "string",
+      "takes": []
+    },
+    "guided_start_over": {
+      "returns": "void",
+      "takes": []
+    },
+    "load": {
+      "returns": "void",
+      "takes": [
+        "check: bool"
+      ]
+    },
+    "load_caches": {
+      "returns": "void",
+      "takes": []
+    },
+    "look_up_cachix": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "look_up_flake": {
+      "returns": "void",
+      "takes": [
+        "reference: string"
+      ]
+    },
+    "plan_input": {
+      "returns": "void",
+      "takes": [
+        "chosen: json"
+      ]
+    },
+    "plan_input_removal": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "preview_update": {
+      "returns": "void",
+      "takes": []
+    },
+    "stop_adding": {
+      "returns": "void",
+      "takes": []
+    },
+    "test_cache": {
+      "returns": "void",
+      "takes": [
+        "address: string"
+      ]
+    },
+    "who_has": {
+      "returns": "void",
+      "takes": [
+        "paths: list<string>"
+      ]
+    }
+  }
+}

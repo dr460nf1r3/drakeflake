@@ -30,23 +30,26 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakePackages
 
         property int revision: 0
         property var open: []
 
         function problems(attr: string): var {
-            return fakePackages.open.filter(problem => attr === "" || problem.attr === attr);
+            return fakePackages.like("problems", fakePackages.open.filter(problem => attr === "" || problem.attr === attr));
         }
 
         function show(open: var): void {
             fakePackages.open = open;
             fakePackages.revision += 1;
         }
+
+        of: "PackageModel"
+        helpers: ["open", "show"]
     }
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         readonly property int revision: 0
@@ -58,6 +61,8 @@ Item {
         function stage_insecure(name: string): void {
             root.calls.push(["insecure", name]);
         }
+
+        of: "ChangeModel"
     }
 
     Component {

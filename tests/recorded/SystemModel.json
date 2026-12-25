@@ -1,0 +1,225 @@
+{
+  "examples": {
+    "capabilities": [
+      {
+        "apply": [
+          "save",
+          "build",
+          "vm",
+          "test",
+          "guard",
+          "switch",
+          "boot"
+        ],
+        "apps": true,
+        "default_flake": "/etc/nixos",
+        "generation_modes": [
+          "switch",
+          "test",
+          "boot"
+        ],
+        "generations": true,
+        "images": true,
+        "native": true,
+        "platform": "nixos",
+        "rebuild": [
+          "build",
+          "vm",
+          "test",
+          "guard",
+          "switch",
+          "boot"
+        ],
+        "review": [
+          "switch",
+          "boot",
+          "test"
+        ],
+        "specialisations": true,
+        "whole_system": true
+      }
+    ],
+    "home_users": [
+      [
+        "alice"
+      ]
+    ],
+    "hosts": [
+      [
+        {
+          "kind": "nixos",
+          "name": "alpha"
+        }
+      ]
+    ],
+    "warnings": [
+      [
+        {
+          "id": "not-imported",
+          "text": "drakeflake.nix is not imported"
+        }
+      ]
+    ]
+  },
+  "properties": {
+    "activity": "string",
+    "busy": "bool",
+    "can_restore": "bool",
+    "capabilities": "json",
+    "flake": "string",
+    "guard_until": "real",
+    "home_error": "string",
+    "home_state": "string",
+    "home_user": "string",
+    "home_users": "json",
+    "host": "string",
+    "hosts": "json",
+    "kind": "string",
+    "last_commit": "string",
+    "last_result": "string",
+    "lock_updated": "bool",
+    "managed_path": "string",
+    "managed_setting": "string",
+    "operation": "string",
+    "running": "bool",
+    "target_error": "string",
+    "target_ready": "bool",
+    "warnings": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "answer_guard": {
+      "returns": "void",
+      "takes": [
+        "keep: bool"
+      ]
+    },
+    "api_version": {
+      "returns": "int",
+      "takes": []
+    },
+    "apply": {
+      "returns": "void",
+      "takes": [
+        "mode: string"
+      ]
+    },
+    "build_image": {
+      "returns": "void",
+      "takes": [
+        "host: string",
+        "format: string"
+      ]
+    },
+    "cancel": {
+      "returns": "void",
+      "takes": []
+    },
+    "clean_up": {
+      "returns": "void",
+      "takes": [
+        "keep: int",
+        "days: int",
+        "keep_shells: bool",
+        "optimise: bool"
+      ]
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "generation_action": {
+      "returns": "void",
+      "takes": [
+        "id: int",
+        "action: string"
+      ]
+    },
+    "rebuild": {
+      "returns": "string",
+      "takes": [
+        "mode: string"
+      ]
+    },
+    "rebuild_caches": {
+      "returns": "void",
+      "takes": []
+    },
+    "reload": {
+      "returns": "void",
+      "takes": []
+    },
+    "restore_backup": {
+      "returns": "void",
+      "takes": []
+    },
+    "restore_history": {
+      "returns": "void",
+      "takes": [
+        "file: string"
+      ]
+    },
+    "retarget": {
+      "returns": "string",
+      "takes": [
+        "flake: string",
+        "host: string",
+        "file: string",
+        "kind: string"
+      ]
+    },
+    "review_apply": {
+      "returns": "void",
+      "takes": [
+        "mode: string"
+      ]
+    },
+    "select_home_user": {
+      "returns": "void",
+      "takes": [
+        "user: string"
+      ]
+    },
+    "selftest": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "set_window_dirty": {
+      "returns": "void",
+      "takes": [
+        "dirty: bool"
+      ]
+    },
+    "start": {
+      "returns": "void",
+      "takes": []
+    },
+    "start_vm": {
+      "returns": "void",
+      "takes": [
+        "host: string"
+      ]
+    },
+    "track_in_git": {
+      "returns": "void",
+      "takes": []
+    },
+    "ui_ready": {
+      "returns": "void",
+      "takes": []
+    },
+    "update_lock": {
+      "returns": "string",
+      "takes": [
+        "names: json"
+      ]
+    }
+  }
+}

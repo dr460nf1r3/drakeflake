@@ -9,24 +9,25 @@ Item {
     width: 200
     height: 200
 
-    Component {
-        id: setupStubComponent
+    FakeModel {
+        id: fakeSetup
 
-        QtObject {
-            property var picked: null
-            property var folderCalls: []
-            property var fileCalls: []
+        property var picked: null
+        property var folderCalls: []
+        property var fileCalls: []
 
-            signal state_changed
+        signal state_changed
 
-            function pick_folder(purpose: var, title: var, folder: var): void {
-                folderCalls.push([purpose, title, folder]);
-            }
-
-            function pick_save_file(purpose: var, title: var, folder: var, name: var): void {
-                fileCalls.push([purpose, title, folder, name]);
-            }
+        function pick_folder(purpose: string, title: string, folder: string): void {
+            fakeSetup.folderCalls.push([purpose, title, folder]);
         }
+
+        function pick_save_file(purpose: string, title: string, folder: string, name: string): void {
+            fakeSetup.fileCalls.push([purpose, title, folder, name]);
+        }
+
+        of: "SetupModel"
+        helpers: ["folderCalls", "fileCalls"]
     }
 
     Component {
@@ -43,11 +44,15 @@ Item {
     }
 
     TestCase {
-        function pickerWithStub(folder: var): var {
-            let stub = createTemporaryObject(setupStubComponent, root);
-            verify(!!stub, "Component exists");
+        function init(): void {
+            fakeSetup.picked = null;
+            fakeSetup.folderCalls = [];
+            fakeSetup.fileCalls = [];
+        }
+
+        function pickerFor(folder: var): var {
             let picker = createTemporaryObject(portalPickerComponent, root, {
-                setupModel: stub,
+                setupModel: fakeSetup,
                 purpose: "import",
                 title: "Pick",
                 folder: folder,
@@ -55,54 +60,48 @@ Item {
                 startFolder: "/tmp"
             });
             verify(!!picker, "Component exists");
-            return [stub, picker];
+            return picker;
         }
 
         function test_openFolderRoutes(): void {
-            let created = pickerWithStub(true);
-            let stub = created[0];
-            let picker = created[1];
+            let picker = pickerFor(true);
             picker.open();
-            compare(stub.folderCalls.length, 1);
-            compare(stub.folderCalls[0][0], "import");
-            compare(stub.folderCalls[0][1], "Pick");
-            compare(stub.folderCalls[0][2], "/tmp");
-            compare(stub.fileCalls.length, 0);
+            compare(fakeSetup.folderCalls.length, 1);
+            compare(fakeSetup.folderCalls[0][0], "import");
+            compare(fakeSetup.folderCalls[0][1], "Pick");
+            compare(fakeSetup.folderCalls[0][2], "/tmp");
+            compare(fakeSetup.fileCalls.length, 0);
         }
 
         function test_openFileRoutes(): void {
-            let created = pickerWithStub(false);
-            let stub = created[0];
-            let picker = created[1];
+            let picker = pickerFor(false);
             picker.open();
-            compare(stub.fileCalls.length, 1);
-            compare(stub.fileCalls[0][0], "import");
-            compare(stub.fileCalls[0][3], "drakeflake.nix");
-            compare(stub.folderCalls.length, 0);
+            compare(fakeSetup.fileCalls.length, 1);
+            compare(fakeSetup.fileCalls[0][0], "import");
+            compare(fakeSetup.fileCalls[0][3], "drakeflake.nix");
+            compare(fakeSetup.folderCalls.length, 0);
         }
 
         function test_localPathDecodes(): void {
-            let picker = pickerWithStub(true)[1];
+            let picker = pickerFor(true);
             compare(picker.localPath("file:///a%20b/c.nix"), "/a b/c.nix");
         }
 
         function test_folderUrlEncodesThePath(): void {
-            let picker = pickerWithStub(true)[1];
+            let picker = pickerFor(true);
             compare(picker.folderUrl("/a b/#1?%"), "file:///a%20b/%231%3F%25");
             compare(picker.localPath(picker.folderUrl("/a b/#1?%")), "/a b/#1?%");
             compare(picker.folderUrl(""), "");
         }
 
         function test_staleReplyIgnored(): void {
-            let stub = createTemporaryObject(setupStubComponent, root);
-            verify(!!stub, "Component exists");
-            stub.picked = {
+            fakeSetup.picked = {
                 serial: 5,
                 purpose: "import",
                 path: "/stale"
             };
             let picker = createTemporaryObject(portalPickerComponent, root, {
-                setupModel: stub,
+                setupModel: fakeSetup,
                 purpose: "import",
                 title: "Pick",
                 folder: true,
@@ -112,83 +111,75 @@ Item {
             verify(!!picker, "Component exists");
             pickedSpy.target = picker;
             pickedSpy.clear();
-            stub.state_changed();
+            fakeSetup.state_changed();
             compare(pickedSpy.count, 0);
         }
 
         function test_foreignReplyIgnored(): void {
-            let created = pickerWithStub(true);
-            let stub = created[0];
-            let picker = created[1];
+            let picker = pickerFor(true);
             pickedSpy.target = picker;
             pickedSpy.clear();
-            stub.picked = {
+            fakeSetup.picked = {
                 serial: 1,
                 purpose: "other",
                 path: "/foreign"
             };
-            stub.state_changed();
+            fakeSetup.state_changed();
             compare(pickedSpy.count, 0);
         }
 
         function test_freshReplyPickedOnce(): void {
-            let created = pickerWithStub(true);
-            let stub = created[0];
-            let picker = created[1];
+            let picker = pickerFor(true);
             pickedSpy.target = picker;
             pickedSpy.clear();
-            stub.picked = {
+            fakeSetup.picked = {
                 serial: 2,
                 purpose: "import",
                 path: "/flake"
             };
-            stub.state_changed();
+            fakeSetup.state_changed();
             tryCompare(pickedSpy, "count", 1);
             compare(pickedSpy.signalArguments[0][0], "/flake");
-            stub.state_changed();
+            fakeSetup.state_changed();
             compare(pickedSpy.count, 1);
         }
 
         function test_nullReplyIgnored(): void {
-            let created = pickerWithStub(true);
-            let stub = created[0];
-            let picker = created[1];
+            let picker = pickerFor(true);
             pickedSpy.target = picker;
             pickedSpy.clear();
-            stub.picked = null;
-            stub.state_changed();
+            fakeSetup.picked = null;
+            fakeSetup.state_changed();
             compare(pickedSpy.count, 0);
         }
 
         function test_pathlessReplyConsumesSerial(): void {
-            let created = pickerWithStub(true);
-            let stub = created[0];
-            let picker = created[1];
+            let picker = pickerFor(true);
             pickedSpy.target = picker;
             pickedSpy.clear();
-            stub.picked = {
+            fakeSetup.picked = {
                 serial: 3,
                 purpose: "import"
             };
-            stub.state_changed();
+            fakeSetup.state_changed();
             compare(pickedSpy.count, 0);
-            stub.picked = {
+            fakeSetup.picked = {
                 serial: 3,
                 purpose: "import",
                 path: "/late"
             };
-            stub.state_changed();
+            fakeSetup.state_changed();
             compare(pickedSpy.count, 0);
         }
 
         function test_theFallbackSuggestsTheName(): void {
-            const [stub, picker] = pickerWithStub(false);
-            stub.picked = {
+            const picker = pickerFor(false);
+            fakeSetup.picked = {
                 serial: 4,
                 purpose: "import",
                 error: "no portal"
             };
-            stub.state_changed();
+            fakeSetup.state_changed();
             const dialog = Array.from(picker.resources).find(each => each.objectName === "fileFallback");
             tryCompare(dialog, "visible", true);
             compare(dialog.selectedFile.toString(), "file:///tmp/drakeflake.nix");

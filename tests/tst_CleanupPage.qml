@@ -9,21 +9,21 @@ Item {
     width: 900
     height: 700
 
-    QtObject {
+    FakeModel {
         id: fakeGenerations
 
-        property var cleanup_info: ({
-                total: 100,
-                free: 50,
-                generations: 1,
-                tried: 2
-            })
+        property var cleanup_info: fakeGenerations.like("cleanup_info", {
+            total: 100,
+            free: 50,
+            generations: 1,
+            tried: 2
+        })
         property bool cleanup_loading: false
-        property var keepers: ({
-                rows: [],
-                nh: true,
-                error: ""
-            })
+        property var keepers: fakeGenerations.like("keepers", {
+            rows: [],
+            nh: true,
+            error: ""
+        })
         property bool keepers_loading: false
         property var calls: []
 
@@ -36,26 +36,29 @@ Item {
         }
 
         function cleanup_preview(keep: int, days: int, shells: bool): var {
-            return null;
+            return fakeGenerations.like("cleanup_preview", null);
         }
 
         function remove_tried(): void {
             fakeGenerations.calls.push("remove");
         }
+
+        of: "GenerationsModel"
+        helpers: ["calls"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var generationsModel: fakeGenerations
-        readonly property QtObject systemModel: QtObject {
-            property bool running: false
-            property var capabilities: ({
-                    whole_system: true
-                })
-        }
+        generationsModel: fakeGenerations
 
-        function showSection(name: string): void {
+        systemModel: FakeModel {
+            property bool running: false
+            property var capabilities: like("capabilities", {
+                whole_system: true
+            })
+
+            of: "SystemModel"
         }
     }
 

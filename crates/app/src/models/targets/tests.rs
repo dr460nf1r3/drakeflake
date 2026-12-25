@@ -1,3 +1,5 @@
+mod recorded;
+
 use core::time::Duration;
 
 use drakeflake_flake::{SystemKind, Target};

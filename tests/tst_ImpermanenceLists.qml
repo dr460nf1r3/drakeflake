@@ -9,18 +9,18 @@ Item {
     width: 600
     height: 400
 
-    QtObject {
+    FakeModel {
         id: fakeModel
 
         property bool scanning: false
         property bool scanned: true
         property bool compared: false
         property string file_system: "btrfs"
-        property var ephemeral_total: ({
-                size: 10,
-                files: 2,
-                hidden: 0
-            })
+        property var ephemeral_total: fakeModel.like("ephemeral_total", {
+            size: 10,
+            files: 2,
+            hidden: 0
+        })
         property string toggled: ""
         readonly property var first: fakeModel.start[0]
         property var ephemeral: fakeModel.start
@@ -40,6 +40,9 @@ Item {
         function toggle(path: string): void {
             fakeModel.toggled = path;
         }
+
+        of: "PersistenceModel"
+        helpers: ["toggled", "first", "start"]
     }
 
     Component {

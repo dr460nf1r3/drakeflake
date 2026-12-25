@@ -1,3 +1,5 @@
+mod recorded;
+
 use drakeflake_pins::PinsError;
 
 use super::*;

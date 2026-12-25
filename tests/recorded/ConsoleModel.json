@@ -1,0 +1,75 @@
+{
+  "examples": {
+    "conflicts": [
+      {
+        "backups": [
+          "/home/alice/.profile.backup"
+        ],
+        "files": [
+          "/home/alice/.bashrc"
+        ],
+        "links": [
+          "/home/alice/.config/app"
+        ]
+      }
+    ]
+  },
+  "properties": {
+    "conflicts": "json",
+    "line_count": "int",
+    "prompt": "string",
+    "prompt_core": "string",
+    "prompt_password": "bool"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "answer_no": {
+      "returns": "void",
+      "takes": []
+    },
+    "answer_password": {
+      "returns": "void",
+      "takes": [
+        "password: string"
+      ]
+    },
+    "answer_yes": {
+      "returns": "void",
+      "takes": []
+    },
+    "clear_log": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "log_text": {
+      "returns": "string",
+      "takes": []
+    },
+    "retry_with_backups": {
+      "returns": "void",
+      "takes": []
+    },
+    "set_console_palette": {
+      "returns": "void",
+      "takes": [
+        "palette: json"
+      ]
+    },
+    "set_terminal_size": {
+      "returns": "void",
+      "takes": [
+        "columns: int",
+        "rows: int"
+      ]
+    }
+  }
+}

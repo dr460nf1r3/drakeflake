@@ -16,7 +16,7 @@ Item {
     width: 900
     height: 700
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool target_ready: true
@@ -32,12 +32,14 @@ Item {
                     name: name,
                     kind: "nixos"
                 }))
-        property var capabilities: ({
-                images: true
-            })
+        property var capabilities: fakeSystem.like("capabilities", {
+            images: true
+        })
+
+        of: "SystemModel"
     }
 
-    QtObject {
+    FakeModel {
         id: fakePersistence
 
         property int loads: 0
@@ -50,10 +52,10 @@ Item {
         property var storages: []
         property var persisted: []
         property var ephemeral: []
-        property var ephemeral_total: ({
-                size: 0,
-                files: 0
-            })
+        property var ephemeral_total: fakePersistence.like("ephemeral_total", {
+            size: 0,
+            files: 0
+        })
         property bool scanned: false
         property bool scanning: false
         property bool snapshot_offered: false
@@ -66,9 +68,12 @@ Item {
             fakePersistence.loads++;
             fakePersistence.loaded = true;
         }
+
+        of: "PersistenceModel"
+        helpers: ["loads"]
     }
 
-    QtObject {
+    FakeModel {
         id: fakeImages
 
         property var asked: []
@@ -83,48 +88,59 @@ Item {
             fakeImages.asked = fakeImages.asked.concat([host]);
             fakeImages.formats = ["iso"];
         }
+
+        of: "ImagesModel"
+        helpers: ["asked"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var systemModel: fakeSystem
-        readonly property var persistenceModel: fakePersistence
-        readonly property var imagesModel: fakeImages
-        readonly property var changeModel: QtObject {
+        systemModel: fakeSystem
+        persistenceModel: fakePersistence
+        imagesModel: fakeImages
+
+        changeModel: FakeModel {
             property int revision: 0
+
+            of: "ChangeModel"
         }
-        readonly property var optionModel: FakeOptions {
+        optionModel: FakeOptions {
         }
-        readonly property var homeModel: FakeOptions {
+        homeModel: FakeOptions {
         }
-        readonly property var treeModel: FakeTree {
+        treeModel: FakeTree {
         }
-        readonly property var homeTreeModel: FakeTree {
+        homeTreeModel: FakeTree {
         }
-        readonly property var setupModel: QtObject {
+        setupModel: FakeModel {
             property var picked: null
 
             signal state_changed
+
+            of: "SetupModel"
         }
-        readonly property var generationsModel: QtObject {
+        generationsModel: FakeModel {
             property var generations: []
 
             function load_generations(): void {
             }
+
+            of: "GenerationsModel"
         }
-        readonly property var inputsModel: QtObject {
+        inputsModel: FakeModel {
             property var inputs: []
 
             function load(force: bool): void {
             }
+
+            of: "InputsModel"
         }
-        readonly property var pinsModel: FakePins {
+        pinsModel: FakePins {
             function load_hardware(): void {
             }
         }
-        readonly property bool vibrancy: false
-        readonly property var targetsModel: FakeTargets {
+        targetsModel: FakeTargets {
         }
     }
 
@@ -224,15 +240,23 @@ Item {
         when: windowShown
     }
 
-    component FakeOptions: QtObject {
+    component FakeOptions: FakeModel {
         property int size: 0
         property int revision: 0
         property bool values_ready: false
         property string error: ""
 
         signal state_changed
+
+        of: "OptionModel"
     }
     component FakeTree: ListModel {
+        id: tree
+
+        property FakeModel recorded: FakeModel {
+            of: "OptionModel"
+            fake: tree
+        }
         property bool all_open: false
         property bool tree_building: false
 

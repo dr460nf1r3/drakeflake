@@ -6,21 +6,21 @@ import "../src/qml/main"
 Item {
     id: root
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property bool programOutdated: false
-        readonly property string section: "overview"
-        readonly property var fleetModel: null
-        readonly property var pullsModel: null
-        readonly property var systemModel: QtObject {
+        section: "overview"
+
+        systemModel: FakeModel {
             property string flake: "/alpha"
             property string host: "alpha"
             property string last_result: ""
-            property string lock_updated: ""
+            property bool lock_updated: false
             property bool target_ready: true
+
+            of: "SystemModel"
         }
-        readonly property var generationsModel: QtObject {
+        generationsModel: FakeModel {
             id: fakeGenerations
 
             property int loads: 0
@@ -33,6 +33,9 @@ Item {
             function dismiss_git_problem(): void {
                 fakeGenerations.dismissed += 1;
             }
+
+            of: "GenerationsModel"
+            helpers: ["loads", "dismissed"]
         }
     }
 

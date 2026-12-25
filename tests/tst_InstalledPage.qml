@@ -8,12 +8,10 @@ import "../src/qml/pages/packages/lists.js" as Lists
 Item {
     id: root
 
-    property var shownOption: ""
-
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeModel
 
         property bool loading: false
@@ -52,14 +50,14 @@ Item {
 
         function search(query: string, order: string, several: bool): var {
             const rows = several ? [] : fakeModel.rows.filter(entry => entry.name.includes(query));
-            return {
+            return fakeModel.like("search", {
                 matches: rows.length,
                 rows: rows
-            };
+            });
         }
 
         function reasons(path: string): var {
-            return {
+            return fakeModel.like("reasons", {
                 more: 3,
                 chains: [
                     {
@@ -69,29 +67,30 @@ Item {
                         chain: ["nixos-system-alpha", "system-path", "firefox-146.0"]
                     }
                 ]
-            };
+            });
         }
+
+        of: "InstalledModel"
+        helpers: ["loads", "removed", "rows", "row"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var installedModel: fakeModel
-        readonly property bool vibrancy: false
-        readonly property QtObject packageModel: QtObject {
+        installedModel: fakeModel
+
+        packageModel: FakeModel {
             readonly property int revision: 0
             readonly property int size: 1
 
             function details(name: string): var {
-                return {
+                return like("details", {
                     installed: true,
                     known: name === "firefox"
-                };
+                });
             }
-        }
 
-        function showOption(name: string): void {
-            root.shownOption = name;
+            of: "PackageModel"
         }
     }
 
@@ -130,7 +129,7 @@ Item {
             verify(findChild(row, "moreReasons").visible);
             waitForRendering(row);
             mouseClick(findChild(row, "originOption"));
-            compare(root.shownOption, "environment.systemPackages");
+            compare(fakeApp.shownOf("option"), ["environment.systemPackages"]);
             mouseClick(row, 40, 10);
             tryVerify(() => findChild(row, "chainText") === null);
         }

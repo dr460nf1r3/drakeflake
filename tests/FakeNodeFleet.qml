@@ -1,7 +1,7 @@
 import QtQuick
 
 // The fleetModel of the node table tests. `row` builds a node row as the model sends it.
-QtObject {
+FakeModel {
     id: fake
 
     property bool available: true
@@ -74,7 +74,7 @@ QtObject {
 
     function bootstrap_sheet(node: string): var {
         fake.asked = fake.asked.concat(["bootstrap " + node]);
-        return {
+        return fake.like("bootstrap_sheet", {
             node: node,
             host: "192.0.2.11",
             user: "root",
@@ -83,15 +83,18 @@ QtObject {
             flake: "/flake",
             options: {},
             hardware_path: ""
-        };
+        });
     }
 
     function bootstrap_plan(sheet: var): var {
-        return {
+        return fake.like("bootstrap_plan", {
             command: "nixos-anywhere --copy-host-keys --flake '.#" + sheet.node + "' --target-host root@192.0.2.11",
             wipes: true,
             error: "",
             unsaved: 0
-        };
+        });
     }
+
+    of: "FleetModel"
+    helpers: ["refusal", "checked", "asked", "row", "reset"]
 }

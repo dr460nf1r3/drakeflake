@@ -9,28 +9,28 @@ Item {
     width: 800
     height: 600
 
-    Component {
-        id: optionsStubComponent
+    FakeModel {
+        id: fakeOptions
 
-        QtObject {
-            property int size: 2
-            property bool values_ready: true
+        property int size: 2
+        property bool values_ready: true
 
-            signal state_changed
+        signal state_changed
 
-            function namespaces(): var {
-                return [
-                    {
-                        name: "a",
-                        count: 1
-                    },
-                    {
-                        name: "b",
-                        count: 2
-                    }
-                ];
-            }
+        function namespaces(): var {
+            return fakeOptions.like("namespaces", [
+                {
+                    name: "a",
+                    count: 1
+                },
+                {
+                    name: "b",
+                    count: 2
+                }
+            ]);
         }
+
+        of: "OptionModel"
     }
 
     Component {
@@ -61,31 +61,28 @@ Item {
     }
 
     TestCase {
-        function filtersWithStub(): var {
-            let stub = createTemporaryObject(optionsStubComponent, root);
-            verify(!!stub, "Component exists");
+        function newFilters(): var {
+            fakeOptions.size = 2;
+            fakeOptions.values_ready = true;
             let filters = createTemporaryObject(optionFiltersComponent, root, {
-                options: stub
+                options: fakeOptions
             });
             verify(!!filters, "Component exists");
-            return [stub, filters];
+            return filters;
         }
 
         function test_componentExists(): void {
-            let created = filtersWithStub();
-            verify(created[1] !== null);
+            verify(newFilters() !== null);
         }
 
         function test_areasLoadFromModel(): void {
-            let created = filtersWithStub();
-            let filters = created[1];
+            let filters = newFilters();
             compare(filters.loadedSize, 2);
             compare(filters.areas.length, 2);
         }
 
         function test_areaPickerListsAllAreas(): void {
-            let created = filtersWithStub();
-            let filters = created[1];
+            let filters = newFilters();
             let picker = findChild(filters, "areaPicker");
             verify(!!picker, "Object exists");
             compare(picker.options.length, 3);
@@ -95,8 +92,7 @@ Item {
         }
 
         function test_areaPickerFollowsArea(): void {
-            let created = filtersWithStub();
-            let filters = created[1];
+            let filters = newFilters();
             let picker = findChild(filters, "areaPicker");
             verify(!!picker, "Object exists");
             filters.area = "b";
@@ -104,8 +100,7 @@ Item {
         }
 
         function test_pickReportsArea(): void {
-            let created = filtersWithStub();
-            let filters = created[1];
+            let filters = newFilters();
             let picker = findChild(filters, "areaPicker");
             verify(!!picker, "Object exists");
             verify(waitForRendering(filters));
@@ -123,8 +118,7 @@ Item {
         }
 
         function test_userBoxReportsToggle(): void {
-            let created = filtersWithStub();
-            let filters = created[1];
+            let filters = newFilters();
             let userBox = findChild(filters, "userBox");
             verify(!!userBox, "Object exists");
             verify(waitForRendering(filters));
@@ -142,8 +136,7 @@ Item {
         }
 
         function test_templateBoxReportsToggle(): void {
-            let created = filtersWithStub();
-            let filters = created[1];
+            let filters = newFilters();
             let templateBox = findChild(filters, "templateBox");
             verify(!!templateBox, "Object exists");
             verify(waitForRendering(filters));
@@ -161,44 +154,39 @@ Item {
         }
 
         function test_reloadsWhenModelGrows(): void {
-            let created = filtersWithStub();
-            let stub = created[0];
-            let filters = created[1];
-            stub.size = 3;
-            stub.state_changed();
+            let filters = newFilters();
+            fakeOptions.size = 3;
+            fakeOptions.state_changed();
             tryCompare(filters, "loadedSize", 3);
         }
 
         function test_anAreaTheNewTargetLacksIsLeft(): void {
-            const [stub, filters] = filtersWithStub();
+            const filters = newFilters();
             areaSpy.target = filters;
             areaSpy.clear();
             filters.area = "b";
-            stub.size = 3;
-            stub.state_changed();
+            fakeOptions.size = 3;
+            fakeOptions.state_changed();
             tryCompare(filters, "loadedSize", 3);
             compare(areaSpy.count, 0);
 
             filters.area = "gone";
-            stub.size = 4;
-            stub.state_changed();
+            fakeOptions.size = 4;
+            fakeOptions.state_changed();
             tryCompare(areaSpy, "count", 1);
             compare(areaSpy.signalArguments[0][0], "");
         }
 
         function test_userBoxDisabledUntilValuesReady(): void {
-            let created = filtersWithStub();
-            let stub = created[0];
-            let filters = created[1];
+            let filters = newFilters();
             let userBox = findChild(filters, "userBox");
             verify(!!userBox, "Object exists");
-            stub.values_ready = false;
+            fakeOptions.values_ready = false;
             compare(userBox.enabled, false);
         }
 
         function test_pickReflectsLiveState(): void {
-            let created = filtersWithStub();
-            let filters = created[1];
+            let filters = newFilters();
             let picker = findChild(filters, "areaPicker");
             verify(!!picker, "Object exists");
             filters.onlyUser = true;

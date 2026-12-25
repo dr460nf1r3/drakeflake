@@ -6,7 +6,7 @@ import "../src/qml/main"
 Item {
     id: root
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property int revision: 0
@@ -15,11 +15,7 @@ Item {
         property string refusal: ""
 
         function setting(name: string, specialisation: string): var {
-            return fakeChanges.saved[specialisation + name] ?? {
-                state: "",
-                input: "",
-                settings: {}
-            };
+            return fakeChanges.like("setting", fakeChanges.saved[specialisation + name] ?? {});
         }
 
         function validate(type: string, input: string, mode: string): string {
@@ -30,6 +26,9 @@ Item {
             fakeChanges.calls.push([name, type, input, settings]);
             return fakeChanges.refusal;
         }
+
+        of: "ChangeModel"
+        helpers: ["saved", "calls", "refusal"]
     }
 
     Component {

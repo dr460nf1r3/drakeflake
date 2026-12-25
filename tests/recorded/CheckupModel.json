@@ -1,0 +1,134 @@
+{
+  "examples": {
+    "missing": [
+      [
+        "statix"
+      ]
+    ],
+    "plan": [
+      [
+        {
+          "diff": "",
+          "file": "all.nix",
+          "more": 0
+        }
+      ]
+    ],
+    "problems": [
+      [
+        "deadnix: no"
+      ]
+    ],
+    "rows": [
+      [
+        {
+          "file": "sub/a.nix",
+          "fixable": true,
+          "id": "0",
+          "kind": "package",
+          "line": 3,
+          "other": {
+            "file": "b.nix",
+            "line": 4
+          },
+          "path": "/flake/sub/a.nix",
+          "target": "",
+          "text": "text"
+        },
+        {
+          "file": "sub/a.nix",
+          "fixable": false,
+          "id": "1",
+          "kind": "useless",
+          "line": 3,
+          "other": {
+            "comment": "goes",
+            "files": "b.nix",
+            "reason": "twice",
+            "refusal": ""
+          },
+          "path": "/flake/sub/a.nix",
+          "target": "",
+          "text": "text"
+        },
+        {
+          "file": "sub/a.nix",
+          "fixable": false,
+          "id": "2",
+          "kind": "lint",
+          "line": 3,
+          "other": null,
+          "path": "/flake/sub/a.nix",
+          "target": "",
+          "text": "text"
+        }
+      ]
+    ],
+    "useless": [
+      {
+        "notes": [
+          "a stays."
+        ],
+        "searched": false,
+        "searching": false
+      }
+    ]
+  },
+  "properties": {
+    "checked": "bool",
+    "checking": "bool",
+    "error": "string",
+    "missing": "json",
+    "plan": "json",
+    "planning": "bool",
+    "problems": "json",
+    "rows": "json",
+    "useless": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "apply_plan": {
+      "returns": "void",
+      "takes": []
+    },
+    "cancel": {
+      "returns": "void",
+      "takes": []
+    },
+    "check": {
+      "returns": "void",
+      "takes": []
+    },
+    "dismiss_error": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "drop_plan": {
+      "returns": "void",
+      "takes": []
+    },
+    "load": {
+      "returns": "void",
+      "takes": []
+    },
+    "plan_fixes": {
+      "returns": "void",
+      "takes": [
+        "ids: list<string>"
+      ]
+    },
+    "search_useless": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

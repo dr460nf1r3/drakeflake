@@ -7,12 +7,10 @@ import "../src/qml/pages/vulnerabilities/severity.js" as Severity
 Item {
     id: root
 
-    property string opened: ""
-
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeModel
 
         property bool scanning: false
@@ -64,28 +62,29 @@ Item {
 
         function search(query: string, high: bool, hidden: bool): var {
             const rows = fakeModel.scanned_at === 0 ? [] : fakeModel.rows.filter(entry => entry.name.includes(query) && (!high || entry.worst >= 7));
-            return {
+            return fakeModel.like("search", {
                 hidden: 1,
                 findings: rows.length,
                 rows: rows
-            };
+            });
         }
+
+        of: "VulnerabilityModel"
+        helpers: ["hiding", "scans", "loads", "cancels", "rows", "row"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var vulnerabilityModel: fakeModel
-        readonly property bool vibrancy: false
-        property var systemModel: ({
-                target_ready: true,
-                capabilities: {
-                    whole_system: true
-                }
+        vulnerabilityModel: fakeModel
+
+        systemModel: FakeModel {
+            property bool target_ready: true
+            property var capabilities: like("capabilities", {
+                whole_system: true
             })
 
-        function openExternal(url: string): void {
-            root.opened = url;
+            of: "SystemModel"
         }
     }
 
@@ -132,16 +131,12 @@ Item {
 
         function test_aHomeIsNamed(): void {
             verify(placeholder().explanation.includes("running system"));
-            fakeApp.systemModel = {
-                capabilities: {
-                    whole_system: false
-                }
+            fakeApp.systemModel.capabilities = {
+                whole_system: false
             };
             verify(placeholder().explanation.includes("your home"));
-            fakeApp.systemModel = {
-                capabilities: {
-                    whole_system: true
-                }
+            fakeApp.systemModel.capabilities = {
+                whole_system: true
             };
         }
 
@@ -160,7 +155,7 @@ Item {
             mouseClick(row, 40, 10);
             tryVerify(() => findChild(row, "findingId") !== null);
             findChild(row, "findingLink").clicked();
-            compare(root.opened, "https://nvd.nist.gov/vuln/detail/CVE-2026-0001");
+            compare(fakeApp.shownOf("url"), ["https://nvd.nist.gov/vuln/detail/CVE-2026-0001"]);
             findChild(row, "findingHide").clicked();
             compare(fakeModel.hiding, ["openssl", "CVE-2026-0001", true]);
         }
@@ -188,14 +183,10 @@ Item {
 
         function test_theReportOfAnotherTargetIsRead(): void {
             const page = createTemporaryObject(pageComponent, root);
-            fakeApp.systemModel = Object.assign({}, fakeApp.systemModel, {
-                target_ready: false
-            });
+            fakeApp.systemModel.target_ready = false;
             wait(0);
             const loads = fakeModel.loads;
-            fakeApp.systemModel = Object.assign({}, fakeApp.systemModel, {
-                target_ready: true
-            });
+            fakeApp.systemModel.target_ready = true;
             tryVerify(() => fakeModel.loads > loads);
             page.destroy();
         }

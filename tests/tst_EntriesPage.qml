@@ -19,18 +19,17 @@ Item {
     width: 900
     height: 900
 
-    Component {
-        id: appComponent
+    FakeEntries {
+        id: fakeApp
 
-        FakeEntries {
-        }
+        pageStack: fakeStack
     }
 
     Component {
         id: pageComponent
 
         EntriesPage {
-            options: app.optionModel
+            options: fakeApp.optionModel
             parentName: "users.users"
             anchors.fill: parent
         }
@@ -47,13 +46,8 @@ Item {
     }
 
     TestCase {
-        property var app: null
-
         function init(): void {
-            // A temporary one would go before the pages that read it.
-            app?.destroy();
-            app = appComponent.createObject(root);
-            app.pageStack = fakeStack;
+            fakeApp.reset();
         }
 
         function cleanup(): void {
@@ -64,7 +58,7 @@ Item {
 
         function opened(): var {
             const page = createTemporaryObject(pageComponent, root, {
-                app: app
+                app: fakeApp
             });
             waitForRendering(page);
             return page;
@@ -102,7 +96,7 @@ Item {
         }
 
         function look(key: string, entry: string, changed: var): void {
-            const own = app.ownFilesModel;
+            const own = fakeApp.ownFilesModel;
             own.view = own.state({
                 entries: {
                     [key]: {
@@ -142,7 +136,7 @@ Item {
 
         function test_anEntryOfOwnFilesIsRemovedThereAfterAWarning(data: var): void {
             const page = opened();
-            const own = app.ownFilesModel;
+            const own = fakeApp.ownFilesModel;
             tryVerify(() => own.calls.length === 1);
             compare(own.calls[0], ["look_at_entries", "users.users", [
                     {
@@ -200,34 +194,34 @@ Item {
             verify(!findChild(alice, "removeEntry").visible);
 
             mouseClick(findChild(alice, "locationLink"));
-            compare(app.calls, ["open /flake/users.nix:4"]);
+            compare(fakeApp.calls, ["open /flake/users.nix:4"]);
         }
 
         function test_aRemovalThatLocksOutAsksFirst(): void {
             const page = opened();
             findChild(rowOf(page, "bob"), "removeEntry").clicked();
-            compare(app.calls, ["remove users.users.bob"]);
+            compare(fakeApp.calls, ["remove users.users.bob"]);
 
-            app.changes.rows = [Object.assign({}, app.changes.rows[0], {
+            fakeApp.changeModel.rows = [Object.assign({}, fakeApp.changeModel.rows[0], {
                     risk: "user"
                 })];
-            app.changes.revision += 1;
-            app.calls = [];
+            fakeApp.changeModel.revision += 1;
+            fakeApp.calls = [];
             waitForRendering(page);
             findChild(rowOf(page, "bob"), "removeEntry").clicked();
-            compare(app.calls, []);
+            compare(fakeApp.calls, []);
 
             const dialog = findChild(page, "removeEntryDialog");
             verify(dialog.opened || dialog.visible);
             verify(dialog.subtitle.includes("log in"));
             dialog.customFooterActions[0].trigger();
-            compare(app.calls, ["remove users.users.bob"]);
+            compare(fakeApp.calls, ["remove users.users.bob"]);
         }
 
         function test_aFailedEvaluationLeavesThePageUsable(): void {
-            app.options.state = "error";
-            app.options.error = "broken <b>";
-            app.options.rows = [];
+            fakeApp.optionModel.state = "error";
+            fakeApp.optionModel.error = "broken <b>";
+            fakeApp.optionModel.rows = [];
             const page = opened();
             verify(findChild(page, "entriesError").visible);
             verify(findChild(page, "entriesError").text.includes("&lt;b&gt;"));
@@ -235,9 +229,9 @@ Item {
         }
 
         function test_unreadEntriesAreRequestedOnce(): void {
-            app.options.state = "unknown";
+            fakeApp.optionModel.state = "unknown";
             opened();
-            tryCompare(app, "calls", ["read users.users"]);
+            tryCompare(fakeApp, "calls", ["read users.users"]);
         }
 
         function test_aNameThatExistsIsRefused(): void {
@@ -265,7 +259,7 @@ Item {
         }
 
         function test_aDraftIsAnEntryUntilItIsDiscarded(): void {
-            app.drafts.edit({
+            fakeApp.drafts.edit({
                 name: "users.users.\"a.b\".uid",
                 text: "1",
                 specialisation: ""
@@ -275,7 +269,7 @@ Item {
 
             findChild(rowOf(page, "a.b"), "discardEntry").clicked();
             compare(labels(page), ["alice", "bob"]);
-            compare(app.drafts.all, []);
+            compare(fakeApp.drafts.all, []);
         }
 
         function test_namesAreReadAsNixWritesThem_data(): var {

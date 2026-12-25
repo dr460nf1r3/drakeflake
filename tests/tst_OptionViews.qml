@@ -9,14 +9,8 @@ Item {
     width: 500
     height: 100
 
-    QtObject {
+    FakeApp {
         id: fakeApp
-
-        property var shown: []
-
-        function showSection(name: string): void {
-            fakeApp.shown = fakeApp.shown.concat([name]);
-        }
     }
 
     Component {
@@ -56,7 +50,7 @@ Item {
             compare(markedSections(views), ["tree"]);
 
             mouseClick(button(views, "configured"));
-            compare(fakeApp.shown, ["configured"]);
+            compare(fakeApp.shownOf("section"), ["configured"]);
             compare(markedSections(views), ["tree"]);
         }
 

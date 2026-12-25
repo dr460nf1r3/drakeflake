@@ -9,10 +9,9 @@ Item {
     width: 400
     height: 300
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property bool programOutdated: false
         property real minimumWidth: 400
         property real minimumHeight: 300
         property real x: 10
@@ -20,11 +19,14 @@ Item {
         property real width: 800
         property real height: 600
         property int visibility: Window.Windowed
-        property QtObject settingsModel: QtObject {
+
+        settingsModel: FakeModel {
             property var window_geometry: ({})
 
             function save_window_geometry(x: real, y: real, width: real, height: real): void {
             }
+
+            of: "SettingsModel"
         }
     }
 

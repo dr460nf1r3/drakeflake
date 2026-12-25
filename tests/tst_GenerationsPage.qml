@@ -16,22 +16,25 @@ Item {
     width: 1000
     height: 700
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool running: false
-        property var capabilities: ({
-                specialisations: true,
-                generation_modes: ["switch", "test", "boot"]
-            })
+        property var capabilities: fakeSystem.like("capabilities", {
+            specialisations: true,
+            generation_modes: ["switch", "test", "boot"]
+        })
         property var calls: []
 
         function generation_action(id: int, action: string): void {
             fakeSystem.calls = fakeSystem.calls.concat([[id, action]]);
         }
+
+        of: "SystemModel"
+        helpers: ["calls"]
     }
 
-    QtObject {
+    FakeModel {
         id: fakeGenerations
 
         property bool generations_loading: false
@@ -57,25 +60,17 @@ Item {
             ];
             fakeGenerations.generations_loading = false;
         }
+
+        of: "GenerationsModel"
+        helpers: ["finish"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var systemModel: fakeSystem
-        readonly property var generationsModel: fakeGenerations
-        readonly property var pageStack: null
-        readonly property bool vibrancy: false
-        property string section: "generations"
-        property var notes: []
-
-        function showSection(name: string): void {
-            fakeApp.section = name;
-        }
-
-        function showPassiveNotification(text: string): void {
-            fakeApp.notes = fakeApp.notes.concat([text]);
-        }
+        systemModel: fakeSystem
+        generationsModel: fakeGenerations
+        section: "generations"
     }
 
     Component {
@@ -90,7 +85,7 @@ Item {
     TestCase {
         function init(): void {
             fakeSystem.calls = [];
-            fakeApp.notes = [];
+            fakeApp.shown = [];
             fakeGenerations.generations = [];
             fakeGenerations.generations_loading = false;
         }
@@ -128,7 +123,7 @@ Item {
             const page = createTemporaryObject(pageComponent, root);
             page.askSpecialisation(data.name);
             fakeGenerations.finish(data.running);
-            compare(fakeApp.notes.length, 1);
+            compare(fakeApp.shownOf("notice").length, 1);
             verify(!page.specialisationSheet.visible);
         }
 

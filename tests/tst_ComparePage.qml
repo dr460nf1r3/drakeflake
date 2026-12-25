@@ -7,18 +7,17 @@ Item {
     id: root
 
     property var asked: []
-    property string opened: ""
 
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeModel
 
-        property var revisions: ({
-                known: true,
-                commits: []
-            })
+        property var revisions: fakeModel.like("revisions", {
+            known: true,
+            commits: []
+        })
         property var comparison: null
         property bool comparing: false
         property string comparison_error: ""
@@ -31,28 +30,28 @@ Item {
         function compare(from: string, to: string): void {
             root.asked = [from, to];
         }
+
+        of: "GenerationsModel"
+        helpers: ["loads"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var generationsModel: fakeModel
-        readonly property var homeModel: null
-        readonly property QtObject systemModel: QtObject {
+        generationsModel: fakeModel
+
+        systemModel: FakeModel {
             property bool target_ready: true
             property bool running: false
-            property var home_users: ["alice", "bob"]
+            property var home_users: like("home_users", ["alice", "bob"])
             property string selected: ""
 
             function select_home_user(user: string): void {
                 fakeApp.systemModel.selected = user;
             }
-        }
-        readonly property var pageStack: null
-        readonly property bool vibrancy: false
 
-        function showOption(name: string, source: var): void {
-            root.opened = name;
+            of: "SystemModel"
+            helpers: ["selected"]
         }
     }
 
@@ -87,6 +86,7 @@ Item {
                 commits: [commit("cc", 300), commit("bb", 200), commit("aa", 100)]
             };
             fakeModel.comparison = null;
+            fakeApp.shown = [];
         }
 
         function test_starts_with_the_commit_of_the_entry_data(): var {
@@ -158,7 +158,7 @@ Item {
 
             tryVerify(() => list.itemAtIndex(0) !== null);
             list.itemAtIndex(0).clicked();
-            compare(root.opened, "services.a");
+            compare(fakeApp.shownOf("option"), ["services.a"]);
 
             page.pickedFrom = "aa";
             compare(list.count, 0);

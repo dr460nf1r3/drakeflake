@@ -17,7 +17,7 @@ Item {
     width: 1000
     height: 700
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property int revision: 0
@@ -26,13 +26,13 @@ Item {
         property bool pinned: true
 
         function specialisations(): var {
-            return Object.keys(fakeChanges.staged).filter(name => name.length > 0 && !name.includes(":"));
+            return fakeChanges.like("specialisations", Object.keys(fakeChanges.staged).filter(name => name.length > 0 && !name.includes(":")));
         }
 
         function setting(name: string, specialisation: string): var {
-            return {
+            return fakeChanges.like("setting", {
                 state: ""
-            };
+            });
         }
 
         function unstage(key: string): void {
@@ -40,14 +40,14 @@ Item {
         }
 
         function package_states(attr: string): var {
-            return Object.keys(fakeChanges.staged).filter(name => name.length > 0).map(name => ({
+            return fakeChanges.like("package_states", Object.keys(fakeChanges.staged).filter(name => name.length > 0).map(name => ({
                         name: name,
                         state: fakeChanges.staged[name]
-                    }));
+                    })));
         }
 
         function source_list(): var {
-            return !fakeChanges.pinned ? [] : [
+            return fakeChanges.like("source_list", !fakeChanges.pinned ? [] : [
                 {
                     label: "nixos-unstable",
                     packages: [
@@ -58,7 +58,7 @@ Item {
                     ],
                     modules: []
                 }
-            ];
+            ]);
         }
 
         function package_state(attr: string): string {
@@ -76,54 +76,57 @@ Item {
             fakeChanges.revision += 1;
             return "";
         }
+
+        of: "ChangeModel"
+        helpers: ["staged", "unstaged", "pinned"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var changeModel: fakeChanges
-        readonly property var packageModel: QtObject {
+        changeModel: fakeChanges
+        homeModel: fakeApp.optionModel
+
+        packageModel: FakeModel {
             property int revision: 0
             property var users: []
             property var installedIn: []
 
             function problems(attr: string): var {
-                return [];
+                return like("problems", []);
             }
 
             function details(attr: string): var {
-                return {
+                return like("details", {
                     state: "ready",
                     installed: installedIn.length > 0,
                     installedIn: installedIn,
                     meta: {}
-                };
+                });
             }
 
             function request_details(attr: string): void {
             }
+
+            of: "PackageModel"
+            helpers: ["installedIn"]
         }
-        property var systemModel: ({
-                capabilities: {
-                    specialisations: true
-                }
-            })
-        readonly property var optionModel: QtObject {
+        systemModel: FakeModel {
+            property string home_user: ""
+            property var capabilities: ({})
+
+            of: "SystemModel"
+        }
+        optionModel: FakeModel {
             readonly property int revision: 0
 
             function module_for(attr: string, prefix: string): string {
                 return "";
             }
-        }
-        readonly property var homeModel: fakeApp.optionModel
-        readonly property FakePins pinsModel: FakePins {
-        }
-        readonly property var catalogModel: null
-        readonly property var pageStack: null
-        readonly property bool vibrancy: false
 
-        function docText(text: string): string {
-            return text;
+            of: "OptionModel"
+        }
+        pinsModel: FakePins {
         }
     }
 
@@ -150,10 +153,13 @@ Item {
             fakeChanges.pinned = true;
             fakeApp.packageModel.users = [];
             fakeApp.packageModel.installedIn = [];
-            fakeApp.systemModel = {
-                capabilities: {
-                    specialisations: true
-                }
+            allowSpecialisations(true);
+        }
+
+        function allowSpecialisations(allowed: bool): void {
+            fakeApp.systemModel.capabilities = {
+                whole_system: true,
+                specialisations: allowed
             };
         }
 
@@ -191,11 +197,7 @@ Item {
         }
 
         function test_withoutSpecialisationsThereIsNoChoice(): void {
-            fakeApp.systemModel = {
-                capabilities: {
-                    specialisations: false
-                }
-            };
+            allowSpecialisations(false);
             const page = createTemporaryObject(pageComponent, root);
             verify(!findChild(page, "packageScopeBox").visible);
             verify(findChild(page, "addPackage").visible);
@@ -209,12 +211,7 @@ Item {
                 }
             ];
             fakeApp.packageModel.installedIn = [""];
-            fakeApp.systemModel = {
-                home_user: "",
-                capabilities: {
-                    specialisations: false
-                }
-            };
+            allowSpecialisations(false);
             const page = createTemporaryObject(pageComponent, root);
             const box = findChild(page, "packageScopeBox");
             const add = findChild(page, "addPackage");

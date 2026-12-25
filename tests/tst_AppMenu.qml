@@ -21,45 +21,47 @@ Item {
         }
     }
 
-    QtObject {
+    FakeModel {
+        id: fakeFleet
+
+        property bool available: true
+
+        of: "FleetModel"
+    }
+
+    FakeApp {
         id: fakeApp
 
-        property bool macos: false
-        property var fleetModel: null
-        property QtObject systemModel: QtObject {
-            property var capabilities: ({
-                    whole_system: true
-                })
-        }
-        property string section: "options"
         property var activeFocusItem: root.Window.activeFocusItem
-        property QtObject settingsModel: QtObject {
-            property bool global_menu: false
-        }
-        property var changeModel: ({
-                count: 0
-            })
-        property var pageStack: ({
-                currentItem: fakePage,
-                depth: 1
-            })
-        property int helps: 0
-
-        function showSection(name: string): void {
-            fakeApp.section = name;
-        }
-
-        function showHelp(name: string): void {
-            fakeApp.helps += 1;
-        }
-
-        function close(): void {
-        }
 
         function showMinimized(): void {
         }
 
         function toggleFullScreen(): void {
+        }
+
+        section: "options"
+        pageStack: ({
+                currentItem: fakePage,
+                depth: 1
+            })
+
+        systemModel: FakeModel {
+            property var capabilities: like("capabilities", {
+                whole_system: true
+            })
+
+            of: "SystemModel"
+        }
+        settingsModel: FakeModel {
+            property bool global_menu: false
+
+            of: "SettingsModel"
+        }
+        changeModel: FakeModel {
+            property int count: 0
+
+            of: "ChangeModel"
         }
     }
 
@@ -107,7 +109,7 @@ Item {
     TestCase {
         function init(): void {
             fakePage.searches = 0;
-            fakeApp.helps = 0;
+            fakeApp.shown = [];
             fakeApp.settingsModel.global_menu = false;
         }
 
@@ -132,14 +134,14 @@ Item {
             keySequence(StandardKey.Find);
             compare(fakePage.searches, 1);
             keySequence(StandardKey.HelpContents);
-            compare(fakeApp.helps, 1);
+            compare(fakeApp.shownOf("help").length, 1);
 
             menu.hiddenForShot = true;
             verify(!menu.visible);
             keySequence(StandardKey.Find);
             compare(fakePage.searches, 2);
             keySequence(StandardKey.HelpContents);
-            compare(fakeApp.helps, 2);
+            compare(fakeApp.shownOf("help").length, 2);
         }
 
         function viewTitles(): var {
@@ -155,9 +157,7 @@ Item {
         }
 
         function test_theViewMenuFollowsTheSidebar(): void {
-            fakeApp.fleetModel = {
-                available: true
-            };
+            fakeApp.fleetModel = fakeFleet;
             compare(viewTitles(), Sections.all().map(section => section.title));
         }
 

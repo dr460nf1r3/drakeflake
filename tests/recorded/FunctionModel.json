@@ -1,0 +1,186 @@
+{
+  "examples": {
+    "details": [
+      {
+        "aliases": [],
+        "args": [],
+        "attr": {
+          "file": "lib/strings.nix",
+          "line": 10,
+          "url": "https://github.com/NixOS/nixpkgs/blob/abc/lib/strings.nix#L10"
+        },
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Does lib.strings.concatStrings.\n\nMore text."
+          }
+        ],
+        "builtin": false,
+        "code": "",
+        "doc_from": "",
+        "experimental": "",
+        "impure": false,
+        "known": true,
+        "lambda": {
+          "file": "/home/me/strings.nix",
+          "line": 10,
+          "url": ""
+        },
+        "manual": "https://nixos.org/manual/nixpkgs/unstable/#function-library-lib.strings.concatStrings",
+        "namespace": "lib.strings",
+        "path": "lib.strings.concatStrings",
+        "returns": "string",
+        "signature": "concatStrings :: [String] -> String",
+        "summary": "Does lib.strings.concatStrings.",
+        "takes": "list"
+      },
+      {
+        "known": false,
+        "path": "lib.gone"
+      }
+    ],
+    "kinds": [
+      [
+        "string",
+        "number",
+        "bool",
+        "path",
+        "list",
+        "attrset",
+        "function",
+        "derivation",
+        "null",
+        "any"
+      ]
+    ],
+    "namespaces": [
+      [
+        {
+          "card": false,
+          "count": 1,
+          "direct": 1,
+          "name": "builtins"
+        },
+        {
+          "card": false,
+          "count": 1,
+          "direct": 0,
+          "name": "lib"
+        },
+        {
+          "card": false,
+          "count": 1,
+          "direct": 1,
+          "name": "lib.strings"
+        },
+        {
+          "card": false,
+          "count": 1,
+          "direct": 1,
+          "name": "pkgs"
+        }
+      ]
+    ],
+    "source": [
+      {
+        "date": 0,
+        "nix": "",
+        "rev": "abc",
+        "url": "https://github.com/NixOS/nixpkgs/tree/abc"
+      }
+    ],
+    "top": [
+      {
+        "rows": [
+          {
+            "builtin": false,
+            "path": "lib.strings.concatStrings",
+            "signature": "concatStrings :: [String] -> String",
+            "summary": "Does lib.strings.concatStrings."
+          }
+        ],
+        "total": 1
+      }
+    ]
+  },
+  "properties": {
+    "browsing": "bool",
+    "error": "string",
+    "has_more": "bool",
+    "namespace": "string",
+    "namespaces": "json",
+    "query": "string",
+    "returns": "string",
+    "revision": "int",
+    "size": "int",
+    "source": "json",
+    "state": "string",
+    "takes": "string",
+    "total": "int"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "details": {
+      "returns": "json",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "kinds": {
+      "returns": "json",
+      "takes": []
+    },
+    "load": {
+      "returns": "void",
+      "takes": []
+    },
+    "load_more": {
+      "returns": "void",
+      "takes": []
+    },
+    "reset": {
+      "returns": "void",
+      "takes": []
+    },
+    "search": {
+      "returns": "void",
+      "takes": [
+        "query: string"
+      ]
+    },
+    "set_namespace": {
+      "returns": "void",
+      "takes": [
+        "namespace: string"
+      ]
+    },
+    "set_returns": {
+      "returns": "void",
+      "takes": [
+        "kind: string"
+      ]
+    },
+    "set_takes": {
+      "returns": "void",
+      "takes": [
+        "kind: string"
+      ]
+    },
+    "top": {
+      "returns": "json",
+      "takes": [
+        "query: string",
+        "count: int"
+      ]
+    }
+  }
+}

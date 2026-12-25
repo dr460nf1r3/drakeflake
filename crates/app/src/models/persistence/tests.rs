@@ -1,3 +1,4 @@
+mod recorded;
 mod scanned;
 
 use std::collections::BTreeMap;

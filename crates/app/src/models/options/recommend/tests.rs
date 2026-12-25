@@ -108,6 +108,25 @@ impl System {
     }
 }
 
+/// A setting to stage, one to look for, and a page to open.
+pub fn every_form() -> Value {
+    healthy(MAC)
+        .off([COLLECT, NH_CLEAN])
+        .set(PRIMARY_USER, "alice")
+        .set(NH_CLEAN_USER, Value::Null)
+        .broken(&["a.a"])
+        .model()
+        .recommendations(String::new(), 21, 31, json!([]))
+}
+
+/// Those of NixOS, whatever machine asks.
+pub fn read_options() -> Value {
+    json!(options_read(Place {
+        kind: LINUX,
+        cpu: "amd",
+    }))
+}
+
 /// Nothing is recommended for it.
 fn healthy(kind: SystemKind) -> System {
     let on = [MANUAL, NH, AUTO_OPTIMISE, OPTIMISE, COLLECT, NH_CLEAN];

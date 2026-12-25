@@ -9,7 +9,7 @@ Item {
     width: 900
     height: 700
 
-    QtObject {
+    FakeModel {
         id: fakeFleet
 
         property bool loading: false
@@ -20,6 +20,9 @@ Item {
             fakeFleet.asked = [names.join(), chore, number];
             return fakeFleet.refusal;
         }
+
+        of: "FleetModel"
+        helpers: ["refusal", "asked"]
     }
 
     Component {

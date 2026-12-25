@@ -1,6 +1,7 @@
 import QtQuick
 
-QtObject {
+// The names of a model that is loaded with options or packages.
+FakeModel {
     id: index
 
     property int size: 0
@@ -16,17 +17,15 @@ QtObject {
         index.state_changed();
     }
 
-    function is_known(name: string): bool {
-        return index.names.includes(name);
-    }
-
     function details(name: string): var {
-        return index.is_known(name) ? {
+        return index.like("details", index.names.includes(name) ? {
             name: name
-        } : {};
+        } : {});
     }
 
     function search(text: string): void {
         index.searched = text;
     }
+
+    helpers: ["load", "names", "searched"]
 }

@@ -1,3 +1,5 @@
+mod recorded;
+
 use std::sync::Arc;
 
 use drakeflake_functions::{Function, FunctionIndex, IndexFile, Position, Source};

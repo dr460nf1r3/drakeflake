@@ -15,10 +15,10 @@ Item {
         id: fakeCaches
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property QtObject inputsModel: QtObject {
+        inputsModel: FakeModel {
             readonly property var caches: fakeCaches
 
             function who_has(paths: var): void {
@@ -28,6 +28,8 @@ Item {
 
             function look_up_cachix(name: string): void {
             }
+
+            of: "InputsModel"
         }
     }
 

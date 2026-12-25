@@ -371,3 +371,6 @@ impl GenerationsModel {
         ));
     }
 }
+
+#[cfg(test)]
+mod tests;

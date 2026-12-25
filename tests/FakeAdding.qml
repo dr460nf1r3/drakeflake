@@ -1,7 +1,7 @@
 import QtQuick
 
 // The adding part of the inputs model.
-QtObject {
+FakeModel {
     id: fake
 
     property var calls: []
@@ -80,4 +80,7 @@ QtObject {
     function stop_adding(): void {
         fake.record("stop");
     }
+
+    of: "InputsModel"
+    helpers: ["calls", "state", "offer", "record"]
 }

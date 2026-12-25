@@ -9,16 +9,16 @@ Item {
     width: 900
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeSettings
 
         property bool tray_autostart: false
-        property var tray_settings: ({
-                updates: true,
-                check_hours: 6,
-                watch_flake: false,
-                health_minutes: 1
-            })
+        property var tray_settings: fakeSettings.like("tray_settings", {
+            updates: true,
+            check_hours: 6,
+            watch_flake: false,
+            health_minutes: 1
+        })
         property string lastInterval: ""
         property string lastReport: ""
 
@@ -36,6 +36,9 @@ Item {
             fakeSettings.lastInterval = name;
             return value === 13 ? "13 is <b>refused</b>" : "";
         }
+
+        of: "SettingsModel"
+        helpers: ["lastInterval", "lastReport"]
     }
 
     Component {

@@ -130,4 +130,4 @@ const fn state_of(Distance { ahead, behind }: Distance) -> &'static str {
 }
 
 #[cfg(test)]
-mod tests;
+pub mod tests;

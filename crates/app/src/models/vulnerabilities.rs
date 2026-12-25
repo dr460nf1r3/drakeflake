@@ -136,3 +136,6 @@ impl VulnerabilityModel {
         vulnerabilities::set_hidden(&self.hub, PackageCve { package, cve }, hide);
     }
 }
+
+#[cfg(test)]
+mod tests;

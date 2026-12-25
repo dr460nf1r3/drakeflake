@@ -1,0 +1,165 @@
+{
+  "examples": {
+    "ephemeral": [
+      [
+        {
+          "denied": false,
+          "depth": 0,
+          "expandable": true,
+          "expanded": false,
+          "files": 1,
+          "hidden": 0,
+          "kind": "dir",
+          "name": "etc",
+          "path": "/etc",
+          "size": 10
+        }
+      ]
+    ],
+    "ephemeral_total": [
+      {
+        "files": 1,
+        "hidden": 0,
+        "size": 10
+      }
+    ],
+    "keep": [
+      {
+        "input": "/var/lib/foo\n/srv",
+        "name": "environment.persistence.\"/persist\".directories",
+        "type": "list of string"
+      }
+    ],
+    "persist": [
+      {
+        "input": "/var/lib/foo\n/srv",
+        "name": "environment.persistence.\"/persist\".directories",
+        "type": "list of string"
+      },
+      {
+        "error": "\"?\" is not a kind of entry: unknown variant `?`, expected one of `dir`, `file`, `link`, `other`"
+      }
+    ],
+    "persisted": [
+      [
+        {
+          "entry": "/var/lib/foo",
+          "kind": "dir",
+          "locked": true,
+          "option": "environment.persistence.\"/persist\".directories",
+          "path": "/var/lib/foo",
+          "scope": "system",
+          "source": "",
+          "state": "",
+          "storage": "/persist",
+          "user": ""
+        },
+        {
+          "entry": "/var/log",
+          "kind": "dir",
+          "locked": true,
+          "option": "environment.persistence.\"/persist\".directories",
+          "path": "/var/log",
+          "scope": "system",
+          "source": "hosts/base.nix",
+          "state": "",
+          "storage": "/persist",
+          "user": ""
+        }
+      ]
+    ],
+    "storages": [
+      [
+        "/persist"
+      ]
+    ],
+    "unpersist": [
+      {
+        "input": "",
+        "name": "environment.persistence.\"/persist\".directories",
+        "type": "list of string"
+      }
+    ]
+  },
+  "properties": {
+    "available": "bool",
+    "compared": "bool",
+    "ephemeral": "json",
+    "ephemeral_total": "json",
+    "error": "string",
+    "file_system": "string",
+    "home": "string",
+    "loaded": "bool",
+    "loading": "bool",
+    "persisted": "json",
+    "scan_error": "string",
+    "scanned": "bool",
+    "scanning": "bool",
+    "scope": "string",
+    "snapshot_offered": "bool",
+    "storage": "string",
+    "storages": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "keep": {
+      "returns": "json",
+      "takes": [
+        "option: string",
+        "entry: string"
+      ]
+    },
+    "load": {
+      "returns": "void",
+      "takes": []
+    },
+    "persist": {
+      "returns": "json",
+      "takes": [
+        "path: string",
+        "kind: string"
+      ]
+    },
+    "scan": {
+      "returns": "void",
+      "takes": [
+        "subvolume: string"
+      ]
+    },
+    "set_scope": {
+      "returns": "void",
+      "takes": [
+        "scope: string",
+        "user: string"
+      ]
+    },
+    "set_storage": {
+      "returns": "void",
+      "takes": [
+        "storage: string"
+      ]
+    },
+    "toggle": {
+      "returns": "void",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "unpersist": {
+      "returns": "json",
+      "takes": [
+        "option: string",
+        "entry: string"
+      ]
+    }
+  }
+}

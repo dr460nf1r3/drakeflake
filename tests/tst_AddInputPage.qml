@@ -14,14 +14,17 @@ Item {
         id: fakeInputs
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var inputsModel: fakeInputs
-        readonly property var systemModel: ({
-                running: false,
-                kind: "nixos"
-            })
+        inputsModel: fakeInputs
+
+        systemModel: FakeModel {
+            property bool running: false
+            property string kind: "nixos"
+
+            of: "SystemModel"
+        }
     }
 
     Component {

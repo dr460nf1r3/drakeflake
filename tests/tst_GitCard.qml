@@ -10,12 +10,12 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: git
 
-        property var git_status: ({
-                state: ""
-            })
+        property var git_status: git.like("git_status", {
+            state: ""
+        })
         property string git_problem: ""
         readonly property int git_behind: git.git_status.behind || 0
         property var asked: []
@@ -31,24 +31,24 @@ Item {
         function dismiss_git_problem(): void {
             git.git_problem = "";
         }
+
+        of: "GenerationsModel"
+        helpers: ["asked"]
     }
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool running: false
         property string operation: ""
+
+        of: "SystemModel"
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var generationsModel: git
-        property string shown: ""
-
-        function showSection(name: string): void {
-            fakeApp.shown = name;
-        }
+        generationsModel: git
     }
 
     Component {
@@ -232,7 +232,7 @@ Item {
             verify(message.visible);
             verify(message.text.includes("origin/&lt;b&gt;x&lt;/b&gt;"));
             message.actions[0].trigger();
-            compare(fakeApp.shown, "history");
+            compare(fakeApp.section, "history");
         }
 
         function test_aMarkerInABranchNameStays(): void {

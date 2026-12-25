@@ -1,0 +1,78 @@
+{
+  "examples": {
+    "app": [
+      {
+        "description": "One.\n\nTwo.",
+        "homepage": "https://example.org",
+        "icon": "file:///my%20icons/Krita.png",
+        "name": "Krita",
+        "summary": "Paint"
+      },
+      null
+    ],
+    "search": [
+      [
+        {
+          "attr": "krita",
+          "icon": "file:///my%20icons/Krita.png",
+          "id": "org.Krita",
+          "name": "Krita",
+          "summary": "Paint"
+        }
+      ]
+    ]
+  },
+  "properties": {
+    "built": "string",
+    "count": "int",
+    "downloading": "bool",
+    "error": "string",
+    "newer": "bool",
+    "revision": "int",
+    "state": "string"
+  },
+  "signals": {
+    "revision_changed": {
+      "returns": "void",
+      "takes": []
+    },
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "app": {
+      "returns": "json",
+      "takes": [
+        "attr: string",
+        "id: string"
+      ]
+    },
+    "dismiss_error": {
+      "returns": "void",
+      "takes": []
+    },
+    "download": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "load": {
+      "returns": "void",
+      "takes": [
+        "languages: list<string>"
+      ]
+    },
+    "search": {
+      "returns": "json",
+      "takes": [
+        "query: string",
+        "category: string"
+      ]
+    }
+  }
+}

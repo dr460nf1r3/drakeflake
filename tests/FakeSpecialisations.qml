@@ -1,7 +1,7 @@
 import QtQuick
 
 // The change model as the scope pickers see it, with one value per scope.
-QtObject {
+FakeModel {
     id: fake
 
     property int revision: 0
@@ -15,7 +15,7 @@ QtObject {
     property var scoped: ({})
 
     function specialisations(): var {
-        return fake.names;
+        return fake.like("specialisations", fake.names);
     }
 
     function check_specialisation(name: string): string {
@@ -24,7 +24,7 @@ QtObject {
 
     function setting(name: string, specialisation: string): var {
         const input = fake.values[specialisation];
-        return {
+        return fake.like("setting", {
             state: input === undefined ? "" : "managed",
             input: input ?? "",
             settings: input === undefined ? {} : fake.scoped[name] ?? {
@@ -35,7 +35,7 @@ QtObject {
             check: "",
             checkMessage: "",
             elsewhere: fake.names.filter(other => other !== specialisation)
-        };
+        });
     }
 
     function stage_setting(name: string, type: string, input: string, settings: var): string {
@@ -56,16 +56,19 @@ QtObject {
     }
 
     function priority_choices(type: string, input: string, mode: string, specialisation: string): var {
-        return type.startsWith("list") ? {
+        return fake.like("priority_choices", type.startsWith("list") ? {
             choices: ["merge", "replace"],
             implicit: "merge"
         } : {
             choices: specialisation.length > 0 ? [] : ["override", "force"],
             implicit: "override"
-        };
+        });
     }
 
     function host_scope_allowed(name: string): bool {
         return true;
     }
+
+    of: "ChangeModel"
+    helpers: ["names", "values", "calls", "scoped"]
 }

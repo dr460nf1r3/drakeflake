@@ -10,7 +10,7 @@ Item {
     width: 600
     height: 300
 
-    QtObject {
+    FakeModel {
         id: fakeConsole
 
         property string prompt: ""
@@ -34,6 +34,9 @@ Item {
         function answer_password(text: string): void {
             fakeConsole.answer(text);
         }
+
+        of: "ConsoleModel"
+        helpers: ["answers", "answer"]
     }
 
     TextField {

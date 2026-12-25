@@ -1,7 +1,6 @@
 import QtQuick
 import QtTest
 
-import "../src/qml/main"
 import "../src/qml/pages"
 import "../src/qml/pages/changes/drafts.js" as Drafts
 import "../src/qml/pages/customise"
@@ -15,6 +14,11 @@ Item {
     ListModel {
         id: fakeModel
 
+        property FakeModel recorded: FakeModel {
+            of: "CustomiseModel"
+            fake: fakeModel
+            helpers: ["emptyDraft", "calls", "refusal", "shownArgument", "note"]
+        }
         property string attr: ""
         property string job: ""
         property string error: ""
@@ -134,51 +138,50 @@ Item {
         }
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var customiseModel: fakeModel
-        readonly property bool vibrancy: false
-        readonly property Drafts drafts: Drafts {
-            changes: null
-            target: "all"
-        }
         property var pushed: null
-        readonly property QtObject pageStack: QtObject {
+
+        customiseModel: fakeModel
+        pageParent: root
+
+        pageStack: QtObject {
             property int currentIndex: 0
 
             function push(page: var): void {
                 fakeApp.pushed = page;
             }
         }
-        readonly property string highlightTheme: ""
-        readonly property QtObject setupModel: QtObject {
+        setupModel: FakeModel {
             property var picked: null
 
             signal state_changed
+
+            of: "SetupModel"
         }
-        readonly property var systemModel: ({
-                running: false,
-                capabilities: {
-                    native: true
-                }
-            })
-        readonly property var packageModel: ({
-                top: (query, count) => ({
-                            total: 1,
-                            rows: [
-                                {
-                                    attr: query,
-                                    version: "1",
-                                    description: "<b>any</b>",
-                                    installed: false
-                                }
-                            ]
-                        })
+        systemModel: FakeModel {
+            property bool running: false
+            property var capabilities: like("capabilities", {
+                native: true
             })
 
-        function createPage(component: Component, properties: var): var {
-            return component.createObject(root, properties);
+            of: "SystemModel"
+        }
+        packageModel: FakeModel {
+            property var top: (query, count) => ({
+                        total: 1,
+                        rows: [
+                            {
+                                attr: query,
+                                version: "1",
+                                description: "<b>any</b>",
+                                installed: false
+                            }
+                        ]
+                    })
+
+            of: "PackageModel"
         }
     }
 

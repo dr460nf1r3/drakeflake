@@ -7,14 +7,12 @@ Item {
     id: root
 
     property string logPath: ""
-    property string option: ""
-    property string section: ""
     property var asked: null
 
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeInstalled
 
         property var builds: null
@@ -27,34 +25,33 @@ Item {
             root.logPath = path;
             return fakeInstalled.answer;
         }
+
+        of: "InstalledModel"
+        helpers: ["answer"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var installedModel: fakeInstalled
-        readonly property var systemModel: ({
-                running: false,
-                capabilities: {
-                    whole_system: true
-                }
+        installedModel: fakeInstalled
+
+        systemModel: FakeModel {
+            property bool running: false
+            property var capabilities: like("capabilities", {
+                whole_system: true
             })
-        readonly property QtObject inputsModel: QtObject {
+
+            of: "SystemModel"
+        }
+        inputsModel: FakeModel {
             readonly property FakeCaches caches: FakeCaches {
             }
 
             function who_has(paths: var): void {
                 root.asked = paths;
             }
-        }
-        readonly property var pageStack: null
 
-        function showSection(name: string): void {
-            root.section = name;
-        }
-
-        function showOption(name: string): void {
-            root.option = name;
+            of: "InputsModel"
         }
     }
 
@@ -105,7 +102,7 @@ Item {
 
         function init(): void {
             root.logPath = "";
-            root.section = "";
+            fakeApp.section = "";
             fakeInstalled.answer = "";
         }
 
@@ -137,11 +134,11 @@ Item {
             verify(findChild(boost, "buildCause").text.includes("overlay"));
 
             findChild(boost, "buildOption").clicked();
-            compare(root.option, "environment.systemPackages");
+            compare(fakeApp.shownOf("option"), ["environment.systemPackages"]);
 
             findChild(boost, "buildLog").clicked();
             compare(root.logPath, "/nix/store/a-boost-1.89.0");
-            compare(root.section, "log");
+            compare(fakeApp.section, "log");
         }
 
         function test_theCachesAreAskedForEveryBuild(): void {
@@ -149,7 +146,7 @@ Item {
             findChild(page, "whoHasIt").clicked();
             compare(root.asked, ["/nix/store/a-boost-1.89.0"]);
             page.actions.find(action => action.objectName === "buildTimesCaches").trigger();
-            compare(root.section, "caches");
+            compare(fakeApp.section, "caches");
         }
 
         function test_oneOtherBuildIsNamedInTheSingular(): void {
@@ -186,7 +183,7 @@ Item {
 
             verify(findChild(page, "buildTimesError").visible);
             verify(findChild(page, "buildTimesError").text.includes("&lt;now&gt;"));
-            compare(root.section, "");
+            compare(fakeApp.section, "");
         }
 
         function test_theLogsAreReadBeforeNothingIsSaid(): void {

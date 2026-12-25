@@ -1,3 +1,5 @@
+mod recorded;
+
 use qtbridge::QListModel as _;
 use serde_json::json;
 

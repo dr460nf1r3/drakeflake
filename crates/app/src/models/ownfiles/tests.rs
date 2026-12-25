@@ -1,3 +1,5 @@
+mod recorded;
+
 use super::*;
 use crate::hub::Unanswered;
 use crate::hub::changeset::{Affects, FileChange, FileError, Handover};

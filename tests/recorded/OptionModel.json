@@ -1,0 +1,427 @@
+{
+  "examples": {
+    "details": [
+      {
+        "choices": [],
+        "declarations": [
+          "nixos/modules/a.nix"
+        ],
+        "default": "22",
+        "description": "The port.",
+        "example": "80",
+        "kind": "int",
+        "locations": [],
+        "max": 65535,
+        "merges": false,
+        "min": 0,
+        "name": "a.port",
+        "nullable": false,
+        "readOnly": false,
+        "secretFile": null,
+        "templated": false,
+        "type": "16 bit unsigned integer; between 0 and 65535 (both inclusive)",
+        "userFiles": [
+          "/flake/a.nix"
+        ],
+        "valueDisplay": "80",
+        "valueError": "",
+        "valueInput": "80",
+        "valueState": "ready"
+      },
+      {
+        "choices": [
+          "on",
+          "off"
+        ],
+        "declarations": [],
+        "default": null,
+        "description": "",
+        "example": null,
+        "kind": "enum",
+        "locations": [],
+        "max": null,
+        "merges": false,
+        "min": null,
+        "name": "a.mode",
+        "nullable": true,
+        "readOnly": false,
+        "secretFile": null,
+        "templated": false,
+        "type": "null or one of \"on\", \"off\"",
+        "userFiles": [],
+        "valueDisplay": "",
+        "valueError": "",
+        "valueInput": null,
+        "valueState": "unknown"
+      },
+      {},
+      {
+        "choices": [],
+        "declarations": [],
+        "default": null,
+        "description": "",
+        "example": "\"/srv\"",
+        "kind": "string",
+        "locations": [
+          {
+            "display": "a.nix",
+            "file": "/flake/a.nix",
+            "line": 3,
+            "local": true
+          }
+        ],
+        "max": null,
+        "merges": false,
+        "min": null,
+        "name": "nginx.hosts.beta.root",
+        "nullable": false,
+        "readOnly": false,
+        "secretFile": null,
+        "templated": false,
+        "type": "string",
+        "userFiles": [
+          "a.nix"
+        ],
+        "valueDisplay": "",
+        "valueError": "",
+        "valueInput": null,
+        "valueState": "unknown"
+      },
+      {
+        "choices": [],
+        "declarations": [],
+        "default": null,
+        "description": "",
+        "example": null,
+        "kind": "string",
+        "locations": [],
+        "max": null,
+        "merges": false,
+        "min": null,
+        "name": "users.users.alice.initialPassword",
+        "nullable": true,
+        "readOnly": false,
+        "secretFile": "hashedPasswordFile",
+        "templated": false,
+        "type": "null or string",
+        "userFiles": [],
+        "valueDisplay": "",
+        "valueError": "",
+        "valueInput": null,
+        "valueState": "unknown"
+      }
+    ],
+    "entries": [
+      {
+        "error": "",
+        "rows": [
+          {
+            "label": "beta",
+            "locations": [
+              {
+                "display": "a.nix",
+                "file": "/flake/a.nix",
+                "line": 3,
+                "local": true
+              }
+            ],
+            "option": "nginx.hosts.beta"
+          }
+        ],
+        "state": "ready"
+      },
+      {
+        "error": "",
+        "rows": [],
+        "state": "unknown"
+      }
+    ],
+    "entry_fields": [
+      [
+        {
+          "entries": false,
+          "group": "set",
+          "name": "nginx.hosts.beta.root",
+          "path": "root",
+          "preset": "",
+          "summary": ""
+        },
+        {
+          "entries": false,
+          "group": "usual",
+          "name": "nginx.hosts.beta.enableACME",
+          "path": "enableACME",
+          "preset": "",
+          "summary": ""
+        },
+        {
+          "entries": true,
+          "group": "usual",
+          "name": "nginx.hosts.beta.locations",
+          "path": "locations",
+          "preset": "",
+          "summary": ""
+        },
+        {
+          "entries": false,
+          "group": "other",
+          "name": "nginx.hosts.beta.extraConfig",
+          "path": "extraConfig",
+          "preset": "",
+          "summary": ""
+        },
+        {
+          "entries": false,
+          "group": "other",
+          "name": "nginx.hosts.beta.serverAliases",
+          "path": "serverAliases",
+          "preset": "",
+          "summary": ""
+        }
+      ]
+    ],
+    "file_options": [
+      [
+        {
+          "name": "a.passwordFile",
+          "type": "signed integer"
+        }
+      ]
+    ],
+    "namespaces": [
+      [
+        {
+          "count": 3,
+          "name": "a"
+        }
+      ]
+    ],
+    "recommendation_options": [
+      [
+        "documentation.nixos.enable",
+        "hardware.cpu.amd.updateMicrocode",
+        "hardware.enableAllFirmware",
+        "hardware.enableRedistributableFirmware",
+        "nix.enable",
+        "nix.gc.automatic",
+        "nix.settings.auto-optimise-store",
+        "programs.nh.clean.enable",
+        "programs.nh.enable"
+      ]
+    ],
+    "recommendations": [
+      [
+        {
+          "count": 1,
+          "examples": [
+            "a.a"
+          ],
+          "key": "fix-docs",
+          "search": "a.a"
+        },
+        {
+          "also": {
+            "input": "alice",
+            "option": "programs.nh.clean.user",
+            "type": "null or string"
+          },
+          "count": 1,
+          "input": "true",
+          "key": "clean",
+          "option": "programs.nh.clean.enable"
+        },
+        {
+          "count": 21,
+          "key": "generations",
+          "section": "cleanup"
+        },
+        {
+          "count": 31,
+          "key": "inputs",
+          "section": "inputs"
+        }
+      ]
+    ],
+    "top": [
+      {
+        "rows": [
+          {
+            "defined_in": "/flake/a.nix",
+            "depth": 0,
+            "has_children": false,
+            "has_entries": false,
+            "is_option": false,
+            "kind": "int",
+            "label": "",
+            "name": "a.port",
+            "open": false,
+            "option_count": 0,
+            "read_only": false,
+            "summary": "The port.",
+            "type_name": "16 bit unsigned integer; between 0 and 65535 (both inclusive)",
+            "user_set": true,
+            "value": "80"
+          }
+        ],
+        "total": 1
+      }
+    ]
+  },
+  "properties": {
+    "all_open": "bool",
+    "error": "string",
+    "has_more": "bool",
+    "revision": "int",
+    "size": "int",
+    "total": "int",
+    "tree_building": "bool",
+    "values_error": "string",
+    "values_ready": "bool"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "collapse_all": {
+      "returns": "void",
+      "takes": []
+    },
+    "details": {
+      "returns": "json",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "entries": {
+      "returns": "json",
+      "takes": [
+        "parent: string"
+      ]
+    },
+    "entry_fields": {
+      "returns": "json",
+      "takes": [
+        "entry: string",
+        "staged: json"
+      ]
+    },
+    "entry_name": {
+      "returns": "string",
+      "takes": [
+        "parent: string",
+        "label: string"
+      ]
+    },
+    "entry_parent": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "expand_all": {
+      "returns": "void",
+      "takes": []
+    },
+    "file_options": {
+      "returns": "json",
+      "takes": []
+    },
+    "load_more": {
+      "returns": "void",
+      "takes": []
+    },
+    "module_for": {
+      "returns": "string",
+      "takes": [
+        "attr: string",
+        "prefix: string"
+      ]
+    },
+    "namespaces": {
+      "returns": "json",
+      "takes": []
+    },
+    "open_in_editor": {
+      "returns": "void",
+      "takes": [
+        "file: string",
+        "line: int"
+      ]
+    },
+    "open_tree": {
+      "returns": "void",
+      "takes": []
+    },
+    "recommendation_options": {
+      "returns": "json",
+      "takes": [
+        "cpu: string"
+      ]
+    },
+    "recommendations": {
+      "returns": "json",
+      "takes": [
+        "cpu: string",
+        "generations: int",
+        "nixpkgs_days: int",
+        "touched: json"
+      ]
+    },
+    "request_entries": {
+      "returns": "void",
+      "takes": [
+        "parent: string"
+      ]
+    },
+    "request_value": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "search": {
+      "returns": "void",
+      "takes": [
+        "query: string"
+      ]
+    },
+    "set_namespace": {
+      "returns": "void",
+      "takes": [
+        "namespace: string"
+      ]
+    },
+    "set_only_user": {
+      "returns": "void",
+      "takes": [
+        "only_user: bool"
+      ]
+    },
+    "set_show_templated": {
+      "returns": "void",
+      "takes": [
+        "show_templated: bool"
+      ]
+    },
+    "toggle_folder": {
+      "returns": "void",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "top": {
+      "returns": "json",
+      "takes": [
+        "query: string",
+        "count: int"
+      ]
+    }
+  }
+}

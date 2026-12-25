@@ -17,7 +17,7 @@ Item {
     width: 900
     height: 700
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool target_ready: true
@@ -26,13 +26,15 @@ Item {
         property string host: "alpha"
         property string kind: "nixos"
         property var hosts: []
-        property var capabilities: ({
-                images: false,
-                generations: true
-            })
+        property var capabilities: fakeSystem.like("capabilities", {
+            images: false,
+            generations: true
+        })
+
+        of: "SystemModel"
     }
 
-    QtObject {
+    FakeModel {
         id: fakeOptions
 
         property bool values_ready: true
@@ -44,27 +46,30 @@ Item {
         signal state_changed
 
         function recommendation_options(cpu: string): var {
-            return ["a.known", "a.unknown", "a.touched." + cpu];
+            return fakeOptions.like("recommendation_options", ["a.known", "a.unknown", "a.touched." + cpu]);
         }
 
         function recommendations(cpu: string, generations: int, days: int, touched: var): var {
             fakeOptions.asked = [cpu, generations, days, touched];
-            return fakeOptions.shown;
+            return fakeOptions.like("recommendations", fakeOptions.shown);
         }
 
         function details(name: string): var {
-            return {
+            return fakeOptions.like("details", {
                 type: "boolean",
                 valueState: name === "a.unknown" && !fakeOptions.requested.includes(name) ? "unknown" : "ready"
-            };
+            });
         }
 
         function request_value(name: string): void {
             fakeOptions.requested.push(name);
         }
+
+        of: "OptionModel"
+        helpers: ["asked", "requested", "shown"]
     }
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property int revision: 0
@@ -78,45 +83,57 @@ Item {
             fakeChanges.staged.push([name, type, input]);
             return "";
         }
+
+        of: "ChangeModel"
+        helpers: ["staged"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property string section: "actions"
-        readonly property var systemModel: fakeSystem
-        readonly property var optionModel: fakeOptions
-        readonly property var changeModel: fakeChanges
-        readonly property var setupModel: QtObject {
+        section: "actions"
+        systemModel: fakeSystem
+        optionModel: fakeOptions
+        changeModel: fakeChanges
+
+        setupModel: FakeModel {
             property var picked: null
 
             signal state_changed
+
+            of: "SetupModel"
         }
-        readonly property var imagesModel: QtObject {
+        imagesModel: FakeModel {
             property var formats: []
             property string error: ""
             property string file: ""
             property string format: ""
             property bool loading: false
             property bool saving: false
+
+            of: "ImagesModel"
         }
-        readonly property var generationsModel: QtObject {
-            property var generations: [
+        generationsModel: FakeModel {
+            property var generations: like("generations", [
                 {},
                 {},
                 {}
-            ]
+            ])
 
             function load_generations(): void {
             }
+
+            of: "GenerationsModel"
         }
-        readonly property var inputsModel: QtObject {
+        inputsModel: FakeModel {
             property var inputs: []
 
             function load(force: bool): void {
             }
+
+            of: "InputsModel"
         }
-        readonly property var pinsModel: FakePins {
+        pinsModel: FakePins {
             function load_hardware(): void {
             }
 
@@ -125,10 +142,6 @@ Item {
                     cpu: "amd",
                     wantsModule: false
                 })
-        }
-
-        function showSection(name: string): void {
-            fakeApp.section = name;
         }
     }
 

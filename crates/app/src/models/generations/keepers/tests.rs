@@ -4,18 +4,41 @@ use drakeflake_exec::testing::{ScriptedRunner, success};
 use super::*;
 use crate::hub::Unanswered;
 
+/// A cleanup only takes links that are old on disk, so this makes one in `folder`.
+pub fn cleaned(folder: &Path) -> Value {
+    let shell = folder.join(".direnv/profile");
+    std::fs::create_dir_all(folder.join(".direnv")).unwrap();
+    std::os::unix::fs::symlink("/nix/store/a-site-env", &shell).unwrap();
+
+    let aged = std::process::Command::new("touch")
+        .args(["-h", "-t", "202001010000"])
+        .arg(&shell)
+        .status()
+        .unwrap();
+
+    assert!(aged.success());
+
+    read(&format!("{} -> /nix/store/a-site-env\n", shell.display())).preview(1, 0, DevShells::Clean)
+}
+
 /// A shell, a build result whose path is kept, and a kept path without another link.
-fn kept() -> Kept {
-    let roots = "/work/site/.direnv/profile -> /nix/store/a-site-env\n\
+pub fn kept() -> Kept {
+    read(
+        "/work/site/.direnv/profile -> /nix/store/a-site-env\n\
                  /work/site/.direnv/inputs/x -> /nix/store/x-source.drv\n\
                  /work/result -> /nix/store/b-hello-2.12\n\
                  /state/pins/b -> /nix/store/b-hello-2.12\n\
                  /state/pins/c -> /nix/store/c-old-1.0\n\
-                 /work/.config.yaml -> /nix/store/d-config\n";
+                 /work/.config.yaml -> /nix/store/d-config\n",
+    )
+}
+
+fn read(roots: &str) -> Kept {
+    let roots = roots.to_owned();
 
     let (_runner, exec) = ScriptedRunner::start(move |call| {
         Ok(success(if call.program == "nix-store" {
-            roots
+            &roots
         } else if call.has_arg("path-info") {
             r#"{
                 "/nix/store/a-site-env": { "narSize": 500, "references": [] },

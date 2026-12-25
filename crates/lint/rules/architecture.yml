@@ -73,6 +73,7 @@ ignores:
   - crates/app/src/hub/fleet/records.rs
   - crates/app/src/hub/impact.rs
   - crates/app/src/hub/lock.rs
+  - crates/app/src/models/recorded.rs
   - crates/app/src/models/settings/tray.rs
   - crates/app/src/hub/integration.rs
   - crates/app/src/hub/test_support.rs

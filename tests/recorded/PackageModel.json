@@ -1,0 +1,232 @@
+{
+  "examples": {
+    "details": [
+      {
+        "attr": "git",
+        "error": "",
+        "installed": true,
+        "installedIn": [
+          "",
+          "home:alice"
+        ],
+        "known": true,
+        "meta": {
+          "broken": false,
+          "description": "Version control",
+          "homepage": "https://git-scm.com/",
+          "licenses": [
+            "GPL-2.0-only"
+          ],
+          "longDescription": "Keeps every version.",
+          "mainProgram": "git",
+          "maintainers": [
+            "alice"
+          ],
+          "name": "git-2.51.0",
+          "nixpkgsRev": "0123456789abcdef0123456789abcdef01234567",
+          "outputs": [
+            "out",
+            "man"
+          ],
+          "position": "pkgs/by-name/gi/git/package.nix:1",
+          "unfree": false,
+          "version": "2.51.0"
+        },
+        "state": "ready",
+        "summary": {
+          "description": "git\n  tool",
+          "version": "1.0"
+        }
+      },
+      {
+        "attr": "gone",
+        "error": "",
+        "installed": false,
+        "installedIn": [],
+        "known": false,
+        "meta": null,
+        "state": "unknown",
+        "summary": null
+      }
+    ],
+    "overview_commands": [
+      {
+        "attrs": [
+          "ripgrep"
+        ],
+        "command": "rg"
+      }
+    ],
+    "package_sets": [
+      [
+        "python3Packages"
+      ]
+    ],
+    "problems": [
+      [
+        {
+          "also": [
+            "steam"
+          ],
+          "attr": "git",
+          "byHand": {
+            "cause": "defined",
+            "files": [
+              "own.nix"
+            ],
+            "line": "nixpkgs.config.permittedInsecurePackages = [ \"git-2.51.0\" ];"
+          },
+          "every": true,
+          "kind": "insecure",
+          "mergeable": true,
+          "name": "git-2.51.0",
+          "vulnerabilities": [
+            "CVE-2026-0001"
+          ]
+        },
+        {
+          "also": [
+            "steam"
+          ],
+          "attr": "git",
+          "byHand": null,
+          "every": true,
+          "kind": "insecure",
+          "mergeable": true,
+          "name": "git-2.51.0",
+          "vulnerabilities": [
+            "CVE-2026-0001"
+          ]
+        }
+      ]
+    ],
+    "top": [
+      {
+        "rows": [
+          {
+            "attr": "git",
+            "description": "git tool",
+            "installed": true,
+            "version": "1.0"
+          }
+        ],
+        "total": 1
+      }
+    ],
+    "users": [
+      [
+        {
+          "name": "alice",
+          "place": "home:alice"
+        }
+      ]
+    ]
+  },
+  "properties": {
+    "command_error": "string",
+    "command_mode": "bool",
+    "command_state": "string",
+    "error": "string",
+    "has_more": "bool",
+    "installed_count": "int",
+    "overview_commands": "json",
+    "package_set": "string",
+    "revision": "int",
+    "set_error": "string",
+    "set_loading": "bool",
+    "size": "int",
+    "total": "int",
+    "users": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "details": {
+      "returns": "json",
+      "takes": [
+        "attr: string"
+      ]
+    },
+    "download_command_index": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "find_overview_command": {
+      "returns": "void",
+      "takes": [
+        "command: string"
+      ]
+    },
+    "is_known": {
+      "returns": "bool",
+      "takes": [
+        "attr: string"
+      ]
+    },
+    "load_more": {
+      "returns": "void",
+      "takes": []
+    },
+    "package_sets": {
+      "returns": "json",
+      "takes": []
+    },
+    "problems": {
+      "returns": "json",
+      "takes": [
+        "attr: string"
+      ]
+    },
+    "request_details": {
+      "returns": "void",
+      "takes": [
+        "attr: string"
+      ]
+    },
+    "search": {
+      "returns": "void",
+      "takes": [
+        "query: string"
+      ]
+    },
+    "set_command_mode": {
+      "returns": "void",
+      "takes": [
+        "enabled: bool"
+      ]
+    },
+    "set_only_installed": {
+      "returns": "void",
+      "takes": [
+        "only: bool"
+      ]
+    },
+    "set_package_set": {
+      "returns": "void",
+      "takes": [
+        "set: string"
+      ]
+    },
+    "top": {
+      "returns": "json",
+      "takes": [
+        "query: string",
+        "count: int"
+      ]
+    },
+    "try_package": {
+      "returns": "string",
+      "takes": [
+        "attr: string"
+      ]
+    }
+  }
+}

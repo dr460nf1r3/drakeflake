@@ -1,0 +1,108 @@
+{
+  "examples": {
+    "targets": [
+      [
+        {
+          "active": false,
+          "flake": "/srv/lab",
+          "host": "alpha",
+          "managed": "",
+          "name": "Lab",
+          "tray": false
+        }
+      ]
+    ]
+  },
+  "properties": {
+    "active": "string",
+    "targets": "json"
+  },
+  "signals": {
+    "open_requested": {
+      "returns": "void",
+      "takes": [
+        "section: string",
+        "target: string"
+      ]
+    },
+    "option_requested": {
+      "returns": "void",
+      "takes": [
+        "name: string",
+        "user: string"
+      ]
+    },
+    "package_requested": {
+      "returns": "void",
+      "takes": [
+        "attr: string"
+      ]
+    },
+    "specialisation_requested": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "add": {
+      "returns": "string",
+      "takes": [
+        "fields: json"
+      ]
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "edit": {
+      "returns": "string",
+      "takes": [
+        "old: string",
+        "fields: json"
+      ]
+    },
+    "move_down": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "move_up": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "remove": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "set_tray": {
+      "returns": "string",
+      "takes": [
+        "name: string",
+        "enabled: bool"
+      ]
+    },
+    "suggest_name": {
+      "returns": "string",
+      "takes": [
+        "flake: string"
+      ]
+    },
+    "switch_to": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    }
+  }
+}

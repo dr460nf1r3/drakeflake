@@ -6,7 +6,6 @@ import "../src/qml/pages/packages"
 Item {
     id: root
 
-    property var shown: []
     property int loads: 0
     property int downloads: 0
     property int searches: 0
@@ -14,7 +13,7 @@ Item {
     width: 900
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeCatalog
 
         property string state: "ready"
@@ -48,11 +47,13 @@ Item {
                         summary: "Summary",
                         icon: ""
                     }));
-            return all.filter(app => app.attr.includes(query) && (category === "" || app.attr === "app7"));
+            return fakeCatalog.like("search", all.filter(app => app.attr.includes(query) && (category === "" || app.attr === "app7")));
         }
+
+        of: "CatalogModel"
     }
 
-    QtObject {
+    FakeModel {
         id: fakePackages
 
         property int size: 10
@@ -60,17 +61,19 @@ Item {
         readonly property int revision: 0
 
         function problems(attr: string): var {
-            return [];
+            return fakePackages.like("problems", []);
         }
 
         function details(attr: string): var {
-            return {
+            return fakePackages.like("details", {
                 installed: attr === "app1"
-            };
+            });
         }
+
+        of: "PackageModel"
     }
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property int revision: 0
@@ -81,26 +84,23 @@ Item {
         }
 
         function package_states(attr: string): var {
-            return [];
+            return fakeChanges.like("package_states", []);
         }
 
         function customised(attr: string): string {
             return "";
         }
+
+        of: "ChangeModel"
+        helpers: ["added"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var catalogModel: fakeCatalog
-        readonly property var packageModel: fakePackages
-        readonly property var changeModel: fakeChanges
-        readonly property bool vibrancy: false
-        readonly property var pageStack: null
-
-        function showApp(attr: string, id: string): void {
-            root.shown = [attr, id];
-        }
+        catalogModel: fakeCatalog
+        packageModel: fakePackages
+        changeModel: fakeChanges
     }
 
     Component {
@@ -128,7 +128,7 @@ Item {
         }
 
         function init(): void {
-            root.shown = [];
+            fakeApp.shown = [];
             root.loads = 0;
             root.downloads = 0;
             fakePackages.error = "";
@@ -196,7 +196,7 @@ Item {
             compare(grid.currentIndex, 0);
             keyClick(Qt.Key_Right);
             keyClick(Qt.Key_Return);
-            compare(root.shown, ["app1", "id1"]);
+            compare(fakeApp.shown, [["app", "app1", "id1"]]);
         }
 
         function test_aTileTellsItsStateAndShowsForeignTextPlain(): void {

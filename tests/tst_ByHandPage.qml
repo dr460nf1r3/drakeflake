@@ -13,10 +13,10 @@ Item {
     width: 800
     height: 600
 
-    QtObject {
+    FakeModel {
         id: fakeInstalled
 
-        property var by_hand: [
+        property var by_hand: fakeInstalled.like("by_hand", [
             {
                 element: "hello",
                 name: "hello",
@@ -29,7 +29,7 @@ Item {
                 version: "1.0",
                 attr: "tool"
             }
-        ]
+        ])
 
         function load_by_hand(): void {
         }
@@ -38,9 +38,11 @@ Item {
             root.removed = element;
             return "busy <now>";
         }
+
+        of: "InstalledModel"
     }
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property int revision: 0
@@ -56,9 +58,11 @@ Item {
             fakeChanges.revision++;
             return "";
         }
+
+        of: "ChangeModel"
     }
 
-    QtObject {
+    FakeModel {
         id: fakePackages
 
         readonly property int revision: 0
@@ -66,18 +70,22 @@ Item {
         function is_known(attr: string): bool {
             return attr === "hello";
         }
+
+        of: "PackageModel"
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property var installedModel: fakeInstalled
-        readonly property var changeModel: fakeChanges
-        readonly property var packageModel: fakePackages
-        readonly property var systemModel: ({
-                running: false
-            })
-        readonly property var pageStack: null
+        installedModel: fakeInstalled
+        changeModel: fakeChanges
+        packageModel: fakePackages
+
+        systemModel: FakeModel {
+            property bool running: false
+
+            of: "SystemModel"
+        }
     }
 
     Component {

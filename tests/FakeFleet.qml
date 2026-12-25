@@ -2,7 +2,7 @@ import QtQuick
 
 // The deploy slots of fleetModel for the sheet tests. The plan mirrors the model's layers and
 // groups nodes with equal options into one command line, as `apply_runs` does.
-QtObject {
+FakeModel {
     id: fake
 
     property bool deploying: false
@@ -26,11 +26,17 @@ QtObject {
     property var reviews: []
     property bool askedUnits: false
     property int cancels: 0
-    property var defaults: ({
+    // The per-node options of a flake that saved none, and the run-wide ones a test changes.
+    readonly property var usual: ({
             goal: "switch",
-            parallel: 10,
-            nix_options: []
+            build_on_target: "hive",
+            upload_keys: true,
+            reboot: false,
+            substitute: true,
+            gzip: true,
+            force_replace_unknown_profiles: false
         })
+    property var defaults: ({})
     // What the model says about the goals and options, as a test sets it.
     readonly property var noAnswers: ({
             implied: {},
@@ -48,27 +54,23 @@ QtObject {
     }
 
     function deploy_rules(options: var, change: var): var {
-        return {
+        return fake.like("deploy_rules", {
             implied: fake.answers.implied,
             keys_only: fake.answers.keysOnly
-        };
+        });
     }
 
     function deploy_defaults(): var {
-        return fake.defaults;
+        return fake.like("deploy_defaults", Object.assign({
+            parallel: 10
+        }, fake.usual, fake.defaults));
     }
 
     // The model's layers: the run-wide options, then the node's own from the sheet or remembered.
     function entryOf(name: string, options: var, edited: var): var {
-        const base = {
-            goal: options.goal || "switch",
-            build_on_target: options.build_on_target || "hive",
-            upload_keys: options.upload_keys ?? true,
-            reboot: options.reboot ?? false,
-            substitute: options.substitute ?? true,
-            gzip: options.gzip ?? true,
-            force_replace_unknown_profiles: options.force_replace_unknown_profiles ?? false
-        };
+        const base = {};
+        for (const key in fake.usual)
+            base[key] = options[key] ?? fake.usual[key];
         const saved = Object.assign({}, fake.remembered[name]);
         if (options.next_boot === true) {
             delete saved.goal;
@@ -120,7 +122,7 @@ QtObject {
             else
                 lines.push(head + entry.name + goal);
         }
-        return {
+        return fake.like("deploy_plan", {
             nodes: nodes,
             node_options: entries,
             runs: lines.length,
@@ -135,7 +137,7 @@ QtObject {
             command: bad ? "" : lines.join("\n"),
             error: bad ? "These deploy options cannot be used" : "",
             unsaved: fake.unsaved
-        };
+        });
     }
 
     function wavesOf(nodes: var, options: var): var {
@@ -217,10 +219,9 @@ QtObject {
         fake.remembers = [];
         fake.remembered = {};
         fake.answers = fake.noAnswers;
-        fake.defaults = {
-            goal: "switch",
-            parallel: 10,
-            nix_options: []
-        };
+        fake.defaults = {};
     }
+
+    of: "FleetModel"
+    helpers: ["unsaved", "refusal", "calls", "remembers", "noReview", "hive", "reviews", "askedUnits", "cancels", "defaults", "usual", "noAnswers", "answers", "remembered", "answer", "entryOf", "flagsOf", "wavesOf", "finishReview", "reset"]
 }

@@ -75,3 +75,6 @@ fn joined(versions: &std::collections::BTreeSet<String>) -> String {
         .collect::<Vec<_>>()
         .join(", ")
 }
+
+#[cfg(test)]
+pub mod tests;

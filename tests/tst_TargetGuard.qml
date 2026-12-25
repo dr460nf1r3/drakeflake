@@ -9,7 +9,7 @@ Item {
     width: 600
     height: 400
 
-    QtObject {
+    FakeModel {
         id: fakeSystem
 
         property bool running: false
@@ -19,9 +19,9 @@ Item {
         property string operation: ""
         property string last_result: ""
         property var applied: []
-        property var capabilities: ({
-                specialisations: true
-            })
+        property var capabilities: fakeSystem.like("capabilities", {
+            specialisations: true
+        })
 
         signal state_changed
 
@@ -36,9 +36,12 @@ Item {
             fakeSystem.last_result = result;
             fakeSystem.state_changed();
         }
+
+        of: "SystemModel"
+        helpers: ["refuses", "applied", "finish"]
     }
 
-    QtObject {
+    FakeModel {
         id: fakeChanges
 
         property int count: 0
@@ -49,6 +52,8 @@ Item {
         function clear(): void {
             fakeChanges.count = 0;
         }
+
+        of: "ChangeModel"
     }
 
     QtObject {
@@ -66,21 +71,17 @@ Item {
         id: fakeTargets
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property QtObject systemModel: fakeSystem
-        property QtObject changeModel: fakeChanges
-        property QtObject targetsModel: fakeTargets
-        property QtObject fleetModel: QtObject {
-            property bool available: true
-        }
-        property QtObject pageStack: fakeStack
-        property string section: "options"
-        property bool setupOpen: false
-        property var notes: []
         property var asked: []
-        readonly property var sectionPages: ({
+
+        systemModel: fakeSystem
+        changeModel: fakeChanges
+        targetsModel: fakeTargets
+        pageStack: fakeStack
+        section: "options"
+        sectionPages: ({
                 generations: {
                     askSpecialisation: name => {
                         fakeApp.asked = fakeApp.asked.concat([name]);
@@ -88,12 +89,10 @@ Item {
                 }
             })
 
-        function showPassiveNotification(text: string): void {
-            fakeApp.notes = fakeApp.notes.concat([text]);
-        }
+        fleetModel: FakeModel {
+            property bool available: true
 
-        function showSection(name: string): void {
-            fakeApp.section = name;
+            of: "FleetModel"
         }
     }
 
@@ -124,7 +123,7 @@ Item {
             fakeTargets.refusal = "";
             fakeApp.fleetModel.available = true;
             fakeApp.section = "options";
-            fakeApp.notes = [];
+            fakeApp.shown = [];
             fakeApp.asked = [];
             fakeSystem.capabilities = {
                 specialisations: true
@@ -190,14 +189,14 @@ Item {
             fakeSystem.operation = "rebuild";
             opened().request("Servers");
             compare(fakeTargets.calls, []);
-            verify(fakeApp.notes[0].includes("Rebuilding the system"), fakeApp.notes[0]);
+            verify(fakeApp.shownOf("notice")[0].includes("Rebuilding the system"), fakeApp.shownOf("notice")[0]);
         }
 
         function test_aRefusedSwitchKeepsTheDetails(): void {
             fakeStack.depth = 2;
             fakeTargets.refusal = "The flake path is empty.";
             opened().request("Servers");
-            compare(fakeApp.notes, ["The flake path is empty."]);
+            compare(fakeApp.shownOf("notice"), ["The flake path is empty."]);
             compare(fakeStack.depth, 2);
         }
 
@@ -310,7 +309,7 @@ Item {
             };
             guard.open("", "caches");
             compare(fakeApp.section, "options");
-            compare(fakeApp.notes.length, 1);
+            compare(fakeApp.shownOf("notice").length, 1);
             guard.open("", "inputs");
             compare(fakeApp.section, "inputs");
         }

@@ -9,21 +9,23 @@ Item {
     width: 500
     height: 200
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property QtObject functionModel: QtObject {
+        functionModel: FakeModel {
             property int revision: 0
 
             function details(path: string): var {
-                return {
+                return like("details", {
                     known: true,
                     code: "",
                     aliases: Array.from({
                         length: 200
                     }, (_, at) => "lib.alias" + at)
-                };
+                });
             }
+
+            of: "FunctionModel"
         }
     }
 

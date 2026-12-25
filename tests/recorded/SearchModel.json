@@ -1,0 +1,49 @@
+{
+  "examples": {
+    "flake_hits": [
+      {
+        "hits": [
+          {
+            "display": "hosts/alpha.nix",
+            "file": "/flake/hosts/alpha.nix",
+            "kind": "attribute",
+            "line": 12,
+            "path": "services.openssh.enable",
+            "snippet": "services.openssh.enable = true;"
+          }
+        ],
+        "query": "ssh",
+        "total": 1
+      }
+    ]
+  },
+  "properties": {
+    "flake_hits": "json",
+    "searching": "bool"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "open_hit": {
+      "returns": "void",
+      "takes": [
+        "file: string",
+        "line: int"
+      ]
+    },
+    "search_flake": {
+      "returns": "void",
+      "takes": [
+        "query: string"
+      ]
+    }
+  }
+}

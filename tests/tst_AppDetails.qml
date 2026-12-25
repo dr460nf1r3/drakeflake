@@ -9,42 +9,46 @@ Item {
     width: 600
     height: 600
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property QtObject catalogModel: QtObject {
+        catalogModel: FakeModel {
             function app(attr: string, id: string): var {
-                return id === "org.kde.kate" ? {
+                return like("app", id === "org.kde.kate" ? {
                     name: "Kate",
                     summary: "Text <b>editor",
                     icon: "",
                     description: "For <i>programmers",
                     homepage: "https://example.org"
-                } : null;
+                } : null);
             }
+
+            of: "CatalogModel"
         }
-        readonly property QtObject packageModel: QtObject {
+        packageModel: FakeModel {
             readonly property int revision: 0
             readonly property var users: []
 
             function details(attr: string): var {
-                return {
+                return like("details", {
                     state: "ready",
                     installed: false,
                     meta: {
                         longDescription: "From nixpkgs"
                     }
-                };
+                });
             }
 
             function request_details(attr: string): void {
             }
 
             function problems(attr: string): var {
-                return [];
+                return like("problems", []);
             }
+
+            of: "PackageModel"
         }
-        readonly property QtObject changeModel: QtObject {
+        changeModel: FakeModel {
             readonly property int revision: 0
 
             function package_state(attr: string): string {
@@ -52,9 +56,9 @@ Item {
             }
 
             function setting(name: string, specialisation: string): var {
-                return {
+                return like("setting", {
                     state: ""
-                };
+                });
             }
 
             function customised(attr: string): string {
@@ -62,35 +66,37 @@ Item {
             }
 
             function package_states(attr: string): var {
-                return [];
+                return like("package_states", []);
             }
 
             function specialisations(): var {
-                return [];
+                return like("specialisations", []);
             }
 
             function source_list(): var {
-                return [];
+                return like("source_list", []);
             }
+
+            of: "ChangeModel"
         }
-        readonly property QtObject optionModel: QtObject {
+        optionModel: FakeModel {
             readonly property int revision: 0
 
             function module_for(attr: string, prefix: string): string {
                 return "";
             }
+
+            of: "OptionModel"
         }
-        readonly property FakePins pinsModel: FakePins {
+        pinsModel: FakePins {
         }
-        readonly property var systemModel: ({
-                kind: "nixos",
-                capabilities: {
-                    specialisations: true
-                }
+        systemModel: FakeModel {
+            property string kind: "nixos"
+            property var capabilities: like("capabilities", {
+                specialisations: true
             })
 
-        function docText(text: string): string {
-            return text;
+            of: "SystemModel"
         }
     }
 

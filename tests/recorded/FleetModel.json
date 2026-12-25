@@ -1,0 +1,814 @@
+{
+  "examples": {
+    "bootstrap": [
+      {
+        "detail": "",
+        "hardware": "",
+        "node": "",
+        "result": "",
+        "running": false
+      }
+    ],
+    "bootstrap_plan": [
+      {
+        "command": "nixos-anywhere --copy-host-keys --flake '.#alpha' --target-host root@192.0.2.11",
+        "error": "",
+        "unsaved": 0,
+        "wipes": true
+      }
+    ],
+    "bootstrap_sheet": [
+      {
+        "defaults": {
+          "build_on": "auto",
+          "copy_host_keys": true,
+          "debug": false,
+          "hardware_config": "none",
+          "phases": [
+            "kexec",
+            "disko",
+            "install",
+            "reboot"
+          ],
+          "print_build_logs": false,
+          "show_trace": false,
+          "substitute_on_destination": true
+        },
+        "disks": [
+          "/dev/vda"
+        ],
+        "flake": "/flake",
+        "hardware_path": "",
+        "host": "192.0.2.11",
+        "node": "alpha",
+        "options": {
+          "build_on": "auto",
+          "copy_host_keys": true,
+          "debug": false,
+          "hardware_config": "none",
+          "phases": [
+            "kexec",
+            "disko",
+            "install",
+            "reboot"
+          ],
+          "print_build_logs": false,
+          "show_trace": false,
+          "substitute_on_destination": true
+        },
+        "port": 2222,
+        "this_machine": false,
+        "user": "root"
+      },
+      {}
+    ],
+    "deploy_defaults": [
+      {
+        "build_on_target": "hive",
+        "canary": [],
+        "eval_node_limit": 0,
+        "evaluator": "chunked",
+        "force_replace_unknown_profiles": false,
+        "goal": "switch",
+        "gzip": true,
+        "impure": false,
+        "keep_result": false,
+        "nix_options": [],
+        "parallel": 10,
+        "reboot": false,
+        "safety_timer": false,
+        "show_trace": false,
+        "substitute": true,
+        "upload_keys": true,
+        "wave_size": 0
+      }
+    ],
+    "deploy_plan": [
+      {
+        "command": "colmena --color never apply --verbose --no-keys --reboot --no-substitute --no-gzip --force-replace-unknown-profiles --build-on-target --nix-option max-jobs 4 --on alpha boot",
+        "error": "",
+        "guarded": [],
+        "left_out": [
+          {
+            "name": "gamma",
+            "reason": "this_machine"
+          },
+          {
+            "name": "delta",
+            "reason": "does_not_evaluate"
+          }
+        ],
+        "node_options": [
+          {
+            "changed": {
+              "build_on_target": "always",
+              "force_replace_unknown_profiles": true,
+              "goal": "boot",
+              "gzip": false,
+              "reboot": true,
+              "substitute": false,
+              "upload_keys": false
+            },
+            "hive": false,
+            "keys_only": false,
+            "name": "alpha",
+            "options": {
+              "build_on_target": "always",
+              "force_replace_unknown_profiles": true,
+              "goal": "boot",
+              "gzip": false,
+              "reboot": true,
+              "substitute": false,
+              "upload_keys": false
+            },
+            "own": true,
+            "reboots": true
+          }
+        ],
+        "nodes": [
+          "alpha"
+        ],
+        "runs": 1,
+        "unsaved": 0,
+        "waves": [
+          [
+            "alpha"
+          ]
+        ]
+      },
+      {
+        "command": "colmena --color never apply --verbose --nix-option max-jobs 4 --on alpha switch",
+        "error": "",
+        "guarded": [],
+        "left_out": [
+          {
+            "name": "gamma",
+            "reason": "this_machine"
+          },
+          {
+            "name": "delta",
+            "reason": "does_not_evaluate"
+          }
+        ],
+        "node_options": [
+          {
+            "changed": {},
+            "hive": false,
+            "keys_only": false,
+            "name": "alpha",
+            "options": {
+              "build_on_target": "hive",
+              "force_replace_unknown_profiles": false,
+              "goal": "switch",
+              "gzip": true,
+              "reboot": false,
+              "substitute": true,
+              "upload_keys": true
+            },
+            "own": false,
+            "reboots": false
+          }
+        ],
+        "nodes": [
+          "alpha"
+        ],
+        "runs": 1,
+        "unsaved": 0,
+        "waves": [
+          [
+            "alpha"
+          ]
+        ]
+      }
+    ],
+    "deploy_rules": [
+      {
+        "implied": {
+          "goal": "boot"
+        },
+        "keys_only": false
+      },
+      {
+        "implied": {
+          "reboot": false
+        },
+        "keys_only": false
+      }
+    ],
+    "log": [
+      {
+        "cut": false,
+        "error": "",
+        "message": "",
+        "node": "alpha",
+        "running": false,
+        "text": "started",
+        "unit": "nginx.service"
+      },
+      {}
+    ],
+    "nodes": [
+      [
+        {
+          "allow_local_deployment": false,
+          "attention": true,
+          "bootstrappable": true,
+          "broken": false,
+          "build_on_target": false,
+          "checkable": true,
+          "checked_at": 1797000000,
+          "checking": false,
+          "commit": "differs",
+          "deploy": "",
+          "deploy_error": "",
+          "deploy_goal": null,
+          "deploy_skipped": "",
+          "deployable": true,
+          "deployed": -1,
+          "detail": "",
+          "disks": [
+            "/dev/vda"
+          ],
+          "error": "",
+          "escalation": false,
+          "expected": "/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha",
+          "expected_error": "",
+          "failed_units": [
+            "backup.service"
+          ],
+          "health": "unhealthy",
+          "health_reasons": [
+            {
+              "detail": "",
+              "reason": "other_system"
+            }
+          ],
+          "in_sync": "no",
+          "kernel": "6.12.8",
+          "keys": [
+            "wifi"
+          ],
+          "name": "alpha",
+          "nix_free": -1,
+          "nixpkgs": "matches",
+          "nixpkgs_revision": "abcdef0",
+          "pending": {
+            "ahead": 0,
+            "behind": 1,
+            "commits": [
+              {
+                "commit": "4f2c1d0",
+                "subject": "feat: a host"
+              }
+            ],
+            "effect": "differs"
+          },
+          "reach": "online",
+          "reboot": "unknown",
+          "revision": "0000000abc",
+          "rollback": {
+            "earlier": false,
+            "goal": "switch",
+            "recorded_at": 1766300000,
+            "target": "/nix/store/0c3hbbxrbyj0azqsyvmzrfhm4pjk2gil-nixos-system-alpha"
+          },
+          "root_free": -1,
+          "sort": {
+            "checked": 1797000000,
+            "commit": 2,
+            "deployed": null,
+            "disk": null,
+            "failed": 1,
+            "kernel": "6.12.8",
+            "nixpkgs": 0,
+            "node": "alpha",
+            "online": 0,
+            "reboot": null,
+            "state": 5,
+            "sync": 2,
+            "tags": "web",
+            "target": "root@192.0.2.11:2222",
+            "test_live": null,
+            "uptime": null
+          },
+          "state": "degraded",
+          "system": "x86_64-linux",
+          "tags": [
+            "web"
+          ],
+          "target": "root@192.0.2.11:2222",
+          "test_live": "unknown",
+          "this_machine": false,
+          "unrecorded": false,
+          "upkeep": "",
+          "upkeep_chore": "",
+          "upkeep_detail": "",
+          "uptime": -1
+        },
+        {
+          "allow_local_deployment": false,
+          "attention": false,
+          "bootstrappable": false,
+          "broken": false,
+          "build_on_target": false,
+          "checkable": true,
+          "checked_at": 0,
+          "checking": false,
+          "deploy": "",
+          "deploy_error": "",
+          "deploy_goal": null,
+          "deploy_skipped": "",
+          "deployable": false,
+          "detail": "",
+          "disks": [],
+          "error": "",
+          "escalation": false,
+          "expected": "",
+          "expected_error": "",
+          "health": "",
+          "health_reasons": [],
+          "in_sync": "not_evaluated",
+          "keys": [],
+          "name": "gamma",
+          "pending": null,
+          "reach": "unchecked",
+          "rollback": null,
+          "sort": {
+            "checked": null,
+            "commit": null,
+            "deployed": null,
+            "disk": null,
+            "failed": null,
+            "kernel": null,
+            "nixpkgs": null,
+            "node": "gamma",
+            "online": null,
+            "reboot": null,
+            "state": null,
+            "sync": 3,
+            "tags": null,
+            "target": null,
+            "test_live": null,
+            "uptime": null
+          },
+          "system": "x86_64-linux",
+          "tags": [],
+          "target": "",
+          "this_machine": true,
+          "unrecorded": false,
+          "upkeep": "",
+          "upkeep_chore": "",
+          "upkeep_detail": ""
+        },
+        {
+          "allow_local_deployment": false,
+          "attention": false,
+          "bootstrappable": false,
+          "broken": true,
+          "build_on_target": false,
+          "checkable": false,
+          "checked_at": 0,
+          "checking": false,
+          "deploy": "",
+          "deploy_error": "",
+          "deploy_goal": null,
+          "deploy_skipped": "",
+          "deployable": false,
+          "detail": "",
+          "disks": [],
+          "error": "delta has no address yet",
+          "escalation": false,
+          "expected": "",
+          "expected_error": "",
+          "health": "",
+          "health_reasons": [],
+          "in_sync": "",
+          "keys": [],
+          "name": "delta",
+          "pending": null,
+          "reach": "unchecked",
+          "rollback": null,
+          "sort": {
+            "checked": null,
+            "commit": null,
+            "deployed": null,
+            "disk": null,
+            "failed": null,
+            "kernel": null,
+            "nixpkgs": null,
+            "node": "delta",
+            "online": null,
+            "reboot": null,
+            "state": 6,
+            "sync": null,
+            "tags": null,
+            "target": null,
+            "test_live": null,
+            "uptime": null
+          },
+          "system": "",
+          "tags": [],
+          "target": "",
+          "this_machine": false,
+          "unrecorded": false,
+          "upkeep": "",
+          "upkeep_chore": "",
+          "upkeep_detail": ""
+        }
+      ]
+    ],
+    "review": [
+      {
+        "command": "",
+        "nodes": [
+          {
+            "checks": {
+              "findings": [
+                {
+                  "free": 1,
+                  "kind": "store_full",
+                  "need": 2
+                },
+                {
+                  "kind": "reboot"
+                },
+                {
+                  "container": "web",
+                  "kind": "missing_source",
+                  "path": "/srv/web"
+                }
+              ],
+              "units": {
+                "connection": [],
+                "containers": [],
+                "kept": [
+                  "sshd.service"
+                ],
+                "reload": [
+                  "dbus.service"
+                ],
+                "restart": [
+                  "display-manager.service"
+                ],
+                "start": [
+                  "container@web.service"
+                ],
+                "state": "changes",
+                "stop": [
+                  "cups.service"
+                ]
+              }
+            },
+            "cut": true,
+            "detail": "",
+            "lines": [
+              "nginx: 1.26.2 → 1.27.3"
+            ],
+            "name": "alpha",
+            "progress": "building",
+            "reason": "",
+            "result": "changes"
+          },
+          {
+            "checks": {
+              "findings": [
+                {
+                  "free": 1,
+                  "kind": "store_full",
+                  "need": 2
+                },
+                {
+                  "kind": "reboot"
+                },
+                {
+                  "container": "web",
+                  "kind": "missing_source",
+                  "path": "/srv/web"
+                }
+              ],
+              "units": {
+                "detail": "no",
+                "state": "failed"
+              }
+            },
+            "cut": false,
+            "detail": "error: not valid",
+            "lines": [],
+            "name": "delta",
+            "progress": "",
+            "reason": "nix_failed",
+            "result": "not_comparable"
+          }
+        ],
+        "outcome": "succeeded",
+        "running": false
+      },
+      {
+        "command": "",
+        "nodes": [
+          {
+            "name": "alpha",
+            "progress": "building",
+            "result": ""
+          }
+        ],
+        "outcome": "",
+        "running": false
+      },
+      {
+        "command": "",
+        "nodes": [],
+        "outcome": "",
+        "running": false
+      }
+    ],
+    "rollback": [
+      {
+        "detail": "",
+        "node": "",
+        "result": "",
+        "running": false
+      }
+    ],
+    "settings": [
+      {
+        "bootstrap": {
+          "build_on": "auto",
+          "copy_host_keys": true,
+          "debug": false,
+          "hardware_config": "none",
+          "phases": [
+            "kexec",
+            "disko",
+            "install",
+            "reboot"
+          ],
+          "print_build_logs": false,
+          "show_trace": false,
+          "substitute_on_destination": true
+        },
+        "colmena_source": "path",
+        "deploy": {
+          "build_on_target": "hive",
+          "canary": [],
+          "eval_node_limit": 0,
+          "evaluator": "chunked",
+          "force_replace_unknown_profiles": false,
+          "goal": "switch",
+          "gzip": true,
+          "impure": false,
+          "keep_result": false,
+          "nix_options": [],
+          "parallel": 10,
+          "reboot": false,
+          "safety_timer": false,
+          "show_trace": false,
+          "substitute": true,
+          "upload_keys": true,
+          "wave_size": 0
+        },
+        "flake": "/flake",
+        "health_timeout": 120,
+        "log_lines": 50,
+        "nixos_anywhere_source": "path",
+        "status_minutes": 5,
+        "status_refresh": "app",
+        "status_timeout": 10,
+        "tray_checks": []
+      }
+    ],
+    "tags": [
+      [
+        "web"
+      ]
+    ],
+    "terminal": [
+      {
+        "command": "",
+        "error": "",
+        "node": ""
+      }
+    ],
+    "upkeep": [
+      {
+        "chore": "",
+        "result": "",
+        "running": false
+      }
+    ]
+  },
+  "properties": {
+    "attention_count": "int",
+    "available": "bool",
+    "bootstrap": "json",
+    "checking": "bool",
+    "compare_message": "string",
+    "comparing": "bool",
+    "deploy_result": "string",
+    "deploying": "bool",
+    "loading": "bool",
+    "log": "json",
+    "message": "string",
+    "nodes": "json",
+    "problem": "string",
+    "review": "json",
+    "rollback": "json",
+    "settings": "json",
+    "status_message": "string",
+    "tags": "json",
+    "terminal": "json",
+    "upkeep": "json",
+    "version": "string"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "bootstrap_node": {
+      "returns": "string",
+      "takes": [
+        "sheet: json",
+        "typed: string"
+      ]
+    },
+    "bootstrap_plan": {
+      "returns": "json",
+      "takes": [
+        "sheet: json"
+      ]
+    },
+    "bootstrap_sheet": {
+      "returns": "json",
+      "takes": [
+        "node: string"
+      ]
+    },
+    "cancel_compare": {
+      "returns": "void",
+      "takes": []
+    },
+    "cancel_review": {
+      "returns": "void",
+      "takes": []
+    },
+    "check_all": {
+      "returns": "string",
+      "takes": []
+    },
+    "check_due": {
+      "returns": "bool",
+      "takes": []
+    },
+    "check_node": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "clear_review": {
+      "returns": "void",
+      "takes": []
+    },
+    "compare": {
+      "returns": "string",
+      "takes": []
+    },
+    "deploy": {
+      "returns": "string",
+      "takes": [
+        "names: json",
+        "options: json",
+        "nodes: json"
+      ]
+    },
+    "deploy_defaults": {
+      "returns": "json",
+      "takes": []
+    },
+    "deploy_plan": {
+      "returns": "json",
+      "takes": [
+        "names: json",
+        "options: json",
+        "nodes: json"
+      ]
+    },
+    "deploy_rules": {
+      "returns": "json",
+      "takes": [
+        "options: json",
+        "change: json"
+      ]
+    },
+    "dismiss_results": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "maintain": {
+      "returns": "string",
+      "takes": [
+        "names: json",
+        "chore: string",
+        "number: int"
+      ]
+    },
+    "open_terminal": {
+      "returns": "string",
+      "takes": [
+        "node: string"
+      ]
+    },
+    "reload": {
+      "returns": "void",
+      "takes": []
+    },
+    "remember_bootstrap": {
+      "returns": "string",
+      "takes": [
+        "sheet: json"
+      ]
+    },
+    "remember_deploy": {
+      "returns": "string",
+      "takes": [
+        "names: json",
+        "options: json",
+        "nodes: json"
+      ]
+    },
+    "review_deploy": {
+      "returns": "string",
+      "takes": [
+        "names: json",
+        "options: json",
+        "nodes: json",
+        "units: bool"
+      ]
+    },
+    "roll_back": {
+      "returns": "string",
+      "takes": [
+        "name: string",
+        "target: string"
+      ]
+    },
+    "set_bootstrap_defaults": {
+      "returns": "string",
+      "takes": [
+        "options: json"
+      ]
+    },
+    "set_colmena_source": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "set_deploy_defaults": {
+      "returns": "string",
+      "takes": [
+        "options: json"
+      ]
+    },
+    "set_fleet_number": {
+      "returns": "string",
+      "takes": [
+        "name: string",
+        "value: int"
+      ]
+    },
+    "set_nixos_anywhere_source": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "set_status_refresh": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "set_tray_checks": {
+      "returns": "string",
+      "takes": [
+        "folder: string",
+        "on: bool"
+      ]
+    },
+    "show_log": {
+      "returns": "string",
+      "takes": [
+        "node: string",
+        "unit: string"
+      ]
+    }
+  }
+}

@@ -647,6 +647,7 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
+ "syn 2.0.119",
  "tempfile",
  "wayland-backend",
  "wayland-client",

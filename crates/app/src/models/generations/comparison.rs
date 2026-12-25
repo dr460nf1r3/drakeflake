@@ -122,4 +122,4 @@ fn line(part: &DifferentPart) -> String {
 }
 
 #[cfg(test)]
-mod tests;
+pub mod tests;

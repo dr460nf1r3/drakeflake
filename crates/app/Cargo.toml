@@ -65,3 +65,4 @@ workspace = true
 
 [dev-dependencies]
 drakeflake-exec = { workspace = true, features = ["testing"] }
+syn.workspace = true

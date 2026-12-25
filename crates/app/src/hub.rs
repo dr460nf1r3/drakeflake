@@ -107,12 +107,11 @@ pub use load::LoadRequest;
 pub use lock::Upstream;
 pub use mailbox::Mailbox;
 pub use mailboxes::{BusyModels, Mailboxes};
-use messages::WarningId;
 pub use messages::{
     ChangesMsg, CheckRequest, CommandLookupError, ConsoleMsg, EvalError, FunctionsMsg,
     GenerationsMsg, ImagesMsg, InputsMsg, LockReadError, ManagedError, Mode, OptionsMsg,
     PackagesMsg, Question, SearchMsg, SettingsMsg, SetupMsg, Staged, SystemMsg, TargetInfo,
-    TargetsChanged, Warning,
+    TargetsChanged, Warning, WarningId,
 };
 use operations::{Exclusive, Operations};
 pub use operations::{Operation, Outcome};

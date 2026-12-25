@@ -18,18 +18,17 @@ Item {
     width: 900
     height: 1200
 
-    Component {
-        id: appComponent
+    FakeEntries {
+        id: fakeApp
 
-        FakeEntries {
-        }
+        pageStack: fakeStack
     }
 
     Component {
         id: pageComponent
 
         EntryPage {
-            options: app.optionModel
+            options: fakeApp.optionModel
             parentName: "users.users"
             anchors.fill: parent
         }
@@ -51,13 +50,8 @@ Item {
     }
 
     TestCase {
-        property var app: null
-
         function init(): void {
-            // A temporary one would go before the pages that read it.
-            app?.destroy();
-            app = appComponent.createObject(root);
-            app.pageStack = fakeStack;
+            fakeApp.reset();
         }
 
         function cleanup(): void {
@@ -69,7 +63,7 @@ Item {
 
         function opened(entry: string, fresh: bool): var {
             const page = createTemporaryObject(pageComponent, root, {
-                app: app,
+                app: fakeApp,
                 entry: entry,
                 fresh: fresh
             });
@@ -82,7 +76,7 @@ Item {
         }
 
         function look(changed: var): void {
-            const own = app.ownFilesModel;
+            const own = fakeApp.ownFilesModel;
             const file = name => ({
                         path: "/flake/" + name,
                         name: name,
@@ -104,7 +98,7 @@ Item {
 
         function test_typedValuesGoToTheChosenFileAtOnce(): void {
             const page = opened("users.users.alice", false);
-            const own = app.ownFilesModel;
+            const own = fakeApp.ownFilesModel;
             tryVerify(() => own.calls.length === 1);
             compare(own.calls[0][1], "users.users.alice");
             compare(own.calls[0][2][0].fields.map(field => field.name.split(".").pop()), ["uid", "isNormalUser", "password"]);
@@ -167,7 +161,7 @@ Item {
                     detail: ""
                 }
             });
-            compare(app.drafts.all.map(draft => draft.name), ["users.users.alice.password"]);
+            compare(fakeApp.drafts.all.map(draft => draft.name), ["users.users.alice.password"]);
         }
 
         function test_aValueThatStaysOutOfTheFileSaysWhy(): void {
@@ -195,7 +189,7 @@ Item {
                 priority: "force"
             });
             verify(findChild(page, "writeEntry").enabled);
-            const asked = app.changes.asked;
+            const asked = fakeApp.changeModel.asked;
             compare([asked.name, asked.on, asked.mode, asked.priority], ["users.users.alice.password", "form", "typed", "force"]);
         }
 
@@ -226,7 +220,7 @@ Item {
             tryVerify(() => findChild(page, "ownActions").removeDialog.opened);
             findChild(page, "ownActions").removeDialog.close();
 
-            const own = app.ownFilesModel;
+            const own = fakeApp.ownFilesModel;
             own.view = own.state({
                 written: ["users.users.alice"],
                 outcome: {
@@ -241,7 +235,7 @@ Item {
         function test_aNewEntryIsStagedOnceItHasWhatItNeeds(): void {
             const page = opened("users.users.carol", true);
             const stage = findChild(page, "stageEntry");
-            compare(app.drafts.all.map(draft => draft.name), ["users.users.carol.isNormalUser"]);
+            compare(fakeApp.drafts.all.map(draft => draft.name), ["users.users.carol.isNormalUser"]);
             verify(!stage.enabled);
             verify(findChild(page, "entryMissing").text.includes("uid"));
 
@@ -250,8 +244,8 @@ Item {
             });
             verify(stage.enabled);
             stage.clicked();
-            compare(app.calls.filter(call => call.startsWith("stage")), ["stage users.users.carol.isNormalUser true  ", "stage users.users.carol.uid 7  "]);
-            compare(app.drafts.all, []);
+            compare(fakeApp.calls.filter(call => call.startsWith("stage")), ["stage users.users.carol.isNormalUser true  ", "stage users.users.carol.uid 7  "]);
+            compare(fakeApp.drafts.all, []);
             compare(findChild(fieldOf(page, "uid"), "fieldState").text, "staged");
         }
 
@@ -264,21 +258,21 @@ Item {
                 text: "bad"
             });
             findChild(page, "stageEntry").clicked();
-            compare(app.calls.filter(call => call.startsWith("stage")), []);
+            compare(fakeApp.calls.filter(call => call.startsWith("stage")), []);
             verify(findChild(page, "entryProblem").text.includes("password: refused"));
 
             findChild(page, "discardFields").clicked();
-            compare(app.drafts.all, []);
+            compare(fakeApp.drafts.all, []);
             verify(!findChild(page, "entryProblem").visible);
             verify(!findChild(page, "stageEntry").enabled);
         }
 
         function test_anEmptyEntryCanBeStaged(): void {
-            app.options.fields = app.options.fields.filter(field => field.group === "other");
+            fakeApp.optionModel.fields = fakeApp.optionModel.fields.filter(field => field.group === "other");
             const page = opened("users.users.carol", true);
             compare(findChild(page, "stageEntry").text, "Stage Empty Entry");
             findChild(page, "stageEntry").clicked();
-            verify(app.calls.includes("empty users.users.carol"));
+            verify(fakeApp.calls.includes("empty users.users.carol"));
         }
 
         function test_typedTextMovesToTheChosenScope(): void {
@@ -287,19 +281,19 @@ Item {
                 text: "7"
             });
             page.chooseScope("travel", "");
-            compare(app.drafts.all.map(draft => [draft.specialisation, draft.name]), [["travel", "users.users.alice.uid"]]);
+            compare(fakeApp.drafts.all.map(draft => [draft.specialisation, draft.name]), [["travel", "users.users.alice.uid"]]);
             compare(fieldOf(page, "uid").text, "7");
             page.chooseScope("", "alpha");
             findChild(page, "stageEntry").clicked();
-            verify(app.calls.includes("stage users.users.alice.uid 7  alpha"));
+            verify(fakeApp.calls.includes("stage users.users.alice.uid 7  alpha"));
         }
 
         function saved(hosts: var): void {
             for (const path of Object.keys(hosts)) {
-                app.changes.staged["users.users.alice." + path] = "1";
-                app.changes.hosts["users.users.alice." + path] = hosts[path];
+                fakeApp.changeModel.staged["users.users.alice." + path] = "1";
+                fakeApp.changeModel.hosts["users.users.alice." + path] = hosts[path];
             }
-            app.changes.revision++;
+            fakeApp.changeModel.revision++;
         }
 
         function test_theFormOpensForTheHostOfTheEntry(): void {
@@ -312,14 +306,14 @@ Item {
             fieldOf(page, "password").edited({
                 text: "x"
             });
-            compare(app.drafts.of("users.users.alice.password", "").host, "laptop");
+            compare(fakeApp.drafts.of("users.users.alice.password", "").host, "laptop");
 
             scope.choose("");
             compare(scope.currentValue, "");
-            compare(app.drafts.of("users.users.alice.uid", "").host, "");
+            compare(fakeApp.drafts.of("users.users.alice.uid", "").host, "");
             findChild(page, "stageEntry").clicked();
-            verify(app.calls.includes("stage users.users.alice.uid 1  "));
-            verify(app.calls.includes("stage users.users.alice.password x  "));
+            verify(fakeApp.calls.includes("stage users.users.alice.uid 1  "));
+            verify(fakeApp.calls.includes("stage users.users.alice.password x  "));
         }
 
         function test_differentHostsStayUntilOneIsChosen(): void {
@@ -333,23 +327,23 @@ Item {
             fieldOf(page, "uid").edited({
                 text: "7"
             });
-            compare(app.drafts.of("users.users.alice.uid", "").host, "laptop");
+            compare(fakeApp.drafts.of("users.users.alice.uid", "").host, "laptop");
             compare(scope.displayText, "Different for each option");
 
             scope.choose("");
-            compare(app.drafts.of("users.users.alice.uid", "").host, "");
-            compare(app.drafts.of("users.users.alice.uid", "").text, "7");
+            compare(fakeApp.drafts.of("users.users.alice.uid", "").host, "");
+            compare(fakeApp.drafts.of("users.users.alice.uid", "").text, "7");
             compare(scope.currentValue, "");
             findChild(page, "discardFields").clicked();
             compare(scope.displayText, "Different for each option");
         }
 
         function test_aHomeOnItsOwnHasNoHosts(): void {
-            app.changes.hostScope = false;
+            fakeApp.changeModel.hostScope = false;
             const page = opened("users.users.alice", false);
             wait(0);
             verify(!findChild(page, "entryScope").visible);
-            verify(!app.calls.includes("evaluate networking.hostName"));
+            verify(!fakeApp.calls.includes("evaluate networking.hostName"));
         }
 
         function test_everyProblemHasItsOwnLine(): void {
@@ -387,18 +381,18 @@ Item {
             findChild(field, "expandField").clicked();
             compare(findChild(field, "fieldDescription").text, "All about password");
             findChild(field, "fieldMode").picked("expression");
-            compare(app.drafts.of("users.users.alice.password", "").mode, "expression");
+            compare(fakeApp.drafts.of("users.users.alice.password", "").mode, "expression");
             verify(findChild(findChild(field, "fieldEditor"), "area").visible);
         }
 
         function test_onlyKnownEntriesAreEvaluated(): void {
             opened("users.users.carol", true);
             wait(0);
-            verify(!app.calls.includes("evaluate users.users.carol.uid"));
+            verify(!fakeApp.calls.includes("evaluate users.users.carol.uid"));
 
             opened("users.users.alice", false);
-            tryVerify(() => app.calls.includes("evaluate users.users.alice.uid"));
-            verify(!app.calls.includes("evaluate users.users.alice.keys"));
+            tryVerify(() => fakeApp.calls.includes("evaluate users.users.alice.uid"));
+            verify(!fakeApp.calls.includes("evaluate users.users.alice.keys"));
         }
 
         function test_aLabelReplacesTheDevice(): void {

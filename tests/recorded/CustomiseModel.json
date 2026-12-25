@@ -1,0 +1,247 @@
+{
+  "examples": {
+    "argument": [
+      {
+        "changed": true,
+        "choices": [],
+        "computed": false,
+        "current": "true",
+        "draft": {
+          "switch": false
+        },
+        "guessed": false,
+        "kind": "switch",
+        "name": "withTls",
+        "note": "",
+        "nullable": false,
+        "related": "openssl",
+        "suggestions": null,
+        "value": "false"
+      },
+      null
+    ],
+    "draft": [
+      {
+        "arguments": 1,
+        "customised": false,
+        "empty": false,
+        "everywhere": false,
+        "extras": {
+          "NIX_CFLAGS_COMPILE": "zlib",
+          "buildInputs": "zlib",
+          "cmakeFlags": "zlib",
+          "configureFlags": "zlib",
+          "mesonFlags": "zlib",
+          "nativeBuildInputs": "zlib"
+        },
+        "patches": [
+          {
+            "lines": 1,
+            "name": "fix.patch"
+          }
+        ],
+        "skipTests": false
+      },
+      {
+        "arguments": 1,
+        "customised": false,
+        "empty": false,
+        "everywhere": false,
+        "extras": {},
+        "patches": [],
+        "skipTests": false
+      }
+    ],
+    "info": [
+      {
+        "arguments": 4,
+        "extras": [
+          {
+            "name": "cmakeFlags",
+            "packages": false
+          },
+          {
+            "name": "NIX_CFLAGS_COMPILE",
+            "packages": false
+          },
+          {
+            "name": "buildInputs",
+            "packages": true
+          },
+          {
+            "name": "nativeBuildInputs",
+            "packages": true
+          }
+        ],
+        "others": 1,
+        "overlay": "works",
+        "tests": true,
+        "unwrapped": null,
+        "version": "1.0"
+      },
+      null
+    ],
+    "patch": [
+      {
+        "name": "more.patch",
+        "text": "+++ b/x\n"
+      },
+      null
+    ],
+    "rebuilds": [
+      {
+        "packages": 4,
+        "rebuilt": 2
+      },
+      null
+    ],
+    "vanished": [
+      {
+        "gone": null,
+        "python3Packages.tool": [
+          "withGone"
+        ]
+      }
+    ]
+  },
+  "properties": {
+    "attr": "string",
+    "changed": "bool",
+    "checked": "bool",
+    "count": "int",
+    "culprit": "string",
+    "draft": "json",
+    "error": "string",
+    "info": "json",
+    "job": "string",
+    "patch": "json",
+    "rebuilds": "json",
+    "unstaged": "string",
+    "vanished": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "argument": {
+      "returns": "json",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "cancel": {
+      "returns": "void",
+      "takes": []
+    },
+    "check": {
+      "returns": "void",
+      "takes": []
+    },
+    "close": {
+      "returns": "void",
+      "takes": []
+    },
+    "dismiss": {
+      "returns": "void",
+      "takes": []
+    },
+    "download_patch": {
+      "returns": "void",
+      "takes": [
+        "url: string"
+      ]
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "drop_patch": {
+      "returns": "void",
+      "takes": []
+    },
+    "open": {
+      "returns": "void",
+      "takes": [
+        "attr: string",
+        "everywhere: bool",
+        "kept: string"
+      ]
+    },
+    "read_patch": {
+      "returns": "void",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "remove": {
+      "returns": "void",
+      "takes": []
+    },
+    "remove_patch": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "reset_argument": {
+      "returns": "void",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "search": {
+      "returns": "void",
+      "takes": [
+        "query: string"
+      ]
+    },
+    "set_argument": {
+      "returns": "string",
+      "takes": [
+        "name: string",
+        "kind: string",
+        "value: json"
+      ]
+    },
+    "set_everywhere": {
+      "returns": "void",
+      "takes": [
+        "everywhere: bool"
+      ]
+    },
+    "set_extra": {
+      "returns": "string",
+      "takes": [
+        "name: string",
+        "lines: string"
+      ]
+    },
+    "set_show_all": {
+      "returns": "void",
+      "takes": [
+        "all: bool"
+      ]
+    },
+    "set_skip_tests": {
+      "returns": "void",
+      "takes": [
+        "skip: bool"
+      ]
+    },
+    "stage": {
+      "returns": "void",
+      "takes": []
+    },
+    "take_patch": {
+      "returns": "void",
+      "takes": []
+    },
+    "test_build": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

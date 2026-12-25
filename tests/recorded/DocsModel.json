@@ -1,0 +1,73 @@
+{
+  "examples": {
+    "contents": [
+      {
+        "entries": [
+          {
+            "file": "options.md",
+            "part": "Using the app",
+            "title": "Options"
+          }
+        ],
+        "error": ""
+      }
+    ],
+    "page": [
+      {
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Text."
+          },
+          {
+            "anchor": "part",
+            "kind": "heading",
+            "level": 2,
+            "text": "Part"
+          },
+          {
+            "kind": "code",
+            "language": "nix",
+            "text": "{ }"
+          },
+          {
+            "alt": "A page",
+            "kind": "image",
+            "natural_height": 0,
+            "natural_width": 0,
+            "source": "file:///guide/images/a.png",
+            "width": null
+          },
+          {
+            "kind": "note",
+            "text": "[!WARNING]\nCareful.",
+            "tone": "info"
+          }
+        ],
+        "error": "",
+        "file": "options.md",
+        "title": "Title"
+      },
+      {
+        "blocks": [],
+        "error": "it is not a page of the guide",
+        "file": "x",
+        "title": ""
+      }
+    ]
+  },
+  "properties": {},
+  "signals": {},
+  "slots": {
+    "contents": {
+      "returns": "json",
+      "takes": []
+    },
+    "page": {
+      "returns": "json",
+      "takes": [
+        "file: string"
+      ]
+    }
+  }
+}

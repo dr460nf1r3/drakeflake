@@ -7,42 +7,32 @@ import "../src/qml/pages/overview"
 Item {
     id: root
 
-    property var none: ({
-            rows: [],
-            total: 0
-        })
     property int found: 1
 
     width: 800
     height: 600
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        readonly property bool macos: false
-        readonly property bool hasHomeManager: false
-        readonly property QtObject optionModel: FakeOptions {
-            function top(query: string, count: int): var {
-                return root.found === 0 ? root.none : {
-                    rows: [
-                        {
-                            name: "services.alpha",
-                            summary: "",
-                            value: ""
-                        }
-                    ],
-                    total: root.found
-                };
-            }
+        optionModel: FakeTop {
+            hits: root.found
+            rows: [
+                {
+                    name: "services.alpha"
+                }
+            ]
         }
-        readonly property QtObject configuredModel: FakeOptions {
+        configuredModel: FakeTop {
         }
-        readonly property QtObject homeModel: FakeOptions {
+        homeModel: FakeTop {
         }
-        readonly property QtObject functionModel: FakeOptions {
+        functionModel: FakeTop {
             property string state: "loading"
+
+            of: "FunctionModel"
         }
-        readonly property QtObject packageModel: FakeOptions {
+        packageModel: FakeTop {
             property var overview_commands: ({
                     command: "",
                     attrs: []
@@ -52,34 +42,44 @@ Item {
 
             function find_overview_command(query: string): void {
             }
+
+            of: "PackageModel"
         }
-        readonly property QtObject searchModel: QtObject {
-            property var flake_hits: ({
-                    query: "",
-                    hits: [],
-                    total: 0
-                })
+        searchModel: FakeModel {
+            property var flake_hits: like("flake_hits", {
+                query: "",
+                hits: [],
+                total: 0
+            })
 
             signal state_changed
 
             function search_flake(query: string): void {
             }
+
+            of: "SearchModel"
         }
-        readonly property QtObject inputsModel: QtObject {
+        inputsModel: FakeModel {
             property var inputs: []
+
+            of: "InputsModel"
         }
-        readonly property QtObject generationsModel: QtObject {
+        generationsModel: FakeModel {
             property var generations: []
             property var history: []
+
+            of: "GenerationsModel"
         }
-        readonly property QtObject systemModel: QtObject {
+        systemModel: FakeModel {
             property string kind: "nixos"
             property string home_user: ""
-            property var capabilities: ({
-                    generations: true,
-                    images: true,
-                    rebuild: []
-                })
+            property var capabilities: like("capabilities", {
+                generations: true,
+                images: true,
+                rebuild: []
+            })
+
+            of: "SystemModel"
         }
     }
 
@@ -155,13 +155,5 @@ Item {
 
         name: "OverviewSearchField"
         when: windowShown
-    }
-
-    component FakeOptions: QtObject {
-        property int size: 0
-
-        function top(query: string, count: int): var {
-            return root.none;
-        }
     }
 }

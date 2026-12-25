@@ -9,7 +9,7 @@ Item {
     width: 1300
     height: 800
 
-    QtObject {
+    FakeModel {
         id: fakeFleet
 
         property bool available: true
@@ -29,17 +29,17 @@ Item {
         property bool deploying: false
         property string deploy_result: ""
         property var deployPlans: []
-        property var rollback: ({
-                node: "",
-                running: false,
-                result: "",
-                detail: ""
-            })
+        property var rollback: fakeFleet.like("rollback", {
+            node: "",
+            running: false,
+            result: "",
+            detail: ""
+        })
         property var rollbackCalls: []
-        property var settings: ({
-                deploy: {}
-            })
-        property var nodes: [
+        property var settings: fakeFleet.like("settings", {
+            deploy: {}
+        })
+        property var nodes: fakeFleet.like("nodes", [
             {
                 name: "alpha",
                 target: "root@192.0.2.11",
@@ -86,29 +86,29 @@ Item {
                 keys: [],
                 disks: []
             }
-        ]
+        ])
 
         function deploy_rules(options: var, change: var): var {
-            return {
+            return fakeFleet.like("deploy_rules", {
                 implied: {},
                 keys_only: false
-            };
+            });
         }
 
         function deploy_defaults(): var {
-            return fakeFleet.settings.deploy || {};
+            return fakeFleet.like("deploy_defaults", fakeFleet.settings.deploy || {});
         }
 
         function deploy_plan(names: var, options: var, nodes: var): var {
             // push does not notify, so the sheet's binding does not loop on the record.
             fakeFleet.deployPlans.push(names);
-            return {
+            return fakeFleet.like("deploy_plan", {
                 nodes: names,
                 left_out: [],
                 command: "colmena apply",
                 error: "",
                 unsaved: 0
-            };
+            });
         }
 
         function check_all(): string {
@@ -140,12 +140,15 @@ Item {
             fakeFleet.checkedNodes = fakeFleet.checkedNodes.concat([name]);
             return name === "beta" ? "colmena is missing" : "";
         }
+
+        of: "FleetModel"
+        helpers: ["compareCalls", "cancelCalls", "compareRefusal", "checkAllCalls", "checkedNodes", "deployPlans", "rollbackCalls"]
     }
 
-    QtObject {
+    FakeApp {
         id: fakeApp
 
-        property var fleetModel: fakeFleet
+        fleetModel: fakeFleet
     }
 
     Component {
