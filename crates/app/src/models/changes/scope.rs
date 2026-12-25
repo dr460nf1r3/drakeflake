@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use drakeflake_file::{Allowance, EntryChange, OptionState, Owner, Place, SettingName};
-use drakeflake_plan::ManagedOption;
 use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
+use drakeflake_state::ManagedOption;
 use serde_json::{Value, json};
 
 use super::ChangeModel;

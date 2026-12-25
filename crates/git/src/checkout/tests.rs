@@ -1,11 +1,14 @@
+use std::path::Path;
+
+use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{ScriptedRunner, failure, success};
 
 use super::*;
 
-fn read(place: Captured, status: &str) -> Result<Checkout, CheckoutError> {
+fn read(place: Captured, status: &str) -> Result<Checkout, RepositoryError> {
     let (_runner, exec) = ScriptedRunner::answering(vec![Ok(place), Ok(success(status))]);
 
-    Checkout::read(&exec, Path::new("/flake"))
+    Repository::at(&exec, Path::new("/flake")).checkout()
 }
 
 fn head(status: &str) -> Head {
@@ -59,14 +62,17 @@ fn a_folder_that_cannot_be_read_says_why() {
     let outside = failure("fatal: not a git repository (or any of the parent directories): .git");
     let broken = failure("fatal: bad config line 1 in file .git/config");
 
-    assert!(matches!(read(refused, ""), Err(CheckoutError::Refused)));
+    assert!(matches!(
+        read(refused, ""),
+        Err(RepositoryError::Refused(_))
+    ));
     assert!(matches!(
         read(outside, ""),
-        Err(CheckoutError::NoRepository)
+        Err(RepositoryError::NoRepository)
     ));
     assert!(matches!(
         read(success("false\n\nFETCH_HEAD\n"), ""),
-        Err(CheckoutError::NoRepository)
+        Err(RepositoryError::NoRepository)
     ));
 
     let error = read(broken, "").unwrap_err().to_string();

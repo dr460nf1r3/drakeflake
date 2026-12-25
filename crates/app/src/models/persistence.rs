@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use drakeflake_flake::{NewPlace, PersistedRow, Persistence};
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 use qtbridge::qobject;
 use serde_json::{Value, json};
 use tree::EphemeralRow;

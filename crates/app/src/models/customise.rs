@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::Rebuilds;
-use drakeflake_plan::{ArgumentName, CustomScope, Customisation, Patch};
 use drakeflake_render::PackageAttr;
+use drakeflake_state::{ArgumentName, CustomScope, Customisation, Patch};
 use qtbridge::qobject;
 use rows::ArgumentRow;
 use serde_json::{Value, json};

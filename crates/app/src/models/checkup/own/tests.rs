@@ -1,4 +1,4 @@
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 
 use super::*;
 use crate::hub::checkup::FileChange;

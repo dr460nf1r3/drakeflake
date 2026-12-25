@@ -1,20 +1,28 @@
-use drakeflake_evaluate::cache::HOME_OPTIONS_SUFFIX;
+use drakeflake_evaluate::cache::Wait;
 use drakeflake_exec::testing::{ScriptedRunner, success};
+use drakeflake_render::UserName;
 use drakeflake_store::Reason;
 
 use super::*;
+use crate::hub::test_support::fresh;
 
 const OPTIONS: &str = r#"{
   "programs.git.enable": {}, "programs.git.lfs": {}, "programs.vim.enable": {}
 }"#;
 const VALUES: &str = r#"{ "programs.git.enable": { "v": true, "u": ["/etc/nixos/a.nix"] } }"#;
 
+fn store(cache: &Cache, tree: &OptionSource, options: &str, values: &str) {
+    let options = fresh::<OptionIndex>(options);
+
+    assert!(cache.store_options(tree, &options, None).saved);
+    assert!(cache.store_values::<ValueSnapshot>(tree, &fresh(values)));
+}
+
 fn cache() -> (tempfile::TempDir, Cache) {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::at(dir.path().join("host"));
 
-    cache.write(OPTIONS_FILE, OPTIONS).unwrap();
-    cache.write(VALUES_FILE, VALUES).unwrap();
+    store(&cache, &OptionSource::System, OPTIONS, VALUES);
     (dir, cache)
 }
 
@@ -43,14 +51,25 @@ fn read_with(cache: &Cache, compared: Compared<'_>, answers: Vec<&str>) -> NewOp
 
 #[test]
 fn the_current_inputs_are_compared_with_those_before_the_last_update() {
-    let (_dir, cache) = cache();
+    let (dir, cache) = cache();
 
     let before = read_with(&cache, Compared::BeforeLastUpdate, Vec::new());
     assert!(matches!(before, NewOptions::NothingOlder), "{before:?}");
 
-    cache
-        .write_list(&before_file(OPTIONS_FILE), &["programs.git.enable"])
-        .unwrap();
+    let older = r#"{ "programs.git.enable": {} }"#;
+    store(&cache, &OptionSource::System, older, VALUES);
+    let target = Target {
+        flake: dir.path().to_string_lossy().into_owned(),
+        ..Target::default()
+    };
+
+    for lock in ["first", "second"] {
+        std::fs::write(dir.path().join("flake.lock"), lock).unwrap();
+        let refresh = cache.begin_refresh(Wait::No).unwrap();
+        refresh.keep_names_before_update(&target).unwrap();
+    }
+
+    store(&cache, &OptionSource::System, OPTIONS, VALUES);
 
     assert_eq!(
         found(read_with(&cache, Compared::BeforeLastUpdate, Vec::new())),
@@ -64,18 +83,11 @@ fn the_current_inputs_are_compared_with_those_before_the_last_update() {
 #[test]
 fn another_lock_is_compared_with_the_loaded_options_of_the_system_and_the_users() {
     let (_dir, cache) = cache();
-    let alice = UserName::from("alice".to_owned());
-    let files = HomeFiles::of(&alice);
-    assert!(files.docs.ends_with(HOME_OPTIONS_SUFFIX));
+    let alice = UserName::from("alice");
+    let packages = r#"{ "home-manager.users.alice.home.packages": { "v": [{ "_drakeflakeDrv": "claude-desktop-1.2" }] } }"#;
 
-    cache.write_list(HOME_USERS_FILE, &[&alice]).unwrap();
-    cache.write(&files.docs, "{}").unwrap();
-    cache
-        .write(
-            &files.values,
-            r#"{ "home-manager.users.alice.home.packages": { "v": [{ "_drakeflakeDrv": "claude-desktop-1.2" }] } }"#,
-        )
-        .unwrap();
+    assert!(cache.store_home_users(core::slice::from_ref(&alice)));
+    store(&cache, &OptionSource::HomeManager(alice), "{}", packages);
 
     let system = r#"{ "programs": { "programs.git": {
       "programs.git.sign": { "_drakeflakeOption": "programs.git.sign", "type": "boolean" } } } }"#;

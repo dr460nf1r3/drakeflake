@@ -1,6 +1,7 @@
 use std::fs;
 
 use drakeflake_evaluate::cache::Wait;
+use drakeflake_render::PackageAttr;
 
 use super::*;
 
@@ -8,9 +9,7 @@ use super::*;
 fn a_superseded_loader_posts_nothing_from_the_cache() {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::at(dir.path().to_path_buf());
-    fs::write(dir.path().join(INSTALLED_FILE), r#"["hello"]"#).unwrap();
-    fs::write(dir.path().join(OPTIONS_FILE), "{}").unwrap();
-    fs::write(dir.path().join(PACKAGES_FILE), "{}").unwrap();
+    complete_cache(&cache);
 
     let hub = Hub::default();
     let nix = hub.nix();
@@ -29,9 +28,7 @@ fn a_superseded_loader_posts_nothing_from_the_cache() {
 fn only_the_current_loader_saves_the_fingerprint() {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::at(dir.path().to_path_buf());
-    for name in [INSTALLED_FILE, OPTIONS_FILE, PACKAGES_FILE, VALUES_FILE] {
-        fs::write(dir.path().join(name), "{}").unwrap();
-    }
+    complete_cache(&cache);
 
     let hub = Hub::default();
     let nix = hub.nix();
@@ -70,18 +67,18 @@ fn a_write_outside_a_refresh_waits_for_none_and_one_inside_takes_no_lock() {
     let loader = Loader::new(hub.services(), &nix, hub.session().generation(), &target);
 
     let refresh = other.begin_refresh(Wait::No).unwrap();
-    let write = || cache.write("a.json", "{}").is_ok();
+    let write = || cache.store_installed(&["hello".into()]);
     assert!(
         !loader.save_to_cache(&cache, write),
         "a running refresh may clear the cache"
     );
-    assert_eq!(cache.read("a.json"), None);
+    assert_eq!(cache.installed(), Vec::<PackageAttr>::new());
 
     let held = loader.holding(Some(&refresh));
     assert!(held.save_to_cache(&cache, write));
     drop(refresh);
 
-    assert!(loader.save_to_cache(&cache, || cache.write("b.json", "{}").is_ok()));
+    assert!(loader.save_to_cache(&cache, write));
     assert!(
         other.begin_refresh(Wait::No).is_ok(),
         "the lock is released"

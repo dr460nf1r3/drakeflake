@@ -85,12 +85,12 @@ use core::time::Duration;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use cache_root::CacheRoot;
-pub use cache_root::CacheUse;
 pub use capabilities::Capabilities;
 pub use commands::commands_ready;
 pub use commit::CommitResult;
 use commit::PendingFiles;
 use console::Console;
+pub use drakeflake_evaluate::CacheUse;
 use drakeflake_exec::{CancelToken, Context};
 use drakeflake_flake::Nix;
 pub use error::HubError;

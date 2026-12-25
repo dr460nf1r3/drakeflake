@@ -2,7 +2,7 @@ use core::time::Duration;
 
 use drakeflake_exec::{Context, ExecError};
 use drakeflake_flake::SystemKind;
-use drakeflake_plan::Commit;
+use drakeflake_state::Commit;
 use serde::Deserialize;
 
 use crate::check::{Checked, Closed, check_all};
@@ -92,7 +92,7 @@ impl Board {
         // A check that was cancelled late already knows enough to be stored.
         if github.is_cancelled() {
             let cancelled = ExecError::Cancelled(None);
-            return Err(PullsError::Github(GithubError::Run(cancelled)));
+            return Err(PullsError::Github(GithubError::Request(cancelled.into())));
         }
 
         let pulls = self.edit(|stored| {

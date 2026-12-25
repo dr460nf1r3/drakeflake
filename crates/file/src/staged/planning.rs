@@ -1,6 +1,6 @@
 use std::collections::btree_map::Entry;
 
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 
 use super::change::{OptionChange, PackageChange, SettingName};
 use super::changes::{CheckNeeded, StagedChanges, check_key};

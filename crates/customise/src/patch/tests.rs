@@ -42,7 +42,7 @@ fn what_is_no_patch_is_refused() {
 
 #[test]
 fn a_download_only_uses_https_and_never_reads_an_option() {
-    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(PATCH))]);
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(&format!("{PATCH}\n200")))]);
     let url = "https://example.org/x/pull/7.patch?full=1";
     let patch = download_patch(&exec, url).unwrap();
 

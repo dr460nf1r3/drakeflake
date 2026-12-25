@@ -15,7 +15,7 @@ The check runs when you open the page. After an edit in another program, click
 | -------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------- |
 | **unused input**     | No Nix file of the flake mentions the input                                       | DrakeFlake                                      |
 | **second copy**      | An input has its own locked copy of an input you have, for example `nixpkgs`      | DrakeFlake                                      |
-| **repeated package** | The configuration lists a package twice                                           | DrakeFlake                                      |
+| **repeated package** | The configuration lists a package twice for the system or for a user              | DrakeFlake                                      |
 | **dead code**        | A binding, an argument or an import is never used                                 | [deadnix](https://github.com/astro/deadnix)     |
 | **improvement**      | A shorter or clearer way to write the same, for example `inherit` or no `== true` | [statix](https://github.com/oppiliappan/statix) |
 | **no effect**        | The system is the same without the setting                                        | DrakeFlake                                      |
@@ -53,12 +53,29 @@ The changes are not committed. To undo them, use git, for example
 `git restore flake.nix flake.lock`. That also drops other uncommitted changes in
 these files.
 
+DrakeFlake compares the packages within each of these options:
+
+- `environment.systemPackages`
+- `users.users.<user>.packages`
+- `home.packages`
+- `home-manager.users.<user>.home.packages`
+
+A package that is listed for two users, or for the system and for a user, is not
+a repeated package. Two files are only compared for the packages of the selected
+host or home, `environment.systemPackages` or `home.packages`.
+
 A repeated package is only fixed when both entries are in the same file. If the
 other one is in another file, the entry names it and has no **Fix** button,
-because a host that imports only one of the files would lose the package. Lists
-under a condition, such as `lib.mkIf` or `lib.optionals`, are not compared. The
-same goes for names below a `with` other than `with pkgs;`, and for names that the
-file binds itself, for example in a `let`.
+because a host that imports only one of the files would lose the package.
+
+These entries are not compared:
+
+- Entries of two lists when one of them is under a condition, such as `lib.mkIf`
+  or `lib.optionals`. Within one such list a repeated package is found.
+- Entries of two lists with different priorities, for example when one of them is
+  inside `lib.mkForce`. Nix drops the list with the lower priority.
+- Names below a `with` other than `with pkgs;`, and names that the file binds
+  itself, for example in a `let`.
 
 An entry without a **Fix** button has to be changed by hand. Click the file name
 to open the place in your editor.

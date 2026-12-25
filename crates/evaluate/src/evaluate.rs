@@ -8,14 +8,12 @@ use drakeflake_flake::{FlakeError, Nix, OnSkip, OptionSource, Packages, Skips, S
 use drakeflake_store::{OptionIndex, PackageIndex, ParseError, ValueSnapshot, validate_object};
 
 use crate::cache::{
-    Cache, PACKAGES_FILE, PACKAGES_SKIP_FILE, Refresh, RefreshError, VALUES_FILE, VALUES_SKIP_FILE,
-    Wait, old_skip_file,
+    Cache, PACKAGES_SKIP_FILE, Refresh, RefreshError, VALUES_SKIP_FILE, Wait, old_skip_file,
+    tree_file,
 };
 use crate::error::EvaluateError;
+use crate::fresh::Fresh;
 use crate::skipped::Skipped;
-use crate::store::{
-    options_reusable, package_sets_file, package_version, store_installed, store_option_index,
-};
 
 pub type Progress<'a> = &'a (dyn Fn(&str) + Sync);
 
@@ -29,13 +27,14 @@ pub struct EvalContext<'a> {
 #[derive(Debug)]
 #[must_use = "a dropped evaluation was run for nothing"]
 pub struct Evaluated<T> {
-    pub result: Result<(String, T), EvaluateError>,
+    pub result: Result<T, EvaluateError>,
     pub skipped: Vec<Skipped>,
 }
 
 #[derive(Debug)]
-pub struct IndexedPackages {
-    pub index: PackageIndex,
+pub struct IndexedPackages<T = PackageIndex> {
+    pub index: Fresh<T>,
+    /// Attributes that hold more packages.
     pub sets: Vec<String>,
 }
 
@@ -48,7 +47,7 @@ pub enum Refreshed {
     Busy,
 }
 
-impl<T> Evaluated<T> {
+impl<T> Evaluated<Fresh<T>> {
     fn parsed<F>(
         (text, skipped): (Result<String, F>, Vec<Skipped>),
         parse: impl FnOnce(&str) -> Result<T, ParseError>,
@@ -57,14 +56,15 @@ impl<T> Evaluated<T> {
         F: Into<EvaluateError>,
     {
         Self {
-            result: parse_json(text, parse),
+            result: text
+                .map_err(Into::into)
+                .and_then(|text| Fresh::read(text, parse).map_err(EvaluateError::Parse)),
             skipped,
         }
     }
 }
 
-#[must_use = "the evaluation's result is the reason to run it"]
-pub fn evaluate_skipping<T>(
+fn evaluate_skipping<T>(
     cache: &Cache,
     file: &str,
     evaluate: impl FnOnce(&mut Skips<'_>) -> T,
@@ -80,18 +80,17 @@ pub fn evaluate_skipping<T>(
 }
 
 /// A skip list of an older flake keeps its own file until every name in it was tried again.
-#[must_use = "the evaluation's result is the reason to run it"]
-pub fn evaluate_values(
+pub fn values_text(
     context: EvalContext<'_>,
     tree: &OptionSource,
-    file: &str,
     on_skip: OnSkip<'_>,
 ) -> (Result<String, FlakeError>, Vec<Skipped>) {
+    let file = &tree_file(tree, VALUES_SKIP_FILE);
     let EvalContext { nix, target, cache } = context;
     let old_file = old_skip_file(file);
 
     let (source, made_from) = if cache.contains(&old_file) {
-        (old_file.as_str(), SkipsOf::AnOlderFlake)
+        (&old_file, SkipsOf::AnOlderFlake)
     } else {
         (file, SkipsOf::ThisFlake)
     };
@@ -117,52 +116,45 @@ fn skipped(skips: &Skips<'_>) -> Vec<Skipped> {
         .collect()
 }
 
-pub fn parse_json<T, F>(
-    text: Result<String, F>,
-    parse: impl FnOnce(&str) -> Result<T, ParseError>,
-) -> Result<(String, T), EvaluateError>
-where
-    F: Into<EvaluateError>,
-{
-    let text = text.map_err(Into::into)?;
-    let parsed = parse(&text).map_err(EvaluateError::Parse)?;
-    Ok((text, parsed))
-}
-
+/// `on_fallback` runs when the manual of the system does not build and its options are evaluated.
 pub fn option_index(
     context: EvalContext<'_>,
+    tree: &OptionSource,
     on_fallback: impl FnOnce(),
     on_skip: OnSkip<'_>,
-) -> Evaluated<OptionIndex> {
+) -> Evaluated<Fresh<OptionIndex>> {
     Evaluated::parsed(
-        options_text(context, on_fallback, on_skip),
+        options_text(context, tree, on_fallback, on_skip),
         OptionIndex::from_str,
     )
 }
 
-pub fn option_values(context: EvalContext<'_>, on_skip: OnSkip<'_>) -> Evaluated<ValueSnapshot> {
-    Evaluated::parsed(values_text(context, on_skip), ValueSnapshot::from_str)
+pub fn option_values(
+    context: EvalContext<'_>,
+    tree: &OptionSource,
+    on_skip: OnSkip<'_>,
+) -> Evaluated<Fresh<ValueSnapshot>> {
+    Evaluated::parsed(values_text(context, tree, on_skip), ValueSnapshot::from_str)
 }
 
 pub fn package_index(context: EvalContext<'_>, on_skip: OnSkip<'_>) -> Evaluated<IndexedPackages> {
-    indexed_packages(context, on_skip, |text, sets| {
-        PackageIndex::from_str(text).map(|index| IndexedPackages { index, sets })
-    })
+    indexed_packages(context, on_skip, PackageIndex::from_str)
 }
 
-fn values_text(
-    context: EvalContext<'_>,
-    on_skip: OnSkip<'_>,
-) -> (Result<String, FlakeError>, Vec<Skipped>) {
-    let tree = context.target.kind.into();
-    evaluate_values(context, &tree, VALUES_SKIP_FILE, on_skip)
+/// Only the attributes that hold more packages, without the index.
+pub fn package_sets(
+    EvalContext { nix, target, cache }: EvalContext<'_>,
+) -> Result<Vec<String>, FlakeError> {
+    let mut skips = Skips::quiet(cache.read_list(PACKAGES_SKIP_FILE));
+
+    drakeflake_flake::package_sets(nix, target, &mut skips)
 }
 
 fn indexed_packages<T>(
     context: EvalContext<'_>,
     on_skip: OnSkip<'_>,
-    parse: impl FnOnce(&str, Vec<String>) -> Result<T, ParseError>,
-) -> Evaluated<T> {
+    parse: impl FnOnce(&str) -> Result<T, ParseError>,
+) -> Evaluated<IndexedPackages<T>> {
     let EvalContext { nix, target, cache } = context;
 
     let (packages, skipped) = evaluate_skipping(
@@ -175,8 +167,8 @@ fn indexed_packages<T>(
     let result = packages
         .map_err(EvaluateError::from)
         .and_then(|Packages { index, sets }| {
-            let parsed = parse(&index, sets).map_err(EvaluateError::Parse)?;
-            Ok((index, parsed))
+            let index = Fresh::read(index, parse).map_err(EvaluateError::Parse)?;
+            Ok(IndexedPackages { index, sets })
         });
 
     Evaluated { result, skipped }
@@ -263,11 +255,11 @@ fn committed(refresh: Refresh<'_>, fingerprint: &str) -> Refreshed {
     }
 }
 
-fn save<T>(what: &str, evaluated: Evaluated<T>, store: impl FnOnce(&str, T) -> bool) -> bool {
+fn save<T>(what: &str, evaluated: Evaluated<T>, store: impl FnOnce(T) -> bool) -> bool {
     match evaluated.result {
-        Ok((text, parsed)) => {
+        Ok(answer) => {
             log::debug!("{what} evaluated ({} skipped)", evaluated.skipped.len());
-            store(&text, parsed)
+            store(answer)
         }
         Err(error) => {
             log::warn!("{what} failed: {error}");
@@ -278,8 +270,9 @@ fn save<T>(what: &str, evaluated: Evaluated<T>, store: impl FnOnce(&str, T) -> b
 
 fn save_options(context: EvalContext<'_>, index_key: Option<&str>, progress: Progress<'_>) -> bool {
     let cache = context.cache;
+    let tree = context.target.kind.into();
 
-    if options_reusable(cache, index_key) {
+    if cache.options_current(&tree, index_key) {
         log::debug!("option declarations unchanged, keeping the cached option index");
         return true;
     }
@@ -294,20 +287,21 @@ fn save_options(context: EvalContext<'_>, index_key: Option<&str>, progress: Pro
     let evaluated = Evaluated::parsed(
         options_text(
             context,
+            &tree,
             || progress("Evaluating option documentation…"),
             &on_skip,
         ),
         |text| validate_object(text, "options.json"),
     );
 
-    save("option index", evaluated, |text, ()| {
-        store_option_index(cache, text, index_key)
+    save("option index", evaluated, |index| {
+        cache.store_options(&tree, &index, index_key).saved
     })
 }
 
 fn save_installed(context: EvalContext<'_>) -> bool {
     match drakeflake_flake::installed_packages(context.nix, context.target) {
-        Ok(names) => store_installed(context.cache, &names),
+        Ok(names) => context.cache.store_installed(&names),
         Err(error) => {
             log::warn!("could not read installed packages: {error}");
             false
@@ -323,12 +317,13 @@ fn save_values(context: EvalContext<'_>, progress: Progress<'_>) -> bool {
         ));
     };
 
-    let evaluated = Evaluated::parsed(values_text(context, &on_skip), |text| {
+    let tree = context.target.kind.into();
+    let evaluated = Evaluated::parsed(values_text(context, &tree, &on_skip), |text| {
         validate_object(text, "value snapshot")
     });
 
-    save("option values", evaluated, |text, ()| {
-        context.cache.write(VALUES_FILE, text).is_ok()
+    save("option values", evaluated, |values| {
+        context.cache.store_values(&tree, &values)
     })
 }
 
@@ -340,18 +335,18 @@ fn save_packages(context: EvalContext<'_>, fingerprint: &str, progress: Progress
         progress(&format!("Indexing packages (skipping {count} broken)"));
     };
 
-    let evaluated = indexed_packages(context, &on_skip, |text, sets| {
-        validate_object(text, "package index").map(|()| sets)
+    let evaluated = indexed_packages(context, &on_skip, |text| {
+        validate_object(text, "package index")
     });
 
-    save("package index", evaluated, |text, sets| {
-        // The app reads the sets again without the file.
-        cache
-            .write_list(&package_sets_file(&package_version(fingerprint)), &sets)
-            .ok();
-
-        cache.write(PACKAGES_FILE, text).is_ok()
-    })
+    save(
+        "package index",
+        evaluated,
+        |IndexedPackages { index, sets }| {
+            cache.store_package_sets(fingerprint, &sets);
+            cache.store_packages(&index).saved
+        },
+    )
 }
 
 #[cfg(test)]

@@ -1,13 +1,9 @@
-use core::fmt;
 use core::time::Duration;
 
 use drakeflake_exec::Context;
+use drakeflake_request::Token;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
-
-/// A GitHub token. It never appears in a log, an argument or an error.
-#[derive(Clone, PartialEq, Eq)]
-struct Token(String);
 
 /// How the requests identify themselves.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -33,11 +29,11 @@ impl Login {
 
         let problem = match answer {
             Ok(captured) if captured.success() => {
-                let token = captured.stdout().trim();
+                let token = Token::new(captured.stdout().trim());
 
-                if is_token(token) {
+                if token.is_some() {
                     return Self {
-                        token: Some(Token(token.to_owned())),
+                        token,
                         problem: None,
                     };
                 }
@@ -58,26 +54,9 @@ impl Login {
         self.problem.as_deref()
     }
 
-    /// The curl configuration for its standard input, since arguments show in the process list.
-    pub(crate) fn curl_config(&self) -> Option<String> {
-        self.token
-            .as_ref()
-            .map(|Token(token)| format!("header = \"Authorization: Bearer {token}\"\n"))
+    pub(crate) const fn token(&self) -> Option<&Token> {
+        self.token.as_ref()
     }
-}
-
-impl fmt::Debug for Token {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Token(…)")
-    }
-}
-
-/// Anything else could end the quoted value and add options to curl's configuration.
-fn is_token(text: &str) -> bool {
-    !text.is_empty()
-        && text
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.'))
 }
 
 #[cfg(test)]

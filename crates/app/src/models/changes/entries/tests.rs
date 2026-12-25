@@ -1,5 +1,5 @@
-use drakeflake_plan::ManagedOption;
 use drakeflake_render::OptionName;
+use drakeflake_state::ManagedOption;
 use serde_json::{Value, json};
 
 use super::{Risk, risk};

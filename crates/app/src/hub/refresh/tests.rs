@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use drakeflake_exec::testing::{ScriptedRunner, failure, success};
 
 use super::super::Hub;
@@ -46,7 +44,7 @@ fn a_reusable_option_index_is_kept_as_it_is() {
         "the shown index was replaced"
     );
     assert!(
-        !cache.dir().is_some_and(Path::exists),
+        !dir.path().join("cache").exists(),
         "the cache was rewritten"
     );
 }

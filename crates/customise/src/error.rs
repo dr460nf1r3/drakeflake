@@ -2,10 +2,10 @@ use core::fmt;
 use std::io;
 use std::path::PathBuf;
 
-use drakeflake_exec::ExecError;
 use drakeflake_file::{CustomisedError, FileError};
 use drakeflake_flake::FlakeError;
-use drakeflake_plan::ArgumentName;
+use drakeflake_request::RequestError;
+use drakeflake_state::ArgumentName;
 
 use crate::patch::MAX_PATCH_BYTES;
 
@@ -16,9 +16,7 @@ pub enum PatchError {
     NotText,
     NotAPatch,
     Address,
-    /// Holds the last line `curl` printed.
-    Download(String),
-    Run(ExecError),
+    Request(RequestError),
 }
 
 #[derive(Debug)]
@@ -60,8 +58,8 @@ impl fmt::Display for PatchError {
             Self::NotText => f.write_str("The patch is not UTF-8 text."),
             Self::NotAPatch => f.write_str("This is not a patch. It changes no lines of a file."),
             Self::Address => f.write_str("Enter an address that starts with https://."),
-            Self::Download(line) => write!(f, "The patch cannot be downloaded: {line}"),
-            Self::Run(error) => error.fmt(f),
+            Self::Request(RequestError::Run(error)) => error.fmt(f),
+            Self::Request(error) => write!(f, "The patch cannot be downloaded: {error}"),
         }
     }
 }
@@ -96,12 +94,8 @@ impl core::error::Error for PatchError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Read(_, error) => Some(error),
-            Self::Run(error) => Some(error),
-            Self::TooLarge
-            | Self::NotText
-            | Self::NotAPatch
-            | Self::Address
-            | Self::Download(_) => None,
+            Self::Request(error) => Some(error),
+            Self::TooLarge | Self::NotText | Self::NotAPatch | Self::Address => None,
         }
     }
 }

@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use drakeflake_file::{ChangeKey, EntryChange, Exception, Owner, StagedChanges};
-use drakeflake_plan::{EVERY_UNFREE, ManagedState};
 use drakeflake_render::{PackageAttr, SpecialisationName};
+use drakeflake_state::{EVERY_UNFREE, ManagedState};
 
 use super::rows::{ChangeRow, ManagedRow};
 

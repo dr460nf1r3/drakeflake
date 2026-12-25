@@ -2,7 +2,8 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use drakeflake_plan::{ManagedState, StateError, has_generated_header};
+use drakeflake_plan::has_generated_header;
+use drakeflake_state::{ManagedState, StateError};
 use log::debug;
 
 use crate::paths::{read_generated, superseded_entry};

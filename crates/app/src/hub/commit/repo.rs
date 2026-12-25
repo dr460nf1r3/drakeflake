@@ -7,9 +7,10 @@ use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt as _;
 use std::path::{Path, PathBuf};
 
-use drakeflake_exec::{Captured, Context, ExecError, Invocation, LONG_TIMEOUT};
-use drakeflake_file::{GitState, outside_work_tree, resolve_existing};
+use drakeflake_exec::{Captured, Context, ExecError, LONG_TIMEOUT};
+use drakeflake_file::resolve_existing;
 use drakeflake_flake::lock::{LockedInput, parse_lock, read_lock};
+use drakeflake_git::RepositoryError;
 
 use crate::hub::argv::arg;
 
@@ -67,23 +68,10 @@ pub enum Repository {
     Created,
 }
 
-/// `outside_work_tree` reads the English text, which git translates in other locales.
-fn probe_work_tree(exec: &Context, dir: &Path) -> Result<Captured, ExecError> {
-    let args = git_in(dir, &["rev-parse", "--is-inside-work-tree"]);
-
-    exec.run(
-        Invocation::new("git", args, GIT_TIMEOUT)
-            .failure(log::Level::Debug)
-            .env("LC_ALL", "C"),
-    )
-}
-
 pub fn ensure_repository(exec: &Context, dir: &Path) -> Result<Repository, GitError> {
-    let probe = probe_work_tree(exec, dir);
-
-    match outside_work_tree(probe.as_ref(), dir) {
-        None => Ok(Repository::Existing),
-        Some(GitState::NotARepository) => {
+    match drakeflake_git::Repository::at(exec, dir).check() {
+        Ok(()) => Ok(Repository::Existing),
+        Err(RepositoryError::NoRepository) => {
             let created = exec
                 .command("git", git_in(dir, &["init", "-q"]), GIT_TIMEOUT)
                 .map_err(GitError::Run)?;
@@ -95,26 +83,22 @@ pub fn ensure_repository(exec: &Context, dir: &Path) -> Result<Repository, GitEr
                 Err(GitError::failed(&created))
             }
         }
-        Some(_) => Err(probe.map_or_else(GitError::Run, |captured| GitError::failed(&captured))),
+        Err(RepositoryError::Run(error)) => Err(GitError::Run(error)),
+        Err(RepositoryError::Refused(answer) | RepositoryError::Git(answer)) => {
+            Err(GitError::failed(&answer))
+        }
     }
-}
-
-pub fn in_repository(exec: &Context, dir: &Path) -> bool {
-    outside_work_tree(probe_work_tree(exec, dir).as_ref(), dir).is_none()
 }
 
 /// Staged counts as tracked. A file outside of `dir` does not.
 pub fn is_tracked(exec: &Context, dir: &Path, file: &Path) -> bool {
-    let paths = relative_inside(dir, core::iter::once(file));
-
-    !paths.is_empty()
-        && exec
-            .probe(
-                "git",
-                git_paths(dir, &["ls-files", "--error-unmatch"], &paths),
-                GIT_TIMEOUT,
-            )
-            .is_ok_and(|listed| listed.success())
+    relative_inside(dir, core::iter::once(file))
+        .pop()
+        .is_some_and(|file| {
+            drakeflake_git::Repository::at(exec, dir)
+                .tracks(&file)
+                .unwrap_or(false)
+        })
 }
 
 pub fn stage_all(exec: &Context, dir: &Path) -> Result<Vec<OsString>, GitError> {
@@ -221,10 +205,8 @@ pub fn commit_staged(
     body: &str,
     paths: &[OsString],
 ) -> Result<String, GitError> {
-    let configured = |key: &str| {
-        exec.probe("git", git_in(dir, &["config", key]), GIT_TIMEOUT)
-            .is_ok_and(|captured| captured.success() && !captured.stdout().trim().is_empty())
-    };
+    let repository = drakeflake_git::Repository::at(exec, dir);
+    let configured = |key: &str| repository.setting(key).is_some();
 
     let identity = fallback_identity(
         configured("user.name"),
@@ -277,23 +259,7 @@ fn fallback_identity(has_name: bool, has_email: bool, host: Option<&str>) -> Vec
 #[must_use = "only reads the committed file, nothing is changed"]
 pub fn head_text(exec: &Context, dir: &Path, file: &Path) -> Option<String> {
     let relative = relative_inside(dir, core::iter::once(file)).pop()?;
-    let mut object = arg("HEAD:./");
-    object.push(relative);
-
-    let mut args = git_in(dir, &["show"]);
-    args.push(object);
-
-    match exec.probe("git", args, GIT_TIMEOUT) {
-        Ok(shown) if shown.success() => Some(shown.into_stdout()),
-        Ok(shown) => {
-            log::debug!("no {} at HEAD: {}", file.display(), shown.stderr().trim());
-            None
-        }
-        Err(error) => {
-            log::warn!("cannot read {} at HEAD: {error}", file.display());
-            None
-        }
-    }
+    drakeflake_git::Repository::at(exec, dir).committed_text(&relative)
 }
 
 #[must_use = "only reads the committed lock, nothing is changed"]

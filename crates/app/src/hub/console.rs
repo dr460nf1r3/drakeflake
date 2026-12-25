@@ -1,11 +1,9 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use drakeflake_evaluate::{Cache, Skipped};
-use drakeflake_flake::{OnSkip, Skips};
+use drakeflake_flake::OnSkip;
 
 use super::ids::ActivityId;
-use super::steps::Evaluated;
 use super::{ConsoleMsg, Mailboxes, SystemMsg, lock};
 
 /// Ends its entry on drop, so an early return or a panic never leaves the status bar busy.
@@ -146,18 +144,6 @@ impl Console {
         };
 
         run(&on_skip)
-    }
-
-    pub fn evaluate_skipping(
-        &self,
-        cache: &Cache,
-        file: &str,
-        progress: Option<Progress<'_>>,
-        evaluate: impl FnOnce(&mut Skips<'_>) -> Evaluated,
-    ) -> (Evaluated, Vec<Skipped>) {
-        self.with_progress(progress, |on_skip| {
-            drakeflake_evaluate::evaluate_skipping(cache, file, evaluate, on_skip)
-        })
     }
 }
 

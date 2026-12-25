@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use drakeflake_edit::stands_alone;
+use drakeflake_edit::{ImportedBy, Module};
 use drakeflake_flake::{Definitions, FlakeError, Nix, definitions};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::OptionName;
@@ -9,7 +9,7 @@ use drakeflake_render::OptionName;
 use super::super::Hub;
 use super::error::OwnFileError;
 use super::hosts::Imports;
-use super::place::{Own, sets_by_full_name};
+use super::place::Own;
 use super::plan::{check_type, file_change, one_setting, target_of};
 use super::verdict::Expected;
 use super::{OwnPlan, flake_folder};
@@ -60,10 +60,8 @@ pub fn rewrite(
     let target = target_of(hub)?;
     let dir = flake_folder(hub)?;
     let setting = Own::read(&dir, option, file)?;
-    let after = drakeflake_edit::rewrite(&setting.text, &setting.name, text)?;
-
-    // The names of a Home Manager module are not the ones of the system.
-    let alone = setting.name == *option && stands_alone(&setting.text, &setting.name, text);
+    let after = setting.module().rewrite(option, text)?;
+    let alone = setting.module().stands_alone(option, text);
     let own = file_change(nix.context(), setting.file.name, setting.text, after)?;
 
     let checked = alone
@@ -98,7 +96,7 @@ fn also_set(
         .into_iter()
         .filter(|name| {
             std::fs::read_to_string(dir.join(name))
-                .is_ok_and(|text| sets_by_full_name(&text, option))
+                .is_ok_and(|text| Module::new(&text, ImportedBy::System).sets(option))
         })
         .collect();
 

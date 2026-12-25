@@ -1,4 +1,5 @@
 use drakeflake_config::Nix as Saved;
+use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{Call, ScriptedRunner, clone_in, commit, failure, success};
 
 use super::*;
@@ -19,8 +20,6 @@ fn offline(call: &Call) -> Captured {
         success("true\n\n.git/FETCH_HEAD\n")
     } else if call.has_arg("status") {
         success(BEHIND)
-    } else if call.has_arg("core.sshCommand") {
-        success("ssh -i /keys/flake\n")
     } else if call.has_arg("config") {
         success("origin\n")
     } else {
@@ -61,7 +60,7 @@ fn a_new_commit_is_news_once() {
 }
 
 #[test]
-fn the_fetch_never_asks_and_runs_no_hook() {
+fn a_failed_fetch_keeps_what_is_known() {
     let dir = tempfile::tempdir().unwrap();
     let (runner, exec) = ScriptedRunner::start(|call| Ok(offline(call)));
     let config = config(dir.path().to_str().unwrap());
@@ -72,22 +71,7 @@ fn the_fetch_never_asks_and_runs_no_hook() {
 
     let calls = runner.calls();
     let fetch = calls.iter().find(|call| call.has_arg("fetch")).unwrap();
-    let env = |name: &str| {
-        let (_, value) = fetch.env.iter().find(|(key, _)| key == name).unwrap();
-        value.to_str().unwrap()
-    };
-
-    assert!(fetch.has_arg("core.hooksPath=/dev/null"));
     assert_eq!(fetch.arg_after("--"), Some("origin"));
-    assert_eq!(fetch.timeout, FETCH_TIMEOUT);
-    assert_eq!(env("GIT_TERMINAL_PROMPT"), "0");
-    assert_eq!(env("SSH_ASKPASS_REQUIRE"), "never");
-    assert_eq!(env("GIT_ASKPASS"), "");
-    assert!(env(SSH_VAR).ends_with(" -oBatchMode=yes"));
-
-    if var_os(SSH_VAR).is_none() {
-        assert_eq!(env(SSH_VAR), "ssh -i /keys/flake -oBatchMode=yes");
-    }
 }
 
 #[test]

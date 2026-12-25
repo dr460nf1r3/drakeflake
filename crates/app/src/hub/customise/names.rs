@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use drakeflake_plan::{CustomScope, ManagedState};
+use drakeflake_state::{CustomScope, ManagedState};
 
 /// The customised packages, as the history and the commit message name them.
 pub fn customised(state: &ManagedState) -> BTreeSet<String> {

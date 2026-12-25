@@ -1,16 +1,13 @@
 //! Apps with names, icons and descriptions, as far as the loaded system has a package for them.
 
-use core::str::FromStr as _;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_catalog::{App, Catalog, CatalogError, Languages, Store};
-use drakeflake_evaluate::cache::PACKAGES_FILE;
 use drakeflake_evaluate::known_packages_current;
 use drakeflake_flake::{Nix, Target};
 use drakeflake_render::PackageAttr;
-use drakeflake_store::PackageIndex;
 
 use super::Hub;
 
@@ -112,7 +109,7 @@ fn known_attrs(
     apps: &[App],
 ) -> Option<HashSet<PackageAttr>> {
     let cache = hub.caches().for_target(target);
-    let index = cache.read_parsed(PACKAGES_FILE, PackageIndex::from_str)?;
+    let index = cache.packages()?;
 
     let attrs: HashSet<PackageAttr> = apps
         .iter()

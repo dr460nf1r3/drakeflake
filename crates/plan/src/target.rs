@@ -8,11 +8,11 @@ use std::path::{Component, Path};
 
 use rustix::fs::{AtFlags, FileType, Mode, OFlags};
 use rustix::io::Errno;
+use serde_json::{Map, Value};
 
-use crate::header::has_generated_header;
+use crate::header::{has_generated_header, state_line};
 use crate::refusal::Refusal;
 use crate::root::find_flake_root;
-use crate::state::check_state_line;
 use crate::syntax::{Parser, check_syntax};
 
 /// Enough for the header, and for an empty file padded with blank lines.
@@ -137,9 +137,16 @@ pub fn check_generated_content(text: &str) -> Result<(), Refusal> {
         return Err(Refusal::NotModule);
     }
 
-    check_state_line(text)?;
+    check_state_line(text)
+}
 
-    Ok(())
+/// Whether the settings in it are readable is checked by the app, so root never parses them.
+fn check_state_line(text: &str) -> Result<(), Refusal> {
+    state_line(text).map_or(Ok(()), |line| {
+        serde_json::from_str::<Map<String, Value>>(line)
+            .map(drop)
+            .map_err(Refusal::StateLine)
+    })
 }
 
 pub fn check_remove_target(target: &Path) -> Result<(), Refusal> {

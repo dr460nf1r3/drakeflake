@@ -164,12 +164,13 @@ impl<'a> Loader<'a> {
             return;
         }
 
-        let index =
-            if index_shown && drakeflake_evaluate::options_reusable(cache, index_key.as_deref()) {
-                IndexKey::Reusable
-            } else {
-                IndexKey::Rebuild(index_key.as_deref())
-            };
+        let index = if index_shown
+            && cache.options_current(&self.target.kind.into(), index_key.as_deref())
+        {
+            IndexKey::Reusable
+        } else {
+            IndexKey::Rebuild(index_key.as_deref())
+        };
 
         let forgotten =
             forget_skips(refresh.as_ref(), fingerprint) && forget_home(refresh.as_ref());
@@ -190,7 +191,8 @@ impl<'a> Loader<'a> {
     }
 
     fn evaluate_all(self, cache: &Cache, index: IndexKey<'_>, fingerprint: Option<&str>) -> bool {
-        let sets_file = self.start_package_sets(cache, fingerprint);
+        self.session
+            .set_package_fingerprint(self.generation, fingerprint);
 
         steps::run(
             self.nix,
@@ -205,8 +207,7 @@ impl<'a> Loader<'a> {
                     self.with_nix(step).refresh_snapshot(cache)
                 }),
                 steps::Step::new("packages", steps::Urgency::Normal, |step| {
-                    self.with_nix(step)
-                        .refresh_packages(cache, sets_file.as_deref())
+                    self.with_nix(step).refresh_packages(cache, fingerprint)
                 }),
                 steps::Step::new("home-manager", steps::Urgency::Normal, |step| {
                     self.with_nix(step).load_home(HomeCache::Evaluate)

@@ -3,12 +3,12 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_edit::{Around, EditError, insert, name_in, overwrite, uses};
+use drakeflake_edit::{Around, ImportedBy, Module};
 use drakeflake_exec::CancelToken;
 use drakeflake_file::ManagedOptionExt as _;
 use drakeflake_flake::Nix;
-use drakeflake_plan::{InputMode, ManagedOption, ManagedState, Priority};
 use drakeflake_render::OptionName;
+use drakeflake_state::{InputMode, ManagedOption, ManagedState, Priority};
 use drakeflake_validate::{OptionType, parse_input};
 
 use super::super::Hub;
@@ -17,7 +17,7 @@ use super::super::session::Session;
 use super::error::OwnFileError;
 use super::hosts::Imports;
 use super::moving::{Fit, MoveTarget, is_single, listed, load, own_text, value_for};
-use super::place::{input_in, inside, sets_by_full_name};
+use super::place::{input_in, inside};
 use super::plan::{Edited, check_type, file_change, one_setting, target_of};
 use super::verdict::Expected;
 use super::{OwnFilesMsg, OwnPlan, flake_folder, shown_name};
@@ -65,7 +65,7 @@ impl Placement {
                 set_in.contains(file)
                     || text
                         .as_ref()
-                        .is_ok_and(|text| sets_by_full_name(text, &self.name))
+                        .is_ok_and(|text| Module::new(text, ImportedBy::System).sets(&self.name))
             });
 
         let taken = setting
@@ -77,8 +77,13 @@ impl Placement {
 
         let replaced = setting.into_iter().map(|(text, file)| {
             let edited = text.and_then(|text| {
-                self.check_merged(Some(&text))?;
-                self.replaced(text, &value(&file)?)
+                let module = Module::new(&text, imports.imported_by(&file));
+                self.check_merged(Some(module))?;
+                let after = self.replaced(module, &value(&file)?)?;
+                Ok(Edited {
+                    before: text,
+                    after,
+                })
             });
 
             (file, edited)
@@ -93,7 +98,8 @@ impl Placement {
                 self.check_merged(None)?;
 
                 Ok(Edited {
-                    after: insert(&before, &self.name, &value(&file)?)?,
+                    after: Module::new(&before, ImportedBy::System)
+                        .insert(&self.name, &value(&file)?)?,
                     before,
                 })
             });
@@ -105,7 +111,7 @@ impl Placement {
     }
 
     /// The editor starts with the merged value. A file must not get what other files add to it.
-    fn check_merged(&self, text: Option<&str>) -> Result<(), OwnFileError> {
+    fn check_merged(&self, module: Option<Module<'_>>) -> Result<(), OwnFileError> {
         let hides_others = matches!(
             self.option.priority,
             Some(Priority::Force | Priority::Replace | Priority::Override)
@@ -119,8 +125,8 @@ impl Placement {
             return Ok(());
         };
 
-        let own = text
-            .map(|text| input_in(text, &self.name, &self.option.type_name))
+        let own = module
+            .map(|module| input_in(module, &self.name, &self.option.type_name))
             .transpose()?
             .unwrap_or_default();
 
@@ -131,23 +137,14 @@ impl Placement {
         }
     }
 
-    fn replaced(&self, before: String, value: &str) -> Result<Edited, OwnFileError> {
-        let own_name = name_in(&before, &self.name).ok_or(EditError::NotFound)?;
-
-        if own_name != self.name && uses(value, "config") {
-            return Err(EditError::OtherConfig.into());
-        }
-
+    fn replaced(&self, module: Module<'_>, value: &str) -> Result<String, OwnFileError> {
         let around = if self.option.priority.is_none() && self.option.host.is_none() {
             Around::Kept
         } else {
             Around::Replaced
         };
 
-        Ok(Edited {
-            after: overwrite(&before, &own_name, value, around)?,
-            before,
-        })
+        Ok(module.overwrite(&self.name, value, around)?)
     }
 
     fn expected(&self) -> Result<Expected, OwnFileError> {

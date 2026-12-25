@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use drakeflake_file::ModuleKind;
-use drakeflake_plan::{CustomScope, Customisation, ManagedState, Origin};
 use drakeflake_render::{OptionName, PackageAttr, UserName, render_attr_name};
+use drakeflake_state::{CustomScope, Customisation, ManagedState, Origin};
 
 pub(in crate::hub) const HOME_PREFIX: &str = "home-manager.users.";
 pub(super) const HOME_USERS: &str = "home-manager.users";

@@ -1,6 +1,7 @@
 { user, attr, lists }: sys:
 let
   __SIMPLIFY__
+  __OPTION_AT__
   tree = __TREE__;
   attempt = fallback: v: let r = builtins.tryEval (builtins.deepSeq v v); in if r.success then r.value else fallback;
   # Home Manager can have a package set of its own.
@@ -20,10 +21,6 @@ let
     else builtins.concatMap (set:
       if builtins.isAttrs set && set ? ${builtins.head rest} then dig (builtins.tail rest) set.${builtins.head rest} else [ ])
       (plain v);
-  ownerOf = node: rest:
-    if lib.isOption node then { option = node; inherit rest; }
-    else if rest == [ ] || !(builtins.isAttrs node) || !(node ? ${builtins.head rest}) then null
-    else ownerOf node.${builtins.head rest} (builtins.tail rest);
   listAt = loc:
     let
       owner = ownerOf tree loc;

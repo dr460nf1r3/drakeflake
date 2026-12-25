@@ -1,6 +1,5 @@
 use drakeflake_exec::testing::{ScriptedRunner, failure};
 use drakeflake_flake::Target;
-use drakeflake_fs::fnv1a_hex;
 
 use super::super::test_support::console_lines;
 use super::*;
@@ -44,73 +43,25 @@ fn posted_sets(hub: &Hub) -> Vec<Vec<String>> {
 }
 
 #[test]
-fn stale_set_caches_are_removed_and_current_ones_kept() {
-    let (dir, cache) = temp_cache();
-    for name in [
-        "package-sets-00000000000000aa.json",
-        "package-sets-00000000000000bb.json",
-        "set-1111111111111111-00000000000000aa.json",
-        "set-1111111111111111-00000000000000bb.json",
-        "packages.json",
-    ] {
-        cache.write(name, "[]").unwrap();
-    }
-
-    remove_stale_sets(&cache, "00000000000000aa");
-
-    let mut left: Vec<String> = std::fs::read_dir(dir.path())
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-
-    left.sort();
-    assert_eq!(
-        left,
-        vec![
-            "package-sets-00000000000000aa.json",
-            "packages.json",
-            "set-1111111111111111-00000000000000aa.json",
-        ]
-    );
-}
-
-#[test]
 fn cached_sets_of_this_flake_version_are_posted() {
-    let (dir, cache) = temp_cache();
-    let version = fnv1a_hex(b"fingerprint");
-    cache
-        .write(
-            &format!("package-sets-{version}.json"),
-            r#"["haskellPackages","python313Packages"]"#,
-        )
-        .unwrap();
-    cache
-        .write("package-sets-0000000000000000.json", "[]")
-        .unwrap();
+    let (_dir, cache) = temp_cache();
+    let sets = ["haskellPackages", "python313Packages"].map(str::to_owned);
+    cache.store_package_sets("fingerprint", &sets);
     let hub = Hub::default();
 
     load_sets(&hub, LoadGeneration::default(), &cache, Some("fingerprint"));
 
+    assert_eq!(posted_sets(&hub), vec![sets.to_vec()]);
     assert_eq!(
-        posted_sets(&hub),
-        vec![vec!["haskellPackages", "python313Packages"]]
-    );
-    assert_eq!(hub.session().package_version(), Some(version));
-    assert!(
-        !dir.path()
-            .join("package-sets-0000000000000000.json")
-            .exists(),
-        "the sets of an older lock are removed"
+        hub.session().package_fingerprint().as_deref(),
+        Some("fingerprint")
     );
 }
 
 #[test]
 fn sets_of_a_superseded_load_are_dropped() {
     let (_dir, cache) = temp_cache();
-    let version = fnv1a_hex(b"fingerprint");
-    cache
-        .write(&format!("package-sets-{version}.json"), "[]")
-        .unwrap();
+    cache.store_package_sets("fingerprint", &[]);
     let hub = Hub::default();
     hub.session()
         .update(|state| state.generation = LoadGeneration::from(2));
@@ -121,53 +72,15 @@ fn sets_of_a_superseded_load_are_dropped() {
 }
 
 #[test]
-fn only_other_versions_are_stale() {
-    let current = "00000000000000aa";
-
-    assert!(is_stale_set_file(
-        "package-sets-00000000000000bb.json",
-        current
-    ));
-    assert!(is_stale_set_file(
-        "set-1111111111111111-00000000000000bb.json",
-        current
-    ));
-    assert!(!is_stale_set_file(
-        "package-sets-00000000000000aa.json",
-        current
-    ));
-    assert!(!is_stale_set_file(
-        "set-1111111111111111-00000000000000aa.json",
-        current
-    ));
-    assert!(!is_stale_set_file("packages.json", current));
-    assert!(!is_stale_set_file("options-skip.json", current));
-}
-
-#[test]
-fn without_a_fingerprint_nothing_is_cached_or_read() {
-    let (dir, cache) = temp_cache();
-    cache
-        .write(
-            "package-sets-0000000000000000.json",
-            r#"["fromTheEmptyHash"]"#,
-        )
-        .unwrap();
+fn without_a_fingerprint_nothing_is_read() {
+    let (_dir, cache) = temp_cache();
+    cache.store_package_sets("", &["fromTheEmptyHash".to_owned()]);
     let hub = Hub::default();
 
     load_sets(&hub, LoadGeneration::default(), &cache, None);
 
-    assert_eq!(hub.session().package_version(), None);
-    assert!(
-        posted_sets(&hub)
-            .iter()
-            .all(|sets| !sets.contains(&"fromTheEmptyHash".to_owned()))
-    );
-    assert!(
-        dir.path()
-            .join("package-sets-0000000000000000.json")
-            .exists()
-    );
+    assert_eq!(hub.session().package_fingerprint(), None);
+    assert_eq!(posted_sets(&hub), Vec::<Vec<String>>::new());
 }
 
 #[test]

@@ -6,11 +6,11 @@ use core::time::Duration;
 use std::path::Path;
 use std::time::SystemTime;
 
+use drakeflake_closure::SYSTEM_PROFILE;
 use drakeflake_config::Systems;
 use drakeflake_exec::Context;
 use drakeflake_file::StagedChanges;
 use drakeflake_open::Section;
-pub use generations::PROFILES;
 use generations::old_generations;
 
 const CURRENT_SYSTEM: &str = "/run/current-system";
@@ -67,7 +67,7 @@ impl Health {
                 && Systems::read().is_news()
                 && !drakeflake_config::app_busy(),
             old_generations: if reports.old_generations {
-                old_generations(Path::new(PROFILES), SystemTime::now())
+                old_generations(Path::new(SYSTEM_PROFILE), SystemTime::now())
             } else {
                 0
             },

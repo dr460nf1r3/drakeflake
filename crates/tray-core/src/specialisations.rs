@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::health::PROFILES;
+use drakeflake_closure::{SYSTEM_PROFILE, generations_of};
 
 const CURRENT_SYSTEM: &str = "/run/current-system";
 
@@ -14,14 +14,14 @@ pub struct Specialisations {
 impl Specialisations {
     /// `true` when they changed.
     pub(crate) fn refresh(&mut self) -> bool {
-        let found = Self::read(Path::new(CURRENT_SYSTEM), Path::new(PROFILES));
+        let found = Self::read(Path::new(CURRENT_SYSTEM), Path::new(SYSTEM_PROFILE));
         let changed = *self != found;
         *self = found;
 
         changed
     }
 
-    fn read(current: &Path, profiles: &Path) -> Self {
+    fn read(current: &Path, profile: &Path) -> Self {
         let Ok(running) = current.canonicalize() else {
             return Self::default();
         };
@@ -36,8 +36,9 @@ impl Specialisations {
         }
 
         // A specialisation lists none itself, so its generation is looked up.
-        entries(profiles)
-            .map(|link| specialisations(&link))
+        generations_of(profile)
+            .iter()
+            .map(|link| specialisations(&link.path))
             .find_map(|found| {
                 let active = found
                     .iter()

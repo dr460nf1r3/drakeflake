@@ -22,7 +22,7 @@ fn the_specialisations_of_the_running_system_are_listed() {
     symlink(at("plain"), at("profiles/system-1-link")).unwrap();
     symlink(at("system"), at("profiles/system-2-link")).unwrap();
 
-    let read = |running: &str| Specialisations::read(&at(running), &at("profiles"));
+    let read = |running: &str| Specialisations::read(&at(running), &at("profiles/system"));
     let found = |running: &str| Specialisations {
         names: vec!["gaming".to_owned(), "travel".to_owned()],
         running: running.to_owned(),

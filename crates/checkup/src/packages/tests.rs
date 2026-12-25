@@ -49,9 +49,96 @@ fn both_spellings_in_two_lists_of_a_file_are_the_same_package() {
 }
 
 #[test]
+fn a_package_is_found_twice_in_every_form_of_a_list() {
+    for (before, after) in [
+        (
+            "[ pkgs.git ] ++ lib.mkBefore [ pkgs.git pkgs.vim ]",
+            "[ pkgs.git ] ++ lib.mkBefore [ pkgs.vim ]",
+        ),
+        (
+            "lib.mkMerge [ (lib.mkAfter [ pkgs.git ]) (lib.mkOrder 10 (with pkgs; [ git ])) ]",
+            "lib.mkMerge [ (lib.mkAfter [ pkgs.git ]) (lib.mkOrder 10 (with pkgs; [ ])) ]",
+        ),
+        (
+            "lib.mkDefault [ pkgs.git pkgs.git ]",
+            "lib.mkDefault [ pkgs.git ]",
+        ),
+        (
+            "lib.mkForce ([ pkgs.git ] ++ [ pkgs.git ])",
+            "lib.mkForce ([ pkgs.git ] ++ [ ])",
+        ),
+        (
+            "lib.mkOverride 40 [ pkgs.git pkgs.git ]",
+            "lib.mkOverride 40 [ pkgs.git ]",
+        ),
+        (
+            "lib.mkIf x [ pkgs.git pkgs.git ]",
+            "lib.mkIf x [ pkgs.git ]",
+        ),
+        (
+            "[ ] ++ lib.optionals x [ pkgs.git pkgs.git ]",
+            "[ ] ++ lib.optionals x [ pkgs.git ]",
+        ),
+        (
+            "if x then [ pkgs.git pkgs.git ] else [ ]",
+            "if x then [ pkgs.git ] else [ ]",
+        ),
+        (
+            "let x = 1; in [ pkgs.git pkgs.git ]",
+            "let x = 1; in [ pkgs.git ]",
+        ),
+        ("[ pkgs.git pkgs.\"git\" ]", "[ pkgs.git ]"),
+    ] {
+        let text = |value: &str| {
+            format!("{{ lib, pkgs, ... }}: {{\n  environment.systemPackages = {value};\n}}\n")
+        };
+
+        assert_eq!(repaired(&text(before)), text(after));
+    }
+}
+
+#[test]
+fn a_package_twice_for_a_user_is_removed_once() {
+    for option in [
+        "home.packages",
+        "users.users.alice.packages",
+        "home-manager.users.alice.home.packages",
+    ] {
+        let text = |list: &str| {
+            format!(
+                "{{ pkgs, ... }}: {{\n  {option} = with pkgs; [\n    git # vcs\n{list}  ];\n}}\n"
+            )
+        };
+
+        assert_eq!(repaired(&text("    vim\n    git\n")), text("    vim\n"));
+    }
+
+    let module = |list: &str| {
+        format!(
+            "{{ ... }}: {{ home-manager.users.alice = {{ pkgs, ... }}: {{ home.packages = [ {list} ]; }}; }}"
+        )
+    };
+
+    assert_eq!(repaired(&module("pkgs.git pkgs.git")), module("pkgs.git"));
+}
+
+#[test]
+fn a_set_that_replaces_another_one_may_repeat_a_package() {
+    let set = "{ environment.systemPackages = [ pkgs.git ]; }";
+    let text = format!("{{ pkgs, ... }}: {set} // {set}");
+
+    assert_eq!(found(&[file("a.nix", &text)]), []);
+}
+
+#[test]
 fn a_list_under_a_condition_may_repeat_a_package() {
     let text = "{ pkgs, lib, ... }: {
       environment.systemPackages = [ pkgs.git ] ++ lib.optionals true [ pkgs.git ];
+      users.users.bob.packages = lib.mkMerge [
+        (lib.mkIf a [ pkgs.git ])
+        (lib.mkIf b [ pkgs.git ])
+        (if c then [ pkgs.git ] else [ pkgs.git ])
+      ];
       home = lib.mkIf false { packages = [ pkgs.hello ]; };
       config.home.packages = [ pkgs.hello ];
     }";
@@ -63,6 +150,8 @@ fn a_list_under_a_condition_may_repeat_a_package() {
 fn each_option_and_user_has_its_own_packages() {
     let text = "{ pkgs, ... }: {
       environment.systemPackages = [ pkgs.git ];
+      home-manager.users.alice.home.packages = [ pkgs.git ];
+      home-manager.users.bob = { pkgs, ... }: { home.packages = [ pkgs.git ]; };
       users.users.alice.packages = [ pkgs.git ];
       users.users.bob = { packages = [ pkgs.git ]; };
     }";
@@ -187,7 +276,7 @@ fn a_name_the_file_binds_itself_is_no_package_of_nixpkgs() {
         // `pkgs` is another one.
         format!("{{ pkgs, ... }}: let pkgs = custom; in {{ {twice}; }}"),
         format!("{{ pkgs, ... }}: let inherit (custom) pkgs; in {{ {twice}; }}"),
-        format!("{{ pkgs, ... }}: {{ pkgs }}: {{ {twice}; }}"),
+        format!("pkgs: {{ {twice}; }}"),
         format!("{{ pkgs, ... }}: rec {{ pkgs = custom; {twice}; }}"),
         format!("let pkgs = custom; in {{ {twice}; }}"),
         format!("{{ {twice}; }}"),

@@ -2,16 +2,15 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::sync::Arc;
 
 use drakeflake_flake::{PackagePolicy, Verdict};
-use drakeflake_plan::{ManagedState, has_generated_header};
+use drakeflake_plan::has_generated_header;
 use drakeflake_render::{PackageAttr, render_string};
+use drakeflake_state::ManagedState;
 use serde::Serialize;
 
-use super::evaluation::WORKER_IDLE;
-use super::ids::LoadGeneration;
-use super::{Hub, PackagesMsg, editor};
+use super::evaluation::Job;
+use super::{PackagesMsg, editor};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -55,12 +54,6 @@ pub struct Problem {
     /// No other file says that unfree packages stay forbidden.
     pub every: bool,
     pub by_hand: Option<ByHand>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PolicyRequest {
-    pub generation: LoadGeneration,
-    pub attrs: Vec<PackageAttr>,
 }
 
 impl Problem {
@@ -197,53 +190,26 @@ impl Others {
     }
 }
 
-/// Packages staged while an evaluation runs are read together by the next one.
-pub fn request(owner: &Arc<Hub>, attrs: Vec<PackageAttr>) {
-    if attrs.is_empty() || owner.target().is_none() {
-        return;
-    }
+pub fn answer(job: &Job<'_>, asked: Vec<Vec<PackageAttr>>) {
+    let wanted: BTreeSet<PackageAttr> = asked.into_iter().flatten().collect();
+    let wanted: Vec<PackageAttr> = wanted.into_iter().collect();
 
-    let generation = owner.session().generation();
-    let Some(receiver) = owner
-        .evaluation()
-        .policies()
-        .send_or_start(PolicyRequest { generation, attrs })
-    else {
+    let Some(target) = job.target.as_ref().filter(|_| !wanted.is_empty()) else {
         return;
     };
 
-    owner.spawn_persistent("package-policy", move |hub, job_nix| {
-        while let Some(first) = hub.evaluation().policies().next(&receiver, WORKER_IDLE) {
-            let wanted: BTreeSet<PackageAttr> = core::iter::once(first)
-                .chain(receiver.try_iter())
-                .filter(|request| hub.is_current(request.generation))
-                .flat_map(|request| request.attrs)
-                .collect();
-
-            let nix = &job_nix.with_cancel(hub.session().scoped_token());
-            let current = hub.session().generation();
-
-            if let Some(target) = hub.target().filter(|_| !wanted.is_empty()) {
-                let wanted: Vec<PackageAttr> = wanted.into_iter().collect();
-                let policy = drakeflake_flake::package_policy(nix, &target, &wanted);
-
-                if !hub.is_current(current) {
-                    continue;
-                }
-
-                match policy {
-                    Ok(policy) => {
-                        let found = problems(policy, target.local_dir().as_deref());
-                        hub.mail.packages.post(PackagesMsg::Problems(wanted, found));
-                    }
-                    Err(error) if error.is_cancelled() => {}
-                    Err(error) => hub.log_warn(format!(
-                        "Could not check whether nixpkgs builds the staged packages: {error}"
-                    )),
-                }
-            }
+    match drakeflake_flake::package_policy(&job.nix, target, &wanted) {
+        Ok(policy) => {
+            let found = problems(policy, target.local_dir().as_deref());
+            job.post(|mail| mail.packages.post(PackagesMsg::Problems(wanted, found)));
         }
-    });
+        Err(error) if error.is_cancelled() => {}
+        Err(error) => job.post(|_| {
+            job.hub.log_warn(format!(
+                "Could not check whether nixpkgs builds the staged packages: {error}"
+            ));
+        }),
+    }
 }
 
 fn problems(policy: PackagePolicy, flake_dir: Option<&Path>) -> Vec<Problem> {

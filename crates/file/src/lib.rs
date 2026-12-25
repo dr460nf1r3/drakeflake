@@ -31,10 +31,7 @@ pub use backup::{backup_dir, backup_dir_for, backup_to, staged_dir};
 pub use elevation::{Elevation, Prompt, find_elevation};
 pub use error::{CustomisedError, FileError};
 pub use file_list::listed_parts;
-pub use git::{
-    Checkout, CheckoutError, Distance, GitState, Head, Upstream, git_state, git_track,
-    outside_work_tree, remote_of,
-};
+pub use git::git_track;
 pub use imports::is_imported;
 pub use layout::{ModuleKind, PACKAGES_PATH};
 pub use option::{

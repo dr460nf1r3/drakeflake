@@ -1,22 +1,17 @@
 //! New commits on the git remote of each flake, with `remote = true` in the tray settings.
 
-use core::time::Duration;
 use std::collections::BTreeSet;
-use std::env::var_os;
-use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
 use drakeflake_config::{Config, TargetName};
-use drakeflake_exec::{Captured, Context, Invocation};
-use drakeflake_file::{Checkout, Distance, Head, Upstream, remote_of};
+use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
+use drakeflake_git::{Checkout, Distance, Head, Repository, Upstream};
 
 use crate::pulls::Ask;
 use crate::run::daily::Checked;
 
-const FETCH_TIMEOUT: Duration = Duration::from_mins(1);
-const PROBE_TIMEOUT: Duration = Duration::from_secs(20);
-const SSH_VAR: &str = "GIT_SSH_COMMAND";
+const UPSTREAM: &str = "@{upstream}";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Behind {
@@ -111,7 +106,8 @@ fn behind(exec: &Context, dir: &Path, name: Option<&TargetName>) -> Option<Behin
 }
 
 fn read(exec: &Context, dir: &Path) -> Option<Checkout> {
-    Checkout::read(exec, dir)
+    Repository::at(exec, dir)
+        .checkout()
         .inspect_err(|error| {
             drakeflake_log::debug!("no git remote for {}: {error}", dir.display());
         })
@@ -133,72 +129,20 @@ fn fetch_moves_upstream(exec: &Context, dir: &Path) -> bool {
         return false;
     };
 
-    let Some(remote) = remote_of(exec, dir, &branch) else {
+    let repository = Repository::at(exec, dir);
+
+    let Some(remote) = repository.remote_of(&branch) else {
         return false;
     };
 
-    let before = upstream_commit(exec, dir);
-    fetch(exec, dir, &remote);
-    upstream_commit(exec, dir) != before
-}
-
-fn fetch(exec: &Context, dir: &Path, remote: &str) {
-    let args = [
-        "-c",
-        "credential.interactive=false",
-        // Nobody watches this run, so no hook of the repository starts.
-        "-c",
-        "core.hooksPath=/dev/null",
-        "fetch",
-        "--quiet",
-        "--no-recurse-submodules",
-        "--",
-        remote,
-    ];
+    let before = repository.commit(UPSTREAM);
 
     // The runner logs a failure itself.
-    let fetched = exec.run(
-        Invocation::new("git", args, FETCH_TIMEOUT)
-            .cwd(Some(dir))
-            .env("GIT_TERMINAL_PROMPT", "0")
-            .env("GIT_ASKPASS", "")
-            .env("SSH_ASKPASS", "")
-            .env("SSH_ASKPASS_REQUIRE", "never")
-            .env(SSH_VAR, ssh_command(exec, dir)),
-    );
-
-    if fetched.is_ok_and(|fetched| fetched.success()) {
+    if drakeflake_request::fetch(exec, dir, &remote).is_ok() {
         drakeflake_log::debug!("fetched {remote} in {}", dir.display());
     }
-}
 
-/// The variable replaces `core.sshCommand`, which can name the key of this repository.
-fn ssh_command(exec: &Context, dir: &Path) -> OsString {
-    let mut command = var_os(SSH_VAR)
-        .or_else(|| git(exec, dir, &["config", "--get", "core.sshCommand"]).map(OsString::from))
-        .unwrap_or_else(|| "ssh".into());
-
-    command.push(" -oBatchMode=yes");
-    command
-}
-
-fn upstream_commit(exec: &Context, dir: &Path) -> Option<String> {
-    git(
-        exec,
-        dir,
-        &["rev-parse", "--verify", "--quiet", "@{upstream}"],
-    )
-}
-
-fn git(exec: &Context, dir: &Path, args: &[&str]) -> Option<String> {
-    let args = [OsStr::new("-C"), dir.as_os_str()]
-        .into_iter()
-        .chain(args.iter().map(OsStr::new));
-
-    exec.probe("git", args, PROBE_TIMEOUT)
-        .ok()
-        .filter(Captured::success)
-        .map(|found| found.stdout().trim().to_owned())
+    repository.commit(UPSTREAM) != before
 }
 
 #[cfg(test)]

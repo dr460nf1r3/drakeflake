@@ -60,7 +60,8 @@ fn a_cancelled_job_leaves_no_error() {
         ..PinsModel::default()
     };
 
-    let cancelled = drakeflake_exec::ExecError::Cancelled(None);
+    let cancelled: drakeflake_request::RequestError =
+        drakeflake_exec::ExecError::Cancelled(None).into();
 
     model.handle(PinsMsg::Found(Err(PinsError::Github(cancelled.into()))));
 

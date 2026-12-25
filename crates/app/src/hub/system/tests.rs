@@ -3,12 +3,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
+use drakeflake_closure::SYSTEM_PROFILE;
 use drakeflake_file::Elevation;
 use drakeflake_flake::{SystemKind, Target};
 use drakeflake_plan::guard::WAITING;
 
 use super::darwin::{
-    DARWIN_SWITCH_SCRIPT, DARWIN_SYSTEM_PROFILE, activation_command as darwin_activation, confirm,
+    DARWIN_SWITCH_SCRIPT, activation_command as darwin_activation, confirm,
     switch_generation_command,
 };
 use super::nixos::{
@@ -185,7 +186,7 @@ fn darwin_switch_needs_one_elevation() {
             "sh",
             "/run/current-system/sw/bin/nix",
             "/nix/store/abc-darwin-system",
-            DARWIN_SYSTEM_PROFILE,
+            SYSTEM_PROFILE,
         ]),
     );
     assert_eq!(

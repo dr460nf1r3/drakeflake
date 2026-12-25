@@ -6,8 +6,8 @@ use drakeflake_file::module_expression;
 use drakeflake_flake::{
     FlakeError, ModuleArgs, Nix, SystemKind, Target, list_hosts, lists_file, module_args,
 };
-use drakeflake_plan::{FlakeModule, ModuleOutput};
 use drakeflake_render::HostName;
+use drakeflake_state::{FlakeModule, ModuleOutput};
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

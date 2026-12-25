@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use drakeflake_file::{PackageChange, StagedChanges};
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 
 use super::model_with_managed;
 use crate::hub::test_support::{hub_with, local_target};

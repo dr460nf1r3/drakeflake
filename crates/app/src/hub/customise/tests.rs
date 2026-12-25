@@ -2,7 +2,7 @@ use core::time::Duration;
 use std::path::Path;
 
 use drakeflake_exec::testing::{ScriptedRunner, failure, success};
-use drakeflake_plan::Argument;
+use drakeflake_state::Argument;
 use serde_json::json;
 
 use super::*;
@@ -67,7 +67,7 @@ fn a_package_that_fails_is_not_counted() {
     let dir = tempfile::tempdir().unwrap();
     let (runner, hub) = hub(dir.path(), vec!["error: no", "error: no"]);
     let custom = Customisation {
-        scope: drakeflake_plan::CustomScope::Overlay,
+        scope: drakeflake_state::CustomScope::Overlay,
         arguments: [("withX".parse().unwrap(), Argument::Switch(true))].into(),
         ..Customisation::default()
     };

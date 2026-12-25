@@ -11,9 +11,8 @@ use drakeflake_fs::{PendingWrite, PublishedWrite, fnv1a_hex, prepare_write};
 use drakeflake_store::option_names;
 
 use super::{
-    Cache, FINGERPRINT_FILE, HOME_FILE_PREFIX, HOME_OPTIONS_SUFFIX, HOME_USERS_FILE,
-    HOME_VALUES_SUFFIX, OPTIONS_FILE, OPTIONS_LOCK_FILE, SKIP_SUFFIX, VALUES_SKIP_FILE,
-    before_file, old_skip_file, remove_if_present,
+    Cache, FINGERPRINT_FILE, HOME_FILE_PREFIX, HOME_USERS_FILE, OPTIONS_FILE, OPTIONS_LOCK_FILE,
+    SKIP_SUFFIX, VALUES_FILE, VALUES_SKIP_FILE, before_file, old_skip_file, remove_if_present,
 };
 
 pub const LOCK_FILE: &str = ".lock";
@@ -217,9 +216,7 @@ impl<'a> Refresh<'a> {
             let name = entry.file_name();
             let name = name.to_string_lossy();
 
-            let values = name.starts_with(HOME_FILE_PREFIX) && name.ends_with(HOME_VALUES_SUFFIX);
-
-            if values || name == HOME_USERS_FILE {
+            if is_home_file(&name, VALUES_FILE) || name == HOME_USERS_FILE {
                 log::debug!(
                     "forgetting the Home Manager data {}",
                     entry.path().display()
@@ -254,10 +251,7 @@ impl<'a> Refresh<'a> {
                 let name = entry?.file_name();
                 let name = name.to_string_lossy();
 
-                let home =
-                    name.starts_with(HOME_FILE_PREFIX) && name.ends_with(HOME_OPTIONS_SUFFIX);
-
-                if (home || name == OPTIONS_FILE)
+                if (is_home_file(&name, OPTIONS_FILE) || name == OPTIONS_FILE)
                     && let Some(names) = self.cache.read_parsed(&name, option_names)
                 {
                     self.cache.write_list(&before_file(&name), &names)?;
@@ -326,6 +320,13 @@ impl PublishedCommit<'_> {
     pub fn sync(self) -> io::Result<()> {
         self.published.map_or(Ok(()), PublishedWrite::sync)
     }
+}
+
+/// Whether `name` is the file `of` of some Home Manager user.
+fn is_home_file(name: &str, of: &str) -> bool {
+    name.strip_prefix(HOME_FILE_PREFIX)
+        .and_then(|rest| rest.strip_suffix(of))
+        .is_some_and(|user| user.ends_with('-'))
 }
 
 #[cfg(test)]

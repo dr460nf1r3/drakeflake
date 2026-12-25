@@ -1,6 +1,6 @@
 use drakeflake_file::SettingName;
 use drakeflake_flake::TypeCheck;
-use drakeflake_plan::{InputMode, ManagedOption, ManagedState};
+use drakeflake_state::{InputMode, ManagedOption, ManagedState};
 use serde_json::{Value, json};
 
 use super::{model_with_managed, setting};

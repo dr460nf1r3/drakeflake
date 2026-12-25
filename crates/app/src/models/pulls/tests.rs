@@ -190,7 +190,7 @@ fn a_cancelled_add_ends_without_an_error() {
     model.cancel_add();
     assert!(model.add_token.as_ref().unwrap().is_cancelled());
 
-    let cancelled = GithubError::Run(drakeflake_exec::ExecError::Cancelled(None));
+    let cancelled = GithubError::Request(drakeflake_exec::ExecError::Cancelled(None).into());
     model.handle(PullsMsg::Added(Err(PullsError::Github(cancelled))));
 
     assert!(!model.adding);

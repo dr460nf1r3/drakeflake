@@ -1,6 +1,7 @@
 use std::os::unix::fs::PermissionsExt as _;
 use std::sync::Mutex;
 
+use drakeflake_edit::ImportedBy;
 use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 
@@ -41,8 +42,8 @@ impl Fixture {
             .iter()
             .map(|name| {
                 let fix = Fix::RemoveSetting {
-                    name: (*name).into(),
                     option: (*name).into(),
+                    imported_by: ImportedBy::System,
                 };
 
                 ("own.nix".to_owned(), fix)
@@ -62,7 +63,7 @@ impl Fixture {
                 rest.fixes
                     .into_iter()
                     .filter_map(|(file, fix)| Removal::of(file, fix))
-                    .map(|removal| removal.name.to_string())
+                    .map(|removal| removal.option.to_string())
                     .collect()
             })
             .map_err(|error| error.to_string());

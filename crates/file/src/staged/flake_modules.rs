@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use drakeflake_plan::{FlakeModule, ManagedState};
+use drakeflake_state::{FlakeModule, ManagedState};
 use serde::Serializer;
 use serde_json::Value;
 

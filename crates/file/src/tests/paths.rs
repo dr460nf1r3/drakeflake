@@ -1,7 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use drakeflake_plan::{FILE_NAME, HEADER, ManagedState, StateError};
+use drakeflake_plan::{FILE_NAME, HEADER};
+use drakeflake_state::{ManagedState, StateError};
 
 use super::sample;
 use crate::paths::{FOLDER_ENTRY, Superseded, is_inside, superseded};

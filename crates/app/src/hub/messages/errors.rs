@@ -2,7 +2,7 @@ use core::fmt;
 use std::sync::Arc;
 
 use drakeflake_flake::{FlakeError, LockError};
-use drakeflake_plan::StateError;
+use drakeflake_state::StateError;
 
 use super::super::HubError;
 use super::super::error::state_failure;

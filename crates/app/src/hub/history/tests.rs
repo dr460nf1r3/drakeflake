@@ -1,5 +1,6 @@
-use drakeflake_plan::{HEADER, ManagedOption};
+use drakeflake_plan::HEADER;
 use drakeflake_render::{OptionName, PackageAttr};
+use drakeflake_state::ManagedOption;
 
 use super::*;
 

@@ -11,7 +11,7 @@ mod storage;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use drakeflake_plan::{InputMode, ManagedOption, ManagedState, Priority};
+use drakeflake_state::{InputMode, ManagedOption, ManagedState, Priority};
 
 pub fn files_in(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(dir)

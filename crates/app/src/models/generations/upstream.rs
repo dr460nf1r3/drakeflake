@@ -1,6 +1,6 @@
 use std::time::UNIX_EPOCH;
 
-use drakeflake_file::{CheckoutError, Distance, Head};
+use drakeflake_git::{Distance, Head, RepositoryError};
 use serde_json::{Value, json};
 
 use crate::hub::HubError;
@@ -61,7 +61,7 @@ impl Followed {
         match &self.status {
             None => json!({ "state": "" }),
             Some(Followable::NotLocal) => json!({ "state": "remote" }),
-            Some(Followable::Repository(Err(CheckoutError::NoRepository))) => {
+            Some(Followable::Repository(Err(RepositoryError::NoRepository))) => {
                 json!({ "state": "none" })
             }
             Some(Followable::Repository(Err(error))) => {

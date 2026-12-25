@@ -1,5 +1,5 @@
 use drakeflake_config::{LayoutConfig, LayoutMode};
-use drakeflake_plan::{InputMode, ManagedOption, ManagedState};
+use drakeflake_state::{InputMode, ManagedOption, ManagedState};
 
 use crate::ManagedStateExt as _;
 

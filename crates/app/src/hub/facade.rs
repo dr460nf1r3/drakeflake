@@ -6,7 +6,7 @@ use std::sync::Arc;
 use drakeflake_config::LayoutConfig;
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::Target;
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 use drakeflake_store::ValueSnapshot;
 
 use super::apply::RenderError;
@@ -14,11 +14,12 @@ use super::cleanup::CleanupRequest;
 use super::evaluation::Locations;
 use super::ids::TargetEpoch;
 use super::load::LoadRequest;
+use super::values::ValueRequest;
 use super::{
     Capabilities, CheckRequest, Hub, HubError, LoadGeneration, Mailboxes, Mode, apply, cleanup,
     commands, editor, flake_search, fleet, functions, generations, home, images, load, lock,
-    package_policy, package_sets, persistence, portal, preview, rebuild, review, scans, setup,
-    target, terminal, try_package, values, vm,
+    package_sets, persistence, portal, preview, rebuild, review, scans, setup, target, terminal,
+    try_package, vm,
 };
 
 impl Hub {
@@ -324,19 +325,22 @@ impl Hub {
     }
 
     pub fn request_check(self: &Arc<Self>, request: CheckRequest) {
-        values::request_check(self, request);
+        self.evaluation().checks().ask(self, request);
     }
 
     pub fn request_package(self: &Arc<Self>, attr: drakeflake_render::PackageAttr) {
-        values::request_package(self, attr);
+        self.evaluation().packages().ask(self, attr);
     }
 
     pub fn check_packages(self: &Arc<Self>, attrs: Vec<drakeflake_render::PackageAttr>) {
-        package_policy::request(self, attrs);
+        self.evaluation().policies().ask(self, attrs);
     }
 
     pub fn request_value(self: &Arc<Self>, name: drakeflake_render::OptionName) {
-        values::request_value(self, name);
+        let epoch = self.session().home_epoch();
+        self.evaluation()
+            .values()
+            .ask(self, ValueRequest { epoch, name });
     }
 
     pub fn preview_update(self: &Arc<Self>, number: super::PreviewNumber) {

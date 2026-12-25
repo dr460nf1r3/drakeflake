@@ -5,7 +5,7 @@ use drakeflake_exec::testing::ScriptedRunner;
 
 use super::check::{check_update, compare_url};
 use super::parse::parse_lock;
-use super::remote::{parse_immutable_link, pick_rev, query_param, release_name};
+use super::remote::{parse_immutable_link, query_param, release_name};
 use super::*;
 use crate::error::LockError;
 
@@ -164,24 +164,6 @@ fn unchecked_inputs_say_why() {
 }
 
 #[test]
-fn picks_branch_then_tag() {
-    let output = "1111111111111111111111111111111111111111\trefs/heads/main\n2222222222222222222222222222222222222222\trefs/tags/v1\n3333333333333333333333333333333333333333\trefs/tags/v1^{}\n4444444444444444444444444444444444444444\tHEAD\n";
-    assert_eq!(
-        pick_rev(output, Some("main")).as_deref(),
-        Some("1111111111111111111111111111111111111111")
-    );
-    assert_eq!(
-        pick_rev(output, Some("v1")).as_deref(),
-        Some("3333333333333333333333333333333333333333")
-    );
-    assert_eq!(
-        pick_rev(output, None).as_deref(),
-        Some("4444444444444444444444444444444444444444")
-    );
-    assert_eq!(pick_rev("", None), None);
-}
-
-#[test]
 fn tarball_links() {
     let headers = "HTTP/2 302 \r\nlink: <https://releases.nixos.org/nixos/unstable/nixos-26.11pre1.c593/nixexprs.tar.zst?rev=c593&lastModified=1>; rel=\"immutable\"\r\nlocation: x\r\n";
     let link = parse_immutable_link(headers).unwrap();
@@ -250,8 +232,9 @@ fn live_check_updates() {
 
 #[test]
 fn a_cancelled_lock_command_is_a_cancelled_flake_error() {
-    let cancelled =
-        crate::FlakeError::Lock(LockError::Exec(drakeflake_exec::ExecError::Cancelled(None)));
+    let cancelled = crate::FlakeError::Lock(LockError::Request(
+        drakeflake_exec::ExecError::Cancelled(None).into(),
+    ));
 
     assert!(cancelled.is_cancelled());
 }

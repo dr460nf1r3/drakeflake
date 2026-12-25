@@ -8,10 +8,10 @@ use drakeflake_config::Fleet;
 use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
 use drakeflake_fleet::{Escalation, NodeName, Reach, StatusRequest, local_status};
+use drakeflake_git::Repository;
 
 use super::pending::{Pending, pending};
 use super::{FleetMsg, FleetProblem, Locate, locate_colmena, supported_version};
-use crate::hub::revisions::git;
 use crate::hub::{Hub, HubError};
 
 const SSH_CONFIG_FILE: &str = "fleet-ssh.conf";
@@ -212,15 +212,11 @@ pub(super) fn write_ssh_config(settings: &Fleet) -> Option<PathBuf> {
 }
 
 fn flake_revisions(context: &Context, dir: &Path) -> FlakeRevisions {
-    let git = |args: &[&str]| git(context, dir, args);
+    let repository = Repository::at(context, dir);
 
-    let commit = git(&["rev-parse", "HEAD"])
-        .map(|out| out.trim().to_owned())
-        .filter(|commit| !commit.is_empty());
-
-    let dirty = match git(&["status", "--porcelain", "--untracked-files=no"]) {
-        Some(out) if out.trim().is_empty() => Dirty::No,
-        Some(_) => Dirty::Yes,
+    let dirty = match repository.has_tracked_changes() {
+        Some(false) => Dirty::No,
+        Some(true) => Dirty::Yes,
         None => Dirty::Unknown,
     };
 
@@ -230,7 +226,7 @@ fn flake_revisions(context: &Context, dir: &Path) -> FlakeRevisions {
         .and_then(|input| input.rev);
 
     FlakeRevisions {
-        commit,
+        commit: repository.commit("HEAD"),
         dirty,
         nixpkgs,
     }

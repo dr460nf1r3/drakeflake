@@ -1,8 +1,8 @@
 use core::fmt;
 use std::path::PathBuf;
 
-use drakeflake_exec::ExecError;
 use drakeflake_fs::DirsError;
+use drakeflake_request::RequestError;
 
 use super::super::HubError;
 use super::super::try_package::BuildError;
@@ -31,8 +31,7 @@ pub(super) enum DownloadError {
         dir: PathBuf,
         source: std::io::Error,
     },
-    Run(ExecError),
-    Failed(String),
+    Request(RequestError),
     Rename(std::io::Error),
 }
 
@@ -43,8 +42,7 @@ impl fmt::Display for DownloadError {
             Self::CreateDir { dir, source } => {
                 write!(f, "cannot create {}: {source}", dir.display())
             }
-            Self::Run(error) => error.fmt(f),
-            Self::Failed(stderr) => f.write_str(stderr),
+            Self::Request(error) => error.fmt(f),
             Self::Rename(error) => error.fmt(f),
         }
     }

@@ -1,8 +1,9 @@
 use core::time::Duration;
 use std::collections::{BTreeMap, BTreeSet};
 
-use drakeflake_exec::{Context, Invocation};
-use drakeflake_plan::{BadSource, Commit};
+use drakeflake_exec::Context;
+use drakeflake_request::{Answer, Detail, Request, references};
+use drakeflake_state::{BadSource, Commit};
 use serde::Deserialize;
 
 use crate::error::GithubError;
@@ -10,14 +11,16 @@ use crate::login::Login;
 use crate::repo::{Repo, is_branch};
 use crate::tracked::PullState;
 
-const TIMEOUT: Duration = Duration::from_secs(40);
-const CURL_SECONDS: &str = "30";
+const TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_ANSWER: usize = 4 * 1024 * 1024;
 const MAX_TITLE: usize = 200;
 const HEADS: &str = "refs/heads/";
-/// Written after the body, on a line of its own.
-const TRAILER: &str =
-    "\n%{http_code} %header{x-ratelimit-remaining} %header{x-ratelimit-reset} %header{retry-after}";
+const DETAILS: &[Detail] = &[
+    Detail::Header("x-ratelimit-remaining"),
+    Detail::Header("x-ratelimit-reset"),
+    // Set for the limit on many requests in a short time, which leaves the first one as it is.
+    Detail::Header("retry-after"),
+];
 
 /// Reads pull requests, and nothing else.
 #[derive(Debug, Clone, Copy)]
@@ -65,14 +68,6 @@ struct Comparison {
 #[derive(Deserialize)]
 struct ChangedFile {
     filename: String,
-}
-
-struct Trailer {
-    status: u16,
-    remaining: Option<u32>,
-    reset: Option<i64>,
-    /// Set for the limit on many requests in a short time, which leaves `remaining` as it is.
-    retry_after: Option<i64>,
 }
 
 impl<'a> Github<'a> {
@@ -184,109 +179,45 @@ impl<'a> Github<'a> {
         repo: &Repo,
         names: impl Iterator<Item = String>,
     ) -> Result<BTreeMap<String, Commit>, GithubError> {
-        let mut args = vec![
-            "ls-remote".to_owned(),
-            "--".to_owned(),
-            format!("https://github.com/{repo}"),
-        ];
+        let listed = references(self.exec, &format!("https://github.com/{repo}"), names)?;
 
-        args.extend(names);
-
-        let listing = Invocation::new("git", args, TIMEOUT)
-            .env("GIT_TERMINAL_PROMPT", "0")
-            .env("GIT_ASKPASS", "");
-
-        let captured = self.exec.run(listing)?;
-
-        if !captured.success() {
-            return Err(unreachable(captured.stderr()));
-        }
-
-        Ok(captured
-            .stdout()
-            .lines()
-            .filter_map(|line| {
-                let (commit, name) = line.split_once('\t')?;
-                Some((name.to_owned(), commit.parse().ok()?))
-            })
+        Ok(listed
+            .into_iter()
+            .filter_map(|found| Some((found.name, found.commit.parse().ok()?)))
             .collect())
     }
 
     fn get(self, path: &str) -> Result<String, GithubError> {
         let url = format!("https://api.github.com/{path}");
-        let config = self.login.curl_config();
-        let mut args = vec![
-            // First, so a ~/.curlrc cannot add a proxy login or follow redirects.
-            "-q",
-            "-sS",
-            "--max-time",
-            CURL_SECONDS,
-            "--proto",
-            "=https",
-            "-A",
-            "DrakeFlake",
-            "-H",
-            "Accept: application/vnd.github+json",
-            "-H",
-            "X-GitHub-Api-Version: 2022-11-28",
-            "-w",
-            TRAILER,
-        ];
 
-        if config.is_some() {
-            args.extend(["--config", "-"]);
-        }
+        let answer = Request::new(&url, TIMEOUT, MAX_ANSWER)
+            .headers(&[
+                "Accept: application/vnd.github+json",
+                "X-GitHub-Api-Version: 2022-11-28",
+            ])
+            .token(self.login.token())
+            .details(DETAILS)
+            .get(self.exec)?;
 
-        args.extend(["--", &url]);
-
-        let mut request = Invocation::new("curl", args, TIMEOUT)
-            .failure(log::Level::Debug)
-            .max_output(MAX_ANSWER);
-
-        if let Some(config) = &config {
-            request = request.input(config);
-        }
-
-        let captured = self.exec.run(request)?;
-
-        if !captured.success() {
-            return Err(unreachable(captured.stderr()));
-        }
-
-        let (body, trailer) = captured
-            .stdout()
-            .rsplit_once('\n')
-            .and_then(|(body, line)| Some((body, Trailer::parse(line)?)))
-            .ok_or_else(|| GithubError::BadAnswer("curl printed no status".to_owned()))?;
-
-        trailer.check()?;
-        Ok(body.to_owned())
+        check(&answer)?;
+        Ok(answer.body)
     }
 }
 
-impl Trailer {
-    fn parse(line: &str) -> Option<Self> {
-        let mut fields = line.split(' ');
+fn check(answer: &Answer) -> Result<(), GithubError> {
+    let mut limits = answer.details.iter().map(|text| text.parse::<i64>().ok());
+    let mut next = || limits.next().flatten();
+    let (remaining, reset, retry_after) = (next(), next(), next());
 
-        Some(Self {
-            status: fields.next()?.parse().ok()?,
-            remaining: fields.next().and_then(|text| text.parse().ok()),
-            reset: fields.next().and_then(|text| text.parse().ok()),
-            retry_after: fields.next().and_then(|text| text.trim().parse().ok()),
-        })
-    }
-
-    const fn check(&self) -> Result<(), GithubError> {
-        match self.status {
-            200 => Ok(()),
-            401 => Err(GithubError::TokenRefused),
-            429 => Err(GithubError::LimitReached(self.reset)),
-            403 if matches!(self.remaining, Some(0)) => Err(GithubError::LimitReached(self.reset)),
-            403 if self.retry_after.is_some() => Err(GithubError::LimitReached(None)),
-            301 | 302 | 307 | 308 => Err(GithubError::Moved),
-            404 => Err(GithubError::NotFound),
-            code => Err(GithubError::Status(code)),
-        }
+    match answer.status {
+        200 => Ok(()),
+        401 => Err(GithubError::TokenRefused),
+        429 => Err(GithubError::LimitReached(reset)),
+        403 if remaining == Some(0) => Err(GithubError::LimitReached(reset)),
+        403 if retry_after.is_some() => Err(GithubError::LimitReached(None)),
+        301 | 302 | 307 | 308 => Err(GithubError::Moved),
+        404 => Err(GithubError::NotFound),
+        code => Err(GithubError::Status(code)),
     }
 }
 
@@ -314,15 +245,6 @@ fn clean_title(title: &str) -> String {
         })
         .take(MAX_TITLE)
         .collect()
-}
-
-fn unreachable(stderr: &str) -> GithubError {
-    let line = stderr
-        .lines()
-        .rfind(|line| !line.trim().is_empty())
-        .unwrap_or("no details");
-
-    GithubError::Unreachable(line.trim().to_owned())
 }
 
 #[cfg(test)]

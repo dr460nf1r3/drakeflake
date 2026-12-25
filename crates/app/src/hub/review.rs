@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 
 use super::operations::Reporting;
 use super::{Hub, HubError, Mode};

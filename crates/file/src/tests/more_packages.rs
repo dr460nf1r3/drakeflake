@@ -1,6 +1,6 @@
 use drakeflake_config::{LayoutConfig, LayoutMode};
 use drakeflake_exec::Context;
-use drakeflake_plan::{EVERY_UNFREE, ManagedState, UNFREE_LIST};
+use drakeflake_state::{EVERY_UNFREE, ManagedState, UNFREE_LIST};
 
 use super::require_nix_instantiate;
 use crate::*;

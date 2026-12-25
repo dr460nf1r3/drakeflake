@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use drakeflake_checkup::{Finding, Fix};
-use drakeflake_edit::EditError;
+use drakeflake_edit::{EditError, ImportedBy, Module};
 use drakeflake_flake::{
     ChangedFlake, ChangedText, Effect, FlakeError, Host, Nix, SystemKind, Target, list_hosts,
     list_nodes,
@@ -19,8 +19,8 @@ use super::super::CheckupFailure;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Removal {
     pub file: String,
-    pub name: OptionName,
     pub option: OptionName,
+    pub imported_by: ImportedBy,
 }
 
 pub struct Proof<'a> {
@@ -45,7 +45,14 @@ impl From<OwnFileError> for CheckupFailure {
 impl Removal {
     pub fn of(file: String, fix: Fix) -> Option<Self> {
         match fix {
-            Fix::RemoveSetting { name, option } => Some(Self { file, name, option }),
+            Fix::RemoveSetting {
+                option,
+                imported_by,
+            } => Some(Self {
+                file,
+                option,
+                imported_by,
+            }),
             Fix::RemoveInput(_)
             | Fix::Follow {
                 parent: _,
@@ -58,8 +65,19 @@ impl Removal {
     }
 
     pub fn into_fix(self) -> (String, Fix) {
-        let Self { file, name, option } = self;
-        (file, Fix::RemoveSetting { name, option })
+        let Self {
+            file,
+            option,
+            imported_by,
+        } = self;
+
+        (
+            file,
+            Fix::RemoveSetting {
+                option,
+                imported_by,
+            },
+        )
     }
 }
 
@@ -160,8 +178,8 @@ impl<'a> Proof<'a> {
 
         for Removal {
             file,
-            name,
-            option: _,
+            option,
+            imported_by,
         } in removals
         {
             let before = self.texts.get(file).ok_or(EditError::NotFound)?;
@@ -172,7 +190,7 @@ impl<'a> Proof<'a> {
                 after: before.clone(),
             });
 
-            change.after = drakeflake_edit::remove(&change.after, name)?;
+            change.after = Module::new(&change.after, *imported_by).remove(option)?;
         }
 
         Ok(changes.into_values().collect())

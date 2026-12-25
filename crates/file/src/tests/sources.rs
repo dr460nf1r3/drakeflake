@@ -1,6 +1,6 @@
 use drakeflake_config::LayoutConfig;
 use drakeflake_exec::Context;
-use drakeflake_plan::{ManagedState, Origin, Pin, PinnedPackage};
+use drakeflake_state::{ManagedState, Origin, Pin, PinnedPackage};
 
 use super::require_nix_instantiate;
 use crate::*;

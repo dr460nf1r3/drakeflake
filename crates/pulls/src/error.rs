@@ -1,7 +1,7 @@
 use core::fmt;
 
-use drakeflake_exec::ExecError;
 use drakeflake_flake::LockError;
+use drakeflake_request::RequestError;
 
 use crate::repo::Repo;
 use crate::store::StoreError;
@@ -19,9 +19,7 @@ pub enum PullsError {
 
 #[derive(Debug)]
 pub enum GithubError {
-    Run(ExecError),
-    /// `curl` or `git` failed. Holds the last line it printed.
-    Unreachable(String),
+    Request(RequestError),
     /// Seconds since the epoch when GitHub answers again, if it said so.
     LimitReached(Option<i64>),
     NotFound,
@@ -39,9 +37,8 @@ impl GithubError {
     #[must_use = "only inspects the error"]
     pub const fn is_cancelled(&self) -> bool {
         match self {
-            Self::Run(error) => error.is_cancelled(),
-            Self::Unreachable(_)
-            | Self::LimitReached(_)
+            Self::Request(error) => error.is_cancelled(),
+            Self::LimitReached(_)
             | Self::NotFound
             | Self::CommitsGone
             | Self::TokenRefused
@@ -55,9 +52,7 @@ impl GithubError {
     #[must_use = "only inspects the error"]
     pub const fn ends_round(&self) -> bool {
         match self {
-            Self::Run(_) | Self::Unreachable(_) | Self::LimitReached(_) | Self::TokenRefused => {
-                true
-            }
+            Self::Request(_) | Self::LimitReached(_) | Self::TokenRefused => true,
             Self::NotFound
             | Self::CommitsGone
             | Self::Moved
@@ -70,8 +65,8 @@ impl GithubError {
 impl fmt::Display for GithubError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Run(error) => error.fmt(f),
-            Self::Unreachable(line) => write!(f, "GitHub cannot be reached: {line}"),
+            Self::Request(RequestError::Run(error)) => error.fmt(f),
+            Self::Request(error) => write!(f, "GitHub cannot be reached: {error}"),
             Self::LimitReached(_) => f.write_str("GitHub's request limit is reached."),
             Self::NotFound => f.write_str("GitHub does not know this pull request."),
             Self::CommitsGone => {
@@ -92,9 +87,8 @@ impl fmt::Display for GithubError {
 impl core::error::Error for GithubError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Run(error) => Some(error),
-            Self::Unreachable(_)
-            | Self::LimitReached(_)
+            Self::Request(error) => Some(error),
+            Self::LimitReached(_)
             | Self::NotFound
             | Self::CommitsGone
             | Self::TokenRefused
@@ -105,9 +99,9 @@ impl core::error::Error for GithubError {
     }
 }
 
-impl From<ExecError> for GithubError {
-    fn from(error: ExecError) -> Self {
-        Self::Run(error)
+impl From<RequestError> for GithubError {
+    fn from(error: RequestError) -> Self {
+        Self::Request(error)
     }
 }
 

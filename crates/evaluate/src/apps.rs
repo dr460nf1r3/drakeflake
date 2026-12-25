@@ -1,8 +1,10 @@
 use drakeflake_flake::{FlakeError, Nix, Target};
 use drakeflake_render::PackageAttr;
 
-use crate::cache::{APP_PACKAGES_FILE, Cache};
+use crate::cache::{Cache, CacheUse};
 use crate::keyed::cached_or;
+
+const APP_PACKAGES_FILE: &str = "app-packages.json";
 
 /// Those of `attrs` that are packages of the target.
 pub fn known_packages_current(
@@ -19,7 +21,11 @@ pub fn known_packages_current(
         drakeflake_fs::fnv1a_hex(names.join(" ").as_bytes())
     );
 
-    cached_or(cache, APP_PACKAGES_FILE, &key, || {
-        drakeflake_flake::known_packages(nix, target, attrs)
-    })
+    cached_or(
+        cache,
+        APP_PACKAGES_FILE,
+        Some(&key),
+        CacheUse::Reuse,
+        || drakeflake_flake::known_packages(nix, target, attrs),
+    )
 }

@@ -1,15 +1,14 @@
 use core::fmt;
 
-use drakeflake_exec::ExecError;
+use drakeflake_request::RequestError;
 
 #[derive(Debug)]
 pub enum CacheError {
     Address,
     Key,
     Name,
-    Run(ExecError),
-    Unreachable(String),
-    Status(String),
+    Request(RequestError),
+    Status(u16),
     NoCache,
     NotFound,
     BadAnswer(serde_json::Error),
@@ -25,8 +24,8 @@ impl fmt::Display for CacheError {
             Self::Name => f.write_str(
                 "This is neither an https:// address nor the name of a cache on Cachix.",
             ),
-            Self::Run(error) => error.fmt(f),
-            Self::Unreachable(message) => write!(f, "The cache does not answer: {message}"),
+            Self::Request(RequestError::Run(error)) => error.fmt(f),
+            Self::Request(error) => write!(f, "The cache does not answer: {error}"),
             Self::Status(code) => write!(f, "The server answers with HTTP status {code}."),
             Self::NoCache => f.write_str("The server answers, but not as a binary cache."),
             Self::NotFound => {
@@ -40,15 +39,20 @@ impl fmt::Display for CacheError {
 impl core::error::Error for CacheError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Run(error) => Some(error),
+            Self::Request(error) => Some(error),
             Self::BadAnswer(source) => Some(source),
             Self::Address
             | Self::Key
             | Self::Name
-            | Self::Unreachable(_)
             | Self::Status(_)
             | Self::NoCache
             | Self::NotFound => None,
         }
+    }
+}
+
+impl From<RequestError> for CacheError {
+    fn from(error: RequestError) -> Self {
+        Self::Request(error)
     }
 }

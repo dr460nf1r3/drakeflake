@@ -1,7 +1,8 @@
 use std::sync::mpsc;
 
-use drakeflake_evaluate::Cache;
+use drakeflake_evaluate::{Cache, Fresh};
 use drakeflake_flake::SystemKind;
+use drakeflake_store::PackageIndex;
 use zbus::Guid;
 use zbus::blocking::{Connection, Proxy};
 use zbus::connection::socket::Channel;
@@ -37,9 +38,8 @@ fn bus() -> Bus {
     let dir = tempfile::tempdir().unwrap();
     let cached = dir.path().to_owned();
     let packages = r#"{"firefox":{"v":"128.0","d":"Web browser"}}"#;
-    Cache::at(cached.clone())
-        .write("packages.json", packages)
-        .unwrap();
+    let packages: Fresh<PackageIndex> = packages.parse().unwrap();
+    assert!(Cache::at(cached.clone()).store_packages(&packages).saved);
 
     let (sender, requests) = mpsc::channel();
     let runner = Runner {

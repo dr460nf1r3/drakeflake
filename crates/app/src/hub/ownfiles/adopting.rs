@@ -3,12 +3,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_edit::{
-    Definition, EditError, Wrapper, comments, definition, name_in, remove, uses,
-};
+use drakeflake_edit::{Definition, EditError, ImportedBy, Module, Wrapper, comments};
 use drakeflake_file::{ManagedOptionExt as _, OVERRIDE_PRIORITY};
 use drakeflake_flake::Nix;
-use drakeflake_plan::{InputMode, ManagedOption, Priority};
+use drakeflake_state::{InputMode, ManagedOption, Priority};
 use drakeflake_validate::{OptionType, ValueShape, parse_input, value_to_input};
 
 use super::super::checkup::CheckupMsg;
@@ -17,7 +15,7 @@ use super::super::{Hub, import};
 use super::error::{OwnFileError, refusal};
 use super::hosts::Imports;
 use super::moving::{generated_changes, load, own_text, with_paths_for};
-use super::place::{inside, json, sets_by_full_name};
+use super::place::{inside, json};
 use super::placing::check_unmanaged;
 use super::plan::{Edited, check_type, file_change, target_of};
 use super::verdict::unchanged;
@@ -86,14 +84,9 @@ pub fn adoption(dir: &Path, option: OwnOption, files: Vec<PathBuf>) -> Option<Ad
 fn take(dir: &Path, option: &OwnOption, file: &Path) -> Result<Taken, OwnFileError> {
     let file = inside(dir, file)?;
     let before = file.read_own()?;
-    let name = name_in(&before, &option.name).ok_or(EditError::NotFound)?;
-    let found = definition(&before, &name)?;
-
-    if name != option.name && uses(&found.expression, "config") {
-        return Err(EditError::OtherConfig.into());
-    }
-
-    let after = remove(&before, &name)?;
+    let module = Module::new(&before, ImportedBy::Unknown);
+    let found = module.definition(&option.name)?;
+    let after = module.remove(&option.name)?;
     let managed = managed_option(&option.type_name, found)?;
 
     managed
@@ -230,7 +223,7 @@ fn check_only_one(
         .filter(|other| {
             own_text(dir, other)
                 .and_then(Result::ok)
-                .is_some_and(|text| sets_by_full_name(&text, &option.name))
+                .is_some_and(|text| Module::new(&text, ImportedBy::System).sets(&option.name))
         })
         .collect();
 

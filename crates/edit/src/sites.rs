@@ -225,60 +225,6 @@ pub fn only_site(root: &ast::Root, option: &OptionName) -> Result<(Site, Step), 
     }
 }
 
-/// The name of `option` in this file. A module of Home Manager leaves out the user.
-///
-/// A file that names Home Manager can hold a system option of the same name, so it needs the full one.
-#[must_use = "only reads the text"]
-pub fn name_in(text: &str, option: &OptionName) -> Option<OptionName> {
-    let root = parsed(text).ok()?;
-
-    if !sites(&root, option).is_empty() {
-        return Some(option.clone());
-    }
-
-    let parts = split_option_name(option.as_str());
-
-    let [area, users, _, rest @ ..] = parts.as_slice() else {
-        return None;
-    };
-
-    if area != "home-manager" || users != "users" || names_home_manager(&root) {
-        return None;
-    }
-
-    let inside = OptionName::from(dotted(rest));
-    (!sites(&root, &inside).is_empty()).then_some(inside)
-}
-
-/// `programs.home-manager` is an option of Home Manager itself.
-fn names_home_manager(root: &ast::Root) -> bool {
-    let mut paths = root.syntax().descendants().filter_map(ast::Attrpath::cast);
-
-    paths.any(|path| {
-        let names: Vec<Option<String>> = path.attrs().map(|attr| attr_name(&attr)).collect();
-
-        let Some(at) = names
-            .iter()
-            .position(|name| name.as_deref() == Some("home-manager"))
-        else {
-            return false;
-        };
-
-        let above = at.checked_sub(1).map_or_else(
-            || {
-                let outer = path.syntax().ancestors().skip(2);
-
-                outer
-                    .filter_map(ast::AttrpathValue::cast)
-                    .find_map(|binding| names_of(&binding)?.pop())
-            },
-            |at| names.get(at).cloned().flatten(),
-        );
-
-        above.as_deref() != Some("programs")
-    })
-}
-
 #[must_use = "only builds the name"]
 pub fn dotted(parts: &[String]) -> String {
     let names: Vec<String> = parts

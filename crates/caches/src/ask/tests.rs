@@ -69,7 +69,7 @@ fn a_cache_tells_its_store_and_priority() {
         ask("<html></html>\n200 0.1"),
         Err(CacheError::NoCache)
     ));
-    assert!(matches!(ask("\n503 0.1"), Err(CacheError::Status(code)) if code == "503"));
+    assert!(matches!(ask("\n503 0.1"), Err(CacheError::Status(503))));
 }
 
 #[test]
@@ -116,6 +116,6 @@ fn a_busy_cache_says_nothing_about_the_package() {
     );
     assert!(matches!(
         ask("0 000\n1 503\n2 503\n"),
-        Err(CacheError::Status(code)) if code == "503"
+        Err(CacheError::Status(503))
     ));
 }

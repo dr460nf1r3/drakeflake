@@ -1,20 +1,10 @@
 //! Whether a Home Manager configuration is written for the user and machine that opened it.
 
-use drakeflake_evaluate::Cache;
-use drakeflake_flake::{HomeOwner, Nix, SystemKind, Target, home_owner};
-use serde::{Deserialize, Serialize};
+use drakeflake_evaluate::owner_of_home;
+use drakeflake_flake::{FlakeError, HomeOwner, Nix, SystemKind, Target, home_owner};
 
 use super::CacheUse;
 use super::services::Services;
-
-const OWNER_FILE: &str = "home-owner.json";
-
-#[derive(Serialize, Deserialize)]
-struct CachedOwner {
-    /// The host list and the owner both follow from the sources of the flake.
-    key: String,
-    owner: HomeOwner,
-}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum HomePlace {
@@ -38,47 +28,25 @@ pub(super) fn find(
     let generated = services.session.generated_paths_of(&target.flake);
     let key = drakeflake_flake::hosts_key(nix.context(), &target.flake, &generated);
     let cache = services.caches.for_target(target);
-    let known = match cache_use {
-        CacheUse::Reuse => cache
-            .read_parsed(OWNER_FILE, |text| serde_json::from_str::<CachedOwner>(text))
-            .filter(|cached| Some(&cached.key) == key.as_ref())
-            .map(|cached| cached.owner),
-        CacheUse::Rebuild => None,
-    };
 
     let _activity = services
         .console
         .activity("home-owner", "Checking whose home this is…");
 
-    known
-        .or_else(|| {
-            let owner = ask(nix, target)?;
-
-            Some(match key {
-                Some(key) => keep(&cache, CachedOwner { key, owner }),
-                None => owner,
-            })
-        })
-        .map_or_else(HomePlace::default, |owner| place(&owner))
+    known(
+        target,
+        owner_of_home(&cache, key.as_deref(), cache_use, || {
+            home_owner(nix, target)
+        }),
+    )
+    .map_or_else(HomePlace::default, |owner| place(&owner))
 }
 
 /// The activation script asks for the user and the folder itself, so an unread owner may go on.
-fn ask(nix: &Nix, target: &Target) -> Option<HomeOwner> {
-    home_owner(nix, target)
+fn known(target: &Target, owner: Result<HomeOwner, FlakeError>) -> Option<HomeOwner> {
+    owner
         .inspect_err(|error| log::warn!("cannot tell whose home {} is: {error}", target.host))
         .ok()
-}
-
-fn keep(cache: &Cache, cached: CachedOwner) -> HomeOwner {
-    let written = serde_json::to_string(&cached)
-        .map_err(std::io::Error::from)
-        .and_then(|text| cache.write(OWNER_FILE, &text));
-
-    if let Err(error) = written {
-        log::warn!("the owner of the home is not kept: {error}");
-    }
-
-    cached.owner
 }
 
 fn place(owner: &HomeOwner) -> HomePlace {
@@ -93,7 +61,7 @@ fn place(owner: &HomeOwner) -> HomePlace {
 }
 
 pub(super) fn is_mine(nix: &Nix, target: &Target) -> bool {
-    ask(nix, target).is_some_and(|owner| place(&owner) == HomePlace::Here)
+    known(target, home_owner(nix, target)).is_some_and(|owner| place(&owner) == HomePlace::Here)
 }
 
 #[cfg(test)]

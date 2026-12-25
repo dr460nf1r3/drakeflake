@@ -5,16 +5,11 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use drakeflake_evaluate::Cache;
-use drakeflake_evaluate::cache::{
-    HOME_USERS_FILE, INSTALLED_FILE, OPTIONS_FILE, VALUES_FILE, before_file,
-};
 use drakeflake_flake::{Group, Nix, OptionSource, Target, Wanted, wanted_options_doc};
-use drakeflake_render::{OptionName, UserName, split_option_name};
+use drakeflake_render::{OptionName, PackageAttr, split_option_name};
 use drakeflake_store::{
     Addition, OptionIndex, OptionSide, ValueSnapshot, additions, modules_in_use,
 };
-
-use crate::hub::home::HomeFiles;
 
 /// Where most modules are, so a new one counts even when no neighbour of it is used.
 const MODULE_GROUPS: [&str; 2] = ["programs", "services"];
@@ -39,7 +34,6 @@ struct Loaded {
     prefix: String,
     index: OptionIndex,
     values: ValueSnapshot,
-    before: String,
 }
 
 struct Side<'a> {
@@ -50,17 +44,12 @@ struct Side<'a> {
 }
 
 impl Loaded {
-    fn read(cache: &Cache, source: OptionSource, options: &str, values: &str) -> Option<Self> {
-        if !cache.contains(options) || !cache.contains(values) {
-            return None;
-        }
-
+    fn read(cache: &Cache, source: OptionSource) -> Option<Self> {
         Some(Self {
             prefix: source.prefix(),
+            index: cache.options(&source)?,
+            values: cache.values(&source)?,
             source,
-            index: cache.read_parsed(options, OptionIndex::from_str)?,
-            values: cache.read_parsed(values, ValueSnapshot::from_str)?,
-            before: before_file(options),
         })
     }
 
@@ -73,7 +62,12 @@ impl Loaded {
 }
 
 pub fn read(nix: &Nix, target: &Target, cache: &Cache, compared: Compared<'_>) -> NewOptions {
-    let loaded = loaded(cache, target.kind.into());
+    let loaded: Vec<Loaded> = cache
+        .trees(target.kind.into())
+        .into_iter()
+        .filter_map(|tree| Loaded::read(cache, tree))
+        .collect();
+
     let mut sides = Vec::new();
 
     for tree in &loaded {
@@ -112,27 +106,10 @@ pub fn read(nix: &Nix, target: &Target, cache: &Cache, compared: Compared<'_>) -
     NewOptions::Found(additions(&sides, &packages(cache, &loaded)))
 }
 
-fn loaded(cache: &Cache, whole: OptionSource) -> Vec<Loaded> {
-    let users: Vec<UserName> = cache
-        .read_parsed(HOME_USERS_FILE, |text| serde_json::from_str(text))
-        .unwrap_or_default();
-
-    let homes = users.into_iter().filter_map(|user| {
-        let files = HomeFiles::of(&user);
-        let (docs, values) = (files.docs, files.values);
-        Loaded::read(cache, OptionSource::HomeManager(user), &docs, &values)
-    });
-
-    Loaded::read(cache, whole, OPTIONS_FILE, VALUES_FILE)
-        .into_iter()
-        .chain(homes)
-        .collect()
-}
-
 fn before_update<'a>(cache: &Cache, loaded: &'a Loaded) -> Option<Side<'a>> {
-    cache.contains(&loaded.before).then(|| Side {
+    Some(Side {
         newer: None,
-        older: cache.read_list(&loaded.before).into_iter().collect(),
+        older: cache.names_before_update(&loaded.source)?,
         loaded,
     })
 }
@@ -219,8 +196,9 @@ fn packages(cache: &Cache, loaded: &[Loaded]) -> BTreeSet<String> {
     });
 
     cache
-        .read_list(INSTALLED_FILE)
-        .into_iter()
+        .installed()
+        .iter()
+        .map(PackageAttr::to_string)
         .chain(homes)
         .collect()
 }

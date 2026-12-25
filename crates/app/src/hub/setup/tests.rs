@@ -86,8 +86,8 @@ fn the_file_of_an_import_check_is_visible_to_nix() {
     );
 
     assert_eq!(
-        drakeflake_file::git_state(&Context::system(), &flake.join("drakeflake.nix")),
-        drakeflake_file::GitState::Tracked
+        drakeflake_git::file_state(&Context::system(), &flake.join("drakeflake.nix")),
+        drakeflake_git::FileState::Tracked
     );
 }
 

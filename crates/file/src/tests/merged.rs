@@ -2,7 +2,8 @@ use std::path::Path;
 
 use drakeflake_config::{LayoutConfig, LayoutMode};
 use drakeflake_exec::Context;
-use drakeflake_plan::{InputMode, ManagedState, Priority, WritePlan};
+use drakeflake_plan::WritePlan;
+use drakeflake_state::{InputMode, ManagedState, Priority};
 
 use super::{option, require_nix_instantiate, sample};
 use crate::layout::PACKAGES_PATH;

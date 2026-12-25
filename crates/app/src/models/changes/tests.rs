@@ -8,8 +8,8 @@ mod users;
 
 use drakeflake_file::SettingName;
 use drakeflake_flake::TypeCheck;
-use drakeflake_plan::ManagedOption;
 use drakeflake_render::OptionName;
+use drakeflake_state::ManagedOption;
 use serde_json::Value;
 
 use super::check::{Check, CheckState};

@@ -5,6 +5,13 @@
 - Anything that starts a program takes a `drakeflake_exec::Context`. Anything
   that evaluates takes `&drakeflake_flake::Nix`. Pass them as parameters, never
   store them in `Target`. Threads get a clone (`Nix::sibling`, `Nix::workers`).
+- `crates/request` makes every request to the network. `Request` owns the flags
+  of curl, the limits, the status and the error line. `references` and `fetch`
+  own the environment of git, which keeps the ssh command of the user. Never
+  build a curl call or a `git ls-remote` elsewhere. A pull or fetch the user
+  starts runs in the pty instead, where git may ask.
+- `crates/git` asks the local repository: `Repository::at(exec, dir)` and
+  `file_state`. It never writes. `hub/commit/repo.rs` and `git_track` do.
 - Pty and detached programs (`hub/pty*`, `hub/terminal`) are outside the port.
 - A new load cancels the previous one. Each operation has its own cancel token.
 - Test `is_cancelled()` and `is_timeout()` on errors. Never search program
@@ -28,8 +35,14 @@
 - A changed fingerprint renames the skip lists of values to `*-skip-old.json`.
   Their names are left out of the walk and then tried one by one
   (`crates/flake/src/recheck.rs`). Other skip lists are removed.
-- A page that needs one expression caches its answer with
-  `drakeflake_evaluate`'s `cached_or`, keyed by the fingerprint.
+- `drakeflake_evaluate`'s `Cache` answers with options, values, packages, users
+  and hosts. File names, formats and the search stamp stay private to the crate.
+  An unreadable file counts as absent and is evaluated again.
+- A page that needs one expression gets a function in `drakeflake_evaluate`
+  that caches its answer with `keyed::cached_or`, keyed by the fingerprint.
+- Values, checks and package details are asked with `Worker::ask`
+  (`hub/evaluation/worker.rs`). Post an answer only through `Job::post`, so it
+  never arrives behind the reset of the next load.
 - Reloading the same flake and host keeps staged changes. Switching systems
   drops them.
 - A save that creates the git repository restarts the load, because Nix refused

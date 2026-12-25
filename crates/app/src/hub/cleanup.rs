@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use drakeflake_closure::{DevShells, Reach, Retention};
+use drakeflake_closure::{DevShells, Reach, Retention, SYSTEM_PROFILE};
 use drakeflake_flake::SystemKind;
 pub(super) use fallback::delete_command;
 use serde::ser::SerializeStruct as _;
@@ -132,10 +132,10 @@ pub(super) fn reach(kind: SystemKind) -> Reach {
         return Reach::Nh;
     }
 
-    let system = Path::new(generations::PROFILES);
+    let system = Path::new(SYSTEM_PROFILE);
 
     Reach::Profiles {
-        profiles: core::iter::once(system.join("system"))
+        profiles: core::iter::once(system.to_owned())
             .chain(own_profiles())
             .collect(),
         spared: generations::list_generations(system)

@@ -13,7 +13,7 @@ mod tracked;
 
 pub use board::Board;
 pub use check::{Checked, Closed};
-pub use drakeflake_plan::Commit;
+pub use drakeflake_state::Commit;
 pub use error::{GithubError, PullsError};
 pub use github::Github;
 pub use login::Login;

@@ -1,6 +1,6 @@
 use drakeflake_file::{ManagedOptionExt as _, parse_mode, priority_choices};
-use drakeflake_plan::{InputMode, ManagedOption};
 use drakeflake_render::{HostName, InvalidSpecialisation, SpecialisationName};
+use drakeflake_state::{InputMode, ManagedOption};
 use serde_json::{Value, json};
 
 /// QML sends an empty name for the configuration itself.

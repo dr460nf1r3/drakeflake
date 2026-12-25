@@ -1,6 +1,7 @@
 _shard: skip: sys:
 let
   __SIMPLIFY__
+  __OPTION_AT__
   homes = sys.options.home-manager.users.valueMeta.attrs or { };
   trees = [ { user = null; prefix = [ ]; options = sys.options; } ]
     ++ builtins.concatMap (user: lib.optional (homes.${user} ? configuration.options) {
@@ -8,10 +9,7 @@ let
       prefix = [ "home-manager" "users" user ];
       options = homes.${user}.configuration.options;
     }) (builtins.attrNames homes);
-  optionOf = node: loc:
-    if lib.isOption node then (if loc == [ ] then node else null)
-    else if loc == [ ] || !(builtins.isAttrs node) || !(node ? ${builtins.head loc}) then null
-    else optionOf node.${builtins.head loc} (builtins.tail loc);
+  optionOf = optionWith (_: _: null);
   # A system module can set an option of a user by its full name.
   inTree = tree: loc:
     if tree.user != null && lib.take 3 loc == tree.prefix then lib.drop 3 loc else loc;

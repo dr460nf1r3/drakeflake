@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 use drakeflake_validate::display_value;
 use serde_json::{Value, json};
 

@@ -130,18 +130,18 @@ fn removing_a_target_removes_its_cache_unless_another_one_uses_it() {
     };
 
     let cache = hub.cache_of(&target);
-    cache.write("values.json", "{}").unwrap();
+    assert!(cache.store_home_users(&[]));
 
     model.add(fields("Lab", "/srv/lab", "alpha"));
     model.add(fields("Twin", "/srv/lab", "alpha"));
 
     assert_eq!(model.remove("Twin".to_owned()), "");
     std::thread::sleep(Duration::from_millis(100));
-    assert!(cache.contains("values.json"));
+    assert!(cache.home_users().is_some());
 
     assert_eq!(model.remove("Lab".to_owned()), "");
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
-    while cache.contains("values.json") {
+    while cache.home_users().is_some() {
         assert!(std::time::Instant::now() < deadline, "the cache is kept");
         std::thread::sleep(Duration::from_millis(10));
     }

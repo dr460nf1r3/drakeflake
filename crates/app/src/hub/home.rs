@@ -1,13 +1,8 @@
-use core::str::FromStr as _;
 use std::sync::Arc;
 use std::time::Instant;
 
-use drakeflake_evaluate::cache::{
-    HOME_FILE_PREFIX, HOME_OPTIONS_SUFFIX, HOME_USERS_FILE, HOME_VALUES_SUFFIX, SKIP_SUFFIX,
-};
-use drakeflake_evaluate::{Cache, EvalContext, evaluate_values, parse_json};
-use drakeflake_flake::{FlakeError, SystemKind};
-use drakeflake_fs::fnv1a_hex;
+use drakeflake_evaluate::{Cache, EvalContext, EvaluateError, Evaluated, Fresh};
+use drakeflake_flake::{FlakeError, OptionSource, SystemKind};
 use drakeflake_render::UserName;
 use drakeflake_store::{OptionIndex, ValueSnapshot};
 
@@ -20,27 +15,34 @@ pub enum HomeCache {
     Evaluate,
 }
 
-#[derive(Debug)]
-pub struct HomeFiles<'a> {
-    pub(super) user: &'a UserName,
-    pub(super) docs: String,
-    pub(super) values: String,
-    pub(super) docs_key: String,
-    pub(super) docs_skip: String,
-    pub(super) values_skip: String,
+enum Answer<T> {
+    Cached(T),
+    Fresh(Fresh<T>),
 }
 
-impl<'a> HomeFiles<'a> {
-    pub fn of(user: &'a UserName) -> Self {
-        let key = format!("{HOME_FILE_PREFIX}{}", fnv1a_hex(user.as_str().as_bytes()));
+impl<T> Answer<T> {
+    fn cached_or(
+        cached: Option<T>,
+        evaluate: impl FnOnce() -> Evaluated<Fresh<T>>,
+    ) -> Result<Self, EvaluateError> {
+        cached.map_or_else(
+            || evaluate().result.map(Self::Fresh),
+            |known| Ok(Self::Cached(known)),
+        )
+    }
 
-        Self {
-            user,
-            docs: format!("{key}{HOME_OPTIONS_SUFFIX}"),
-            values: format!("{key}{HOME_VALUES_SUFFIX}"),
-            docs_key: format!("{key}-options-key"),
-            docs_skip: format!("{key}-options{SKIP_SUFFIX}"),
-            values_skip: format!("{key}-values{SKIP_SUFFIX}"),
+    /// What the cache does not hold yet.
+    const fn fresh(&self) -> Option<&Fresh<T>> {
+        match self {
+            Self::Cached(_) => None,
+            Self::Fresh(fresh) => Some(fresh),
+        }
+    }
+
+    fn into_parsed(self) -> T {
+        match self {
+            Self::Cached(parsed) => parsed,
+            Self::Fresh(fresh) => fresh.into_parsed(),
         }
     }
 }
@@ -102,7 +104,7 @@ impl Loader<'_> {
 
     fn home_users(&self, cache: &Cache, data: HomeCache) -> Result<Vec<UserName>, FlakeError> {
         let cached = (data == HomeCache::Cached)
-            .then(|| cache.read_parsed(HOME_USERS_FILE, |text| serde_json::from_str(text)))
+            .then(|| cache.home_users())
             .flatten();
 
         if let Some(users) = cached {
@@ -117,17 +119,14 @@ impl Loader<'_> {
         let users =
             drakeflake_flake::home_manager_users(self.nix, self.target)?.unwrap_or_default();
 
-        // An older list must not stay behind when the new one cannot be written.
-        _ = self.save_to_cache(cache, || {
-            cache.remove(HOME_USERS_FILE).is_ok()
-                && cache.write_list(HOME_USERS_FILE, &users).is_ok()
-        });
+        _ = self.save_to_cache(cache, || cache.store_home_users(&users));
         Ok(users)
     }
 
     pub(super) fn refresh_home(&self, user: &UserName, data: HomeCache) -> bool {
         let cache = &self.caches.for_target(self.target);
-        let files = HomeFiles::of(user);
+        let tree = OptionSource::HomeManager(user.clone());
+        let index_key = self.session.index_key();
         let started = Instant::now();
 
         let Some(epoch) = self.session.next_home_epoch(self.generation) else {
@@ -138,36 +137,35 @@ impl Loader<'_> {
             return false;
         }
 
-        let (docs, values) = self.home_data(cache, &files, data);
+        let answers = self.home_answers(cache, user, index_key.as_deref(), data);
 
         if !self.is_current() {
             return false;
         }
 
-        let index = parse_json(docs, OptionIndex::from_str);
-        let snapshot = parse_json(values, ValueSnapshot::from_str);
+        match answers {
+            (Ok(index), Ok(values)) => {
+                let saved = self.save_to_cache(cache, || {
+                    index.fresh().is_none_or(|index| {
+                        cache
+                            .store_options(&tree, index, index_key.as_deref())
+                            .saved
+                    }) && values
+                        .fresh()
+                        .is_none_or(|values| cache.store_values(&tree, values))
+                });
 
-        match (index, snapshot) {
-            (Ok((docs_text, index)), Ok((values_text, snapshot))) => {
+                let snapshot = values.into_parsed();
                 log::info!(
                     "home manager options of {user} loaded ({} values) in {:.1?}",
                     snapshot.len(),
                     started.elapsed()
                 );
-                let saved = self.save_to_cache(cache, || {
-                    cache.write(&files.docs, &docs_text).is_ok()
-                        && cache.write(&files.values, &values_text).is_ok()
-                        && match self.session.index_key() {
-                            Some(key) => cache.write(&files.docs_key, &key),
-                            None => cache.remove(&files.docs_key),
-                        }
-                        .is_ok()
-                });
 
                 self.post_home_for(
                     user,
                     vec![
-                        OptionsMsg::Index(Arc::new(index)),
+                        OptionsMsg::Index(Arc::new(index.into_parsed())),
                         OptionsMsg::Snapshot(Arc::new(snapshot)),
                     ],
                 ) && saved
@@ -196,62 +194,53 @@ impl Loader<'_> {
         posted
     }
 
-    fn home_data(
+    fn home_answers(
         &self,
         cache: &Cache,
-        files: &HomeFiles<'_>,
+        user: &UserName,
+        index_key: Option<&str>,
         data: HomeCache,
-    ) -> (Result<String, FlakeError>, Result<String, FlakeError>) {
+    ) -> (
+        Result<Answer<OptionIndex>, EvaluateError>,
+        Result<Answer<ValueSnapshot>, EvaluateError>,
+    ) {
         let (nix, target) = (self.nix, self.target);
-
-        let user = files.user.as_str();
-        let index_key = self.session.index_key();
+        let tree = &OptionSource::HomeManager(user.clone());
         let reuse = data == HomeCache::Cached;
-        let docs_current =
-            reuse || (index_key.is_some() && cache.read(&files.docs_key) == index_key);
 
-        let cached_docs = docs_current.then(|| cache.read(&files.docs)).flatten();
-        let cached_values = reuse.then(|| cache.read(&files.values)).flatten();
-        log::debug!(
-            "home manager options of {user}: docs cached {}, values cached {}",
-            cached_docs.is_some(),
-            cached_values.is_some()
-        );
-
-        let (cached_docs, cached_values) = match (cached_docs, cached_values) {
-            (Some(docs), Some(values)) => return (Ok(docs), Ok(values)),
-            missing => missing,
+        // Another user's options stay cached while the inputs change, so the key decides.
+        let options_current = if index_key.is_some() {
+            cache.options_current(tree, index_key)
+        } else {
+            reuse
         };
 
-        let _activity = self
-            .console
-            .activity("home", format!("Reading Home Manager options of {user}…"));
+        let options = options_current.then(|| cache.options(tree)).flatten();
+        let values = reuse.then(|| cache.values(tree)).flatten();
+        log::debug!(
+            "home manager options of {user}: options cached {}, values cached {}",
+            options.is_some(),
+            values.is_some()
+        );
 
-        let tree = drakeflake_flake::OptionSource::HomeManager(user.into());
+        let _activity = (options.is_none() || values.is_none()).then(|| {
+            self.console
+                .activity("home", format!("Reading Home Manager options of {user}…"))
+        });
 
         steps::join(
             nix,
-            |half| {
-                cached_docs.map_or_else(
-                    || {
-                        self.console
-                            .evaluate_skipping(cache, &files.docs_skip, None, |skips| {
-                                drakeflake_flake::eval_options_doc(half, target, &tree, skips)
-                            })
-                            .0
-                    },
-                    Ok,
-                )
+            |nix| {
+                Answer::cached_or(options, || {
+                    let context = EvalContext { nix, target, cache };
+                    drakeflake_evaluate::option_index(context, tree, || {}, &|_, _| {})
+                })
             },
             || {
-                cached_values.map_or_else(
-                    || {
-                        let context = EvalContext { nix, target, cache };
-
-                        evaluate_values(context, &tree, &files.values_skip, &|_, _| {}).0
-                    },
-                    Ok,
-                )
+                Answer::cached_or(values, || {
+                    let context = EvalContext { nix, target, cache };
+                    drakeflake_evaluate::option_values(context, tree, &|_, _| {})
+                })
             },
         )
     }

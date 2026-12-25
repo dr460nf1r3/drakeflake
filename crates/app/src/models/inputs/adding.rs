@@ -4,7 +4,7 @@ use drakeflake_checkup::FLAKE_FILE;
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::lock::LockedInput;
 use drakeflake_flake::{FlakeReference, Offer, local_flake_dir};
-use drakeflake_plan::FlakeModule;
+use drakeflake_state::FlakeModule;
 use serde::Deserialize;
 use serde_json::{Value, json};
 

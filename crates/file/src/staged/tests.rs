@@ -4,8 +4,8 @@ mod pinned;
 mod settings;
 mod specialisations;
 
-use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
+use drakeflake_state::{ManagedOption, ManagedState};
 use serde_json::{Value, json};
 
 use super::{

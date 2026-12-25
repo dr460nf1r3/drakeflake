@@ -24,7 +24,7 @@ pub use deploy::{
     UnitList, deploy, review_deploy,
 };
 pub use drakeflake_evaluate::FleetProblem;
-use drakeflake_evaluate::{Cache, NodeCache};
+use drakeflake_evaluate::{Cache, CacheUse};
 use drakeflake_flake::{Nix, Target};
 use drakeflake_fleet::{Colmena, Node, Version};
 pub use journal::{NodeLog, read_journal};
@@ -100,7 +100,7 @@ pub struct FleetNodes {
 struct Request<'a> {
     cache: &'a Cache,
     fingerprint: Option<&'a str>,
-    use_cache: NodeCache,
+    cache_use: CacheUse,
     records: Option<RecordFile>,
     /// Where the tray looks up which target cache holds this flake's node list.
     cache_root: Option<&'a Path>,
@@ -111,7 +111,7 @@ impl Loader<'_> {
         let request = Request {
             cache,
             fingerprint,
-            use_cache: NodeCache::Reuse,
+            cache_use: CacheUse::Reuse,
             records: RecordFile::for_hub(self.caches),
             cache_root: self.caches.path(),
         };
@@ -155,7 +155,7 @@ fn read_again(hub: &Hub, nix: &Nix, target: &Target, generation: LoadGeneration)
     let request = Request {
         cache: &hub.caches().for_target(target),
         fingerprint: fingerprint.as_deref(),
-        use_cache: NodeCache::Refresh,
+        cache_use: CacheUse::Rebuild,
         records: RecordFile::for_hub(hub.caches()),
         cache_root: hub.caches().path(),
     };
@@ -248,7 +248,7 @@ fn fleet_nodes(
     let nodes = drakeflake_evaluate::fleet_nodes(
         request.cache,
         request.fingerprint,
-        request.use_cache,
+        request.cache_use,
         || colmena.nodes(nix.context(), &dir),
     )
     .map_err(FleetProblem::Colmena)?;

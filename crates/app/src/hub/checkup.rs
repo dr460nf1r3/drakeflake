@@ -4,7 +4,6 @@ pub mod inputs;
 pub mod useless;
 
 use core::fmt;
-use core::str::FromStr as _;
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -15,12 +14,10 @@ use drakeflake_checkup::{
     package_findings, run_tool,
 };
 use drakeflake_evaluate::Cache;
-use drakeflake_evaluate::cache::VALUES_FILE;
 use drakeflake_exec::{CancelToken, Context};
 use drakeflake_flake::{FlakeError, SystemKind, Target};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::OptionName;
-use drakeflake_store::ValueSnapshot;
 
 use super::argv::{arg, echo};
 use super::ids::PlanNumber;
@@ -317,12 +314,10 @@ fn checkup(
 }
 
 fn package_files(cache: &Cache, kind: SystemKind) -> Vec<String> {
-    cache
-        .read_parsed(VALUES_FILE, ValueSnapshot::from_str)
-        .map_or_else(Vec::new, |values| {
-            let packages = module_kind(kind).packages_path();
-            values.user_files(&OptionName::new(packages)).to_vec()
-        })
+    cache.values(&kind.into()).map_or_else(Vec::new, |values| {
+        let packages = module_kind(kind).packages_path();
+        values.user_files(&OptionName::new(packages)).to_vec()
+    })
 }
 
 fn sources(exec: &Context, dir: &Path) -> Vec<SourceFile> {

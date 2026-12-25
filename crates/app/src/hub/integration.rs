@@ -4,11 +4,12 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use drakeflake_closure::SYSTEM_PROFILE;
 use drakeflake_flake::{SystemKind, Target};
 use drakeflake_render::HostName;
 
 use super::emulator::Row;
-use super::generations::{Generation, PROFILES, list_generations};
+use super::generations::{Generation, list_generations};
 use super::{ConsoleMsg, Hub, ImagesMsg, SystemMsg};
 
 #[cfg(test)]
@@ -126,7 +127,7 @@ fn recorded_generation(role: &str) -> Option<u32> {
 }
 
 fn generation_id(pick: impl Fn(&Generation) -> bool) -> Option<u32> {
-    list_generations(Path::new(PROFILES))
+    list_generations(Path::new(SYSTEM_PROFILE))
         .into_iter()
         .find(pick)
         .map(|generation| generation.id)

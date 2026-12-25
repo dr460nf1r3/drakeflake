@@ -5,7 +5,7 @@ use serde_json::json;
 
 use super::*;
 
-fn profiles(dir: &Path) -> (PathBuf, PathBuf, PathBuf) {
+fn system_profile(dir: &Path) -> (PathBuf, PathBuf, PathBuf) {
     let store = dir.join("store");
     let system_a = store.join("system-a");
     let gaming = store.join("system-a-gaming");
@@ -24,16 +24,17 @@ fn profiles(dir: &Path) -> (PathBuf, PathBuf, PathBuf) {
     symlink(store.join("def-firmware/bzImage"), system_b.join("kernel")).unwrap();
 
     let profiles = dir.join("profiles");
+    let profile = profiles.join("system");
     std::fs::create_dir_all(&profiles).unwrap();
     symlink(&system_a, profiles.join("system-1-link")).unwrap();
     symlink(&system_b, profiles.join("system-2-link")).unwrap();
     symlink(store.join("collected"), profiles.join("system-3-link")).unwrap();
     symlink(&system_a, profiles.join("system-x-link")).unwrap();
     symlink(&system_a, profiles.join("home-manager-1-link")).unwrap();
-    symlink("system-2-link", profiles.join("system")).unwrap();
+    symlink("system-2-link", &profile).unwrap();
 
     (
-        profiles,
+        profile,
         system_a.canonicalize().unwrap(),
         gaming.canonicalize().unwrap(),
     )
@@ -42,12 +43,12 @@ fn profiles(dir: &Path) -> (PathBuf, PathBuf, PathBuf) {
 #[test]
 fn running_and_booted_systems_are_marked() {
     let dir = tempfile::tempdir().unwrap();
-    let (profiles, system_a, gaming) = profiles(dir.path());
+    let (profile, system_a, gaming) = system_profile(dir.path());
 
     let listed = generations_in(
-        &profiles,
+        &profile,
         &Pointers {
-            current: Some(PathBuf::from("system-2-link")),
+            current: Some(2),
             running: Some(gaming),
             booted: Some(system_a.clone()),
         },
@@ -68,7 +69,7 @@ fn running_and_booted_systems_are_marked() {
     assert_eq!(oldest.path, system_a);
 
     let plain = generations_in(
-        &profiles,
+        &profile,
         &Pointers {
             current: None,
             running: Some(system_a),
@@ -84,7 +85,10 @@ fn running_and_booted_systems_are_marked() {
 fn missing_profiles_list_nothing() {
     let dir = tempfile::tempdir().unwrap();
 
-    assert_eq!(list_generations(&dir.path().join("missing")), Vec::new());
+    assert_eq!(
+        list_generations(&dir.path().join("missing/system")),
+        Vec::new()
+    );
 }
 
 #[test]
@@ -129,7 +133,7 @@ fn reads_profiles() {
     symlink(&system, dir.join("system-8-link")).unwrap();
     symlink("system-8-link", dir.join("system")).unwrap();
 
-    let generations = list_generations(&dir);
+    let generations = list_generations(&dir.join("system"));
     std::fs::remove_dir_all(&dir).unwrap();
 
     assert_eq!(
@@ -160,7 +164,7 @@ fn generation_actions() {
 
 #[test]
 fn live_profiles_are_listed_newest_first_with_one_current() {
-    let generations = list_generations(Path::new(PROFILES));
+    let generations = list_generations(Path::new(SYSTEM_PROFILE));
 
     assert!(
         generations.windows(2).all(|pair| match pair {
@@ -206,8 +210,8 @@ fn only_activations_have_a_mode() {
 #[test]
 fn only_a_specialisation_of_the_generation_is_activated() {
     let dir = tempfile::tempdir().unwrap();
-    let (profiles, _, _) = profiles(dir.path());
-    let generation = generation_by_id(&profiles, 1).unwrap();
+    let (profile, _, _) = system_profile(dir.path());
+    let generation = generation_by_id(&profile, 1).unwrap();
     let refused = |action: &str| refusal(&generation, &action.parse().unwrap());
 
     assert_eq!(refused("specialisation:gaming"), None);
@@ -223,13 +227,13 @@ fn only_a_specialisation_of_the_generation_is_activated() {
 #[test]
 fn one_generation_is_found_by_its_number() {
     let dir = tempfile::tempdir().unwrap();
-    let (profiles, system_a, _) = profiles(dir.path());
+    let (profile, system_a, _) = system_profile(dir.path());
 
-    let found = generation_by_id(&profiles, 1).unwrap();
+    let found = generation_by_id(&profile, 1).unwrap();
     assert_eq!((found.id, found.path.as_path()), (1, system_a.as_path()));
-    assert!(generation_by_id(&profiles, 2).is_some_and(|current| current.current));
-    assert_eq!(generation_by_id(&profiles, 3), None, "a collected system");
-    assert_eq!(generation_by_id(&profiles, 9), None);
+    assert!(generation_by_id(&profile, 2).is_some_and(|current| current.current));
+    assert_eq!(generation_by_id(&profile, 3), None, "a collected system");
+    assert_eq!(generation_by_id(&profile, 9), None);
 }
 
 #[test]
@@ -237,8 +241,8 @@ fn qml_gets_the_path_as_text() {
     use std::os::unix::ffi::OsStrExt as _;
 
     let dir = tempfile::tempdir().unwrap();
-    let (profiles, system_a, _) = profiles(dir.path());
-    let found = generation_by_id(&profiles, 1).unwrap();
+    let (profile, system_a, _) = system_profile(dir.path());
+    let found = generation_by_id(&profile, 1).unwrap();
     assert_eq!(
         serde_json::to_value(&found).unwrap()["path"],
         system_a.to_string_lossy().as_ref()
@@ -270,13 +274,13 @@ fn qml_gets_the_path_as_text() {
 #[test]
 fn a_generation_in_use_is_not_deleted() {
     let dir = tempfile::tempdir().unwrap();
-    let (profiles, system_a, gaming) = profiles(dir.path());
+    let (profile, system_a, gaming) = system_profile(dir.path());
 
     let listed = |running: Option<PathBuf>, booted: Option<PathBuf>| {
         generations_in(
-            &profiles,
+            &profile,
             &Pointers {
-                current: Some(PathBuf::from("system-2-link")),
+                current: Some(2),
                 running,
                 booted,
             },

@@ -3,8 +3,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
 use crate::header::state_line;
-use crate::state::check_state_line;
-use crate::target::{check_local_write_target, check_remove_target};
+use crate::target::{check_generated_content, check_local_write_target, check_remove_target};
 use crate::*;
 
 #[test]
@@ -81,66 +80,33 @@ fn flake_root_is_the_nearest_flake() {
 }
 
 #[test]
-fn a_field_of_a_newer_version_is_refused() {
-    let newer = format!("{HEADER}{STATE_PREFIX}{{\"packages\":[\"vim\"],\"later\":[]}}\n");
-    let error = check_state_line(&newer).unwrap_err().to_string();
-    assert!(
-        error.contains("newer version") && error.contains("`later`"),
-        "{error}"
-    );
-}
+fn a_state_line_only_has_to_be_a_json_object() {
+    let check = |state: &str| check_generated_content(&format!("{HEADER}{STATE_PREFIX}{state}\n"));
 
-#[test]
-fn a_field_of_a_newer_version_is_refused_at_every_depth() {
-    let commit = "a".repeat(40);
-    let hash = format!("sha256-{}=", "a".repeat(43));
+    check_generated_content(HEADER).unwrap();
 
-    let cases = [
-        r#"{"options":{"a.b":{"type":"string","input":"x","later":1}}}"#.to_owned(),
-        r#"{"pinned":{"git":{"from":"channel:master","later":1}}}"#.to_owned(),
-        format!(r#"{{"sources":{{"channel:master":{{"rev":"{commit}","hash":"{hash}","date":1,"later":1}}}}}}"#),
-        r#"{"customised":{"git":{"scope":"package","later":1}}}"#.to_owned(),
-        r#"{"customised":{"git":{"patches":[{"name":"a.patch","text":"","later":1}]}}}"#.to_owned(),
-        r#"{"flake_modules":[{"input":"disko","kind":"nixosModules","name":"disko","later":1}]}"#.to_owned(),
-        r#"{"specialisations":{"gaming":{"options":{"a.b":{"type":"string","input":"x","later":1}}}}}"#.to_owned(),
-    ];
-
-    for state in cases {
-        let error = check_state_line(&format!("{HEADER}{STATE_PREFIX}{state}\n")).unwrap_err();
-        assert!(error.to_string().contains("`later`"), "{state}: {error}");
+    for state in ["{}", r#"{"packages":1,"later":[]}"#] {
+        check(state).unwrap();
     }
-}
 
-/// Everything that 1.0 and 1.1 could write.
-#[test]
-fn a_state_line_of_the_first_versions_is_read() {
-    let commit = "a".repeat(40);
-    let hash = format!("sha256-{}=", "a".repeat(43));
-    let option =
-        r#"{"type":"string","input":"x","priority":"force","mode":"expression","host":"alpha"}"#;
+    let nested = format!("{{\"a\":{}{}}}", "[".repeat(200), "]".repeat(200));
 
-    let state = format!(
-        r#"{{"options":{{"a.b":{option}}},"packages":["vim"],"pinned":{{"git":{{"from":"channel:master","note":"why"}}}},"modules":["lenovo/thinkpad"],"sources":{{"channel:master":{{"rev":"{commit}","hash":"{hash}","date":1}}}},"specialisations":{{"gaming":{{"options":{{}},"packages":["jq"]}}}}}}"#
-    );
-
-    check_state_line(&format!("{HEADER}{STATE_PREFIX}{state}\n")).unwrap();
-}
-
-#[test]
-fn state_lines_are_checked_when_present() {
-    check_state_line(HEADER).unwrap();
-    let valid = format!(
-        "{HEADER}{STATE_PREFIX}{{\"options\":{{\"a\":{{\"type\":\"boolean\",\"input\":\"true\",\"priority\":\"force\"}}}}}}\n"
-    );
-
-    check_state_line(&valid).unwrap();
-
-    let corrupt = format!("{HEADER}{STATE_PREFIX}{{\"options\":{{\"a\":{{\"input\":\"x\"}}}}}}\n");
-    let err = check_state_line(&corrupt).unwrap_err().to_string();
-    assert!(
-        err.starts_with("corrupt state line in drakeflake.nix"),
-        "{err}"
-    );
+    for state in [
+        "",
+        "{",
+        "{} { }",
+        "{\"a\":\n1}",
+        "[]",
+        "null",
+        "1",
+        "\"text\"",
+        &nested,
+    ] {
+        assert!(
+            matches!(check(state), Err(Refusal::StateLine(_))),
+            "{state}"
+        );
+    }
 }
 
 #[test]
@@ -347,11 +313,14 @@ fn content_is_refused_before_the_parser_runs() {
     let temp = tempfile::tempdir().unwrap();
     let flake = temp.path().canonicalize().unwrap();
     fs::write(flake.join("flake.nix"), "{ }").unwrap();
-    let corrupt_state = format!("{HEADER}{STATE_PREFIX}{{\"packages\": 1}}\n{{ }}\n");
+    let corrupt_state = format!("{HEADER}{STATE_PREFIX}{{\"packages\": \n{{ }}\n");
 
     for (text, reason) in [
         ("{ }", "the content is not a DrakeFlake module"),
-        (corrupt_state.as_str(), "corrupt state line"),
+        (
+            corrupt_state.as_str(),
+            "the state line is not a JSON object",
+        ),
     ] {
         let plan = WritePlan {
             entry: flake.join("new.nix"),

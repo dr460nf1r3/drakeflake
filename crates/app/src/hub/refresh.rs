@@ -3,16 +3,16 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use drakeflake_evaluate::cache::{OPTIONS_FILE, PACKAGE_USERS_FILE, PACKAGES_FILE, VALUES_FILE};
 use drakeflake_evaluate::{Cache, EvalContext, IndexedPackages, Skipped};
 
 use super::console::Progress;
 use super::load::{IndexKey, Loader, log_step_failure};
-use super::{Mailboxes, OptionsMsg, PackagesMsg};
+use super::{OptionsMsg, PackagesMsg};
 
 impl Loader<'_> {
     pub(super) fn refresh_options_index(&self, cache: &Cache, index_key: IndexKey<'_>) -> bool {
         let (nix, target) = (self.nix, self.target);
+        let tree = target.kind.into();
 
         let IndexKey::Rebuild(key) = index_key else {
             log::info!("option declarations unchanged, keeping the cached option index");
@@ -36,6 +36,7 @@ impl Loader<'_> {
 
             drakeflake_evaluate::option_index(
                 EvalContext { nix, target, cache },
+                &tree,
                 || activity.update(fallback.clone()),
                 &on_skip,
             )
@@ -56,22 +57,18 @@ impl Loader<'_> {
         }
 
         match evaluated.result {
-            Ok((json, index)) => {
-                log::info!(
-                    "option index loaded ({} KiB) in {:.1?}",
-                    json.len() / 1024,
-                    started.elapsed()
-                );
-                let changed = cache.read(OPTIONS_FILE).as_deref() != Some(json.as_str());
-                let saved = drakeflake_evaluate::store_option_index(cache, &json, key);
+            Ok(index) => {
+                log::info!("option index loaded in {:.1?}", started.elapsed());
+                let stored = cache.store_options(&tree, &index, key);
 
-                if changed {
-                    self.post(|mail| mail.post_options(OptionsMsg::Index(Arc::new(index))));
+                if stored.changed {
+                    let index = Arc::new(index.into_parsed());
+                    self.post(|mail| mail.post_options(OptionsMsg::Index(index)));
                 } else {
                     log::debug!("option index unchanged from the cache");
                 }
 
-                saved
+                stored.saved
             }
             Err(error) => {
                 log_step_failure("option index", &error);
@@ -101,7 +98,7 @@ impl Loader<'_> {
         match result {
             Ok(names) => {
                 log::debug!("{} installed packages", names.len());
-                let saved = drakeflake_evaluate::store_installed(cache, &names);
+                let saved = cache.store_installed(&names);
 
                 self.post(|mail| {
                     mail.packages
@@ -131,7 +128,7 @@ impl Loader<'_> {
 
         match result {
             Ok(users) => {
-                let saved = cache.write_list(PACKAGE_USERS_FILE, &users).is_ok();
+                let saved = cache.store_package_users(&users);
                 self.post(|mail| mail.packages.post(PackagesMsg::Users(users)));
                 saved
             }
@@ -147,6 +144,7 @@ impl Loader<'_> {
     pub(super) fn refresh_snapshot(&self, cache: &Cache) -> bool {
         let (nix, target) = (self.nix, self.target);
 
+        let tree = target.kind.into();
         let progress = Progress {
             key: "values",
             label: "Reading the current values of your options…",
@@ -154,7 +152,7 @@ impl Loader<'_> {
 
         let started = Instant::now();
         let evaluated = self.console.with_progress(Some(progress), |on_skip| {
-            drakeflake_evaluate::option_values(EvalContext { nix, target, cache }, on_skip)
+            drakeflake_evaluate::option_values(EvalContext { nix, target, cache }, &tree, on_skip)
         });
 
         if !self.is_current() {
@@ -162,16 +160,17 @@ impl Loader<'_> {
         }
 
         match evaluated.result {
-            Ok((text, snapshot)) => {
+            Ok(values) => {
                 log::info!(
                     "{} options, {} values of user-defined ones evaluated in {:.1?} ({} skipped)",
-                    snapshot.option_count(),
-                    snapshot.len(),
+                    values.parsed().option_count(),
+                    values.parsed().len(),
                     started.elapsed(),
                     evaluated.skipped.len()
                 );
-                let saved = cache.write(VALUES_FILE, &text).is_ok();
-                self.post(|mail| mail.post_options(OptionsMsg::Snapshot(Arc::new(snapshot))));
+                let saved = cache.store_values(&tree, &values);
+                let snapshot = Arc::new(values.into_parsed());
+                self.post(|mail| mail.post_options(OptionsMsg::Snapshot(snapshot)));
                 saved
             }
             Err(error) => {
@@ -182,7 +181,7 @@ impl Loader<'_> {
         }
     }
 
-    pub(super) fn refresh_packages(&self, cache: &Cache, sets_file: Option<&str>) -> bool {
+    pub(super) fn refresh_packages(&self, cache: &Cache, fingerprint: Option<&str>) -> bool {
         let (nix, target) = (self.nix, self.target);
 
         let progress = Progress {
@@ -200,17 +199,22 @@ impl Loader<'_> {
         }
 
         match evaluated.result {
-            Ok((text, IndexedPackages { index, sets })) => {
+            Ok(IndexedPackages { index, sets }) => {
                 log::info!(
-                    "package index loaded ({} KiB, {} skipped) in {:.1?}",
-                    text.len() / 1024,
+                    "package index loaded ({} skipped) in {:.1?}",
                     evaluated.skipped.len(),
                     started.elapsed()
                 );
-                self.keep_package_sets(cache, sets_file, sets);
-                self.save_changed(cache, PACKAGES_FILE, &text, |mail| {
-                    mail.packages.post(PackagesMsg::Index(Arc::new(index)));
-                })
+                self.keep_package_sets(cache, fingerprint, sets);
+                let stored = cache.store_packages(&index);
+
+                // The cache already showed identical data.
+                if stored.changed {
+                    let index = Arc::new(index.into_parsed());
+                    self.post(|mail| mail.packages.post(PackagesMsg::Index(index)));
+                }
+
+                stored.saved
             }
             Err(error) => {
                 log_step_failure("package index", &error);
@@ -221,24 +225,6 @@ impl Loader<'_> {
                 false
             }
         }
-    }
-
-    /// The cache already showed identical data, so nothing new is posted.
-    fn save_changed(
-        &self,
-        cache: &Cache,
-        file: &str,
-        text: &str,
-        post: impl FnOnce(&Mailboxes),
-    ) -> bool {
-        if cache.read(file).as_deref() == Some(text) {
-            log::debug!("{file} unchanged from the cache");
-            return true;
-        }
-
-        let saved = cache.write(file, text).is_ok();
-        self.post(post);
-        saved
     }
 }
 

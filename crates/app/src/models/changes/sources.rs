@@ -1,5 +1,5 @@
 use drakeflake_file::EntryChange;
-use drakeflake_plan::{FlakeModule, ModulePath, Origin};
+use drakeflake_state::{FlakeModule, ModulePath, Origin};
 use serde_json::{Value, json};
 
 use super::ChangeModel;

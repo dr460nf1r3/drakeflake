@@ -1,5 +1,5 @@
 use drakeflake_file::{StagedChanges, StagedSource, StoredStaged};
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 
 use super::{ChangeModel, ManagedRead};
 use crate::hub::{ChangesMsg, Staged};

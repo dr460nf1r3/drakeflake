@@ -1,4 +1,4 @@
-use drakeflake_plan::{InputMode, ManagedOption, Priority};
+use drakeflake_state::{InputMode, ManagedOption, Priority};
 use drakeflake_validate::has_relative_path;
 
 use super::*;
@@ -212,6 +212,27 @@ fn a_system_option_of_the_same_name_is_not_the_one_of_the_user() {
     assert!(
         placed.contains("home-manager.users.alice.programs.a.enable = true;"),
         "{placed}"
+    );
+}
+
+#[test]
+fn a_file_of_the_system_keeps_its_option_when_it_sets_the_one_of_the_user_too() {
+    let fixture = Fixture::with_hosts();
+    fixture.write("own.nix", "{ programs.a.enable = false; }\n");
+
+    let mut wanted = placement(
+        "home-manager.users.alice.programs.a.enable",
+        ManagedOption::typed("boolean", "true"),
+    );
+
+    wanted.files = vec![fixture.dir.path().join("own.nix")];
+
+    assert_eq!(
+        fixture.offered(&wanted)[0],
+        (
+            "own.nix".to_owned(),
+            drakeflake_edit::EditError::NotFound.to_string()
+        )
     );
 }
 

@@ -6,8 +6,8 @@ use drakeflake_file::{LIST_TYPE, list_input};
 use drakeflake_flake::{
     PersistEntry, PersistKind, PersistScope, PersistSource, Persistence, RowState,
 };
-use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
+use drakeflake_state::{ManagedOption, ManagedState};
 use serde_json::json;
 
 use super::error::PersistError;

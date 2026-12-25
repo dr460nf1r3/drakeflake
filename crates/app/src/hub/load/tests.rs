@@ -2,21 +2,18 @@ mod cache;
 mod fleet;
 mod reset;
 
-use core::str::FromStr as _;
 use core::sync::atomic::{AtomicBool, Ordering};
-use std::fs;
 use std::path::Path;
 use std::time::Instant;
 
-use drakeflake_evaluate::cache::{INSTALLED_FILE, OPTIONS_FILE, PACKAGES_FILE, VALUES_FILE};
-use drakeflake_evaluate::parse_json;
 use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
-use drakeflake_flake::{FlakeError, SystemKind};
-use drakeflake_plan::ManagedState;
-use drakeflake_store::OptionIndex;
+use drakeflake_flake::{OptionSource, SystemKind};
+use drakeflake_state::ManagedState;
+use drakeflake_store::{OptionIndex, PackageIndex, ValueSnapshot};
 
 use super::*;
+use crate::hub::test_support::{complete_cache, fresh};
 use crate::hub::{LoadGeneration, Mode, SystemMsg};
 
 fn target(flake: &str, host: &str) -> Target {
@@ -53,28 +50,6 @@ fn staged_edits_survive_only_a_reload_of_the_same_system() {
 }
 
 #[test]
-fn parsed_json_keeps_its_text_and_errors_pass_through() {
-    let parse = |text: &str| OptionIndex::from_str(text).map(|index| index.entry(0).is_none());
-
-    assert_eq!(
-        parse_json(Ok::<_, EvaluateError>("{}".to_owned()), parse).unwrap(),
-        ("{}".to_owned(), true)
-    );
-
-    let failed = parse_json(
-        Err::<String, _>(FlakeError::Nix("eval failed".to_owned())),
-        parse,
-    )
-    .unwrap_err();
-
-    assert_eq!(failed.to_string(), "eval failed");
-    assert!(matches!(failed, EvaluateError::Flake(_)));
-
-    let unparsable = parse_json(Ok::<_, EvaluateError>("seven".to_owned()), parse).unwrap_err();
-    assert!(matches!(unparsable, EvaluateError::Parse(_)));
-}
-
-#[test]
 fn the_cache_is_shown_and_reports_whether_it_had_an_index() {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::at(dir.path().to_path_buf());
@@ -90,12 +65,12 @@ fn the_cache_is_shown_and_reports_whether_it_had_an_index() {
         0
     );
 
-    fs::write(dir.path().join(INSTALLED_FILE), r#"["hello"]"#).unwrap();
-    fs::write(dir.path().join(OPTIONS_FILE), "{").unwrap();
-    fs::write(dir.path().join(VALUES_FILE), "{}").unwrap();
+    let tree = OptionSource::System;
+    assert!(cache.store_installed(&["hello".into()]));
+    assert!(cache.store_values::<ValueSnapshot>(&tree, &fresh("{}")));
     assert!(
         !loader.load_cached(&cache),
-        "a corrupt index counts as shown"
+        "a missing index counts as shown"
     );
     assert!(matches!(
         hub.mail.options.take().as_slice(),
@@ -106,8 +81,9 @@ fn the_cache_is_shown_and_reports_whether_it_had_an_index() {
         [PackagesMsg::Installed(names)] if names.contains("hello")
     ));
 
-    fs::write(dir.path().join(OPTIONS_FILE), "{}").unwrap();
-    fs::write(dir.path().join(PACKAGES_FILE), "{}").unwrap();
+    let options = fresh::<OptionIndex>("{}");
+    assert!(cache.store_options(&tree, &options, None).saved);
+    assert!(cache.store_packages::<PackageIndex>(&fresh("{}")).saved);
     assert!(loader.load_cached(&cache));
     assert!(matches!(
         hub.mail.options.take().as_slice(),
@@ -196,10 +172,12 @@ fn a_load_whose_package_step_fails_keeps_the_results_of_the_others() {
         "a step that worked was reported as failed"
     );
 
-    assert_eq!(cache.read_list(INSTALLED_FILE), ["hello"]);
     assert_eq!(
-        cache.read(drakeflake_evaluate::cache::FINGERPRINT_FILE),
-        None,
+        cache.installed(),
+        [drakeflake_render::PackageAttr::from("hello")]
+    );
+    assert!(
+        !cache.changed_since(""),
         "an incomplete load marked the cache current"
     );
     assert!(!nix.is_cancelled(), "a failed step cancelled the load");
@@ -345,12 +323,12 @@ fn a_repository_created_by_a_save_restarts_the_load_that_failed_without_it() {
         after.len()
     );
 
-    let cached = |cache: Cache| cache.dir().is_some_and(Path::exists);
-    assert!(cached(hub.caches().for_target(&target)));
-    assert!(cached(hub.caches().for_flake(&target.flake)));
+    let cache = hub.caches().for_target(&target);
+    assert!(cache.packages().is_some());
+    assert!(hub.caches().for_flake(&target.flake).last_hosts().is_some());
     assert_ne!(
-        hub.caches().for_target(&target).dir(),
-        Cache::for_target(&target).dir(),
+        cache,
+        Cache::for_target(&target),
         "the hub caches away from the user's cache"
     );
 }

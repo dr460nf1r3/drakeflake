@@ -163,8 +163,8 @@ fn useless(files: usize) -> Finding {
             refusal: None,
         }),
         Some(Fix::RemoveSetting {
-            name: "a".into(),
             option: "a".into(),
+            imported_by: drakeflake_edit::ImportedBy::System,
         }),
     )
 }

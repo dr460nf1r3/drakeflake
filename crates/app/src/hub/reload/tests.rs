@@ -5,14 +5,16 @@ use drakeflake_exec::CancelToken;
 use drakeflake_exec::testing::{ScriptedRunner, success};
 use drakeflake_file::{ModuleKind, PACKAGES_PATH};
 use drakeflake_flake::Target;
+use drakeflake_store::ValueSnapshot;
 
 use super::super::test_support::local_target;
 use super::names::HOME_USERS;
 use super::*;
 use crate::hub::LoadGeneration;
+use crate::hub::test_support::{complete_cache, fresh};
 
 fn state(options: &[(&str, &str)], packages: &[&str]) -> ManagedState {
-    let options: Map<String, Value> = options
+    let options: serde_json::Map<_, _> = options
         .iter()
         .map(|(name, input)| {
             (
@@ -107,69 +109,11 @@ fn home_manager_names_are_grouped_by_user() {
     assert_eq!(no_homes, BTreeMap::default());
 }
 
-#[test]
-fn fresh_entries_replace_cached_ones() {
-    let cached = r#"{"a": {"u": ["/x.nix"], "v": 1}, "b": {"u": []}}"#;
-    let fresh = r#"{"a": {"u": []}, "c": {"u": ["/y.nix"], "v": true}}"#;
-    let requested = [OptionName::from("a"), OptionName::from("c")];
-    let merged: Value =
-        serde_json::from_str(&merge_snapshot_text(cached, fresh, &requested).unwrap()).unwrap();
-
-    assert_eq!(merged["a"], serde_json::json!({ "u": [] }));
-    assert_eq!(merged["b"], serde_json::json!({ "u": [] }));
-    assert_eq!(merged["c"]["v"], true);
-    merge_snapshot_text("[]", fresh, &requested).unwrap_err();
-    merge_snapshot_text(cached, "null", &requested).unwrap_err();
-}
-
-#[test]
-fn removed_options_are_dropped_from_the_snapshot() {
-    let cached = r#"{"a": {"u": []}, "gone": {"u": []}}"#;
-    let fresh = r#"{"a": {"u": []}}"#;
-    let requested = [OptionName::from("a"), OptionName::from("gone")];
-    let merged: Value =
-        serde_json::from_str(&merge_snapshot_text(cached, fresh, &requested).unwrap()).unwrap();
-
-    assert!(merged.get("gone").is_none());
-    assert!(merged.get("a").is_some());
-}
-
 fn temp_cache() -> (tempfile::TempDir, Cache) {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::at(dir.path().to_path_buf());
 
     (dir, cache)
-}
-
-#[test]
-fn merged_snapshots_are_written_back_and_failures_leave_the_cache_alone() {
-    let (_dir, cache) = temp_cache();
-
-    assert!(matches!(
-        merge_into(&cache, VALUES_FILE, "{}", &[]),
-        Err(MergeError::NotCached(name)) if name == VALUES_FILE
-    ));
-
-    cache.write(VALUES_FILE, r#"{"a": {"u": []}}"#).unwrap();
-    assert!(matches!(
-        merge_into(&cache, VALUES_FILE, "[1]", &[]),
-        Err(MergeError::NotAnObject {
-            what: "updated",
-            source: _
-        })
-    ));
-    assert_eq!(
-        cache.read(VALUES_FILE).as_deref(),
-        Some(r#"{"a": {"u": []}}"#),
-        "a failed merge keeps the cached values"
-    );
-
-    merge_into(&cache, VALUES_FILE, r#"{"b": {"u": []}}"#, &[]).unwrap();
-    let written: Value = serde_json::from_str(&cache.read(VALUES_FILE).unwrap()).unwrap();
-    assert_eq!(
-        written,
-        serde_json::json!({ "a": { "u": [] }, "b": { "u": [] } })
-    );
 }
 
 #[test]
@@ -186,12 +130,12 @@ fn home_manager_users_is_listed_once() {
 #[test]
 fn unselected_users_cached_home_values_are_dropped() {
     let (_dir, cache) = temp_cache();
-    let alice_name = UserName::from("alice");
-    let alice = HomeFiles::of(&alice_name);
-    let bob_name = UserName::from("bob");
-    let bob = HomeFiles::of(&bob_name);
-    cache.write(&alice.values, "{}").unwrap();
-    cache.write(&bob.values, "{}").unwrap();
+    let trees = ["alice", "bob"].map(|name| OptionSource::HomeManager(name.into()));
+
+    for tree in &trees {
+        assert!(cache.store_values::<ValueSnapshot>(tree, &fresh("{}")));
+    }
+
     let hub = Hub::default();
 
     let homes: BTreeMap<UserName, Vec<OptionName>> = [
@@ -215,16 +159,15 @@ fn unselected_users_cached_home_values_are_dropped() {
         )
         .refresh_home_selected(&cache, &homes)
     );
-    assert_eq!(cache.read(&alice.values), None);
-    assert_eq!(cache.read(&bob.values), None);
+    assert!(trees.iter().all(|tree| cache.values(tree).is_none()));
 }
 
 #[test]
 fn values_of_a_user_who_was_left_during_the_evaluation_are_not_shown() {
     let (dir, cache) = temp_cache();
     let alice = UserName::from("alice");
-    let files = HomeFiles::of(&alice);
-    cache.write(&files.values, "{}").unwrap();
+    let tree = OptionSource::HomeManager(alice.clone());
+    assert!(cache.store_values::<ValueSnapshot>(&tree, &fresh("{}")));
 
     let chosen: Arc<std::sync::OnceLock<Arc<Hub>>> = Arc::default();
     let switching = Arc::clone(&chosen);
@@ -264,13 +207,13 @@ fn only_a_home_manager_change_drops_the_cached_user_list() {
     let nix = hub.nix();
     let target = local_target(dir.path());
     let loader = Loader::new(hub.services(), &nix, LoadGeneration::default(), &target);
-    cache.write(HOME_USERS_FILE, "[]").unwrap();
+    assert!(cache.store_home_users(&[]));
 
     loader.reload_changed(&cache, names(&["services.openssh.enable"]));
-    assert!(cache.contains(HOME_USERS_FILE));
+    assert!(cache.home_users().is_some());
 
     loader.reload_changed(&cache, names(&["home-manager.users.alice.a"]));
-    assert!(!cache.contains(HOME_USERS_FILE));
+    assert!(cache.home_users().is_none());
 }
 
 #[test]
@@ -293,15 +236,7 @@ fn an_older_reload_posts_nothing_once_a_newer_one_began() {
 #[test]
 fn a_reload_merges_only_into_the_values_checked_before_the_write() {
     let (_dir, cache) = temp_cache();
-    for name in [
-        VALUES_FILE,
-        drakeflake_evaluate::cache::OPTIONS_FILE,
-        drakeflake_evaluate::cache::PACKAGES_FILE,
-        drakeflake_evaluate::cache::INSTALLED_FILE,
-    ] {
-        cache.write(name, "{}").unwrap();
-    }
-
+    complete_cache(&cache);
     cache.begin_refresh(Wait::No).unwrap().commit("x").unwrap();
 
     let checked = BeforeWrite {

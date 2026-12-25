@@ -1,4 +1,4 @@
-use drakeflake_plan::Priority;
+use drakeflake_state::Priority;
 
 use super::*;
 use crate::hub::ownfiles::{Adoption, OwnFilesMsg, OwnOption};

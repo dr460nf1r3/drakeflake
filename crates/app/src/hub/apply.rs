@@ -9,8 +9,9 @@ use std::sync::Arc;
 
 use drakeflake_file::ManagedStateExt as _;
 use drakeflake_flake::{SystemKind, Target};
-use drakeflake_plan::{ManagedState, WritePlan};
+use drakeflake_plan::WritePlan;
 use drakeflake_render::OptionName;
+use drakeflake_state::ManagedState;
 pub use render_error::RenderError;
 
 use super::commit::Prepared;

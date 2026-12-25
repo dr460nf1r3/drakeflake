@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
-use drakeflake_plan::{InputMode, ManagedOption, Priority};
 use drakeflake_render::{NixValue, render_value};
+use drakeflake_state::{InputMode, ManagedOption, Priority};
 use drakeflake_validate::{
     Editor, OptionType, ValueShape, parse_expression, parse_input, paths_from, value_shape,
     wrap_expression,

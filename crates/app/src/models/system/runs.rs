@@ -1,7 +1,7 @@
 use core::fmt;
 use std::path::PathBuf;
 
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 use serde::Deserialize as _;
 use serde_json::Value;
 

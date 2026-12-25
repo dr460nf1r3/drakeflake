@@ -11,12 +11,10 @@ use drakeflake_customise::{
     ArgumentInfo, Package, PatchError, Suggestion, TrialError, download_patch, read_patch,
     suggestions, test_file, vanished_arguments, verify,
 };
-use drakeflake_evaluate::cache::PACKAGES_FILE;
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::{FlakeError, Nix, Rebuilds, Target, package_facts};
-use drakeflake_plan::{ArgumentName, Customisation, ManagedState, Patch};
 use drakeflake_render::PackageAttr;
-use drakeflake_store::PackageIndex;
+use drakeflake_state::{ArgumentName, Customisation, ManagedState, Patch};
 pub use names::{customised, recustomised};
 
 use super::argv::{arg, echo};
@@ -215,7 +213,7 @@ fn loaded(
     let index = hub
         .caches()
         .for_target(target)
-        .read_parsed(PACKAGES_FILE, str::parse::<PackageIndex>)
+        .packages()
         .unwrap_or_default();
 
     let suggest = |argument: &ArgumentInfo| {

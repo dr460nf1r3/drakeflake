@@ -187,3 +187,28 @@ fn a_file_of_the_system_means_the_option_of_the_system() {
         )]
     );
 }
+
+#[test]
+fn a_file_that_configures_home_manager_means_the_option_of_the_system() {
+    let files = [file(
+        "a.nix",
+        "{ home-manager.users.bob.x.a = 1; programs.git.enable = false; }",
+    )];
+
+    let options = [
+        option(
+            Some("bob"),
+            "x.a",
+            json!("1"),
+            &[("a.nix", Some(json!("2")))],
+        ),
+        option(
+            Some("bob"),
+            "programs.git.enable",
+            json!(true),
+            &[("home.nix", None)],
+        ),
+    ];
+
+    assert_eq!(found(&files, &options), []);
+}

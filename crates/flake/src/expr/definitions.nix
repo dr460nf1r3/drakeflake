@@ -1,10 +1,8 @@
 loc: sys:
 let
   lib = sys.pkgs.lib;
-  at = node: loc:
-    if lib.isOption node then (if loc == [ ] then node else within (node.valueMeta or { }) loc)
-    else if loc == [ ] || !(builtins.isAttrs node) || !(node ? ${builtins.head loc}) then null
-    else at node.${builtins.head loc} (builtins.tail loc);
+  __OPTION_AT__
+  at = optionWith (option: within (option.valueMeta or { }));
   within = meta: loc:
     if meta ? configuration then at meta.configuration.options loc
     else if meta ? attrs.${builtins.head loc} then within meta.attrs.${builtins.head loc} (builtins.tail loc)

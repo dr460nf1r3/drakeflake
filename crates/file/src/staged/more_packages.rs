@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use drakeflake_plan::{EVERY_UNFREE, ManagedState, UNFREE_LIST};
 use drakeflake_render::{PackageAttr, UserName};
+use drakeflake_state::{EVERY_UNFREE, ManagedState, UNFREE_LIST};
 
 use super::change::{EntryChange, PackageChange, PackageState};
 use super::changes::StagedChanges;

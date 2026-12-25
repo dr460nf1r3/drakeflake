@@ -10,9 +10,9 @@ use drakeflake_flake::{Nix, SystemKind, Target};
 use drakeflake_pins::{
     Machine, Module, PinsError, fetch, fitting, modules, newest, suggested_packages, versions,
 };
-use drakeflake_plan::{Commit, ManagedState, ModulePath, Origin, Pin, PinnedPackage};
 use drakeflake_pulls::{Github, Repo, Sources};
 use drakeflake_render::PackageAttr;
+use drakeflake_state::{Commit, ManagedState, ModulePath, Origin, Pin, PinnedPackage};
 pub use names::{moved, taken};
 
 use super::{ChangesMsg, Hub, LoginUse, PullsMsg};

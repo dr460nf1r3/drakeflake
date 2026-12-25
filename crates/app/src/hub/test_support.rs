@@ -1,3 +1,5 @@
+use core::fmt::Debug;
+use core::str::FromStr;
 use core::time::Duration;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -6,12 +8,14 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use drakeflake_config::{Fleet, ProgramSource};
+use drakeflake_evaluate::{Cache, Fresh};
 use drakeflake_exec::ExecError;
 use drakeflake_exec::testing::ScriptedRunner;
-use drakeflake_flake::{SystemKind, Target};
+use drakeflake_flake::{OptionSource, SystemKind, Target};
 use drakeflake_fleet::Colmena;
-use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
+use drakeflake_state::{ManagedOption, ManagedState};
+use drakeflake_store::{OptionIndex, PackageIndex, ValueSnapshot};
 
 use super::fleet::FleetMsg;
 use super::operations::{Outcome, Reporting};
@@ -48,6 +52,27 @@ pub fn bool_state(entries: &[(&str, &str)]) -> ManagedState {
             .collect(),
         ..ManagedState::default()
     }
+}
+
+pub fn fresh<T>(text: &str) -> Fresh<T>
+where
+    T: FromStr<Err: Debug>,
+{
+    text.parse().unwrap()
+}
+
+/// Every answer that a current cache needs, all of them empty.
+pub fn complete_cache(cache: &Cache) {
+    let tree = OptionSource::System;
+
+    assert!(cache.store_installed(&[]));
+    assert!(cache.store_values::<ValueSnapshot>(&tree, &fresh("{}")));
+    assert!(cache.store_packages::<PackageIndex>(&fresh("{}")).saved);
+    assert!(
+        cache
+            .store_options::<OptionIndex>(&tree, &fresh("{}"), None)
+            .saved
+    );
 }
 
 pub fn hub_with(target: Option<Target>) -> Arc<Hub> {

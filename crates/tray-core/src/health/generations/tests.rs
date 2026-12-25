@@ -1,3 +1,4 @@
+use core::time::Duration;
 use std::os::unix::fs::symlink;
 
 use super::*;
@@ -24,8 +25,19 @@ fn many_generations_older_than_a_week_are_counted() {
     let later = now + Duration::from_hours(8 * 24);
 
     // Five stay as the newest ones, and one is the current one.
-    assert_eq!(old_generations(profiles(16).path(), later), 10);
-    assert_eq!(old_generations(profiles(15).path(), later), 0, "too few");
-    assert_eq!(old_generations(profiles(16).path(), now), 0, "too new");
-    assert_eq!(old_generations(Path::new("/nonexistent"), later), 0);
+    assert_eq!(
+        old_generations(&profiles(16).path().join("system"), later),
+        10
+    );
+    assert_eq!(
+        old_generations(&profiles(15).path().join("system"), later),
+        0,
+        "too few"
+    );
+    assert_eq!(
+        old_generations(&profiles(16).path().join("system"), now),
+        0,
+        "too new"
+    );
+    assert_eq!(old_generations(Path::new("/nonexistent/system"), later), 0);
 }

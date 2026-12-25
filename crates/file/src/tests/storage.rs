@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use drakeflake_config::{LayoutConfig, LayoutMode, LayoutRule};
 use drakeflake_exec::Context;
 use drakeflake_fs::atomic_write;
-use drakeflake_plan::{FILE_NAME, HEADER, ManagedState, STATE_PREFIX, WritePlan};
+use drakeflake_plan::{FILE_NAME, HEADER, STATE_PREFIX, WritePlan};
+use drakeflake_state::ManagedState;
 
 use crate::direct::apply_direct;
 use crate::paths::file_name_of;

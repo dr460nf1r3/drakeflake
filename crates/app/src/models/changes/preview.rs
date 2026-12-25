@@ -1,6 +1,6 @@
 use core::fmt::Write as _;
 
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 
 use crate::hub::Hub;
 

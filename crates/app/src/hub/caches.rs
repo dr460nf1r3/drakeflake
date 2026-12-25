@@ -10,6 +10,7 @@ use drakeflake_closure::StoreName;
 use drakeflake_exec::{CancelToken, Context, LONG_TIMEOUT};
 use drakeflake_flake::{FlakeError, LocalCaches, Nix, Placed, Target, host_caches, local_caches};
 use drakeflake_render::OptionName;
+use drakeflake_request::RequestError;
 
 use super::editor::{self, Location};
 use super::preview::is_this_machine;
@@ -226,7 +227,7 @@ fn paths_of(exec: &Context, wanted: Wanted) -> Result<Vec<String>, CacheError> {
 
     let answer = exec
         .command("nix-store", args, LONG_TIMEOUT)
-        .map_err(CacheError::Run)?;
+        .map_err(RequestError::Run)?;
 
     Ok(answer
         .stdout()
@@ -278,8 +279,8 @@ fn holders(
                     known.push(address.clone());
                 }
             }
-            Err(CacheError::Run(error)) if error.is_cancelled() => {
-                return Err(CacheError::Run(error));
+            Err(CacheError::Request(error)) if error.is_cancelled() => {
+                return Err(CacheError::Request(error));
             }
             Err(error) => {
                 log::warn!("{} was not asked: {error}", address.as_str());

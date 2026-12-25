@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use drakeflake_file::{ChangeKey, OptionState, StagedChanges};
-use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::{OptionName, SpecialisationName, render_attr_name, split_option_name};
+use drakeflake_state::{ManagedOption, ManagedState};
 use serde::Serialize;
 use serde_json::{Value, json};
 

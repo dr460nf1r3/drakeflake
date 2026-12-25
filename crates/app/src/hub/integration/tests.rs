@@ -4,8 +4,8 @@ use std::sync::Arc;
 use drakeflake_closure::{DevShells, Retention};
 use drakeflake_config::{LayoutConfig, LayoutMode};
 use drakeflake_flake::Nix;
-use drakeflake_plan::ManagedState;
 use drakeflake_render::OptionName;
+use drakeflake_state::ManagedState;
 
 use super::super::cleanup::{CleanupRequest, Optimise};
 use super::super::generations::GenerationAction;

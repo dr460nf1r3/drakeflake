@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use drakeflake_evaluate::{Cache, FleetProblem, NodeCache};
+use drakeflake_evaluate::{Cache, CacheUse, FleetProblem};
 use drakeflake_exec::Context;
 use drakeflake_flake::{Nix, Target};
 use drakeflake_fleet::{
@@ -48,7 +48,7 @@ pub fn check_flake(
     let fingerprint = (sources.fingerprint)(nix, &target);
     let cache = Cache::for_target_in(sources.cache_root, &target);
     let nodes =
-        drakeflake_evaluate::fleet_nodes(&cache, fingerprint.as_deref(), NodeCache::Reuse, || {
+        drakeflake_evaluate::fleet_nodes(&cache, fingerprint.as_deref(), CacheUse::Reuse, || {
             colmena.nodes(context, &dir)
         })
         .map_err(FleetProblem::Colmena)?;

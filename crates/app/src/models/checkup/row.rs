@@ -23,7 +23,10 @@ pub fn row(id: usize, finding: &Finding, path: &str) -> Value {
             Fix::RemoveInput(_)
             | Fix::DeadCode
             | Fix::Replace(_)
-            | Fix::RemoveSetting { name: _, option: _ },
+            | Fix::RemoveSetting {
+                option: _,
+                imported_by: _,
+            },
         )
         | None => "",
     };

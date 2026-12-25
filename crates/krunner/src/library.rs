@@ -1,29 +1,19 @@
 //! The search index of the loaded target, made from what the app and the tray cached.
 
-use core::str::FromStr as _;
-use std::fs;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::UNIX_EPOCH;
 
 use drakeflake_evaluate::Cache;
-use drakeflake_evaluate::cache::{
-    FINGERPRINT_FILE, FLEET_FILE, HOME_FILE_PREFIX, HOME_OPTIONS_SUFFIX, HOME_USERS_FILE,
-    HOME_VALUES_SUFFIX, HOSTS_FILE, OPTIONS_FILE, PACKAGES_FILE, VALUES_FILE,
-};
 use drakeflake_exec::Context;
-use drakeflake_flake::{Host, SystemKind, Target, find_host, normalize_flake, validate_host};
-use drakeflake_fs::fnv1a_hex;
+use drakeflake_flake::{
+    Host, OptionSource, SystemKind, Target, find_host, normalize_flake, validate_host,
+};
 use drakeflake_open::Section;
 use drakeflake_render::HostName;
-use drakeflake_store::{OptionIndex, PackageIndex, ValueSnapshot};
+use drakeflake_store::PackageIndex;
 use drakeflake_validate::{ERROR_KEY, display_value};
-use serde::Deserialize;
 
 use crate::hit::Hit;
 use crate::index::{SearchIndex, SearchText};
-
-const SEARCH_FILE: &str = "krunner.tsv";
 
 /// Pages about users, Nix and the root file system. `sections.js` marks them with `wholeSystem`.
 const SYSTEM_PAGES: [Section; 3] = [Section::Home, Section::Caches, Section::Impermanence];
@@ -53,14 +43,9 @@ pub struct Library {
 }
 
 struct Loaded {
-    dir: PathBuf,
+    cache: Cache,
     index: Arc<SearchIndex>,
     building: bool,
-}
-
-#[derive(Deserialize)]
-struct CachedHosts {
-    hosts: Vec<Host>,
 }
 
 impl Library {
@@ -77,8 +62,8 @@ impl Library {
         self: &Arc<Self>,
     ) -> Option<(Arc<SearchIndex>, impl Iterator<Item = Section> + use<>)> {
         let Active { cache, kind } = (self.locate)()?;
-        let hive = cache.contains(FLEET_FILE);
-        let index = self.index(cache)?;
+        let hive = drakeflake_evaluate::is_hive(&cache);
+        let index = self.index(cache, kind)?;
 
         let pages = Section::ALL.into_iter().filter(move |page| {
             (hive || *page != Section::Fleet)
@@ -88,15 +73,14 @@ impl Library {
         Some((index, pages))
     }
 
-    fn index(self: &Arc<Self>, cache: Cache) -> Option<Arc<SearchIndex>> {
-        let dir = cache.dir()?.to_owned();
+    fn index(self: &Arc<Self>, cache: Cache, kind: SystemKind) -> Option<Arc<SearchIndex>> {
         let mut state = lock(&self.loaded);
 
-        let loaded = match state.take().filter(|loaded| loaded.dir == dir) {
+        let loaded = match state.take().filter(|loaded| loaded.cache == cache) {
             Some(loaded) => loaded,
             None => Loaded {
-                index: Arc::new(stored(&cache).or_else(|| build(&cache))?),
-                dir,
+                index: Arc::new(stored(&cache).or_else(|| build(&cache, kind))?),
+                cache: cache.clone(),
                 building: false,
             },
         };
@@ -104,33 +88,28 @@ impl Library {
         let loaded = state.insert(loaded);
         let index = Arc::clone(&loaded.index);
 
-        // Without a fingerprint an evaluation is writing the files one after the other.
-        let outdated =
-            !loaded.building && cache.contains(FINGERPRINT_FILE) && index.stamp() != stamp(&cache);
+        let outdated = !loaded.building && cache.changed_since(index.stamp());
 
         loaded.building |= outdated;
         drop(state);
 
         if outdated {
-            self.build_later(cache);
+            self.build_later(cache, kind);
         }
 
         Some(index)
     }
 
-    fn build_later(self: &Arc<Self>, cache: Cache) {
+    fn build_later(self: &Arc<Self>, cache: Cache, kind: SystemKind) {
         let library = Arc::clone(self);
 
         let started = std::thread::Builder::new()
             .name("build-index".to_owned())
             .spawn(move || {
-                let index = build(&cache);
+                let index = build(&cache, kind);
                 let mut state = lock(&library.loaded);
 
-                if let Some(loaded) = state
-                    .as_mut()
-                    .filter(|loaded| cache.dir() == Some(loaded.dir.as_path()))
-                {
+                if let Some(loaded) = state.as_mut().filter(|loaded| loaded.cache == cache) {
                     loaded.building = false;
 
                     if let Some(index) = index {
@@ -193,13 +172,8 @@ fn active(chosen: &Chosen) -> Option<Active> {
     let preferred = nix.host.as_ref().map(HostName::as_str);
     let preferred_kind = nix.kind.as_deref().and_then(SystemKind::from_name);
 
-    let cached: Option<CachedHosts> =
-        Cache::for_flake(&flake).read_parsed(HOSTS_FILE, |text| serde_json::from_str(text));
-
-    let host = match cached {
-        Some(CachedHosts { hosts }) => {
-            chosen.host(&Context::system(), hosts, preferred, preferred_kind)?
-        }
+    let host = match Cache::for_flake(&flake).last_hosts() {
+        Some(hosts) => chosen.host(&Context::system(), hosts, preferred, preferred_kind)?,
         None => Host {
             name: preferred.filter(|name| validate_host(name).is_ok())?.into(),
             kind: preferred_kind.unwrap_or_else(SystemKind::native),
@@ -217,66 +191,18 @@ fn active(chosen: &Chosen) -> Option<Active> {
 }
 
 fn stored(cache: &Cache) -> Option<SearchIndex> {
-    SearchIndex::parse(cache.read(SEARCH_FILE)?)
-}
-
-/// Changes whenever a file changes that `build` reads.
-fn stamp(cache: &Cache) -> String {
-    let Some(dir) = cache.dir() else {
-        return String::new();
-    };
-
-    let mut files = vec![
-        OPTIONS_FILE.to_owned(),
-        VALUES_FILE.to_owned(),
-        PACKAGES_FILE.to_owned(),
-    ];
-
-    for user in cache.read_list(HOME_USERS_FILE) {
-        files.extend(home_files(&user));
-    }
-
-    let states: Vec<String> = files
-        .into_iter()
-        .map(|file| {
-            let state = fs::metadata(dir.join(&file)).ok().and_then(|found| {
-                let changed = found.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
-                Some((found.len(), changed))
-            });
-
-            format!("{file} {state:?}")
-        })
-        .collect();
-
-    fnv1a_hex(states.join("\n").as_bytes())
-}
-
-fn home_files(user: &str) -> [String; 2] {
-    let key = format!("{HOME_FILE_PREFIX}{}", fnv1a_hex(user.as_bytes()));
-
-    [
-        format!("{key}{HOME_OPTIONS_SUFFIX}"),
-        format!("{key}{HOME_VALUES_SUFFIX}"),
-    ]
+    SearchIndex::parse(cache.search_index()?)
 }
 
 /// `None` when nothing is cached. The stamp is taken first, so a file that changes meanwhile counts as new.
-fn build(cache: &Cache) -> Option<SearchIndex> {
-    let mut text = SearchText::new(&stamp(cache));
+fn build(cache: &Cache, kind: SystemKind) -> Option<SearchIndex> {
+    let mut text = SearchText::new(&cache.stamp());
 
-    push_options(&mut text, cache, [OPTIONS_FILE, VALUES_FILE], |name| {
-        Some(Hit::Option(name.parse().ok()?))
-    });
-
-    for user in cache.read_list(HOME_USERS_FILE) {
-        let [options, values] = home_files(&user);
-
-        push_options(&mut text, cache, [&options, &values], |name| {
-            format!("home:{user}:{name}").parse().ok()
-        });
+    for tree in cache.trees(kind.into()) {
+        push_options(&mut text, cache, &tree);
     }
 
-    let packages = cache.read_parsed(PACKAGES_FILE, PackageIndex::from_str);
+    let packages = cache.packages();
 
     for package in packages.iter().flat_map(PackageIndex::iter) {
         if let Ok(attr) = package.attr.as_str().parse() {
@@ -287,27 +213,19 @@ fn build(cache: &Cache) -> Option<SearchIndex> {
     let written = text.as_str().to_owned();
     let index = text.into_index().filter(|index| !index.is_empty())?;
 
-    // A failed write is logged, and the next start makes the index again.
-    cache.write(SEARCH_FILE, &written).ok();
+    cache.store_search_index(&written);
     Some(index)
 }
 
-fn push_options(
-    text: &mut SearchText,
-    cache: &Cache,
-    [options, values]: [&str; 2],
-    hit: impl Fn(&str) -> Option<Hit>,
-) {
-    let Some(options) = cache.read_parsed(options, OptionIndex::from_str) else {
+fn push_options(text: &mut SearchText, cache: &Cache, tree: &OptionSource) {
+    let Some(options) = cache.options(tree) else {
         return;
     };
 
-    let values = cache
-        .read_parsed(values, ValueSnapshot::from_str)
-        .unwrap_or_default();
+    let values = cache.values(tree).unwrap_or_default();
 
     for option in options.iter() {
-        let Some(hit) = hit(option.name.as_str()) else {
+        let Some(hit) = hit_of(tree, option.name.as_str()) else {
             continue;
         };
 
@@ -318,6 +236,13 @@ fn push_options(
             .unwrap_or_default();
 
         text.push(&hit, &value, &option.summary());
+    }
+}
+
+fn hit_of(tree: &OptionSource, name: &str) -> Option<Hit> {
+    match tree {
+        OptionSource::System | OptionSource::Home => Some(Hit::Option(name.parse().ok()?)),
+        OptionSource::HomeManager(user) => format!("home:{user}:{name}").parse().ok(),
     }
 }
 

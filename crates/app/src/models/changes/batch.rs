@@ -1,6 +1,6 @@
 use drakeflake_file::SettingName;
-use drakeflake_plan::{InputMode, ManagedOption};
 use drakeflake_render::{OptionName, render_string};
+use drakeflake_state::{InputMode, ManagedOption};
 
 use super::ChangeModel;
 use super::json::settings_value;

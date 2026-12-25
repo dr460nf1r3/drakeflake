@@ -35,11 +35,11 @@ fn the_token_only_travels_on_standard_input() {
 }
 
 #[test]
-fn a_token_cannot_add_curl_options() {
+fn an_unusable_token_is_a_problem() {
     for answer in ["", "a\"\noutput = \"/tmp/x", "a b", "ä"] {
         let login = from_gh(answer);
 
-        assert_eq!(login.curl_config(), None, "{answer:?}");
+        assert_eq!(login.token(), None, "{answer:?}");
         assert!(login.problem().is_some());
     }
 }
@@ -49,7 +49,7 @@ fn without_a_login_in_gh_the_requests_stay_anonymous() {
     let (_, exec) = ScriptedRunner::answering(vec![Ok(failure("no oauth token found"))]);
     let login = Login::github_cli(&exec);
 
-    assert_eq!(login.curl_config(), None);
+    assert_eq!(login.token(), None);
     assert_eq!(
         login.problem(),
         Some("Asked GitHub without a login: gh is not logged in to github.com.")

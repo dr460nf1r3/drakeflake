@@ -54,7 +54,7 @@ https://api.github.com/repos/*/pulls/600001) pull 'hello: an idea that was dropp
 https://api.github.com/repos/*/pulls/429) printf '{}\n403 0 4102444800' ;;
 https://api.github.com/repos/*/pulls/*) printf '{}\n404 50 4102444800' ;;
 https://api.github.com/repos/*/compare/*) printf '{"status":"ahead"}\n200 50 4102444800' ;;
-https://example.org/selftest.patch) printf -- '--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-# Waybar\n+# Waybar for <b>alpha</b>\n' ;;
+https://example.org/selftest.patch) printf -- '--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-# Waybar\n+# Waybar for <b>alpha</b>\n\n200' ;;
 https://raw.githubusercontent.com/snowfallorg/nixos-appstream-data/*) apps "$@" ;;
 *) exec "$real" "$@" ;;
 esac

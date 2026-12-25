@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 drakeflake-exec.workspace = true
 drakeflake-fs.workspace = true
+drakeflake-request.workspace = true
 flate2.workspace = true
 log.workspace = true
 quick-xml.workspace = true

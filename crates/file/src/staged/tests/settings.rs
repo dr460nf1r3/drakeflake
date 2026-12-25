@@ -1,4 +1,4 @@
-use drakeflake_plan::{InputMode, ManagedOption, Priority};
+use drakeflake_state::{InputMode, ManagedOption, Priority};
 use serde::Deserialize as _;
 use serde_json::Value;
 

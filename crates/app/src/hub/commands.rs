@@ -10,6 +10,7 @@ use std::sync::Arc;
 use drakeflake_exec::Context;
 use drakeflake_flake::Nix;
 use drakeflake_fs::DirsError;
+use drakeflake_request::Request;
 use error::{DownloadError, LocatorError};
 
 use super::services::Services;
@@ -17,6 +18,7 @@ use super::{CommandLookupError, Hub, PackagesMsg, find_program, try_package};
 
 const LOCATE_TIMEOUT: Duration = Duration::from_secs(60);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
+const MAX_DATABASE: usize = 1024 * 1024 * 1024;
 
 const OUTPUTS: &[&str] = &["out", "bin", "lib", "dev", "man", "doc", "info", "debug"];
 
@@ -176,41 +178,18 @@ fn download_database(exec: &Context, dir: &Path) -> Result<(), DownloadError> {
     let url = database_url();
     log::debug!("downloading {url} to {}", dir.display());
 
-    let downloaded = exec
-        .command(
-            "curl",
-            [
-                OsStr::new("-sSfL"),
-                OsStr::new("--proto"),
-                OsStr::new("=https"),
-                OsStr::new("--proto-redir"),
-                OsStr::new("=https"),
-                OsStr::new("--retry"),
-                OsStr::new("2"),
-                OsStr::new("-o"),
-                partial.as_os_str(),
-                OsStr::new("--"),
-                OsStr::new(&url),
-            ],
-            DOWNLOAD_TIMEOUT,
-        )
-        .map_err(DownloadError::Run)
-        .and_then(|captured| {
-            if captured.success() {
-                Ok(())
-            } else {
-                Err(DownloadError::Failed(captured.stderr().trim().to_owned()))
-            }
-        });
+    let downloaded = Request::new(&url, DOWNLOAD_TIMEOUT, MAX_DATABASE)
+        .follow()
+        .save(exec, &partial);
 
-    if downloaded.is_err() {
+    if let Err(error) = downloaded {
         if let Err(err) = std::fs::remove_file(&partial)
             && err.kind() != ErrorKind::NotFound
         {
             log::warn!("cannot remove {}: {err}", partial.display());
         }
 
-        return downloaded;
+        return Err(DownloadError::Request(error));
     }
 
     let database = dir.join("files");

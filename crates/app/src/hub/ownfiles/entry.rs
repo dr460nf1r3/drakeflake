@@ -6,9 +6,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_edit::{
-    EditError, comments, count_in_entry, dotted, name_in, remove_entry, set_in_entry,
-};
+use drakeflake_edit::{EditError, ImportedBy, Module, comments, dotted};
 use drakeflake_flake::{Nix, Target};
 use drakeflake_render::{NixValue, OptionName, render_value, split_option_name};
 use drakeflake_validate::{OptionType, parse_input};
@@ -100,9 +98,11 @@ impl OwnText {
         let refusal = inside(dir, path)
             .and_then(|file| file.read_own())
             .and_then(|own| {
-                name_in(&own, entry)
-                    .map(|_| ())
-                    .ok_or_else(|| EditError::NotFound.into())
+                if module_of(&own).sets(entry) {
+                    Ok(())
+                } else {
+                    Err(EditError::NotFound.into())
+                }
             })
             .err();
 
@@ -134,7 +134,7 @@ fn holder<'a>(
 ) -> Result<Option<&'a OwnText>, OwnFileError> {
     let holding: Vec<&OwnText> = texts
         .iter()
-        .filter(|own| name_in(&own.text, option).is_some())
+        .filter(|own| module_of(&own.text).sets(option))
         .collect();
 
     match holding.as_slice() {
@@ -165,10 +165,7 @@ pub fn look(hub: &Arc<Hub>, key: String, entries: Vec<OwnEntry>) {
 
 pub fn place_of(dir: &Path, own: &OwnEntry) -> EntryPlace {
     let mut texts = read_all(dir, own);
-    texts.sort_by_key(|file| {
-        let name = name_in(&file.text, &own.entry);
-        core::cmp::Reverse(name.map_or(0, |name| count_in_entry(&file.text, &name)))
-    });
+    texts.sort_by_key(|file| core::cmp::Reverse(module_of(&file.text).count_in_entry(&own.entry)));
 
     let field = |field: &EntryField| {
         let place = match holder(&texts, &field.name) {
@@ -275,9 +272,12 @@ fn edited(
             .or_else(|| texts.first())
             .ok_or(EditError::NotFound)?;
 
-        let name = name_below(&file.text, &own.entry, &option.name).ok_or(EditError::NotFound)?;
+        if !module_of(&file.text).sets(&own.entry) {
+            return Err(EditError::NotFound.into());
+        }
+
         let edits = by_file.entry(&file.path).or_default();
-        edits.push((name, render_value(value)));
+        edits.push((option.name.clone(), render_value(value)));
     }
 
     let mut changes = Vec::new();
@@ -285,11 +285,12 @@ fn edited(
     for (path, edits) in by_file {
         let file = inside(dir, path)?;
         let before = file.read_own()?;
-        let name = name_in(&before, &own.entry).ok_or(EditError::NotFound)?;
 
-        let after = set_in_entry(&before, &name, &edits).map_err(|(option, error)| {
-            OwnFileError::at(&file.name, OwnFileError::at(&option, error.into()))
-        })?;
+        let after = module_of(&before)
+            .set_in_entry(&own.entry, &edits)
+            .map_err(|(option, error)| {
+                OwnFileError::at(&file.name, OwnFileError::at(&option, error.into()))
+            })?;
 
         if before != after {
             changes.push(file_change(nix.context(), file.name, before, after)?);
@@ -346,9 +347,8 @@ fn removed(dir: &Path, own: &OwnEntry) -> Result<Vec<(String, String, String)>, 
             let file = inside(dir, &own_text.path)?;
             let before = file.read_own()?;
 
-            let after = name_in(&before, &own.entry)
-                .ok_or(EditError::NotFound)
-                .and_then(|entry| remove_entry(&before, &entry))
+            let after = module_of(&before)
+                .remove_entry(&own.entry)
                 .map_err(|error| OwnFileError::at(&own_text.name, error.into()))?;
 
             Ok((file.name, before, after))
@@ -369,10 +369,9 @@ fn hosts_of(
         .collect())
 }
 
-/// `option` as the file names it, which can set the entry but not the option yet.
-fn name_below(text: &str, entry: &OptionName, option: &OptionName) -> Option<OptionName> {
-    let below = option.as_str().strip_prefix(entry.as_str())?;
-    Some(format!("{}{below}", name_in(text, entry)?).into())
+/// The files are the ones that the evaluation names for the entry.
+const fn module_of(text: &str) -> Module<'_> {
+    Module::new(text, ImportedBy::Unknown)
 }
 
 /// The option that holds the entry, and the name of the entry in it.

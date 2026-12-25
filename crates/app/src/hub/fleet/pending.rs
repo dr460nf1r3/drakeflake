@@ -5,16 +5,9 @@ use std::path::Path;
 
 use drakeflake_exec::Context;
 use drakeflake_fleet::{Colmena, Effect, FleetError, NodeName, Reach, StorePath, Verdict};
+use drakeflake_git::{Commits, Distance, Repository, Revision};
 
-use crate::hub::revisions::{flake_at, git};
-
-const COMMITS_SHOWN: usize = 30;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Commit {
-    pub short: String,
-    pub subject: String,
-}
+use crate::hub::revisions::flake_at;
 
 /// How the commit a node runs relates to the one checked out.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -23,7 +16,7 @@ pub struct Pending {
     /// Commits the node runs that are not in the checked out history.
     pub ahead: usize,
     /// The newest commits the node is missing.
-    pub commits: Vec<Commit>,
+    pub commits: Vec<Revision>,
 }
 
 /// Nodes whose commit is unknown to this repository are left out.
@@ -52,42 +45,13 @@ pub fn pending(
 }
 
 fn since(context: &Context, dir: &Path, commit: &str) -> Option<Pending> {
-    let counts = git(
-        context,
-        dir,
-        &[
-            "rev-list",
-            "--left-right",
-            "--count",
-            &format!("{commit}...HEAD"),
-        ],
-    )?;
-
-    let (ahead, behind) = counts.trim().split_once('\t')?;
-    let behind = behind.parse().ok()?;
-    let ahead = ahead.parse().ok()?;
+    let repository = Repository::at(context, dir);
+    let Distance { ahead, behind } = repository.distance_of(commit)?;
 
     let commits = if behind == 0 {
         Vec::new()
     } else {
-        git(
-            context,
-            dir,
-            &[
-                "log",
-                "--no-show-signature",
-                "--format=%h %s",
-                &format!("--max-count={COMMITS_SHOWN}"),
-                &format!("{commit}..HEAD"),
-            ],
-        )?
-        .lines()
-        .filter_map(|line| line.split_once(' '))
-        .map(|(short, subject)| Commit {
-            short: short.to_owned(),
-            subject: subject.to_owned(),
-        })
-        .collect()
+        repository.commits(Commits::Since(commit))?
     };
 
     Some(Pending {

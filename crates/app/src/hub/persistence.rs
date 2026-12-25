@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use drakeflake_exec::{Context, Invocation};
 use drakeflake_flake::Persistence;
-use drakeflake_plan::ManagedState;
 use drakeflake_scan::{ScanLimits, ScanNode};
+use drakeflake_state::ManagedState;
 pub use error::PersistenceError;
 
 use super::argv::arg;

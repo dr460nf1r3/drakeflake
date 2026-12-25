@@ -2,7 +2,6 @@ use core::fmt;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-use crate::state::StateError;
 use crate::syntax::SyntaxError;
 
 /// Shared by the helper and the app's writer, so a policy decision is told apart from an I/O failure.
@@ -22,7 +21,7 @@ pub enum Refusal {
     EntryNotWritten,
     DuplicateTarget,
     TooManyFiles(usize),
-    State(StateError),
+    StateLine(serde_json::Error),
     Syntax(SyntaxError),
     Io {
         action: &'static str,
@@ -43,11 +42,10 @@ impl Refusal {
                 action: _,
                 path: _,
                 source,
-            }
-            | Self::State(StateError::Read { path: _, source }) => Some(source.kind()),
+            } => Some(source.kind()),
             Self::InFile { path: _, cause } => cause.io_kind(),
             Self::Syntax(_)
-            | Self::State(_)
+            | Self::StateLine(_)
             | Self::NotAbsolute
             | Self::ParentDir
             | Self::NotNixFile
@@ -115,7 +113,7 @@ impl fmt::Display for Refusal {
                     "the plan names {count} files, which is too many for one Apply"
                 )
             }
-            Self::State(error) => error.fmt(f),
+            Self::StateLine(error) => write!(f, "the state line is not a JSON object: {error}"),
             Self::Syntax(error) => error.fmt(f),
             Self::Io {
                 action,
@@ -136,7 +134,7 @@ impl core::error::Error for Refusal {
                 source,
             } => Some(source),
             Self::InFile { path: _, cause } => Some(cause.as_ref()),
-            Self::State(error) => Some(error),
+            Self::StateLine(error) => Some(error),
             Self::Syntax(error) => Some(error),
             Self::NotAbsolute
             | Self::ParentDir
@@ -153,12 +151,6 @@ impl core::error::Error for Refusal {
             | Self::DuplicateTarget
             | Self::TooManyFiles(_) => None,
         }
-    }
-}
-
-impl From<StateError> for Refusal {
-    fn from(error: StateError) -> Self {
-        Self::State(error)
     }
 }
 

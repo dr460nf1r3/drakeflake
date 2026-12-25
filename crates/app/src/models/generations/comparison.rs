@@ -1,11 +1,11 @@
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::Target;
+use drakeflake_git::Revision;
 use drakeflake_store::{Difference, DifferenceKind, DifferentPart};
 use drakeflake_validate::display_value;
 use serde_json::{Value, json};
 
 use crate::hub::comparison::{Comparison, ComparisonError, Side};
-use crate::hub::revisions::Revision;
 use crate::models::one_line;
 
 const LINES_SHOWN: usize = 20;

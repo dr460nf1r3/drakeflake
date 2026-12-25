@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_config::LayoutConfig;
 use drakeflake_exec::Context;
-use drakeflake_plan::{HEADER, ManagedOption, ManagedState, Priority, STATE_PREFIX};
+use drakeflake_plan::{HEADER, STATE_PREFIX};
+use drakeflake_state::{ManagedOption, ManagedState, Priority};
 
 use super::{featured, option, require_nix_instantiate, sample};
 use crate::file_list::generated_files;

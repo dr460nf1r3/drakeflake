@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 use drakeflake_config::{Fleet, LayoutConfig, LayoutMode, Nix};
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::Target;
-use drakeflake_plan::{ManagedState, StateError};
 use drakeflake_render::UserName;
+use drakeflake_state::{ManagedState, StateError};
 
 use super::error::HubError;
 use super::fleet::Reload;
@@ -32,7 +32,8 @@ pub struct SessionState {
     pub written_layout: Option<LayoutConfig>,
     pub fresh: Option<String>,
     pub index_key: Option<String>,
-    pub package_version: Option<String>,
+    /// The flake whose package sets are shown, also while its evaluation still runs.
+    pub package_fingerprint: Option<String>,
     pub home_epoch: HomeEpoch,
     pub generation: LoadGeneration,
     pub target_epoch: TargetEpoch,
@@ -210,8 +211,8 @@ impl Session {
         .is_some()
     }
 
-    pub fn package_version(&self) -> Option<String> {
-        lock(&self.state).package_version.clone()
+    pub fn package_fingerprint(&self) -> Option<String> {
+        lock(&self.state).package_fingerprint.clone()
     }
 
     pub fn next_home_epoch(&self, generation: LoadGeneration) -> Option<HomeEpoch> {
@@ -225,9 +226,13 @@ impl Session {
         lock(&self.state).home_epoch
     }
 
-    pub fn set_package_version(&self, generation: LoadGeneration, version: Option<&str>) -> bool {
+    pub fn set_package_fingerprint(
+        &self,
+        generation: LoadGeneration,
+        fingerprint: Option<&str>,
+    ) -> bool {
         self.change_if_current(generation, |state| {
-            state.package_version = version.map(str::to_owned);
+            state.package_fingerprint = fingerprint.map(str::to_owned);
         })
         .is_some()
     }

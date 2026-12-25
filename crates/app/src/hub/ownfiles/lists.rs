@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use drakeflake_checkup::FLAKE_FILE;
-use drakeflake_edit::{EditError, add_package, name_in, remove_package};
+use drakeflake_edit::{ImportedBy, Module};
 use drakeflake_exec::CancelToken;
 use drakeflake_file::{Owner, Place};
 use drakeflake_flake::{Nix, PackageLists, SystemKind, Target, package_lists};
@@ -253,10 +253,12 @@ fn places_in(dir: &Path, file: &str, options: &[&OptionName], query: &ListQuery)
         Err(_) => String::new(),
     };
 
+    let module = Module::new(&text, ImportedBy::Unknown);
+
     let mut listed: Vec<&OptionName> = options
         .iter()
         .copied()
-        .filter(|option| name_in(&text, option).is_some())
+        .filter(|option| module.sets(option))
         .collect();
 
     let fresh = listed.is_empty();
@@ -284,16 +286,12 @@ fn edited(
     query: &ListQuery,
 ) -> Result<(Edited, bool), OwnFileError> {
     let before = inside(dir, Path::new(file))?.read_own()?;
-    let name = name_in(&before, option);
+    let module = Module::new(&before, ImportedBy::Unknown);
 
     let (after, conditional) = match query.edit {
-        ListEdit::Add => {
-            let name = name.as_ref().unwrap_or(option);
-            (add_package(&before, name, &query.attr)?, false)
-        }
+        ListEdit::Add => (module.add_package(option, &query.attr)?, false),
         ListEdit::Remove => {
-            let name = name.ok_or(EditError::NotFound)?;
-            let removed = remove_package(&before, &name, &query.attr)?;
+            let removed = module.remove_package(option, &query.attr)?;
             (removed.text, removed.conditional)
         }
     };

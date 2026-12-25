@@ -112,7 +112,7 @@ fn removed_and_cleared_files_are_gone_and_missing_ones_are_fine() {
     refresh.clear().unwrap();
     assert_eq!(cache.read("b"), None);
     assert!(
-        cache.dir().unwrap().join(LOCK_FILE).is_file(),
+        cache.dir.as_ref().unwrap().join(LOCK_FILE).is_file(),
         "the lock stays"
     );
 }
@@ -128,7 +128,7 @@ fn unusable_cache_folders_read_nothing() {
     assert_eq!(blocked_cache.read("a"), None);
 
     let (_other, cache) = temp_cache();
-    fs::create_dir_all(cache.dir().unwrap().join("folder")).unwrap();
+    fs::create_dir_all(cache.dir.as_ref().unwrap().join("folder")).unwrap();
     assert_eq!(cache.read("folder"), None, "a folder is not a cached file");
 }
 
@@ -145,14 +145,14 @@ fn a_cache_without_a_folder_stores_and_finds_nothing() {
     assert_eq!(cache.read("a"), None);
     assert!(!cache.contains("a"));
     assert!(!cache.is_current(Some("fp")));
-    assert!(cache.dir().is_none());
+    assert!(!cache.delete().unwrap());
 }
 
 #[test]
 fn only_a_present_file_is_contained() {
     let (_dir, cache) = temp_cache();
     cache.write("a.json", "{}").unwrap();
-    fs::create_dir_all(cache.dir().unwrap().join("sub")).unwrap();
+    fs::create_dir_all(cache.dir.as_ref().unwrap().join("sub")).unwrap();
 
     assert!(cache.contains("a.json"));
     assert!(!cache.contains("missing.json"));

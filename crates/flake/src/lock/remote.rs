@@ -1,14 +1,12 @@
 use core::time::Duration;
-use std::env::var_os;
-use std::ffi::OsString;
 
-use drakeflake_exec::{Captured, Context, ExecError, Invocation, redact_urls};
+use drakeflake_exec::{Context, redact_urls};
+use drakeflake_request::{Request, references};
 
 use crate::error::LockError;
 
-const REMOTE_TIMEOUT: Duration = Duration::from_secs(30);
-const SSH_VAR: &str = "GIT_SSH_COMMAND";
-const UNREADABLE_REMOTE: &str = "fatal: Could not read from remote repository.";
+const TARBALL_TIMEOUT: Duration = Duration::from_secs(30);
+const MAX_HEADERS: usize = 1024 * 1024;
 
 pub fn remote_rev(
     exec: &Context,
@@ -16,80 +14,7 @@ pub fn remote_rev(
     reference: Option<&str>,
 ) -> Result<String, LockError> {
     let pattern = reference.unwrap_or("HEAD");
-
-    // No password prompts: a private repository just fails the check.
-    let mut listing = Invocation::new("git", ["ls-remote", "--", remote, pattern], REMOTE_TIMEOUT)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env("GIT_ASKPASS", "")
-        .env("SSH_ASKPASS", "")
-        .env("LC_ALL", "C");
-
-    if !remote.starts_with("http") {
-        listing = listing.env(SSH_VAR, ssh_command(exec, var_os(SSH_VAR))?);
-    }
-
-    let captured = exec.run(listing)?;
-
-    ls_remote_rev(&captured, reference)
-}
-
-/// The variable replaces `core.sshCommand`, which can name the key of a private repository.
-fn ssh_command(exec: &Context, chosen: Option<OsString>) -> Result<OsString, LockError> {
-    let mut command = if let Some(chosen) = chosen {
-        chosen
-    } else {
-        let asked = Invocation::new(
-            "git",
-            ["config", "--get", "core.sshCommand"],
-            REMOTE_TIMEOUT,
-        );
-
-        let captured = exec.run(asked)?;
-        let configured = captured.stdout().trim();
-
-        if captured.success() && !configured.is_empty() {
-            configured.into()
-        } else {
-            "ssh".into()
-        }
-    };
-
-    command.push(" -oBatchMode=yes");
-    Ok(command)
-}
-
-fn ls_remote_rev(captured: &Captured, reference: Option<&str>) -> Result<String, LockError> {
-    let pattern = reference.unwrap_or("HEAD");
-
-    if !captured.success() {
-        return Err(LockError::Git(
-            git_failure(captured.stderr())
-                .unwrap_or("git ls-remote failed")
-                .to_owned(),
-        ));
-    }
-
-    pick_rev(captured.stdout(), reference)
-        .ok_or_else(|| LockError::NotFoundUpstream(pattern.to_owned()))
-}
-
-/// Over ssh, git ends with general advice, and the cause is what the server or ssh printed before.
-fn git_failure(stderr: &str) -> Option<&str> {
-    match stderr.split_once(UNREADABLE_REMOTE) {
-        Some((before, _)) => last_line(before).or(Some(UNREADABLE_REMOTE)),
-        None => last_line(stderr),
-    }
-}
-
-fn last_line(text: &str) -> Option<&str> {
-    text.lines().map(str::trim).rfind(|line| !line.is_empty())
-}
-
-pub fn pick_rev(output: &str, reference: Option<&str>) -> Option<String> {
-    let refs: Vec<(&str, &str)> = output
-        .lines()
-        .filter_map(|line| line.split_once('\t'))
-        .collect();
+    let listed = references(exec, remote, [pattern])?;
 
     let wanted = reference.map_or_else(
         || vec!["HEAD".to_owned()],
@@ -105,10 +30,10 @@ pub fn pick_rev(output: &str, reference: Option<&str>) -> Option<String> {
 
     wanted
         .iter()
-        .find_map(|name| refs.iter().find(|(_, listed)| listed == name))
-        .map(|(rev, _)| *rev)
-        .filter(|rev| is_full_rev(rev))
-        .map(str::to_owned)
+        .find_map(|name| listed.iter().find(|listed| listed.name == *name))
+        .filter(|found| is_full_rev(&found.commit))
+        .map(|found| found.commit.clone())
+        .ok_or_else(|| LockError::NotFoundUpstream(pattern.to_owned()))
 }
 
 /// Git names a commit by 40 (SHA-1) or 64 (SHA-256) hex digits, and anything else must not reach a flake reference.
@@ -117,50 +42,13 @@ pub fn is_full_rev(rev: &str) -> bool {
 }
 
 pub fn immutable_link(exec: &Context, url: &str) -> Result<Option<String>, LockError> {
-    let max_time = REMOTE_TIMEOUT.as_secs().to_string();
-    let args = [
-        "-q",
-        "-sSIL",
-        "--fail",
-        "--max-time",
-        &max_time,
-        "--proto",
-        "=https,http",
-        "--proto-redir",
-        "=https,http",
-        "--",
-        url,
-    ];
+    // Nix itself accepts a tarball over http.
+    let answer = Request::new(url, TARBALL_TIMEOUT, MAX_HEADERS)
+        .allow_http()
+        .follow()
+        .head(exec)?;
 
-    let captured = exec
-        .run(Invocation::new("curl", args, REMOTE_TIMEOUT))
-        .map_err(|error| match error {
-            ExecError::Spawn {
-                program: _,
-                cause: _,
-            } => LockError::CurlUnavailable(error),
-            ExecError::Cancelled(_)
-            | ExecError::TimedOut {
-                program: _,
-                after: _,
-            }
-            | ExecError::Wait {
-                program: _,
-                cause: _,
-            }
-            | ExecError::NotADirectory { program: _, dir: _ }
-            | ExecError::Failed(_)
-            | ExecError::OutputTooLarge {
-                program: _,
-                limit: _,
-            } => LockError::Exec(error),
-        })?;
-
-    if !captured.success() {
-        return Err(LockError::Curl(captured.stderr().trim().to_owned()));
-    }
-
-    let link = parse_immutable_link(captured.stdout());
+    let link = parse_immutable_link(&answer.body);
 
     log::debug!(
         "immutable link of {}: {}",

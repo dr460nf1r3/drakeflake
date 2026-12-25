@@ -2,15 +2,13 @@ use core::fmt;
 use std::io;
 use std::path::PathBuf;
 
-use drakeflake_exec::ExecError;
+use drakeflake_request::RequestError;
 
 #[derive(Debug)]
 pub enum CatalogError {
     NoFolder,
-    Run(ExecError),
-    /// Holds the last line `curl` printed.
-    Unreachable(String),
-    Status(String),
+    Request(RequestError),
+    Status(u16),
     Files(PathBuf, io::Error),
     Archive(io::Error),
     Xml(quick_xml::Error),
@@ -24,8 +22,8 @@ impl fmt::Display for CatalogError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NoFolder => f.write_str("There is no folder for the list of apps."),
-            Self::Run(error) => error.fmt(f),
-            Self::Unreachable(line) => write!(f, "GitHub cannot be reached: {line}"),
+            Self::Request(RequestError::Run(error)) => error.fmt(f),
+            Self::Request(error) => write!(f, "GitHub cannot be reached: {error}"),
             Self::Status(code) => write!(f, "GitHub answered with the error {code}."),
             Self::Files(path, error) => write!(f, "Cannot use {}: {error}", path.display()),
             Self::Archive(error) => write!(f, "The icons cannot be unpacked: {error}"),
@@ -40,22 +38,18 @@ impl fmt::Display for CatalogError {
 impl core::error::Error for CatalogError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Run(error) => Some(error),
+            Self::Request(error) => Some(error),
             Self::Files(_, error) | Self::Archive(error) => Some(error),
             Self::Xml(error) => Some(error),
             Self::Json(error) => Some(error),
-            Self::NoFolder
-            | Self::Unreachable(_)
-            | Self::Status(_)
-            | Self::CutOff
-            | Self::NoApps => None,
+            Self::NoFolder | Self::Status(_) | Self::CutOff | Self::NoApps => None,
         }
     }
 }
 
-impl From<ExecError> for CatalogError {
-    fn from(error: ExecError) -> Self {
-        Self::Run(error)
+impl From<RequestError> for CatalogError {
+    fn from(error: RequestError) -> Self {
+        Self::Request(error)
     }
 }
 

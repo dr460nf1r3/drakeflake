@@ -3,6 +3,7 @@ use std::sync::Arc;
 use drakeflake_exec::Context;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_flake::lock::{InputKind, LockedInput};
+use drakeflake_request::RequestError;
 
 use super::*;
 use crate::login::Login;
@@ -194,7 +195,10 @@ fn an_unreachable_channel_list_keeps_what_was_known() {
     let mut pulls = [pull(1, merged())];
     let checked = check(&exec, &mut pulls, LOCKED, 7);
 
-    assert!(matches!(checked.stopped, Some(GithubError::Unreachable(_))));
+    assert!(matches!(
+        checked.stopped,
+        Some(GithubError::Request(RequestError::Failed(_)))
+    ));
     assert_eq!(pulls[0], pull(1, merged()));
 }
 

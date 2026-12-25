@@ -1,5 +1,5 @@
 use drakeflake_edit::EditError;
-use drakeflake_plan::{InputMode, ManagedOption, Priority};
+use drakeflake_state::{InputMode, ManagedOption, Priority};
 
 use super::*;
 use crate::hub::ownfiles::adopting;

@@ -41,20 +41,22 @@ pub struct Setting {
 pub fn plain_settings(text: &str) -> Result<Vec<Setting>, EditError> {
     let root = parsed(text)?;
 
-    let names: BTreeSet<OptionName> = root
-        .syntax()
-        .descendants()
-        .filter_map(ast::AttrpathValue::cast)
-        .filter_map(|binding| full_name(&binding))
-        .collect();
-
-    let mut settings: Vec<Setting> = names
+    let mut settings: Vec<Setting> = option_names(&root)
         .into_iter()
         .filter_map(|name| setting(text, &root, name))
         .collect();
 
     settings.sort_by_key(|setting| setting.start);
     Ok(settings)
+}
+
+/// With names that turn out to be no option.
+pub fn option_names(root: &ast::Root) -> BTreeSet<OptionName> {
+    root.syntax()
+        .descendants()
+        .filter_map(ast::AttrpathValue::cast)
+        .filter_map(|binding| full_name(&binding))
+        .collect()
 }
 
 fn setting(text: &str, root: &ast::Root, name: OptionName) -> Option<Setting> {

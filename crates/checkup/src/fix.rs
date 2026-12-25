@@ -2,6 +2,7 @@ use core::cmp::Reverse;
 use core::time::Duration;
 use std::ffi::OsStr;
 
+use drakeflake_edit::Module;
 use drakeflake_exec::{Context, Invocation};
 
 use crate::edit::{follow, remove_input};
@@ -33,7 +34,10 @@ pub fn fixed(
             } if !fixes.contains(&Fix::RemoveInput(target.clone())) => {
                 follow(&done, parent, child, target)
             }
-            Fix::RemoveSetting { name, option: _ } => drakeflake_edit::remove(&done, name).ok(),
+            Fix::RemoveSetting {
+                option,
+                imported_by,
+            } => Module::new(&done, *imported_by).remove(option).ok(),
             Fix::Follow {
                 parent: _,
                 child: _,
@@ -70,7 +74,10 @@ fn replaced(text: &str, fixes: &[Fix]) -> String {
             Fix::Replace(replacement) => Some(replacement),
             Fix::RemoveInput(_)
             | Fix::DeadCode
-            | Fix::RemoveSetting { name: _, option: _ }
+            | Fix::RemoveSetting {
+                option: _,
+                imported_by: _,
+            }
             | Fix::Follow {
                 parent: _,
                 child: _,

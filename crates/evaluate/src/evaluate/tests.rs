@@ -1,7 +1,6 @@
 use std::fs;
 
 use drakeflake_exec::testing::{ScriptedRunner, failure, success};
-use drakeflake_flake::SystemKind;
 
 use super::*;
 
@@ -27,14 +26,13 @@ impl Values {
     }
 
     fn evaluate(&self, exec: drakeflake_exec::Context) -> Result<String, FlakeError> {
-        evaluate_values(
+        values_text(
             EvalContext {
                 nix: &Nix::new(exec),
                 target: &self.target,
                 cache: &self.cache,
             },
             &OptionSource::System,
-            VALUES_SKIP_FILE,
             &|_, _| {},
         )
         .0
@@ -48,11 +46,13 @@ fn a_file_that_cannot_be_written_leaves_the_run_incomplete() {
     fs::write(&blocked, "not a folder").unwrap();
 
     let evaluated = || Evaluated {
-        result: Ok(("{}".to_owned(), ())),
+        result: "{}"
+            .parse::<Fresh<ValueSnapshot>>()
+            .map_err(EvaluateError::Parse),
         skipped: Vec::new(),
     };
 
-    let into = |cache: Cache| move |text: &str, ()| cache.write(VALUES_FILE, text).is_ok();
+    let into = |cache: Cache| move |values| cache.store_values(&OptionSource::System, &values);
 
     assert!(!save(
         "option values",
@@ -70,10 +70,11 @@ fn a_file_that_cannot_be_written_leaves_the_run_incomplete() {
 fn a_parse_error_keeps_its_cause() {
     use core::error::Error as _;
 
-    let error = parse_json(
-        Ok::<_, EvaluateError>("{".to_owned()),
+    let error = Evaluated::parsed(
+        (Ok::<_, EvaluateError>("{".to_owned()), Vec::new()),
         OptionIndex::from_str,
     )
+    .result
     .unwrap_err();
 
     assert!(
@@ -137,8 +138,7 @@ fn an_old_skip_list_survives_a_failed_evaluation() {
 
 #[test]
 fn a_home_is_never_asked_to_build_the_manual() {
-    let mut values = Values::new();
-    values.target.kind = SystemKind::Home;
+    let values = Values::new();
 
     let (runner, exec) = ScriptedRunner::start(|_| Ok(failure("error: broken")));
     let (text, _) = options_text(
@@ -147,6 +147,7 @@ fn a_home_is_never_asked_to_build_the_manual() {
             target: &values.target,
             cache: &values.cache,
         },
+        &OptionSource::Home,
         || panic!("there is nothing to fall back from"),
         &|_, _| {},
     );
@@ -154,4 +155,31 @@ fn a_home_is_never_asked_to_build_the_manual() {
     text.unwrap_err();
     let calls = runner.calls();
     assert!(!calls.is_empty() && calls.iter().all(|call| !call.has_arg("build")));
+}
+
+/// Seen on the entries of a Home Manager user, whose lists carry the user in their name.
+#[test]
+fn broken_options_are_skipped_by_the_next_evaluation_too() {
+    let values = Values::new();
+    let user = OptionSource::HomeManager("alice".into());
+    let file = tree_file(&user, crate::cache::OPTIONS_SKIP_FILE);
+    let run = |found: &str| {
+        let counts = std::sync::Mutex::new(Vec::new());
+        let ((), skipped) = evaluate_skipping(
+            &values.cache,
+            &file,
+            |skips| {
+                skips.list.push(found.to_owned());
+                (skips.on_skip)(found, skips.list.len());
+            },
+            &|_, count| counts.lock().unwrap().push(count),
+        );
+
+        (skipped, counts.into_inner().unwrap())
+    };
+
+    let dropped = |name: &str| Skipped::Dropped(name.to_owned());
+
+    assert_eq!(run("old"), (vec![dropped("old")], vec![1]));
+    assert_eq!(run("new"), (vec![dropped("old"), dropped("new")], vec![2]));
 }

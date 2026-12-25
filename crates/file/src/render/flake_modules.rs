@@ -1,5 +1,5 @@
-use drakeflake_plan::{FlakeModule, ManagedState};
 use drakeflake_render::{NixValue, render_attr_name, render_list};
+use drakeflake_state::{FlakeModule, ManagedState};
 
 use crate::layout::ModuleKind;
 use crate::module::{Body, Setting};

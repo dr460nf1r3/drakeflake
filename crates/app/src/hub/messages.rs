@@ -9,8 +9,9 @@ use drakeflake_closure::{ClosureError, Keepers, Reach, Timeline};
 use drakeflake_file::SettingName;
 use drakeflake_flake::Target;
 use drakeflake_functions::FunctionIndex;
-use drakeflake_plan::{Customisation, ManagedOption, ManagedState};
+use drakeflake_git::Revision;
 use drakeflake_render::{HostName, OptionName, PackageAttr, UserName};
+use drakeflake_state::{Customisation, ManagedOption, ManagedState};
 use drakeflake_store::{OptionIndex, OptionTree, PackageIndex, ValueSnapshot};
 pub use errors::{CommandLookupError, EvalError, LockReadError, ManagedError, UnknownMode};
 use serde::Serialize;
@@ -21,7 +22,6 @@ use super::editor::Location;
 use super::entries::EntryList;
 use super::ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
 use super::operations::Outcome;
-use super::revisions::Revision;
 use super::{cleanup, emulator, generations, history, images, portal, setup};
 
 #[derive(Debug, Clone)]
@@ -103,7 +103,7 @@ pub enum ChangesMsg {
     Saved(ManagedState),
     Pinned(super::pins::Pinned),
     Customised(PackageAttr, Customisation),
-    FlakeModules(Vec<drakeflake_plan::FlakeModule>),
+    FlakeModules(Vec<drakeflake_state::FlakeModule>),
     InputRemoved(String),
     Checked {
         setting: SettingName,

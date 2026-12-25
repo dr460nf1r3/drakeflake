@@ -3,12 +3,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_closure::{generations_of, number};
+use drakeflake_closure::{SYSTEM_PROFILE, generations_of, number, selected_in};
 use drakeflake_flake::SystemKind;
 
 use super::{
-    CURRENT_SYSTEM, Generation, GenerationAction, PROFILES, canonical, list_generations,
-    system_version,
+    CURRENT_SYSTEM, Generation, GenerationAction, canonical, list_generations, system_version,
 };
 use crate::hub::operations::{Exclusive, Outcome, Reporting};
 use crate::hub::system::System;
@@ -41,16 +40,16 @@ pub(super) fn profile() -> Option<PathBuf> {
 }
 
 pub(super) fn list(profile: &Path) -> Vec<Generation> {
-    let current = std::fs::read_link(profile).ok();
-    let current = current.as_deref().and_then(Path::file_name);
+    let current = selected_in(profile);
 
-    let mut found: Vec<Generation> = generations_of(profile)
+    generations_of(profile)
         .into_iter()
         .filter_map(|link| {
-            let is_current = link.path.file_name() == current;
+            let id = number(&link)?;
+            let is_current = current == Some(id);
 
             Some(Generation {
-                id: number(&link)?,
+                id,
                 date: link.modified,
                 path: link.path.canonicalize().ok()?,
                 version: system_version(&link.path),
@@ -62,16 +61,13 @@ pub(super) fn list(profile: &Path) -> Vec<Generation> {
                 booted: false,
             })
         })
-        .collect();
-
-    found.sort_by_key(|generation| core::cmp::Reverse(generation.id));
-    found
+        .collect()
 }
 
 #[must_use = "only reads the profiles, nothing is activated"]
 pub fn list_for(kind: SystemKind) -> Vec<Generation> {
     match kind {
-        SystemKind::NixOs | SystemKind::Darwin => list_generations(Path::new(PROFILES)),
+        SystemKind::NixOs | SystemKind::Darwin => list_generations(Path::new(SYSTEM_PROFILE)),
         SystemKind::Home => profile().map_or_else(Vec::new, |profile| list(&profile)),
     }
 }

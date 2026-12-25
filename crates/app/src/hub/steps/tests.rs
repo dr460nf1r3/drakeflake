@@ -85,14 +85,13 @@ fn join_returns_both_results() {
 
     let (passed, here) = join(
         &nix,
-        |first| Ok(format!("{} {}", first.is_cancelled(), first.is_urgent())),
-        || Ok("here".to_owned()),
+        |first| format!("{} {}", first.is_cancelled(), first.is_urgent()),
+        || "here",
     );
 
     assert_eq!(
-        passed.ok().as_deref(),
-        Some("true true"),
+        passed, "true true",
         "the cancel token or urgency was not passed on"
     );
-    assert_eq!(here.ok().as_deref(), Some("here"));
+    assert_eq!(here, "here");
 }

@@ -1,6 +1,6 @@
 use drakeflake_file::{ChangeKey, CustomChange};
-use drakeflake_plan::{CustomScope, Customisation};
 use drakeflake_render::PackageAttr;
+use drakeflake_state::{CustomScope, Customisation};
 
 use super::ChangeModel;
 use super::rows::{ChangeRow, ManagedRow};

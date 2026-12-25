@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use drakeflake_plan::Priority;
+use drakeflake_state::Priority;
 use drakeflake_validate::ValueShape;
 
 use super::OVERRIDE_PRIORITY;

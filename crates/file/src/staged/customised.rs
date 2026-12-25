@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
-use drakeflake_plan::{CustomScope, Customisation, ManagedState};
 use drakeflake_render::PackageAttr;
+use drakeflake_state::{CustomScope, Customisation, ManagedState};
 
 use super::change::{CustomChange, PackageChange};
 use super::changes::StagedChanges;

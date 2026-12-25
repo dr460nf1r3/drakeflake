@@ -1,5 +1,5 @@
 use drakeflake_file::ChangeKey;
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 
 use super::ChangeModel;
 

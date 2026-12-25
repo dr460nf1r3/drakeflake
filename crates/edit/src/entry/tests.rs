@@ -154,24 +154,3 @@ fn the_options_of_an_entry_are_counted() {
         assert_eq!(count_in_entry(text, &bob()), wanted, "{text}");
     }
 }
-
-#[test]
-fn a_home_module_can_turn_on_home_manager_itself() {
-    let option = "home-manager.users.bob.home.stateVersion".into();
-    let name = |text: &str| crate::name_in(text, &option);
-
-    for text in [
-        "{ programs.home-manager.enable = true; home.stateVersion = 1; }",
-        "{ programs = { home-manager.enable = true; }; home.stateVersion = 1; }",
-    ] {
-        assert_eq!(name(text), Some("home.stateVersion".into()), "{text}");
-    }
-
-    for text in [
-        "{ home-manager.useGlobalPkgs = true; home.stateVersion = 1; }",
-        "{ config.home-manager.users.eve = { }; home.stateVersion = 1; }",
-        "{ inputs, ... }: { imports = [ inputs.home-manager.nixosModules.default ]; home.stateVersion = 1; }",
-    ] {
-        assert_eq!(name(text), None, "{text}");
-    }
-}

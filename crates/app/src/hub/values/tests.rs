@@ -1,6 +1,7 @@
+use std::sync::Arc;
+
 use super::*;
-use crate::hub::LoadGeneration;
-use crate::hub::ids::HomeEpoch;
+use crate::hub::Hub;
 
 fn request(name: &str, input: &str) -> CheckRequest {
     CheckRequest {
@@ -33,26 +34,25 @@ fn first_posts<T>(take: impl Fn() -> Vec<T>) -> Vec<T> {
 #[test]
 fn only_the_newest_check_per_option_runs() {
     let pending = vec![
-        (LoadGeneration::from(1), request("a", "old a")),
-        (LoadGeneration::from(1), request("b", "b")),
-        (LoadGeneration::from(2), request("a", "new a")),
-        (LoadGeneration::from(2), request("c", "c")),
-        (LoadGeneration::from(2), in_gaming(request("a", "gaming a"))),
+        request("a", "old a"),
+        request("b", "b"),
+        request("a", "new a"),
+        request("c", "c"),
+        in_gaming(request("a", "gaming a")),
     ];
 
-    let kept: Vec<(LoadGeneration, OptionName, String)> =
-        newest_by_key(pending, |(_, request)| &request.setting)
-            .into_iter()
-            .map(|(generation, request)| (generation, request.setting.option, request.input))
-            .collect();
+    let kept: Vec<(OptionName, String)> = newest_by_key(pending, |request| &request.setting)
+        .into_iter()
+        .map(|request| (request.setting.option, request.input))
+        .collect();
 
     assert_eq!(
         kept,
         vec![
-            (LoadGeneration::from(1), "b".into(), "b".to_owned()),
-            (LoadGeneration::from(2), "a".into(), "new a".to_owned()),
-            (LoadGeneration::from(2), "c".into(), "c".to_owned()),
-            (LoadGeneration::from(2), "a".into(), "gaming a".to_owned()),
+            ("b".into(), "b".to_owned()),
+            ("a".into(), "new a".to_owned()),
+            ("c".into(), "c".to_owned()),
+            ("a".into(), "gaming a".to_owned()),
         ]
     );
     assert_eq!(newest_by_key(Vec::<u32>::new(), |item| item).len(), 0);
@@ -61,7 +61,6 @@ fn only_the_newest_check_per_option_runs() {
 #[test]
 fn the_newest_home_manager_epoch_of_a_value_wins() {
     let value = |epoch: u64, name: &str| ValueRequest {
-        generation: LoadGeneration::from(1),
         epoch: HomeEpoch::from(epoch),
         name: name.into(),
     };
@@ -86,7 +85,7 @@ fn only_expressions_get_a_syntax_check() {
 #[test]
 fn a_check_without_a_system_fails_instead_of_staying_pending() {
     let hub = Arc::new(Hub::default());
-    request_check(&hub, request("a.b", "1"));
+    hub.request_check(request("a.b", "1"));
 
     let posted = first_posts(|| hub.mail.changes.take());
 
@@ -108,7 +107,7 @@ fn a_check_without_a_system_fails_instead_of_staying_pending() {
 #[test]
 fn a_package_without_a_system_fails_instead_of_staying_pending() {
     let hub = Arc::new(Hub::default());
-    request_package(&hub, PackageAttr::from("hello"));
+    hub.request_package(PackageAttr::from("hello"));
 
     let posted = first_posts(|| hub.mail.packages.take());
     let [PackagesMsg::Details { attr, result }] = posted.as_slice() else {
@@ -122,7 +121,7 @@ fn a_package_without_a_system_fails_instead_of_staying_pending() {
 #[test]
 fn a_value_without_a_system_fails_instead_of_staying_pending() {
     let hub = Arc::new(Hub::default());
-    request_value(&hub, OptionName::from("a.b"));
+    hub.request_value(OptionName::from("a.b"));
 
     let posted = first_posts(|| hub.mail.options.take());
     let [

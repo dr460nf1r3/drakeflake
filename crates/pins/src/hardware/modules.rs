@@ -1,4 +1,4 @@
-use drakeflake_plan::ModulePath;
+use drakeflake_state::ModulePath;
 
 /// A module of nixos-hardware by the name its `flake.nix` exports.
 #[derive(Debug, Clone, PartialEq, Eq)]

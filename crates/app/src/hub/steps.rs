@@ -1,8 +1,6 @@
 use std::time::Instant;
 
-use drakeflake_flake::{FlakeError, Nix, Priority};
-
-pub type Evaluated = Result<String, FlakeError>;
+use drakeflake_flake::{Nix, Priority};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Urgency {
@@ -73,11 +71,14 @@ pub fn run(nix: &Nix, steps: Vec<Step<'_>>) -> bool {
     })
 }
 
-pub fn join(
+pub fn join<A, B>(
     nix: &Nix,
-    first: impl FnOnce(&Nix) -> Evaluated + Send,
-    second: impl FnOnce() -> Evaluated,
-) -> (Evaluated, Evaluated) {
+    first: impl FnOnce(&Nix) -> A + Send,
+    second: impl FnOnce() -> B,
+) -> (A, B)
+where
+    A: Send,
+{
     let sibling = nix.sibling();
 
     std::thread::scope(|scope| {

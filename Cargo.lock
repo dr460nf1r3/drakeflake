@@ -488,6 +488,7 @@ dependencies = [
  "drakeflake-fleet",
  "drakeflake-fs",
  "drakeflake-functions",
+ "drakeflake-git",
  "drakeflake-impact",
  "drakeflake-log",
  "drakeflake-open",
@@ -495,8 +496,10 @@ dependencies = [
  "drakeflake-plan",
  "drakeflake-pulls",
  "drakeflake-render",
+ "drakeflake-request",
  "drakeflake-scan",
  "drakeflake-sops",
+ "drakeflake-state",
  "drakeflake-store",
  "drakeflake-validate",
  "drakeflake-vulnix",
@@ -517,6 +520,7 @@ name = "drakeflake-caches"
 version = "1.1.0"
 dependencies = [
  "drakeflake-exec",
+ "drakeflake-request",
  "log",
  "serde",
  "serde_json",
@@ -528,6 +532,7 @@ version = "1.1.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-fs",
+ "drakeflake-request",
  "flate2",
  "log",
  "quick-xml",
@@ -587,8 +592,9 @@ dependencies = [
  "drakeflake-exec",
  "drakeflake-file",
  "drakeflake-flake",
- "drakeflake-plan",
  "drakeflake-render",
+ "drakeflake-request",
+ "drakeflake-state",
  "drakeflake-store",
  "log",
  "rnix",
@@ -643,8 +649,10 @@ dependencies = [
  "drakeflake-config",
  "drakeflake-exec",
  "drakeflake-fs",
+ "drakeflake-git",
  "drakeflake-plan",
  "drakeflake-render",
+ "drakeflake-state",
  "drakeflake-validate",
  "log",
  "serde",
@@ -659,8 +667,10 @@ dependencies = [
  "drakeflake-config",
  "drakeflake-exec",
  "drakeflake-fs",
+ "drakeflake-git",
  "drakeflake-plan",
  "drakeflake-render",
+ "drakeflake-request",
  "log",
  "serde",
  "serde_json",
@@ -701,6 +711,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "drakeflake-git"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-exec",
+ "log",
+ "tempfile",
+]
+
+[[package]]
 name = "drakeflake-helper"
 version = "1.1.0"
 dependencies = [
@@ -732,14 +751,11 @@ dependencies = [
  "drakeflake-evaluate",
  "drakeflake-exec",
  "drakeflake-flake",
- "drakeflake-fs",
  "drakeflake-log",
  "drakeflake-open",
  "drakeflake-render",
  "drakeflake-store",
  "drakeflake-validate",
- "serde",
- "serde_json",
  "tempfile",
  "zbus",
 ]
@@ -782,9 +798,9 @@ version = "1.1.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-flake",
- "drakeflake-plan",
  "drakeflake-pulls",
  "drakeflake-render",
+ "drakeflake-state",
  "drakeflake-validate",
  "serde",
  "serde_json",
@@ -795,7 +811,6 @@ dependencies = [
 name = "drakeflake-plan"
 version = "1.1.0"
 dependencies = [
- "drakeflake-render",
  "log",
  "rustix",
  "serde",
@@ -810,7 +825,8 @@ dependencies = [
  "drakeflake-exec",
  "drakeflake-flake",
  "drakeflake-fs",
- "drakeflake-plan",
+ "drakeflake-request",
+ "drakeflake-state",
  "log",
  "serde",
  "serde_json",
@@ -822,6 +838,14 @@ name = "drakeflake-render"
 version = "1.1.0"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "drakeflake-request"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-exec",
+ "log",
 ]
 
 [[package]]
@@ -838,6 +862,16 @@ name = "drakeflake-sops"
 version = "1.1.0"
 dependencies = [
  "saphyr",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "drakeflake-state"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-plan",
+ "drakeflake-render",
  "serde",
  "serde_json",
 ]
@@ -870,6 +904,7 @@ dependencies = [
 name = "drakeflake-tray-core"
 version = "1.1.0"
 dependencies = [
+ "drakeflake-closure",
  "drakeflake-config",
  "drakeflake-evaluate",
  "drakeflake-exec",
@@ -877,9 +912,11 @@ dependencies = [
  "drakeflake-flake",
  "drakeflake-fleet",
  "drakeflake-fs",
+ "drakeflake-git",
  "drakeflake-log",
  "drakeflake-open",
  "drakeflake-pulls",
+ "drakeflake-request",
  "drakeflake-vulnix",
  "rustix",
  "tempfile",

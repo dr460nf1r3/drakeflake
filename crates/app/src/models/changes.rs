@@ -21,8 +21,8 @@ use std::sync::Arc;
 
 use check::{Check, CheckState};
 use drakeflake_file::{Allowance, SettingName, StagedChanges};
-use drakeflake_plan::{Customisation, ManagedOption, ManagedState};
 use drakeflake_render::{OptionName, SpecialisationName};
+use drakeflake_state::{Customisation, ManagedOption, ManagedState};
 use drakeflake_validate::{OptionType, parse_input};
 pub(super) use entries::risk_of;
 use qtbridge::qobject;
@@ -183,7 +183,7 @@ impl ChangeModel {
     /// Lets nixpkgs build an unfree package, by its name or `*` for all of them.
     #[qslot]
     pub fn stage_unfree(&mut self, name: String, mergeable: bool) {
-        self.allow(if name == drakeflake_plan::EVERY_UNFREE {
+        self.allow(if name == drakeflake_state::EVERY_UNFREE {
             Allowance::EveryUnfree
         } else {
             Allowance::Unfree {

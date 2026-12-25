@@ -1,6 +1,6 @@
 use drakeflake_customise::{ArgumentInfo, Kind};
-use drakeflake_plan::{Argument, CustomScope};
 use drakeflake_render::PackageAttr;
+use drakeflake_state::{Argument, CustomScope};
 use qtbridge::QModelItem;
 use serde::Serialize;
 use serde_json::{Value, json};

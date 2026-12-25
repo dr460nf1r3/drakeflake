@@ -2,7 +2,7 @@ use core::error::Error;
 use core::fmt;
 
 use drakeflake_file::FileError;
-use drakeflake_plan::StateError;
+use drakeflake_state::StateError;
 
 #[derive(Debug)]
 pub enum HubError {

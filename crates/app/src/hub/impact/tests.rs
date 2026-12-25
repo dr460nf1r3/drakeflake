@@ -1,4 +1,4 @@
-use drakeflake_plan::ManagedOption;
+use drakeflake_state::ManagedOption;
 
 use super::*;
 use crate::hub::test_support::{bool_state, hub_with, local_target};

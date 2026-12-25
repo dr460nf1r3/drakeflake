@@ -1,9 +1,7 @@
-use core::str::FromStr as _;
 use std::path::{Path, PathBuf};
 
-use drakeflake_evaluate::cache::VALUES_FILE;
+use drakeflake_edit::ImportedBy;
 use drakeflake_flake::{HostFiles, Nix, Target, host_files, lists_file, source_prefix};
-use drakeflake_store::ValueSnapshot;
 
 use super::super::Hub;
 use super::super::editor::local_copy;
@@ -20,6 +18,8 @@ pub struct Imports {
     dir: PathBuf,
     host: String,
     files: HostFiles,
+    /// Without it, the files of Home Manager users can be among those of the host.
+    listed: bool,
     incomplete: bool,
 }
 
@@ -38,7 +38,9 @@ impl Imports {
 
         let own = files.entry(target.host.clone()).or_default();
 
-        if own.is_none() {
+        let listed = own.is_some();
+
+        if !listed {
             *own = files_with_settings(hub, target);
         }
 
@@ -46,6 +48,7 @@ impl Imports {
             dir: dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()),
             host: target.host.to_string(),
             files,
+            listed,
             incomplete,
         })
     }
@@ -92,6 +95,14 @@ impl Imports {
         names
     }
 
+    pub fn imported_by(&self, name: &str) -> ImportedBy {
+        if self.listed && self.own_files().iter().any(|own| own == name) {
+            ImportedBy::System
+        } else {
+            ImportedBy::Unknown
+        }
+    }
+
     pub fn name_of(&self, file: &str) -> Option<String> {
         let local = local_copy(file, &self.dir)?.canonicalize().ok()?;
         Some(local.strip_prefix(&self.dir).ok()?.to_str()?.to_owned())
@@ -103,7 +114,7 @@ fn files_with_settings(hub: &Hub, target: &Target) -> Option<Vec<String>> {
     let values = hub
         .caches()
         .for_target(target)
-        .read_parsed(VALUES_FILE, ValueSnapshot::from_str)?;
+        .values(&target.kind.into())?;
 
     Some(
         values

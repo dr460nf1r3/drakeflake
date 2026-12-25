@@ -56,12 +56,10 @@ impl CacheRoot {
                 kind,
             });
 
-            match cache.dir().map(std::fs::remove_dir_all) {
-                Some(Err(error)) if error.kind() != std::io::ErrorKind::NotFound => {
-                    log::warn!("the cache of {flake}#{host} stays: {error}");
-                }
-                Some(Ok(())) => log::info!("removed the cache of {flake}#{host}"),
-                Some(Err(_)) | None => {}
+            match cache.delete() {
+                Ok(true) => log::info!("removed the cache of {flake}#{host}"),
+                Ok(false) => {}
+                Err(error) => log::warn!("the cache of {flake}#{host} stays: {error}"),
             }
         }
     }
@@ -70,10 +68,4 @@ impl CacheRoot {
     pub fn for_flake(&self, flake: &str) -> Cache {
         Cache::for_flake_in(self.path(), flake)
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CacheUse {
-    Reuse,
-    Rebuild,
 }

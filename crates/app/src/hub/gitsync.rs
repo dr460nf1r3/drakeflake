@@ -1,16 +1,15 @@
 //! The branch of the flake and its upstream: fetch it, and fast-forward to it.
 
-use std::collections::BTreeSet;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_exec::Context;
-use drakeflake_file::{Checkout, CheckoutError, Distance, Head, Upstream, remote_of};
+use drakeflake_git::{
+    Checkout, Commits, Distance, Head, Repository, RepositoryError, Revision, Upstream,
+};
 
 use super::argv::{arg, echo};
 use super::operations::{Exclusive, Outcome, Reporting};
-use super::revisions::{Revision, git, incoming};
 use super::{GenerationsMsg, Hub, HubError};
 
 const FILES_NAMED: usize = 5;
@@ -26,7 +25,7 @@ pub enum SyncMsg {
 #[derive(Debug)]
 pub enum Followable {
     NotLocal,
-    Repository(Result<Synced, CheckoutError>),
+    Repository(Result<Synced, RepositoryError>),
 }
 
 #[derive(Debug)]
@@ -42,10 +41,11 @@ enum Stop {
 
 impl Exclusive {
     fn fetch_upstream(&self, dir: &Path) -> Result<(), Stop> {
-        let context = self.nix().context();
-        let (branch, _) = followed(context, dir)?;
+        let repository = Repository::at(self.nix().context(), dir);
+        let (branch, _) = followed(repository)?;
 
-        let remote = remote_of(context, dir, &branch)
+        let remote = repository
+            .remote_of(&branch)
             .ok_or_else(|| Stop::Because(format!("Git names no remote for {branch}.")))?;
 
         self.git(dir, &["fetch", "--", &remote], || {
@@ -55,8 +55,8 @@ impl Exclusive {
 
     /// Hooks of the repository run as in a terminal, because Git LFS checks out its files in one.
     fn fast_forward(&self, dir: &Path) -> Result<(), Stop> {
-        let context = self.nix().context();
-        let (branch, Upstream { name, distance }) = followed(context, dir)?;
+        let repository = Repository::at(self.nix().context(), dir);
+        let (branch, Upstream { name, distance }) = followed(repository)?;
 
         let Some(Distance { ahead, behind }) = distance else {
             return Err(Stop::Because(format!("{name} was not fetched yet.")));
@@ -82,7 +82,7 @@ impl Exclusive {
             "@{upstream}",
         ];
 
-        self.git(dir, &merge, || refusal(&changed_on_both(context, dir)))?;
+        self.git(dir, &merge, || refusal(&repository.changed_on_both()))?;
         post(self.hub(), SyncMsg::Pulled);
         Ok(())
     }
@@ -102,12 +102,12 @@ impl Exclusive {
 
 pub fn load(hub: &Arc<Hub>) {
     hub.spawn_background("git-sync", |hub, nix| {
-        let context = nix.context();
-
         let found = local_dir(hub).map_or(Followable::NotLocal, |dir| {
-            Followable::Repository(Checkout::read(context, &dir).map(|checkout| Synced {
+            let repository = Repository::at(nix.context(), &dir);
+
+            Followable::Repository(repository.checkout().map(|checkout| Synced {
                 checkout,
-                incoming: incoming(context, &dir).unwrap_or_default(),
+                incoming: repository.commits(Commits::Incoming).unwrap_or_default(),
             }))
         });
 
@@ -155,9 +155,10 @@ fn local_dir(hub: &Hub) -> Option<PathBuf> {
     target.local_dir()
 }
 
-fn followed(context: &Context, dir: &Path) -> Result<(String, Upstream), Stop> {
-    let checkout =
-        Checkout::read(context, dir).map_err(|error| Stop::Because(error.to_string()))?;
+fn followed(repository: Repository<'_>) -> Result<(String, Upstream), Stop> {
+    let checkout = repository
+        .checkout()
+        .map_err(|error| Stop::Because(error.to_string()))?;
 
     match checkout.head {
         Head::Branch {
@@ -170,37 +171,6 @@ fn followed(context: &Context, dir: &Path) -> Result<(String, Upstream), Stop> {
         } => Err(Stop::Because(format!("{name} follows no remote branch."))),
         Head::Detached => Err(Stop::Because("No branch is checked out.".to_owned())),
     }
-}
-
-/// Files that the new commits change and that have uncommitted changes.
-fn changed_on_both(context: &Context, dir: &Path) -> Vec<String> {
-    let theirs = [
-        "diff",
-        "--name-only",
-        "--no-relative",
-        "-z",
-        "HEAD",
-        "@{upstream}",
-    ];
-
-    let ours = [
-        "--no-optional-locks",
-        "status",
-        "--porcelain",
-        "--no-renames",
-        "--untracked-files=all",
-        "-z",
-    ];
-
-    let theirs = git(context, dir, &theirs).unwrap_or_default();
-    let ours = git(context, dir, &ours).unwrap_or_default();
-    let theirs: BTreeSet<&str> = theirs.split('\0').collect();
-
-    ours.split('\0')
-        .filter_map(|line| line.get(3..))
-        .filter(|file| theirs.contains(file))
-        .map(str::to_owned)
-        .collect()
 }
 
 fn refusal(files: &[String]) -> String {

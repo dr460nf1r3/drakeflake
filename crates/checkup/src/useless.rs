@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use drakeflake_edit::{Remark, dotted, plain_settings};
+use drakeflake_edit::{ImportedBy, Module, Remark, dotted, plain_settings};
 use drakeflake_flake::{SetOption, store_relative};
 use drakeflake_render::{OptionName, UserName, split_option_name};
 use drakeflake_validate::site_at;
@@ -91,26 +91,35 @@ impl<'a> Read<'a> {
     }
 
     /// The full name of the option, and why no place that imports the file needs the setting.
-    fn reason(&self, candidate: &Candidate) -> Option<(OptionName, Reason)> {
+    fn reason(&self, candidate: &Candidate, module: Module<'_>) -> Option<(OptionName, Reason)> {
         let mut found = None;
-        let of_the_system = self.imported.contains(&(None, candidate.file.clone()));
 
         for set in &self.options {
-            let imported = self
-                .imported
-                .contains(&(set.user(), candidate.file.clone()));
+            if !self.imports(set.user(), &candidate.file) {
+                continue;
+            }
 
-            // In a file of the system, the short name is the option of the system.
-            let named = candidate.loc == set.full_loc()
-                || (candidate.loc == set.option.loc && (set.user().is_none() || !of_the_system));
+            let name = set.name();
 
-            if imported && named {
+            if module.stands_for(&candidate.name, &name) {
                 let reason = set.reason(&candidate.file)?;
-                found.get_or_insert_with(|| (set.name(), reason));
+                found.get_or_insert((name, reason));
             }
         }
 
         found
+    }
+
+    fn imported_by(&self, file: &str) -> ImportedBy {
+        if self.imports(None, file) {
+            ImportedBy::System
+        } else {
+            ImportedBy::HomeManager
+        }
+    }
+
+    fn imports(&self, user: Option<&str>, file: &str) -> bool {
+        self.imported.contains(&(user, file.to_owned()))
     }
 }
 
@@ -119,17 +128,16 @@ impl<'a> Set<'a> {
         self.option.user.as_ref().map(UserName::as_str)
     }
 
-    fn full_loc(&self) -> Vec<String> {
-        self.user()
+    fn name(&self) -> OptionName {
+        let parts: Vec<String> = self
+            .user()
             .into_iter()
             .flat_map(|user| HOME_MANAGER.into_iter().chain([user]))
             .map(str::to_owned)
             .chain(self.option.loc.iter().cloned())
-            .collect()
-    }
+            .collect();
 
-    fn name(&self) -> OptionName {
-        dotted(&self.full_loc()).into()
+        dotted(&parts).into()
     }
 
     fn reason(&self, file: &str) -> Option<Reason> {
@@ -193,11 +201,14 @@ pub fn useless_findings(
     let mut findings: Vec<Finding> = Vec::new();
 
     for candidate in candidates {
-        let Some((option, reason)) = read.reason(candidate) else {
+        let Some(file) = files.iter().find(|file| file.name == candidate.file) else {
             continue;
         };
 
-        let Some(file) = files.iter().find(|file| file.name == candidate.file) else {
+        let imported_by = read.imported_by(&file.name);
+
+        let Some((option, reason)) = read.reason(candidate, Module::new(&file.text, imported_by))
+        else {
             continue;
         };
 
@@ -219,8 +230,8 @@ pub fn useless_findings(
             site: site_at(&file.text, candidate.start),
             text: option.to_string(),
             fix: Some(Fix::RemoveSetting {
-                name: candidate.name.clone(),
                 option,
+                imported_by,
             }),
         });
     }

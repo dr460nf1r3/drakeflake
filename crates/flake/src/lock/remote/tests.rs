@@ -1,3 +1,5 @@
+use drakeflake_exec::testing::{ScriptedRunner, failure, success};
+
 use super::*;
 
 #[derive(Clone, Copy)]
@@ -6,102 +8,14 @@ enum Plain {
     Encode,
 }
 
-fn captured(success: bool, stdout: &str, stderr: &str) -> Captured {
-    Captured::new(Some(i32::from(!success)), stdout.into(), stderr.to_owned())
-}
-
-#[test]
-fn ls_remote_failures_show_the_last_line_of_git() {
-    let cases = [
-        (
-            captured(
-                false,
-                "",
-                "remote: Not Found\nfatal: repository 'x' not found\n",
-            ),
-            Err("fatal: repository 'x' not found".to_owned()),
-        ),
-        (
-            captured(
-                false,
-                "",
-                "git@example.org: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n",
-            ),
-            Err("git@example.org: Permission denied (publickey).".to_owned()),
-        ),
-        (
-            captured(
-                false,
-                "",
-                "fatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n",
-            ),
-            Err("fatal: Could not read from remote repository.".to_owned()),
-        ),
-        (
-            captured(false, "", "  \n"),
-            Err("git ls-remote failed".to_owned()),
-        ),
-        (
-            captured(false, "", ""),
-            Err("git ls-remote failed".to_owned()),
-        ),
-        (
-            captured(true, "", ""),
-            Err("main not found upstream".to_owned()),
-        ),
-        (
-            captured(
-                true,
-                "1111111111111111111111111111111111111111\trefs/heads/main\n",
-                "warning: redirecting",
-            ),
-            Ok("1111111111111111111111111111111111111111".to_owned()),
-        ),
-    ];
-
-    for (run, expected) in cases {
-        let found = ls_remote_rev(&run, Some("main")).map_err(|error| error.to_string());
-        assert_eq!(found, expected, "{run:?}");
-    }
-
-    assert_eq!(
-        ls_remote_rev(&captured(true, "", ""), None).map_err(|error| error.to_string()),
-        Err("HEAD not found upstream".to_owned())
-    );
-}
-
-#[test]
-fn the_remote_is_listed_without_any_prompt() {
-    use drakeflake_exec::testing::{ScriptedRunner, success};
-
-    let rev = "1111111111111111111111111111111111111111";
-    let (runner, exec) =
-        ScriptedRunner::answering(vec![Ok(success(&format!("{rev}\trefs/heads/main\n")))]);
-
-    let found = remote_rev(&exec, "https://example.org/r.git", Some("main"));
-    assert_eq!(found.unwrap(), rev);
-
-    let calls = runner.calls();
-    let [call] = calls.as_slice() else {
-        panic!("{calls:?}");
-    };
-
-    assert_eq!(call.program, "git");
-    assert_eq!(
-        call.args,
-        ["ls-remote", "--", "https://example.org/r.git", "main"]
-    );
-    assert!(
-        call.env
-            .contains(&("GIT_TERMINAL_PROMPT".into(), "0".into()))
-    );
-    assert_eq!(call.env.len(), 4);
+/// What a remote that lists `output` answers.
+fn latest(output: &str, reference: Option<&str>) -> Result<String, String> {
+    let (_runner, exec) = ScriptedRunner::answering(vec![Ok(success(output))]);
+    remote_rev(&exec, "https://example.org/r.git", reference).map_err(|error| error.to_string())
 }
 
 #[test]
 fn an_http_error_fails_the_tarball_check() {
-    use drakeflake_exec::testing::{ScriptedRunner, failure};
-
     let message = "curl: (22) The requested URL returned error: 404";
     let (runner, exec) = ScriptedRunner::answering(vec![Ok(failure(message))]);
 
@@ -109,62 +23,44 @@ fn an_http_error_fails_the_tarball_check() {
 
     assert!(error.to_string().contains(message), "{error}");
     assert!(runner.calls()[0].has_arg("--fail"));
-    assert_eq!(runner.calls()[0].args[0], "-q");
-}
-
-#[test]
-fn the_ssh_command_of_the_user_is_kept() {
-    use drakeflake_exec::testing::{ScriptedRunner, failure, success};
-
-    let answers = vec![Ok(success("ssh -i key\n")), Ok(failure(""))];
-    let (_, exec) = ScriptedRunner::answering(answers);
-
-    let commands = [
-        ssh_command(&exec, Some("ssh -v".into())).unwrap(),
-        ssh_command(&exec, None).unwrap(),
-        ssh_command(&exec, None).unwrap(),
-    ];
-
-    assert_eq!(
-        commands,
-        [
-            "ssh -v -oBatchMode=yes",
-            "ssh -i key -oBatchMode=yes",
-            "ssh -oBatchMode=yes"
-        ]
-    );
+    assert_eq!(runner.calls()[0].arg_after("--proto"), Some("=https,http"));
 }
 
 #[test]
 fn refs_are_matched_branch_tag_then_literal() {
-    let output = "1111111111111111111111111111111111111111\trefs/tags/v2\n2222222222222222222222222222222222222222\trefs/pull/1/head\nnot a ref line\n";
+    let revs = ["1", "2", "3", "4", "5", "6"].map(|digit| digit.repeat(40));
+    let [branch, tag, peeled, head, pull, shadowed] = &revs;
 
-    assert_eq!(
-        pick_rev(output, Some("v2")).as_deref(),
-        Some("1111111111111111111111111111111111111111")
+    let output = format!(
+        "{shadowed}\trefs/tags/main\n{branch}\trefs/heads/main\n{tag}\trefs/tags/v1\n{peeled}\trefs/tags/v1^{{}}\n{tag}\trefs/tags/v2\n{head}\tHEAD\n{pull}\trefs/pull/1/head\nnot a ref line\n"
     );
 
-    assert_eq!(
-        pick_rev(output, Some("refs/pull/1/head")).as_deref(),
-        Some("2222222222222222222222222222222222222222")
-    );
-
-    let both = "3333333333333333333333333333333333333333\trefs/tags/main\n4444444444444444444444444444444444444444\trefs/heads/main\n";
-    assert_eq!(
-        pick_rev(both, Some("main")).as_deref(),
-        Some("4444444444444444444444444444444444444444")
-    );
+    for (reference, expected) in [
+        (Some("main"), branch),
+        (Some("v1"), peeled),
+        (Some("v2"), tag),
+        (Some("refs/pull/1/head"), pull),
+        (None, head),
+    ] {
+        assert_eq!(latest(&output, reference).as_ref(), Ok(expected));
+    }
 }
 
 #[test]
 fn an_unlisted_ref_has_no_revision() {
-    let output = "5555555555555555555555555555555555555555\trefs/remotes/origin/main\n6666666666666666666666666666666666666666\trefs/remotes/fork/main\n";
-    assert_eq!(pick_rev(output, Some("main")), None);
-    assert_eq!(pick_rev("garbage without tabs\n", Some("main")), None);
-    assert_eq!(
-        ls_remote_rev(&captured(true, output, ""), Some("main")).map_err(|error| error.to_string()),
-        Err("main not found upstream".to_owned())
-    );
+    let others = "5555555555555555555555555555555555555555\trefs/remotes/origin/main\n6666666666666666666666666666666666666666\trefs/remotes/fork/main\n";
+
+    for (output, reference, expected) in [
+        (others, Some("main"), "main not found upstream"),
+        (
+            "garbage without tabs\n",
+            Some("main"),
+            "main not found upstream",
+        ),
+        ("", None, "HEAD not found upstream"),
+    ] {
+        assert_eq!(latest(output, reference), Err(expected.to_owned()));
+    }
 }
 
 #[test]
@@ -224,7 +120,7 @@ fn url_parts() {
 #[test]
 fn only_a_full_commit_hash_is_a_revision() {
     let sha256 = "a".repeat(64);
-    let listed = |rev: &str| format!("{rev}\trefs/heads/main\n");
+    let listed = |rev: &str| latest(&format!("{rev}\trefs/heads/main\n"), Some("main"));
 
     for rev in [
         "",
@@ -233,18 +129,10 @@ fn only_a_full_commit_hash_is_a_revision() {
         &"g".repeat(40),
         &"a".repeat(41),
     ] {
-        assert_eq!(pick_rev(&listed(rev), Some("main")), None, "{rev:?}");
+        assert!(listed(rev).is_err(), "{rev:?}");
     }
 
-    assert_eq!(
-        pick_rev(&listed(&sha256), Some("main")).as_deref(),
-        Some(sha256.as_str())
-    );
-    assert_eq!(
-        ls_remote_rev(&captured(true, &listed(""), ""), Some("main"))
-            .map_err(|error| error.to_string()),
-        Err("main not found upstream".to_owned())
-    );
+    assert_eq!(listed(&sha256), Ok(sha256));
 }
 
 fn percent_encode(text: &str, plain: Plain) -> String {

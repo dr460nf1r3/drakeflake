@@ -7,6 +7,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+drakeflake-closure.workspace = true
 drakeflake-config.workspace = true
 drakeflake-evaluate.workspace = true
 drakeflake-exec.workspace = true
@@ -14,9 +15,11 @@ drakeflake-file.workspace = true
 drakeflake-flake.workspace = true
 drakeflake-fleet.workspace = true
 drakeflake-fs.workspace = true
+drakeflake-git.workspace = true
 drakeflake-log.workspace = true
 drakeflake-open.workspace = true
 drakeflake-pulls.workspace = true
+drakeflake-request.workspace = true
 drakeflake-vulnix.workspace = true
 # Free space under /nix (statvfs) and the priority of the background evaluation.
 rustix = { workspace = true, features = ["fs", "process", "thread"] }

@@ -8,8 +8,9 @@ use std::sync::Arc;
 
 use drakeflake_evaluate::secrets_current;
 use drakeflake_exec::Context;
-use drakeflake_file::{FileError, GitState};
+use drakeflake_file::FileError;
 use drakeflake_flake::{DeclaredSecret, FlakeError, Nix, Secrets, SopsScope, Target};
+use drakeflake_git::{FileState, file_state};
 use drakeflake_sops::Encrypted;
 
 use super::Hub;
@@ -274,7 +275,7 @@ fn secret_files(exec: &Context, dir: &Path) -> Vec<SecretFile> {
 
             Some(SecretFile {
                 name: path.strip_prefix(dir).ok()?.to_str()?.to_owned(),
-                untracked: drakeflake_file::git_state(exec, &path) == GitState::Untracked,
+                untracked: file_state(exec, &path) == FileState::Untracked,
                 encrypted,
                 path,
             })

@@ -1,3 +1,5 @@
+use core::sync::atomic::{AtomicBool, Ordering};
+
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_store::DifferenceKind;
 use tempfile::TempDir;
@@ -100,82 +102,30 @@ fn a_user_who_does_not_evaluate_on_one_side_is_left_out() {
     );
     assert_eq!(found.found[0].kind, DifferenceKind::Changed);
     assert_eq!(found.unread, BTreeSet::from([UserName::from("bob")]));
-    assert_eq!(kept_commits(cache.dir().unwrap()), Vec::<String>::new());
-}
-
-#[test]
-fn a_commit_is_evaluated_once() {
-    let (_dir, target, cache) = folder();
-    let (runner, exec) = ScriptedRunner::start(|call| {
-        Ok(if call.has_arg("rev-parse") {
-            success(OLD)
-        } else if args(call).contains("sys.config.home-manager.users or") {
-            success("null")
-        } else {
-            success(&format!("{{{}}}", entry("a", "1")))
-        })
-    });
-
-    let nix = Nix::new(exec);
-    let side = Side::Commit(OLD.to_owned());
-    let first = settings(&nix, &target, &cache, &side).unwrap();
-    let calls = runner.calls().len();
-    let again = settings(&nix, &target, &cache, &side).unwrap();
-
-    assert_eq!(first.values, again.values);
-    assert_eq!(runner.calls().len(), calls);
-}
-
-#[test]
-fn only_the_newest_commits_stay_cached() {
-    let (_dir, _target, cache) = folder();
-
-    for number in 0..COMMITS_CACHED + 2 {
-        keep(
-            &cache,
-            &format!("{COMMIT_PREFIX}{number}.json"),
-            &Settings::default(),
-        );
-        std::thread::sleep(core::time::Duration::from_millis(5));
-    }
-
-    cache.write(VALUES_FILE, "{}").unwrap();
-    let kept = kept_commits(cache.dir().unwrap());
-
-    assert_eq!(kept.len(), COMMITS_CACHED);
-    assert_eq!(kept[0], format!("{COMMIT_PREFIX}7.json"));
-    assert!(cache.contains(VALUES_FILE));
 }
 
 #[test]
 fn an_option_that_fails_on_one_side_is_no_difference() {
     let (_dir, target, cache) = folder();
-    let known = Settings {
-        skipped: BTreeSet::from(["a".to_owned()]),
-        ..Settings::default()
-    };
+    let failed = AtomicBool::new(false);
+    let (_runner, exec) = ScriptedRunner::start(move |call| {
+        let line = args(call);
 
-    keep(
-        &cache,
-        &format!("{COMMIT_PREFIX}aa-v{EVAL_VERSION}.json"),
-        &known,
-    );
+        Ok(if call.has_arg("rev-parse") {
+            success(OLD)
+        } else if line.contains("sys.config.home-manager.users or") {
+            success("null")
+        } else if line.contains(&format!("rev={OLD}")) {
+            success(&format!("{{{},{}}}", entry("a", "1"), entry("b", "1")))
+        } else if line.contains("nixosConfigurations") && !failed.swap(true, Ordering::SeqCst) {
+            failure("error: x\n… while evaluating attribute 'a'")
+        } else {
+            success("{}")
+        })
+    });
 
-    let values = format!("{{{},{}}}", entry("a", "1"), entry("b", "1"));
-    let other = Settings {
-        values: serde_json::from_str(&values).unwrap(),
-        ..Settings::default()
-    };
-
-    keep(
-        &cache,
-        &format!("{COMMIT_PREFIX}bb-v{EVAL_VERSION}.json"),
-        &other,
-    );
-
-    let (_runner, exec) = ScriptedRunner::start(|_| Ok(failure("not needed")));
-    let side = |hash: &str| Side::Commit(hash.to_owned());
-    let found = compare(&Nix::new(exec), &target, &cache, side("aa"), side("bb")).unwrap();
+    let side = Side::Commit(OLD.to_owned());
+    let found = compare(&Nix::new(exec), &target, &cache, side, Side::Now).unwrap();
 
     assert_eq!(names(&found), ["b"]);
     assert_eq!(found.skipped, 1);

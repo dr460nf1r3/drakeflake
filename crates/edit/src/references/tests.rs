@@ -1,7 +1,7 @@
 use crate::{EditError, definition};
 
 fn refusal(file: &str) -> Option<EditError> {
-    definition(file, &"a.b".into()).err()
+    definition::definition(file, &"a.b".into()).err()
 }
 
 #[test]

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use drakeflake_exec::ExecError;
 use drakeflake_render::HostName;
+use drakeflake_request::RequestError;
 
 use crate::foreign::Misplaced;
 
@@ -37,11 +38,8 @@ pub enum LockError {
     MissingNode { input: String, node: String },
     NoNodes,
     NoRootNode,
-    Git(String),
     NotFoundUpstream(String),
-    Curl(String),
-    CurlUnavailable(ExecError),
-    Exec(ExecError),
+    Request(RequestError),
 }
 
 #[derive(Debug)]
@@ -88,7 +86,7 @@ pub enum FlakeError {
 impl LockError {
     #[must_use = "only checks the variant"]
     pub const fn is_cancelled(&self) -> bool {
-        matches!(self, Self::Exec(error) if error.is_cancelled())
+        matches!(self, Self::Request(error) if error.is_cancelled())
     }
 }
 
@@ -180,10 +178,11 @@ impl fmt::Display for LockError {
             }
             Self::NoNodes => f.write_str("flake.lock has no nodes"),
             Self::NoRootNode => f.write_str("flake.lock has no root node"),
-            Self::Git(message) | Self::Curl(message) => f.write_str(message),
             Self::NotFoundUpstream(pattern) => write!(f, "{pattern} not found upstream"),
-            Self::CurlUnavailable(err) => write!(f, "{err} (is curl installed?)"),
-            Self::Exec(err) => err.fmt(f),
+            Self::Request(RequestError::Run(err @ ExecError::Spawn { program, cause: _ })) => {
+                write!(f, "{err} (is {program} installed?)")
+            }
+            Self::Request(err) => err.fmt(f),
         }
     }
 }
@@ -244,15 +243,12 @@ impl core::error::Error for LockError {
         match self {
             Self::Read { path: _, source } => Some(source),
             Self::NotJson(err) | Self::Malformed(err) => Some(err),
-            Self::CurlUnavailable(err) => Some(err),
-            Self::Exec(err) => err.source(),
+            Self::Request(err) => err.source(),
             Self::NoNodes
             | Self::NoRootNode
             | Self::Version(_)
             | Self::MissingNode { input: _, node: _ }
-            | Self::Git(_)
-            | Self::NotFoundUpstream(_)
-            | Self::Curl(_) => None,
+            | Self::NotFoundUpstream(_) => None,
         }
     }
 }
@@ -307,8 +303,8 @@ impl From<LockError> for FlakeError {
     }
 }
 
-impl From<ExecError> for LockError {
-    fn from(error: ExecError) -> Self {
-        Self::Exec(error)
+impl From<RequestError> for LockError {
+    fn from(error: RequestError) -> Self {
+        Self::Request(error)
     }
 }

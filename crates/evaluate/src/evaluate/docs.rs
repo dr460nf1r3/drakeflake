@@ -1,14 +1,15 @@
 use std::fs;
 
-use drakeflake_flake::{FlakeError, OnSkip, SystemKind};
+use drakeflake_flake::{FlakeError, OnSkip, OptionSource};
 
 use super::{EvalContext, evaluate_skipping};
-use crate::cache::OPTIONS_SKIP_FILE;
+use crate::cache::{OPTIONS_SKIP_FILE, tree_file};
 use crate::error::EvaluateError;
 use crate::skipped::Skipped;
 
 pub(super) fn options_text(
     context: EvalContext<'_>,
+    tree: &OptionSource,
     on_fallback: impl FnOnce(),
     on_skip: OnSkip<'_>,
 ) -> (Result<String, EvaluateError>, Vec<Skipped>) {
@@ -18,10 +19,13 @@ pub(super) fn options_text(
         cache: _,
     } = context;
 
-    // Home Manager builds its manual only as a package of the home.
-    if target.kind == SystemKind::Home {
-        let (text, skipped) = evaluate_docs(context, on_skip);
-        return (text.map_err(EvaluateError::from), skipped);
+    match tree {
+        // Home Manager builds its manual only as a package of the home.
+        OptionSource::Home | OptionSource::HomeManager(_) => {
+            let (text, skipped) = evaluate_docs(context, tree, on_skip);
+            return (text.map_err(EvaluateError::from), skipped);
+        }
+        OptionSource::System => {}
     }
 
     match drakeflake_flake::build_options_json(nix, target) {
@@ -33,7 +37,7 @@ pub(super) fn options_text(
             log::warn!("cannot build options.json, evaluating instead: {build_error}");
             on_fallback();
 
-            let (text, skipped) = evaluate_docs(context, on_skip);
+            let (text, skipped) = evaluate_docs(context, tree, on_skip);
 
             (
                 text.map_err(|eval| EvaluateError::Fallback {
@@ -48,14 +52,13 @@ pub(super) fn options_text(
 
 fn evaluate_docs(
     EvalContext { nix, target, cache }: EvalContext<'_>,
+    tree: &OptionSource,
     on_skip: OnSkip<'_>,
 ) -> (Result<String, FlakeError>, Vec<Skipped>) {
-    let tree = target.kind.into();
-
     evaluate_skipping(
         cache,
-        OPTIONS_SKIP_FILE,
-        |skips| drakeflake_flake::eval_options_doc(nix, target, &tree, skips),
+        &tree_file(tree, OPTIONS_SKIP_FILE),
+        |skips| drakeflake_flake::eval_options_doc(nix, target, tree, skips),
         on_skip,
     )
 }

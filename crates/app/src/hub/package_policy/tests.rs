@@ -1,4 +1,5 @@
 use std::fs;
+use std::sync::Arc;
 
 use drakeflake_exec::testing::{ScriptedRunner, success};
 use drakeflake_flake::Target;
@@ -6,6 +7,7 @@ use drakeflake_plan::HEADER;
 use serde_json::{Value, json};
 
 use super::*;
+use crate::hub::Hub;
 use crate::hub::test_support::set_target;
 
 fn answer(defined: &Value) -> Value {
@@ -167,7 +169,7 @@ fn an_exception_solves_its_problem() {
     plan.allowed_unfree.insert("steam-unwrapped".to_owned());
     assert_eq!(open(&plan), [Kind::Broken]);
 
-    plan.allowed_unfree = [drakeflake_plan::EVERY_UNFREE.to_owned()].into();
+    plan.allowed_unfree = [drakeflake_state::EVERY_UNFREE.to_owned()].into();
     assert_eq!(open(&plan), [Kind::Broken]);
 }
 
@@ -177,7 +179,7 @@ fn a_request_answers_for_all_its_packages() {
     let (_runner, exec) = ScriptedRunner::start(move |_| Ok(success(&text)));
     let hub = Arc::new(Hub::with_context(exec));
 
-    request(&hub, vec!["steam".into()]);
+    hub.check_packages(vec!["steam".into()]);
     assert!(hub.mail.packages.take().is_empty(), "no system is loaded");
 
     set_target(
@@ -188,7 +190,7 @@ fn a_request_answers_for_all_its_packages() {
             ..Target::default()
         }),
     );
-    request(&hub, vec!["steam".into(), "olm".into()]);
+    hub.check_packages(vec!["steam".into(), "olm".into()]);
 
     let posted = (0_u32..200_u32)
         .find_map(|_| {

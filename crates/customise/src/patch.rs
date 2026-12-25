@@ -3,8 +3,9 @@ use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
 
-use drakeflake_exec::{CURL_ARGS, Context, ExecError, Invocation};
-use drakeflake_plan::{Patch, PatchName};
+use drakeflake_exec::Context;
+use drakeflake_request::{Request, RequestError};
+use drakeflake_state::{Patch, PatchName};
 
 use crate::error::PatchError;
 
@@ -46,48 +47,21 @@ pub fn download_patch(exec: &Context, url: &str) -> Result<Patch, PatchError> {
         return Err(PatchError::Address);
     }
 
-    let args = CURL_ARGS.into_iter().chain([
-        "--fail",
-        "--globoff",
-        "--location",
-        "--max-redirs",
-        "5",
-        "--",
-        url,
-    ]);
+    let answer = Request::new(url, TIMEOUT, MAX_PATCH_BYTES)
+        .follow()
+        .get(exec)
+        .map_err(|error| match error {
+            RequestError::TooLarge(_) => PatchError::TooLarge,
+            RequestError::Run(_) | RequestError::Failed(_) => PatchError::Request(error),
+        })?;
 
-    let invocation = Invocation::new("curl", args, TIMEOUT)
-        .failure(log::Level::Debug)
-        .max_output(MAX_PATCH_BYTES);
-
-    let captured = exec.run(invocation).map_err(|error| {
-        if matches!(
-            error,
-            ExecError::OutputTooLarge {
-                program: _,
-                limit: _
-            }
-        ) {
-            PatchError::TooLarge
-        } else {
-            PatchError::Run(error)
-        }
-    })?;
-
-    if !captured.success() {
-        let line = captured.stderr().trim().lines().next_back();
-        return Err(PatchError::Download(
-            line.unwrap_or("no details").to_owned(),
-        ));
-    }
-
-    if captured.raw_stdout().is_some() {
+    if !answer.is_utf8 {
         return Err(PatchError::NotText);
     }
 
     let path = url.split(['?', '#']).next().unwrap_or(url);
     let name = path.rsplit('/').next().unwrap_or(path);
-    patch(name, captured.into_stdout())
+    patch(name, answer.body)
 }
 
 fn patch(name: &str, text: String) -> Result<Patch, PatchError> {

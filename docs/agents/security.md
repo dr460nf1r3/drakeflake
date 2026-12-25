@@ -89,6 +89,12 @@ User-facing text is in `docs/src/security.md`.
   (the helper drops set-id and sticky bits), and a new file is 0644.
 - Writer and helper take only a `ValidatedPlan` (`WritePlan::validate` or
   `validate_local`).
+- The helper never parses settings. `drakeflake_plan` checks only that the state
+  line, when there is one, is a JSON object. It does not depend on
+  `drakeflake_state`, which holds the types of the settings.
+- `write_files` in `crates/file/src/write.rs` reads every state line of a plan as
+  `ManagedState` before the direct writer or the helper gets the plan. Never call
+  `apply_direct` or `write_elevated` from another place.
 - `WritePlan::validate` takes a `Parser`. The helper passes `Parser::At` with
   the `nix-instantiate` it found in its fixed system folders
   (`exec::system_parser`), so root never searches a `PATH` for it. Without one
@@ -111,6 +117,12 @@ User-facing text is in `docs/src/security.md`.
 `drakeflake_plan::exit`: 0 done, 2 usage, 3 refused, 4 I/O, 5 a program failed.
 The helper never uses pkexec's 126 (dialog dismissed, a cancel) or 127 (not
 authorized). `drakeflake-elevate` ends a cancelled dialog with 126.
+
+## Requests
+
+- A login goes into `drakeflake_request::Token`, which reaches curl on standard
+  input. Never put one into `Request::headers`, an address or a log line.
+- `Request` allows https only and follows no redirect unless the caller asks.
 
 ## Secrets page
 

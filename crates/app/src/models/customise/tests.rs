@@ -1,5 +1,5 @@
 use drakeflake_customise::{Package, PatchError};
-use drakeflake_plan::{Argument, Extra};
+use drakeflake_state::{Argument, Extra};
 use serde_json::json;
 
 use super::*;

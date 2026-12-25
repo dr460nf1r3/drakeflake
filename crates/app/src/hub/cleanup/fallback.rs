@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use drakeflake_closure::{Reach, Retention, generations_of, number};
+use drakeflake_closure::{Reach, Retention, SYSTEM_PROFILE, generations_of, number};
 use drakeflake_flake::SystemKind;
 
 use super::super::argv::arg;
@@ -65,7 +65,12 @@ impl Exclusive {
         }
 
         for (profile, ids) in &old {
-            let prefix = if is_system(profile) { root } else { &[] };
+            let prefix = if profile == Path::new(SYSTEM_PROFILE) {
+                root
+            } else {
+                &[]
+            };
+
             let outcome = self.stream_command(&delete_command(prefix, env, profile, ids), &dir);
 
             if outcome != Outcome::Succeeded {
@@ -77,10 +82,6 @@ impl Exclusive {
         collect.push(arg(collector));
         self.stream_command(&collect, &dir)
     }
-}
-
-fn is_system(profile: &Path) -> bool {
-    profile == Path::new(super::generations::PROFILES).join("system")
 }
 
 /// The generations to delete of each profile that has some.

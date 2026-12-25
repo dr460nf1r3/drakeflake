@@ -1,7 +1,7 @@
 use drakeflake_flake::{Entries, FlakeError, Nix, Target};
 use drakeflake_render::OptionName;
 
-use crate::cache::Cache;
+use crate::cache::{Cache, CacheUse};
 use crate::keyed::cached_or;
 
 pub fn entries_current(
@@ -16,7 +16,7 @@ pub fn entries_current(
         drakeflake_fs::fnv1a_hex(parent.as_str().as_bytes())
     );
 
-    cached_or(cache, &file, &fingerprint, || {
+    cached_or(cache, &file, Some(&fingerprint), CacheUse::Reuse, || {
         drakeflake_flake::entries(nix, target, parent)
     })
 }

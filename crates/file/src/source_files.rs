@@ -1,11 +1,7 @@
-use core::time::Duration;
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 
 use drakeflake_exec::Context;
-
-const GIT_TIMEOUT: Duration = Duration::from_secs(20);
+use drakeflake_git::Repository;
 
 /// More files than this are no config, and listing them would stall typing.
 const MAX_FILES: usize = 5000;
@@ -22,49 +18,26 @@ pub fn all_files(exec: &Context, dir: &Path) -> Vec<PathBuf> {
 }
 
 fn files(exec: &Context, dir: &Path, extension: Option<&str>) -> Vec<PathBuf> {
-    let mut files = git_files(exec, dir, extension).unwrap_or_else(|| {
-        let mut found = Vec::new();
-        walk(dir, extension, &mut found);
-        found
-    });
+    let listed = Repository::at(exec, dir).unignored_files(extension);
+
+    let mut files = listed.map_or_else(
+        || {
+            let mut found = Vec::new();
+            walk(dir, extension, &mut found);
+            found
+        },
+        |listed| {
+            listed
+                .into_iter()
+                .map(|file| dir.join(file))
+                .filter(|path| path.is_file())
+                .collect()
+        },
+    );
 
     files.sort();
     files.truncate(MAX_FILES);
     files
-}
-
-fn git_files(exec: &Context, dir: &Path, extension: Option<&str>) -> Option<Vec<PathBuf>> {
-    let pattern = extension.map_or_else(|| "*".to_owned(), |extension| format!("*.{extension}"));
-
-    let captured = exec
-        .probe(
-            "git",
-            [
-                OsStr::new("-C"),
-                dir.as_os_str(),
-                OsStr::new("ls-files"),
-                OsStr::new("-z"),
-                OsStr::new("--cached"),
-                OsStr::new("--others"),
-                OsStr::new("--exclude-standard"),
-                OsStr::new("--deduplicate"),
-                OsStr::new("--"),
-                OsStr::new(&pattern),
-            ],
-            GIT_TIMEOUT,
-        )
-        .ok()
-        .filter(drakeflake_exec::Captured::success)?;
-
-    Some(
-        captured
-            .stdout_bytes()
-            .split(|byte| *byte == 0)
-            .filter(|name| !name.is_empty())
-            .map(|name| dir.join(OsStr::from_bytes(name)))
-            .filter(|path| path.is_file())
-            .collect(),
-    )
 }
 
 fn walk(dir: &Path, extension: Option<&str>, found: &mut Vec<PathBuf>) {

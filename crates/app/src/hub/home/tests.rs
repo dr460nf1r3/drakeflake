@@ -1,6 +1,4 @@
-use std::fs;
-
-use drakeflake_exec::testing::{ScriptedRunner, failure, success};
+use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_flake::Target;
 
 use super::super::test_support::{console_lines, local_target};
@@ -45,53 +43,68 @@ fn a_superseded_user_posts_nothing() {
     assert_eq!(hub.mail.home.take().len(), 1);
 }
 
-#[test]
-fn every_user_has_cache_files_of_their_own() {
-    let alice_name = UserName::from("alice");
-    let alice = HomeFiles::of(&alice_name);
-    let bob_name = UserName::from("bob");
-    let bob = HomeFiles::of(&bob_name);
-    let odd_name = UserName::from("../../etc");
-    let odd = HomeFiles::of(&odd_name);
+fn asks_for_docs(call: &Call) -> bool {
+    call.args
+        .iter()
+        .any(|arg| arg.to_string_lossy().contains("o.visible"))
+}
 
-    assert_ne!(alice.docs, bob.docs);
-    assert_ne!(alice.values, bob.values);
-    let names = [
-        &odd.docs,
-        &odd.values,
-        &odd.docs_key,
-        &odd.docs_skip,
-        &odd.values_skip,
-    ];
+/// What the model of the options of alice gets, and whether the answers came from the cache.
+fn shown_home(cache_of: impl Fn(&Cache), key: Option<&str>) -> (usize, Vec<Call>) {
+    let (runner, exec) = ScriptedRunner::start(|_| Ok(success("{}")));
+    let hub = Hub::with_context(exec);
+    let nix = hub.nix();
+    let target = Target {
+        flake: "github:owner/flake".to_owned(),
+        host: "box".into(),
+        ..Target::default()
+    };
 
-    assert!(
-        names.iter().all(|name| !name.contains('/')),
-        "a user name escapes the cache folder: {names:?}"
-    );
-    assert_eq!(odd.user, "../../etc");
+    let alice = UserName::from("alice");
+    cache_of(&hub.caches().for_target(&target));
+    hub.session().choose_home_user(alice.clone());
+    hub.session()
+        .update(|state| state.index_key = key.map(str::to_owned));
+
+    let loader = Loader::new(hub.services(), &nix, hub.session().generation(), &target);
+    loader.refresh_home(&alice, HomeCache::Cached);
+
+    let options = hub.mail.home.take().into_iter().find_map(|message| {
+        if let OptionsMsg::Index(index) = message {
+            Some(index.iter().count())
+        } else {
+            None
+        }
+    });
+
+    (options.unwrap(), runner.calls())
+}
+
+fn store_home(cache: &Cache, key: Option<&str>) {
+    let tree = OptionSource::HomeManager("alice".into());
+    let options: Fresh<OptionIndex> = r#"{"a":{}}"#.parse().unwrap();
+    let values: Fresh<ValueSnapshot> = "{}".parse().unwrap();
+
+    assert!(cache.store_options(&tree, &options, key).saved);
+    assert!(cache.store_values(&tree, &values));
 }
 
 #[test]
 fn reused_home_data_comes_from_the_cache_alone() {
-    let dir = tempfile::tempdir().unwrap();
-    let cache = Cache::at(dir.path().to_path_buf());
+    for key in [None, Some("declarations")] {
+        let (options, calls) = shown_home(|cache| store_home(cache, key), key);
 
-    let files_name = UserName::from("alice");
-    let files = HomeFiles::of(&files_name);
-    fs::write(dir.path().join(&files.docs), "{\"docs\":1}").unwrap();
-    fs::write(dir.path().join(&files.values), "{\"values\":1}").unwrap();
+        assert_eq!((options, calls.len()), (1, 0), "{key:?}");
+    }
+}
 
-    let hub = Hub::default();
-    let (docs, values) = Loader::new(
-        hub.services(),
-        &hub.nix(),
-        LoadGeneration::default(),
-        &local_target(dir.path()),
-    )
-    .home_data(&cache, &files, HomeCache::Cached);
+/// Only the options of the shown user are read again after an update of the inputs.
+#[test]
+fn options_of_older_declarations_are_not_reused_for_another_user() {
+    let (options, calls) = shown_home(|cache| store_home(cache, Some("older")), Some("newer"));
 
-    assert_eq!(docs.unwrap(), "{\"docs\":1}");
-    assert_eq!(values.unwrap(), "{\"values\":1}");
+    assert_eq!(options, 0);
+    assert!(calls.iter().any(asks_for_docs));
 }
 
 #[test]
@@ -126,7 +139,7 @@ fn the_user_list_is_cached_but_an_error_is_not() {
     let users = |data| loader.home_users(&cache, data);
 
     users(HomeCache::Cached).unwrap_err();
-    assert!(!cache.contains(HOME_USERS_FILE));
+    assert_eq!(cache.home_users(), None);
 
     assert_eq!(users(HomeCache::Cached).unwrap(), ["alice"]);
     assert_eq!(users(HomeCache::Cached).unwrap(), ["alice"]);

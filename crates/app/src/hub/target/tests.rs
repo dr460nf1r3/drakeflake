@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use drakeflake_config::{LayoutConfig, LayoutMode};
-use drakeflake_flake::{FlakeError, SystemKind};
+use drakeflake_flake::{FlakeError, Host, HostList, SystemKind};
 
 use super::super::test_support::{console_lines, hub_with, local_target};
 use super::*;
@@ -132,14 +132,18 @@ fn an_unlisted_flake_falls_back_to_a_host_of_the_last_list() {
     let failed = || FlakeError::Nix("eval failed".to_owned());
     let tried = |name, kind| fallback_host(services, "/flake", failed(), name, kind);
 
-    services
-        .caches
-        .for_flake("/flake")
-        .write(
-            drakeflake_evaluate::cache::HOSTS_FILE,
-            r#"{"key":"older","hosts":[{"name":"alice","kind":"home"}]}"#,
-        )
-        .unwrap();
+    let alice = Host {
+        name: "alice".into(),
+        kind: SystemKind::Home,
+    };
+
+    let list = HostList {
+        hosts: vec![alice],
+        complete: true,
+    };
+
+    let cache = services.caches.for_flake("/flake");
+    drakeflake_evaluate::flake_hosts(&cache, Some("older"), CacheUse::Reuse, || Ok(list)).unwrap();
 
     let chosen = tried(Some("alice"), None).unwrap();
     assert_eq!(chosen.kind, SystemKind::Home);

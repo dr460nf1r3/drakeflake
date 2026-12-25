@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
 use drakeflake_file::{ChangeKey, EntryChange, OptionChange, PackageChange, SettingName};
-use drakeflake_plan::ManagedState;
 use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
+use drakeflake_state::ManagedState;
 use qtbridge::QModelItem;
 use serde::Serialize;
 use serde_json::{Value, json};

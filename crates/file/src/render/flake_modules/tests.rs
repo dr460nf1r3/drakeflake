@@ -1,5 +1,5 @@
 use drakeflake_config::LayoutConfig;
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 
 use crate::{ManagedStateExt as _, ModuleKind};
 

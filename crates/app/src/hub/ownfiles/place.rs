@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use drakeflake_checkup::FLAKE_FILE;
-use drakeflake_edit::{EditError, current, name_in, remove, written};
+use drakeflake_edit::{EditError, ImportedBy, Module};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::{NixValue, OptionName};
 use drakeflake_validate::{OptionType, value_to_input};
@@ -31,10 +31,10 @@ pub struct Place {
 }
 
 /// The setting of one option in a file of the user.
-pub struct Own {
+pub struct Own<'a> {
     pub file: Inside,
     pub text: String,
-    pub name: OptionName,
+    pub option: &'a OptionName,
 }
 
 impl Inside {
@@ -56,16 +56,21 @@ impl Inside {
     }
 }
 
-impl Own {
-    pub fn read(dir: &Path, option: &OptionName, file: &Path) -> Result<Self, OwnFileError> {
+impl<'a> Own<'a> {
+    pub fn read(dir: &Path, option: &'a OptionName, file: &Path) -> Result<Self, OwnFileError> {
         let file = inside(dir, file)?;
         let text = file.read_own()?;
-        let name = name_in(&text, option).ok_or(EditError::NotFound)?;
-        Ok(Self { file, text, name })
+        let own = Self { file, text, option };
+
+        if own.module().sets(option) {
+            Ok(own)
+        } else {
+            Err(EditError::NotFound.into())
+        }
     }
 
-    fn input(&self, type_name: &str) -> Result<String, OwnFileError> {
-        input_of(&self.text, &self.name, type_name)
+    pub fn module(&self) -> Module<'_> {
+        Module::new(&self.text, ImportedBy::Unknown)
     }
 
     pub fn without(&self) -> Result<String, OwnFileError> {
@@ -73,7 +78,7 @@ impl Own {
             return Err(OwnFileError::FlakeFile);
         }
 
-        Ok(remove(&self.text, &self.name)?)
+        Ok(self.module().remove(self.option)?)
     }
 }
 
@@ -114,24 +119,13 @@ pub(in crate::hub) fn inside(dir: &Path, file: &Path) -> Result<Inside, OwnFileE
     }
 }
 
-#[must_use = "only looks at the file"]
-/// For the files of the system, where a setting of a Home Manager user has its whole name. Without it, the option is
-/// one of the system.
-pub fn sets_by_full_name(text: &str, option: &OptionName) -> bool {
-    name_in(text, option).as_ref() == Some(option)
-}
-
 /// The value of `option` as its editor shows it.
-pub fn input_in(text: &str, option: &OptionName, type_name: &str) -> Result<String, OwnFileError> {
-    input_of(
-        text,
-        &name_in(text, option).ok_or(EditError::NotFound)?,
-        type_name,
-    )
-}
-
-fn input_of(text: &str, name: &OptionName, type_name: &str) -> Result<String, OwnFileError> {
-    let value = current(text, name)?;
+pub fn input_in(
+    module: Module<'_>,
+    option: &OptionName,
+    type_name: &str,
+) -> Result<String, OwnFileError> {
+    let value = module.current(option)?;
 
     // Without an input the editor starts empty.
     Ok(json(&value)
@@ -152,12 +146,12 @@ pub fn place(dir: &Path, option: &OwnOption, file: PathBuf) -> Place {
         }
     };
 
-    let input = own.input(&option.type_name);
+    let input = input_in(own.module(), &option.name, &option.type_name);
 
     let expression = match &input {
         Err(OwnFileError::Edit(
             EditError::Condition | EditError::Expression | EditError::Comments,
-        )) => written(&own.text, &own.name).ok(),
+        )) => own.module().written(&option.name).ok(),
         Ok(_) | Err(_) => None,
     };
 

@@ -9,12 +9,13 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_file::{ModuleKind, resolve_existing};
 use drakeflake_flake::Target;
-use drakeflake_plan::{ManagedState, WritePlan, has_generated_header};
+use drakeflake_plan::{WritePlan, has_generated_header};
+use drakeflake_state::ManagedState;
 use message::{COMMIT_SUBJECT, commit_body};
 pub use pending::{PendingFile, PendingFiles};
 use repo::{
-    GitError, Repository, commit_staged, ensure_repository, head_lock, head_text, in_repository,
-    is_tracked, stage_all, stage_files, worktree_lock,
+    GitError, Repository, commit_staged, ensure_repository, head_lock, head_text, is_tracked,
+    stage_all, stage_files, worktree_lock,
 };
 
 use super::operations::{Exclusive, Logged};
@@ -261,7 +262,10 @@ pub fn commit_written(run: &Exclusive, dir: &Path, file: &Path, body: &str) -> F
 fn commit_file(run: &Exclusive, dir: &Path, file: &Path, body: &str) -> CommitResult {
     let context = run.nix().context();
 
-    if !in_repository(context, dir) {
+    if drakeflake_git::Repository::at(context, dir)
+        .check()
+        .is_err()
+    {
         return CommitResult::NoRepository;
     }
 

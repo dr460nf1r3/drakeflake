@@ -1,8 +1,8 @@
 use core::fmt;
 use std::path::Path;
 
-use drakeflake_plan::{InputMode, ManagedOption};
 use drakeflake_render::{NixValue, OptionName, render_list};
+use drakeflake_state::{InputMode, ManagedOption};
 use serde::Deserialize;
 
 use super::names::SecretName;

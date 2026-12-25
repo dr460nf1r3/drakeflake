@@ -3,6 +3,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::sync::Arc;
 
+use drakeflake_closure::SYSTEM_PROFILE;
 use drakeflake_exec::LineSink;
 use drakeflake_file::Elevation;
 use drakeflake_flake::Target;
@@ -14,8 +15,6 @@ use crate::hub::generations::{CURRENT_SYSTEM, Generation};
 use crate::hub::operations::{Exclusive, Outcome};
 use crate::hub::rebuild::{ACTIVATING, Rebuild, console_elevation};
 use crate::hub::{Mode, find_program, find_root_program, in_store};
-
-pub(super) const DARWIN_SYSTEM_PROFILE: &str = "/nix/var/nix/profiles/system";
 
 pub(super) const DARWIN_SWITCH_SCRIPT: &str = "export HOME=/var/root; nix=\"$1\"; system=\"$2\"; profile=\"$3\"; \"$nix\" --extra-experimental-features nix-command build --no-link --profile \"$profile\" \"$system\" && \"$system/sw/bin/darwin-rebuild\" activate";
 
@@ -203,7 +202,7 @@ pub(super) fn activation_command(
         arg("sh"),
         arg(nix),
         arg(system),
-        arg(DARWIN_SYSTEM_PROFILE),
+        arg(SYSTEM_PROFILE),
     ]);
     command
 }

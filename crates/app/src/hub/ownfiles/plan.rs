@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use drakeflake_checkup::diff;
-use drakeflake_edit::{EditError, name_in};
+use drakeflake_edit::{ImportedBy, Module};
 use drakeflake_exec::Context;
 use drakeflake_flake::{Nix, Target, TypeCheck, check_value};
 use drakeflake_render::{NixValue, OptionName, render_value};
@@ -60,7 +60,7 @@ pub fn change(
     let ty = OptionType::from(option.type_name.as_str());
     let value = parse_input(&ty, input).map_err(OwnFileError::other)?;
     let text = render_value(&value);
-    let after = drakeflake_edit::replace(&setting.text, &setting.name, &text)?;
+    let after = setting.module().replace(&option.name, &text)?;
     let own = file_change(nix.context(), setting.file.name, setting.text, after)?;
 
     let (expected, note) = checked(nix, &target, option, &value)?;
@@ -197,15 +197,8 @@ fn rename_one(
         return Ok(());
     };
 
-    let from = name_in(&edited.after, &renaming.from).ok_or(EditError::NotFound)?;
+    edited.after =
+        Module::new(&edited.after, ImportedBy::Unknown).rename(&renaming.from, &renaming.to)?;
 
-    let to = renaming
-        .from
-        .as_str()
-        .strip_suffix(from.as_str())
-        .and_then(|user| renaming.to.as_str().strip_prefix(user))
-        .ok_or(EditError::NoSharedSet)?;
-
-    edited.after = drakeflake_edit::rename(&edited.after, &from, &OptionName::from(to))?;
     Ok(())
 }

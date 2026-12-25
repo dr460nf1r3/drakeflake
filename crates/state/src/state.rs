@@ -3,12 +3,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::PathBuf;
 
+use drakeflake_plan::{FILE_NAME, STATE_PREFIX, header_line};
 use drakeflake_render::{OptionName, PackageAttr, SpecialisationName, UserName};
 use serde::{Deserialize, Serialize};
 
 use crate::customise::Customisation;
 use crate::flake_module::FlakeModule;
-use crate::header::{FILE_NAME, state_line};
 use crate::more_packages::count;
 use crate::option::ManagedOption;
 use crate::source::{ModulePath, Origin, Pin, PinnedPackage};
@@ -121,7 +121,7 @@ impl ManagedState {
 
     #[must_use = "the parsed state is the only result"]
     pub fn parse(text: &str) -> Result<Option<Self>, StateError> {
-        state_line(text).map_or(Ok(None), |line| {
+        header_line(text, STATE_PREFIX).map_or(Ok(None), |line| {
             serde_json::from_str(line)
                 .map(Some)
                 .map_err(StateError::Corrupt)
@@ -156,8 +156,4 @@ impl core::error::Error for StateError {
             Self::NotGenerated(_) => None,
         }
     }
-}
-
-pub fn check_state_line(text: &str) -> Result<(), StateError> {
-    ManagedState::parse(text).map(drop)
 }

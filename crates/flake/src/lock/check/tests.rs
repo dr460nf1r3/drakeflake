@@ -1,4 +1,5 @@
 use drakeflake_exec::testing::{ScriptedRunner, failure};
+use drakeflake_request::RequestError;
 
 use super::*;
 
@@ -80,7 +81,9 @@ fn a_moved_branch_is_an_update_locked_through_the_pin_base() {
         compare_rev(
             &input,
             OLD,
-            Err(LockError::Git("repository not found".to_owned()))
+            Err(LockError::Request(RequestError::Failed(
+                "repository not found".to_owned()
+            )))
         ),
         UpdateCheck::Failed {
             error: "repository not found".to_owned()
@@ -90,7 +93,9 @@ fn a_moved_branch_is_an_update_locked_through_the_pin_base() {
         compare_rev(
             &input,
             OLD,
-            Err(LockError::Exec(drakeflake_exec::ExecError::Cancelled(None)))
+            Err(LockError::Request(RequestError::Run(
+                drakeflake_exec::ExecError::Cancelled(None)
+            )))
         ),
         UpdateCheck::Cancelled
     );
@@ -197,7 +202,9 @@ fn tarball_servers_without_a_link_or_reachable_are_reported() {
     assert_eq!(
         compare_tarball(
             &input,
-            Err(LockError::Curl("Could not resolve host".to_owned()))
+            Err(LockError::Request(RequestError::Failed(
+                "Could not resolve host".to_owned()
+            )))
         ),
         UpdateCheck::Failed {
             error: "Could not resolve host".to_owned()

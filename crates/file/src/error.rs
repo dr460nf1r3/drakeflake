@@ -1,15 +1,18 @@
 mod customised;
+mod unreadable;
 
 use core::fmt;
 use std::io::{self, ErrorKind};
 use std::path::PathBuf;
 
 use drakeflake_exec::ExecError;
-use drakeflake_plan::{Origin, Priority, Refusal, StateError, SyntaxError};
+use drakeflake_plan::{Refusal, SyntaxError};
 use drakeflake_render::{OptionName, PackageAttr};
+use drakeflake_state::{Origin, Priority};
 use drakeflake_validate::{ExpressionError, InputError};
 
 pub use self::customised::CustomisedError;
+pub use self::unreadable::UnreadableState;
 
 #[derive(Debug)]
 pub enum FileError {
@@ -32,7 +35,7 @@ pub enum FileError {
     },
     Encode(serde_json::Error),
     StateTooLarge(usize),
-    State(StateError),
+    State(UnreadableState),
     Refused(Refusal),
     Write(io::Error),
     NoHelper,
@@ -184,7 +187,7 @@ impl core::error::Error for FileError {
             Self::Option { name: _, source } => Some(source.as_ref()),
             Self::Customised(error) => error.source(),
             Self::Encode(error) => Some(error),
-            Self::State(error) => Some(error),
+            Self::State(error) => error.source(),
             Self::Refused(error) => Some(error),
             Self::Exec(error) => Some(error),
             Self::Write(source)
@@ -226,12 +229,6 @@ impl From<ExpressionError> for FileError {
 impl From<SyntaxError<ExecError>> for FileError {
     fn from(error: SyntaxError<ExecError>) -> Self {
         Self::Syntax(error)
-    }
-}
-
-impl From<StateError> for FileError {
-    fn from(error: StateError) -> Self {
-        Self::State(error)
     }
 }
 

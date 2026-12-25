@@ -1,4 +1,4 @@
-use drakeflake_plan::{Origin, Pin, PinnedPackage};
+use drakeflake_state::{Origin, Pin, PinnedPackage};
 
 use super::model_with_managed;
 use crate::hub::ChangesMsg;

@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use drakeflake_config::LayoutConfig;
-use drakeflake_plan::{ManagedState, Priority, UNFREE_LIST};
 use drakeflake_render::{NixValue, PackageAttr, render_attr_name, render_list, split_option_name};
+use drakeflake_state::{ManagedState, Priority, UNFREE_LIST};
 
 use super::customised::{customised_binding, customised_package, package};
 use super::{Placed, Scope, all, parts_from};

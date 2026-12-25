@@ -2,11 +2,11 @@ use std::borrow::Cow;
 use std::path::{Component, Path, PathBuf};
 
 use drakeflake_checkup::FLAKE_FILE;
-use drakeflake_edit::insert;
+use drakeflake_edit::{ImportedBy, Module};
 use drakeflake_file::{ManagedOptionExt as _, own_value};
 use drakeflake_flake::Nix;
-use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::OptionName;
+use drakeflake_state::{ManagedOption, ManagedState};
 use drakeflake_validate::{OptionType, ValueShape, relative_path};
 use serde::Serialize;
 
@@ -18,7 +18,7 @@ use super::super::setup::relative_to;
 use super::super::{Hub, HubError};
 use super::error::OwnFileError;
 use super::hosts::Imports;
-use super::place::{inside, sets_by_full_name};
+use super::place::inside;
 use super::plan::{Edited, file_change, target_of};
 use super::verdict::unchanged;
 use super::{Handover, OwnPlan, flake_folder, shown_name};
@@ -88,14 +88,14 @@ impl<'a> Setting<'a> {
                 }
             };
 
-            if single && sets_by_full_name(&text, self.name) {
+            if single && Module::new(&text, ImportedBy::System).sets(self.name) {
                 return Err(OwnFileError::SetElsewhere(name));
             }
 
             let moved =
                 value_for((self.name, &self.option), &self.entry, dir, &name).and_then(|value| {
                     Ok(Edited {
-                        after: insert(&text, self.name, &value)?,
+                        after: Module::new(&text, ImportedBy::System).insert(self.name, &value)?,
                         before: text,
                     })
                 });

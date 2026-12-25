@@ -3,9 +3,9 @@ use std::path::PathBuf;
 
 use drakeflake_exec::LONG_TIMEOUT;
 use drakeflake_flake::{Nix, Target, pinned_versions};
-use drakeflake_plan::{Commit, Origin, Pin, SourceHash};
 use drakeflake_pulls::{Github, GithubError, Login, Repo};
 use drakeflake_render::PackageAttr;
+use drakeflake_state::{Commit, Origin, Pin, SourceHash};
 use serde::Deserialize;
 
 use crate::error::PinsError;

@@ -1,4 +1,4 @@
-use drakeflake_plan::{ManagedOption, Priority};
+use drakeflake_state::{ManagedOption, Priority};
 
 use super::managed::ManagedOptionExt as _;
 use super::priority::{apply, wrap};

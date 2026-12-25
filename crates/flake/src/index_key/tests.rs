@@ -70,7 +70,7 @@ fn option_index_key_of_a_git_checkout_covers_tracked_files() {
     let git = |args: &[&str]| {
         let mut all = vec!["-C", dir.path().to_str().unwrap()];
         all.extend_from_slice(args);
-        Context::system().command("git", &all, SHORT_TIMEOUT)
+        Context::system().command("git", &all, drakeflake_exec::SHORT_TIMEOUT)
     };
 
     if git(&["init", "-q"]).is_err() {

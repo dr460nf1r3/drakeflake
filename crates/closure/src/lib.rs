@@ -19,7 +19,9 @@ pub use builds::{BUILD_LOGS, Build, Builds, LastBuilds};
 pub use by_hand::{ByHand, by_hand, removal};
 pub use difference::{Difference, difference};
 pub use error::ClosureError;
-pub use generations::{DAY, Retention, generations_of, home_profile, number, own_profiles};
+pub use generations::{
+    DAY, Retention, SYSTEM_PROFILE, generations_of, home_profile, number, own_profiles, selected_in,
+};
 pub use graph::{Closure, Package, Reasons};
 pub use keepers::{Cleanup, DevShells, Keeper, Keepers, Preview, Reach};
 pub use links::{Holder, Link, Places};

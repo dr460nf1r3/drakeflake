@@ -1,4 +1,3 @@
-use std::ffi::OsStr;
 use std::path::Path;
 
 use drakeflake_exec::SHORT_TIMEOUT;
@@ -127,39 +126,11 @@ fn worktree_state(nix: &Nix, target: &Target) -> String {
     };
 
     // Nix never sees untracked files, so only tracked edits may change the fingerprint.
-    let diffed = nix.context().probe(
-        "git",
-        [
-            OsStr::new("-C"),
-            dir.as_os_str(),
-            OsStr::new("diff"),
-            OsStr::new("--no-ext-diff"),
-            // A textconv filter can decrypt secrets.
-            OsStr::new("--no-textconv"),
-            OsStr::new("--no-color"),
-            OsStr::new("--binary"),
-            OsStr::new("HEAD"),
-        ],
-        SHORT_TIMEOUT,
-    );
-
-    match diffed {
-        Ok(captured) if captured.success() => {
-            drakeflake_fs::fnv1a_hex(captured.stdout().as_bytes())
-        }
-        Ok(captured) => {
-            log::debug!(
-                "no worktree state for {}: {}",
-                dir.display(),
-                captured.stderr().trim()
-            );
-            String::new()
-        }
-        Err(error) => {
-            log::debug!("no worktree state for {}: {error}", dir.display());
-            String::new()
-        }
-    }
+    drakeflake_git::Repository::at(nix.context(), &dir)
+        .tracked_changes()
+        .map_or_else(String::new, |changes| {
+            drakeflake_fs::fnv1a_hex(changes.as_bytes())
+        })
 }
 
 pub fn list_hosts(nix: &Nix, flake: &str) -> Result<HostList, FlakeError> {

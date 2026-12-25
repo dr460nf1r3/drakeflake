@@ -2,9 +2,10 @@ use core::time::Duration;
 
 use drakeflake_exec::ExecError;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
+use drakeflake_store::PackageIndex;
 
 use super::*;
-use crate::hub::test_support::{console_lines, local_target};
+use crate::hub::test_support::{console_lines, fresh, local_target};
 
 const WAIT: Duration = Duration::from_secs(10);
 const INDEX: &str = r#"{"kate": {"v": "1", "d": ""}, "hello": {"v": "2", "d": ""}}"#;
@@ -34,7 +35,7 @@ fn hub(
     let hub = Arc::new(Hub::with_context(context));
     let target = local_target(dir.path());
     let cache = hub.caches().for_target(&target);
-    cache.write(PACKAGES_FILE, INDEX).unwrap();
+    assert!(cache.store_packages::<PackageIndex>(&fresh(INDEX)).saved);
     hub.session().update(|state| state.target = Some(target));
 
     let folder = hub.caches().path().unwrap().join(FOLDER);

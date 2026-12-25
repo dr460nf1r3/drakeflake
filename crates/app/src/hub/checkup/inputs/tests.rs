@@ -1,6 +1,7 @@
 use drakeflake_exec::Context;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
-use drakeflake_plan::{HEADER, ManagedState};
+use drakeflake_plan::HEADER;
+use drakeflake_state::ManagedState;
 
 use super::refusal::Reason;
 use super::*;

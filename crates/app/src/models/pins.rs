@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use drakeflake_exec::CancelToken;
 use drakeflake_pins::{Cpu, Module, PinsError};
-use drakeflake_plan::{Commit, Origin, Pin, PinnedPackage};
 use drakeflake_render::PackageAttr;
+use drakeflake_state::{Commit, Origin, Pin, PinnedPackage};
 use qtbridge::qobject;
 use serde_json::{Value, json};
 

@@ -1,4 +1,4 @@
-use drakeflake_plan::Commit;
+use drakeflake_state::Commit;
 use serde::{Deserialize, Serialize};
 
 use crate::repo::Repo;

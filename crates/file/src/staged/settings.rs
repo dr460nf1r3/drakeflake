@@ -1,7 +1,7 @@
 use core::fmt;
 use core::str::FromStr;
 
-use drakeflake_plan::{InputMode, ManagedOption, Priority};
+use drakeflake_state::{InputMode, ManagedOption, Priority};
 use serde::{Deserialize, Deserializer, de};
 use serde_json::Value;
 
@@ -85,7 +85,7 @@ pub fn parse_mode(text: &str) -> Result<InputMode, StageError> {
         "" => Ok(InputMode::Typed),
         _ => text
             .parse()
-            .map_err(|error: drakeflake_plan::UnknownMode| StageError::UnknownMode(error.0)),
+            .map_err(|error: drakeflake_state::UnknownMode| StageError::UnknownMode(error.0)),
     }
 }
 

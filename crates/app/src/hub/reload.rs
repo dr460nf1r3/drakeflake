@@ -1,6 +1,5 @@
 //! The generated files only assign values, so declarations and the package set stay.
 
-mod error;
 mod fingerprint;
 mod names;
 
@@ -10,19 +9,16 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use drakeflake_evaluate::Cache;
-use drakeflake_evaluate::cache::{HOME_USERS_FILE, Refresh, VALUES_FILE};
+use drakeflake_evaluate::cache::Refresh;
 use drakeflake_flake::{Nix, OptionSource};
-use drakeflake_plan::ManagedState;
 use drakeflake_render::{OptionName, UserName};
-use drakeflake_store::ValueSnapshot;
-use error::MergeError;
+use drakeflake_state::ManagedState;
 use fingerprint::{Basis, adopt_if_unchanged, fingerprint_of};
 pub(super) use fingerprint::{adopt_fingerprint, flake_matches_cache};
 pub(super) use names::HOME_PREFIX;
 use names::{HOME_USERS, Layout, changed_options, same_modules, same_overlays, split_names};
-use serde_json::{Map, Value};
 
-use super::home::{HomeCache, HomeFiles};
+use super::home::HomeCache;
 use super::load::{Loader, forget_skips};
 use super::services::Services;
 use super::system::module_kind;
@@ -59,7 +55,7 @@ impl Loader<'_> {
         let users_kept = !system
             .iter()
             .any(|name| name.as_str().starts_with(HOME_USERS))
-            || cache.remove(HOME_USERS_FILE).is_ok();
+            || cache.forget_home_users();
 
         let evaluated = steps::run(
             self.nix,
@@ -84,13 +80,13 @@ impl Loader<'_> {
             return true;
         }
 
+        let tree = OptionSource::from(self.target.kind);
         let result = {
             let _activity = self.console.activity(
                 "values",
                 format!("Updating {} changed option values…", names.len()),
             );
 
-            let tree = OptionSource::from(self.target.kind);
             drakeflake_flake::selected_values(self.nix, self.target, &tree, names)
         };
 
@@ -109,7 +105,7 @@ impl Loader<'_> {
             }
         };
 
-        match merge_into(cache, VALUES_FILE, &fresh, names) {
+        match cache.merge_values(&tree, &fresh, names) {
             Ok(snapshot) => {
                 self.post(|mail| mail.post_options(OptionsMsg::Snapshot(Arc::new(snapshot))))
             }
@@ -131,15 +127,14 @@ impl Loader<'_> {
         let mut complete = true;
 
         for (user, names) in homes {
-            let files = HomeFiles::of(user);
+            let tree = OptionSource::HomeManager(user.clone());
 
             if selected.as_ref() != Some(user) {
                 log::debug!("dropping the cached Home Manager values of {user}");
-                complete &= cache.remove(&files.values).is_ok();
+                complete &= cache.forget_values(&tree);
                 continue;
             }
 
-            let tree = OptionSource::HomeManager(user.clone());
             let result = drakeflake_flake::selected_values(self.nix, self.target, &tree, names);
 
             if !self.is_current() {
@@ -158,7 +153,7 @@ impl Loader<'_> {
                 }
             };
 
-            match merge_into(cache, &files.values, &fresh, names) {
+            match cache.merge_values(&tree, &fresh, names) {
                 Ok(snapshot) => {
                     self.post_home_for(user, vec![OptionsMsg::Snapshot(Arc::new(snapshot))]);
                 }
@@ -307,53 +302,6 @@ fn merge_base(
     previous
         .filter(|previous| found == Some(previous.fingerprint.as_str()))
         .map(|previous| previous.state)
-}
-
-fn merge_into(
-    cache: &Cache,
-    name: &str,
-    fresh: &str,
-    requested: &[OptionName],
-) -> Result<ValueSnapshot, MergeError> {
-    let cached = cache
-        .read(name)
-        .ok_or_else(|| MergeError::NotCached(name.to_owned()))?;
-
-    let merged = merge_snapshot_text(&cached, fresh, requested)?;
-    let snapshot = merged
-        .parse::<ValueSnapshot>()
-        .map_err(MergeError::Snapshot)?;
-
-    cache
-        .write(name, &merged)
-        .map_err(|source| MergeError::Write {
-            name: name.to_owned(),
-            source,
-        })?;
-    Ok(snapshot)
-}
-
-fn merge_snapshot_text(
-    cached: &str,
-    fresh: &str,
-    requested: &[OptionName],
-) -> Result<String, MergeError> {
-    let parse = |text: &str, what: &'static str| {
-        serde_json::from_str::<Map<String, Value>>(text)
-            .map_err(|source| MergeError::NotAnObject { what, source })
-    };
-
-    let mut merged = parse(cached, "cached")?;
-    let fresh = parse(fresh, "updated")?;
-    for name in requested {
-        if !fresh.contains_key(name.as_str()) {
-            merged.remove(name.as_str());
-        }
-    }
-
-    merged.extend(fresh);
-
-    Ok(Value::Object(merged).to_string())
 }
 
 #[cfg(test)]

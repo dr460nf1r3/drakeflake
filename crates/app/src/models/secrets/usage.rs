@@ -1,7 +1,7 @@
 use core::fmt;
 
-use drakeflake_plan::{ManagedOption, ManagedState};
 use drakeflake_render::{OptionName, split_option_name};
+use drakeflake_state::{ManagedOption, ManagedState};
 
 use super::declare::{Setting, expression};
 use super::names::{SecretName, path_expression};

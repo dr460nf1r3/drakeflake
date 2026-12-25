@@ -18,8 +18,8 @@ use std::sync::Arc;
 
 pub use adopting::{Adoption, look as look_for_adoption};
 use drakeflake_exec::CancelToken;
-use drakeflake_plan::ManagedState;
 use drakeflake_render::OptionName;
+use drakeflake_state::ManagedState;
 pub use entry::{EntryPlace, EntryRequest, OwnEntry, look as look_at_entries};
 pub use error::OwnFileError;
 pub use hosts::Hosts;

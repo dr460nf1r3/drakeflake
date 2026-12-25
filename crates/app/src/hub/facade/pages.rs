@@ -7,8 +7,8 @@ use drakeflake_checkup::Fix;
 use drakeflake_closure::{Closure, Store};
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::FlakeReference;
-use drakeflake_plan::{Customisation, ManagedState, Origin};
 use drakeflake_render::{OptionName, PackageAttr};
+use drakeflake_state::{Customisation, ManagedState, Origin};
 
 use crate::hub::entries::{self, EntryList};
 use crate::hub::ownfiles::OwnOption;

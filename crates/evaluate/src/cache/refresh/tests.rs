@@ -90,7 +90,7 @@ fn a_committed_refresh_is_current_for_its_fingerprint() {
 #[test]
 fn a_second_refresh_is_refused_or_waits_until_cancelled() {
     let (_dir, cache) = complete_cache("old");
-    let other = Cache::at(cache.dir().unwrap().to_path_buf());
+    let other = Cache::at(cache.dir.clone().unwrap());
 
     let held = cache.begin_refresh(Wait::No).unwrap();
 
@@ -117,7 +117,7 @@ fn a_second_refresh_is_refused_or_waits_until_cancelled() {
 #[test]
 fn a_waiting_refresh_starts_once_the_holder_ends() {
     let (_dir, cache) = complete_cache("old");
-    let holder = Cache::at(cache.dir().unwrap().to_path_buf());
+    let holder = Cache::at(cache.dir.clone().unwrap());
     let held = holder.begin_refresh(Wait::No).unwrap();
 
     std::thread::scope(|scope| {
@@ -144,7 +144,7 @@ fn adopting_needs_the_data_of_the_expected_fingerprint() {
     assert!(cache.adopt("old", "new").unwrap());
     assert!(cache.is_current(Some("new")));
 
-    fs::remove_file(cache.dir().unwrap().join(VALUES_FILE)).unwrap();
+    fs::remove_file(cache.dir.as_ref().unwrap().join(VALUES_FILE)).unwrap();
     assert!(
         !cache.adopt("new", "newer").unwrap(),
         "incomplete data belongs to no fingerprint"
@@ -206,7 +206,7 @@ fn only_home_manager_users_and_values_are_forgotten() {
 #[test]
 fn a_write_lock_waits_for_no_refresh_and_blocks_one() {
     let (_dir, cache) = complete_cache("old");
-    let other = Cache::at(cache.dir().unwrap().to_path_buf());
+    let other = Cache::at(cache.dir.clone().unwrap());
 
     let refresh = cache.begin_refresh(Wait::No).unwrap();
     assert!(matches!(other.lock_for_write(), Err(RefreshError::Busy)));

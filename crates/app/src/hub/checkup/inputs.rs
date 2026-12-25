@@ -10,7 +10,7 @@ use drakeflake_checkup::{CheckupError, FLAKE_FILE, Fix, NewInput, diff, users_of
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::lock::{is_input_name, read_lock};
 use drakeflake_flake::{FlakeError, FlakeReference, Nix, Offer, read_offer, source_prefix};
-use drakeflake_plan::FlakeModule;
+use drakeflake_state::FlakeModule;
 use refusal::{Refusal, refusal};
 
 use super::{CheckupFailure, FileChange, change, local_target, sources};

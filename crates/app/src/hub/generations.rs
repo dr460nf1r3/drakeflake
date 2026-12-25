@@ -4,8 +4,8 @@ use core::str::FromStr;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::UNIX_EPOCH;
 
+use drakeflake_closure::{Link, SYSTEM_PROFILE, generations_of, number, selected_in};
 pub use home::{list_for, running};
 use serde::Serialize;
 
@@ -18,7 +18,6 @@ use super::rebuild::console_elevation;
 use super::system::{System, activate_specialisation};
 use super::{GenerationsMsg, Hub, HubError, Mode, find_program};
 
-pub(super) const PROFILES: &str = "/nix/var/nix/profiles";
 pub(super) const CURRENT_SYSTEM: &str = "/run/current-system";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -96,15 +95,15 @@ impl FromStr for GenerationAction {
 }
 
 struct Pointers {
-    current: Option<PathBuf>,
+    current: Option<u32>,
     running: Option<PathBuf>,
     booted: Option<PathBuf>,
 }
 
 impl Pointers {
-    fn read(profiles: &Path) -> Self {
+    fn read(profile: &Path) -> Self {
         Self {
-            current: std::fs::read_link(profiles.join("system")).ok(),
+            current: selected_in(profile),
             running: canonical(Path::new(CURRENT_SYSTEM)),
             booted: canonical(Path::new("/run/booted-system")),
         }
@@ -135,8 +134,12 @@ impl Exclusive {
             return Outcome::Failed;
         };
 
-        let profile = Path::new(PROFILES).join("system");
-        self.delete_from(&profile, &elevation.prefix(), &env, generation.id)
+        self.delete_from(
+            Path::new(SYSTEM_PROFILE),
+            &elevation.prefix(),
+            &env,
+            generation.id,
+        )
     }
 
     fn delete_from(&self, profile: &Path, prefix: &[OsString], env: &Path, id: u32) -> Outcome {
@@ -198,7 +201,7 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
         return home::act(hub, id, &action);
     }
 
-    let generation = generation_by_id(Path::new(PROFILES), id)
+    let generation = generation_by_id(Path::new(SYSTEM_PROFILE), id)
         .ok_or_else(|| HubError::invalid(format!("Generation {id} does not exist")))?;
 
     log::info!(
@@ -261,35 +264,28 @@ fn canonical(path: &Path) -> Option<PathBuf> {
 }
 
 #[must_use = "only reads the profiles, nothing is activated"]
-pub fn list_generations(profiles: &Path) -> Vec<Generation> {
-    generations_in(profiles, &Pointers::read(profiles))
+pub fn list_generations(profile: &Path) -> Vec<Generation> {
+    generations_in(profile, &Pointers::read(profile))
 }
 
-fn generation_by_id(profiles: &Path, id: u32) -> Option<Generation> {
-    generation(
-        &profiles.join(format!("system-{id}-link")),
-        &Pointers::read(profiles),
-    )
+fn generation_by_id(profile: &Path, id: u32) -> Option<Generation> {
+    let link = generations_of(profile)
+        .into_iter()
+        .find(|link| number(link) == Some(id))?;
+
+    generation(&link, &Pointers::read(profile))
 }
 
-fn generations_in(profiles: &Path, pointers: &Pointers) -> Vec<Generation> {
-    let entries = match std::fs::read_dir(profiles) {
-        Ok(entries) => entries,
-        Err(err) => {
-            log::warn!("cannot list generations in {}: {err}", profiles.display());
-            return Vec::new();
-        }
-    };
-
-    let mut generations: Vec<Generation> = readable(entries, profiles)
-        .filter_map(|entry| generation(&entry.path(), pointers))
+fn generations_in(profile: &Path, pointers: &Pointers) -> Vec<Generation> {
+    let generations: Vec<Generation> = generations_of(profile)
+        .iter()
+        .filter_map(|link| generation(link, pointers))
         .collect();
 
-    generations.sort_by_key(|generation| core::cmp::Reverse(generation.id));
     log::debug!(
-        "generations: {} listed in {}, current {:?}, running {:?}",
+        "generations: {} listed of {}, current {:?}, running {:?}",
         generations.len(),
-        profiles.display(),
+        profile.display(),
         generations
             .iter()
             .find(|generation| generation.current)
@@ -302,16 +298,11 @@ fn generations_in(profiles: &Path, pointers: &Pointers) -> Vec<Generation> {
     generations
 }
 
-fn generation(link: &Path, pointers: &Pointers) -> Option<Generation> {
-    let name = link.file_name()?.to_str()?;
-    let id: u32 = name
-        .strip_prefix("system-")?
-        .strip_suffix("-link")?
-        .parse()
-        .ok()?;
+fn generation(link: &Link, pointers: &Pointers) -> Option<Generation> {
+    let id = number(link)?;
 
-    let Some(target) = canonical(link) else {
-        log::debug!("generation {id}: {} is dangling", link.display());
+    let Some(target) = canonical(&link.path) else {
+        log::debug!("generation {id}: {} is dangling", link.path.display());
         return None;
     };
 
@@ -335,18 +326,13 @@ fn generation(link: &Path, pointers: &Pointers) -> Option<Generation> {
 
     Some(Generation {
         id,
-        date: std::fs::symlink_metadata(link)
-            .and_then(|meta| meta.modified())
-            .ok()
-            .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-            .map(|age| age.as_secs()),
+        date: link.modified,
         version: system_version(&target).or_else(|| {
             log::debug!("generation {id}: no nixos-version or darwin-version");
             None
         }),
         kernel: kernel_name(&target),
-        current: pointers.current.as_deref().and_then(Path::file_name)
-            == Some(std::ffi::OsStr::new(&name)),
+        current: pointers.current == Some(id),
         running: pointers.running.as_ref() == Some(&target) || running_specialisation.is_some(),
         running_specialisation,
         specialisations,

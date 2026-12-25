@@ -1,4 +1,4 @@
-use drakeflake_plan::{Argument, CustomScope, Customisation, ManagedState};
+use drakeflake_state::{Argument, CustomScope, Customisation, ManagedState};
 use serde_json::json;
 
 use crate::staged::{ChangeKey, PackageChange, PackageState, StagedChanges};

@@ -1,4 +1,4 @@
-use drakeflake_plan::{ManagedOption, ManagedState};
+use drakeflake_state::{ManagedOption, ManagedState};
 
 use super::super::names::{path_expression, used_secret};
 use super::super::usage::{UseError, remove, takes_secret, use_in};

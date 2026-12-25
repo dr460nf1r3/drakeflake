@@ -14,6 +14,9 @@ debug output is filtered.
 - Every suite runs with a `curl` that answers for `api.github.com/repos` from
   `tests/fixtures/github/curl` and hands all other addresses to the real one.
   Its `gh` prints a made-up token.
+- That `curl` depends on `crates/request`: the address is the last argument,
+  `-o` comes before a file, a token arrives through `--config -`, and the last
+  line of the answer is the status with the asked details.
 - The same `curl` answers for binary caches, Cachix and one patch. The `nix` in
   `tests/fixtures/store` answers for flakes that are read before they are added,
   test builds and the impact check. It hands every other call to the real one. A

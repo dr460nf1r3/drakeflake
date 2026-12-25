@@ -5,10 +5,6 @@ let
   __OPTION_AT__
   tree = __TREE__;
   attempt = fallback: v: let r = builtins.tryEval (builtins.deepSeq v v); in if r.success then r.value else fallback;
-  ownerOf = node: rest:
-    if lib.isOption node then { option = node; inherit rest; }
-    else if rest == [ ] || !(builtins.isAttrs node) || !(node ? ${builtins.head rest}) then null
-    else ownerOf node.${builtins.head rest} (builtins.tail rest);
   owner = ownerOf tree loc;
   __PLAIN__
   dig = rest: v:

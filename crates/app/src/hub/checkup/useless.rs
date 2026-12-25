@@ -97,9 +97,15 @@ pub(super) fn proven(
     fixes: Vec<(String, Fix)>,
     notes: &mut Vec<String>,
 ) -> Result<Proven, CheckupFailure> {
-    let (removals, mut others): (Vec<_>, Vec<_>) = fixes
-        .into_iter()
-        .partition(|(_, fix)| matches!(fix, Fix::RemoveSetting { name: _, option: _ }));
+    let (removals, mut others): (Vec<_>, Vec<_>) = fixes.into_iter().partition(|(_, fix)| {
+        matches!(
+            fix,
+            Fix::RemoveSetting {
+                option: _,
+                imported_by: _
+            }
+        )
+    });
 
     let removals: Vec<Removal> = removals
         .into_iter()
@@ -155,7 +161,10 @@ pub(super) fn options_of(fixes: &[(String, Fix)]) -> Vec<OptionName> {
     fixes
         .iter()
         .filter_map(|(_, fix)| match fix {
-            Fix::RemoveSetting { name: _, option } => Some(option.clone()),
+            Fix::RemoveSetting {
+                option,
+                imported_by: _,
+            } => Some(option.clone()),
             Fix::RemoveInput(_)
             | Fix::Follow {
                 parent: _,

@@ -171,7 +171,7 @@ fn only_packages_that_lost_something_are_reported() {
 
 #[test]
 fn a_test_build_holds_the_text_of_the_patch() {
-    let patch = drakeflake_plan::Patch {
+    let patch = drakeflake_state::Patch {
         name: "fix.patch".parse().unwrap(),
         text: "+++ b/__FILE__\n".to_owned(),
     };

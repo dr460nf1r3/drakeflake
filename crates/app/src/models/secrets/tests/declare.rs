@@ -2,7 +2,7 @@ use std::path::Path;
 
 use drakeflake_file::ManagedStateExt as _;
 use drakeflake_flake::SopsScope;
-use drakeflake_plan::{InputMode, ManagedState};
+use drakeflake_state::{InputMode, ManagedState};
 
 use super::super::declare::{DeclareError, Host, Request, Setting, settings};
 use super::super::planned::declares;

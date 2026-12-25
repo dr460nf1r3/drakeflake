@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path};
 
 use drakeflake_flake::DeclaredSecret;
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 use drakeflake_validate::relative_path;
 
 use super::names::SecretName;

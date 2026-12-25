@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use drakeflake_plan::Commit;
+use drakeflake_state::Commit;
 
 use crate::error::GithubError;
 use crate::github::Github;

@@ -1,0 +1,18 @@
+[package]
+name = "drakeflake-git"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+drakeflake-exec.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+drakeflake-exec = { workspace = true, features = ["testing"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

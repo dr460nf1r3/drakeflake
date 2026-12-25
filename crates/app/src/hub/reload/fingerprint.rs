@@ -1,4 +1,4 @@
-use drakeflake_evaluate::cache::{FINGERPRINT_FILE, Refresh, VALUES_FILE};
+use drakeflake_evaluate::cache::Refresh;
 use drakeflake_flake::{Nix, Target};
 
 use super::super::CacheRoot;
@@ -19,11 +19,8 @@ pub(in crate::hub) fn flake_matches_cache(
     nix: &Nix,
     target: &Target,
 ) -> bool {
-    let cache = cache_root.for_target(target);
-    let cached =
-        cache.read(FINGERPRINT_FILE).as_deref() == Some(fresh) && cache.contains(VALUES_FILE);
-
-    cached && fingerprint_of(nix, target).is_some_and(|now| now == fresh)
+    cache_root.for_target(target).is_current(Some(fresh))
+        && fingerprint_of(nix, target).is_some_and(|now| now == fresh)
 }
 
 /// The write left every value alone, so the data cached for `expected` holds for the new flake.

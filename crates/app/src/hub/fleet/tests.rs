@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use drakeflake_evaluate::cache::FLEET_FILE;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_flake::SystemKind;
 
@@ -84,13 +83,23 @@ fn word(message: FleetMsg) -> String {
 
 /// Each message as a short word, in the order they were reported.
 fn read(nix: &Nix, flake: &str, colmena: Option<&Colmena>, cache: &Cache) -> Vec<String> {
+    read_in(None, nix, flake, colmena, cache)
+}
+
+fn read_in(
+    cache_root: Option<&Path>,
+    nix: &Nix,
+    flake: &str,
+    colmena: Option<&Colmena>,
+    cache: &Cache,
+) -> Vec<String> {
     let seen = Mutex::new(Vec::new());
     let request = Request {
         cache,
         fingerprint: Some("abc"),
-        use_cache: NodeCache::Reuse,
+        cache_use: CacheUse::Reuse,
         records: None,
-        cache_root: cache.dir().and_then(Path::parent),
+        cache_root,
     };
 
     read_fleet(
@@ -129,13 +138,18 @@ fn a_flake_without_a_hive_runs_no_colmena() {
     });
 
     let (_dir, cache) = temp_cache();
-    cache.write(FLEET_FILE, "{}").unwrap();
+    let known = drakeflake_evaluate::fleet_nodes(&cache, Some("old"), CacheUse::Reuse, || {
+        Ok::<_, FleetProblem>(Vec::new())
+    });
+
+    assert_eq!(known.unwrap(), []);
+    assert!(drakeflake_evaluate::is_hive(&cache));
 
     let seen = read(&nix, "path:/flake", Some(&stub("absent")), &cache);
 
     assert_eq!(seen, ["absent"]);
     assert!(colmena_calls(&runner).is_empty());
-    assert!(!cache.contains(FLEET_FILE));
+    assert!(!drakeflake_evaluate::is_hive(&cache));
 }
 
 #[test]
@@ -233,7 +247,7 @@ fn a_failed_node_list_is_reported_and_not_cached() {
         read(&nix, "path:/flake", Some(&stub("failing")), &cache),
         ["detected", "failed colmena"]
     );
-    assert!(!cache.contains("fleet.json"));
+    assert!(!drakeflake_evaluate::is_hive(&cache));
 }
 
 #[test]
@@ -288,7 +302,14 @@ fn a_read_hive_tells_the_tray_its_target() {
         None
     );
 
-    read(&nix, "path:/flake", Some(&stub("pointer")), &cache);
+    let colmena = stub("pointer");
+    read_in(
+        Some(dir.path()),
+        &nix,
+        "path:/flake",
+        Some(&colmena),
+        &cache,
+    );
 
     assert_eq!(
         drakeflake_evaluate::fleet_target(Some(dir.path()), "/flake"),

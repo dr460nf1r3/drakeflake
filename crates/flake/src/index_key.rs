@@ -1,10 +1,10 @@
 //! Generated files are left out of the keys so an Apply does not rebuild the option index.
 
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use drakeflake_exec::{Context, SHORT_TIMEOUT};
+use drakeflake_exec::Context;
 use drakeflake_fs::{fnv1a, fnv1a_from};
+use drakeflake_git::Repository;
 
 use crate::expr::EVAL_VERSION;
 use crate::flake_target::{SystemKind, Target, git_root, local_flake_dir};
@@ -118,29 +118,7 @@ fn source_hash(exec: &Context, dir: &Path, generated: &[PathBuf]) -> (usize, u64
 fn flake_files<'a>(exec: &Context, dir: &'a Path) -> (&'a Path, Vec<PathBuf>) {
     let root = git_root(dir).unwrap_or(dir);
 
-    let tracked = exec
-        .probe(
-            "git",
-            [
-                OsStr::new("-C"),
-                root.as_os_str(),
-                OsStr::new("ls-files"),
-                OsStr::new("-z"),
-                OsStr::new("--cached"),
-            ],
-            SHORT_TIMEOUT,
-        )
-        .ok()
-        .filter(drakeflake_exec::Captured::success);
-
-    if let Some(captured) = tracked {
-        let files = captured
-            .stdout()
-            .split('\0')
-            .filter(|name| !name.is_empty())
-            .map(PathBuf::from)
-            .collect();
-
+    if let Some(files) = Repository::at(exec, root).tracked_files() {
         return (root, files);
     }
 

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use drakeflake_file::GitState;
 use drakeflake_flake::{Nix, SystemKind, Target, same_flake};
+use drakeflake_git::{FileState, file_state};
 
 use super::host_list::{hosts_of, last_known};
 use super::ids::LoadGeneration;
@@ -292,7 +292,7 @@ pub(super) fn check(
                 });
             }
 
-            if file.exists() && drakeflake_file::git_state(nix.context(), file) == GitState::Untracked {
+            if file.exists() && file_state(nix.context(), file) == FileState::Untracked {
                 warnings.push(Warning {
                     id: WarningId::Untracked,
                     text: format!("{name} is not tracked by git, so the flake cannot see it."),

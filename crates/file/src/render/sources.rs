@@ -1,5 +1,5 @@
-use drakeflake_plan::{ManagedState, Origin};
 use drakeflake_render::{NixValue, render_attr_name, render_string};
+use drakeflake_state::{ManagedState, Origin};
 
 use super::customised::package as package_expression;
 use crate::error::FileError;
@@ -76,7 +76,7 @@ pub fn hardware_modules(state: &ManagedState) -> Result<(Vec<String>, Vec<String
     Ok((vec![binding], imports))
 }
 
-fn fetched(origin: &Origin, pin: &drakeflake_plan::Pin, indent: &str) -> String {
+fn fetched(origin: &Origin, pin: &drakeflake_state::Pin, indent: &str) -> String {
     format!(
         "builtins.fetchTarball {{\n{indent}  url = {};\n{indent}  sha256 = {};\n{indent}}}",
         render_string(&origin.archive(&pin.rev)),

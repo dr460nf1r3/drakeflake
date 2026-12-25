@@ -1,4 +1,4 @@
-use drakeflake_plan::Customisation;
+use drakeflake_state::Customisation;
 use serde_json::json;
 
 use super::model_with_managed;

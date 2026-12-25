@@ -1,6 +1,7 @@
 use std::io::Write as _;
 
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
+use drakeflake_request::RequestError;
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use tempfile::TempDir;
@@ -73,10 +74,10 @@ fn upstream(name: &'static str, tag: &'static str) -> Context {
     let (_runner, exec) = ScriptedRunner::start(move |call: &Call| {
         let url = call.args.last().unwrap().to_str().unwrap();
 
-        match call.arg_after("-o").unwrap() {
-            "/dev/null" => {}
-            file if url.ends_with(source::LIST) => fs::write(file, list(name)).unwrap(),
-            file => fs::write(file, icons_archive()).unwrap(),
+        match call.arg_after("-o") {
+            None => assert!(call.has_arg("-I")),
+            Some(file) if url.ends_with(source::LIST) => fs::write(file, list(name)).unwrap(),
+            Some(file) => fs::write(file, icons_archive()).unwrap(),
         }
 
         Ok(success(&format!("200 {tag}")))
@@ -125,9 +126,12 @@ fn a_failed_download_leaves_the_stored_list() {
 
     assert!(matches!(
         refused(failure("curl: (6) Could not resolve host")),
-        CatalogError::Unreachable(line) if line == "curl: (6) Could not resolve host"
+        CatalogError::Request(RequestError::Failed(line)) if line == "curl: (6) Could not resolve host"
     ));
-    assert!(matches!(refused(success("404 ")), CatalogError::Status(code) if code == "404"));
+    assert!(matches!(
+        refused(success("404 ")),
+        CatalogError::Status(404)
+    ));
     assert_eq!(kept.names(&[]), ["B", "First"]);
 }
 

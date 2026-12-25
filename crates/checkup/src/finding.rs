@@ -1,5 +1,6 @@
 use core::ops::Range;
 
+use drakeflake_edit::ImportedBy;
 use drakeflake_render::OptionName;
 use drakeflake_validate::Site;
 
@@ -44,9 +45,8 @@ pub enum Fix {
     DeadCode,
     Replace(Replacement),
     RemoveSetting {
-        /// As the file writes it, which a module of Home Manager does without the user.
-        name: OptionName,
         option: OptionName,
+        imported_by: ImportedBy,
     },
 }
 

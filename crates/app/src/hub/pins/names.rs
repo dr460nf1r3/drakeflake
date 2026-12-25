@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use drakeflake_plan::ManagedState;
+use drakeflake_state::ManagedState;
 
 /// What the generated file takes from other sources, as the history and the commit message name it.
 pub fn taken(state: &ManagedState) -> BTreeSet<String> {

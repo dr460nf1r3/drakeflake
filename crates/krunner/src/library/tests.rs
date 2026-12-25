@@ -1,7 +1,10 @@
 use core::time::Duration;
 use std::time::Instant;
 
+use drakeflake_evaluate::cache::Wait;
+use drakeflake_evaluate::{CacheUse, Fresh, fleet_nodes, forget_nodes};
 use drakeflake_exec::testing::{ScriptedRunner, success};
+use drakeflake_store::{OptionIndex, ValueSnapshot};
 
 use super::*;
 use crate::query::find;
@@ -36,7 +39,16 @@ fn ids(library: &Arc<Library>, text: &str) -> Vec<String> {
 
 fn package(cache: &Cache, attr: &str) {
     let text = format!(r#"{{"{attr}":{{"v":"1","d":"Text"}}}}"#);
-    cache.write(PACKAGES_FILE, &text).unwrap();
+    let index: Fresh<PackageIndex> = text.parse().unwrap();
+    assert!(cache.store_packages(&index).saved);
+}
+
+fn options(cache: &Cache, tree: &OptionSource, options: &str, values: &str) {
+    let options: Fresh<OptionIndex> = options.parse().unwrap();
+    let values: Fresh<ValueSnapshot> = values.parse().unwrap();
+
+    assert!(cache.store_options(tree, &options, None).saved);
+    assert!(cache.store_values(tree, &values));
 }
 
 #[test]
@@ -45,35 +57,28 @@ fn nothing_is_found_before_the_first_evaluation() {
     let library = library(dir.path());
 
     assert_eq!(ids(&library, "nix inputs"), NOTHING);
-    assert!(!Cache::at(dir.path().to_owned()).contains(SEARCH_FILE));
+    assert!(Cache::at(dir.path().to_owned()).search_index().is_none());
 }
 
 #[test]
 fn options_carry_their_value_and_home_options_their_user() {
     let dir = tempfile::tempdir().unwrap();
     let cache = Cache::at(dir.path().to_owned());
-    let [home_options, home_values] = home_files("alice");
-
-    for (file, text) in [
-        (
-            OPTIONS_FILE,
-            r#"{"services.openssh.enable":{"description":"Whether to enable `sshd`.\n\nMore.","type":"boolean"},
-                "services.openssh.broken":{"description":"Fails","type":"boolean"}}"#,
-        ),
-        (
-            VALUES_FILE,
-            r#"{"services.openssh.enable":{"v":true},
-                "services.openssh.broken":{"v":{"_drakeflakeError":true}}}"#,
-        ),
-        (HOME_USERS_FILE, r#"["alice"]"#),
-        (
-            &home_options,
-            r#"{"home-manager.users.alice.programs.openssh.package":{"description":"","type":"package"}}"#,
-        ),
-        (&home_values, "{}"),
-    ] {
-        cache.write(file, text).unwrap();
-    }
+    assert!(cache.store_home_users(&["alice".into()]));
+    options(
+        &cache,
+        &OptionSource::System,
+        r#"{"services.openssh.enable":{"description":"Whether to enable `sshd`.\n\nMore.","type":"boolean"},
+            "services.openssh.broken":{"description":"Fails","type":"boolean"}}"#,
+        r#"{"services.openssh.enable":{"v":true},
+            "services.openssh.broken":{"v":{"_drakeflakeError":true}}}"#,
+    );
+    options(
+        &cache,
+        &OptionSource::HomeManager("alice".into()),
+        r#"{"home-manager.users.alice.programs.openssh.package":{"description":"","type":"package"}}"#,
+        "{}",
+    );
 
     let (index, pages) = library(dir.path()).open().unwrap();
     let found = find(&index, pages, "nixopt openssh");
@@ -106,6 +111,7 @@ fn the_older_index_answers_until_the_new_one_is_ready() {
     assert_eq!(ids(&first, "nix firefox"), ["package:firefox"]);
 
     package(&cache, "thunderbird");
+    let refresh = cache.begin_refresh(Wait::No).unwrap();
 
     for library in [&first, &library(dir.path())] {
         assert_eq!(
@@ -115,7 +121,7 @@ fn the_older_index_answers_until_the_new_one_is_ready() {
         );
     }
 
-    cache.write(FINGERPRINT_FILE, "done").unwrap();
+    refresh.commit("done").unwrap();
     let deadline = Instant::now() + Duration::from_secs(10);
 
     while ids(&first, "nix thunderbird").is_empty() {
@@ -134,8 +140,15 @@ fn the_fleet_page_needs_a_hive() {
     let library = library(dir.path());
 
     assert_eq!(ids(&library, "nix fleet"), NOTHING);
-    cache.write(FLEET_FILE, "{}").unwrap();
+    let nodes = fleet_nodes(&cache, Some("abc"), CacheUse::Reuse, || {
+        Ok::<_, ()>(Vec::new())
+    });
+
+    assert_eq!(nodes, Ok(Vec::new()));
     assert_eq!(ids(&library, "nix fleet"), ["page:fleet"]);
+
+    forget_nodes(&cache);
+    assert_eq!(ids(&library, "nix fleet"), NOTHING);
 }
 
 #[test]

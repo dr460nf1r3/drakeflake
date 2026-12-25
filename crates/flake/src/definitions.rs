@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use crate::command::{Query, json_arg};
 use crate::error::FlakeError;
-use crate::expr::DEFINITIONS;
+use crate::expr::{DEFINITIONS, fill};
 use crate::flake_target::Target;
 use crate::nix::Nix;
 
@@ -24,7 +24,7 @@ pub fn definitions(
     option: &OptionName,
 ) -> Result<Option<Definitions>, FlakeError> {
     let loc = split_option_name(option.as_str());
-    let apply = format!("({DEFINITIONS}) {}", json_arg(&loc)?);
+    let apply = format!("({}) {}", fill(DEFINITIONS, &[])?, json_arg(&loc)?);
 
     target.eval_json(nix, &Query::new("definitions", SHORT_TIMEOUT).apply(&apply))
 }

@@ -1,3 +1,4 @@
+use drakeflake_exec::Context;
 use drakeflake_exec::testing::{clone_in, commit, run_git};
 
 use super::*;
@@ -39,7 +40,10 @@ fn a_fetch_lists_the_new_commits_and_a_pull_brings_them() {
     run_git(&flake, &["add", "-N", "drakeflake.nix"]);
 
     let run = fetched(&flake);
-    let new = incoming(&Context::system(), &flake).unwrap();
+    let new = Repository::at(&Context::system(), &flake)
+        .commits(Commits::Incoming)
+        .unwrap();
+
     let subjects: Vec<&str> = new.iter().map(|commit| commit.subject.as_str()).collect();
 
     assert_eq!(subjects, ["third", "second"]);

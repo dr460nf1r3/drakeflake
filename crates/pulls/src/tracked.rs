@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use drakeflake_plan::Commit;
+use drakeflake_state::Commit;
 use serde::{Deserialize, Serialize};
 
 use crate::github::Pull;

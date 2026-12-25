@@ -225,14 +225,14 @@ fn a_superseded_loader_changes_nothing() {
 
     assert!(!session.mark_fresh(old, None));
     assert!(!session.set_index_key(old, None));
-    assert!(!session.set_package_version(old, Some("old")));
+    assert!(!session.set_package_fingerprint(old, Some("old")));
     assert!(!session.select_home_user(old, "alice".into()));
     assert_eq!(session.next_home_epoch(old), None);
 
     let state = session.snapshot();
     assert_eq!(state.fresh.as_deref(), Some("fingerprint of new"));
     assert_eq!(state.index_key.as_deref(), Some("index of new"));
-    assert_eq!(state.package_version, None);
+    assert_eq!(state.package_fingerprint, None);
     assert_eq!(state.home_user, None);
     assert_eq!(session.next_home_epoch(current), Some(HomeEpoch::from(1)));
 }

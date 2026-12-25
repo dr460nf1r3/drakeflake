@@ -50,7 +50,7 @@ fn a_download_that_ends_early_leaves_no_file() {
     for (reply, files) in [
         (Err(ExecError::Cancelled(None)), 0),
         (Ok(failure("curl: (6) Could not resolve host")), 0),
-        (Ok(success("")), 1),
+        (Ok(success("\n200")), 1),
     ] {
         let dir = tempfile::tempdir().unwrap();
         let partial = dir.path().join("files.part");

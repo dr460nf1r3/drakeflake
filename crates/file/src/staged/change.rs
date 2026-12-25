@@ -1,10 +1,10 @@
 use core::fmt;
 use core::str::FromStr;
 
-use drakeflake_plan::{
+use drakeflake_render::{OptionName, PackageAttr, SpecialisationName, UserName};
+use drakeflake_state::{
     Customisation, FlakeModule, ManagedOption, ModulePath, Origin, PinnedPackage,
 };
-use drakeflake_render::{OptionName, PackageAttr, SpecialisationName, UserName};
 use serde::{Deserialize, Serialize};
 
 /// The variant names are those of the saved files, so staged changes from before still load.

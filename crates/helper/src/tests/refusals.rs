@@ -1,7 +1,7 @@
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use drakeflake_plan::{HEADER, MAX_PLAN_FILES, Refusal, WritePlan};
+use drakeflake_plan::{HEADER, MAX_PLAN_FILES, Refusal, STATE_PREFIX, WritePlan};
 
 use super::{ANYONE, apply_json};
 use crate::activate::{activate, checked_system};
@@ -70,6 +70,28 @@ fn foreign_content_and_targets_outside_a_flake_are_refused() {
 
     assert!(!outside.join("drakeflake.nix").exists());
     assert!(!not_ours.exists());
+}
+
+#[test]
+fn a_state_line_must_be_well_formed_but_not_readable_as_settings() {
+    let (_dir, flake) = flake();
+    let target = flake.join("drakeflake.nix");
+    let apply = |state: &str| {
+        let text = format!("{HEADER}{STATE_PREFIX}{state}\n{{ }}\n");
+        apply_json(&plan_json(&[(&target, &text)], &[]), ANYONE)
+    };
+
+    for malformed in ["{", "[]", "{} x"] {
+        let result = apply(malformed);
+        assert!(
+            matches!(result, Err(HelperError::Refused(_))),
+            "{malformed}: {result:?}"
+        );
+        assert!(!target.exists());
+    }
+
+    apply(r#"{"packages":1,"later":[]}"#).unwrap();
+    assert!(target.exists());
 }
 
 #[test]

@@ -1,4 +1,4 @@
-use drakeflake_plan::{ManagedState, Origin, Pin, PinnedPackage};
+use drakeflake_state::{ManagedState, Origin, Pin, PinnedPackage};
 use serde_json::json;
 
 use super::managed;
@@ -108,7 +108,7 @@ fn a_refused_package_leaves_no_source() {
 #[test]
 fn modules_are_staged_with_their_source_and_kept_on_disk() {
     let managed = managed();
-    let path: drakeflake_plan::ModulePath = "lenovo/thinkpad/x1".parse().unwrap();
+    let path: drakeflake_state::ModulePath = "lenovo/thinkpad/x1".parse().unwrap();
     let mut changes = StagedChanges::default();
     changes.stage_module(path.clone(), pin('c'), &managed);
     take(&mut changes, "jq", 'a', &managed);

@@ -1,4 +1,4 @@
-use drakeflake_plan::ManagedOption;
+use drakeflake_state::ManagedOption;
 use serde_json::json;
 
 use super::*;

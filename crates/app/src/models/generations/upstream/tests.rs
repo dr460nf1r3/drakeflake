@@ -1,11 +1,11 @@
 use core::time::Duration;
 
-use drakeflake_file::{Checkout, Upstream};
+use drakeflake_exec::testing::failure;
+use drakeflake_git::{Checkout, Revision, Upstream};
 
 use super::*;
 use crate::hub::GenerationsMsg;
 use crate::hub::gitsync::SyncMsg;
-use crate::hub::revisions::Revision;
 use crate::hub::test_support::{hub_with, local_target};
 use crate::models::generations::GenerationsModel;
 use crate::models::relay::{Relay, SystemNote};
@@ -35,6 +35,7 @@ fn followed(head: Head) -> Followed {
         },
         incoming: vec![Revision {
             hash: "0123456789abcdef".to_owned(),
+            short: "0123456".to_owned(),
             date: 1_740_000_000,
             subject: "<b>new</b>".to_owned(),
         }],
@@ -72,12 +73,15 @@ fn a_flake_without_a_repository_has_a_state_too() {
     assert_eq!(found.value(), json!({ "state": "remote" }));
 
     found.arrived(
-        Followable::Repository(Err(CheckoutError::NoRepository)),
+        Followable::Repository(Err(RepositoryError::NoRepository)),
         None,
     );
     assert_eq!(found.value(), json!({ "state": "none" }));
 
-    found.arrived(Followable::Repository(Err(CheckoutError::Refused)), None);
+    found.arrived(
+        Followable::Repository(Err(RepositoryError::Refused(failure("")))),
+        None,
+    );
     assert_eq!(found.value()["state"], "error");
     assert_eq!(found.behind(), 0_i32);
 }

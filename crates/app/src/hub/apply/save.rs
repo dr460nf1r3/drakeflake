@@ -1,7 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use drakeflake_file::{GitState, Superseded, WriteMethod};
+use drakeflake_file::{Superseded, WriteMethod};
+use drakeflake_git::{FileState, file_state};
 use drakeflake_plan::WritePlan;
 
 use super::super::helper_path;
@@ -118,7 +119,7 @@ impl Exclusive {
 
     pub(in crate::hub) fn track_written(&self, plan: &WritePlan) {
         for file in plan.write.keys() {
-            if drakeflake_file::git_state(self.nix().context(), file) != GitState::Untracked {
+            if file_state(self.nix().context(), file) != FileState::Untracked {
                 continue;
             }
 

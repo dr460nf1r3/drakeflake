@@ -1,178 +1,94 @@
-use std::sync::Arc;
-
 use drakeflake_exec::Context;
 use drakeflake_flake::{Nix, Target, TypeCheck};
-use drakeflake_plan::InputMode;
 use drakeflake_render::{OptionName, PackageAttr};
+use drakeflake_state::InputMode;
 use serde_json::Value;
 
-use super::evaluation::{CheckJob, PackageRequest, ValueRequest};
-use super::{ChangesMsg, CheckRequest, EvalError, Hub, OptionsMsg, PackagesMsg};
-use crate::hub::evaluation::WORKER_IDLE;
+use super::evaluation::Job;
+use super::ids::HomeEpoch;
+use super::{ChangesMsg, CheckRequest, EvalError, OptionsMsg, PackagesMsg};
 
-pub fn request_check(owner: &Arc<Hub>, request: CheckRequest) {
-    let generation = owner.session().generation();
-    let Some(receiver) = owner.evaluation().checks().send_or_start(CheckJob {
-        generation,
-        request,
-    }) else {
-        return;
-    };
-
-    owner.spawn_persistent("checks", move |hub, job_nix| {
-        loop {
-            let Some(first) = hub.evaluation().checks().next(&receiver, WORKER_IDLE) else {
-                return;
-            };
-
-            let nix = &job_nix.with_cancel(hub.session().scoped_token());
-            let pending = core::iter::once(first).chain(receiver.try_iter());
-
-            for job in newest_by_key(pending, |job| &job.request.setting) {
-                let CheckJob {
-                    generation: queued_generation,
-                    request: queued,
-                } = job;
-
-                if !hub.is_current(queued_generation) {
-                    continue;
-                }
-
-                if let Some(error) = expression_syntax_error(nix.context(), &queued.input) {
-                    hub.mail.changes.post(ChangesMsg::Checked {
-                        setting: queued.setting,
-                        input: queued.input,
-                        result: Ok(TypeCheck::Failed(error)),
-                    });
-                    continue;
-                }
-
-                let Some(target) = hub.target() else {
-                    hub.mail.changes.post(ChangesMsg::Checked {
-                        setting: queued.setting,
-                        input: queued.input,
-                        result: Err(EvalError::NoTarget),
-                    });
-                    continue;
-                };
-
-                log::debug!("type-checking {}", queued.setting);
-                let option = &queued.setting.option;
-                let result = drakeflake_flake::check_value(nix, &target, option, &queued.nix_value);
-
-                if hub.is_current(queued_generation) {
-                    hub.mail.changes.post(ChangesMsg::Checked {
-                        setting: queued.setting,
-                        input: queued.input,
-                        result: result.map_err(EvalError::from),
-                    });
-                }
-            }
-        }
-    });
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValueRequest {
+    pub epoch: HomeEpoch,
+    pub name: OptionName,
 }
 
-pub fn request_package(owner: &Arc<Hub>, attr: PackageAttr) {
-    let generation = owner.session().generation();
-    let Some(receiver) = owner
-        .evaluation()
-        .packages()
-        .send_or_start(PackageRequest { generation, attr })
-    else {
-        return;
-    };
+pub fn answer_checks(job: &Job<'_>, asked: Vec<CheckRequest>) {
+    for request in newest_by_key(asked, |request| &request.setting) {
+        let result = check(job, &request);
 
-    owner.spawn_persistent("package", move |hub, job_nix| {
-        loop {
-            let Some(first) = hub.evaluation().packages().next(&receiver, WORKER_IDLE) else {
-                return;
-            };
-
-            let nix = &job_nix.with_cancel(hub.session().scoped_token());
-            let pending = core::iter::once(first).chain(receiver.try_iter());
-
-            for request in newest_by_key(pending, |request| &request.attr) {
-                if !hub.is_current(request.generation) {
-                    continue;
-                }
-
-                let Some(target) = hub.target() else {
-                    hub.mail.packages.post(PackagesMsg::Details {
-                        attr: request.attr,
-                        result: Err(EvalError::NoTarget),
-                    });
-                    continue;
-                };
-
-                log::debug!("reading the metadata of package {}", request.attr);
-                let result = drakeflake_flake::package_meta(nix, &target, &request.attr);
-
-                if hub.is_current(request.generation) {
-                    hub.mail.packages.post(PackagesMsg::Details {
-                        attr: request.attr,
-                        result: result.map_err(EvalError::from),
-                    });
-                }
-            }
-        }
-    });
+        job.post(|mail| {
+            mail.changes.post(ChangesMsg::Checked {
+                setting: request.setting,
+                input: request.input,
+                result,
+            });
+        });
+    }
 }
 
-pub fn request_value(owner: &Arc<Hub>, name: OptionName) {
-    let generation = owner.session().generation();
-    let epoch = owner.session().home_epoch();
-    let Some(receiver) = owner.evaluation().values().send_or_start(ValueRequest {
-        generation,
-        epoch,
-        name,
-    }) else {
-        return;
-    };
+fn check(job: &Job<'_>, request: &CheckRequest) -> Result<TypeCheck, EvalError> {
+    if let Some(error) = expression_syntax_error(job.nix.context(), &request.input) {
+        return Ok(TypeCheck::Failed(error));
+    }
 
-    owner.spawn_persistent("values", move |hub, job_nix| {
-        loop {
-            let Some(first) = hub.evaluation().values().next(&receiver, WORKER_IDLE) else {
-                return;
-            };
+    let target = job.target.as_ref().ok_or(EvalError::NoTarget)?;
+    log::debug!("type-checking {}", request.setting);
 
-            let nix = &job_nix.with_cancel(hub.session().scoped_token());
-            let pending = core::iter::once(first).chain(receiver.try_iter());
-            let requests: Vec<ValueRequest> = newest_by_key(pending, |request| &request.name)
-                .into_iter()
-                .filter(|request| hub.is_current(request.generation))
-                .collect();
+    drakeflake_flake::check_value(
+        &job.nix,
+        target,
+        &request.setting.option,
+        &request.nix_value,
+    )
+    .map_err(EvalError::from)
+}
 
-            let Some(current) = requests.first().map(|request| request.generation) else {
-                continue;
-            };
+pub fn answer_packages(job: &Job<'_>, asked: Vec<PackageAttr>) {
+    for attr in newest_by_key(asked, |attr| attr) {
+        let result = job
+            .target
+            .as_ref()
+            .ok_or(EvalError::NoTarget)
+            .and_then(|target| {
+                log::debug!("reading the metadata of package {attr}");
+                drakeflake_flake::package_meta(&job.nix, target, &attr).map_err(EvalError::from)
+            });
 
-            let names: Vec<OptionName> = requests
-                .iter()
-                .map(|request| request.name.clone())
-                .collect();
+        job.post(|mail| mail.packages.post(PackagesMsg::Details { attr, result }));
+    }
+}
 
-            let results = hub.target().map_or_else(
-                || vec![Err(EvalError::NoTarget); names.len()],
-                |target| evaluate_values(nix, &target, &names),
-            );
+pub fn answer_values(job: &Job<'_>, asked: Vec<ValueRequest>) {
+    let requests = newest_by_key(asked, |request| &request.name);
+    let names: Vec<OptionName> = requests
+        .iter()
+        .map(|request| request.name.clone())
+        .collect();
 
-            for (request, result) in requests.into_iter().zip(results) {
-                if hub.is_current(current) {
-                    hub.mail.post_home(OptionsMsg::HomeValue {
-                        epoch: request.epoch,
-                        name: request.name.clone(),
-                        result: result.clone(),
-                        generation: current,
-                    });
-                    hub.mail.post_options(OptionsMsg::Value {
-                        name: request.name,
-                        result,
-                        generation: current,
-                    });
-                }
-            }
-        }
-    });
+    let results = job.target.as_ref().map_or_else(
+        || vec![Err(EvalError::NoTarget); names.len()],
+        |target| evaluate_values(&job.nix, target, &names),
+    );
+
+    let generation = job.generation;
+
+    for (ValueRequest { epoch, name }, result) in requests.into_iter().zip(results) {
+        job.post(|mail| {
+            mail.post_home(OptionsMsg::HomeValue {
+                epoch,
+                name: name.clone(),
+                result: result.clone(),
+                generation,
+            });
+            mail.post_options(OptionsMsg::Value {
+                name,
+                result,
+                generation,
+            });
+        });
+    }
 }
 
 fn expression_syntax_error(exec: &Context, key: &str) -> Option<String> {

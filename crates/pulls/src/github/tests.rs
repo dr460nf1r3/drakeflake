@@ -68,7 +68,7 @@ fn the_status_line_names_the_problem() {
     assert!(matches!(error("404 12 1"), GithubError::NotFound));
     assert!(matches!(error("301 12 1"), GithubError::Moved));
     assert!(matches!(error("200 12 1"), GithubError::BadAnswer(_)));
-    assert!(matches!(error("nonsense"), GithubError::BadAnswer(_)));
+    assert!(matches!(error("nonsense"), GithubError::Request(_)));
 }
 
 #[test]

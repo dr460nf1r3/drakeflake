@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 use drakeflake_config::{LayoutConfig, LayoutMode};
 use drakeflake_exec::Context;
 use drakeflake_fs::atomic_write;
-use drakeflake_plan::{
-    FILE_NAME, HEADER, ManagedState, Parser, check_write_content, check_write_target,
-};
+use drakeflake_git::{FileState, file_state};
+use drakeflake_plan::{FILE_NAME, HEADER, Parser, check_write_content, check_write_target};
+use drakeflake_state::ManagedState;
 
 use super::{find_in_path, require_nix_instantiate, sample};
 use crate::imports::imports_file;
@@ -54,12 +54,12 @@ fn load_missing_and_foreign_files() {
 
     // The Nix build sandbox has no git, so the state is unknown there.
     let expected = if find_in_path("git").is_some() {
-        GitState::NotARepository
+        FileState::NotARepository
     } else {
-        GitState::Unknown
+        FileState::Unknown
     };
 
-    assert_eq!(git_state(&Context::system(), &path), expected);
+    assert_eq!(file_state(&Context::system(), &path), expected);
 }
 
 #[test]
