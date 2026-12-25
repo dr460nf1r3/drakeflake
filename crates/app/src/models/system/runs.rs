@@ -7,7 +7,9 @@ use serde_json::Value;
 
 use super::SystemModel;
 use crate::hub::generations::GenerationAction;
-use crate::hub::{Capabilities, HubError, Mode, Operation, Outcome};
+use crate::hub::{
+    Capabilities, HubError, Mode, Operation, Outcome, apply, generations, lock, rebuild,
+};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum LastResult {
@@ -193,7 +195,7 @@ impl SystemModel {
         };
 
         log::info!("rebuild ({mode}) requested");
-        let result = self.hub.rebuild_only(parsed);
+        let result = rebuild::start(&self.hub, parsed);
         self.started(result)
     }
 
@@ -207,7 +209,7 @@ impl SystemModel {
         };
 
         log::info!("updating flake inputs {names:?} (empty: all)");
-        let result = self.hub.update_lock(names);
+        let result = lock::update(&self.hub, names);
         self.started(result)
     }
 
@@ -218,7 +220,7 @@ impl SystemModel {
         };
 
         log::info!("restoring backup {}", backup.display());
-        let result = self.hub.restore(backup);
+        let result = apply::restore(&self.hub, backup);
         if result.is_ok() {
             self.run.last_backup = None;
         }
@@ -238,7 +240,7 @@ impl SystemModel {
                     HubError::invalid(format!("Invalid generation {id}"))
                 })?;
 
-                self.hub.generation_action(id, parsed)
+                generations::act(&self.hub, id, parsed)
             })
             .inspect(|()| log::info!("generation {id}: {action} started"));
 

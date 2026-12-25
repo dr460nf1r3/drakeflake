@@ -8,27 +8,20 @@ use drakeflake_evaluate::cache::Refresh;
 use drakeflake_evaluate::{Cache, EvaluateError};
 use drakeflake_flake::{Nix, SystemKind, Target};
 use guard::forget_home;
-pub use guard::{CacheLock, forget_skips};
+pub(super) use guard::{CacheLock, forget_skips};
 
-use super::checkup::CheckupMsg;
 use super::console::Console;
-use super::customise::CustomiseMsg;
 use super::evaluation::Evaluation;
-use super::fleet::{FleetMsg, Reload};
+use super::fleet::FleetMsg;
 use super::home::HomeCache;
 use super::ids::{LoadGeneration, ReloadNumber};
-use super::ownfiles::OwnFilesMsg;
-use super::persistence::PersistenceMsg;
 use super::services::Services;
 use super::session::{LoadStart, Session};
 use super::target::{self, Requested, is_same_system};
-use super::{
-    CacheRoot, CacheUse, ChangesMsg, Hub, ImagesMsg, Mailboxes, OptionsMsg, PackagesMsg, SearchMsg,
-    SecretsMsg, Staged, UpgradeMsg, steps,
-};
+use super::{CacheRoot, CacheUse, Hub, Mailboxes, steps};
 
 #[derive(Clone, Copy)]
-pub struct Loader<'a> {
+pub(super) struct Loader<'a> {
     pub(super) session: &'a Session,
     pub(super) console: &'a Console,
     pub(super) mail: &'a Mailboxes,
@@ -41,7 +34,7 @@ pub struct Loader<'a> {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub enum IndexKey<'a> {
+pub(super) enum IndexKey<'a> {
     /// The cached index was built from the same option declarations.
     Reusable,
     Rebuild(Option<&'a str>),
@@ -315,15 +308,7 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
     log::debug!("load generation {generation}, {reload:?}");
 
     hub.console().clear_activities();
-    hub.mail().post_options(OptionsMsg::Reset);
-    hub.mail().post_home(OptionsMsg::Reset);
-    hub.mail().packages.post(PackagesMsg::Reset);
-    hub.mail().fleet.post(FleetMsg::Reset(reload));
-
-    match reload {
-        Reload::SameFlake => hub.mail().changes.post(ChangesMsg::Reset(Staged::Keep)),
-        Reload::OtherFlake => post_target_left(hub.mail()),
-    }
+    hub.mail().announce_load(reload);
 
     hub.spawn_background("loader", move |hub, nix| {
         let nix = &nix.with_cancel(token);
@@ -351,19 +336,7 @@ pub fn start(hub: &Arc<Hub>, request: LoadRequest) {
     });
 }
 
-fn post_target_left(mail: &Mailboxes) {
-    mail.changes.post(ChangesMsg::Reset(Staged::Drop));
-    mail.persistence.post(PersistenceMsg::Reset);
-    mail.images.post(ImagesMsg::Reset);
-    mail.secrets.post(SecretsMsg::Reset);
-    mail.upgrade.post(UpgradeMsg::Reset);
-    mail.checkup.post(CheckupMsg::Reset);
-    mail.own_files.post(OwnFilesMsg::Reset);
-    mail.customise.post(CustomiseMsg::Reset);
-    mail.search.post(SearchMsg::Reset);
-}
-
-pub fn restart(hub: &Arc<Hub>) {
+pub(super) fn restart(hub: &Arc<Hub>) {
     let (target, managed_setting) = hub
         .session()
         .read(|state| (state.target.clone(), state.managed_setting.clone()));
@@ -386,7 +359,7 @@ pub fn restart(hub: &Arc<Hub>) {
     );
 }
 
-pub fn log_step_failure(what: &str, error: &EvaluateError) {
+pub(super) fn log_step_failure(what: &str, error: &EvaluateError) {
     if error.is_cancelled() {
         log::debug!("{what} failed: {error} (replaced by a newer load)");
     } else {

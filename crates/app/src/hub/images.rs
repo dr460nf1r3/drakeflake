@@ -12,7 +12,7 @@ use drakeflake_flake::{FlakeError, Nix, Query, SystemKind, Target};
 pub use save::save_image;
 
 use super::session::Session;
-use super::{Capabilities, Hub, HubError, ImagesMsg};
+use super::{Capabilities, Hub, HubError, ImagesMsg, Ticket};
 
 #[derive(Debug)]
 pub enum ImageError {
@@ -62,23 +62,17 @@ pub(super) fn image_target(session: &Session, host: Option<&str>) -> Result<Targ
     })
 }
 
-pub fn load_image_formats(owner: &Arc<Hub>, host: Option<String>) {
-    let epoch = owner.session().target_epoch();
-
-    owner.spawn_background("image-formats", move |hub, nix| {
-        let result = image_target(hub.session(), host.as_deref())
-            .map_err(ImageError::Target)
-            .and_then(|target| image_formats(nix, &target));
-
-        match &result {
-            Ok(formats) => log::debug!("image formats of {host:?}: {}", formats.len()),
-            Err(error) => log::warn!("image formats of {host:?}: {error}"),
-        }
-
-        hub.post_about_target(epoch, |mail| {
-            mail.images.post(ImagesMsg::Formats { host, result });
-        });
-    });
+pub fn load_image_formats(owner: &Arc<Hub>, host: Option<String>) -> Ticket {
+    owner.ask_about_target(
+        "image-formats",
+        move |job, _| {
+            image_target(job.hub.session(), host.as_deref())
+                .map_err(ImageError::Target)
+                .and_then(|target| image_formats(&job.nix, &target))
+                .inspect(|formats| log::debug!("image formats of {host:?}: {}", formats.len()))
+        },
+        |mail, reply| mail.images.post(ImagesMsg::Formats(reply)),
+    )
 }
 
 fn image_formats(nix: &Nix, target: &Target) -> Result<Vec<String>, ImageError> {

@@ -3,7 +3,7 @@ mod usage;
 
 use std::path::PathBuf;
 
-use drakeflake_flake::{DeclaredSecret, SystemKind};
+use drakeflake_flake::{DeclaredSecret, SystemKind, Target};
 use drakeflake_sops::{Encrypted, Format};
 
 use super::*;
@@ -106,27 +106,6 @@ fn a_search_looks_at_files_keys_and_secrets() {
 }
 
 #[test]
-fn another_host_starts_without_the_secrets_of_the_last_one() {
-    let mut model = SecretsModel::default();
-    let shown = |host: &str| SecretsMsg::Files {
-        target: Some(Target {
-            host: host.into(),
-            ..Target::default()
-        }),
-        files: Vec::new(),
-        has_rules: true,
-    };
-
-    model.handle(shown("alpha"));
-    model.handle(SecretsMsg::Declared(Ok(Box::default())));
-    model.handle(shown("alpha"));
-    assert!(model.declared.is_some());
-
-    model.handle(shown("beta"));
-    assert!(model.declared.is_none());
-}
-
-#[test]
 fn a_secret_of_an_env_or_ini_file_is_the_whole_file() {
     for (name, format, declared) in [
         ("app.env", Format::Dotenv, "dotenv"),
@@ -161,14 +140,18 @@ fn an_option_of_a_home_on_its_own_takes_no_secret() {
 #[test]
 fn another_target_ends_the_reading_and_drops_the_files() {
     let mut model = SecretsModel::default();
-    model.load();
+    let reply = model.request.pretend((), Ok(Box::default()));
+    model.handle(SecretsMsg::Declared(reply));
     model.handle(SecretsMsg::Files {
-        target: Some(Target::default()),
         files: Vec::new(),
         has_rules: true,
     });
 
+    let late = model.request.pretend((), Ok(Box::default()));
     model.handle(SecretsMsg::Reset);
+    model.handle(SecretsMsg::Declared(late));
+
+    assert!(model.declared.is_none());
 
     assert!(!model.ready());
     assert!(!model.reading());

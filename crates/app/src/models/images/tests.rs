@@ -3,21 +3,14 @@ use std::path::PathBuf;
 use super::ImagesModel;
 use crate::hub::ImagesMsg;
 
-fn formats(host: Option<&str>, name: &str) -> ImagesMsg {
-    ImagesMsg::Formats {
-        host: host.map(str::to_owned),
-        result: Ok(vec![name.to_owned()]),
-    }
-}
-
 #[test]
 fn only_the_formats_of_the_last_request_are_shown() {
     let mut model = ImagesModel::default();
-    model.load_formats("alpha".to_owned());
-    model.load_formats("beta".to_owned());
+    let alpha = model.request.pretend((), Ok(vec!["azure".to_owned()]));
+    let beta = model.request.pretend((), Ok(vec!["iso".to_owned()]));
 
-    model.handle(formats(Some("beta"), "iso"));
-    model.handle(formats(Some("alpha"), "azure"));
+    model.handle(ImagesMsg::Formats(beta));
+    model.handle(ImagesMsg::Formats(alpha));
     assert_eq!(model.formats, ["iso"]);
     assert!(!model.loading());
 

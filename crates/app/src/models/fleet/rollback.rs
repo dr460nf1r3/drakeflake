@@ -5,6 +5,7 @@ use serde_json::{Map, Value, json};
 
 use super::FleetModel;
 use super::phase::Phase;
+use crate::hub::fleet;
 use crate::hub::fleet::{HealthReport, NodeRecords, RollbackRequest, RolledBack};
 
 /// The roll back that runs, or the one that ran last. QML shows its node and how it ended.
@@ -106,10 +107,13 @@ impl FleetModel {
             return format!("{name} cannot be rolled back to {target}.");
         };
 
-        match self.hub.roll_back_fleet_node(RollbackRequest {
-            node: parsed,
-            target,
-        }) {
+        match fleet::roll_back(
+            &self.hub,
+            RollbackRequest {
+                node: parsed,
+                target,
+            },
+        ) {
             Ok(()) => {
                 self.forget_results();
                 self.rollback = LastRollback::running_on(name);

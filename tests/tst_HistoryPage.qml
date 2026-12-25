@@ -43,6 +43,7 @@ Item {
 
         readonly property var generationsModel: fakeGenerations
         readonly property QtObject systemModel: QtObject {
+            property bool target_ready: true
             property bool running: false
             property string operation: ""
             property string managed_path: ""

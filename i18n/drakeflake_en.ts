@@ -162,7 +162,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/ActionsPage.qml" line="+154"/>
+        <location filename="../src/qml/pages/ActionsPage.qml" line="+146"/>
         <source>Build this system (%1) as an image: a live or installer ISO, a VM disk, an SD card image, a container or a cloud image. Building can take a while. Progress shows in the Console.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -314,7 +314,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/ActionsPage.qml" line="-292"/>
+        <location filename="../src/qml/pages/ActionsPage.qml" line="-290"/>
         <location line="+6"/>
         <source>%1: %2</source>
         <translation type="unfinished"></translation>
@@ -325,7 +325,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+69"/>
         <source>%1 (this system)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1756,7 +1756,7 @@
 <context>
     <name>CachesPage</name>
     <message>
-        <location filename="../src/qml/pages/CachesPage.qml" line="+33"/>
+        <location filename="../src/qml/pages/CachesPage.qml" line="+22"/>
         <source>Binary Caches</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1781,7 +1781,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+39"/>
         <source>Nix downloads packages from these servers instead of building them. It only accepts what is signed with one of the public keys.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2121,7 +2121,7 @@
 <context>
     <name>CheckupPage</name>
     <message>
-        <location filename="../src/qml/pages/CheckupPage.qml" line="+41"/>
+        <location filename="../src/qml/pages/CheckupPage.qml" line="+36"/>
         <source>Check-Up</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2232,7 +2232,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+26"/>
         <source>Review Fixes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2290,7 +2290,7 @@
 <context>
     <name>CleanupPage</name>
     <message>
-        <location filename="../src/qml/pages/CleanupPage.qml" line="+42"/>
+        <location filename="../src/qml/pages/CleanupPage.qml" line="+40"/>
         <source>Cleanup</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2305,7 +2305,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+34"/>
         <source>Disk</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2437,7 +2437,7 @@
 <context>
     <name>ComparePage</name>
     <message>
-        <location filename="../src/qml/pages/history/ComparePage.qml" line="+51"/>
+        <location filename="../src/qml/pages/history/ComparePage.qml" line="+49"/>
         <source>Compare Commits</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2499,7 +2499,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+44"/>
         <source>Comparing the settings…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2754,7 +2754,7 @@
 <context>
     <name>CustomisePage</name>
     <message>
-        <location filename="../src/qml/pages/CustomisePage.qml" line="+64"/>
+        <location filename="../src/qml/pages/CustomisePage.qml" line="+59"/>
         <source>Customise %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3619,7 +3619,7 @@
 <context>
     <name>EntryField</name>
     <message>
-        <location filename="../src/qml/pages/entries/EntryField.qml" line="+85"/>
+        <location filename="../src/qml/pages/entries/EntryField.qml" line="+86"/>
         <source>set in your configuration</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3687,7 +3687,7 @@
 <context>
     <name>EntryPage</name>
     <message>
-        <location filename="../src/qml/pages/entries/EntryPage.qml" line="+188"/>
+        <location filename="../src/qml/pages/entries/EntryPage.qml" line="+152"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3697,7 +3697,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+84"/>
         <source>Reading what your configuration sets…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4820,7 +4820,7 @@
 <context>
     <name>GenerationsPage</name>
     <message>
-        <location filename="../src/qml/pages/GenerationsPage.qml" line="+56"/>
+        <location filename="../src/qml/pages/GenerationsPage.qml" line="+54"/>
         <source>The running system cannot switch to %1.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4850,7 +4850,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+66"/>
         <source>Every rebuild creates a generation. Test runs one until the next reboot, Boot makes it the default from the next boot on, Switch does both now. Compare lists what differs from the running system.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5364,7 +5364,7 @@
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../src/qml/pages/HistoryPage.qml" line="+35"/>
+        <location filename="../src/qml/pages/HistoryPage.qml" line="+32"/>
         <source>History</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5384,7 +5384,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+48"/>
         <source>Each save keeps the settings it replaced. Restoring writes them back (and keeps the current ones here). Rebuild afterwards to use them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5820,7 +5820,7 @@
 <context>
     <name>ImpermanencePage</name>
     <message>
-        <location filename="../src/qml/pages/ImpermanencePage.qml" line="+62"/>
+        <location filename="../src/qml/pages/ImpermanencePage.qml" line="+57"/>
         <source>Impermanence</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6337,7 +6337,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+70"/>
         <source>Cannot read the running system</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6763,7 +6763,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+243"/>
+        <location filename="../src/qml/Main.qml" line="+239"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6845,7 +6845,7 @@
 <context>
     <name>MovePage</name>
     <message>
-        <location filename="../src/qml/pages/ownfiles/MovePage.qml" line="+26"/>
+        <location filename="../src/qml/pages/ownfiles/MovePage.qml" line="+25"/>
         <source>Move to My Files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7445,7 +7445,7 @@
 <context>
     <name>OptionDetailsPage</name>
     <message>
-        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+191"/>
+        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+124"/>
         <source>Option</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7460,7 +7460,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-62"/>
         <source>Each named entry has its own value for this option. Edit Entries… sets it for one of them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7470,7 +7470,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+137"/>
+        <location line="+70"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7485,7 +7485,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+28"/>
         <source>Option not found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7771,7 +7771,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+44"/>
         <source>No system chosen</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7802,7 +7802,7 @@
 <context>
     <name>OwnEntryActions</name>
     <message>
-        <location filename="../src/qml/pages/entries/OwnEntryActions.qml" line="+116"/>
+        <location filename="../src/qml/pages/entries/OwnEntryActions.qml" line="+110"/>
         <source>Write to My File…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7815,7 +7815,7 @@
 <context>
     <name>OwnFileActions</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/OwnFileActions.qml" line="+34"/>
+        <location filename="../src/qml/pages/optiondetails/OwnFileActions.qml" line="+24"/>
         <source>Let DrakeFlake Manage It…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9076,12 +9076,12 @@
     <name>PullRequestsPage</name>
     <message>
         <location filename="../src/qml/pages/PullRequestsPage.qml" line="+45"/>
-        <location line="+91"/>
+        <location line="+90"/>
         <source>Add…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-88"/>
+        <location line="-87"/>
         <source>Track a pull request of nixpkgs or another GitHub input</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9111,7 +9111,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+88"/>
         <source>GitHub&apos;s request limit is reached. It answers again on %1. The list shows what was known before.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9570,7 +9570,7 @@
 <context>
     <name>SearchField</name>
     <message>
-        <location filename="../src/qml/components/SearchField.qml" line="+21"/>
+        <location filename="../src/qml/components/SearchField.qml" line="+22"/>
         <source>Clear search</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9710,7 +9710,7 @@
 <context>
     <name>SecretsPage</name>
     <message>
-        <location filename="../src/qml/pages/SecretsPage.qml" line="+54"/>
+        <location filename="../src/qml/pages/SecretsPage.qml" line="+49"/>
         <source>Secrets</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9790,7 +9790,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+38"/>
         <source>The secret is staged. It works after you apply the changes.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10053,7 +10053,7 @@
 <context>
     <name>SettingEditor</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/SettingEditor.qml" line="+41"/>
+        <location filename="../src/qml/pages/optiondetails/SettingEditor.qml" line="+39"/>
         <source>Enter as:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11500,7 +11500,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+37"/>
         <source>Upgrade Assistant</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11536,17 +11536,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+127"/>
+        <location line="+126"/>
         <source>Finds options in your configuration that were renamed or removed, and new options for what you use. The check does not change your flake.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-117"/>
         <source>Nix stops at the first unknown option. Change it and check again, there can be more.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+56"/>
         <source>New Options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11923,7 +11923,7 @@
 <context>
     <name>VulnerabilitiesPage</name>
     <message>
-        <location filename="../src/qml/pages/VulnerabilitiesPage.qml" line="+41"/>
+        <location filename="../src/qml/pages/VulnerabilitiesPage.qml" line="+40"/>
         <source>Vulnerabilities</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11973,7 +11973,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+55"/>
         <source>Scanning the running system…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13066,7 +13066,7 @@
 <context>
     <name>form</name>
     <message>
-        <location filename="../src/qml/pages/entries/form.js" line="+19"/>
+        <location filename="../src/qml/pages/entries/form.js" line="+15"/>
         <source>The name of a user can have up to 31 characters.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13237,7 +13237,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+125"/>
+        <location line="+112"/>
         <source>%1 (today)</source>
         <translation type="unfinished"></translation>
     </message>

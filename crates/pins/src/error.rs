@@ -14,7 +14,6 @@ pub enum PinsError {
     NoModule(ModulePath),
     NoModules,
     NoPin(Origin),
-    NoSystem,
 }
 
 impl PinsError {
@@ -27,8 +26,7 @@ impl PinsError {
             | Self::NoPackage(_, _)
             | Self::NoModule(_)
             | Self::NoModules
-            | Self::NoPin(_)
-            | Self::NoSystem => false,
+            | Self::NoPin(_) => false,
         }
     }
 }
@@ -47,7 +45,6 @@ impl fmt::Display for PinsError {
             }
             Self::NoModules => f.write_str("The list of nixos-hardware modules cannot be read."),
             Self::NoPin(origin) => write!(f, "Nothing is taken from {}.", origin.label()),
-            Self::NoSystem => f.write_str("No system is loaded."),
         }
     }
 }
@@ -58,11 +55,7 @@ impl core::error::Error for PinsError {
             Self::Github(error) => Some(error),
             Self::Nix(error) => Some(error),
             Self::BadAnswer(error) => Some(error),
-            Self::NoPackage(_, _)
-            | Self::NoModule(_)
-            | Self::NoModules
-            | Self::NoPin(_)
-            | Self::NoSystem => None,
+            Self::NoPackage(_, _) | Self::NoModule(_) | Self::NoModules | Self::NoPin(_) => None,
         }
     }
 }

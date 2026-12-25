@@ -13,7 +13,7 @@ fn unknown_formats_are_refused_before_anything_runs() {
     let hub = super::super::test_support::hub_with(None);
 
     assert!(matches!(
-        hub.build_image(None, "iso;rm".to_owned()),
+        build_image(&hub, None, "iso;rm".to_owned()),
         Err(HubError::Invalid(reason)) if reason == "\"iso;rm\" is not an image format"
     ));
     assert!(!hub.operations().is_running());

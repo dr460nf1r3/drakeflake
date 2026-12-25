@@ -14,7 +14,7 @@ use super::{Hub, HubError, Mode, find_program};
 pub(super) const ACTIVATING: &str = "Activating the system (asks for administrator rights)…";
 
 #[derive(Debug, Clone, Copy)]
-pub struct Rebuild<'a> {
+pub(super) struct Rebuild<'a> {
     pub installable: &'a str,
     pub system: System,
     pub mode: Mode,

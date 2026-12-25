@@ -12,7 +12,8 @@ use serde_json::json;
 
 use super::error::PersistError;
 use super::state::{persist_kind, persisted_rows, push_absent};
-use super::{Load, Shown, UnknownScope};
+use super::{Shown, UnknownScope};
+use crate::hub::Ticket;
 use crate::hub::persistence::PersistenceMsg;
 
 const SYSTEM_DIRS: &str = "environment.persistence.\"/persist\".directories";
@@ -172,16 +173,16 @@ fn slot_strings_are_parsed_into_kinds_and_scopes() {
 }
 
 #[test]
-fn a_reload_keeps_the_page_loaded() {
-    let first = Load::Idle.started();
-    assert_eq!((first.is_loading(), first.is_loaded()), (true, false));
+fn the_entries_stay_while_they_are_read_again() {
+    let mut model = super::PersistenceModel::default();
+    let first = model.load.pretend((), Ok(Some(data())));
+    assert!(model.loading() && !model.loaded());
 
-    let again = Load::Done.started();
-    assert_eq!((again.is_loading(), again.is_loaded()), (true, true));
-    assert_eq!(
-        (Load::Done.is_loading(), Load::Done.is_loaded()),
-        (false, true)
-    );
+    model.handle(PersistenceMsg::Loaded(first));
+    assert!(!model.loading() && model.loaded());
+
+    model.load.ask((), Ticket::default());
+    assert!(model.loading() && model.loaded() && model.available());
 }
 
 #[test]
@@ -197,7 +198,8 @@ fn an_entry_is_listed_once() {
 #[test]
 fn another_target_drops_the_entries_and_nothing_can_be_staged_from_them() {
     let mut model = super::PersistenceModel::default();
-    model.handle(PersistenceMsg::Loaded(Ok(Some(data()))));
+    let reply = model.load.pretend((), Ok(Some(data())));
+    model.handle(PersistenceMsg::Loaded(reply));
     model.rebuild();
     model.place_for("/var/lib/bar", PersistKind::Dir).unwrap();
 

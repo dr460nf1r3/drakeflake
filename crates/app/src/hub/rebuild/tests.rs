@@ -11,10 +11,7 @@ fn nothing_runs_without_a_command_or_a_system() {
     );
     assert_eq!(console_lines(&hub), vec!["Nothing to run."]);
 
-    assert!(matches!(
-        hub.rebuild_only(Mode::Switch),
-        Err(HubError::NoTarget)
-    ));
+    assert!(matches!(start(&hub, Mode::Switch), Err(HubError::NoTarget)));
     assert!(!hub.operations().is_running());
 }
 

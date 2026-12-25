@@ -16,7 +16,7 @@ use serde::Deserialize as _;
 use serde_json::Value;
 
 pub use self::item::LogLine;
-use crate::hub::{Answer, ConsoleSession, Hub};
+use crate::hub::{Answer, ConsoleSession, Hub, system};
 use crate::models::count_i32;
 use crate::models::vec_model::handle_all;
 
@@ -190,7 +190,7 @@ impl ConsoleModel {
 
     #[qslot]
     pub fn retry_with_backups(&self) {
-        if let Err(error) = self.hub.retry_with_backups() {
+        if let Err(error) = system::retry_with_backups(&self.hub) {
             self.hub.log_warn(error.to_string());
         }
     }

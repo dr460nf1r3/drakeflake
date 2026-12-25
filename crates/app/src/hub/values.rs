@@ -4,8 +4,8 @@ use drakeflake_render::{OptionName, PackageAttr};
 use drakeflake_state::InputMode;
 use serde_json::Value;
 
-use super::evaluation::Job;
 use super::ids::HomeEpoch;
+use super::job::Job;
 use super::{ChangesMsg, CheckRequest, EvalError, OptionsMsg, PackagesMsg};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,7 +14,7 @@ pub struct ValueRequest {
     pub name: OptionName,
 }
 
-pub fn answer_checks(job: &Job<'_>, asked: Vec<CheckRequest>) {
+pub fn answer_checks(job: &Job, asked: Vec<CheckRequest>) {
     for request in newest_by_key(asked, |request| &request.setting) {
         let result = check(job, &request);
 
@@ -28,7 +28,7 @@ pub fn answer_checks(job: &Job<'_>, asked: Vec<CheckRequest>) {
     }
 }
 
-fn check(job: &Job<'_>, request: &CheckRequest) -> Result<TypeCheck, EvalError> {
+fn check(job: &Job, request: &CheckRequest) -> Result<TypeCheck, EvalError> {
     if let Some(error) = expression_syntax_error(job.nix.context(), &request.input) {
         return Ok(TypeCheck::Failed(error));
     }
@@ -45,7 +45,7 @@ fn check(job: &Job<'_>, request: &CheckRequest) -> Result<TypeCheck, EvalError> 
     .map_err(EvalError::from)
 }
 
-pub fn answer_packages(job: &Job<'_>, asked: Vec<PackageAttr>) {
+pub fn answer_packages(job: &Job, asked: Vec<PackageAttr>) {
     for attr in newest_by_key(asked, |attr| attr) {
         let result = job
             .target
@@ -60,7 +60,7 @@ pub fn answer_packages(job: &Job<'_>, asked: Vec<PackageAttr>) {
     }
 }
 
-pub fn answer_values(job: &Job<'_>, asked: Vec<ValueRequest>) {
+pub fn answer_values(job: &Job, asked: Vec<ValueRequest>) {
     let requests = newest_by_key(asked, |request| &request.name);
     let names: Vec<OptionName> = requests
         .iter()

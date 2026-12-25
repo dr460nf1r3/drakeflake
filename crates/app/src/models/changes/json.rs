@@ -1,6 +1,6 @@
-use drakeflake_file::{ManagedOptionExt as _, parse_mode, priority_choices};
+use drakeflake_file::{ManagedOptionExt as _, PriorityChoices, parse_mode, priority_choices};
 use drakeflake_render::{HostName, InvalidSpecialisation, SpecialisationName};
-use drakeflake_state::{InputMode, ManagedOption};
+use drakeflake_state::{InputMode, ManagedOption, Priority};
 use drakeflake_validate::{parse_expression, parse_input};
 use serde_json::{Value, json};
 
@@ -40,8 +40,48 @@ pub fn problem_of(type_name: &str, input: &str, mode: &str) -> String {
     .unwrap_or_default()
 }
 
-pub fn priority_choices_value(type_name: &str, input: &str, mode: &str) -> Value {
-    let offered = priority_choices(type_name, input, mode_of(mode));
+/// A single value of a specialisation always wins, so there is nothing to choose.
+fn offered_priorities(
+    type_name: &str,
+    input: &str,
+    mode: &str,
+    in_specialisation: bool,
+) -> PriorityChoices {
+    let mut offered = priority_choices(type_name, input, mode_of(mode));
+
+    if in_specialisation && !offered.choices.contains(&Priority::Merge) {
+        offered.choices.clear();
+    }
+
+    offered
+}
+
+/// Drops a priority that `priority_choices` does not offer in a specialisation.
+pub(super) fn settings_in_specialisation(option: &ManagedOption, settings: &Value) -> Value {
+    let mode = settings
+        .get("mode")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+
+    let offered = offered_priorities(&option.type_name, &option.input, mode, true);
+    let mut settings = settings.clone();
+
+    if offered.choices.is_empty()
+        && let Some(settings) = settings.as_object_mut()
+    {
+        settings.remove("priority");
+    }
+
+    settings
+}
+
+pub fn priority_choices_value(
+    type_name: &str,
+    input: &str,
+    mode: &str,
+    specialisation: &str,
+) -> Value {
+    let offered = offered_priorities(type_name, input, mode, !specialisation.is_empty());
     let choices: Vec<String> = offered
         .choices
         .into_iter()

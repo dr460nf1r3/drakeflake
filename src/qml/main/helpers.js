@@ -37,20 +37,6 @@ function changeKey(kind, name, specialisation) {
     return specialisation ? "specialisation:" + specialisation + ":" + key : key;
 }
 
-// Without `draft` the one of `key` is dropped.
-function withDraft(all, target, key, draft) {
-    const drafts = Object.assign({}, all[target]);
-
-    if (draft)
-        drafts[key] = draft;
-    else
-        delete drafts[key];
-
-    return Object.assign({}, all, {
-        [target]: drafts
-    });
-}
-
 // NixOS docs use MyST roles ({option}`x`) that Qt's Markdown does not know.
 function docText(markdown) {
     return Markdown.escapeRawHtml(guideText(markdown));

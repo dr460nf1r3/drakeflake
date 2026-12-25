@@ -17,9 +17,6 @@ Kirigami.ScrollablePage {
     readonly property var generationsModel: page.app.generationsModel
     readonly property var entries: page.generationsModel.history
     readonly property int shownChanges: 8
-    // The system model notifies for every property, so only the end of a run or another target reloads.
-    readonly property bool running: page.system.running
-    readonly property string managedPath: page.system.managed_path
 
     function reload(): void {
         page.generationsModel.load_history();
@@ -53,18 +50,14 @@ Kirigami.ScrollablePage {
         }
     ]
 
-    onRunningChanged: {
-        if (!page.running)
-            page.reload();
-    }
-    onManagedPathChanged: page.reload()
+    PageLoad {
+        owner: page
+        targetReady: page.system.target_ready
+        running: page.system.running
+        basis: page.system.managed_path
 
-    // Commits can come from a terminal while another page is open.
-    onVisibleChanged: {
-        if (page.visible)
-            page.reload();
+        onLoad: page.reload()
     }
-    Component.onCompleted: page.reload()
 
     Component {
         id: comparePage

@@ -14,7 +14,7 @@ use drakeflake_store::{OptionIndex, PackageIndex, ValueSnapshot};
 
 use super::*;
 use crate::hub::test_support::{complete_cache, fresh};
-use crate::hub::{LoadGeneration, Mode, SystemMsg};
+use crate::hub::{LoadGeneration, Mode, OptionsMsg, PackagesMsg, SystemMsg, apply};
 
 fn target(flake: &str, host: &str) -> Target {
     Target {
@@ -292,7 +292,7 @@ fn a_repository_created_by_a_save_restarts_the_load_that_failed_without_it() {
     let initialized = Arc::new(AtomicBool::new(false));
     let (runner, hub, target) = saving_hub(flake.path(), &initialized);
 
-    hub.restart_load();
+    restart(&hub);
     let before = packages_until(&hub, is_untracked_error);
     assert!(
         before.iter().any(is_untracked_error),
@@ -301,7 +301,7 @@ fn a_repository_created_by_a_save_restarts_the_load_that_failed_without_it() {
     );
     assert!(!before.iter().any(is_index));
 
-    hub.apply(ManagedState::default(), Mode::Save).unwrap();
+    apply::start(&hub, ManagedState::default(), Mode::Save).unwrap();
     let finished = crate::hub::test_support::system_until_finished(&hub);
     assert!(finished.iter().any(|message| matches!(
         message,
@@ -339,7 +339,7 @@ fn a_save_in_an_existing_repository_leaves_the_load_alone() {
     let initialized = Arc::new(AtomicBool::new(true));
     let (runner, hub, _) = saving_hub(flake.path(), &initialized);
 
-    hub.apply(ManagedState::default(), Mode::Save).unwrap();
+    apply::start(&hub, ManagedState::default(), Mode::Save).unwrap();
     crate::hub::test_support::system_until_finished(&hub);
 
     let generation = hub.session().generation();

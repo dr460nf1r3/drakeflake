@@ -10,7 +10,7 @@ use super::load::{Loader, log_step_failure};
 use super::{Hub, OptionsMsg, SystemMsg, steps};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HomeCache {
+pub(super) enum HomeCache {
     Cached,
     Evaluate,
 }
@@ -246,7 +246,7 @@ impl Loader<'_> {
     }
 }
 
-pub(super) fn select_user(hub: &Arc<Hub>, user: UserName) {
+pub fn select_user(hub: &Arc<Hub>, user: UserName) {
     let generation = hub.session().choose_home_user(user);
 
     let Some(target) = hub.session().target() else {

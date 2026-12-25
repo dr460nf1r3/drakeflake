@@ -26,7 +26,7 @@ Kirigami.ScrollablePage {
     }
     readonly property var rows: {
         void page.changes.revision;
-        return Rows.merged(page.parentName, page.evaluated.rows, page.changes.entries(page.parentName), page.app.unstagedDrafts);
+        return Rows.merged(page.parentName, page.evaluated.rows, page.changes.entries(page.parentName), page.app.drafts.all);
     }
     property bool onlyOwn: true
     property string query: ""
@@ -63,8 +63,8 @@ Kirigami.ScrollablePage {
     }
 
     function discard(entry: string): void {
-        for (const key of Rows.draftsBelow(page.app.unstagedDrafts, entry))
-            page.app.storeDraft(key, null);
+        for (const draft of page.app.drafts.below(entry))
+            page.app.drafts.drop(draft);
     }
 
     function remove(row: var): void {

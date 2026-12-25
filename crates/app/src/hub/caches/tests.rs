@@ -1,7 +1,11 @@
+use core::time::Duration;
+
 use drakeflake_exec::testing::{ScriptedRunner, failure, success};
 
 use super::*;
-use crate::hub::test_support::local_target;
+use crate::hub::Unanswered;
+use crate::hub::fleet::Reload;
+use crate::hub::test_support::{hub_with, local_target, reloading_hub};
 
 const VIM: &str = "/nix/store/4c7jh9b6mws4v7m978iil3hg3w5jy2ab-vim-9.1";
 const GIT: &str = "/nix/store/5c7jh9b6mws4v7m978iil3hg3w5jy2ab-git-2.50";
@@ -146,4 +150,24 @@ fn the_places_of_a_cache_are_files_of_the_flake() {
             "https://nix-community.cachix.org"
         ]
     );
+}
+
+#[test]
+fn a_list_that_cannot_be_read_gets_an_answer() {
+    let read = |hub: &Arc<Hub>| {
+        _ = load(hub);
+        let mut messages = hub.mail.inputs.wait_take(Duration::from_secs(10));
+
+        let Some(InputsMsg::Caches(CachesMsg::Read(reply))) = messages.pop() else {
+            panic!("the list has an end");
+        };
+
+        reply.into_result().unwrap_err()
+    };
+
+    assert!(matches!(read(&hub_with(None)), Unanswered::NoTarget));
+
+    let target = local_target("/flake".as_ref());
+    let stopped = reloading_hub(target, Reload::SameFlake, |_| Ok(failure("error: no")));
+    assert!(matches!(read(&stopped), Unanswered::Stopped));
 }

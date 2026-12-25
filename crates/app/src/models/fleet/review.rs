@@ -9,6 +9,7 @@ use self::checks::checks_json;
 pub(in crate::models) use self::checks::{changes_json, finding_json};
 use super::deploy::{Sheet, commands, outcome_word};
 use super::{FleetModel, Phase};
+use crate::hub::fleet;
 use crate::hub::fleet::{NodeStates, ReviewRequest, Reviewed, UnitList};
 
 /// The last **Review Changes** of the deploy sheet. Kept until the sheet clears it or a load resets.
@@ -53,7 +54,7 @@ impl FleetModel {
             units,
         };
 
-        match self.hub.review_fleet(review) {
+        match fleet::review_deploy(&self.hub, review) {
             Ok(()) => {
                 self.review = ShownReview {
                     running: true,

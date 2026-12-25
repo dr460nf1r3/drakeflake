@@ -9,9 +9,9 @@ use drakeflake_store::OptionDecl;
 pub(super) use lists::EntryLists;
 
 use super::OptionModel;
-use crate::hub::OptionsMsg;
 use crate::hub::editor::Location;
 use crate::hub::entries::Entry;
+use crate::hub::{OptionsMsg, entries};
 
 impl OptionModel {
     /// Also for the options of an entry, which the index holds only once for all entries.
@@ -37,23 +37,20 @@ impl OptionModel {
     pub(super) fn load_entries(&mut self, parent: OptionName) {
         if self.index.entry_parent(parent.as_str()) != Some(parent.as_str())
             || self.hub.target().is_none()
+            || self.entries.is_loading(parent.as_str())
         {
             return;
         }
 
-        let Some(round) = self.entries.begin(&parent) else {
-            return;
-        };
-
-        let view = self.view;
-
-        self.hub.load_entries(parent, move |mail, parent, result| {
+        let (view, asked) = (self.view, parent.clone());
+        let ticket = entries::load(&self.hub, parent.clone(), move |mail, reply| {
             view.mailbox(mail).post(OptionsMsg::Entries {
-                parent,
-                round,
-                result,
+                parent: asked,
+                reply,
             });
         });
+
+        self.entries.ask(parent, ticket);
         self.bump();
     }
 

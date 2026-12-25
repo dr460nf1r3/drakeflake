@@ -3,38 +3,23 @@ use std::path::Path;
 use std::sync::Arc;
 
 use drakeflake_evaluate::Cache;
-use drakeflake_exec::{CancelToken, LineSink};
-use drakeflake_flake::Nix;
+use drakeflake_exec::LineSink;
+use drakeflake_flake::{Nix, Target};
 use drakeflake_fleet::{Expected, Verdict};
 use drakeflake_fleet_check::{Programs, Supported};
 
 use super::pending::verdicts;
 use super::{FleetMsg, FleetProblem, programs};
 use crate::hub::console::Console;
-use crate::hub::{Hub, HubError};
+use crate::hub::job::Job;
+use crate::hub::{Hub, HubError, Ticket};
 
 pub type Systems = BTreeMap<String, Expected>;
 
-/// Who started the comparison. After a deploy, only one the user asked for runs again.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Origin {
-    User,
-    /// Stored by an earlier comparison for the same fingerprint and read during the load.
-    Cache,
-}
-
-#[derive(Debug)]
-pub enum Compared {
-    Done(Systems),
-    Failed(FleetProblem),
-    Cancelled,
-}
-
 #[derive(Debug)]
 pub struct FleetSystems {
-    pub compared: Compared,
+    pub systems: Systems,
     pub verdicts: BTreeMap<String, Verdict>,
-    pub origin: Origin,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -53,82 +38,79 @@ struct Comparison<'a> {
     output: &'a LineSink,
 }
 
-/// Evaluates the system of every node in `names` in the background. The returned token cancels it.
+/// Evaluates the system of every node in `names` in the background.
 /// Never called from the refresh timer, since a hive that imports from derivations builds here.
-pub fn compare_systems(owner: &Arc<Hub>, request: CompareRequest) -> Result<CancelToken, HubError> {
-    let target = owner.target().ok_or(HubError::NoTarget)?;
-    let dir = target.local_dir().ok_or(HubError::NoLocalFlake)?;
-    let generation = owner.session().generation();
+pub fn compare_systems(owner: &Arc<Hub>, request: CompareRequest) -> Result<Ticket, HubError> {
+    let dir = owner
+        .target()
+        .ok_or(HubError::NoTarget)?
+        .local_dir()
+        .ok_or(HubError::NoLocalFlake)?;
 
-    Ok(owner.spawn_cancellable("fleet-compare", move |hub, nix| {
-        let programs = programs(nix, hub.console(), &hub.session().fleet_settings());
-
-        // Taken before the evaluation, so an edit during it does not get these systems.
-        let fingerprint = drakeflake_flake::fingerprint(nix, &target)
-            .inspect_err(|error| log::warn!("comparing the fleet without a fingerprint: {error}"))
-            .ok();
-
-        let comparison = Comparison {
-            nix,
-            dir: &dir,
-            programs: &programs,
-            cache: &hub.caches().for_target(&target),
-            fingerprint: fingerprint.as_deref(),
-            output: &program_output(hub),
-        };
-
-        let (compared, verdicts) = {
-            let _activity = hub
-                .console()
-                .activity("fleet-compare", "Comparing the fleet with the flake…");
-
-            hub.log(format!(
-                "Fleet: evaluating the system of {} nodes with colmena. A hive that imports from derivations builds them now.",
-                request.names.len()
-            ));
-
-            let compared = compare(&comparison, &request.names);
-            let verdicts = find_verdicts(&comparison, hub.console(), &compared, &request);
-            store(&comparison, &compared, &verdicts);
-            (compared, verdicts)
-        };
-
-        report(hub.console(), &compared);
-
-        hub.session().post_if_current(generation, || {
-            hub.mail().fleet.post(FleetMsg::Systems(FleetSystems {
-                compared,
-                verdicts,
-                origin: Origin::User,
-            }));
-        });
-    }))
+    Ok(owner.ask_about_target(
+        "fleet-compare",
+        move |job, target| compared(job, target, &dir, &request),
+        |mail, reply| mail.fleet.post(FleetMsg::Compared(reply)),
+    ))
 }
 
-fn compare(comparison: &Comparison<'_>, names: &[String]) -> Compared {
-    let evaluated = (|| {
-        comparison
-            .programs
-            .colmena(comparison.dir)?
-            .colmena
-            .expected_systems(
-                comparison.nix.context(),
-                comparison.dir,
-                names,
-                Some(comparison.output),
-            )
-            .map_err(FleetProblem::Colmena)
-    })();
+fn compared(
+    job: &Job,
+    target: &Target,
+    dir: &Path,
+    request: &CompareRequest,
+) -> Result<FleetSystems, FleetProblem> {
+    let (hub, nix) = (&job.hub, &job.nix);
+    let programs = programs(nix, hub.console(), &hub.session().fleet_settings());
 
-    match evaluated {
-        Ok(systems) => Compared::Done(systems),
-        Err(problem) if problem.is_cancelled() => Compared::Cancelled,
-        Err(problem) => Compared::Failed(problem),
-    }
+    // Taken before the evaluation, so an edit during it does not get these systems.
+    let fingerprint = drakeflake_flake::fingerprint(nix, target)
+        .inspect_err(|error| log::warn!("comparing the fleet without a fingerprint: {error}"))
+        .ok();
+
+    let comparison = Comparison {
+        nix,
+        dir,
+        programs: &programs,
+        cache: &hub.caches().for_target(target),
+        fingerprint: fingerprint.as_deref(),
+        output: &program_output(hub),
+    };
+
+    let _activity = hub
+        .console()
+        .activity("fleet-compare", "Comparing the fleet with the flake…");
+
+    hub.log(format!(
+        "Fleet: evaluating the system of {} nodes with colmena. A hive that imports from derivations builds them now.",
+        request.names.len()
+    ));
+
+    let systems = compare(&comparison, &request.names)
+        .inspect_err(|problem| report_failure(hub.console(), problem))?;
+
+    let verdicts = find_verdicts(&comparison, hub.console(), request);
+    store(&comparison, &systems, &verdicts);
+    report(hub.console(), &systems);
+    Ok(FleetSystems { systems, verdicts })
 }
 
-fn store(comparison: &Comparison<'_>, compared: &Compared, verdicts: &BTreeMap<String, Verdict>) {
-    if let (Compared::Done(systems), Some(fingerprint)) = (compared, comparison.fingerprint) {
+fn compare(comparison: &Comparison<'_>, names: &[String]) -> Result<Systems, FleetProblem> {
+    comparison
+        .programs
+        .colmena(comparison.dir)?
+        .colmena
+        .expected_systems(
+            comparison.nix.context(),
+            comparison.dir,
+            names,
+            Some(comparison.output),
+        )
+        .map_err(FleetProblem::Colmena)
+}
+
+fn store(comparison: &Comparison<'_>, systems: &Systems, verdicts: &BTreeMap<String, Verdict>) {
+    if let Some(fingerprint) = comparison.fingerprint {
         drakeflake_evaluate::store_systems(comparison.cache, fingerprint, systems);
         drakeflake_evaluate::store_verdicts(comparison.cache, fingerprint, verdicts);
     }
@@ -138,10 +120,9 @@ fn store(comparison: &Comparison<'_>, compared: &Compared, verdicts: &BTreeMap<S
 fn find_verdicts(
     comparison: &Comparison<'_>,
     console: &Console,
-    compared: &Compared,
     request: &CompareRequest,
 ) -> BTreeMap<String, Verdict> {
-    if request.commits.is_empty() || !matches!(compared, Compared::Done(_)) {
+    if request.commits.is_empty() {
         return BTreeMap::new();
     }
 
@@ -189,38 +170,37 @@ pub fn cached(cache: &Cache, fingerprint: Option<&str>) -> Option<FleetMsg> {
 
     log::debug!("expected systems of {} nodes from the cache", systems.len());
     Some(FleetMsg::Systems(FleetSystems {
-        compared: Compared::Done(systems),
+        systems,
         verdicts: drakeflake_evaluate::cached_verdicts(cache, fingerprint),
-        origin: Origin::Cache,
     }))
 }
 
-fn report(console: &Console, compared: &Compared) {
-    match compared {
-        Compared::Done(systems) => {
-            let mut broken = 0_usize;
+fn report(console: &Console, systems: &Systems) {
+    let mut broken = 0_usize;
 
-            for (name, expected) in systems {
-                if let Expected::Broken(error) = expected {
-                    broken = broken.saturating_add(1);
-                    console.warn(format!(
-                        "Fleet: the system of {name} does not evaluate: {}",
-                        error.as_deref().unwrap_or("Nix gave no message")
-                    ));
-                }
-            }
-
-            console.log(format!(
-                "Fleet: compared {} nodes with the flake, {broken} do not evaluate.",
-                systems.len()
-            ));
-        }
-        Compared::Failed(problem) => {
+    for (name, expected) in systems {
+        if let Expected::Broken(error) = expected {
+            broken = broken.saturating_add(1);
             console.warn(format!(
-                "Fleet: the comparison with the flake failed: {problem}"
+                "Fleet: the system of {name} does not evaluate: {}",
+                error.as_deref().unwrap_or("Nix gave no message")
             ));
         }
-        Compared::Cancelled => console.log("Fleet: the comparison with the flake was cancelled."),
+    }
+
+    console.log(format!(
+        "Fleet: compared {} nodes with the flake, {broken} do not evaluate.",
+        systems.len()
+    ));
+}
+
+fn report_failure(console: &Console, problem: &FleetProblem) {
+    if problem.is_cancelled() {
+        console.log("Fleet: the comparison with the flake was cancelled.");
+    } else {
+        console.warn(format!(
+            "Fleet: the comparison with the flake failed: {problem}"
+        ));
     }
 }
 

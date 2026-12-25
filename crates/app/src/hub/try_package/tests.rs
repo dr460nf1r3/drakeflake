@@ -154,11 +154,11 @@ fn bad_attributes_and_missing_systems_are_refused_before_building() {
     };
 
     assert!(matches!(
-        hub.try_package("--impure".to_owned()),
+        try_package(&hub, "--impure".to_owned()),
         Err(HubError::Invalid(reason)) if reason == "\"--impure\" is not a package attribute"
     ));
     assert!(matches!(
-        hub.try_package("hello".to_owned()),
+        try_package(&hub, "hello".to_owned()),
         Err(HubError::NoTarget)
     ));
 

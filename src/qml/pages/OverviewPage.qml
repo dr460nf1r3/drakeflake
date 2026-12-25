@@ -22,19 +22,21 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Overview")
 
-    onVisibleChanged: {
-        if (page.visible) {
+    Component.onCompleted: page.app.functionModel.load()
+
+    PageLoad {
+        owner: page
+        targetReady: page.system.target_ready
+        running: page.system.running
+
+        onLoad: {
             page.app.upgradeModel.load();
+            page.app.generationsModel.load_generations();
+            page.app.generationsModel.load_history();
             page.app.generationsModel.load_git();
+            if (page.app.inputsModel.inputs.length === 0)
+                page.app.inputsModel.load(false);
         }
-    }
-    Component.onCompleted: {
-        page.app.upgradeModel.load();
-        if (page.app.inputsModel.inputs.length === 0)
-            page.app.inputsModel.load(false);
-        page.app.generationsModel.load_generations();
-        page.app.generationsModel.load_history();
-        page.app.functionModel.load();
     }
 
     ColumnLayout {

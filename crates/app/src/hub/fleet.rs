@@ -17,7 +17,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 pub use bootstrap::{BootstrapEnd, BootstrapRequest, Bootstrapped, bootstrap};
-pub use compare::{CompareRequest, Compared, FleetSystems, Origin, Systems, compare_systems};
+pub use compare::{CompareRequest, FleetSystems, Systems, compare_systems};
 pub use deploy::{
     DeployRequest, HealthReport, NodeChecks, NodeStates, ReviewRequest, Reviewed, UnitCheck,
     UnitList, deploy, review_deploy,
@@ -33,14 +33,14 @@ pub use pending::Pending;
 pub use records::NodeRecords;
 use records::{RecordFile, flake_key};
 pub use rollback::{RollbackRequest, RolledBack, roll_back};
-pub use shell::node_terminal_script;
+pub use shell::open_terminal;
 use source::programs;
 pub use status::{Dirty, FlakeRevisions, FleetStatus, check_status, now};
 pub use upkeep::{Chore, ChoreState, ChoreStates, UpkeepRequest, upkeep};
 
 use super::load::Loader;
 use super::operations::Outcome;
-use super::{Hub, LoadGeneration};
+use super::{Hub, LoadGeneration, Reply};
 
 /// Whether a load reads the flake that is loaded already, as after a save or an install.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,7 +60,9 @@ pub enum FleetMsg {
     /// A status check of these nodes started inside an operation. `Status` ends it.
     Checking(Vec<String>),
     Status(FleetStatus),
+    /// Stored by an earlier comparison for the same fingerprint and read during the load.
     Systems(FleetSystems),
+    Compared(Reply<FleetSystems, FleetProblem>),
     /// Where each node of the running deploy is.
     Progress(NodeStates),
     /// The deploy ended and its nodes were checked again.

@@ -12,8 +12,8 @@ use super::rollback::LastRollback;
 use super::settings::{deploy_option_refusal, whole_numbers};
 use super::upkeep::LastUpkeep;
 use super::{FleetModel, Phase};
-use crate::hub::Outcome;
 use crate::hub::fleet::{DeployRequest, NodeStates};
+use crate::hub::{Outcome, fleet};
 
 /// The sheet names colmena by its command name. The program that runs is the one the status check uses.
 const PROGRAM: &str = "colmena";
@@ -229,7 +229,7 @@ impl FleetModel {
             .map(|(name, _)| (name.as_str().to_owned(), NodeProgress::Waiting))
             .collect();
 
-        match self.hub.deploy_fleet(&request) {
+        match fleet::deploy(&self.hub, &request) {
             Ok(()) => {
                 if !sheet.is_next_boot() {
                     self.remember(&request.options, &request.nodes);
@@ -280,7 +280,7 @@ impl FleetModel {
         let refusal = self.compare_after_deploy();
 
         if !refusal.is_empty() {
-            self.compare_message = refusal;
+            self.comparing.fail((), &refusal);
         }
     }
 

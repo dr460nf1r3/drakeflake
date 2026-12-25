@@ -30,8 +30,6 @@ Kirigami.ScrollablePage {
     readonly property var comparison: page.generations.comparison
     readonly property bool compared: !!page.comparison && page.comparison.from === page.from && page.comparison.to === page.to
     readonly property bool complete: page.compared && page.comparison.unread.length === 0 && page.comparison.skipped === 0
-    // A save changes what "now" is.
-    readonly property bool running: page.app.systemModel.running
     readonly property var rows: page.compared ? page.comparison.rows : []
 
     function startCommit(commits: var, saved: double): string {
@@ -160,11 +158,13 @@ Kirigami.ScrollablePage {
         }
     }
 
-    onRunningChanged: {
-        if (!page.running)
-            page.generations.load_revisions();
+    PageLoad {
+        owner: page
+        targetReady: page.app.systemModel.target_ready
+        running: page.app.systemModel.running
+
+        onLoad: page.generations.load_revisions()
     }
-    Component.onCompleted: page.generations.load_revisions()
 
     ListView {
         id: list

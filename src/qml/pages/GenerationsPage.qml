@@ -17,8 +17,6 @@ Kirigami.ScrollablePage {
     readonly property var modes: page.system.capabilities.generation_modes
     readonly property var generationsModel: page.app.generationsModel
     readonly property var generations: page.generationsModel.generations
-    // The system model notifies for every property, so only the end of a run reloads.
-    readonly property bool running: page.system.running
     readonly property alias switchSheet: switchSheet
     readonly property alias deleteSheet: deleteSheet
     readonly property alias specialisationSheet: variantSheet
@@ -78,18 +76,14 @@ Kirigami.ScrollablePage {
         }
     ]
 
-    onRunningChanged: {
-        if (!page.running)
-            page.reload();
-    }
     onLoadingChanged: page.openWanted()
 
-    // A rebuild in a terminal changes the list while another page is open.
-    onVisibleChanged: {
-        if (page.visible)
-            page.reload();
+    PageLoad {
+        owner: page
+        running: page.system.running
+
+        onLoad: page.reload()
     }
-    Component.onCompleted: page.reload()
 
     SwitchSheet {
         id: switchSheet

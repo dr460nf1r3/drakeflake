@@ -10,20 +10,19 @@ use serde_json::{Value, json};
 
 use crate::hub::cleanup::now;
 use crate::hub::keepers::LinkChange;
+use crate::hub::{Reply, Request, Ticket};
 
 #[derive(Default)]
 pub struct Kept {
     found: Option<(Keepers, Reach)>,
-    loading: bool,
+    request: Request,
     value: Value,
 }
 
 impl Kept {
-    pub fn arrived(&mut self, found: Result<(Keepers, Reach), ClosureError>) {
-        self.loading = false;
-
-        match found {
-            Ok((keepers, reach)) => {
+    pub fn arrived(&mut self, reply: Reply<(Keepers, Reach), ClosureError>) {
+        match self.request.settle(reply).map(|((), found)| found) {
+            Some(Ok((keepers, reach))) => {
                 self.value = json!({
                     "rows": rows(&keepers),
                     "unused": keepers.unused(),
@@ -32,19 +31,24 @@ impl Kept {
                 });
                 self.found = Some((keepers, reach));
             }
-            Err(error) => {
+            Some(Err(error)) => {
                 self.value = json!({ "rows": [], "error": error.to_string() });
                 self.found = None;
             }
+            None => {}
         }
     }
 
-    pub const fn start(&mut self) {
-        self.loading = true;
+    pub fn start(&mut self, ticket: Ticket) {
+        self.request.ask((), ticket);
+    }
+
+    pub fn reset(&mut self) {
+        *self = Self::default();
     }
 
     pub const fn is_loading(&self) -> bool {
-        self.loading
+        self.request.is_running()
     }
 
     pub const fn value(&self) -> &Value {

@@ -7,8 +7,8 @@ use drakeflake_validate::display_value;
 use serde_json::{Value, json};
 
 use super::ChangeModel;
-use crate::hub::Outcome;
 use crate::hub::impact::{Ending, ImpactMsg, Report, SettingChange, Step, saves_first};
+use crate::hub::{Outcome, impact};
 use crate::models::impact::impact_json;
 use crate::models::one_line;
 
@@ -103,7 +103,7 @@ impl ChangeModel {
     pub(super) fn start_impact(&mut self) -> String {
         let plan = self.plan();
 
-        match self.hub.check_impact(plan.clone()) {
+        match impact::start(&self.hub, plan.clone()) {
             Ok(()) => {
                 self.impact.start(plan);
                 String::new()

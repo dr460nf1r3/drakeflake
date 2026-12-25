@@ -51,7 +51,7 @@ fn a_reload_during_a_reload_still_reads_the_same_flake() {
     loaded(&session, "box");
     let same = |current: Option<&Target>| current.is_some_and(|loaded| loaded.host == "box");
 
-    let epoch = session.target_epoch();
+    let epoch = session.read(|state| state.target_epoch);
     let first = session.begin_load(None, same);
     let second = session.begin_load(None, same);
     assert!(session.post_if_same_target(epoch, || {}));

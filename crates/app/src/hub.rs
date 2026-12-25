@@ -1,7 +1,8 @@
 //! qtbridge aborts on a nested model borrow, so everything crossing models or threads is posted to a [`Mailbox`].
 
-mod apply;
+pub mod apply;
 mod argv;
+mod ask;
 mod busy;
 mod cache_root;
 pub mod caches;
@@ -10,7 +11,7 @@ pub mod catalog;
 pub mod changeset;
 pub mod checkup;
 pub mod cleanup;
-mod commands;
+pub mod commands;
 mod commit;
 pub mod comparison;
 mod console;
@@ -21,73 +22,74 @@ pub mod entries;
 mod error;
 mod evaluation;
 mod facade;
-mod flake_search;
+pub mod flake_search;
 pub mod fleet;
-mod functions;
+pub mod functions;
 pub mod generations;
 pub mod gitsync;
 pub mod guided;
 pub mod history;
-mod home;
+pub mod home;
 mod home_place;
 mod host_list;
 mod ids;
-mod images;
+pub mod images;
 pub mod impact;
 mod import;
 pub mod installed;
 #[cfg(test)]
 mod integration;
+mod job;
 pub mod keepers;
 mod launch;
 mod listing;
-mod load;
-mod lock;
+pub mod load;
+pub mod lock;
 mod mailbox;
 mod mailboxes;
 mod messages;
 mod operations;
 pub mod ownfiles;
 pub mod package_policy;
-mod package_sets;
+pub mod package_sets;
 pub mod persistence;
 pub mod pins;
 pub mod portal;
-mod preview;
+pub mod preview;
 mod programs;
 mod pty;
 pub mod pulls;
 pub mod qml_path;
-mod rebuild;
+pub mod rebuild;
 mod refresh;
 mod reload;
-mod review;
+pub mod review;
 pub mod revisions;
-mod scans;
-mod secrets;
+pub mod scans;
+pub mod secrets;
 mod services;
 mod session;
 pub mod setup;
 mod steps;
-mod system;
-mod target;
+pub mod system;
+pub mod target;
 pub mod terminal;
 #[cfg(test)]
 pub mod test_support;
 #[cfg(test)]
 mod tests;
-mod try_package;
-mod upgrade;
+pub mod try_package;
+pub mod upgrade;
 mod values;
-mod vm;
-mod vulnerabilities;
+pub mod vm;
+pub mod vulnerabilities;
 
 use core::time::Duration;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+pub use ask::{Reply, Request, Ticket, Unanswered};
 use cache_root::CacheRoot;
 pub use capabilities::Capabilities;
-pub use commands::commands_ready;
 pub use commit::CommitResult;
 use commit::PendingFiles;
 use console::Console;
@@ -98,16 +100,13 @@ pub use error::HubError;
 use evaluation::Evaluation;
 pub use flake_search::FlakeHit;
 pub use home_place::HomePlace;
-pub use ids::{
-    ConsoleSession, CustomiseNumber, HomeEpoch, LoadGeneration, PlanNumber, PreviewNumber,
-    TreeNumber,
-};
+pub use ids::{ConsoleSession, HomeEpoch, LoadGeneration, TreeNumber};
 pub use installed::InstalledMsg;
 use launch::launch;
 pub use load::LoadRequest;
 pub use lock::Upstream;
 pub use mailbox::Mailbox;
-pub use mailboxes::Mailboxes;
+pub use mailboxes::{BusyModels, Mailboxes};
 use messages::WarningId;
 pub use messages::{
     ChangesMsg, CheckRequest, CommandLookupError, ConsoleMsg, EvalError, FunctionsMsg,
@@ -234,18 +233,6 @@ impl Hub {
     ) {
         let nix = self.nix_with(self.session.scoped_token());
         launch(self, name, move |hub| job(hub, &nix));
-    }
-
-    /// As [`Self::spawn_background`], with a token that cancels this job alone.
-    pub fn spawn_cancellable(
-        self: &Arc<Self>,
-        name: &str,
-        job: impl FnOnce(&Arc<Self>, &Nix) + Send + 'static,
-    ) -> CancelToken {
-        let token = self.session.scoped_token();
-        let nix = self.nix_with(token.clone());
-        launch(self, name, move |hub| job(hub, &nix));
-        token
     }
 
     fn spawn_persistent(

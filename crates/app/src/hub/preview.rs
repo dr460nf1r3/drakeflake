@@ -9,7 +9,7 @@ use drakeflake_evaluate::{OtherLock, newest_plan, read_local_lock};
 use drakeflake_flake::lock::{self, LockedInput};
 use drakeflake_flake::{Nix, SystemKind, Target};
 
-use super::{Hub, InputsMsg, PreviewNumber, generations, home_place};
+use super::{Hub, InputsMsg, Ticket, generations, home_place};
 
 #[derive(Debug)]
 pub struct UpdatePreview {
@@ -27,20 +27,19 @@ pub struct Moved {
     pub to: Option<String>,
 }
 
-pub fn start(hub: &Arc<Hub>, number: PreviewNumber) {
-    hub.spawn_background("update-preview", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("update-preview", "Previewing the update…");
+pub fn start(hub: &Arc<Hub>) -> Ticket {
+    hub.ask_about_target(
+        "update-preview",
+        |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("update-preview", "Previewing the update…");
 
-        let result = hub
-            .target()
-            .ok_or(PreviewError::NotLocal)
-            .and_then(|target| preview(nix, &target))
-            .inspect_err(|error| log::warn!("no update preview: {error}"));
-
-        hub.mail.inputs.post(InputsMsg::Preview(number, result));
-    });
+            preview(&job.nix, target)
+        },
+        |mail, reply| mail.inputs.post(InputsMsg::Preview(reply)),
+    )
 }
 
 fn preview(nix: &Nix, target: &Target) -> Result<UpdatePreview, PreviewError> {
@@ -88,7 +87,7 @@ fn moved_inputs(before: &[LockedInput], after: &[LockedInput]) -> Vec<Moved> {
         .collect()
 }
 
-pub fn is_this_machine(nix: &Nix, target: &Target) -> bool {
+pub(super) fn is_this_machine(nix: &Nix, target: &Target) -> bool {
     if target.kind == SystemKind::Home {
         return home_place::is_mine(nix, target);
     }

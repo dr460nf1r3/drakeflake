@@ -5,9 +5,9 @@ use drakeflake_catalog::{App, Catalog, Languages};
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
-use crate::hub::Hub;
 use crate::hub::catalog::{CatalogMsg, Loaded};
 use crate::hub::qml_path::file_url;
+use crate::hub::{Hub, catalog};
 use crate::models::vec_model::handle_all;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -77,7 +77,7 @@ impl CatalogModel {
                 match result {
                     Ok(()) => {
                         self.newer = Newer::Asked;
-                        self.hub.load_catalog(self.languages.clone());
+                        catalog::load(&self.hub, self.languages.clone());
                     }
                     Err(error) => self.error = error.to_string(),
                 }
@@ -98,7 +98,7 @@ impl CatalogModel {
 
         if self.newer == Newer::NotAsked {
             self.newer = Newer::Asked;
-            self.hub.look_for_newer_catalog();
+            catalog::look_for_newer(&self.hub);
         }
     }
 
@@ -172,7 +172,7 @@ impl CatalogModel {
     #[qslot]
     pub fn load(&mut self, languages: Vec<String>) {
         self.languages = Languages::new(&languages);
-        self.hub.load_catalog(self.languages.clone());
+        catalog::load(&self.hub, self.languages.clone());
     }
 
     #[qslot]
@@ -181,7 +181,7 @@ impl CatalogModel {
             log::info!("downloading the list of apps");
             self.downloading = true;
             self.error.clear();
-            self.hub.download_catalog(self.languages.clone());
+            catalog::download(&self.hub, self.languages.clone());
             self.state_changed();
         }
     }

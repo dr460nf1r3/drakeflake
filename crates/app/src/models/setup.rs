@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::hub::portal::{Choice, Pick, PickRequest, Picked};
 use crate::hub::setup::ImportCheck;
-use crate::hub::{Hub, SetupMsg};
+use crate::hub::{Hub, SetupMsg, portal, setup};
 use crate::models::vec_model::handle_all;
 use crate::startup::Launch;
 
@@ -87,7 +87,7 @@ impl SetupModel {
                         .collect(),
                 );
             }
-            SetupMsg::TargetChanged => self.import = ImportState::Unknown,
+            SetupMsg::Reset => self.import = ImportState::Unknown,
         }
     }
 
@@ -168,7 +168,7 @@ impl SetupModel {
 
         log::debug!("scanning for system flakes");
         self.flake_scan = FlakeScan::Running;
-        self.hub.scan_flakes();
+        setup::scan_flakes(&self.hub);
         self.state_changed();
     }
 
@@ -215,7 +215,7 @@ impl SetupModel {
     pub fn check_import(&mut self) {
         log::info!("checking the import of the generated file");
         self.import = ImportState::Checking;
-        self.hub.check_import();
+        setup::check_import(&self.hub);
         self.state_changed();
     }
 
@@ -239,7 +239,7 @@ impl SetupModel {
             return String::new();
         };
 
-        crate::hub::setup::import_line(&entry, &dir).unwrap_or_else(|| {
+        setup::import_line(&entry, &dir).unwrap_or_else(|| {
             log::warn!(
                 "no import line: {} is outside {}",
                 entry.display(),
@@ -251,33 +251,42 @@ impl SetupModel {
 
     #[qslot]
     pub fn pick_folder(&self, purpose: String, title: String, start: String) {
-        self.hub.pick(PickRequest {
-            purpose,
-            title,
-            pick: Pick::Folder,
-            start: PathBuf::from(start.trim()),
-        });
+        portal::pick(
+            &self.hub,
+            PickRequest {
+                purpose,
+                title,
+                pick: Pick::Folder,
+                start: PathBuf::from(start.trim()),
+            },
+        );
     }
 
     /// Picks a file that exists. Only its path is read.
     #[qslot]
     pub fn pick_open_file(&self, purpose: String, title: String, start: String) {
-        self.hub.pick(PickRequest {
-            purpose,
-            title,
-            pick: Pick::OpenFile,
-            start: PathBuf::from(start.trim()),
-        });
+        portal::pick(
+            &self.hub,
+            PickRequest {
+                purpose,
+                title,
+                pick: Pick::OpenFile,
+                start: PathBuf::from(start.trim()),
+            },
+        );
     }
 
     #[qslot]
     pub fn pick_save_file(&self, purpose: String, title: String, start: String, name: String) {
-        self.hub.pick(PickRequest {
-            purpose,
-            title,
-            pick: Pick::SaveFile(name),
-            start: PathBuf::from(start.trim()),
-        });
+        portal::pick(
+            &self.hub,
+            PickRequest {
+                purpose,
+                title,
+                pick: Pick::SaveFile(name),
+                start: PathBuf::from(start.trim()),
+            },
+        );
     }
 
     #[qslot]

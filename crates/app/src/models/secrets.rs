@@ -9,25 +9,24 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use declare::{DeclareError, Host, Request, Setting};
-use drakeflake_flake::Target;
 pub use names::{SecretName, used_secret};
 use planned::Planned;
 use qtbridge::qobject;
 use serde_json::{Value, json};
 pub use usage::takes_secret;
 
-use crate::hub::{ChangesMsg, Declared, Hub, PlacedSecret, SecretFile, SecretsMsg, SopsAction};
+use crate::hub::{
+    ChangesMsg, Declared, Hub, PlacedSecret, SecretFile, SecretsMsg, SopsAction, secrets,
+};
 use crate::models::vec_model::handle_all;
 
 #[derive(Default)]
 pub struct SecretsModel {
     hub: Arc<Hub>,
-    target: Option<Target>,
     files: Option<Vec<SecretFile>>,
     declared: Option<Declared>,
-    declared_error: String,
     has_rules: bool,
-    reading: bool,
+    request: crate::hub::Request,
     error: String,
 }
 
@@ -42,39 +41,19 @@ impl SecretsModel {
     fn handle(&mut self, message: SecretsMsg) {
         match message {
             SecretsMsg::Reset => {
-                self.target = None;
                 self.files = None;
                 self.declared = None;
-                self.declared_error.clear();
                 self.has_rules = false;
-                self.reading = false;
+                self.request.reset();
                 self.error.clear();
             }
-            SecretsMsg::NoTarget => self.reading = false,
-            SecretsMsg::Files {
-                target,
-                files,
-                has_rules,
-            } => {
-                if target != self.target {
-                    self.declared = None;
-                    self.error.clear();
-                }
-
-                self.target = target;
+            SecretsMsg::Files { files, has_rules } => {
                 self.files = Some(files);
                 self.has_rules = has_rules;
             }
-            SecretsMsg::Declared(result) => {
-                self.reading = false;
-
-                match result {
-                    Ok(declared) => {
-                        self.declared = Some(*declared);
-                        self.declared_error.clear();
-                    }
-                    Err(error) if error.is_cancelled() => {}
-                    Err(error) => self.declared_error = error.to_string(),
+            SecretsMsg::Declared(reply) => {
+                if let Some(declared) = self.request.answer(reply) {
+                    self.declared = Some(*declared);
                 }
             }
             SecretsMsg::Failed(error) => self.error = error.to_string(),
@@ -86,7 +65,7 @@ impl SecretsModel {
             &self.hub.staged_plan(),
             self.files.as_deref().unwrap_or_default(),
             self.declared.as_ref(),
-            self.hub.entry_folder().as_deref(),
+            secrets::entry_folder(&self.hub).as_deref(),
         )
     }
 
@@ -103,7 +82,7 @@ impl SecretsModel {
                 declared: self.declared.as_ref().ok_or(DeclareError::Unread)?,
                 planned: &self.planned(),
                 files: self.files.as_deref().unwrap_or_default(),
-                folder: self.hub.entry_folder().as_deref(),
+                folder: secrets::entry_folder(&self.hub).as_deref(),
                 whole_system: self.hub.capabilities().whole_system(),
             },
         )
@@ -130,7 +109,7 @@ impl SecretsModel {
             .collect();
 
         self.error.clear();
-        self.hub.run_sops(action, files);
+        secrets::run(&self.hub, action, files);
         self.state_changed();
     }
 }
@@ -153,7 +132,7 @@ impl SecretsModel {
     }
 
     pub const fn reading(&self) -> bool {
-        self.reading
+        self.request.is_running()
     }
 
     pub const fn has_rules(&self) -> bool {
@@ -161,7 +140,7 @@ impl SecretsModel {
     }
 
     pub fn declared_error(&self) -> String {
-        self.declared_error.clone()
+        self.request.error()
     }
 
     pub fn error(&self) -> String {
@@ -186,15 +165,14 @@ impl SecretsModel {
 
     #[qslot]
     pub fn load(&mut self) {
-        self.reading = true;
-        self.hub.load_secret_files();
-        self.hub.load_declared_secrets();
+        secrets::load_files(&self.hub);
+        self.request.ask((), secrets::load_declared(&self.hub));
         self.state_changed();
     }
 
     #[qslot]
     pub fn refresh_files(&self) {
-        self.hub.load_secret_files();
+        secrets::load_files(&self.hub);
     }
 
     #[qslot]
@@ -221,8 +199,7 @@ impl SecretsModel {
     pub fn create(&mut self, name: String) -> String {
         self.error.clear();
 
-        self.hub
-            .create_secret_file(&name)
+        secrets::create(&self.hub, &name)
             .err()
             .map_or_else(String::new, |error| error.to_string())
     }
@@ -284,7 +261,7 @@ impl SecretsModel {
 
     #[qslot]
     pub fn add_to_git(&self, file: String) {
-        self.hub.track_secret_file(file.into());
+        secrets::add_to_git(&self.hub, file.into());
     }
 
     #[qslot]

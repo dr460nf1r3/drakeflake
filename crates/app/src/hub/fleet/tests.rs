@@ -79,7 +79,7 @@ fn word(message: FleetMsg) -> String {
         FleetMsg::Failed(problem) => format!("failed {}", problem.kind()),
         FleetMsg::Checking(names) => format!("checking {}", names.join(",")),
         FleetMsg::Status(status) => format!("status {}", status.reach.len()),
-        FleetMsg::Systems(_) => "systems".to_owned(),
+        FleetMsg::Systems(_) | FleetMsg::Compared(_) => "systems".to_owned(),
         FleetMsg::Progress(states) => format!("progress {}", states.len()),
         FleetMsg::Deployed(outcome) => format!("deployed {outcome:?}"),
         FleetMsg::ReviewProgress(states) => format!("review progress {}", states.len()),

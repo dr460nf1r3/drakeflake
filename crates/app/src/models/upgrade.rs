@@ -1,23 +1,20 @@
 use std::sync::Arc;
 
-use drakeflake_exec::CancelToken;
-use drakeflake_flake::{Fix, Notice, Problem, Target};
+use drakeflake_flake::{Fix, Notice, Problem};
 use drakeflake_store::{Addition, Reason};
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
 use crate::hub::editor::Location;
-use crate::hub::{Basis, Hub, NewOptions, UpgradeMsg, UpgradeReport};
+use crate::hub::{Basis, Hub, NewOptions, Request, UpgradeMsg, UpgradeReport, upgrade};
 use crate::models::vec_model::handle_all;
 
 #[derive(Default)]
 pub struct UpgradeModel {
     hub: Arc<Hub>,
-    target: Option<Target>,
     next_release: Option<String>,
     report: Option<UpgradeReport>,
-    running: Option<CancelToken>,
-    error: String,
+    request: Request,
 }
 
 impl UpgradeModel {
@@ -31,41 +28,25 @@ impl UpgradeModel {
     fn handle(&mut self, message: UpgradeMsg) {
         match message {
             UpgradeMsg::Reset => {
-                self.target = None;
                 self.next_release = None;
                 self.report = None;
-                self.running = None;
-                self.error.clear();
+                self.request.reset();
             }
-            UpgradeMsg::Shown {
-                target,
-                next_release,
-            } => {
-                if target != self.target {
-                    self.report = None;
-                    self.error.clear();
-                }
-
-                self.target = target;
-                self.next_release = next_release;
-            }
+            UpgradeMsg::NextRelease(found) => self.next_release = found,
             UpgradeMsg::Outdated => {
                 let current = self
                     .report
                     .as_ref()
                     .is_some_and(|report| report.basis == Basis::Current);
 
-                if current && self.running.is_none() {
-                    self.running = Some(self.hub.check_upgrade(Basis::Current));
+                if current && !self.request.is_running() {
+                    self.request
+                        .ask((), upgrade::check(&self.hub, Basis::Current));
                 }
             }
-            UpgradeMsg::Checked(result) => {
-                self.running = None;
-
-                match result {
-                    Ok(report) => self.report = Some(report),
-                    Err(error) if error.is_cancelled() => {}
-                    Err(error) => self.error = error.to_string(),
+            UpgradeMsg::Checked(reply) => {
+                if let Some(report) = self.request.answer(reply) {
+                    self.report = Some(report);
                 }
             }
         }
@@ -92,7 +73,7 @@ impl UpgradeModel {
     );
 
     pub const fn checking(&self) -> bool {
-        self.running.is_some()
+        self.request.is_running()
     }
 
     pub fn next_release(&self) -> String {
@@ -114,7 +95,7 @@ impl UpgradeModel {
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        self.request.error()
     }
 
     pub fn new_options(&self) -> Value {
@@ -156,7 +137,7 @@ impl UpgradeModel {
 
     #[qslot]
     pub fn load(&self) {
-        self.hub.load_upgrade();
+        upgrade::load(&self.hub);
     }
 
     #[qslot]
@@ -166,19 +147,16 @@ impl UpgradeModel {
             return;
         };
 
-        if self.running.is_none() {
-            self.error.clear();
+        if !self.request.is_running() {
             self.report = None;
-            self.running = Some(self.hub.check_upgrade(basis));
+            self.request.ask((), upgrade::check(&self.hub, basis));
             self.state_changed();
         }
     }
 
     #[qslot]
-    pub fn cancel(&self) {
-        if let Some(token) = &self.running {
-            token.cancel();
-        }
+    pub fn cancel(&mut self) {
+        self.request.cancel();
     }
 }
 

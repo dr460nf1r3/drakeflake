@@ -1,7 +1,9 @@
+use core::time::Duration;
+
 use drakeflake_exec::testing::{ScriptedRunner, failure};
 use drakeflake_flake::Target;
 
-use super::super::test_support::console_lines;
+use super::super::test_support::{console_lines, hub_with};
 use super::*;
 use crate::hub::LoadGeneration;
 use crate::hub::load::Loader;
@@ -95,4 +97,20 @@ fn a_superseded_load_does_not_warn_about_failed_sets() {
 
     assert_eq!(console_lines(&hub), Vec::<String>::new());
     assert_eq!(posted_sets(&hub), Vec::<Vec<String>>::new());
+}
+
+#[test]
+fn a_set_without_a_target_gets_an_answer() {
+    let hub = hub_with(None);
+    request_package_set(&hub, "python3Packages".to_owned());
+
+    let messages = hub.mail.packages.wait_take(Duration::from_secs(10));
+
+    assert!(matches!(
+        messages.as_slice(),
+        [PackagesMsg::SetIndex {
+            set: _,
+            result: Err(Unanswered::NoTarget)
+        }]
+    ));
 }

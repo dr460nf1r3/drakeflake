@@ -39,6 +39,7 @@ Item {
         readonly property var generationsModel: fakeModel
         readonly property var homeModel: null
         readonly property QtObject systemModel: QtObject {
+            property bool target_ready: true
             property bool running: false
             property var home_users: ["alice", "bob"]
             property string selected: ""
@@ -210,7 +211,7 @@ Item {
             fakeApp.systemModel.running = true;
             compare(fakeModel.loads, before);
             fakeApp.systemModel.running = false;
-            compare(fakeModel.loads, before + 1);
+            tryCompare(fakeModel, "loads", before + 1);
         }
 
         function test_aRowOfAnotherUserSelectsThatUser(): void {

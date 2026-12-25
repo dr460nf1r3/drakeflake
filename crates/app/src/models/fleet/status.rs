@@ -2,8 +2,8 @@ use drakeflake_fleet::{Escalation, Node, NodeStatus, Reach, Reboot, TestLive};
 use serde_json::{Map, Value, json};
 
 use super::{Checked, FleetModel, Phase};
-use crate::hub::HubError;
 use crate::hub::fleet::{CheckNode, Dirty, FlakeRevisions, FleetStatus, now};
+use crate::hub::{HubError, fleet};
 
 /// A configuration revision this short could match many commits.
 const MIN_REVISION_CHARS: usize = 7;
@@ -65,7 +65,7 @@ impl FleetModel {
 
         let names = nodes.iter().map(|node| node.name.clone()).collect();
 
-        match self.hub.check_fleet(nodes) {
+        match fleet::check_status(&self.hub, nodes) {
             Ok(()) => {
                 self.checking = true;
                 self.checking_nodes = names;

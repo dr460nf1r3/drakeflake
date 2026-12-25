@@ -1,11 +1,11 @@
 use std::path::PathBuf;
 
-use drakeflake_checkup::{CheckupError, Kind, Reason, Remark, Useless};
-use drakeflake_exec::ExecError;
+use drakeflake_checkup::{Kind, Reason, Remark, Useless};
 use drakeflake_validate::Site;
 
 use super::*;
-use crate::hub::changeset::{Affects, FileChange};
+use crate::hub::Unanswered;
+use crate::hub::changeset::{Affects, ChangeSet, FileChange};
 use crate::hub::checkup::CheckupFailure;
 
 fn finding(kind: Kind, fix: Option<Fix>) -> Finding {
@@ -20,60 +20,63 @@ fn finding(kind: Kind, fix: Option<Fix>) -> Finding {
 
 fn checked(findings: Vec<Finding>) -> CheckupModel {
     let mut model = CheckupModel::default();
-    model.handle(checked_message(findings));
+    check(&mut model, Ok(findings));
     model
 }
 
-fn checked_message(findings: Vec<Finding>) -> CheckupMsg {
-    CheckupMsg::Checked(Ok(Checkup {
-        target: drakeflake_flake::Target::default(),
+fn check(model: &mut CheckupModel, result: Result<Vec<Finding>, Unanswered<CheckupFailure>>) {
+    let result = result.map(|findings| Checkup {
         dir: PathBuf::from("/flake"),
         findings,
         missing: vec![Tool::Statix],
         problems: vec!["deadnix: no".to_owned()],
-    }))
+    });
+
+    let reply = model.checking.pretend((), result);
+    model.handle(CheckupMsg::Checked(reply));
 }
 
-fn planned(number: PlanNumber, file: &str, diff: &str) -> CheckupMsg {
-    CheckupMsg::Planned {
-        number,
-        result: Ok(ChangeSet::new(
+fn search(model: &mut CheckupModel, found: Vec<Finding>) {
+    let reply = model.useless.pretend(found);
+    model.handle(CheckupMsg::Useless(reply));
+}
+
+fn plan() -> FixPlan {
+    FixPlan {
+        changes: ChangeSet::new(
             vec![FileChange {
-                file: file.to_owned(),
+                file: "all.nix".to_owned(),
                 before: String::new(),
                 after: String::new(),
-                diff: diff.to_owned(),
+                diff: String::new(),
             }],
             Affects::Anything,
-        )),
-        notes: Vec::new(),
+        ),
+        notes: vec!["a stays.".to_owned()],
     }
 }
 
 #[test]
-fn a_plan_that_was_closed_cannot_replace_the_next_one() {
+fn a_plan_that_was_closed_does_not_come_back() {
     let mut model = checked(vec![finding(Kind::DeadCode, Some(Fix::DeadCode))]);
+    let late = model.planning.pretend((), Ok(plan()));
 
-    model.plan_fixes(vec!["0".to_owned()]);
-    let all = model.plan_number;
     model.drop_plan();
     assert!(!model.planning());
 
     model.plan_fixes(vec!["0".to_owned()]);
-    model.handle(planned(model.plan_number, "one.nix", ""));
-    model.handle(planned(all, "all.nix", ""));
-
-    assert_eq!(model.plan()[0]["file"], "one.nix");
+    model.handle(CheckupMsg::Planned(late));
+    assert!(model.planning());
+    assert_eq!(model.plan(), json!([]));
 }
 
 #[test]
 fn another_target_drops_the_findings_and_the_plan() {
     let mut model = checked(vec![finding(Kind::DeadCode, Some(Fix::DeadCode))]);
-    model.plan_fixes(vec!["0".to_owned()]);
-    let old = model.plan_number;
+    let late = model.planning.pretend((), Ok(plan()));
 
     model.handle(CheckupMsg::Reset);
-    model.handle(planned(old, "all.nix", ""));
+    model.handle(CheckupMsg::Planned(late));
 
     assert!(!model.checked());
     assert!(!model.planning());
@@ -101,23 +104,13 @@ fn a_row_says_where_and_whether_it_can_be_fixed() {
 fn a_failed_check_keeps_the_last_findings() {
     let mut model = checked(vec![finding(Kind::Lint, None)]);
 
-    model.handle(CheckupMsg::Checked(Err(CheckupFailure::NotLocal)));
+    check(
+        &mut model,
+        Err(Unanswered::Failed(CheckupFailure::NotLocal)),
+    );
 
     assert_eq!(model.rows()[0]["kind"], "lint");
     assert!(model.error().contains("local folder"));
-}
-
-#[test]
-fn a_cancelled_check_is_no_error() {
-    let mut model = CheckupModel::default();
-
-    model.handle(CheckupMsg::Checked(Err(CheckupError::Run(
-        ExecError::Cancelled(None),
-    )
-    .into())));
-
-    assert_eq!(model.error(), "");
-    assert!(!model.checked());
 }
 
 #[test]
@@ -155,8 +148,8 @@ fn useless(files: usize) -> Finding {
 #[test]
 fn a_new_search_replaces_the_settings_and_keeps_the_rest() {
     let mut model = checked(vec![finding(Kind::Lint, None)]);
-    model.handle(CheckupMsg::Useless(Ok(vec![useless(1), useless(1)])));
-    model.handle(CheckupMsg::Useless(Ok(vec![useless(5)])));
+    search(&mut model, vec![useless(1), useless(1)]);
+    search(&mut model, vec![useless(5)]);
 
     let rows = model.rows();
     assert_eq!(rows.as_array().unwrap().len(), 2);
@@ -173,41 +166,23 @@ fn a_check_repeats_the_search_that_was_made() {
     let mut model = checked(Vec::new());
     assert_eq!(model.useless()["searching"], false);
 
-    model.handle(CheckupMsg::Useless(Ok(Vec::new())));
-    model.start();
-    model.handle(CheckupMsg::Checked(Err(CheckupFailure::NotLocal)));
+    search(&mut model, Vec::new());
+    check(
+        &mut model,
+        Err(Unanswered::Failed(CheckupFailure::NotLocal)),
+    );
     assert_eq!(model.useless()["searching"], false);
 
-    let again = checked_message(Vec::new());
-    model.handle(again);
+    check(&mut model, Ok(Vec::new()));
     assert_eq!(model.useless()["searching"], true);
-}
-
-#[test]
-fn the_end_of_a_stopped_search_does_not_end_the_next_one() {
-    let mut model = checked(Vec::new());
-    let cancelled =
-        || CheckupMsg::Useless(Err(CheckupError::Run(ExecError::Cancelled(None)).into()));
-
-    model.search_useless();
-    model.handle(cancelled());
-    assert_eq!(model.useless()["searching"], true);
-
-    model.search_useless();
-    model.handle(cancelled());
-    assert_eq!(model.useless()["searching"], false);
-    assert_eq!(model.error(), "");
 }
 
 #[test]
 fn the_notes_go_with_their_plan() {
     let mut model = checked(vec![useless(1)]);
 
-    model.handle(CheckupMsg::Planned {
-        number: model.plan_number,
-        result: Ok(ChangeSet::default()),
-        notes: vec!["a stays.".to_owned()],
-    });
+    let reply = model.planning.pretend((), Ok(plan()));
+    model.handle(CheckupMsg::Planned(reply));
     assert_eq!(model.useless()["notes"], json!(["a stays."]));
 
     model.drop_plan();

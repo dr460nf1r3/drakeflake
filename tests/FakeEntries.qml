@@ -1,6 +1,6 @@
 import QtQuick
 
-import "../src/qml/main/helpers.js" as Helpers
+import "../src/qml/main"
 
 // The window as the pages for entries see it, with users of which only bob is saved by the app.
 QtObject {
@@ -18,7 +18,10 @@ QtObject {
             })
     }
     property var pageStack: null
-    property var unstagedDrafts: ({})
+    readonly property Drafts drafts: Drafts {
+        changes: fakeChanges
+        target: "all"
+    }
     property list<string> calls: []
     readonly property QtObject options: QtObject {
         id: fakeOptions
@@ -201,7 +204,7 @@ QtObject {
             return typed.own?.refusal ?? typed.closed;
         }
 
-        function priority_choices(type: string, input: string, mode: string): var {
+        function priority_choices(type: string, input: string, mode: string, specialisation: string): var {
             return {
                 choices: ["override", "force"],
                 implicit: "override"
@@ -211,12 +214,6 @@ QtObject {
         function specialisations(): var {
             return ["travel"];
         }
-    }
-
-    function storeDraft(key: string, draft: var): void {
-        fake.unstagedDrafts = Helpers.withDraft({
-            all: fake.unstagedDrafts
-        }, "all", key, draft).all;
     }
 
     function docText(text: string): string {

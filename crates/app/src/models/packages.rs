@@ -15,7 +15,7 @@ use search::{CommandSearch, PackageRow, Refresh};
 use serde_json::{Value, json};
 
 use crate::hub::package_policy::Problem;
-use crate::hub::{EvalError, Hub};
+use crate::hub::{EvalError, Hub, commands, package_sets, try_package};
 use crate::models::count_i32;
 use crate::models::vec_model::{count_arg, handle_all, vec_list_model};
 
@@ -193,9 +193,9 @@ impl PackageModel {
         if !command.is_empty()
             && !command.contains('/')
             && !command.contains(char::is_whitespace)
-            && crate::hub::commands_ready()
+            && commands::commands_ready()
         {
-            self.hub.find_command(command);
+            commands::find_command(&self.hub, command);
         }
     }
 
@@ -230,7 +230,7 @@ impl PackageModel {
 
         log::info!("downloading the command index");
         self.command = CommandSearch::Downloading;
-        self.hub.download_command_index();
+        commands::download_command_index(&self.hub);
         self.bump();
     }
 
@@ -296,7 +296,7 @@ impl PackageModel {
             .as_ref()
             .filter(|set| !self.set_indexes.contains_key(*set))
         {
-            self.hub.request_package_set(set.clone());
+            package_sets::request_package_set(&self.hub, set.clone());
         }
 
         self.set = set;
@@ -317,8 +317,7 @@ impl PackageModel {
     #[qslot]
     pub fn try_package(&self, attr: String) -> String {
         log::info!("trying package {attr}");
-        self.hub
-            .try_package(attr)
+        try_package::try_package(&self.hub, attr)
             .err()
             .inspect(|error| log::error!("cannot try the package: {error}"))
             .map(|error| error.to_string())

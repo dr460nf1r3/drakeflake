@@ -1,22 +1,19 @@
 use drakeflake_closure::{StoreName, Upcoming};
 use serde_json::{Value, json};
 
-use crate::hub::{PreviewError, UpdatePreview};
+use crate::hub::{PreviewError, Unanswered, UpdatePreview};
 
-pub fn json_of(preview: &Result<UpdatePreview, PreviewError>) -> Value {
-    let found = match preview {
-        Ok(found) => found,
-        Err(error) => {
-            return json!({
-                "error": error.to_string(),
-                "config_fails": config_fails(error),
-                "moved": [],
-                "changes": null,
-                "built": [],
-            });
-        }
-    };
+pub fn failed(error: &Unanswered<PreviewError>) -> Value {
+    json!({
+        "error": error.to_string(),
+        "config_fails": matches!(error, Unanswered::Failed(error) if config_fails(error)),
+        "moved": [],
+        "changes": null,
+        "built": [],
+    })
+}
 
+pub fn json_of(found: &UpdatePreview) -> Value {
     let moved: Vec<Value> = found
         .moved
         .iter()

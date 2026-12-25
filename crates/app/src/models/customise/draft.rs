@@ -1,10 +1,12 @@
+use drakeflake_customise::TrialError;
+use drakeflake_flake::Rebuilds;
 use drakeflake_state::{Argument, ArgumentName, Customisation, Extra, Patch, PatchName};
 use drakeflake_validate::{parse_expression, parse_package};
 use serde_json::{Value, json};
 
 use super::{CustomiseModel, Job};
-use crate::hub::CustomiseNumber;
-use crate::hub::customise::{Answer, CustomiseMsg};
+use crate::hub::Unanswered;
+use crate::hub::customise::CustomiseMsg;
 
 impl CustomiseModel {
     pub(super) fn handle(&mut self, message: CustomiseMsg) {
@@ -13,27 +15,31 @@ impl CustomiseModel {
                 self.close();
                 self.vanished.clear();
             }
-            CustomiseMsg::Done(number, answer) => self.done(number, answer),
+            CustomiseMsg::Loaded(reply) => match self.request.answer(reply) {
+                Some(Some(loaded)) => self.loaded = Some(loaded),
+                Some(None) => {
+                    let error = format!("{} is not a package of this nixpkgs.", self.attr);
+                    self.request.fail(Job::Load, &error);
+                }
+                None => {}
+            },
+            CustomiseMsg::Patch(reply) => {
+                if let Some(patch) = self.request.answer(reply) {
+                    self.patch = Some(patch);
+                }
+            }
+            CustomiseMsg::Verified(reply) => {
+                if let Some((job, result)) = self.request.settle(reply) {
+                    self.verified(job, result);
+                }
+            }
             CustomiseMsg::Vanished(vanished) => self.vanished = vanished,
         }
     }
 
-    fn done(&mut self, number: CustomiseNumber, answer: Answer) {
-        if self.job == Job::None || number != self.number {
-            return;
-        }
-
-        let job = self.end();
-
-        match answer {
-            Answer::Loaded(Ok(Some(loaded))) => self.loaded = Some(loaded),
-            Answer::Loaded(Ok(None)) => {
-                self.error = format!("{} is not a package of this nixpkgs.", self.attr);
-            }
-            Answer::Loaded(Err(error)) => self.error = error.to_string(),
-            Answer::Patch(Ok(patch)) => self.patch = Some(patch),
-            Answer::Patch(Err(error)) => self.error = error.to_string(),
-            Answer::Verified(Ok(rebuilds)) => {
+    fn verified(&mut self, job: Job, result: Result<Option<Rebuilds>, Unanswered<TrialError>>) {
+        match result {
+            Ok(rebuilds) => {
                 self.checked = true;
                 self.rebuilds = rebuilds;
 
@@ -41,9 +47,12 @@ impl CustomiseModel {
                     self.stage_draft();
                 }
             }
-            Answer::Verified(Err(error)) => {
-                self.culprit = error.argument().cloned();
-                self.error = error.to_string();
+            Err(error) => {
+                if let Unanswered::Failed(error) = &error {
+                    self.culprit = error.argument().cloned();
+                }
+
+                self.request.fail(job, &error);
             }
         }
     }
@@ -57,8 +66,8 @@ impl CustomiseModel {
     }
 
     pub(super) fn edit(&mut self, change: impl FnOnce(&mut Customisation)) {
-        if matches!(self.job, Job::Check | Job::Stage) {
-            self.stop();
+        if matches!(self.request.job(), Some(Job::Check | Job::Stage)) {
+            self.request.reset();
         }
 
         self.clear_error();

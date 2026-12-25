@@ -10,6 +10,7 @@ use super::check::{TargetError, check_target};
 use super::home::HomeCheck;
 use crate::hub::{
     CacheUse, Capabilities, HomePlace, HubError, InputsMsg, LoadRequest, SetupMsg, TargetInfo,
+    load, target,
 };
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -156,13 +157,16 @@ impl SystemModel {
     }
 
     pub(super) fn load(&self, cache: CacheUse) {
-        self.hub.start(LoadRequest {
-            flake: self.target.flake.clone(),
-            preferred_host: self.target.host_setting(),
-            preferred_kind: self.target.wanted_kind,
-            managed_setting: self.target.managed_setting.clone(),
-            cache_use: cache,
-        });
+        load::start(
+            &self.hub,
+            LoadRequest {
+                flake: self.target.flake.clone(),
+                preferred_host: self.target.host_setting(),
+                preferred_kind: self.target.wanted_kind,
+                managed_setting: self.target.managed_setting.clone(),
+                cache_use: cache,
+            },
+        );
     }
 
     pub(super) fn reload_target(&mut self, cache: CacheUse) {
@@ -209,9 +213,14 @@ impl SystemModel {
         check_target(flake, host, managed)?;
 
         log::info!("target changed: flake {flake}, host {host:?}, managed file {managed:?}");
-        self.hub.mail().setup.post(SetupMsg::TargetChanged);
         let host = non_empty(host).map(HostName::from);
         let managed = non_empty(managed);
+
+        // The import check is about the generated file.
+        if managed != self.target.managed_setting {
+            self.hub.mail().setup.post(SetupMsg::Reset);
+        }
+
         let same_name = flake == self.target.flake && host == self.target.host;
         let kind = kind
             .or_else(|| self.target.wanted_kind.filter(|_| same_name))
@@ -222,7 +231,8 @@ impl SystemModel {
         if self.target.is_ready() && same_name && same_kind {
             self.target.managed_setting = managed;
             self.save_target();
-            self.hub.set_managed(
+            target::set_managed(
+                &self.hub,
                 self.target.managed_setting.clone(),
                 self.target.hosts.clone(),
             );

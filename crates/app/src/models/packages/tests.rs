@@ -9,7 +9,7 @@ use serde_json::json;
 
 use super::PackageModel;
 use super::search::{CommandSearch, Refresh};
-use crate::hub::{CommandLookupError, EvalError, PackagesMsg};
+use crate::hub::{CommandLookupError, EvalError, PackagesMsg, Unanswered};
 use crate::models::PAGE_SIZE;
 
 fn looked_up(result: Result<Vec<PackageAttr>, CommandLookupError>) -> PackageModel {
@@ -160,7 +160,9 @@ fn package_sets_are_searched_once_indexed() {
 
     let other = PackagesMsg::SetIndex {
         set: "perlPackages".to_owned(),
-        result: Err(EvaluateError::from(FlakeError::Nix("broken".to_owned()))),
+        result: Err(Unanswered::Failed(EvaluateError::from(FlakeError::Nix(
+            "broken".to_owned(),
+        )))),
     };
 
     assert_eq!(model.handle(other), Refresh::Nothing);
@@ -168,7 +170,9 @@ fn package_sets_are_searched_once_indexed() {
 
     let failed = PackagesMsg::SetIndex {
         set: "python3Packages".to_owned(),
-        result: Err(EvaluateError::from(FlakeError::Nix("broken".to_owned()))),
+        result: Err(Unanswered::Failed(EvaluateError::from(FlakeError::Nix(
+            "broken".to_owned(),
+        )))),
     };
 
     assert_eq!(model.handle(failed), Refresh::Nothing);

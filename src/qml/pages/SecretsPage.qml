@@ -15,7 +15,6 @@ Kirigami.ScrollablePage {
     required property var app
     readonly property alias declareDialog: declareSheet
     readonly property var secrets: page.app.secretsModel
-    readonly property bool targetReady: page.app.systemModel.target_ready
     property string query: ""
     property string openFile: ""
     property var picked: []
@@ -25,10 +24,6 @@ Kirigami.ScrollablePage {
         return page.secrets.search(page.query);
     }
     readonly property var chosen: page.picked.filter(file => page.found.rows.some(row => row.file === file))
-
-    function load(): void {
-        page.secrets.load();
-    }
 
     function focusSearch(): void {
         searchField.forceActiveFocus();
@@ -149,16 +144,12 @@ Kirigami.ScrollablePage {
         }
     }
 
-    // Later, since the drop of the old target can still wait in the mailbox of the model.
-    onTargetReadyChanged: {
-        if (page.targetReady && page.visible)
-            Qt.callLater(page.load);
+    PageLoad {
+        owner: page
+        targetReady: page.app.systemModel.target_ready
+
+        onLoad: page.secrets.load()
     }
-    onVisibleChanged: {
-        if (page.visible)
-            page.load();
-    }
-    Component.onCompleted: page.load()
 
     // sops runs in another window, so the way back to this one is when a file can have changed.
     Connections {

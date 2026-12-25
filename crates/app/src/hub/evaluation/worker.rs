@@ -3,27 +3,17 @@
 use core::time::Duration;
 use std::sync::{Arc, Mutex, mpsc};
 
-use drakeflake_flake::{Nix, Target};
-
 use crate::hub::ids::LoadGeneration;
-use crate::hub::{Hub, Mailboxes, lock};
+use crate::hub::job::Job;
+use crate::hub::{Hub, lock};
 
 const IDLE: Duration = Duration::from_secs(60);
 
 pub struct Worker<T> {
     name: &'static str,
     idle: Duration,
-    answer: fn(&Job<'_>, Vec<T>),
+    answer: fn(&Job, Vec<T>),
     queue: Arc<Queue<T>>,
-}
-
-/// The load that some questions belong to.
-pub struct Job<'a> {
-    pub hub: &'a Hub,
-    /// Cancelled by the next load.
-    pub nix: Nix,
-    pub target: Option<Target>,
-    pub generation: LoadGeneration,
 }
 
 struct Question<T> {
@@ -37,7 +27,7 @@ struct Queue<T> {
 
 impl<T: Send + 'static> Worker<T> {
     /// `answer` gets everything that was asked while it worked on the questions before.
-    pub fn new(name: &'static str, answer: fn(&Job<'_>, Vec<T>)) -> Self {
+    pub fn new(name: &'static str, answer: fn(&Job, Vec<T>)) -> Self {
         Self {
             name,
             idle: IDLE,
@@ -58,12 +48,12 @@ impl<T: Send + 'static> Worker<T> {
         let queue = Arc::clone(&self.queue);
         let (answer, idle) = (self.answer, self.idle);
 
-        owner.spawn_persistent(self.name, move |hub, nix| {
+        owner.spawn_persistent(self.name, move |hub, _| {
             while let Some(first) = queue.next(&receiver, idle) {
                 // Taken before the load is read, so no question is newer than the job.
                 let mut asked = vec![first];
                 asked.extend(receiver.try_iter());
-                let job = Job::now(hub, nix);
+                let job = Job::of_load(hub);
 
                 let items: Vec<T> = asked
                     .into_iter()
@@ -76,29 +66,6 @@ impl<T: Send + 'static> Worker<T> {
                 }
             }
         });
-    }
-}
-
-impl<'a> Job<'a> {
-    fn now(hub: &'a Hub, nix: &Nix) -> Self {
-        hub.session().read(|state| Self {
-            hub,
-            nix: nix.with_cancel(state.load.child()),
-            target: state.target.clone(),
-            generation: state.generation,
-        })
-    }
-
-    /// Posts nothing once another load began. A load begins only after `post` ended, so its
-    /// resets always follow the answers about the load before.
-    pub fn post(&self, post: impl FnOnce(&Mailboxes)) {
-        if !self
-            .hub
-            .session()
-            .post_if_current(self.generation, || post(self.hub.mail()))
-        {
-            log::debug!("an answer about the previous load is dropped");
-        }
     }
 }
 

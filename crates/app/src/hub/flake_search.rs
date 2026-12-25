@@ -1,11 +1,12 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use drakeflake_exec::Context;
+use drakeflake_exec::{Context, ExecError};
+use drakeflake_flake::Target;
 use drakeflake_validate::HitKind;
 use serde::Serialize;
 
-use super::{Hub, SearchMsg};
+use super::{Hub, SearchMsg, Ticket};
 
 const MAX_HITS: usize = 200;
 
@@ -37,30 +38,24 @@ pub struct FlakeHit {
     pub snippet: String,
 }
 
-pub fn search_flake(owner: &Arc<Hub>, query: String) {
-    let generation = owner.evaluation().next_search();
-    let Some(dir) = owner.target().and_then(|target| target.local_dir()) else {
-        log::debug!("source search skipped: no local flake");
-        owner.mail.search.post(SearchMsg::Flake {
-            query,
-            total: 0,
-            hits: Vec::new(),
-        });
-        return;
-    };
+/// The files are only read, so a reload does not stop it.
+pub fn search_flake(owner: &Arc<Hub>, query: String) -> Ticket {
+    owner.ask(
+        "flake-search",
+        move |job| {
+            let Some(dir) = job.target.as_ref().and_then(Target::local_dir) else {
+                log::debug!("source search skipped: no local flake");
+                return Ok((0, Vec::new()));
+            };
 
-    owner.spawn_background("flake-search", move |hub, nix| {
-        let current = || hub.evaluation().search_is_current(generation);
-        let Some((total, hits)) = search_dir(nix.context(), &dir, &query, current) else {
-            log::debug!("source search for {query:?} replaced by a newer one");
-            return;
-        };
-
-        log::debug!("source search for {query:?}: {total} hits");
-        hub.mail
-            .search
-            .post(SearchMsg::Flake { query, total, hits });
-    });
+            search_dir(job.nix.context(), &dir, &query, || {
+                !job.token.is_cancelled()
+            })
+            .inspect(|(total, _)| log::debug!("source search for {query:?}: {total} hits"))
+            .ok_or(ExecError::Cancelled(None))
+        },
+        |mail, reply| mail.search.post(SearchMsg::Flake(reply)),
+    )
 }
 
 fn search_dir(

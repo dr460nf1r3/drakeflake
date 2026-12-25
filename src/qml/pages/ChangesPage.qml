@@ -31,7 +31,7 @@ Kirigami.ScrollablePage {
     readonly property var can: page.system.capabilities
     readonly property bool canRebuild: page.can.rebuild.includes("switch")
     property string actionError: ""
-    readonly property var drafts: Object.values(page.app.unstagedDrafts).sort((first, second) => first.name.localeCompare(second.name))
+    readonly property var drafts: page.app.drafts.all.slice().sort((first, second) => first.name.localeCompare(second.name))
 
     function applyPrimary(): void {
         if (!page.canApply)

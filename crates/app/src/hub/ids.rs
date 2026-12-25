@@ -46,11 +46,6 @@ counter!(
     next
 );
 counter!(
-    PlanNumber,
-    "One request for a fix plan: the plan of an older request is dropped.",
-    next
-);
-counter!(
     OutputEpoch,
     "Changes of the output file: an answer for an older one is dropped.",
     next
@@ -70,10 +65,6 @@ counter!(
     next
 );
 counter!(
-    SearchNumber,
-    "One source search: hits of an older query are dropped."
-);
-counter!(
     OperationId,
     "One exclusive operation: only the running one may end the slot.",
     next
@@ -90,15 +81,8 @@ counter!(
 );
 
 counter!(
-    PreviewNumber,
-    "One preview of an update: the answer of an older one is dropped.",
-    next
-);
-
-counter!(
-    CustomiseNumber,
-    "One job of the page that customises a package: the answer of a stopped one is dropped.",
-    next
+    QuestionNumber,
+    "One question of a page: the answer of an older one is dropped."
 );
 
 pub struct Sequence(AtomicU64);
@@ -112,10 +96,6 @@ impl Sequence {
     // Relaxed: the counter guards no other data and one atomic is always read coherently.
     fn advance(&self) -> u64 {
         self.0.fetch_add(1, Ordering::Relaxed).wrapping_add(1)
-    }
-
-    fn last(&self) -> u64 {
-        self.0.load(Ordering::Relaxed)
     }
 }
 
@@ -131,12 +111,8 @@ impl ConsoleSession {
     }
 }
 
-impl SearchNumber {
+impl QuestionNumber {
     pub fn issue(sequence: &Sequence) -> Self {
         Self(sequence.advance())
-    }
-
-    pub fn is_latest(self, sequence: &Sequence) -> bool {
-        sequence.last() == self.0
     }
 }

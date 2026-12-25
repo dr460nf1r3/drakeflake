@@ -125,17 +125,15 @@ fn holder<'a>(
 }
 
 pub fn look(hub: &Arc<Hub>, key: String, entries: Vec<OwnEntry>) {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_background("own-entries", move |hub, _| {
-        let Ok(dir) = flake_folder(hub) else {
+    hub.tell_about_target("own-entries", move |job, _| {
+        let Ok(dir) = flake_folder(&job.hub) else {
             return;
         };
 
         let files = Files::look(dir);
         let places = entries.iter().map(|own| place_of(&files, own)).collect();
 
-        hub.post_about_target(epoch, |mail| {
+        job.post(|mail| {
             mail.own_files.post(OwnFilesMsg::Entries { key, places });
         });
     });

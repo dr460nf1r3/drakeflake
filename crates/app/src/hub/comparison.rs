@@ -5,14 +5,13 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use drakeflake_evaluate::{Cache, EvalContext, Settings, SettingsError};
-use drakeflake_exec::CancelToken;
 use drakeflake_flake::{Nix, OptionSource, Target};
-use drakeflake_git::{Commits, Repository, Revision};
+use drakeflake_git::{Commits, Repository};
 use drakeflake_render::UserName;
 use drakeflake_store::{Difference, differences};
 
 use super::revisions::flake_at;
-use super::{GenerationsMsg, Hub};
+use super::{GenerationsMsg, Hub, Ticket};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Side {
@@ -56,15 +55,6 @@ pub enum ComparisonError {
     Settings(SettingsError),
 }
 
-impl ComparisonError {
-    pub const fn is_cancelled(&self) -> bool {
-        match self {
-            Self::Settings(error) => error.is_cancelled(),
-            Self::NotLocal | Self::UnknownCommit(_) => false,
-        }
-    }
-}
-
 impl fmt::Display for ComparisonError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -91,35 +81,31 @@ impl From<SettingsError> for ComparisonError {
 }
 
 pub fn load_revisions(hub: &Arc<Hub>) {
-    hub.spawn_background("revisions", |hub, nix| {
-        let target = hub.target();
-
-        let found: Vec<Revision> = target
-            .as_ref()
-            .and_then(Target::local_dir)
-            .and_then(|dir| Repository::at(nix.context(), &dir).commits(Commits::OfFolder))
+    hub.tell_about_target("revisions", |job, target| {
+        let found = target
+            .local_dir()
+            .and_then(|dir| Repository::at(job.nix.context(), &dir).commits(Commits::OfFolder))
             .unwrap_or_default();
 
-        hub.mail
-            .generations
-            .post(GenerationsMsg::Revisions(target, found));
+        job.post(|mail| mail.generations.post(GenerationsMsg::Revisions(found)));
     });
 }
 
-pub fn start(hub: &Arc<Hub>, from: Side, to: Side) -> CancelToken {
-    hub.spawn_cancellable("compare-commits", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("compare-commits", "Comparing the settings…");
+pub fn start(hub: &Arc<Hub>, from: Side, to: Side) -> Ticket {
+    hub.ask_about_target(
+        "compare-commits",
+        move |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("compare-commits", "Comparing the settings…");
 
-        let result = hub
-            .target()
-            .ok_or(ComparisonError::NotLocal)
-            .and_then(|target| compare(nix, &target, &hub.caches().for_target(&target), from, to))
-            .inspect_err(|error| log::warn!("cannot compare the settings: {error}"));
+            let cache = job.hub.caches().for_target(target);
 
-        hub.mail.generations.post(GenerationsMsg::Compared(result));
-    })
+            compare(&job.nix, target, &cache, from, to)
+        },
+        |mail, reply| mail.generations.post(GenerationsMsg::Compared(reply)),
+    )
 }
 
 fn compare(

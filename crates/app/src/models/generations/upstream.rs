@@ -14,18 +14,11 @@ pub struct Followed {
     status: Option<Followable>,
     /// Why the last fetch or pull did not work.
     problem: String,
-    flake: Option<String>,
 }
 
 impl Followed {
-    pub fn arrived(&mut self, found: Followable, flake: Option<String>) {
+    pub fn arrived(&mut self, found: Followable) {
         self.status = Some(found);
-
-        // Without a target the flake is still loading, which may be the same one.
-        if flake.is_some() && flake != self.flake {
-            self.problem.clear();
-            self.flake = flake;
-        }
     }
 
     pub fn stopped(&mut self, reason: String) {

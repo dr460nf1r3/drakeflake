@@ -14,7 +14,6 @@ Kirigami.ScrollablePage {
 
     required property var app
     readonly property bool ownHome: page.app.systemModel.capabilities.whole_system === false
-    readonly property bool targetReady: page.app.systemModel.target_ready
     readonly property var vulnerabilities: page.app.vulnerabilityModel
     readonly property bool scanned: page.vulnerabilities.scanned_at > 0
     property string query: ""
@@ -127,18 +126,13 @@ Kirigami.ScrollablePage {
         }
     }
 
-    // Later, since the drop of the old target can still wait in the mailbox of the model.
-    onTargetReadyChanged: {
-        if (page.targetReady)
-            Qt.callLater(page.vulnerabilities.load);
-    }
+    PageLoad {
+        owner: page
+        // The list is about the running system, but another target drops it.
+        basis: page.app.systemModel.target_ready ? "ready" : ""
 
-    // A rebuild changes the system while another page is open.
-    onVisibleChanged: {
-        if (page.visible)
-            page.vulnerabilities.load();
+        onLoad: page.vulnerabilities.load()
     }
-    Component.onCompleted: page.vulnerabilities.load()
 
     ListView {
         id: list

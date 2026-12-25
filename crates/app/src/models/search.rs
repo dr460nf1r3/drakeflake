@@ -3,14 +3,14 @@ use std::sync::Arc;
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
-use crate::hub::{FlakeHit, Hub, SearchMsg};
+use crate::hub::{FlakeHit, Hub, Request, SearchMsg, flake_search};
 use crate::models::vec_model::handle_all;
 
 #[derive(Default)]
 pub struct SearchModel {
     hub: Arc<Hub>,
     query: String,
-    answered: String,
+    request: Request,
     total: usize,
     hits: Vec<FlakeHit>,
 }
@@ -27,19 +27,15 @@ impl SearchModel {
         match message {
             SearchMsg::Reset => {
                 self.query.clear();
-                self.answered.clear();
+                self.request.reset();
                 self.total = 0;
                 self.hits.clear();
             }
-            SearchMsg::Flake { query, total, hits } => {
-                if query != self.query {
-                    log::debug!("dropping source hits for the older query {query:?}");
-                    return;
+            SearchMsg::Flake(reply) => {
+                if let Some((total, hits)) = self.request.answer(reply) {
+                    self.total = total;
+                    self.hits = hits;
                 }
-
-                self.answered = query;
-                self.total = total;
-                self.hits = hits;
             }
         }
     }
@@ -51,11 +47,12 @@ impl SearchModel {
     qproperty!("searching", Read = searching, Notify = state_changed);
 
     pub fn flake_hits(&self) -> Value {
-        json!({ "query": self.answered, "total": self.total, "hits": self.hits })
+        let answered = if self.searching() { "" } else { &self.query };
+        json!({ "query": answered, "total": self.total, "hits": self.hits })
     }
 
-    pub fn searching(&self) -> bool {
-        !self.query.is_empty() && self.query != self.answered
+    pub const fn searching(&self) -> bool {
+        self.request.is_running()
     }
 
     #[qsignal]
@@ -79,12 +76,13 @@ impl SearchModel {
         }
 
         self.query.clone_from(&query);
-        self.answered.clear();
+        self.request.reset();
         self.total = 0;
         self.hits.clear();
 
         if !query.is_empty() {
-            self.hub.search_flake(query);
+            self.request
+                .ask((), flake_search::search_flake(&self.hub, query));
         }
 
         self.state_changed();

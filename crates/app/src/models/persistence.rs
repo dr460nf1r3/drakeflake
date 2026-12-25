@@ -16,18 +16,9 @@ use qtbridge::qobject;
 use serde_json::{Value, json};
 use tree::EphemeralRow;
 
-use crate::hub::Hub;
 use crate::hub::persistence::{PersistenceMsg, Scan};
+use crate::hub::{Hub, Request, persistence};
 use crate::models::vec_model::handle_all;
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-enum Load {
-    #[default]
-    Idle,
-    Loading,
-    Done,
-    Reloading,
-}
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum Shown {
@@ -39,16 +30,15 @@ enum Shown {
 #[derive(Default)]
 pub struct PersistenceModel {
     hub: Arc<Hub>,
-    load: Load,
-    error: String,
+    load: Request,
+    loaded: bool,
     data: Option<Persistence>,
     saved: ManagedState,
     plan: ManagedState,
     scope: Shown,
     user: Option<String>,
     storage: String,
-    scanning: bool,
-    scan_error: String,
+    scanning: Request,
     scan: Option<Scan>,
     expanded: BTreeSet<String>,
     rows: Vec<PersistedRow>,
@@ -57,29 +47,6 @@ pub struct PersistenceModel {
     ephemeral_files: u64,
     ephemeral_hidden: u64,
     snapshot_offered: bool,
-}
-
-impl Load {
-    const fn is_loading(self) -> bool {
-        match self {
-            Self::Loading | Self::Reloading => true,
-            Self::Idle | Self::Done => false,
-        }
-    }
-
-    const fn is_loaded(self) -> bool {
-        match self {
-            Self::Done | Self::Reloading => true,
-            Self::Idle | Self::Loading => false,
-        }
-    }
-
-    const fn started(self) -> Self {
-        match self {
-            Self::Idle | Self::Loading => Self::Loading,
-            Self::Done | Self::Reloading => Self::Reloading,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,7 +83,7 @@ impl PersistenceModel {
     pub fn new(hub: Arc<Hub>) -> Self {
         Self {
             hub,
-            snapshot_offered: crate::hub::persistence::snapshot_offered(),
+            snapshot_offered: persistence::snapshot_offered(),
             ..Self::default()
         }
     }
@@ -151,11 +118,11 @@ impl PersistenceModel {
     );
 
     pub const fn loading(&self) -> bool {
-        self.load.is_loading()
+        self.load.is_running()
     }
 
     pub const fn loaded(&self) -> bool {
-        self.load.is_loaded()
+        self.loaded
     }
 
     pub const fn available(&self) -> bool {
@@ -163,7 +130,7 @@ impl PersistenceModel {
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        self.load.error()
     }
 
     pub fn storages(&self) -> Value {
@@ -196,7 +163,7 @@ impl PersistenceModel {
     }
 
     pub const fn scanning(&self) -> bool {
-        self.scanning
+        self.scanning.is_running()
     }
 
     pub const fn scanned(&self) -> bool {
@@ -204,7 +171,7 @@ impl PersistenceModel {
     }
 
     pub fn scan_error(&self) -> String {
-        self.scan_error.clone()
+        self.scanning.error()
     }
 
     pub fn file_system(&self) -> String {
@@ -248,22 +215,20 @@ impl PersistenceModel {
 
     #[qslot]
     pub fn load(&mut self) {
-        self.load = self.load.started();
-        self.hub.load_persistence();
+        self.load.ask((), persistence::load_persistence(&self.hub));
         self.state_changed();
     }
 
     #[qslot]
     pub fn scan(&mut self, subvolume: String) {
-        if self.scanning {
+        if self.scanning.is_running() {
             return;
         }
 
         let name = subvolume.trim();
-
-        self.scanning = true;
-        self.hub
-            .scan_ephemeral((!name.is_empty()).then(|| name.to_owned()));
+        let name = (!name.is_empty()).then(|| name.to_owned());
+        self.scanning
+            .ask((), persistence::scan_ephemeral(&self.hub, name));
         self.state_changed();
     }
 

@@ -26,7 +26,7 @@ pub struct HistoryEntry {
 }
 
 #[must_use = "only reads the backups, nothing is restored"]
-pub fn list_history(entry: &Path, current: &ManagedState) -> Vec<HistoryEntry> {
+pub(super) fn list_history(entry: &Path, current: &ManagedState) -> Vec<HistoryEntry> {
     drakeflake_file::backup_dir_for(entry).map_or_else(
         |err| {
             log::warn!("no history for {}: {err}", entry.display());

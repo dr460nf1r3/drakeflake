@@ -1,6 +1,6 @@
 use super::SystemModel;
 use super::home::HomeCheck;
-use crate::hub::{CacheUse, SystemMsg};
+use crate::hub::{CacheUse, SystemMsg, target};
 use crate::models::relay::SystemNote;
 
 impl SystemModel {
@@ -58,7 +58,8 @@ impl SystemModel {
             SystemNote::Reload => self.reload_target(CacheUse::Reuse),
             SystemNote::LayoutChanged => {
                 if self.target.is_ready() {
-                    self.hub.set_managed(
+                    target::set_managed(
+                        &self.hub,
                         self.target.managed_setting().map(str::to_owned),
                         self.target.hosts().to_vec(),
                     );

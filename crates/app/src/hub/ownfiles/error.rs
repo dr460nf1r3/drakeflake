@@ -48,12 +48,6 @@ impl OwnFileError {
             error: Box::new(error),
         }
     }
-
-    pub fn is_cancelled(&self) -> bool {
-        matches!(self, Self::Flake(error) if error.is_cancelled())
-            || matches!(self, Self::File(error) if error.is_cancelled())
-            || matches!(self, Self::At { place: _, error } if error.is_cancelled())
-    }
 }
 
 impl fmt::Display for OwnFileError {

@@ -37,10 +37,11 @@ ColumnLayout {
         void field.changes.revision;
         return field.changes.setting(field.name, field.specialisation);
     }
-    readonly property var draft: field.app.unstagedDrafts[field.key] ?? null
-    readonly property string text: field.draft ? field.draft.text : Form.savedText(field.setting, field.info)
-    readonly property string mode: field.draft ? field.draft.mode : field.setting.settings.mode || "typed"
-    readonly property string priority: field.draft ? field.draft.priority : field.setting.settings.priority || ""
+    readonly property var draft: field.app.drafts.of(field.name, field.specialisation)
+    readonly property var shown: field.draft ?? field.app.drafts.saved(field.name, field.specialisation, Form.unsetText(field.info))
+    readonly property string text: field.shown.text
+    readonly property string mode: field.shown.mode
+    readonly property string priority: field.shown.priority
     readonly property bool expression: field.mode === "expression"
     readonly property string validation: field.draft ? field.changes.validate(field.info.type, field.text, field.mode) : ""
 

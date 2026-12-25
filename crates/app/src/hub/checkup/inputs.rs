@@ -7,28 +7,24 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_checkup::{CheckupError, FLAKE_FILE, Fix, NewInput, users_of};
-use drakeflake_exec::CancelToken;
 use drakeflake_flake::lock::{is_input_name, read_lock};
-use drakeflake_flake::{FlakeError, FlakeReference, Nix, Offer, read_offer, source_prefix};
+use drakeflake_flake::{FlakeError, FlakeReference, Nix, Offer, Target, read_offer, source_prefix};
 use drakeflake_state::FlakeModule;
 use refusal::{Refusal, refusal};
 
-use super::{CheckupFailure, local_target, sources, texts};
+use super::{CheckupFailure, local_dir, sources, texts};
 use crate::hub::changeset::{
     self, Affects, ChangeSet, FileChange, FileError, Handover, Progress, load,
 };
-use crate::hub::ids::TargetEpoch;
 use crate::hub::operations::Operation;
 use crate::hub::setup::relative_to;
-use crate::hub::{ChangesMsg, Hub, HubError, InputsMsg, Outcome};
+use crate::hub::{ChangesMsg, Hub, HubError, InputsMsg, Mailboxes, Outcome, Reply, Ticket};
 
 #[derive(Debug)]
 pub enum AddingMsg {
-    Offered(Result<Offer, FlakeError>),
-    Planned(Result<InputPlan, PlanFailure>),
+    Offered(Reply<Offer, FlakeError>),
+    Planned(Reply<InputPlan, PlanFailure>),
     Applied(Outcome),
-    /// A reload of the flake ends the work too.
-    Stopped,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -121,44 +117,43 @@ impl From<CheckupError> for PlanFailure {
     }
 }
 
-pub fn look_up(hub: &Arc<Hub>, reference: FlakeReference) -> CancelToken {
-    let epoch = hub.session().target_epoch();
+/// Another flake is read, so a reload of this one does not stop it.
+pub fn look_up(hub: &Arc<Hub>, reference: FlakeReference) -> Ticket {
+    hub.ask(
+        "read-flake",
+        move |job| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("read-flake", format!("Reading {}…", reference.as_str()));
 
-    hub.spawn_cancellable("read-flake", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("read-flake", format!("Reading {}…", reference.as_str()));
-
-        let result = read_offer(nix, &reference)
-            .inspect_err(|error| log::warn!("cannot read {}: {error}", reference.as_str()));
-
-        post(hub, nix, epoch, AddingMsg::Offered(result));
-    })
+            read_offer(&job.nix, &reference)
+        },
+        |mail, reply| post(mail, AddingMsg::Offered(reply)),
+    )
 }
 
-pub fn plan_new(hub: &Arc<Hub>, request: InputRequest) -> CancelToken {
-    let epoch = hub.session().target_epoch();
+pub fn plan_new(hub: &Arc<Hub>, request: InputRequest) -> Ticket {
+    hub.ask_about_target(
+        "plan-input",
+        |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("plan-input", "Preparing the change of flake.nix…");
 
-    hub.spawn_cancellable("plan-input", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("plan-input", "Preparing the change of flake.nix…");
-
-        post(
-            hub,
-            nix,
-            epoch,
-            AddingMsg::Planned(added(hub, nix, request)),
-        );
-    })
+            added(&job.hub, &job.nix, target, request)
+        },
+        |mail, reply| post(mail, AddingMsg::Planned(reply)),
+    )
 }
 
-pub fn plan_removal(hub: &Arc<Hub>, name: String) -> CancelToken {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_cancellable("plan-input", move |hub, nix| {
-        post(hub, nix, epoch, AddingMsg::Planned(removed(hub, nix, name)));
-    })
+pub fn plan_removal(hub: &Arc<Hub>, name: String) -> Ticket {
+    hub.ask_about_target(
+        "plan-input",
+        |job, target| removed(&job.hub, &job.nix, target, name),
+        |mail, reply| post(mail, AddingMsg::Planned(reply)),
+    )
 }
 
 pub fn apply(hub: &Arc<Hub>, plan: InputPlan) -> Result<(), HubError> {
@@ -181,25 +176,21 @@ pub fn apply(hub: &Arc<Hub>, plan: InputPlan) -> Result<(), HubError> {
             });
         }
 
-        hub.mail()
-            .inputs
-            .post(InputsMsg::Adding(AddingMsg::Applied(outcome)));
+        post(hub.mail(), AddingMsg::Applied(outcome));
     })
 }
 
-fn post(hub: &Hub, nix: &Nix, epoch: TargetEpoch, message: AddingMsg) {
-    // The page can ask for something else already, and would take this for the answer.
-    let message = if nix.context().is_cancelled() {
-        AddingMsg::Stopped
-    } else {
-        message
-    };
-
-    hub.post_about_target(epoch, |mail| mail.inputs.post(InputsMsg::Adding(message)));
+fn post(mail: &Mailboxes, message: AddingMsg) {
+    mail.inputs.post(InputsMsg::Adding(message));
 }
 
-fn added(hub: &Hub, nix: &Nix, request: InputRequest) -> Result<InputPlan, PlanFailure> {
-    let (target, dir) = local_target(hub)?;
+fn added(
+    hub: &Hub,
+    nix: &Nix,
+    target: &Target,
+    request: InputRequest,
+) -> Result<InputPlan, PlanFailure> {
+    let dir = local_dir(target)?;
     let InputRequest {
         name,
         reference,
@@ -229,7 +220,7 @@ fn added(hub: &Hub, nix: &Nix, request: InputRequest) -> Result<InputPlan, PlanF
     let refusal = if modules.is_empty() {
         None
     } else {
-        refusal(nix, &target, entry_in(hub, &dir).as_deref(), &modules)
+        refusal(nix, target, entry_in(hub, &dir).as_deref(), &modules)
     };
 
     Ok(InputPlan {
@@ -259,9 +250,9 @@ fn entry_in(hub: &Hub, dir: &Path) -> Option<PathBuf> {
     Some(source_prefix(&dir).join(relative_to(&entry, &dir)?))
 }
 
-fn removed(hub: &Hub, nix: &Nix, name: String) -> Result<InputPlan, PlanFailure> {
+fn removed(hub: &Hub, nix: &Nix, target: &Target, name: String) -> Result<InputPlan, PlanFailure> {
     let exec = nix.context();
-    let (_, dir) = local_target(hub)?;
+    let dir = local_dir(target)?;
     let (before, after) = texts(exec, &dir, FLAKE_FILE, &[Fix::RemoveInput(name.clone())])?;
 
     let generated = without_modules(hub, nix, &dir, &name)

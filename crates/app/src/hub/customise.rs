@@ -11,16 +11,14 @@ use drakeflake_customise::{
     ArgumentInfo, Package, PatchError, Suggestion, TrialError, download_patch, read_patch,
     suggestions, test_file, vanished_arguments, verify,
 };
-use drakeflake_exec::CancelToken;
-use drakeflake_flake::{FlakeError, Nix, Rebuilds, Target, package_facts};
+use drakeflake_flake::{FlakeError, Rebuilds, Target, package_facts};
 use drakeflake_render::PackageAttr;
 use drakeflake_state::{ArgumentName, Customisation, ManagedState, Patch};
-pub use names::{customised, recustomised};
+pub(super) use names::{customised, recustomised};
 
 use super::argv::{arg, echo};
-use super::ids::{CustomiseNumber, TargetEpoch};
 use super::operations::{Exclusive, Operation, Outcome};
-use super::{Hub, HubError};
+use super::{Hub, HubError, Reply, Ticket};
 
 /// The arguments each package lost. `None` for a package that is gone.
 pub type Vanished = BTreeMap<PackageAttr, Option<Vec<String>>>;
@@ -28,16 +26,12 @@ pub type Vanished = BTreeMap<PackageAttr, Option<Vec<String>>>;
 #[derive(Debug)]
 pub enum CustomiseMsg {
     Reset,
-    Done(CustomiseNumber, Answer),
-    Vanished(Vanished),
-}
-
-#[derive(Debug)]
-pub enum Answer {
-    Loaded(Result<Option<Box<Loaded>>, FlakeError>),
+    /// Without a package when nixpkgs has none of that name.
+    Loaded(Reply<Option<Box<Loaded>>, FlakeError>),
     /// With what an overlay changes.
-    Verified(Result<Option<Rebuilds>, TrialError>),
-    Patch(Result<Patch, PatchError>),
+    Verified(Reply<Option<Rebuilds>, TrialError>),
+    Patch(Reply<Patch, PatchError>),
+    Vanished(Vanished),
 }
 
 #[derive(Debug)]
@@ -81,64 +75,46 @@ impl Exclusive {
     }
 }
 
-pub fn load(hub: &Arc<Hub>, number: CustomiseNumber, attr: PackageAttr) -> CancelToken {
-    let epoch = hub.session().target_epoch();
+pub fn load(hub: &Arc<Hub>, attr: PackageAttr) -> Ticket {
+    hub.ask_about_target(
+        "customise-load",
+        move |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("customise", format!("Reading the arguments of {attr}…"));
 
-    hub.spawn_cancellable("customise-load", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("customise", format!("Reading the arguments of {attr}…"));
-
-        let Some(target) = hub.target() else {
-            return;
-        };
-
-        let result = package_facts(nix, &target, &attr)
-            .map(|facts| facts.map(|facts| Box::new(loaded(hub, &target, attr.clone(), facts))));
-
-        answer(hub, epoch, number, Answer::Loaded(result));
-    })
+            let facts = package_facts(&job.nix, target, &attr)?;
+            Ok(facts.map(|facts| Box::new(loaded(&job.hub, target, attr, facts))))
+        },
+        |mail, reply| mail.customise.post(CustomiseMsg::Loaded(reply)),
+    )
 }
 
-pub fn check(
-    hub: &Arc<Hub>,
-    number: CustomiseNumber,
-    attr: PackageAttr,
-    custom: Customisation,
-) -> CancelToken {
-    let epoch = hub.session().target_epoch();
+pub fn check(hub: &Arc<Hub>, attr: PackageAttr, custom: Customisation) -> Ticket {
+    hub.ask_about_target(
+        "customise-check",
+        move |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("customise", format!("Checking the customised {attr}…"));
 
-    hub.spawn_cancellable("customise-check", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("customise", format!("Checking the customised {attr}…"));
-
-        let Some(target) = hub.target() else {
-            return;
-        };
-
-        let result = verify(nix, &target, &attr, &custom);
-        answer(hub, epoch, number, Answer::Verified(result));
-    })
+            verify(&job.nix, target, &attr, &custom)
+        },
+        |mail, reply| mail.customise.post(CustomiseMsg::Verified(reply)),
+    )
 }
 
-pub fn fetch_patch(hub: &Arc<Hub>, number: CustomiseNumber, origin: PatchOrigin) -> CancelToken {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_cancellable("customise-patch", move |hub, nix| {
-        let patch = match origin {
+pub fn fetch_patch(hub: &Arc<Hub>, origin: PatchOrigin) -> Ticket {
+    hub.ask(
+        "customise-patch",
+        move |job| match origin {
             PatchOrigin::File(path) => read_patch(&path),
-            PatchOrigin::Address(url) => download_patch(nix.context(), &url),
-        };
-
-        answer(hub, epoch, number, Answer::Patch(patch));
-    })
-}
-
-fn answer(hub: &Hub, epoch: TargetEpoch, number: CustomiseNumber, answer: Answer) {
-    hub.post_about_target(epoch, |mail| {
-        mail.customise.post(CustomiseMsg::Done(number, answer));
-    });
+            PatchOrigin::Address(url) => download_patch(job.nix.context(), &url),
+        },
+        |mail, reply| mail.customise.post(CustomiseMsg::Patch(reply)),
+    )
 }
 
 pub fn test_build(
@@ -167,39 +143,31 @@ pub fn look_for_vanished(hub: &Arc<Hub>, state: &ManagedState) {
         ..ManagedState::default()
     };
 
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_background("customise-arguments", move |hub, nix| {
-        if let Some(vanished) = vanished(hub, nix, epoch, &wanted) {
-            hub.post_about_target(epoch, |mail| {
+    hub.tell_about_target(
+        "customise-arguments",
+        move |job, target| match vanished_arguments(&job.nix, target, &wanted) {
+            Ok(vanished) => job.post(|mail| {
+                warn_of(&job.hub, &vanished);
                 mail.customise.post(CustomiseMsg::Vanished(vanished));
-            });
-        }
-    });
+            }),
+            Err(error) => {
+                log::debug!("the arguments of the customised packages are not checked: {error}");
+            }
+        },
+    );
 }
 
-fn vanished(hub: &Hub, nix: &Nix, epoch: TargetEpoch, wanted: &ManagedState) -> Option<Vanished> {
-    match vanished_arguments(nix, &hub.target()?, wanted) {
-        Ok(_) if hub.session().target_epoch() != epoch => None,
-        Ok(vanished) => {
-            for (attr, names) in &vanished {
-                hub.log_warn(names.as_ref().map_or_else(
-                    || format!("The customised package {attr} is gone from nixpkgs."),
-                    |names| {
-                        format!(
-                            "{attr} no longer has the arguments {}. Change or remove its customisation.",
-                            names.join(", ")
-                        )
-                    },
-                ));
-            }
-
-            Some(vanished)
-        }
-        Err(error) => {
-            log::debug!("the arguments of the customised packages are not checked: {error}");
-            None
-        }
+fn warn_of(hub: &Hub, vanished: &Vanished) {
+    for (attr, names) in vanished {
+        hub.log_warn(names.as_ref().map_or_else(
+            || format!("The customised package {attr} is gone from nixpkgs."),
+            |names| {
+                format!(
+                    "{attr} no longer has the arguments {}. Change or remove its customisation.",
+                    names.join(", ")
+                )
+            },
+        ));
     }
 }
 

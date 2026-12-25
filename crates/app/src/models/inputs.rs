@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use crate::hub::caches::Wanted;
 use crate::hub::guided::GuidedMsg;
-use crate::hub::{Hub, HubError, InputsMsg, LockReadError, Mode, PreviewNumber, Upstream};
+use crate::hub::{self, Hub, HubError, InputsMsg, LockReadError, Mode, Request, Upstream, lock};
 use crate::models::relay::{Relay, SystemNote};
 use crate::models::vec_model::handle_all;
 
@@ -38,8 +38,7 @@ pub struct InputsModel {
     error: String,
     checking: bool,
     preview: Value,
-    previewing: bool,
-    preview_number: PreviewNumber,
+    previewing: Request,
     /// What the last preview has to build.
     upcoming: Vec<String>,
     guided: Guided,
@@ -98,16 +97,17 @@ impl InputsModel {
                 log::debug!("dropping the upstream checks of {flake}: another flake is shown");
             }
             InputsMsg::Updated => self.read_again(),
-            InputsMsg::Preview(number, result)
-                if self.previewing && number == self.preview_number =>
-            {
-                self.previewing = false;
-                self.preview = preview::json_of(&result);
-                self.upcoming = result
-                    .map(|found| preview::derivations(&found.upcoming))
-                    .unwrap_or_default();
-            }
-            InputsMsg::Preview(_, _) => log::debug!("dropping the preview of another target"),
+            InputsMsg::Preview(reply) => match self.previewing.settle(reply) {
+                Some(((), Ok(found))) => {
+                    self.preview = preview::json_of(&found);
+                    self.upcoming = preview::derivations(&found.upcoming);
+                }
+                Some(((), Err(error))) => {
+                    self.preview = preview::failed(&error);
+                    self.upcoming.clear();
+                }
+                None => {}
+            },
             InputsMsg::Guided(message) => self.on_guided(message),
             InputsMsg::Adding(message) => self.adding.handle(message),
             InputsMsg::Caches(message) => self.caches.handle(message),
@@ -116,7 +116,7 @@ impl InputsModel {
 
     fn forget_target(&mut self) {
         self.preview = Value::Null;
-        self.previewing = false;
+        self.previewing.reset();
         self.adding.stop();
         self.caches.stop_asking();
         self.caches = CacheList::default();
@@ -134,7 +134,7 @@ impl InputsModel {
             Upstream::Skip
         };
 
-        self.hub.load_lock(self.flake.clone(), upstream);
+        lock::load(&self.hub, self.flake.clone(), upstream);
     }
 
     fn on_lock(&mut self, result: Result<Vec<LockedInput>, LockReadError>) {
@@ -171,7 +171,7 @@ impl InputsModel {
 
     fn read_again(&mut self) {
         self.checking = true;
-        self.hub.load_lock(self.flake.clone(), Upstream::Check);
+        lock::load(&self.hub, self.flake.clone(), Upstream::Check);
         self.relay.system.post(SystemNote::Reload);
     }
 }
@@ -204,7 +204,7 @@ impl InputsModel {
     }
 
     pub const fn previewing(&self) -> bool {
-        self.previewing
+        self.previewing.is_running()
     }
 
     pub fn guided(&self) -> Value {
@@ -241,31 +241,29 @@ impl InputsModel {
             Upstream::Skip
         };
 
-        self.hub.load_lock(self.flake.clone(), upstream);
+        lock::load(&self.hub, self.flake.clone(), upstream);
         self.state_changed();
     }
 
     #[qslot]
     pub fn preview_update(&mut self) {
-        if !self.previewing {
-            self.previewing = true;
+        if !self.previewing.is_running() {
             self.preview = Value::Null;
-            self.preview_number = self.preview_number.next();
-            self.hub.preview_update(self.preview_number);
+            self.previewing.ask((), hub::preview::start(&self.hub));
             self.state_changed();
         }
     }
 
     #[qslot]
     pub fn guided_start(&self) -> String {
-        message_of(self.hub.guided_start())
+        message_of(hub::guided::prepare(&self.hub))
     }
 
     #[qslot]
     pub fn guided_apply(&self, mode: String) -> String {
         mode.parse::<Mode>().map_or_else(
             |_unknown| format!("\"{mode}\" cannot be applied."),
-            |mode| message_of(self.hub.guided_apply(mode)),
+            |mode| message_of(hub::guided::apply(&self.hub, mode)),
         )
     }
 
@@ -273,7 +271,7 @@ impl InputsModel {
     pub fn guided_put_back(&self) -> String {
         self.guided
             .lock_change()
-            .map(|change| message_of(self.hub.put_lock_back(change)))
+            .map(|change| message_of(hub::guided::put_back(&self.hub, change)))
             .unwrap_or_default()
     }
 

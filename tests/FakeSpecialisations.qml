@@ -55,12 +55,12 @@ QtObject {
         return "";
     }
 
-    function priority_choices(type: string, input: string, mode: string): var {
+    function priority_choices(type: string, input: string, mode: string, specialisation: string): var {
         return type.startsWith("list") ? {
             choices: ["merge", "replace"],
             implicit: "merge"
         } : {
-            choices: ["override", "force"],
+            choices: specialisation.length > 0 ? [] : ["override", "force"],
             implicit: "override"
         };
     }

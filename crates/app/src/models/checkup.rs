@@ -4,15 +4,13 @@ mod useless;
 use std::sync::Arc;
 
 use drakeflake_checkup::{Finding, Fix, Tool};
-use drakeflake_exec::CancelToken;
 use qtbridge::qobject;
 use row::row;
 use serde_json::{Value, json};
 use useless::UselessSearch;
 
-use crate::hub::changeset::ChangeSet;
-use crate::hub::checkup::{Checkup, CheckupMsg};
-use crate::hub::{Hub, Outcome, PlanNumber};
+use crate::hub::checkup::{Checkup, CheckupMsg, FixPlan};
+use crate::hub::{Hub, Outcome, Request, checkup};
 use crate::models::file_changes::change_rows;
 use crate::models::vec_model::handle_all;
 
@@ -20,11 +18,9 @@ use crate::models::vec_model::handle_all;
 pub struct CheckupModel {
     hub: Arc<Hub>,
     checkup: Option<Checkup>,
-    running: Option<CancelToken>,
-    planning: Option<CancelToken>,
-    plan_number: PlanNumber,
-    plan: ChangeSet,
-    error: String,
+    checking: Request,
+    planning: Request,
+    plan: FixPlan,
     useless: UselessSearch,
 }
 
@@ -39,74 +35,48 @@ impl CheckupModel {
     fn handle(&mut self, message: CheckupMsg) {
         match message {
             CheckupMsg::Reset => {
-                self.checkup = None;
-                self.running = None;
-                self.error.clear();
-                self.forget_plan();
-                self.useless = UselessSearch::default();
-            }
-            CheckupMsg::Checked(result) => {
-                self.running = None;
-
-                match result {
-                    Ok(checkup) => {
-                        self.checkup = Some(checkup);
-                        self.useless.repeat(&self.hub);
-                    }
-                    Err(error) if error.is_cancelled() => {}
-                    Err(error) => self.error = error.to_string(),
+                *self = Self {
+                    hub: Arc::clone(&self.hub),
+                    ..Self::default()
                 }
             }
-            CheckupMsg::Useless(result) => {
-                if let Err(error) = self.useless.found(result, self.checkup.as_mut()) {
-                    self.error = error.to_string();
+            CheckupMsg::Checked(reply) => {
+                if let Some(checkup) = self.checking.answer(reply) {
+                    self.checkup = Some(checkup);
+                    self.useless.repeat(&self.hub);
                 }
             }
-            CheckupMsg::Planned {
-                number,
-                result: _,
-                notes: _,
-            } if number != self.plan_number => {
-                log::debug!("dropping the fix plan of an older request");
-            }
-            CheckupMsg::Planned {
-                number: _,
-                result,
-                notes,
-            } => {
-                self.planning = None;
-                self.useless.set_notes(notes);
-
-                match result {
-                    Ok(plan) => self.plan = plan,
-                    Err(error) => self.error = error.to_string(),
+            CheckupMsg::Useless(reply) => self.useless.found(reply, self.checkup.as_mut()),
+            CheckupMsg::Planned(reply) => {
+                if let Some(plan) = self.planning.answer(reply) {
+                    self.plan = plan;
                 }
             }
             CheckupMsg::Applied(Outcome::Succeeded) => self.start(),
-            CheckupMsg::Applied(Outcome::Failed | Outcome::Cancelled) => {
-                "The files were not changed. See the Console for details."
-                    .clone_into(&mut self.error);
-            }
+            CheckupMsg::Applied(Outcome::Failed | Outcome::Cancelled) => self.planning.fail(
+                (),
+                &"The files were not changed. See the Console for details.",
+            ),
         }
     }
 
     fn start(&mut self) {
-        if self.running.is_none() {
-            self.error.clear();
+        if !self.checking.is_running() {
+            self.clear_errors();
             self.useless.cancel();
-            self.running = Some(self.hub.check_flake());
+            self.checking.ask((), checkup::check(&self.hub));
         }
     }
 
+    fn clear_errors(&mut self) {
+        self.checking.clear_error();
+        self.useless.clear_error();
+        self.planning.clear_error();
+    }
+
     fn forget_plan(&mut self) {
-        self.plan = ChangeSet::default();
-        self.useless.set_notes(Vec::new());
-
-        if let Some(token) = self.planning.take() {
-            token.cancel();
-        }
-
-        self.plan_number = self.plan_number.next();
+        self.plan = FixPlan::default();
+        self.planning.reset();
     }
 
     fn findings(&self) -> &[Finding] {
@@ -129,7 +99,7 @@ impl CheckupModel {
     qproperty!("useless", Read = useless, Notify = state_changed);
 
     pub const fn checking(&self) -> bool {
-        self.running.is_some()
+        self.checking.is_running()
     }
 
     pub const fn checked(&self) -> bool {
@@ -159,19 +129,26 @@ impl CheckupModel {
     }
 
     pub const fn planning(&self) -> bool {
-        self.planning.is_some()
+        self.planning.is_running()
     }
 
     pub fn plan(&self) -> Value {
-        change_rows(self.plan.files())
+        change_rows(self.plan.changes.files())
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        [
+            self.checking.error(),
+            self.useless.error(),
+            self.planning.error(),
+        ]
+        .into_iter()
+        .find(|error| !error.is_empty())
+        .unwrap_or_default()
     }
 
     pub fn useless(&self) -> Value {
-        self.useless.view()
+        self.useless.view(&self.plan.notes)
     }
 
     #[qsignal]
@@ -189,11 +166,7 @@ impl CheckupModel {
     /// Checks when there is no result for the selected flake yet.
     #[qslot]
     pub fn load(&mut self) {
-        let target = self.hub.target();
-        let known = self.checkup.as_ref().map(|checkup| &checkup.target);
-
-        if target.is_some() && known != target.as_ref() {
-            self.checkup = None;
+        if self.checkup.is_none() && self.hub.target().is_some() {
             self.start();
             self.state_changed();
         }
@@ -206,16 +179,14 @@ impl CheckupModel {
     }
 
     #[qslot]
-    pub fn cancel(&self) {
-        if let Some(token) = &self.running {
-            token.cancel();
-        }
+    pub fn cancel(&mut self) {
+        self.checking.cancel();
     }
 
     /// Stops the search when it runs. The settings are added to `rows`.
     #[qslot]
     pub fn search_useless(&mut self) {
-        self.error.clear();
+        self.clear_errors();
         self.useless.toggle(&self.hub);
         self.state_changed();
     }
@@ -229,10 +200,11 @@ impl CheckupModel {
             .filter_map(|finding| Some((finding.file.clone(), finding.fix.clone()?)))
             .collect();
 
-        self.error.clear();
+        self.clear_errors();
         self.forget_plan();
+
         if !fixes.is_empty() {
-            self.planning = Some(self.hub.plan_fixes(self.plan_number, fixes));
+            self.planning.ask((), checkup::plan(&self.hub, fixes));
         }
 
         self.state_changed();
@@ -240,10 +212,10 @@ impl CheckupModel {
 
     #[qslot]
     pub fn apply_plan(&mut self) {
-        let plan = core::mem::take(&mut self.plan);
+        let plan = core::mem::take(&mut self.plan.changes);
 
-        if let Err(error) = self.hub.apply_fixes(plan) {
-            self.error = error.to_string();
+        if let Err(error) = checkup::apply(&self.hub, plan) {
+            self.planning.fail((), &error);
         }
 
         self.state_changed();
@@ -257,7 +229,7 @@ impl CheckupModel {
 
     #[qslot]
     pub fn dismiss_error(&mut self) {
-        self.error.clear();
+        self.clear_errors();
         self.state_changed();
     }
 }

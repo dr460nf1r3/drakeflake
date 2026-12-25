@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
 
-import "../src/qml/main/helpers.js" as Helpers
+import "../src/qml/main"
 import "../src/qml/pages"
 import "../src/qml/pages/changes/drafts.js" as Drafts
 import "../src/qml/pages/customise"
@@ -139,7 +139,10 @@ Item {
 
         readonly property var customiseModel: fakeModel
         readonly property bool vibrancy: false
-        property var unstagedDrafts: ({})
+        readonly property Drafts drafts: Drafts {
+            changes: null
+            target: "all"
+        }
         property var pushed: null
         readonly property QtObject pageStack: QtObject {
             property int currentIndex: 0
@@ -173,12 +176,6 @@ Item {
                             ]
                         })
             })
-
-        function storeDraft(key: string, draft: var): void {
-            fakeApp.unstagedDrafts = Helpers.withDraft({
-                all: fakeApp.unstagedDrafts
-            }, "all", key, draft).all;
-        }
 
         function createPage(component: Component, properties: var): var {
             return component.createObject(root, properties);
@@ -274,7 +271,7 @@ Item {
             fakeModel.draft = fakeModel.emptyDraft;
             fakeModel.changed = false;
             fakeModel.unstaged = "";
-            fakeApp.unstagedDrafts = {};
+            fakeApp.drafts.byTarget = {};
             fakeModel.calls = [];
             fakeModel.error = "";
             fakeModel.culprit = "";
@@ -482,18 +479,18 @@ Item {
 
         function test_changes_that_are_not_staged_are_kept(): void {
             fakeModel.unstaged = "{\"skip_tests\":true}";
-            const draft = fakeApp.unstagedDrafts["customise:waybar"];
+            const draft = fakeApp.drafts.all[0];
             compare(Drafts.label(draft), "waybar (customised package)");
             fakeModel.attr = "other";
             fakeModel.unstaged = "";
-            verify(fakeApp.unstagedDrafts["customise:waybar"]);
+            verify(fakeApp.drafts.customised("waybar"));
 
             Drafts.open(fakeApp, draft);
             compare(fakeApp.pushed.attr, "waybar");
             tryCompare(fakeModel, "unstaged", "{\"skip_tests\":true}");
             fakeApp.pushed.destroy();
             fakeModel.unstaged = "";
-            compare(fakeApp.unstagedDrafts, {});
+            compare(fakeApp.drafts.all, []);
         }
 
         function test_the_build_starts_at_its_top(): void {

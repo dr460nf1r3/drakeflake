@@ -1,8 +1,8 @@
 use drakeflake_flake::FlakeError;
 
 use super::*;
-use crate::hub::PreviewError;
 use crate::hub::guided::{LockChange, Step};
+use crate::hub::{PreviewError, Unanswered};
 
 fn by_hand(model: &InputsModel) -> Value {
     Value::Array(
@@ -147,7 +147,7 @@ fn another_host_starts_over_but_can_still_undo() {
         GuidedMsg::At(Step::Update),
         GuidedMsg::Locked(LockChange::of("old".to_owned(), "new".to_owned())),
         GuidedMsg::At(Step::Build),
-        GuidedMsg::Ready(crate::hub::guided::Compared::OtherHost),
+        GuidedMsg::Ready(hub::guided::Compared::OtherHost),
     ] {
         model.handle(InputsMsg::Guided(message));
     }
@@ -185,36 +185,33 @@ fn checked_for(flake: &str) -> InputsMsg {
 
 #[test]
 fn a_preview_of_the_target_before_is_dropped() {
-    let first = PreviewNumber::default();
-    let failed = |number| InputsMsg::Preview(number, Err(PreviewError::NotLocal));
-    let mut model = InputsModel {
-        previewing: true,
-        ..InputsModel::default()
-    };
+    let failed = || Err(Unanswered::Failed(PreviewError::NotLocal));
+    let mut model = InputsModel::default();
+    let late = model.previewing.pretend((), failed());
 
     model.handle(InputsMsg::Flake("/other".to_owned()));
-    model.handle(failed(first));
-    assert_eq!(model.preview, Value::Null);
+    assert!(!model.previewing());
 
     model.preview_update();
-    model.handle(failed(first));
-    assert_eq!(model.preview, Value::Null, "the new preview still runs");
-    assert!(model.previewing);
+    model.handle(InputsMsg::Preview(late));
+    assert_eq!(model.preview, Value::Null);
+    assert!(model.previewing(), "the new preview still runs");
 
-    model.handle(failed(first.next()));
+    let reply = model.previewing.pretend((), failed());
+    model.handle(InputsMsg::Preview(reply));
     assert_ne!(model.preview["error"], "");
-    assert!(!model.previewing);
+    assert!(!model.previewing());
 }
 
 #[test]
 fn a_preview_lists_packages_and_counts_the_generated_files() {
     let answer = "these 4 derivations will be built:\n  /nix/store/a-etc.drv\n  /nix/store/c-dbus-1.drv\n  /nix/store/d-nixos-system-alpha-27.05.drv\n  /nix/store/b-zfs-2.5.0.drv\n";
-    let preview = preview::json_of(&Ok(crate::hub::UpdatePreview {
+    let preview = preview::json_of(&hub::UpdatePreview {
         moved: Vec::new(),
         upcoming: drakeflake_closure::Upcoming::parse(answer),
         changes: None,
         last_builds: drakeflake_closure::LastBuilds::default(),
-    }));
+    });
 
     assert_eq!(
         preview["built"],
@@ -226,7 +223,7 @@ fn a_preview_lists_packages_and_counts_the_generated_files() {
 
 #[test]
 fn only_a_configuration_that_fails_needs_the_assistant() {
-    let fails = |error| preview::json_of(&Err(error))["config_fails"] == json!(true);
+    let fails = |error| preview::failed(&Unanswered::Failed(error))["config_fails"] == json!(true);
     let broken = || FlakeError::Nix("attribute missing".to_owned());
 
     assert!(fails(PreviewError::Flake(broken())));

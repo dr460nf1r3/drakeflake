@@ -167,7 +167,7 @@ Item {
                     detail: ""
                 }
             });
-            compare(Object.keys(app.unstagedDrafts), ["option:users.users.alice.password"]);
+            compare(app.drafts.all.map(draft => draft.name), ["users.users.alice.password"]);
         }
 
         function test_aValueThatStaysOutOfTheFileSaysWhy(): void {
@@ -241,7 +241,7 @@ Item {
         function test_aNewEntryIsStagedOnceItHasWhatItNeeds(): void {
             const page = opened("users.users.carol", true);
             const stage = findChild(page, "stageEntry");
-            compare(Object.keys(app.unstagedDrafts), ["option:users.users.carol.isNormalUser"]);
+            compare(app.drafts.all.map(draft => draft.name), ["users.users.carol.isNormalUser"]);
             verify(!stage.enabled);
             verify(findChild(page, "entryMissing").text.includes("uid"));
 
@@ -251,7 +251,7 @@ Item {
             verify(stage.enabled);
             stage.clicked();
             compare(app.calls.filter(call => call.startsWith("stage")), ["stage users.users.carol.isNormalUser true  ", "stage users.users.carol.uid 7  "]);
-            compare(app.unstagedDrafts, {});
+            compare(app.drafts.all, []);
             compare(findChild(fieldOf(page, "uid"), "fieldState").text, "staged");
         }
 
@@ -268,7 +268,7 @@ Item {
             verify(findChild(page, "entryProblem").text.includes("password: refused"));
 
             findChild(page, "discardFields").clicked();
-            compare(app.unstagedDrafts, {});
+            compare(app.drafts.all, []);
             verify(!findChild(page, "entryProblem").visible);
             verify(!findChild(page, "stageEntry").enabled);
         }
@@ -287,7 +287,7 @@ Item {
                 text: "7"
             });
             page.chooseScope("travel", "");
-            compare(Object.keys(app.unstagedDrafts), ["specialisation:travel:option:users.users.alice.uid"]);
+            compare(app.drafts.all.map(draft => [draft.specialisation, draft.name]), [["travel", "users.users.alice.uid"]]);
             compare(fieldOf(page, "uid").text, "7");
             page.chooseScope("", "alpha");
             findChild(page, "stageEntry").clicked();
@@ -312,11 +312,11 @@ Item {
             fieldOf(page, "password").edited({
                 text: "x"
             });
-            compare(app.unstagedDrafts["option:users.users.alice.password"].host, "laptop");
+            compare(app.drafts.of("users.users.alice.password", "").host, "laptop");
 
             scope.choose("");
             compare(scope.currentValue, "");
-            compare(app.unstagedDrafts["option:users.users.alice.uid"].host, "");
+            compare(app.drafts.of("users.users.alice.uid", "").host, "");
             findChild(page, "stageEntry").clicked();
             verify(app.calls.includes("stage users.users.alice.uid 1  "));
             verify(app.calls.includes("stage users.users.alice.password x  "));
@@ -333,12 +333,12 @@ Item {
             fieldOf(page, "uid").edited({
                 text: "7"
             });
-            compare(app.unstagedDrafts["option:users.users.alice.uid"].host, "laptop");
+            compare(app.drafts.of("users.users.alice.uid", "").host, "laptop");
             compare(scope.displayText, "Different for each option");
 
             scope.choose("");
-            compare(app.unstagedDrafts["option:users.users.alice.uid"].host, "");
-            compare(app.unstagedDrafts["option:users.users.alice.uid"].text, "7");
+            compare(app.drafts.of("users.users.alice.uid", "").host, "");
+            compare(app.drafts.of("users.users.alice.uid", "").text, "7");
             compare(scope.currentValue, "");
             findChild(page, "discardFields").clicked();
             compare(scope.displayText, "Different for each option");
@@ -387,7 +387,7 @@ Item {
             findChild(field, "expandField").clicked();
             compare(findChild(field, "fieldDescription").text, "All about password");
             findChild(field, "fieldMode").picked("expression");
-            compare(app.unstagedDrafts["option:users.users.alice.password"].mode, "expression");
+            compare(app.drafts.of("users.users.alice.password", "").mode, "expression");
             verify(findChild(findChild(field, "fieldEditor"), "area").visible);
         }
 

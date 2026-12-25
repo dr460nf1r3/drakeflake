@@ -9,7 +9,7 @@ use drakeflake_render::{PackageAttr, render_string};
 use drakeflake_state::ManagedState;
 use serde::Serialize;
 
-use super::evaluation::Job;
+use super::job::Job;
 use super::{PackagesMsg, editor};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -190,7 +190,7 @@ impl Others {
     }
 }
 
-pub fn answer(job: &Job<'_>, asked: Vec<Vec<PackageAttr>>) {
+pub(super) fn answer(job: &Job, asked: Vec<Vec<PackageAttr>>) {
     let wanted: BTreeSet<PackageAttr> = asked.into_iter().flatten().collect();
     let wanted: Vec<PackageAttr> = wanted.into_iter().collect();
 

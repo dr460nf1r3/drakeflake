@@ -1,9 +1,5 @@
 .pragma library
 
-function draftsBelow(drafts, entry) {
-    return Object.keys(drafts).filter(key => drafts[key].name === entry || drafts[key].name.startsWith(entry + "."));
-}
-
 // The first part of `name` below `parentName`, as Nix writes it.
 function entryOf(parentName, name) {
     const found = name.startsWith(parentName + ".") ? /^("(?:[^"\\]|\\.)*"|[^."]+)/.exec(name.slice(parentName.length + 1)) : null;
@@ -44,7 +40,7 @@ function merged(parentName, evaluated, changed, drafts) {
     for (const entry of changed)
         Object.assign(row(entry.option, entry.label), entry);
 
-    for (const draft of Object.values(drafts)) {
+    for (const draft of drafts) {
         const option = entryOf(parentName, draft.name);
 
         if (option.length > 0)

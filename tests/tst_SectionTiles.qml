@@ -72,7 +72,7 @@ Item {
         function showSection(section: string): void {
             fakeApp.opened.push(section);
             fakeApp.sectionPages[section] = {
-                basis: "current"
+                pickedBasis: "current"
             };
         }
     }
@@ -156,7 +156,7 @@ Item {
             const tiles = createTemporaryObject(tilesComponent, root);
             const model = fakeApp.upgradeModel;
             tiles.open("upgrade");
-            compare(fakeApp.sectionPages.upgrade.basis, "newest");
+            compare(fakeApp.sectionPages.upgrade.pickedBasis, "newest");
             compare(model.checks, ["newest"]);
 
             model.basis = "newest";

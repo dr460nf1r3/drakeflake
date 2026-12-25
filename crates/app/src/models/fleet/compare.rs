@@ -3,7 +3,8 @@ use serde_json::{Map, Value, json};
 
 use super::status::revision_match;
 use super::{Checked, FleetModel, Phase};
-use crate::hub::fleet::{CompareRequest, Compared, FleetSystems, Origin};
+use crate::hub::fleet;
+use crate::hub::fleet::{CompareRequest, FleetSystems};
 
 /// Whether the user asked for a comparison since the flake loaded. Systems read from the cache do
 /// not count, so a deploy compares again only after the user did.
@@ -15,31 +16,15 @@ pub enum Asked {
 }
 
 impl FleetModel {
-    pub(super) fn take_systems(&mut self, found: FleetSystems) {
-        let token = match found.origin {
-            Origin::User => self.comparing.take(),
-            Origin::Cache => None,
-        };
-
-        // The cancel can come after the evaluation ended and before this message.
-        if token.is_some_and(|token| token.is_cancelled()) {
-            return;
-        }
-
-        match found.compared {
-            Compared::Done(systems) => {
-                self.expected = systems;
-                self.verdicts = found.verdicts;
-                self.compare_message.clear();
-            }
-            Compared::Failed(problem) => self.compare_message = problem.to_string(),
-            Compared::Cancelled => {}
-        }
+    pub(super) fn take_systems(&mut self, FleetSystems { systems, verdicts }: FleetSystems) {
+        self.expected = systems;
+        self.verdicts = verdicts;
+        self.comparing.clear_error();
     }
 
     /// Returns why nothing started, or an empty text. A running comparison is no reason.
     pub(super) fn start_compare(&mut self) -> String {
-        if self.phase != Phase::Ready || self.comparing.is_some() {
+        if self.phase != Phase::Ready || self.comparing.is_running() {
             return String::new();
         }
 
@@ -57,11 +42,10 @@ impl FleetModel {
             })
             .collect();
 
-        match self.hub.compare_fleet(CompareRequest { names, commits }) {
-            Ok(token) => {
-                self.comparing = Some(token);
+        match fleet::compare_systems(&self.hub, CompareRequest { names, commits }) {
+            Ok(ticket) => {
+                self.comparing.ask((), ticket);
                 self.asked = Asked::Yes;
-                self.compare_message.clear();
                 self.state_changed();
                 String::new()
             }

@@ -7,7 +7,7 @@ use super::argv::arg;
 use super::find_program;
 
 /// Starts this program with `sh -c <script>` instead of a terminal, as the self-test does with its stub.
-pub const TERMINAL_ENV: &str = "DRAKEFLAKE_TERMINAL";
+pub(super) const TERMINAL_ENV: &str = "DRAKEFLAKE_TERMINAL";
 
 pub const OPENER: &str = if cfg!(target_os = "macos") {
     "open"
@@ -56,11 +56,11 @@ impl core::error::Error for LaunchError {
     }
 }
 
-pub fn quote(text: &str) -> String {
+pub(super) fn quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', r"'\''"))
 }
 
-pub fn command_line(words: &[OsString]) -> String {
+pub(super) fn command_line(words: &[OsString]) -> String {
     words
         .iter()
         .map(|word| quote(&word.to_string_lossy()))
@@ -68,18 +68,18 @@ pub fn command_line(words: &[OsString]) -> String {
         .join(" ")
 }
 
-pub fn wait_after(script: &str) -> String {
+pub(super) fn wait_after(script: &str) -> String {
     format!(
         "{script}; status=$?; echo; if [ $status -ne 0 ]; then echo \"Failed (exit $status).\"; fi; printf 'Press Enter to close.'; read -r _"
     )
 }
 
-pub fn open(script: &str) -> Result<(), LaunchError> {
+pub(super) fn open(script: &str) -> Result<(), LaunchError> {
     spawn_detached(&terminal_command(script, std::env::var_os(TERMINAL_ENV))?)
 }
 
 /// The argv that shows `script` in a terminal. `chosen` wins over every terminal found.
-pub fn terminal_command(
+pub(super) fn terminal_command(
     script: &str,
     chosen: Option<OsString>,
 ) -> Result<Vec<OsString>, LaunchError> {

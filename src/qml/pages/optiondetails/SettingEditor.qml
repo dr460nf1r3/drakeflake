@@ -21,8 +21,6 @@ GridLayout {
     required property string specialisation
     required property bool specialisationsAllowed
     required property var elsewhere
-    // A single value of a specialisation always wins, so there is nothing to choose.
-    readonly property bool priorityShown: editor.specialisation.length === 0 || editor.priorityInfo.choices.includes("merge")
     required property bool hostScopeAllowed
     required property string scopeHost
     required property string currentHost
@@ -114,13 +112,13 @@ GridLayout {
     }
 
     FieldLabel {
-        visible: editor.priorityShown
+        visible: editor.priorityInfo.choices.length > 0
         text: qsTr("Priority:")
     }
 
     PriorityPicker {
         Layout.fillWidth: true
-        visible: editor.priorityShown
+        visible: editor.priorityInfo.choices.length > 0
         choices: editor.priorityInfo.choices
         implicitChoice: editor.priorityInfo.implicit
         shownPriority: editor.shownPriority

@@ -20,6 +20,7 @@ use super::session::Session;
 use super::setup::ImportCheck;
 use super::system::module_kind;
 use super::{ChangesMsg, Hub, HubError, Mode, import, reload, target};
+use crate::hub::load;
 
 pub(super) struct Saved {
     pub prepared: Prepared,
@@ -94,7 +95,7 @@ impl Exclusive {
 
         if prepared.created_repository {
             self.session().note_written_layout();
-            self.hub().restart_load();
+            load::restart(self.hub());
         } else {
             self.reload_after(set, previous, state.clone());
         }
@@ -223,8 +224,8 @@ pub fn restore(hub: &Arc<Hub>, backup: PathBuf) -> Result<(), HubError> {
     hub.spawn_exclusive(Operation::Restore, move |run| run.run_restore(&backup))
 }
 
-pub fn track_in_git(hub: &Arc<Hub>) -> Result<(), HubError> {
-    hub.spawn_exclusive(Operation::TrackInGit, |run| {
+pub fn track_in_git(hub: &Arc<Hub>) {
+    let started = hub.spawn_exclusive(Operation::TrackInGit, |run| {
         let (generation, target) = run
             .session()
             .read(|state| (state.generation, state.target.clone()));
@@ -256,10 +257,14 @@ pub fn track_in_git(hub: &Arc<Hub>) -> Result<(), HubError> {
 
         target::check(run.hub().services(), run.nix(), generation, &target);
         outcome
-    })
+    });
+
+    if let Err(error) = started {
+        hub.log_error(error.to_string());
+    }
 }
 
-pub fn render_plan(
+pub(super) fn render_plan(
     session: &Session,
     plan: &ManagedState,
 ) -> Result<(PathBuf, drakeflake_file::Rendered), RenderError> {

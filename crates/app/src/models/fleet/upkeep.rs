@@ -4,8 +4,8 @@ use serde_json::{Map, Value, json};
 
 use super::deploy::outcome_word;
 use super::{FleetModel, Phase};
-use crate::hub::Outcome;
 use crate::hub::fleet::{Chore, ChoreState, ChoreStates, UpkeepRequest};
+use crate::hub::{Outcome, fleet};
 
 /// The maintenance that runs, or the one that ran last.
 #[derive(Debug, Default)]
@@ -48,7 +48,7 @@ impl FleetModel {
             return "None of these nodes can be reached from here.".to_owned();
         }
 
-        match self.hub.maintain_fleet(UpkeepRequest { nodes, chore }) {
+        match fleet::upkeep(&self.hub, UpkeepRequest { nodes, chore }) {
             Ok(()) => {
                 self.forget_results();
                 self.progress.clear();

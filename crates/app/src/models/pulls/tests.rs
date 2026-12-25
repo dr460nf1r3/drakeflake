@@ -78,21 +78,25 @@ fn a_row_says_why_an_update_never_brings_it() {
 
 #[test]
 fn the_limit_is_shown_until_a_check_works_again() {
-    let mut model = PullsModel {
-        checking: true,
-        ..PullsModel::default()
+    let mut model = PullsModel::default();
+    let check = |asked: &mut PullsModel, checked| {
+        let reply = asked.checking.pretend((), Ok(checked));
+        asked.handle(PullsMsg::Checked(reply));
     };
 
-    model.handle(PullsMsg::Checked(Ok(Checked {
-        failed: Vec::new(),
-        stopped: Some(GithubError::LimitReached(Some(99))),
-        login_problem: None,
-    })));
+    check(
+        &mut model,
+        Checked {
+            failed: Vec::new(),
+            stopped: Some(GithubError::LimitReached(Some(99))),
+            login_problem: None,
+        },
+    );
 
-    assert!(!model.checking);
+    assert!(!model.checking());
     assert_eq!(model.limited_until, 99);
 
-    model.handle(PullsMsg::Checked(Ok(Checked::default())));
+    check(&mut model, Checked::default());
 
     assert_eq!(model.limited_until, 0);
     assert_eq!(model.problem, "");
@@ -104,8 +108,8 @@ fn an_unreadable_address_never_starts_a_request() {
 
     model.add("gitlab.com/a/b".to_owned(), String::new());
 
-    assert!(!model.adding);
-    assert!(model.add_error.starts_with("Enter a number"));
+    assert!(!model.adding());
+    assert!(model.add_error().starts_with("Enter a number"));
     assert_eq!(model.inputs_for("5".to_owned()), json!(["nixpkgs"]));
     assert_eq!(model.inputs_for("a/b#5".to_owned()), json!([]));
 }
@@ -154,7 +158,7 @@ fn a_check_waits_for_the_interval_and_for_a_reason() {
 fn a_failed_check_is_repeated_only_after_the_interval_or_a_new_lock() {
     let mut model = with_check(PullCheck::App, vec![merged(1)]);
     assert!(model.start_if_due());
-    model.checking = false;
+    model.checking.reset();
 
     assert!(!model.start_if_due());
 
@@ -180,19 +184,14 @@ fn a_reached_limit_stops_the_checks_until_it_ends() {
 }
 
 #[test]
-fn a_cancelled_add_ends_without_an_error() {
-    let mut model = PullsModel {
-        adding: true,
-        add_token: Some(CancelToken::new()),
-        ..PullsModel::default()
-    };
+fn a_second_pull_request_waits_for_the_first() {
+    let mut model = PullsModel::default();
+    model.add("5".to_owned(), String::new());
+    assert!(model.adding());
+
+    model.add("gitlab.com/a/b".to_owned(), String::new());
+    assert_eq!(model.add_error(), "", "the second one was not looked at");
 
     model.cancel_add();
-    assert!(model.add_token.as_ref().unwrap().is_cancelled());
-
-    let cancelled = GithubError::Request(drakeflake_exec::ExecError::Cancelled(None).into());
-    model.handle(PullsMsg::Added(Err(PullsError::Github(cancelled))));
-
-    assert!(!model.adding);
-    assert_eq!(model.add_error, "");
+    assert!(model.adding(), "the first one has not ended yet");
 }

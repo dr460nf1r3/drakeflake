@@ -10,7 +10,7 @@ use drakeflake_git::{
 
 use super::argv::{arg, echo};
 use super::operations::{Exclusive, Operation, Outcome};
-use super::{GenerationsMsg, Hub, HubError};
+use super::{GenerationsMsg, Hub, HubError, Mailboxes};
 
 const FILES_NAMED: usize = 5;
 
@@ -83,7 +83,7 @@ impl Exclusive {
         ];
 
         self.git(dir, &merge, || refusal(&repository.changed_on_both()))?;
-        post(self.hub(), SyncMsg::Pulled);
+        post(self.mail(), SyncMsg::Pulled);
         Ok(())
     }
 
@@ -101,9 +101,9 @@ impl Exclusive {
 }
 
 pub fn load(hub: &Arc<Hub>) {
-    hub.spawn_background("git-sync", |hub, nix| {
-        let found = local_dir(hub).map_or(Followable::NotLocal, |dir| {
-            let repository = Repository::at(nix.context(), &dir);
+    hub.tell_about_target("git-sync", |job, target| {
+        let found = target.local_dir().map_or(Followable::NotLocal, |dir| {
+            let repository = Repository::at(job.nix.context(), &dir);
 
             Followable::Repository(repository.checkout().map(|checkout| Synced {
                 checkout,
@@ -111,7 +111,7 @@ pub fn load(hub: &Arc<Hub>) {
             }))
         });
 
-        post(hub, SyncMsg::Read(found));
+        job.post(|mail| post(mail, SyncMsg::Read(found)));
     });
 }
 
@@ -136,7 +136,7 @@ fn run(
             Err(Stop::Cancelled) => Outcome::Cancelled,
             Err(Stop::Because(reason)) => {
                 run.console().error(reason.clone());
-                post(run.hub(), SyncMsg::Stopped(reason));
+                post(run.mail(), SyncMsg::Stopped(reason));
                 Outcome::Failed
             }
         };
@@ -146,8 +146,8 @@ fn run(
     })
 }
 
-fn post(hub: &Hub, message: SyncMsg) {
-    hub.mail.generations.post(GenerationsMsg::Git(message));
+fn post(mail: &Mailboxes, message: SyncMsg) {
+    mail.generations.post(GenerationsMsg::Git(message));
 }
 
 fn local_dir(hub: &Hub) -> Option<PathBuf> {

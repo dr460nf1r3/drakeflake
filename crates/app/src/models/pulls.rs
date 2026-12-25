@@ -6,13 +6,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use drakeflake_exec::CancelToken;
 use drakeflake_pulls::{Checked, Closed, GithubError, PullReference, Repo, Sources, Tracked};
 use drakeflake_render::PackageAttr;
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
-use crate::hub::{Hub, PullsError, PullsMsg};
+use crate::hub::{Hub, PullsError, PullsMsg, Request, Unanswered, pins, pulls};
 use crate::models::config::SavedConfig;
 use crate::models::vec_model::handle_all;
 
@@ -27,12 +26,10 @@ pub struct PullsModel {
     error: String,
     /// What went wrong with the last action, for a message the user can close.
     problem: String,
-    add_error: String,
     /// When GitHub answers again, in seconds since the epoch. Zero without a limit.
     limited_until: i64,
-    checking: bool,
-    adding: bool,
-    add_token: Option<CancelToken>,
+    checking: Request,
+    adding: Request,
     /// The last check, also when it failed. A changed lock file or system allows the next at once.
     tried: Option<Instant>,
     /// Packages the last asked pull request may change, `None` until the answer is there.
@@ -61,22 +58,24 @@ impl PullsModel {
                 pulls,
                 set_aside,
             } => self.show(sources, pulls, set_aside),
-            PullsMsg::Checked(result) => {
-                self.checking = false;
-                match result {
-                    Ok(checked) => self.report(&checked),
-                    Err(error) => self.problem = error.to_string(),
+            PullsMsg::Checked(reply) => {
+                if let Some(checked) = self.checking.answer(reply) {
+                    self.report(&checked);
+                } else {
+                    self.problem = self.checking.error();
                 }
             }
-            PullsMsg::Added(result) => {
-                self.adding = false;
-                self.add_token = None;
-                match result {
-                    Ok(checked) => self.report(&checked),
-                    Err(error) if error.is_cancelled() => {}
-                    Err(error) => self.refuse(&error),
+            PullsMsg::Added(reply) => match self.adding.settle(reply) {
+                Some(((), Ok(checked))) => self.report(&checked),
+                Some(((), Err(error))) => {
+                    if let Unanswered::Failed(PullsError::Github(error)) = &error {
+                        self.note_limit(error);
+                    }
+
+                    self.adding.fail((), &error);
                 }
-            }
+                None => {}
+            },
             PullsMsg::Suggested(number, names) => self.suggested = Some((number, names)),
             PullsMsg::EditFailed(error) => self.problem = error.to_string(),
         }
@@ -113,14 +112,6 @@ impl PullsModel {
             .join("\n");
 
         if let Some(error) = &checked.stopped {
-            self.note_limit(error);
-        }
-    }
-
-    fn refuse(&mut self, error: &PullsError) {
-        self.add_error = error.to_string();
-
-        if let PullsError::Github(error) = error {
             self.note_limit(error);
         }
     }
@@ -176,7 +167,7 @@ impl PullsModel {
     }
 
     pub fn add_error(&self) -> String {
-        self.add_error.clone()
+        self.adding.error()
     }
 
     pub const fn limited_until(&self) -> i64 {
@@ -209,11 +200,11 @@ impl PullsModel {
     }
 
     pub const fn checking(&self) -> bool {
-        self.checking
+        self.checking.is_running()
     }
 
     pub const fn adding(&self) -> bool {
-        self.adding
+        self.adding.is_running()
     }
 
     #[qsignal]
@@ -232,12 +223,12 @@ impl PullsModel {
 
     #[qslot]
     pub fn load(&self) {
-        self.hub.load_pulls();
+        pulls::load(&self.hub);
     }
 
     #[qslot]
     pub fn check(&mut self) {
-        if self.checking {
+        if self.checking.is_running() {
             return;
         }
 
@@ -289,14 +280,18 @@ impl PullsModel {
 
     #[qslot]
     pub fn add(&mut self, text: String, input: String) {
-        self.add_error.clear();
+        if self.adding.is_running() {
+            return;
+        }
+
+        self.adding.clear_error();
 
         match text.parse::<PullReference>() {
             Ok(reference) => {
-                self.adding = true;
-                self.add_token = Some(self.hub.add_pull(reference, input, self.login_use()));
+                let ticket = pulls::add(&self.hub, reference, input, self.login_use());
+                self.adding.ask((), ticket);
             }
-            Err(error) => self.add_error = error.to_string(),
+            Err(error) => self.adding.fail((), &error),
         }
 
         self.state_changed();
@@ -304,22 +299,20 @@ impl PullsModel {
 
     /// `adding` stays until the job has ended, so no second one overlaps it.
     #[qslot]
-    pub fn cancel_add(&self) {
-        if let Some(token) = &self.add_token {
-            token.cancel();
-        }
+    pub fn cancel_add(&mut self) {
+        self.adding.cancel();
     }
 
     #[qslot]
     pub fn forget_add_error(&mut self) {
-        self.add_error.clear();
+        self.adding.clear_error();
         self.state_changed();
     }
 
     #[qslot]
     pub fn remove(&self, repo: String, number: i32) {
         if let (Ok(repo), Ok(number)) = (repo.parse(), u32::try_from(number)) {
-            self.hub.remove_pull(repo, number);
+            pulls::remove(&self.hub, repo, number);
         }
     }
 
@@ -333,8 +326,7 @@ impl PullsModel {
         });
 
         if let Some(pull) = tracked {
-            self.hub
-                .suggest_packages(pull.number, pull.title.clone(), self.login_use());
+            pins::suggest(&self.hub, pull.number, pull.title.clone(), self.login_use());
         }
 
         self.state_changed();
@@ -342,7 +334,7 @@ impl PullsModel {
 
     #[qslot]
     pub fn clear_done(&self) {
-        self.hub.clear_done_pulls();
+        pulls::clear_done(&self.hub);
     }
 
     #[qslot]

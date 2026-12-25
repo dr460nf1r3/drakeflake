@@ -203,11 +203,11 @@ fn wait_for_finish(hub: &Hub, timeout: Duration) -> Option<Finished> {
 fn wait_for_formats(
     hub: &Hub,
     timeout: Duration,
-) -> Option<Result<Vec<String>, super::images::ImageError>> {
+) -> Option<Result<Vec<String>, super::Unanswered<super::images::ImageError>>> {
     poll(timeout, || {
         hub.mail.images.take().into_iter().find_map(|message| {
-            if let ImagesMsg::Formats { host: _, result } = message {
-                Some(result)
+            if let ImagesMsg::Formats(reply) = message {
+                Some(reply.into_result())
             } else {
                 None
             }

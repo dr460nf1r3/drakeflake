@@ -74,7 +74,7 @@ function steps(test) {
             then: () => {
                 test.check(model().argument("mprisSupport").draft?.switch === false, "the change is lost: " + JSON.stringify(model().argument("mprisSupport")));
                 model().reset_argument("mprisSupport");
-                test.check(test.app.unstagedDrafts["customise:waybar"] === undefined, "a change that was taken back is still a draft");
+                test.check(test.app.drafts.customised("waybar") === "", "a change that was taken back is still a draft");
             }
         },
         {

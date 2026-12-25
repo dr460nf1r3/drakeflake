@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_closure::{Link, SYSTEM_PROFILE, generations_of, number, selected_in};
-pub use home::{list_for, running};
+pub(super) use home::{list_for, running};
 use serde::Serialize;
 
 use super::argv::arg;
@@ -264,7 +264,7 @@ fn canonical(path: &Path) -> Option<PathBuf> {
 }
 
 #[must_use = "only reads the profiles, nothing is activated"]
-pub fn list_generations(profile: &Path) -> Vec<Generation> {
+pub(super) fn list_generations(profile: &Path) -> Vec<Generation> {
     generations_in(profile, &Pointers::read(profile))
 }
 

@@ -28,8 +28,7 @@ function mergedInput(info) {
     return info.merges && info.locations?.length > 0 && typeof info.valueInput === "string" ? info.valueInput : null;
 }
 
-function write(app, info, draftKey) {
-    const draft = app.unstagedDrafts[draftKey];
+function write(app, info, draft) {
     app.ownFilesModel.list_places({
         name: info.name,
         type: info.type,
@@ -43,8 +42,7 @@ function write(app, info, draftKey) {
     Pages.push(app, "../ownfiles/MovePage.qml", {
         app: app,
         option: info.name,
-        draftKey: draftKey,
-        draft: JSON.stringify(draft)
+        draft: draft
     });
 }
 

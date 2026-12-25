@@ -265,8 +265,14 @@ impl ChangeModel {
 
     #[qslot]
     #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
-    pub fn priority_choices(&self, type_name: String, input: String, mode: String) -> Value {
-        json::priority_choices_value(&type_name, &input, &mode)
+    pub fn priority_choices(
+        &self,
+        type_name: String,
+        input: String,
+        mode: String,
+        specialisation: String,
+    ) -> Value {
+        json::priority_choices_value(&type_name, &input, &mode, &specialisation)
     }
 
     #[qslot]

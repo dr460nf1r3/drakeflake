@@ -18,12 +18,6 @@ pub enum BuildError {
     Build(FlakeError),
 }
 
-impl BuildError {
-    pub const fn is_cancelled(&self) -> bool {
-        matches!(self, Self::Build(error) if error.is_cancelled())
-    }
-}
-
 impl fmt::Display for BuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -55,12 +49,6 @@ pub enum ToolError {
         name: &'static str,
         source: BuildError,
     },
-}
-
-impl ToolError {
-    pub const fn is_cancelled(&self) -> bool {
-        matches!(self, Self::Build { source, name: _ } if source.is_cancelled())
-    }
 }
 
 impl fmt::Display for ToolError {

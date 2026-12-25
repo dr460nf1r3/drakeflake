@@ -188,15 +188,15 @@ Item {
 
         function test_theReportOfAnotherTargetIsRead(): void {
             const page = createTemporaryObject(pageComponent, root);
-            const loads = fakeModel.loads;
             fakeApp.systemModel = Object.assign({}, fakeApp.systemModel, {
                 target_ready: false
             });
-            compare(fakeModel.loads, loads);
+            wait(0);
+            const loads = fakeModel.loads;
             fakeApp.systemModel = Object.assign({}, fakeApp.systemModel, {
                 target_ready: true
             });
-            tryCompare(fakeModel, "loads", loads + 1);
+            tryVerify(() => fakeModel.loads > loads);
             page.destroy();
         }
 

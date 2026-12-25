@@ -35,17 +35,15 @@ struct Taken {
 }
 
 pub fn look(hub: &Arc<Hub>, option: OwnOption, files: Vec<PathBuf>) {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_background("own-adoption", move |hub, _| {
-        let Ok(dir) = flake_folder(hub) else {
+    hub.tell_about_target("own-adoption", move |job, _| {
+        let Ok(dir) = flake_folder(&job.hub) else {
             return;
         };
 
         let name = option.name.clone();
         let adoption = adoption(&Files::look(dir), option, files);
 
-        hub.post_about_target(epoch, |mail| {
+        job.post(|mail| {
             mail.own_files.post(OwnFilesMsg::Adoptable {
                 option: name,
                 adoption,

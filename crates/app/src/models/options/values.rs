@@ -178,12 +178,8 @@ impl OptionModel {
 
                 Refresh::Nothing
             }
-            OptionsMsg::Entries {
-                parent,
-                round,
-                result,
-            } => {
-                self.entries.answer(parent, round, result);
+            OptionsMsg::Entries { parent, reply } => {
+                self.entries.answer(parent.as_str(), reply);
                 Refresh::Nothing
             }
         }

@@ -1,36 +1,38 @@
 use drakeflake_closure::{ClosureError, Step, Timeline};
 use serde_json::{Value, json};
 
+use crate::hub::{Reply, Request, Ticket};
+
 const SHOWN: usize = 100;
 
 #[derive(Default)]
 pub struct History {
     found: Option<Timeline>,
-    loading: bool,
-    error: String,
+    request: Request,
 }
 
 impl History {
-    pub const fn start(&mut self) {
-        self.loading = true;
+    pub fn start(&mut self, ticket: Ticket) {
+        self.request.ask((), ticket);
+    }
+
+    pub fn reset(&mut self) {
+        self.found = None;
+        self.request.reset();
     }
 
     pub const fn is_loading(&self) -> bool {
-        self.loading
+        self.request.is_running()
     }
 
-    pub fn arrived(&mut self, found: Result<Timeline, ClosureError>) {
-        self.loading = false;
-        self.error.clear();
-
-        match found {
-            Ok(timeline) => self.found = Some(timeline),
-            Err(error) => self.error = error.to_string(),
+    pub fn arrived(&mut self, reply: Reply<Timeline, ClosureError>) {
+        if let Some(timeline) = self.request.answer(reply) {
+            self.found = Some(timeline);
         }
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        self.request.error()
     }
 
     pub fn find(&self, query: &str) -> Value {

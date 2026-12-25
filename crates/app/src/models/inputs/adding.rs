@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use drakeflake_checkup::FLAKE_FILE;
-use drakeflake_exec::CancelToken;
 use drakeflake_flake::lock::LockedInput;
 use drakeflake_flake::{FlakeReference, Offer, local_flake_dir};
 use drakeflake_state::FlakeModule;
@@ -9,16 +8,15 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::hub::checkup::inputs::{AddingMsg, After, InputPlan, InputRequest, PlanFailure};
-use crate::hub::{Hub, Outcome};
+use crate::hub::{Hub, Outcome, Request, Unanswered, checkup};
 use crate::models::file_changes::change_rows;
 
 #[derive(Default)]
 pub struct Adding {
-    running: Option<CancelToken>,
+    request: Request,
     offer: Option<Offer>,
     plan: Option<InputPlan>,
     done: bool,
-    error: String,
     lines: String,
 }
 
@@ -32,33 +30,28 @@ struct Chosen {
 
 impl Adding {
     pub fn handle(&mut self, message: AddingMsg) {
-        if matches!(message, AddingMsg::Stopped) {
-            if self.running.take_if(|token| token.is_cancelled()).is_some() {
-                "The flake was read again in the meantime. Try again.".clone_into(&mut self.error);
-            }
-
-            return;
-        }
-
-        self.running = None;
-
         match message {
-            AddingMsg::Stopped => {}
-            AddingMsg::Offered(Ok(offer)) => self.offer = Some(offer),
-            AddingMsg::Offered(Err(error)) => self.error = error.to_string(),
-            AddingMsg::Planned(Ok(plan)) => self.plan = Some(plan),
-            AddingMsg::Planned(Err(failure)) => {
-                self.error = failure.to_string();
-
-                if let PlanFailure::ByHand(lines) = failure {
-                    self.lines = lines;
+            AddingMsg::Offered(reply) => {
+                if let Some(offer) = self.request.answer(reply) {
+                    self.offer = Some(offer);
                 }
             }
+            AddingMsg::Planned(reply) => match self.request.settle(reply) {
+                Some(((), Ok(plan))) => self.plan = Some(plan),
+                Some(((), Err(error))) => {
+                    self.request.fail((), &error);
+
+                    if let Unanswered::Failed(PlanFailure::ByHand(lines)) = error {
+                        self.lines = lines;
+                    }
+                }
+                None => {}
+            },
             AddingMsg::Applied(Outcome::Succeeded) => self.done = true,
-            AddingMsg::Applied(Outcome::Failed | Outcome::Cancelled) => {
-                "The files were not changed. See the Console for details."
-                    .clone_into(&mut self.error);
-            }
+            AddingMsg::Applied(Outcome::Failed | Outcome::Cancelled) => self.request.fail(
+                (),
+                &"The files were not changed. See the Console for details.",
+            ),
         }
     }
 
@@ -66,38 +59,40 @@ impl Adding {
         self.stop();
 
         match reference.parse::<FlakeReference>() {
-            Ok(reference) => self.running = Some(hub.look_up_flake(reference)),
-            Err(error) => self.error = error.to_string(),
+            Ok(reference) => self
+                .request
+                .ask((), checkup::inputs::look_up(hub, reference)),
+            Err(error) => self.request.fail((), &error),
         }
     }
 
     pub fn plan(&mut self, hub: &Arc<Hub>, chosen: &Value) {
         self.forget_plan();
 
-        match self.request(chosen) {
-            Ok(request) => self.running = Some(hub.plan_input(request)),
-            Err(error) => self.error = error,
+        match self.chosen(chosen) {
+            Ok(request) => self
+                .request
+                .ask((), checkup::inputs::plan_new(hub, request)),
+            Err(error) => self.request.fail((), &error),
         }
     }
 
     pub fn plan_removal(&mut self, hub: &Arc<Hub>, name: String) {
         self.stop();
-        self.running = Some(hub.plan_input_removal(name));
+        self.request
+            .ask((), checkup::inputs::plan_removal(hub, name));
     }
 
     pub fn apply(&mut self, hub: &Arc<Hub>) {
         if let Some(plan) = self.plan.clone()
-            && let Err(error) = hub.change_inputs(plan)
+            && let Err(error) = checkup::inputs::apply(hub, plan)
         {
-            self.error = error.to_string();
+            self.request.fail((), &error);
         }
     }
 
     pub fn stop(&mut self) {
-        if let Some(token) = &self.running {
-            token.cancel();
-        }
-
+        self.request.reset();
         *self = Self::default();
     }
 
@@ -107,7 +102,7 @@ impl Adding {
         self.offer = offer;
     }
 
-    fn request(&self, chosen: &Value) -> Result<InputRequest, String> {
+    fn chosen(&self, chosen: &Value) -> Result<InputRequest, String> {
         let offer = self.offer.as_ref().ok_or("Read a flake first.")?;
         let chosen = Chosen::deserialize(chosen).map_err(|error| error.to_string())?;
 
@@ -128,12 +123,12 @@ impl Adding {
 
     pub fn json(&self, flake: &str, inputs: &[LockedInput]) -> Value {
         json!({
-            "running": self.running.is_some(),
+            "running": self.request.is_running(),
             "offer": self.offer.as_ref().map(|offer| offered(offer, inputs)),
             "plan": self.plan.as_ref().map(planned),
             "flake_file": local_flake_dir(flake).map(|dir| dir.join(FLAKE_FILE)),
             "done": self.done,
-            "error": self.error,
+            "error": self.request.error(),
             "lines": self.lines,
         })
     }

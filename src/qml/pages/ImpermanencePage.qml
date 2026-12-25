@@ -37,11 +37,6 @@ Kirigami.Page {
             page.message = page.changes.stage_setting(change.name, change.type, change.input, null);
     }
 
-    function loadOnce(): void {
-        if (page.targetReady && !page.model.loading && (!page.model.loaded || page.model.error.length > 0))
-            page.model.load();
-    }
-
     function syncScope(user: string): void {
         page.scopeUser = user;
         page.model.set_scope(page.scopeUser === "" ? "system" : "home", page.scopeUser);
@@ -162,18 +157,18 @@ Kirigami.Page {
         if (page.scopeUser !== "" && !page.userList.includes(page.scopeUser))
             page.syncScope("");
     }
-    // Later, since the drop of the old target can still wait in the mailbox of the model.
     onTargetReadyChanged: {
         if (!page.targetReady)
             page.message = "";
-        else if (page.visible)
-            Qt.callLater(page.loadOnce);
     }
-    onVisibleChanged: {
-        if (page.visible)
-            page.loadOnce();
+
+    PageLoad {
+        owner: page
+        targetReady: page.targetReady
+        loaded: page.model.loading || (page.model.loaded && page.model.error.length === 0)
+
+        onLoad: page.model.load()
     }
-    Component.onCompleted: page.loadOnce()
 
     LoadingMessage {
         anchors.centerIn: parent

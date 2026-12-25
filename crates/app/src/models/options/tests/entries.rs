@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use super::values::{info, model as model_of};
 use crate::hub::editor::Location;
 use crate::hub::entries::{Definition, Entry, EntryList};
-use crate::hub::{EvalError, OptionsMsg};
+use crate::hub::{OptionsMsg, Unanswered};
 use crate::models::options::{OptionModel, View};
 
 const EMPTY_SNAPSHOT: &str = "{}";
@@ -49,8 +49,6 @@ fn model() -> OptionModel {
 }
 
 fn answer(model: &mut OptionModel, parent: &str, entries: &[(&str, &[&str])], required: &[&str]) {
-    let round = model.entries.begin(&parent.into()).unwrap();
-
     let entries = entries
         .iter()
         .map(|(label, paths)| Entry {
@@ -68,13 +66,15 @@ fn answer(model: &mut OptionModel, parent: &str, entries: &[(&str, &[&str])], re
         })
         .collect();
 
+    let list = EntryList {
+        entries,
+        required: required.iter().map(|path| (*path).to_owned()).collect(),
+    };
+
+    let reply = model.entries.pretend(parent, Ok(list));
     model.handle(OptionsMsg::Entries {
         parent: parent.into(),
-        round,
-        result: Ok(EntryList {
-            entries,
-            required: required.iter().map(|path| (*path).to_owned()).collect(),
-        }),
+        reply,
     });
 }
 
@@ -198,14 +198,15 @@ fn entries_stay_shown_while_newer_ones_are_missing() {
     model.handle(OptionsMsg::Snapshot(std::sync::Arc::default()));
     assert_eq!((state(&model), rows(&model)), (json!("unknown"), 1));
 
-    let round = model.entries.begin(&"users.users".into()).unwrap();
+    let reply = model
+        .entries
+        .pretend("users.users", Err(Unanswered::NoTarget));
+
     assert_eq!(state(&model), "loading");
-    assert_eq!(model.entries.begin(&"users.users".into()), None);
 
     model.handle(OptionsMsg::Entries {
         parent: "users.users".into(),
-        round,
-        result: Err(EvalError::NoTarget),
+        reply,
     });
     assert_eq!((state(&model), rows(&model)), (json!("error"), 1));
 

@@ -15,7 +15,6 @@ Kirigami.ScrollablePage {
 
     required property var app
     readonly property var checkup: page.app.checkupModel
-    readonly property bool targetReady: page.app.systemModel.target_ready
     readonly property bool canFix: !page.app.systemModel.running && !page.checkup.checking
     property string kind: ""
     readonly property var rows: page.kind.length > 0 ? page.checkup.rows.filter(row => row.kind === page.kind) : page.checkup.rows
@@ -24,10 +23,6 @@ Kirigami.ScrollablePage {
 
     function countOf(kind: string): int {
         return page.checkup.rows.filter(row => row.kind === kind).length;
-    }
-
-    function load(): void {
-        page.checkup.load();
     }
 
     function reviewFixes(ids: var): void {
@@ -189,16 +184,12 @@ Kirigami.ScrollablePage {
         }
     }
 
-    // Later, since the drop of the old target can still wait in the mailbox of the model.
-    onTargetReadyChanged: {
-        if (page.targetReady && page.visible)
-            Qt.callLater(page.load);
+    PageLoad {
+        owner: page
+        targetReady: page.app.systemModel.target_ready
+
+        onLoad: page.checkup.load()
     }
-    onVisibleChanged: {
-        if (page.visible)
-            page.load();
-    }
-    Component.onCompleted: page.load()
 
     Component {
         id: fixes

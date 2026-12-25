@@ -119,6 +119,7 @@ fn progress_of(messages: Vec<FleetMsg>) -> Vec<NodeStates> {
             | FleetMsg::Checking(_)
             | FleetMsg::Status(_)
             | FleetMsg::Systems(_)
+            | FleetMsg::Compared(_)
             | FleetMsg::Deployed(_)
             | FleetMsg::ReviewProgress(_)
             | FleetMsg::Reviewed(_)

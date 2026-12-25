@@ -7,15 +7,14 @@ use std::path::Path;
 use std::sync::Arc;
 
 use drakeflake_checkup::{Finding, Fix, Kind, SourceFile, candidates, useless_findings};
-use drakeflake_exec::CancelToken;
 use drakeflake_flake::{Nix, Target, set_options};
 use drakeflake_plan::has_generated_header;
 use proof::{Proof, Removal};
 
-use super::super::Hub;
 use super::super::changeset::{Affects, FileChange, inside};
 use super::super::editor::local_copy;
-use super::{CheckupFailure, CheckupMsg, local_target, sources};
+use super::super::{Hub, Ticket};
+use super::{CheckupFailure, CheckupMsg, local_dir, sources};
 
 const HIVE_NOTE: &str = "The hive was not compared. Its nodes count as the hosts of the same name.";
 
@@ -26,20 +25,19 @@ pub(super) struct Proven {
     pub texts: BTreeMap<String, String>,
 }
 
-pub fn find(hub: &Arc<Hub>) -> CancelToken {
-    let epoch = hub.session().target_epoch();
+pub fn find(hub: &Arc<Hub>) -> Ticket {
+    hub.ask_about_target(
+        "useless-settings",
+        |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("useless-settings", "Looking for settings without effect…");
 
-    hub.spawn_cancellable("useless-settings", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("useless-settings", "Looking for settings without effect…");
-
-        let result = local_target(hub)
-            .and_then(|(target, dir)| found(nix, &target, &dir))
-            .inspect_err(|error| log::warn!("no search for settings without effect: {error}"));
-
-        hub.post_about_target(epoch, |mail| mail.checkup.post(CheckupMsg::Useless(result)));
-    })
+            found(&job.nix, target, &local_dir(target)?)
+        },
+        |mail, reply| mail.checkup.post(CheckupMsg::Useless(reply)),
+    )
 }
 
 fn found(nix: &Nix, target: &Target, dir: &Path) -> Result<Vec<Finding>, CheckupFailure> {

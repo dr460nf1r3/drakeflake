@@ -5,13 +5,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_exec::{Context, Invocation};
-use drakeflake_flake::Persistence;
+use drakeflake_flake::{FlakeError, Persistence};
 use drakeflake_scan::{ScanLimits, ScanNode};
 use drakeflake_state::ManagedState;
 pub use error::PersistenceError;
 
 use super::argv::arg;
-use super::{Hub, helper_path};
+use super::{Hub, Reply, Ticket, helper_path};
 
 const SCAN_TIMEOUT: Duration = Duration::from_secs(600);
 
@@ -21,8 +21,8 @@ const MAX_SCAN_JSON: usize = 32 * 1024 * 1024;
 pub enum PersistenceMsg {
     /// Another flake or host is loading.
     Reset,
-    Loaded(Result<Option<Persistence>, PersistenceError>),
-    Scanned(Result<Scan, PersistenceError>),
+    Loaded(Reply<Option<Persistence>, FlakeError>),
+    Scanned(Reply<Scan, PersistenceError>),
     /// The managed file as saved and with the staged changes merged in.
     Changes {
         saved: Box<ManagedState>,
@@ -75,52 +75,37 @@ impl TestRoot {
     }
 }
 
-pub fn load_persistence(owner: &Arc<Hub>) {
-    let epoch = owner.session().target_epoch();
+pub fn load_persistence(owner: &Arc<Hub>) -> Ticket {
+    owner.ask_about_target(
+        "persistence",
+        |job, target| {
+            let cache = job.hub.caches().for_target(target);
 
-    owner.spawn_background("persistence", move |hub, nix| {
-        let result = hub
-            .target()
-            .ok_or(PersistenceError::NoTarget)
-            .and_then(|target| {
-                drakeflake_evaluate::persistence_current(
-                    nix,
-                    &target,
-                    &hub.caches().for_target(&target),
-                )
-                .map_err(PersistenceError::Evaluate)
-            });
-
-        if let Err(error) = &result {
-            log::warn!("persisted entries: {error}");
-        }
-
-        hub.post_about_target(epoch, |mail| {
-            mail.persistence.post(PersistenceMsg::Loaded(result));
-        });
-    });
+            drakeflake_evaluate::persistence_current(&job.nix, target, &cache)
+        },
+        |mail, reply| mail.persistence.post(PersistenceMsg::Loaded(reply)),
+    )
 }
 
-pub fn scan_ephemeral(owner: &Arc<Hub>, subvolume: Option<String>) {
-    owner.spawn_background("scan-ephemeral", move |hub, nix| {
-        let result = scan(nix.context(), subvolume.as_deref());
-
-        match &result {
-            Ok(scan) => log::info!(
-                "scanned {} ephemeral files on {} ({} bytes, {} top-level entries, {} hidden)",
-                scan.tree.files,
-                scan.file_system
-                    .as_deref()
-                    .unwrap_or("an unknown file system"),
-                scan.tree.size,
-                scan.tree.children.len(),
-                scan.tree.hidden
-            ),
-            Err(error) => log::warn!("scan of the root file system: {error}"),
-        }
-
-        hub.mail.persistence.post(PersistenceMsg::Scanned(result));
-    });
+pub fn scan_ephemeral(owner: &Arc<Hub>, subvolume: Option<String>) -> Ticket {
+    owner.ask(
+        "scan-ephemeral",
+        move |job| {
+            scan(job.nix.context(), subvolume.as_deref()).inspect(|scan| {
+                log::info!(
+                    "scanned {} ephemeral files on {} ({} bytes, {} top-level entries, {} hidden)",
+                    scan.tree.files,
+                    scan.file_system
+                        .as_deref()
+                        .unwrap_or("an unknown file system"),
+                    scan.tree.size,
+                    scan.tree.children.len(),
+                    scan.tree.hidden
+                );
+            })
+        },
+        |mail, reply| mail.persistence.post(PersistenceMsg::Scanned(reply)),
+    )
 }
 
 pub fn snapshot_offered() -> bool {

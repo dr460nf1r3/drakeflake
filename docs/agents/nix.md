@@ -19,7 +19,7 @@
   (`missing_attribute`, `failing_attribute`, `is_missing_output`) match exact
   Nix wording.
 - Sharded evaluations share one slot pool, sized by CPU and half the free memory.
-- Never reload fully when only the output path changes (`Hub::set_managed`).
+- Never reload fully when only the output path changes (`hub::target::set_managed`).
 
 ## Tests
 
@@ -42,7 +42,8 @@
   that caches its answer with `keyed::cached_or`, keyed by the fingerprint.
 - Values, checks and package details are asked with `Worker::ask`
   (`hub/evaluation/worker.rs`). Post an answer only through `Job::post`, so it
-  never arrives behind the reset of the next load.
+  never arrives behind the reset of the next load. The questions of the pages use
+  the same job (`hub/ask.rs`).
 - Reloading the same flake and host keeps staged changes. Switching systems
   drops them.
 - A save that creates the git repository restarts the load, because Nix refused

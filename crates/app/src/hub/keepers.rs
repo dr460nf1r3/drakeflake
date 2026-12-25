@@ -5,10 +5,11 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_closure::{ClosureError, Keepers, Places, Store};
+use drakeflake_closure::{ClosureError, Keepers, Places, Reach, Store};
 use drakeflake_exec::{Context, Invocation};
 
-use super::{GenerationsMsg, Hub, cleanup};
+use super::job::Job;
+use super::{GenerationsMsg, Hub, Mailboxes, Reply, Ticket, cleanup};
 
 const PIN_TIMEOUT: Duration = Duration::from_mins(1);
 
@@ -20,35 +21,43 @@ pub enum LinkChange {
 }
 
 /// `known` is the store as it was read before. Only a cleanup or a build changes it.
-pub fn load(hub: &Arc<Hub>, known: Option<Arc<Store>>) {
-    hub.spawn_background("keepers", move |hub, nix| {
-        post(hub, nix.context(), known);
-    });
+pub fn load(hub: &Arc<Hub>, known: Option<Arc<Store>>) -> Ticket {
+    hub.ask("keepers", move |job| read(job, known), post)
 }
 
-pub fn change(hub: &Arc<Hub>, change: LinkChange, known: Arc<Store>) {
-    hub.spawn_background("keepers", move |hub, nix| {
-        match change {
-            LinkChange::Pin(paths) => {
-                if let Err(error) = pin(nix.context(), &pins_dir(), &paths) {
-                    hub.log_error(format!("The store paths could not be kept: {error}"));
-                }
+pub fn change(hub: &Arc<Hub>, change: LinkChange, known: Arc<Store>) -> Ticket {
+    hub.ask(
+        "keepers",
+        move |job| {
+            apply(job, change);
+            read(job, Some(known))
+        },
+        post,
+    )
+}
+
+fn apply(job: &Job, change: LinkChange) {
+    match change {
+        LinkChange::Pin(paths) => {
+            if let Err(error) = pin(job.nix.context(), &pins_dir(), &paths) {
+                job.hub
+                    .log_error(format!("The store paths could not be kept: {error}"));
             }
-            LinkChange::Remove(links) => {
-                for link in links {
-                    if let Err(error) = remove(&link) {
-                        hub.log_error(format!("Could not remove {}: {error}", link.display()));
-                    }
+        }
+        LinkChange::Remove(links) => {
+            for link in links {
+                if let Err(error) = remove(&link) {
+                    job.hub
+                        .log_error(format!("Could not remove {}: {error}", link.display()));
                 }
             }
         }
-
-        post(hub, nix.context(), Some(known));
-    });
+    }
 }
 
-fn post(hub: &Hub, exec: &Context, known: Option<Arc<Store>>) {
-    let _activity = hub
+fn read(job: &Job, known: Option<Arc<Store>>) -> Result<(Keepers, Reach), ClosureError> {
+    let _activity = job
+        .hub
         .console()
         .activity("keepers", "Reading what keeps the store in use…");
 
@@ -57,11 +66,12 @@ fn post(hub: &Hub, exec: &Context, known: Option<Arc<Store>>) {
         pins: pins_dir(),
     };
 
-    let found = Keepers::read(exec, &places, known)
-        .inspect_err(|error| log::warn!("cannot read what keeps the store in use: {error}"))
-        .map(|keepers| (keepers, cleanup::reach(hub.capabilities().kind)));
+    Keepers::read(job.nix.context(), &places, known)
+        .map(|keepers| (keepers, cleanup::reach(job.hub.capabilities().kind)))
+}
 
-    hub.mail.generations.post(GenerationsMsg::Keepers(found));
+fn post(mail: &Mailboxes, reply: Reply<(Keepers, Reach), ClosureError>) {
+    mail.generations.post(GenerationsMsg::Keepers(reply));
 }
 
 fn pins_dir() -> PathBuf {

@@ -174,10 +174,6 @@ impl Session {
         true
     }
 
-    pub fn target_epoch(&self) -> TargetEpoch {
-        lock(&self.state).target_epoch
-    }
-
     #[expect(
         clippy::significant_drop_tightening,
         reason = "the epoch stays locked while posting"

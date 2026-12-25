@@ -10,7 +10,7 @@ use qtbridge::qobject;
 use rows::FunctionRow;
 use serde_json::{Value, json};
 
-use crate::hub::{FunctionsMsg, Hub};
+use crate::hub::{FunctionsMsg, Hub, functions};
 use crate::models::vec_model::{count_arg, handle_all, match_rows, vec_list_model};
 use crate::models::{PAGE_SIZE, TopResult, count_i32, replace_rows};
 
@@ -212,7 +212,7 @@ impl FunctionModel {
     pub fn load(&mut self) {
         if matches!(self.load_state, LoadState::Idle) {
             self.load_state = LoadState::Loading;
-            self.hub.load_functions();
+            functions::load_functions(&self.hub);
             self.bump();
         }
     }

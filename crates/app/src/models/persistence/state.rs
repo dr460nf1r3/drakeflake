@@ -9,7 +9,7 @@ use serde::{Deserialize as _, Serialize};
 use serde_json::{Value, json};
 
 use super::error::PersistError;
-use super::{Load, PersistenceModel, PersistenceMsg, Shown, tree};
+use super::{PersistenceModel, PersistenceMsg, Shown, tree};
 
 #[derive(Serialize)]
 #[serde(untagged)]
@@ -29,25 +29,21 @@ impl PersistenceModel {
     pub(super) fn handle(&mut self, message: PersistenceMsg) {
         match message {
             PersistenceMsg::Reset => {
-                self.load = Load::Idle;
-                self.error.clear();
+                self.load.reset();
+                self.loaded = false;
                 self.data = None;
                 self.storage.clear();
                 self.expanded.clear();
             }
-            PersistenceMsg::Loaded(result) => {
-                self.load = Load::Done;
+            PersistenceMsg::Loaded(reply) => {
+                let Some(((), result)) = self.load.settle(reply) else {
+                    return;
+                };
 
-                match result {
-                    Ok(data) => {
-                        self.error.clear();
-                        self.data = data;
-                    }
-                    Err(error) => {
-                        self.error = error.to_string();
-                        self.data = None;
-                    }
-                }
+                self.loaded = true;
+                self.data = result
+                    .map_err(|error| self.load.fail((), &error))
+                    .unwrap_or_default();
 
                 let storages = self
                     .data
@@ -63,15 +59,9 @@ impl PersistenceModel {
                 self.saved = *saved;
                 self.plan = *plan;
             }
-            PersistenceMsg::Scanned(result) => {
-                self.scanning = false;
-
-                match result {
-                    Ok(scan) => {
-                        self.scan_error.clear();
-                        self.scan = Some(scan);
-                    }
-                    Err(error) => self.scan_error = error.to_string(),
+            PersistenceMsg::Scanned(reply) => {
+                if let Some(scan) = self.scanning.answer(reply) {
+                    self.scan = Some(scan);
                 }
             }
         }

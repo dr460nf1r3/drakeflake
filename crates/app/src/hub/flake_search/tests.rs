@@ -1,8 +1,12 @@
+use core::time::Duration;
 use std::fs;
 
 use drakeflake_exec::Context;
+use drakeflake_exec::testing::failure;
 
 use super::*;
+use crate::hub::fleet::Reload;
+use crate::hub::test_support::{local_target, reloading_hub};
 
 fn flake() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
@@ -99,4 +103,21 @@ fn a_file_whose_name_is_not_utf8_is_skipped() {
 
     assert_eq!(total, 2);
     assert!(hits.iter().all(|hit| hit.display == "hosts/laptop.nix"));
+}
+
+#[test]
+fn a_search_goes_on_over_a_reload() {
+    let dir = flake();
+    let hub = reloading_hub(local_target(dir.path()), Reload::SameFlake, |_| {
+        Ok(failure("fatal: not a git repository"))
+    });
+
+    _ = search_flake(&hub, "openssh".to_owned());
+
+    let mut messages = hub.mail.search.wait_take(Duration::from_secs(10));
+    let Some(SearchMsg::Flake(reply)) = messages.pop() else {
+        panic!("the search has an end");
+    };
+
+    assert_eq!(reply.into_result().unwrap().0, 2);
 }

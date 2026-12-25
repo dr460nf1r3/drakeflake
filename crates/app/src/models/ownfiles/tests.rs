@@ -1,4 +1,5 @@
 use super::*;
+use crate::hub::Unanswered;
 use crate::hub::changeset::{Affects, FileChange, FileError, Handover};
 use crate::hub::ownfiles::{Hosts, OwnFileError};
 
@@ -11,25 +12,25 @@ fn change(file: &str) -> FileChange {
     }
 }
 
-fn planned(model: &OwnFilesModel) -> OwnFilesMsg {
-    OwnFilesMsg::Planned {
-        number: model.plan_number,
-        result: Ok(Box::new(OwnPlan {
-            changes: ChangeSet::new(vec![change("own.nix")], Affects::Anything)
-                .moving(Handover::of(vec![change("drakeflake.nix")])),
-            hosts: vec![Hosts {
-                names: vec!["alpha".to_owned(), "beta".to_owned()],
-                incomplete: true,
-            }],
-            notes: vec!["note".to_owned()],
-        })),
-    }
+fn planned(model: &mut OwnFilesModel) -> OwnFilesMsg {
+    let plan = OwnPlan {
+        changes: ChangeSet::new(vec![change("own.nix")], Affects::Anything)
+            .moving(Handover::of(vec![change("drakeflake.nix")])),
+        hosts: vec![Hosts {
+            names: vec!["alpha".to_owned(), "beta".to_owned()],
+            incomplete: true,
+        }],
+        notes: vec!["note".to_owned()],
+    };
+
+    OwnFilesMsg::Planned(model.planning.pretend((), Ok(Box::new(plan))))
 }
 
 #[test]
 fn a_plan_lists_own_files_with_their_hosts_first() {
     let mut model = OwnFilesModel::default();
-    model.handle(planned(&model));
+    let plan = planned(&mut model);
+    model.handle(plan);
 
     let view = model.view();
     assert_eq!(view["plan"][0]["file"], "own.nix");
@@ -44,7 +45,7 @@ fn a_plan_lists_own_files_with_their_hosts_first() {
 #[test]
 fn a_dropped_plan_does_not_come_back() {
     let mut model = OwnFilesModel::default();
-    let late = planned(&model);
+    let late = planned(&mut model);
     model.drop_plan();
     model.handle(late);
 
@@ -54,7 +55,8 @@ fn a_dropped_plan_does_not_come_back() {
 #[test]
 fn a_plan_stays_when_it_cannot_be_written_now() {
     let mut model = OwnFilesModel::default();
-    model.handle(planned(&model));
+    let plan = planned(&mut model);
+    model.handle(plan);
     model.apply_plan();
 
     let view = model.view();
@@ -127,9 +129,15 @@ fn places_and_targets_carry_the_reason() {
     });
     assert_eq!(model.view()["option"], "a.b");
 
-    model.handle(OwnFilesMsg::Targets {
-        option: "other".into(),
-        result: Err(OwnFileError::NotManaged),
-    });
+    let refused = || Err(Unanswered::Failed(OwnFileError::NotManaged));
+    let late = model.listing.pretend((), refused());
+    let targets = model.listing.pretend((), refused());
+    model.handle(OwnFilesMsg::Targets(late));
     assert_eq!(model.view()["targetsError"], "");
+
+    model.handle(OwnFilesMsg::Targets(targets));
+    assert_eq!(
+        model.view()["targetsError"],
+        OwnFileError::NotManaged.to_string()
+    );
 }

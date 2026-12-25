@@ -19,7 +19,7 @@ ColumnLayout {
     required property string priority
     required property string specialisation
     required property bool settable
-    readonly property var priorities: details.changes.priority_choices(details.info.type, details.text, details.mode)
+    readonly property var priorities: details.changes.priority_choices(details.info.type, details.text, details.mode, details.specialisation)
 
     signal edited(var change)
 
@@ -66,8 +66,7 @@ ColumnLayout {
             id: priorityPicker
 
             Layout.fillWidth: true
-            // A single value of a specialisation always wins, so there is nothing to choose.
-            visible: details.specialisation.length === 0 || details.priorities.choices.includes("merge")
+            visible: details.priorities.choices.length > 0
             choices: details.priorities.choices
             implicitChoice: details.priorities.implicit
             shownPriority: details.priority || details.priorities.implicit

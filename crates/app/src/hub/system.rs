@@ -12,8 +12,9 @@ use drakeflake_exec::Context;
 use drakeflake_file::ModuleKind;
 use drakeflake_flake::{SystemKind, Target};
 use home::Backups;
-pub use home::{HomeAttempt, HomeConflict, retry_with_backups};
-pub use nixos::activate_specialisation;
+pub(super) use home::HomeAttempt;
+pub use home::{HomeConflict, retry_with_backups};
+pub(super) use nixos::activate_specialisation;
 
 use super::Mode;
 use super::argv::arg;
@@ -25,21 +26,21 @@ const NH_HELP_TIMEOUT: Duration = Duration::from_secs(10);
 const REVIEW_NEEDS_NH: &str = "Review needs nh (programs.nh.enable = true). Use Apply instead.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum System {
+pub(super) enum System {
     NixOs,
     Darwin,
     Home,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct NhFeatures {
+pub(super) struct NhFeatures {
     pub elevation_strategy: bool,
     pub diff: bool,
     pub no_direnv: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct NhElevation<'a> {
+pub(super) struct NhElevation<'a> {
     pub program: Option<&'a Path>,
     pub features: NhFeatures,
 }
@@ -164,14 +165,14 @@ impl System {
     }
 }
 
-pub const fn module_kind(kind: SystemKind) -> ModuleKind {
+pub(super) const fn module_kind(kind: SystemKind) -> ModuleKind {
     match kind {
         SystemKind::NixOs | SystemKind::Darwin => ModuleKind::System,
         SystemKind::Home => ModuleKind::Home,
     }
 }
 
-pub fn probe_nh(exec: &Context, nh: &Path, help: &[&str]) -> NhFeatures {
+pub(super) fn probe_nh(exec: &Context, nh: &Path, help: &[&str]) -> NhFeatures {
     match exec.command(nh, help, NH_HELP_TIMEOUT) {
         Ok(captured) => NhFeatures::from_help(captured.stdout()),
         Err(error) => {

@@ -1,5 +1,8 @@
 mod rows;
 
+#[cfg(test)]
+mod tests;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -9,7 +12,7 @@ use drakeflake_flake::BuildCause;
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
-use crate::hub::{Hub, InstalledMsg};
+use crate::hub::{Hub, InstalledMsg, Request, Unanswered, installed};
 use crate::models::vec_model::handle_all;
 
 #[derive(Default)]
@@ -22,8 +25,7 @@ pub struct InstalledModel {
     built: Option<Arc<Closure>>,
     builds: Option<Builds>,
     causes: BTreeMap<String, BuildCause>,
-    loading: bool,
-    error: String,
+    request: Request,
 }
 
 impl InstalledModel {
@@ -36,35 +38,28 @@ impl InstalledModel {
 
     fn handle(&mut self, message: InstalledMsg) {
         match message {
-            InstalledMsg::ByHand(found) => {
-                self.by_hand = found;
-                return;
-            }
+            InstalledMsg::ByHand(found) => self.by_hand = found,
             InstalledMsg::Builds(found) => {
                 self.builds = Some(found);
                 self.causes.clear();
-                return;
             }
-            InstalledMsg::Causes(found) => {
-                self.causes = found;
-                return;
-            }
-            InstalledMsg::Read(roots, closure) => {
-                self.roots = roots;
-                self.closure = Arc::new(closure);
-                self.error.clear();
-            }
-            InstalledMsg::Unchanged => {}
-            // A reload of the flake stops the reading too.
-            InstalledMsg::Failed(error) if error.is_cancelled() => {}
-            InstalledMsg::Failed(error) => {
-                self.roots.clear();
-                self.closure = Arc::default();
-                self.error = error.to_string();
-            }
-        }
+            InstalledMsg::Causes(found) => self.causes = found,
+            InstalledMsg::Read(reply) => match self.request.settle(reply) {
+                Some(((), Ok(Some((roots, closure))))) => {
+                    self.roots = roots;
+                    self.closure = Arc::new(closure);
+                }
+                Some(((), Err(error))) => {
+                    if matches!(error, Unanswered::Failed(_)) {
+                        self.roots.clear();
+                        self.closure = Arc::default();
+                    }
 
-        self.loading = false;
+                    self.request.fail((), &error);
+                }
+                Some(((), Ok(None))) | None => {}
+            },
+        }
     }
 }
 
@@ -78,11 +73,11 @@ impl InstalledModel {
     qproperty!("total_size", Read = total_size, Notify = state_changed);
 
     pub const fn loading(&self) -> bool {
-        self.loading
+        self.request.is_running()
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        self.request.error()
     }
 
     pub fn count(&self) -> i32 {
@@ -144,9 +139,9 @@ impl InstalledModel {
 
     #[qslot]
     pub fn load(&mut self) {
-        if !self.loading {
-            self.loading = true;
-            self.hub.load_installed(self.roots.clone());
+        if !self.request.is_running() {
+            let ticket = installed::load(&self.hub, self.roots.clone());
+            self.request.ask((), ticket);
             self.state_changed();
         }
     }
@@ -157,22 +152,21 @@ impl InstalledModel {
 
         if !known.is_some_and(|known| Arc::ptr_eq(known, &self.closure)) {
             self.built = Some(Arc::clone(&self.closure));
-            self.hub.load_builds(Arc::clone(&self.closure));
+            installed::load_builds(&self.hub, Arc::clone(&self.closure));
         }
     }
 
     /// The reason when the log cannot be shown.
     #[qslot]
     pub fn show_build_log(&self, path: String) -> String {
-        self.hub
-            .show_build_log(&path)
+        installed::show_build_log(&self.hub, &path)
             .err()
             .map_or_else(String::new, |error| error.to_string())
     }
 
     #[qslot]
     pub fn load_by_hand(&self) {
-        self.hub.load_by_hand();
+        installed::load_by_hand(&self.hub);
     }
 
     /// The reason when it cannot be removed.
@@ -181,7 +175,9 @@ impl InstalledModel {
         self.by_hand
             .iter()
             .find(|package| package.element == element)
-            .map_or(Ok(()), |package| self.hub.remove_by_hand(package.clone()))
+            .map_or(Ok(()), |package| {
+                installed::remove_by_hand(&self.hub, package.clone())
+            })
             .err()
             .map_or_else(String::new, |error| error.to_string())
     }

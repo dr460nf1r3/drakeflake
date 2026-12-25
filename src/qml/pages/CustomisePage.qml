@@ -24,12 +24,11 @@ Kirigami.ScrollablePage {
     // What was typed for a build field and not taken. Staged without it, the change would not be what the page shows.
     property var refused: ({})
     readonly property bool complete: page.info !== null && Object.keys(page.refused).length === 0
-    readonly property string draftKey: "customise:" + page.attr
     readonly property bool idle: page.customise.job.length === 0
 
     function load(): void {
         if (page.attr.length > 0)
-            page.customise.open(page.attr, page.everywhere, page.app.unstagedDrafts[page.draftKey]?.customised ?? "");
+            page.customise.open(page.attr, page.everywhere, page.app.drafts.customised(page.attr));
 
         page.keepDraft();
     }
@@ -37,11 +36,7 @@ Kirigami.ScrollablePage {
     // The model still holds the package before this one while the page loads.
     function keepDraft(): void {
         if (page.attr.length > 0 && page.customise.attr === page.attr)
-            page.app.storeDraft(page.draftKey, page.customise.unstaged.length === 0 ? null : {
-                name: page.attr,
-                customised: page.customise.unstaged,
-                specialisation: ""
-            });
+            page.app.drafts.keepCustomised(page.attr, page.customise.unstaged);
     }
 
     function keepTyped(name: string, text: string, problem: string): void {

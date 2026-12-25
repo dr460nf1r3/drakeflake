@@ -121,7 +121,7 @@ TileGrid {
         if (section !== "upgrade")
             return;
 
-        tiles.app.sectionPages.upgrade.basis = "newest";
+        tiles.app.sectionPages.upgrade.pickedBasis = "newest";
         if (tiles.app.systemModel.target_ready && tiles.upgrade.basis !== "newest")
             tiles.upgrade.check("newest");
     }

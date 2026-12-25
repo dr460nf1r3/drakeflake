@@ -19,8 +19,8 @@ ColumnLayout {
     required property var drafts
     required property var locations
     property string picked: ""
-    // By name, the drafts as they were when the review opened.
-    property var sent: ({})
+    // The drafts as they were when the review opened.
+    property var sent: []
     readonly property var changes: own.app.changeModel
     readonly property var ownFiles: own.app.ownFilesModel.view
     readonly property string stage: own.ownFiles.outcome.state
@@ -45,7 +45,6 @@ ColumnLayout {
     readonly property string wanted: [own.stage, own.fields.length, ...own.files].join("\n")
 
     signal problemsFound(var problems)
-    signal written(string name)
     signal removed
 
     function look(): void {
@@ -83,18 +82,13 @@ ColumnLayout {
         if (Object.keys(problems).length > 0)
             return;
 
-        own.sent = own.writable.reduce((sent, draft) => Object.assign(sent, {
-                [draft.name]: JSON.stringify(draft)
-            }), {});
+        own.sent = own.writable;
         Own.write(own.app, own.entry, [own.target.path, ...own.files.filter(file => file !== own.target.path)], fields);
     }
 
-    // What was typed since the review stays.
     function dropWritten(): void {
-        const written = own.ownFiles.written;
-
-        for (const draft of own.drafts.filter(draft => written.includes(draft.name) && own.sent[draft.name] === JSON.stringify(draft)))
-            own.written(draft.name);
+        for (const draft of own.sent.filter(draft => own.ownFiles.written.includes(draft.name)))
+            own.app.drafts.written(draft);
     }
 
     visible: own.place !== null

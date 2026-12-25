@@ -3,12 +3,12 @@ use drakeflake_state::{Argument, Extra};
 use serde_json::json;
 
 use super::*;
-use crate::hub::CustomiseNumber;
-use crate::hub::customise::{Answer, CustomiseMsg};
+use crate::hub::Unanswered;
+use crate::hub::customise::CustomiseMsg;
 
 const SOURCE: &str = "{\n  lib,\n  openssl,\n  withTls ? true,\n  mode ? \"a\",\n}:\n{\n  buildInputs = lib.optional withTls openssl;\n}\n";
 
-fn loaded(attr: &str) -> Answer {
+fn loaded(attr: &str) -> Box<Loaded> {
     let at = |line: u8| json!(["/p.nix", line, 3_u8]);
     let facts = serde_json::from_value(json!({
         "arguments": {
@@ -24,22 +24,24 @@ fn loaded(attr: &str) -> Answer {
     }))
     .unwrap();
 
-    Answer::Loaded(Ok(Some(Box::new(Loaded {
+    Box::new(Loaded {
         package: Package::new(attr.into(), facts),
         suggestions: [].into(),
-    }))))
+    })
 }
 
-/// As if a job was started, without asking Nix.
-fn begin(model: &mut CustomiseModel, job: Job) -> CustomiseNumber {
-    model.number = model.number.next();
-    model.job = job;
-    model.number
+/// Asks as `job`, without asking Nix, and answers.
+fn verify(model: &mut CustomiseModel, job: Job) {
+    let reply = model.request.pretend(job, Ok(None));
+    model.handle(CustomiseMsg::Verified(reply));
 }
 
-fn finish(model: &mut CustomiseModel, job: Job, answer: Answer) {
-    let number = begin(model, job);
-    model.handle(CustomiseMsg::Done(number, answer));
+fn fetched(model: &mut CustomiseModel, patch: Result<Patch, PatchError>) {
+    let reply = model
+        .request
+        .pretend(Job::Patch, patch.map_err(Unanswered::Failed));
+
+    model.handle(CustomiseMsg::Patch(reply));
 }
 
 /// As after `open`, without asking Nix.
@@ -49,7 +51,8 @@ fn model() -> CustomiseModel {
         ..CustomiseModel::default()
     };
 
-    finish(&mut model, Job::Load, loaded("tool"));
+    let reply = model.request.pretend(Job::Load, Ok(Some(loaded("tool"))));
+    model.handle(CustomiseMsg::Loaded(reply));
     model.refresh();
     model
 }
@@ -79,17 +82,24 @@ fn arguments_of_nixpkgs_itself_wait_behind_show_all() {
 }
 
 #[test]
-fn the_answer_of_a_job_that_was_stopped_is_dropped() {
+fn the_answer_of_a_package_that_was_closed_is_dropped() {
     let mut model = model();
-    let stopped = begin(&mut model, Job::Load);
+    let late = model.request.pretend(Job::Load, Ok(Some(loaded("tool"))));
     model.close();
-    model.handle(CustomiseMsg::Done(stopped, loaded("tool")));
-    assert_eq!(model.info(), Value::Null);
+    model.handle(CustomiseMsg::Loaded(late));
 
-    begin(&mut model, Job::Load);
-    model.handle(CustomiseMsg::Done(stopped, loaded("tool")));
-    assert_eq!(model.info(), Value::Null, "a newer job took the old answer");
-    assert_eq!(model.job(), "load");
+    assert_eq!(model.info(), Value::Null);
+    assert_eq!(model.job(), "");
+}
+
+#[test]
+fn a_package_that_cannot_be_read_says_why() {
+    let mut model = CustomiseModel::default();
+    let reply = model.request.pretend(Job::Load, Err(Unanswered::NoTarget));
+    model.handle(CustomiseMsg::Loaded(reply));
+
+    assert_eq!(model.job(), "");
+    assert_ne!(model.error(), "");
 }
 
 #[test]
@@ -147,7 +157,7 @@ fn only_checked_changes_are_staged() {
     model.set_extra("cmakeFlags".to_owned(), " -DA=1 \n\n-DB=2".to_owned());
     assert_eq!(model.draft.extras[&Extra::CmakeFlags], ["-DA=1", "-DB=2"]);
 
-    finish(&mut model, Job::Stage, Answer::Verified(Ok(None)));
+    verify(&mut model, Job::Stage);
 
     let staged = model.hub.mail().changes.take();
     let [ChangesMsg::Customised(attr, custom)] = staged.as_slice() else {
@@ -157,12 +167,11 @@ fn only_checked_changes_are_staged() {
     assert_eq!((attr.as_str(), custom), ("tool", &model.draft));
     assert!(!model.changed());
 
-    let old = begin(&mut model, Job::Stage);
+    let old = model.request.pretend(Job::Stage, Ok(None));
     model.set_skip_tests(true);
     assert!(!model.checked(), "the check saw other changes");
 
-    begin(&mut model, Job::Stage);
-    model.handle(CustomiseMsg::Done(old, Answer::Verified(Ok(None))));
+    model.handle(CustomiseMsg::Verified(old));
     assert!(model.changed(), "an old answer stages nothing");
 }
 
@@ -171,11 +180,7 @@ fn unstaged_changes_come_back_with_the_package() {
     let mut model = model();
     assert_eq!(model.unstaged(), "");
     model.set_skip_tests(true);
-    finish(
-        &mut model,
-        Job::Patch,
-        Answer::Patch(Ok(patch("fix.patch"))),
-    );
+    fetched(&mut model, Ok(patch("fix.patch")));
 
     let kept = model.unstaged();
     let draft = model.draft.clone();
@@ -205,11 +210,7 @@ fn a_patch_is_shown_first_and_never_replaces_another() {
     let mut model = model();
 
     for _ in 0_u8..2 {
-        finish(
-            &mut model,
-            Job::Patch,
-            Answer::Patch(Ok(patch("fix.patch"))),
-        );
+        fetched(&mut model, Ok(patch("fix.patch")));
         assert_eq!(model.patch()["name"], "fix.patch");
         model.take_patch();
     }
@@ -223,11 +224,7 @@ fn a_patch_is_shown_first_and_never_replaces_another() {
 
     assert_eq!(names, ["fix.patch", "fix-2.patch"]);
 
-    finish(
-        &mut model,
-        Job::Patch,
-        Answer::Patch(Err(PatchError::NotAPatch)),
-    );
+    fetched(&mut model, Err(PatchError::NotAPatch));
     assert!(model.error().contains("not a patch"));
 
     model.remove_patch("fix.patch".to_owned());

@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
 use drakeflake_checkup::{Finding, Kind, Reason, Remark, Useless};
-use drakeflake_exec::CancelToken;
 use serde_json::{Value, json};
 
-use crate::hub::Hub;
 use crate::hub::checkup::{Checkup, CheckupFailure};
+use crate::hub::{Hub, Reply, Request, checkup};
 
 /// Every program with a module can add to one list.
 const SHOWN_FILES: usize = 3;
@@ -13,74 +12,68 @@ const SHOWN_FILES: usize = 3;
 /// The search for settings without effect, which only runs on request.
 #[derive(Default)]
 pub struct UselessSearch {
-    running: Option<CancelToken>,
+    request: Request,
     searched: bool,
-    /// About the settings of the fix plan that stay.
-    notes: Vec<String>,
 }
 
 impl UselessSearch {
     pub fn toggle(&mut self, hub: &Arc<Hub>) {
-        if self.running.is_some() {
+        if self.request.is_running() {
             self.cancel();
         } else {
-            self.running = Some(hub.find_useless_settings());
+            self.request.ask((), checkup::useless::find(hub));
         }
     }
 
-    pub fn cancel(&self) {
-        if let Some(token) = &self.running {
-            token.cancel();
-        }
+    pub fn cancel(&mut self) {
+        self.request.cancel();
+    }
+
+    pub fn error(&self) -> String {
+        self.request.error()
+    }
+
+    pub fn clear_error(&mut self) {
+        self.request.clear_error();
     }
 
     /// The check that has just ended took the settings of an earlier search off the list.
     pub fn repeat(&mut self, hub: &Arc<Hub>) {
-        if self.searched || self.running.is_some() {
-            self.running = Some(hub.find_useless_settings());
+        if self.searched || self.request.is_running() {
+            self.request.ask((), checkup::useless::find(hub));
         }
     }
 
     pub fn found(
         &mut self,
-        result: Result<Vec<Finding>, CheckupFailure>,
+        reply: Reply<Vec<Finding>, CheckupFailure>,
         checkup: Option<&mut Checkup>,
-    ) -> Result<(), CheckupFailure> {
-        match result {
-            Ok(findings) => {
-                self.running = None;
-                self.searched = true;
+    ) {
+        let Some(findings) = self.request.answer(reply) else {
+            return;
+        };
 
-                if let Some(checkup) = checkup {
-                    checkup
-                        .findings
-                        .retain(|finding| !matches!(finding.kind, Kind::Useless(_)));
-                    checkup.findings.extend(findings);
-                }
+        self.searched = true;
 
-                Ok(())
-            }
-            Err(error) if error.is_cancelled() => {
-                // An earlier search can end after the next one has started.
-                self.running.take_if(|token| token.is_cancelled());
-                Ok(())
-            }
-            Err(error) => {
-                self.running = None;
-                Err(error)
-            }
+        if let Some(checkup) = checkup {
+            checkup
+                .findings
+                .retain(|finding| !matches!(finding.kind, Kind::Useless(_)));
+            checkup.findings.extend(findings);
         }
     }
 
-    pub fn set_notes(&mut self, notes: Vec<String>) {
-        self.notes = notes;
+    #[cfg(test)]
+    pub fn pretend(&mut self, found: Vec<Finding>) -> Reply<Vec<Finding>, CheckupFailure> {
+        self.request.pretend((), Ok(found))
     }
 
-    pub fn view(&self) -> Value {
+    /// `notes` are about the settings of the fix plan that stay.
+    pub fn view(&self, notes: &[String]) -> Value {
         json!({
-            "searching": self.running.is_some(),
+            "searching": self.request.is_running(),
             "searched": self.searched,
-            "notes": self.notes,
+            "notes": notes,
         })
     }
 }

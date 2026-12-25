@@ -143,7 +143,7 @@ Item {
             compare(root.calls, []);
             fakeSystem.running = true;
             fakeSystem.running = false;
-            verify(root.calls.includes("load"));
+            tryVerify(() => root.calls.includes("load"));
         }
 
         function test_aCacheWithoutItsKeyIsMarked(): void {

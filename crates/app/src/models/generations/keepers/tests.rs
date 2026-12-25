@@ -2,6 +2,7 @@ use drakeflake_closure::Places;
 use drakeflake_exec::testing::{ScriptedRunner, success};
 
 use super::*;
+use crate::hub::Unanswered;
 
 /// A shell, a build result whose path is kept, and a kept path without another link.
 fn kept() -> Kept {
@@ -35,8 +36,14 @@ fn kept() -> Kept {
     };
 
     let mut kept = Kept::default();
-    kept.arrived(Keepers::read(&exec, &places, None).map(|keepers| (keepers, Reach::Nh)));
+    let found = Keepers::read(&exec, &places, None).map(|keepers| (keepers, Reach::Nh));
+    arrive(&mut kept, found);
     kept
+}
+
+fn arrive(kept: &mut Kept, found: Result<(Keepers, Reach), ClosureError>) {
+    let reply = kept.request.pretend((), found.map_err(Unanswered::Failed));
+    kept.arrived(reply);
 }
 
 fn row<'a>(kept: &'a Kept, id: &str) -> &'a Value {
@@ -95,10 +102,12 @@ fn a_preview_without_links_on_disk_frees_only_what_is_unused() {
 #[test]
 fn a_failed_read_shows_its_error_and_no_rows() {
     let mut kept = kept();
-    kept.loading = true;
-    kept.arrived(Err(ClosureError::Nix("error: no daemon".to_owned())));
+    arrive(
+        &mut kept,
+        Err(ClosureError::Nix("error: no daemon".to_owned())),
+    );
 
-    assert!(!kept.loading);
+    assert!(!kept.is_loading());
     assert_eq!(kept.value["error"], "error: no daemon");
     assert!(kept.store().is_none());
     assert_eq!(kept.preview(1, 0, DevShells::Clean), Value::Null);

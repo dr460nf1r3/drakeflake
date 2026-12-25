@@ -58,10 +58,6 @@ Kirigami.ScrollablePage {
         return bases;
     }
 
-    function load(): void {
-        page.upgrade.load();
-    }
-
     function isGenerated(row: var): bool {
         void page.changes.revision;
         return page.current && page.changes.option_state(row.option) === "managed" && page.changes.option_state(row.to) === "";
@@ -171,18 +167,17 @@ Kirigami.ScrollablePage {
         }
     }
 
-    // Later, since the drop of the old target can still wait in the mailbox of the model.
     onTargetReadyChanged: {
         if (!page.targetReady)
             page.message = "";
-        else if (page.visible)
-            Qt.callLater(page.load);
     }
-    onVisibleChanged: {
-        if (page.visible)
-            page.load();
+
+    PageLoad {
+        owner: page
+        targetReady: page.targetReady
+
+        onLoad: page.upgrade.load()
     }
-    Component.onCompleted: page.load()
 
     ListView {
         id: list

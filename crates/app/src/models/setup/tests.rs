@@ -25,7 +25,7 @@ fn the_import_check_is_forgotten_with_the_target() {
     assert_eq!(state(&model), ("failed".to_owned(), "eval".to_owned()));
     post(&mut model, SetupMsg::ImportCheck(ImportCheck::Missing));
     assert_eq!(state(&model), ("missing".to_owned(), String::new()));
-    post(&mut model, SetupMsg::TargetChanged);
+    post(&mut model, SetupMsg::Reset);
     assert_eq!(state(&model), (String::new(), String::new()));
 }
 

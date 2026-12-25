@@ -6,7 +6,6 @@ mod rows;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use drakeflake_exec::CancelToken;
 use drakeflake_render::OptionName;
 use entry::{OwnEntries, read, request_of};
 use lists::Lists;
@@ -17,9 +16,10 @@ use serde_json::{Map, Value, json};
 
 use crate::hub::changeset::{ChangeSet, Verdict};
 use crate::hub::ownfiles::{
-    Adoption, Direction, MoveTarget, OwnFilesMsg, OwnOption, OwnPlan, Place, Placement, Request,
+    Adoption, Direction, MoveTarget, OwnFilesMsg, OwnOption, OwnPlan, Place, Placement,
+    Request as Change,
 };
-use crate::hub::{Hub, Outcome, PlanNumber};
+use crate::hub::{Hub, Outcome, Request, ownfiles};
 use crate::models::vec_model::handle_all;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -40,14 +40,10 @@ pub struct OwnFilesModel {
     asked: OptionName,
     looked: Option<(OptionName, Vec<Place>)>,
     entries: OwnEntries,
-    wanted: OptionName,
-    listing: Option<CancelToken>,
+    listing: Request,
     targets: Vec<MoveTarget>,
-    targets_error: String,
-    planning: Option<CancelToken>,
-    plan_number: PlanNumber,
+    planning: Request,
     plan: Option<OwnPlan>,
-    error: String,
     stage: Stage,
     /// The last change, for its undo.
     written: Option<ChangeSet>,
@@ -66,11 +62,8 @@ impl OwnFilesModel {
     }
 
     fn reset(&mut self) {
-        self.stop_planning();
-
         *self = Self {
             hub: Arc::clone(&self.hub),
-            plan_number: self.plan_number,
             ..Self::default()
         };
     }
@@ -91,37 +84,20 @@ impl OwnFilesModel {
             } => {
                 log::debug!("dropping what an older page asked about {option}");
             }
-            OwnFilesMsg::Targets {
-                option: _,
-                result: Err(error),
-            } if error.is_cancelled() => {}
-            OwnFilesMsg::Targets { option, result } if option == self.wanted => {
-                self.listing = None;
-
-                match result {
-                    Ok(targets) => self.targets = targets,
-                    Err(error) => self.targets_error = error.to_string(),
+            OwnFilesMsg::Targets(reply) => {
+                if let Some(targets) = self.listing.answer(reply) {
+                    self.targets = targets;
                 }
             }
-            OwnFilesMsg::Targets { option, result: _ } => {
-                log::debug!("dropping the files for {option}");
-            }
-            OwnFilesMsg::Planned { number, result } if number == self.plan_number => {
-                self.planning = None;
-
-                match result {
-                    Ok(plan) => self.plan = Some(*plan),
-                    Err(error) => self.error = error.to_string(),
+            OwnFilesMsg::Planned(reply) => {
+                if let Some(plan) = self.planning.answer(reply) {
+                    self.plan = Some(*plan);
                 }
             }
-            OwnFilesMsg::Planned {
-                number: _,
-                result: _,
-            } => log::debug!("dropping the plan of an older request"),
             OwnFilesMsg::Written(direction, outcome) => self.on_written(direction, outcome),
             OwnFilesMsg::Verified(verdict) => self.stage = Stage::Checked(verdict),
             OwnFilesMsg::Entries { key, places } => self.entries.put(key, places),
-            OwnFilesMsg::Lists { query, result } => self.lists.found(&query, result),
+            OwnFilesMsg::Lists(reply) => self.lists.found(reply),
         }
     }
 
@@ -144,31 +120,26 @@ impl OwnFilesModel {
     }
 
     fn stop_planning(&mut self) {
-        if let Some(token) = self.planning.take() {
-            token.cancel();
-        }
-
+        self.planning.reset();
         self.plan = None;
-        self.error.clear();
-        self.plan_number = self.plan_number.next();
     }
 
-    fn request(&mut self, request: Request) {
+    fn request(&mut self, change: Change) {
         self.stop_planning();
         self.stage = Stage::Idle;
-        self.planning = Some(self.hub.plan_own_files(self.plan_number, request));
+        self.planning.ask((), ownfiles::plan(&self.hub, change));
         self.state_changed();
     }
 
     fn write(&mut self, set: ChangeSet, direction: Direction) -> bool {
-        match self.hub.write_own_files(set.clone(), direction) {
+        match ownfiles::write(&self.hub, set.clone(), direction) {
             Ok(()) => {
                 self.written = Some(set);
                 self.stage = Stage::Writing;
                 true
             }
             Err(error) => {
-                self.error = error.to_string();
+                self.planning.fail((), &error);
                 false
             }
         }
@@ -190,14 +161,14 @@ impl OwnFilesModel {
             "option": self.looked.as_ref().map_or("", |(option, _)| option.as_str()),
             "places": self.places(),
             "entries": self.entries.view(),
-            "listing": self.listing.is_some(),
+            "listing": self.listing.is_running(),
             "targets": self.targets,
-            "targetsError": self.targets_error,
-            "planning": self.planning.is_some(),
+            "targetsError": self.listing.error(),
+            "planning": self.planning.is_running(),
             "plan": self.plan.as_ref().map_or_else(|| json!([]), plan_rows),
             "notes": self.plan.as_ref().map_or_else(|| json!([]), |plan| json!(plan.notes)),
             "moves": self.plan.as_ref().is_some_and(|plan| plan.changes.is_move()),
-            "error": self.error,
+            "error": self.planning.error(),
             "outcome": outcome(&self.stage),
             "adoption": self.adoption_view(),
             "written": self.written.iter().flat_map(ChangeSet::checks).map(|check| check.option.as_str()).collect::<Vec<_>>(),
@@ -227,21 +198,25 @@ impl OwnFilesModel {
 
         self.asked = option.name.clone();
 
-        self.hub
-            .look_at_own_files(option, files.into_iter().map(PathBuf::from).collect());
+        ownfiles::look(
+            &self.hub,
+            option,
+            files.into_iter().map(PathBuf::from).collect(),
+        );
     }
 
     #[qslot]
     pub fn look_at_entries(&self, key: String, entries: Value) {
         if let Some(entries) = read(entries) {
-            self.hub.look_at_own_entries(key, entries);
+            ownfiles::look_at_entries(&self.hub, key, entries);
         }
     }
 
     #[qslot]
     pub fn list_targets(&mut self, option: String) {
-        self.want(option.into(), None);
-        self.listing = Some(self.hub.list_own_files(self.wanted.clone()));
+        self.want(None);
+        self.listing
+            .ask((), ownfiles::list_targets(&self.hub, option.into()));
         self.state_changed();
     }
 
@@ -249,12 +224,13 @@ impl OwnFilesModel {
     pub fn list_places(&mut self, setting: Value) {
         match placement_of(&setting) {
             Ok(placement) => {
-                self.want(placement.name.clone(), Some(placement.clone()));
-                self.listing = Some(self.hub.list_places(placement));
+                self.want(Some(placement.clone()));
+                self.listing
+                    .ask((), ownfiles::list_places(&self.hub, placement));
             }
             Err(error) => {
-                self.want(OptionName::default(), None);
-                self.targets_error = error.to_string();
+                self.want(None);
+                self.listing.fail((), &error);
             }
         }
 
@@ -270,7 +246,7 @@ impl OwnFilesModel {
 
     #[qslot]
     pub fn plan_change(&mut self, option: String, type_name: String, file: String, input: String) {
-        self.request(Request::Change {
+        self.request(Change::Change {
             option: OwnOption {
                 name: option.into(),
                 type_name,
@@ -283,8 +259,8 @@ impl OwnFilesModel {
     #[qslot]
     pub fn plan_move(&mut self, option: String, file: String) {
         self.request(match self.placement.clone() {
-            Some(placement) => Request::Place { placement, file },
-            None => Request::Move {
+            Some(placement) => Change::Place { placement, file },
+            None => Change::Move {
                 option: option.into(),
                 file,
             },
@@ -294,7 +270,7 @@ impl OwnFilesModel {
     #[qslot]
     pub fn plan_adoption(&mut self) {
         if let Some(adoption) = self.adoption.clone() {
-            self.request(Request::Adopt {
+            self.request(Change::Adopt {
                 option: adoption.option,
                 file: adoption.file,
             });
@@ -303,12 +279,12 @@ impl OwnFilesModel {
 
     #[qslot]
     pub fn plan_renames(&mut self, renamings: Value) {
-        self.request(Request::Rename(renamings_of(&renamings)));
+        self.request(Change::Rename(renamings_of(&renamings)));
     }
 
     #[qslot]
     pub fn plan_removal(&mut self, option: String, file: String) {
-        self.request(Request::Remove {
+        self.request(Change::Remove {
             option: option.into(),
             file: file.into(),
         });
@@ -316,7 +292,7 @@ impl OwnFilesModel {
 
     #[qslot]
     pub fn plan_expression(&mut self, option: String, file: String, text: String) {
-        self.request(Request::Rewrite {
+        self.request(Change::Rewrite {
             option: option.into(),
             file: file.into(),
             text,
@@ -326,21 +302,21 @@ impl OwnFilesModel {
     #[qslot]
     pub fn plan_entry(&mut self, action: String, entry: Value) {
         if let Some(request) = request_of(&action, entry) {
-            self.request(Request::Entry(request));
+            self.request(Change::Entry(request));
         }
     }
 
     #[qslot]
     pub fn plan_list(&mut self, option: String, file: String) {
         if let Some(change) = self.lists.change(option, file) {
-            self.request(Request::List(change));
+            self.request(Change::List(change));
         }
     }
 
     #[qslot]
     pub fn apply_plan(&mut self) {
         if let Some(plan) = self.plan.take() {
-            self.error.clear();
+            self.planning.clear_error();
 
             if !self.write(plan.changes.clone(), Direction::Forward) {
                 self.plan = Some(plan);
@@ -367,9 +343,7 @@ impl OwnFilesModel {
 
     #[qslot]
     pub fn dismiss(&mut self) {
-        if let Some(token) = self.listing.take() {
-            token.cancel();
-        }
+        self.listing.reset();
 
         if !matches!(self.stage, Stage::Writing | Stage::Checking) {
             self.stage = Stage::Idle;

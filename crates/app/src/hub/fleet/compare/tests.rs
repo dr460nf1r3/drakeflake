@@ -33,7 +33,7 @@ fn scripted(
     (runner, Nix::new(context))
 }
 
-fn run(nix: &Nix, cache: &Cache, colmena: Option<PathBuf>) -> Compared {
+fn run(nix: &Nix, cache: &Cache, colmena: Option<PathBuf>) -> Result<Systems, FleetProblem> {
     let programs = only_colmena(nix, colmena);
     let comparison = Comparison {
         nix,
@@ -44,9 +44,9 @@ fn run(nix: &Nix, cache: &Cache, colmena: Option<PathBuf>) -> Compared {
         output: &LineSink::new(|_| {}),
     };
 
-    let compared = compare(&comparison, &["alpha".to_owned(), "delta".to_owned()]);
-    store(&comparison, &compared, &BTreeMap::new());
-    compared
+    let systems = compare(&comparison, &["alpha".to_owned(), "delta".to_owned()])?;
+    store(&comparison, &systems, &BTreeMap::new());
+    Ok(systems)
 }
 
 fn stub(name: &str) -> PathBuf {
@@ -58,9 +58,7 @@ fn a_comparison_keeps_each_node_and_stores_the_result() {
     let (runner, nix) = scripted(|| Ok(success(SYSTEMS)), || failure(DELTA_ERROR));
     let (_dir, cache) = temp_cache();
 
-    let Compared::Done(systems) = run(&nix, &cache, Some(stub("done"))) else {
-        panic!("the comparison did not finish");
-    };
+    let systems = run(&nix, &cache, Some(stub("done"))).unwrap();
 
     assert_eq!(systems["alpha"], Expected::from_path(ALPHA));
     assert_eq!(
@@ -85,10 +83,8 @@ fn a_cancelled_comparison_stores_nothing() {
     let (_, nix) = scripted(|| Err(ExecError::Cancelled(None)), || success(""));
     let (_dir, cache) = temp_cache();
 
-    assert!(matches!(
-        run(&nix, &cache, Some(stub("cancelled"))),
-        Compared::Cancelled
-    ));
+    let problem = run(&nix, &cache, Some(stub("cancelled"))).unwrap_err();
+    assert!(problem.is_cancelled());
     assert_eq!(drakeflake_evaluate::cached_systems(&cache, "abc"), None);
 }
 
@@ -99,7 +95,7 @@ fn a_missing_colmena_fails_the_comparison() {
 
     assert!(matches!(
         run(&nix, &cache, None),
-        Compared::Failed(FleetProblem::Missing)
+        Err(FleetProblem::Missing)
     ));
     assert!(runner.calls().is_empty());
 }
@@ -112,7 +108,7 @@ fn a_hive_that_does_not_load_fails_without_a_run_per_node() {
     let compared = run(&nix, &cache, Some(stub("unloadable")));
 
     assert!(
-        matches!(compared, Compared::Failed(FleetProblem::Colmena(_))),
+        matches!(compared, Err(FleetProblem::Colmena(_))),
         "{compared:?}"
     );
     assert_eq!(runner.calls().len(), 2);
@@ -137,9 +133,8 @@ fn a_stored_comparison_comes_back_from_the_cache_only() {
     drakeflake_evaluate::store_verdicts(&cache, "abc", &verdicts);
 
     let Some(FleetMsg::Systems(FleetSystems {
-        compared: Compared::Done(found),
+        systems: found,
         verdicts: found_verdicts,
-        origin: Origin::Cache,
     })) = cached(&cache, Some("abc"))
     else {
         panic!("no stored systems");

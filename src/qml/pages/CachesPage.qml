@@ -16,19 +16,8 @@ Kirigami.ScrollablePage {
     readonly property var inputsModel: page.app.inputsModel
     readonly property var caches: page.inputsModel.caches
     readonly property bool targetReady: page.system.target_ready
-    readonly property bool running: page.system.running
-    // A run can change the caches while another page is shown.
-    property bool stale: false
     readonly property alias cacheSheet: sheet
     readonly property list<string> problems: [page.caches.error, page.caches.local_error].filter(text => text.length > 0)
-
-    function load(): void {
-        if (!page.targetReady || !page.visible || (page.caches.loaded && !page.stale))
-            return;
-
-        page.stale = false;
-        page.inputsModel.load_caches();
-    }
 
     title: qsTr("Binary Caches")
 
@@ -53,17 +42,14 @@ Kirigami.ScrollablePage {
         }
     ]
 
-    // Later, since the drop of the old target can still wait in the mailbox of the model.
-    onTargetReadyChanged: Qt.callLater(page.load)
-    onRunningChanged: {
-        if (page.running || !page.caches.loaded)
-            return;
+    PageLoad {
+        owner: page
+        targetReady: page.targetReady
+        running: page.system.running
+        loaded: page.caches.loaded
 
-        page.stale = true;
-        page.load();
+        onLoad: page.inputsModel.load_caches()
     }
-    onVisibleChanged: page.load()
-    Component.onCompleted: page.load()
 
     AddCacheSheet {
         id: sheet

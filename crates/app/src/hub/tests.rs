@@ -78,7 +78,7 @@ fn shutdown_detaches_every_mailbox() {
     hub.mail.post_home(OptionsMsg::Reset);
     hub.mail
         .persistence
-        .post(persistence::PersistenceMsg::Loaded(Ok(None)));
+        .post(persistence::PersistenceMsg::Reset);
 
     assert!(hub.mail.options.take().is_empty());
     assert!(hub.mail.home_tree.take().is_empty());

@@ -20,17 +20,6 @@ pub enum PreviewError {
     Flake(FlakeError),
 }
 
-impl PreviewError {
-    #[must_use = "only reads the error"]
-    pub const fn is_cancelled(&self) -> bool {
-        match self {
-            Self::Cancelled => true,
-            Self::Relock(error) | Self::Flake(error) => error.is_cancelled(),
-            Self::NotLocal | Self::Folder(_) | Self::Lock(_) => false,
-        }
-    }
-}
-
 impl fmt::Display for PreviewError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

@@ -15,10 +15,10 @@ use super::{
     record_generation, recorded_generation, running_generation, vm_guest, wait_for_finish,
     wait_for_formats,
 };
+use crate::hub::{apply, cleanup, generations, images, rebuild};
 
 fn assert_compares(hub: &Arc<Hub>, generation: u32) {
-    hub.generation_action(generation, GenerationAction::Compare)
-        .unwrap();
+    generations::act(hub, generation, GenerationAction::Compare).unwrap();
     let compared =
         wait_for_finish(hub, Duration::from_mins(10)).expect("the compare never finished");
 
@@ -61,7 +61,7 @@ fn vm_image_formats_hub() {
     )
     .unwrap();
 
-    hub.load_image_formats(Some(target.host.to_string()));
+    _ = images::load_image_formats(&hub, Some(target.host.to_string()));
     let formats = wait_for_formats(&hub, Duration::from_mins(10))
         .expect("no image formats arrived")
         .unwrap();
@@ -83,7 +83,7 @@ fn vm_apply_save_restore() {
 
     let mut first = ManagedState::default();
     first.packages.insert("hello".into());
-    hub.apply(first, Mode::Save).unwrap();
+    apply::start(&hub, first, Mode::Save).unwrap();
     let first_apply =
         wait_for_finish(&hub, Duration::from_mins(10)).expect("the first apply never finished");
 
@@ -104,7 +104,7 @@ fn vm_apply_save_restore() {
 
     let mut second = ManagedState::default();
     second.packages.insert("cowsay".into());
-    hub.apply(second, Mode::Save).unwrap();
+    apply::start(&hub, second, Mode::Save).unwrap();
     let second_apply =
         wait_for_finish(&hub, Duration::from_mins(10)).expect("the second apply never finished");
 
@@ -118,7 +118,7 @@ fn vm_apply_save_restore() {
         .backup
         .expect("the second save backs up the first");
 
-    hub.restore(backup).unwrap();
+    apply::restore(&hub, backup).unwrap();
     let restored =
         wait_for_finish(&hub, Duration::from_mins(10)).expect("the restore never finished");
 
@@ -160,7 +160,7 @@ fn vm_lifecycle_step1_switch() {
         "the test VM already has generations"
     );
 
-    hub.rebuild_only(Mode::Switch).unwrap();
+    rebuild::start(&hub, Mode::Switch).unwrap();
 
     if let Some(switched) = wait_for_finish(&hub, Duration::from_mins(45)) {
         assert!(
@@ -198,7 +198,7 @@ fn vm_lifecycle_step3_second_switch() {
 
     let hub = test_support::hub_with(Some(second_target));
 
-    hub.rebuild_only(Mode::Switch).unwrap();
+    rebuild::start(&hub, Mode::Switch).unwrap();
 
     if let Some(switched) = wait_for_finish(&hub, Duration::from_mins(45)) {
         assert!(
@@ -234,8 +234,7 @@ fn vm_lifecycle_step5_rollback() {
 
     let hub = test_support::hub_with(None);
 
-    hub.generation_action(first, GenerationAction::Switch)
-        .unwrap();
+    generations::act(&hub, first, GenerationAction::Switch).unwrap();
 
     if let Some(rolled_back) = wait_for_finish(&hub, Duration::from_mins(20)) {
         assert!(
@@ -274,7 +273,7 @@ fn vm_lifecycle_step6_verify() {
 
 fn switch_guarded(answer: Answer) -> Finished {
     let hub = test_support::hub_with(Some(lifecycle_target()));
-    hub.rebuild_only(Mode::Guard).unwrap();
+    rebuild::start(&hub, Mode::Guard).unwrap();
 
     let asked = poll(Duration::from_mins(45), || {
         hub.mail.system.take().into_iter().find(|message| {
@@ -331,14 +330,17 @@ fn vm_cleanup_keep_all() {
     let hub = test_support::hub_with(None);
 
     let before = current_generation().expect("no current generation in the VM");
-    hub.clean_up(CleanupRequest {
-        retention: Retention {
-            keep: 100,
-            days: 36500,
+    cleanup::clean_up(
+        &hub,
+        CleanupRequest {
+            retention: Retention {
+                keep: 100,
+                days: 36500,
+            },
+            shells: DevShells::Keep,
+            optimise: Optimise::Skip,
         },
-        shells: DevShells::Keep,
-        optimise: Optimise::Skip,
-    })
+    )
     .unwrap();
     let cleaned =
         wait_for_finish(&hub, Duration::from_mins(30)).expect("the cleanup never finished");

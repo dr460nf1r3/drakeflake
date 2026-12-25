@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use drakeflake_exec::{CancelToken, Context};
+use drakeflake_exec::Context;
 use drakeflake_flake::SystemKind;
 pub use drakeflake_pulls::PullsError;
 use drakeflake_pulls::{
@@ -12,7 +12,8 @@ use drakeflake_pulls::{
 use drakeflake_render::PackageAttr;
 
 use super::fleet::now;
-use super::{CacheRoot, Hub, lock};
+use super::job::Job;
+use super::{CacheRoot, Hub, Reply, Ticket, lock};
 
 /// Held from reading the list to sending it, so the newest list is also the last one to arrive.
 static SHOWING: Mutex<()> = Mutex::new(());
@@ -27,8 +28,8 @@ pub enum PullsMsg {
         /// Where an unreadable list was moved to.
         set_aside: Option<PathBuf>,
     },
-    Checked(Result<Checked, PullsError>),
-    Added(Result<Checked, PullsError>),
+    Checked(Reply<Checked, PullsError>),
+    Added(Reply<Checked, PullsError>),
     /// Packages a pull request of nixpkgs may change.
     Suggested(u32, Vec<PackageAttr>),
     /// Stop Tracking or Clear Done could not be stored.
@@ -53,53 +54,57 @@ impl LoginUse {
 
 pub fn load(hub: &Arc<Hub>) {
     hub.spawn_background("pulls-load", |hub, nix| {
-        if let Err(error) = open(hub, nix.context()).and_then(|board| show(hub, board)) {
+        let about = Job::of_target(hub);
+
+        if let Err(error) = open(&about, nix.context()).and_then(|board| show(&about, board)) {
             log::warn!("cannot show the pull requests: {error}");
-            hub.mail.pulls.post(PullsMsg::Unavailable(error));
+            about.post(|mail| mail.pulls.post(PullsMsg::Unavailable(error)));
         }
     });
 }
 
-pub fn check(hub: &Arc<Hub>, closed: Closed, login: LoginUse) {
-    hub.spawn_persistent("pulls-check", move |hub, nix| {
-        let _activity = hub.console().activity("pulls", "Checking pull requests…");
-        let exec = nix.context();
+pub fn check(hub: &Arc<Hub>, closed: Closed, login: LoginUse) -> Ticket {
+    hub.ask(
+        "pulls-check",
+        move |job| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("pulls", "Checking pull requests…");
 
-        let result = open(hub, exec).and_then(|board| {
+            let exec = job.nix.context();
+            let about = Job::of_target(&job.hub);
+            let board = open(&about, exec)?;
             let login = login.login(exec);
             let (checked, _) = board.check(Github::new(exec, &login), closed, now())?;
-            show(hub, board)?;
+            show(&about, board)?;
             Ok(checked)
-        });
-
-        hub.mail.pulls.post(PullsMsg::Checked(result));
-    });
+        },
+        |mail, reply| mail.pulls.post(PullsMsg::Checked(reply)),
+    )
 }
 
 /// `input` is empty unless the user chose between inputs of the same repository.
-pub fn add(
-    hub: &Arc<Hub>,
-    reference: PullReference,
-    input: String,
-    login: LoginUse,
-) -> CancelToken {
-    hub.spawn_persistent("pulls-add", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("pulls", "Reading the pull request from GitHub…");
+pub fn add(hub: &Arc<Hub>, reference: PullReference, input: String, login: LoginUse) -> Ticket {
+    hub.ask(
+        "pulls-add",
+        move |job| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("pulls", "Reading the pull request from GitHub…");
 
-        let exec = nix.context();
-
-        let result = open(hub, exec).and_then(|board| {
+            let exec = job.nix.context();
+            let about = Job::of_target(&job.hub);
+            let board = open(&about, exec)?;
             let login = login.login(exec);
             let github = Github::new(exec, &login);
             let (checked, _) = board.add(github, reference, &input, now())?;
-            show(hub, board)?;
+            show(&about, board)?;
             Ok(checked)
-        });
-
-        hub.mail.pulls.post(PullsMsg::Added(result));
-    })
+        },
+        |mail, reply| mail.pulls.post(PullsMsg::Added(reply)),
+    )
 }
 
 pub fn remove(hub: &Arc<Hub>, repo: Repo, number: u32) {
@@ -116,9 +121,11 @@ pub fn clear_done(hub: &Arc<Hub>) {
 
 fn edit(hub: &Arc<Hub>, change: impl FnOnce(&mut Vec<Tracked>, &Sources) + Send + 'static) {
     hub.spawn_persistent("pulls-edit", move |hub, nix| {
-        let edited = open(hub, nix.context()).and_then(|board| {
+        let about = Job::of_target(hub);
+
+        let edited = open(&about, nix.context()).and_then(|board| {
             board.edit(|pulls| change(pulls, board.sources()))?;
-            show(hub, board)
+            show(&about, board)
         });
 
         if let Err(error) = edited {
@@ -127,21 +134,24 @@ fn edit(hub: &Arc<Hub>, change: impl FnOnce(&mut Vec<Tracked>, &Sources) + Send 
     });
 }
 
-fn open(hub: &Hub, exec: &Context) -> Result<Board, PullsError> {
-    let target = hub.target().ok_or(PullsError::NotLocal)?;
+/// `about` is taken together with the target, so a list of a target that was left is never shown.
+fn open(about: &Job, exec: &Context) -> Result<Board, PullsError> {
+    let target = about.target.as_ref().ok_or(PullsError::NotLocal)?;
     let host = (target.kind == SystemKind::NixOs).then(|| target.host.as_str());
 
-    Board::open(store(hub.caches())?, &target.flake, host, exec)
+    Board::open(store(about.hub.caches())?, &target.flake, host, exec)
 }
 
-fn show(hub: &Hub, board: Board) -> Result<(), PullsError> {
+fn show(about: &Job, board: Board) -> Result<(), PullsError> {
     let _order = lock(&SHOWING);
     let loaded = board.load()?;
 
-    hub.mail.pulls.post(PullsMsg::Shown {
-        sources: board.into_sources(),
-        pulls: loaded.pulls,
-        set_aside: loaded.set_aside,
+    about.post(|mail| {
+        mail.pulls.post(PullsMsg::Shown {
+            sources: board.into_sources(),
+            pulls: loaded.pulls,
+            set_aside: loaded.set_aside,
+        });
     });
 
     Ok(())

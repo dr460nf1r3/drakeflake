@@ -19,7 +19,7 @@ fn guided(hub: &Hub) -> Vec<GuidedMsg> {
                 checks: _,
             }
             | InputsMsg::Updated
-            | InputsMsg::Preview(_, _)
+            | InputsMsg::Preview(_)
             | InputsMsg::Adding(_)
             | InputsMsg::Caches(_) => None,
         })

@@ -13,7 +13,7 @@ enum Ask {
     Panic,
 }
 
-fn answer(_job: &Job<'_>, asked: Vec<Ask>) {
+fn answer(_job: &Job, asked: Vec<Ask>) {
     let mut together = Vec::new();
     let mut told = None;
 
@@ -137,8 +137,7 @@ fn a_question_sent_while_the_worker_retires_is_still_handled() {
 #[test]
 fn an_answer_never_arrives_behind_the_reset_of_the_next_load() {
     let hub = Arc::new(Hub::default());
-    let nix = hub.nix();
-    let job = Job::now(&hub, &nix);
+    let job = Job::of_load(&hub);
     let (begun, begins) = channel();
 
     let load = {

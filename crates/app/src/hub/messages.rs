@@ -1,13 +1,14 @@
 mod errors;
 
+use core::convert::Infallible;
 use core::str::FromStr;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_closure::{ClosureError, Keepers, Reach, Timeline};
+use drakeflake_exec::ExecError;
 use drakeflake_file::SettingName;
-use drakeflake_flake::Target;
 use drakeflake_functions::FunctionIndex;
 use drakeflake_git::Revision;
 use drakeflake_render::{HostName, OptionName, PackageAttr, UserName};
@@ -17,6 +18,7 @@ pub use errors::{CommandLookupError, EvalError, LockReadError, ManagedError, Unk
 use serde::Serialize;
 use serde_json::Value;
 
+use super::ask::Reply;
 use super::comparison::{Comparison, ComparisonError};
 use super::editor::Location;
 use super::entries::EntryList;
@@ -58,8 +60,7 @@ pub enum OptionsMsg {
     },
     Entries {
         parent: OptionName,
-        round: u32,
-        result: Result<EntryList, EvalError>,
+        reply: Reply<EntryList, EvalError>,
     },
 }
 
@@ -82,7 +83,7 @@ pub enum PackagesMsg {
     CommandIndex(Result<(), String>),
     SetIndex {
         set: String,
-        result: Result<Arc<PackageIndex>, drakeflake_evaluate::EvaluateError>,
+        result: Result<Arc<PackageIndex>, super::Unanswered<drakeflake_evaluate::EvaluateError>>,
     },
     /// Everyone who can have packages of their own.
     Users(Vec<drakeflake_flake::PackageUser>),
@@ -215,10 +216,7 @@ pub enum ConsoleMsg {
 pub enum ImagesMsg {
     /// Another flake or host is loading.
     Reset,
-    Formats {
-        host: Option<String>,
-        result: Result<Vec<String>, images::ImageError>,
-    },
+    Formats(Reply<Vec<String>, images::ImageError>),
     Built {
         format: String,
         file: PathBuf,
@@ -228,15 +226,19 @@ pub enum ImagesMsg {
 
 #[derive(Debug)]
 pub enum GenerationsMsg {
-    Generations(Vec<generations::Generation>),
-    Usage(cleanup::Usage),
-    Keepers(Result<(Keepers, Reach), ClosureError>),
+    /// Another flake or host is loading.
+    Reset,
+    /// The load of a target reads them as well.
+    Loaded(Vec<generations::Generation>),
+    Generations(Reply<Vec<generations::Generation>, Infallible>),
+    Usage(Reply<cleanup::Usage, Infallible>),
+    Keepers(Reply<(Keepers, Reach), ClosureError>),
     /// A cleanup ran, so sizes read before are wrong.
     StoreChanged,
-    Timeline(Result<Timeline, ClosureError>),
-    History(Vec<history::HistoryEntry>),
-    Revisions(Option<Target>, Vec<Revision>),
-    Compared(Result<Comparison, ComparisonError>),
+    Timeline(Reply<Timeline, ClosureError>),
+    History(Reply<Vec<history::HistoryEntry>, Infallible>),
+    Revisions(Vec<Revision>),
+    Compared(Reply<Comparison, ComparisonError>),
     Git(super::gitsync::SyncMsg),
 }
 
@@ -258,10 +260,7 @@ pub enum InputsMsg {
     },
     /// flake.lock changed, even if not every input moved.
     Updated,
-    Preview(
-        super::PreviewNumber,
-        Result<super::UpdatePreview, super::PreviewError>,
-    ),
+    Preview(Reply<super::UpdatePreview, super::PreviewError>),
     Guided(super::guided::GuidedMsg),
     Adding(super::checkup::inputs::AddingMsg),
     Caches(super::caches::CachesMsg),
@@ -287,11 +286,8 @@ pub struct TargetsChanged;
 pub enum SearchMsg {
     /// Another flake or host is loading.
     Reset,
-    Flake {
-        query: String,
-        total: usize,
-        hits: Vec<super::FlakeHit>,
-    },
+    /// The best hits, and how many there are.
+    Flake(Reply<(usize, Vec<super::FlakeHit>), ExecError>),
 }
 
 #[derive(Debug)]
@@ -299,7 +295,8 @@ pub enum SetupMsg {
     ImportCheck(setup::ImportCheck),
     Picked(portal::Picked),
     FlakeCandidates(Vec<PathBuf>),
-    TargetChanged,
+    /// Another flake, host or generated file.
+    Reset,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

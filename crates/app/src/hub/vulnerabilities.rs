@@ -5,22 +5,24 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use drakeflake_exec::{CancelToken, ExecError};
-use drakeflake_flake::{Nix, SystemKind};
+use drakeflake_flake::SystemKind;
 use drakeflake_vulnix::{PackageCve, Report, Store, VulnixError};
 
 use super::fleet::now;
+use super::job::Job;
 use super::try_package::{ToolError, find_or_build};
-use super::{Hub, generations};
+use super::{Hub, Reply, Ticket, generations};
 
 #[derive(Debug)]
 pub enum VulnerabilitiesMsg {
+    /// Another flake or host is loading.
+    Reset,
     Shown {
         report: Option<Report>,
         /// The store path of the system that runs now.
         system: Option<PathBuf>,
     },
-    Scanned(Result<Report, ScanError>),
+    Scanned(Reply<Report, ScanError>),
     Hidden(Result<BTreeSet<PackageCve>, VulnixError>),
 }
 
@@ -28,15 +30,6 @@ pub enum VulnerabilitiesMsg {
 pub enum ScanError {
     Tool(ToolError),
     Vulnix(VulnixError),
-}
-
-impl ScanError {
-    pub const fn is_cancelled(&self) -> bool {
-        match self {
-            Self::Tool(error) => error.is_cancelled(),
-            Self::Vulnix(error) => matches!(error, VulnixError::Run(ExecError::Cancelled(_))),
-        }
-    }
 }
 
 impl fmt::Display for ScanError {
@@ -79,23 +72,21 @@ pub fn load(hub: &Arc<Hub>) {
     });
 }
 
-pub fn scan(hub: &Arc<Hub>) -> CancelToken {
-    hub.spawn_cancellable("vulnix", |hub, nix| {
-        let result =
-            report(hub, nix).inspect_err(|error| log::warn!("no vulnerability report: {error}"));
-
-        hub.mail
-            .vulnerabilities
-            .post(VulnerabilitiesMsg::Scanned(result));
+/// The system that runs is scanned, so a reload of the flake changes nothing about it.
+pub fn scan(hub: &Arc<Hub>) -> Ticket {
+    hub.ask("vulnix", report, |mail, reply| {
+        mail.vulnerabilities
+            .post(VulnerabilitiesMsg::Scanned(reply));
     })
 }
 
-fn report(hub: &Hub, nix: &Nix) -> Result<Report, ScanError> {
+fn report(job: &Job) -> Result<Report, ScanError> {
+    let (hub, nix) = (&job.hub, &job.nix);
     let kind = hub.capabilities().kind;
     let system = generations::running(kind).ok_or(ScanError::Vulnix(VulnixError::NoSystem))?;
     let store = store_of(kind).map_err(ScanError::Vulnix)?;
     let activity = hub.console().activity("vulnix", "Getting vulnix…");
-    let vulnix = find_or_build(nix, hub.target().as_ref(), "vulnix").map_err(ScanError::Tool)?;
+    let vulnix = find_or_build(nix, job.target.as_ref(), "vulnix").map_err(ScanError::Tool)?;
 
     activity.update("Looking for known vulnerabilities…");
 

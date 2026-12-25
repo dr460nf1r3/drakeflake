@@ -21,7 +21,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use drakeflake_config::Enabled;
-use drakeflake_exec::CancelToken;
 use drakeflake_fleet::{Goal, Health, Node, Verdict};
 use qtbridge::qobject;
 use serde_json::Value;
@@ -35,8 +34,8 @@ use self::review::ShownReview;
 pub(super) use self::review::{changes_json, finding_json};
 use self::rollback::LastRollback;
 use self::upkeep::LastUpkeep;
-use crate::hub::Hub;
 use crate::hub::fleet::{FlakeRevisions, NodeRecords, NodeStates, Systems, UnitList};
+use crate::hub::{Hub, Request};
 use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 use crate::models::vec_model::handle_all;
@@ -63,8 +62,7 @@ pub struct FleetModel {
     last_check: Option<i64>,
     expected: Systems,
     verdicts: BTreeMap<String, Verdict>,
-    comparing: Option<CancelToken>,
-    compare_message: String,
+    comparing: Request,
     asked: Asked,
     progress: NodeStates,
     /// What the last deploy was asked to do with each node.
@@ -160,11 +158,11 @@ impl FleetModel {
     }
 
     pub const fn comparing(&self) -> bool {
-        self.comparing.is_some()
+        self.comparing.is_running()
     }
 
     pub fn compare_message(&self) -> String {
-        self.compare_message.clone()
+        self.comparing.error()
     }
 
     pub fn attention_count(&self) -> i32 {
@@ -231,11 +229,8 @@ impl FleetModel {
     }
 
     #[qslot]
-    pub fn cancel_compare(&self) {
-        if let Some(token) = &self.comparing {
-            log::info!("cancelling the fleet comparison");
-            token.cancel();
-        }
+    pub fn cancel_compare(&mut self) {
+        self.comparing.cancel();
     }
 
     /// Returns why nothing started, or an empty text. A running check or operation is no reason.

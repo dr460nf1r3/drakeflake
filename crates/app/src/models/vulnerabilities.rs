@@ -4,12 +4,11 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use drakeflake_exec::CancelToken;
 use drakeflake_vulnix::{PackageCve, Report};
 use qtbridge::qobject;
 use serde_json::Value;
 
-use crate::hub::{Hub, VulnerabilitiesMsg};
+use crate::hub::{Hub, Request, VulnerabilitiesMsg, vulnerabilities};
 use crate::models::vec_model::handle_all;
 
 #[derive(Default)]
@@ -18,8 +17,7 @@ pub struct VulnerabilityModel {
     report: Option<Report>,
     system: Option<PathBuf>,
     hidden: BTreeSet<PackageCve>,
-    running: Option<CancelToken>,
-    error: String,
+    request: Request,
 }
 
 impl VulnerabilityModel {
@@ -36,20 +34,20 @@ impl VulnerabilityModel {
                 self.report = report;
                 self.system = system;
             }
-            VulnerabilitiesMsg::Scanned(result) => {
-                self.running = None;
-
-                match result {
-                    Ok(report) => {
-                        self.system = Some(report.system.clone());
-                        self.report = Some(report);
-                    }
-                    Err(error) if error.is_cancelled() => {}
-                    Err(error) => self.error = error.to_string(),
+            // A home has another report than the whole system.
+            VulnerabilitiesMsg::Reset => {
+                self.request.reset();
+                self.report = None;
+                self.system = None;
+            }
+            VulnerabilitiesMsg::Scanned(reply) => {
+                if let Some(report) = self.request.answer(reply) {
+                    self.system = Some(report.system.clone());
+                    self.report = Some(report);
                 }
             }
             VulnerabilitiesMsg::Hidden(Ok(hidden)) => self.hidden = hidden,
-            VulnerabilitiesMsg::Hidden(Err(error)) => self.error = error.to_string(),
+            VulnerabilitiesMsg::Hidden(Err(error)) => self.request.fail((), &error),
         }
     }
 }
@@ -62,7 +60,7 @@ impl VulnerabilityModel {
     qproperty!("error", Read = error, Notify = state_changed);
 
     pub const fn scanning(&self) -> bool {
-        self.running.is_some()
+        self.request.is_running()
     }
 
     pub fn scanned_at(&self) -> i64 {
@@ -76,7 +74,7 @@ impl VulnerabilityModel {
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        self.request.error()
     }
 
     #[qsignal]
@@ -93,28 +91,25 @@ impl VulnerabilityModel {
 
     #[qslot]
     pub fn load(&self) {
-        self.hub.load_vulnerabilities();
+        vulnerabilities::load(&self.hub);
     }
 
     #[qslot]
     pub fn scan(&mut self) {
-        if self.running.is_none() {
-            self.error.clear();
-            self.running = Some(self.hub.scan_vulnerabilities());
+        if !self.request.is_running() {
+            self.request.ask((), vulnerabilities::scan(&self.hub));
             self.state_changed();
         }
     }
 
     #[qslot]
-    pub fn cancel(&self) {
-        if let Some(token) = &self.running {
-            token.cancel();
-        }
+    pub fn cancel(&mut self) {
+        self.request.cancel();
     }
 
     #[qslot]
     pub fn dismiss_error(&mut self) {
-        self.error.clear();
+        self.request.clear_error();
         self.state_changed();
     }
 
@@ -138,7 +133,6 @@ impl VulnerabilityModel {
 
     #[qslot]
     pub fn set_hidden(&self, package: String, cve: String, hide: bool) {
-        self.hub
-            .hide_vulnerability(PackageCve { package, cve }, hide);
+        vulnerabilities::set_hidden(&self.hub, PackageCve { package, cve }, hide);
     }
 }

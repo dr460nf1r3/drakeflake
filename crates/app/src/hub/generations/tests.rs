@@ -110,7 +110,7 @@ fn generations_of_another_platform_are_not_touched() {
     for action in [GenerationAction::Compare, GenerationAction::Switch] {
         assert!(
             matches!(
-                hub.generation_action(1, action.clone()),
+                act(&hub, 1, action.clone()),
                 Err(HubError::Invalid(reason)) if reason == "This machine's generations are not this host's."
             ),
             "{action:?}"

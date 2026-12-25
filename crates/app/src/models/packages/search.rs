@@ -7,7 +7,7 @@ use drakeflake_store::{Package, PackageIndex};
 use qtbridge::{QListModelBase as _, QModelItem};
 
 use super::PackageModel;
-use crate::hub::{CommandLookupError, PackagesMsg};
+use crate::hub::{CommandLookupError, PackagesMsg, Unanswered, commands};
 use crate::models::vec_model::match_rows;
 use crate::models::{PAGE_SIZE, TopResult, one_line, replace_rows};
 
@@ -245,7 +245,7 @@ impl PackageModel {
     fn on_set_index(
         &mut self,
         set: String,
-        result: Result<Arc<PackageIndex>, EvaluateError>,
+        result: Result<Arc<PackageIndex>, Unanswered<EvaluateError>>,
     ) -> Refresh {
         match result {
             Ok(index) => {
@@ -310,7 +310,7 @@ impl PackageModel {
             self.command = CommandSearch::Idle;
         } else {
             self.command = CommandSearch::Searching;
-            self.hub.find_command(self.query.trim().to_owned());
+            commands::find_command(&self.hub, self.query.trim().to_owned());
         }
     }
 }

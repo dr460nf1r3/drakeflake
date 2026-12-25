@@ -5,6 +5,7 @@ use drakeflake_fleet::{Cut, Journal};
 use serde_json::{Value, json};
 
 use super::FleetModel;
+use crate::hub::fleet;
 use crate::hub::fleet::NodeLog;
 
 /// The unit log the details of one row show. Only the last asked log is kept.
@@ -29,7 +30,7 @@ pub(super) struct LastTerminal {
 
 impl FleetModel {
     pub(super) fn start_log(&mut self, node: &str, unit: &str) -> String {
-        match self.hub.read_fleet_journal(node, unit) {
+        match fleet::read_journal(&self.hub, node, unit) {
             Ok(()) => {
                 self.log = ShownLog::Reading {
                     node: node.to_owned(),
@@ -97,13 +98,11 @@ impl FleetModel {
             return format!("No node \"{name}\" in the hive");
         };
 
-        let (command, error) = match self
-            .hub
-            .open_fleet_terminal(node, self.local_host.as_deref())
-        {
-            Ok(script) => (script, String::new()),
-            Err(error) => (String::new(), error.to_string()),
-        };
+        let (command, error) =
+            match fleet::open_terminal(&self.hub, node, self.local_host.as_deref()) {
+                Ok(script) => (script, String::new()),
+                Err(error) => (String::new(), error.to_string()),
+            };
 
         self.terminal = LastTerminal {
             node: name.to_owned(),

@@ -89,19 +89,19 @@ function universal(test) {
             run: () => {
                 const c = test.app.changeModel;
                 const portType = test.details("services.openssh.ports").type;
-                const scalar = c.priority_choices("boolean", "true", "typed");
+                const scalar = c.priority_choices("boolean", "true", "typed", "");
                 test.check(scalar.implicit === "override" && scalar.choices[0] === "override", "scalar priorities: " + JSON.stringify(scalar));
                 test.check(scalar.choices.indexOf("force") >= 0 && scalar.choices.length === 4, "scalar choices: " + JSON.stringify(scalar.choices));
                 if (portType) {
-                    const list = c.priority_choices(portType, "22", "typed");
+                    const list = c.priority_choices(portType, "22", "typed", "");
                     test.check(list.implicit === "merge" && list.choices[0] === "merge", "list priorities: " + JSON.stringify(list));
                     test.check(list.choices.indexOf("before") >= 0 && list.choices.length === 4, "list choices: " + JSON.stringify(list.choices));
                 } else {
                     test.log("services.openssh.ports is not defined, so the list checks are skipped");
                 }
-                const config = c.priority_choices("nixpkgs config", "{ }", "expression");
+                const config = c.priority_choices("nixpkgs config", "{ }", "expression", "");
                 test.check(config.choices.join() === "merge", "nixpkgs.config priorities: " + JSON.stringify(config));
-                const unknownMode = c.priority_choices("boolean", "true", "bogus-mode");
+                const unknownMode = c.priority_choices("boolean", "true", "bogus-mode", "");
                 test.check(unknownMode.implicit === "override", "unknown mode is not typed: " + JSON.stringify(unknownMode));
             }
         },

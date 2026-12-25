@@ -35,7 +35,7 @@ fn posted_flakes(model: &SystemModel) -> Vec<String> {
                 checks: _,
             }
             | InputsMsg::Updated
-            | InputsMsg::Preview(_, _)
+            | InputsMsg::Preview(_)
             | InputsMsg::Guided(_)
             | InputsMsg::Adding(_)
             | InputsMsg::Caches(_) => None,
@@ -247,7 +247,7 @@ fn invalid_targets_are_refused_and_the_old_one_kept() {
                 .setup
                 .take()
                 .iter()
-                .all(|message| !matches!(message, SetupMsg::TargetChanged))
+                .all(|message| !matches!(message, SetupMsg::Reset))
         );
     }
 }

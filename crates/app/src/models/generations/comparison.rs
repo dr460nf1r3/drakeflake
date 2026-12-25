@@ -1,11 +1,10 @@
-use drakeflake_exec::CancelToken;
-use drakeflake_flake::Target;
 use drakeflake_git::Revision;
 use drakeflake_store::{Difference, DifferenceKind, DifferentPart};
 use drakeflake_validate::display_value;
 use serde_json::{Value, json};
 
 use crate::hub::comparison::{Comparison, ComparisonError, Side};
+use crate::hub::{Reply, Request, Ticket};
 use crate::models::one_line;
 
 const LINES_SHOWN: usize = 20;
@@ -13,31 +12,19 @@ const VALUE_LENGTH: usize = 300;
 
 #[derive(Default)]
 pub struct Compared {
-    target: Option<Target>,
     revisions: Option<Vec<Revision>>,
-    running: Option<CancelToken>,
+    request: Request,
     result: Option<Comparison>,
-    error: String,
 }
 
 impl Compared {
-    pub fn revisions_arrived(&mut self, target: Option<Target>, found: Vec<Revision>) {
-        if target != self.target {
-            self.result = None;
-            self.error.clear();
-        }
-
-        self.target = target;
+    pub fn revisions_arrived(&mut self, found: Vec<Revision>) {
         self.revisions = Some(found);
     }
 
-    pub fn arrived(&mut self, result: Result<Comparison, ComparisonError>) {
-        self.running = None;
-
-        match result {
-            Ok(comparison) => self.result = Some(comparison),
-            Err(error) if error.is_cancelled() => {}
-            Err(error) => self.error = error.to_string(),
+    pub fn arrived(&mut self, reply: Reply<Comparison, ComparisonError>) {
+        if let Some(comparison) = self.request.answer(reply) {
+            self.result = Some(comparison);
         }
     }
 
@@ -49,24 +36,27 @@ impl Compared {
             .filter(|found| found.from != Side::Now && found.to != Side::Now);
     }
 
-    pub fn start(&mut self, token: CancelToken) {
-        self.running = Some(token);
+    pub fn start(&mut self, ticket: Ticket) {
+        self.request.ask((), ticket);
         self.result = None;
-        self.error.clear();
     }
 
-    pub fn cancel(&self) {
-        if let Some(token) = &self.running {
-            token.cancel();
-        }
+    pub fn cancel(&mut self) {
+        self.request.cancel();
+    }
+
+    pub fn reset(&mut self) {
+        self.request.reset();
+        self.revisions = None;
+        self.result = None;
     }
 
     pub const fn is_running(&self) -> bool {
-        self.running.is_some()
+        self.request.is_running()
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        self.request.error()
     }
 
     pub fn revisions(&self) -> Value {

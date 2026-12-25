@@ -8,12 +8,11 @@ use std::sync::Arc;
 use additions::Compared;
 pub use additions::NewOptions;
 use drakeflake_evaluate::{Cache, OtherLock, UpgradeRecord, UpgradeRecordFile, read_local_lock};
-use drakeflake_exec::CancelToken;
 use drakeflake_flake::{Fix, Nix, Notice, Problem, Target, lock, upgrade_notices};
 
 use super::editor::{Location, locate};
 use super::fleet::now;
-use super::{Hub, PreviewError};
+use super::{Hub, PreviewError, Reply, Ticket};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Basis {
@@ -45,11 +44,8 @@ impl Basis {
 pub enum UpgradeMsg {
     /// Another flake or host is loading.
     Reset,
-    Shown {
-        target: Option<Target>,
-        next_release: Option<String>,
-    },
-    Checked(Result<UpgradeReport, PreviewError>),
+    NextRelease(Option<String>),
+    Checked(Reply<UpgradeReport, PreviewError>),
     /// Files of the user changed.
     Outdated,
 }
@@ -62,47 +58,35 @@ pub struct UpgradeReport {
 }
 
 pub fn load(hub: &Arc<Hub>) {
-    let epoch = hub.session().target_epoch();
+    hub.tell_about_target("upgrade", |job, target| {
+        let next = read_local_lock(target)
+            .ok()
+            .and_then(|inputs| lock::next_release_of(&inputs));
 
-    hub.spawn_background("upgrade", move |hub, _| {
-        let target = hub.target();
-        let locked = target
-            .as_ref()
-            .and_then(|target| read_local_lock(target).ok());
-
-        hub.post_about_target(epoch, |mail| {
-            mail.upgrade.post(UpgradeMsg::Shown {
-                next_release: locked.and_then(|inputs| lock::next_release_of(&inputs)),
-                target,
-            });
-        });
+        job.post(|mail| mail.upgrade.post(UpgradeMsg::NextRelease(next)));
     });
 }
 
-pub fn check(hub: &Arc<Hub>, basis: Basis) -> CancelToken {
-    let epoch = hub.session().target_epoch();
+pub fn check(hub: &Arc<Hub>, basis: Basis) -> Ticket {
+    hub.ask_about_target(
+        "upgrade-check",
+        move |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("upgrade-check", "Checking your settings…");
 
-    hub.spawn_cancellable("upgrade-check", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("upgrade-check", "Checking your settings…");
+            let cache = job.hub.caches().for_target(target);
+            let report = report(&job.nix, target, &cache, basis)?;
 
-        let result = hub
-            .target()
-            .ok_or(PreviewError::NotLocal)
-            .and_then(|target| {
-                let report = report(nix, &target, &hub.caches().for_target(&target), basis)?;
+            if basis == Basis::Newest {
+                tell_tray(target, &report);
+            }
 
-                if basis == Basis::Newest {
-                    tell_tray(&target, &report);
-                }
-
-                Ok(report)
-            })
-            .inspect_err(|error| log::warn!("no upgrade check: {error}"));
-
-        hub.post_about_target(epoch, |mail| mail.upgrade.post(UpgradeMsg::Checked(result)));
-    })
+            Ok(report)
+        },
+        |mail, reply| mail.upgrade.post(UpgradeMsg::Checked(reply)),
+    )
 }
 
 fn tell_tray(target: &Target, report: &UpgradeReport) {

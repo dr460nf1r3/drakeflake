@@ -1,18 +1,6 @@
 use super::*;
 
 #[test]
-fn a_newer_search_makes_the_older_one_stale() {
-    let evaluation = Evaluation::default();
-
-    let old = evaluation.next_search();
-    assert!(evaluation.search_is_current(old));
-
-    let new = evaluation.next_search();
-    assert!(!evaluation.search_is_current(old));
-    assert!(evaluation.search_is_current(new));
-}
-
-#[test]
 fn a_newer_reload_cancels_and_supersedes_the_older_one() {
     let evaluation = Evaluation::default();
     let first = CancelToken::new();

@@ -26,16 +26,6 @@ pub enum SettingsError {
     Parse(ParseError),
 }
 
-impl SettingsError {
-    #[must_use = "only inspects the error"]
-    pub const fn is_cancelled(&self) -> bool {
-        match self {
-            Self::Evaluate(error) => error.is_cancelled(),
-            Self::Read(_) | Self::Parse(_) => false,
-        }
-    }
-}
-
 impl fmt::Display for SettingsError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

@@ -265,17 +265,17 @@ Item {
         }
 
         function test_aDraftIsAnEntryUntilItIsDiscarded(): void {
-            app.storeDraft("option:users.users.\"a.b\".uid", {
+            app.drafts.edit({
                 name: "users.users.\"a.b\".uid",
                 text: "1",
                 specialisation: ""
-            });
+            }, {});
             const page = opened();
             compare(labels(page), ["a.b", "alice", "bob"]);
 
             findChild(rowOf(page, "a.b"), "discardEntry").clicked();
             compare(labels(page), ["alice", "bob"]);
-            compare(app.unstagedDrafts, {});
+            compare(app.drafts.all, []);
         }
 
         function test_namesAreReadAsNixWritesThem_data(): var {

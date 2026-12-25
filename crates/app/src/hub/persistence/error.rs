@@ -1,15 +1,10 @@
 use core::fmt;
 
 use drakeflake_exec::ExecError;
-use drakeflake_flake::FlakeError;
 use drakeflake_scan::ScanError;
-
-use super::super::HubError;
 
 #[derive(Debug)]
 pub enum PersistenceError {
-    NoTarget,
-    Evaluate(FlakeError),
     Scan(ScanError),
     NoHelper,
     NoElevation,
@@ -22,8 +17,6 @@ pub enum PersistenceError {
 impl fmt::Display for PersistenceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoTarget => HubError::NoTarget.fmt(f),
-            Self::Evaluate(error) => error.fmt(f),
             Self::Scan(error) => error.fmt(f),
             Self::NoHelper => {
                 f.write_str("The privileged helper (drakeflake-helper) is not installed")
@@ -45,15 +38,10 @@ impl fmt::Display for PersistenceError {
 impl core::error::Error for PersistenceError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::Evaluate(error) => Some(error),
             Self::Scan(error) => Some(error),
             Self::Run(error) => Some(error),
             Self::Unexpected(error) => Some(error),
-            Self::NoTarget
-            | Self::NoHelper
-            | Self::NoElevation
-            | Self::EmptyCommand
-            | Self::Refused(_) => None,
+            Self::NoHelper | Self::NoElevation | Self::EmptyCommand | Self::Refused(_) => None,
         }
     }
 }

@@ -13,12 +13,12 @@ use drakeflake_flake::{DeclaredSecret, FlakeError, Nix, Secrets, SopsScope, Targ
 use drakeflake_git::{FileState, file_state};
 use drakeflake_sops::Encrypted;
 
-use super::Hub;
 use super::editor::local_copy;
-use super::ids::TargetEpoch;
+use super::job::Job;
 use super::setup::relative_to;
 use super::terminal::{self, LaunchError, quote};
 use super::try_package::{ToolError, find_or_build};
+use super::{Hub, Reply, Ticket};
 
 const RULES: &str = ".sops.yaml";
 
@@ -30,13 +30,10 @@ pub enum SecretsMsg {
     /// Another flake or host is loading.
     Reset,
     Files {
-        target: Option<Target>,
         files: Vec<SecretFile>,
         has_rules: bool,
     },
-    Declared(Result<Box<Declared>, FlakeError>),
-    /// Nothing was read, since no system is loaded yet.
-    NoTarget,
+    Declared(Reply<Box<Declared>, FlakeError>),
     Failed(SecretsError),
 }
 
@@ -161,31 +158,25 @@ impl core::error::Error for SecretsError {
 }
 
 pub fn load_files(hub: &Arc<Hub>) {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_background("secret-files", move |hub, nix| post_files(hub, nix, epoch));
+    hub.tell_about_target("secret-files", post_files);
 }
 
-pub fn load_declared(hub: &Arc<Hub>) {
-    let epoch = hub.session().target_epoch();
+pub fn load_declared(hub: &Arc<Hub>) -> Ticket {
+    hub.ask_about_target(
+        "secrets",
+        |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("secrets", "Reading the secrets…");
 
-    hub.spawn_background("secrets", move |hub, nix| {
-        let Some(target) = hub.target() else {
-            hub.post_about_target(epoch, |mail| mail.secrets.post(SecretsMsg::NoTarget));
-            return;
-        };
+            let cache = job.hub.caches().for_target(target);
 
-        let _activity = hub.console().activity("secrets", "Reading the secrets…");
-        let dir = target.local_dir();
-
-        let declared = secrets_current(nix, &target, &hub.caches().for_target(&target))
-            .inspect_err(|error| log::warn!("no list of secrets: {error}"))
-            .map(|read| Box::new(Declared::placed(read, dir.as_deref())));
-
-        hub.post_about_target(epoch, |mail| {
-            mail.secrets.post(SecretsMsg::Declared(declared));
-        });
-    });
+            secrets_current(&job.nix, target, &cache)
+                .map(|read| Box::new(Declared::placed(read, target.local_dir().as_deref())))
+        },
+        |mail, reply| mail.secrets.post(SecretsMsg::Declared(reply)),
+    )
 }
 
 pub fn run(hub: &Arc<Hub>, action: SopsAction, files: Vec<PathBuf>) {
@@ -213,17 +204,17 @@ pub fn create(hub: &Arc<Hub>, name: &str) -> Result<(), SecretsError> {
 }
 
 pub fn add_to_git(hub: &Arc<Hub>, file: PathBuf) {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_background("track-secret", move |hub, nix| {
-        let added = flake_dir(hub)
+    hub.tell_about_target("track-secret", move |job, target| {
+        let added = target
+            .local_dir()
+            .ok_or(SecretsError::NotLocal)
             .and_then(|dir| inside(&dir, &file))
             .and_then(|()| {
-                drakeflake_file::git_track(nix.context(), &file).map_err(SecretsError::Git)
+                drakeflake_file::git_track(job.nix.context(), &file).map_err(SecretsError::Git)
             });
 
-        report(hub, added);
-        post_files(hub, nix, epoch);
+        report(&job.hub, added);
+        post_files(job, target);
     });
 }
 
@@ -248,20 +239,18 @@ fn flake_dir(hub: &Hub) -> Result<PathBuf, SecretsError> {
         .ok_or(SecretsError::NotLocal)
 }
 
-fn post_files(hub: &Arc<Hub>, nix: &Nix, epoch: TargetEpoch) {
-    let target = hub.target();
-    let dir = target.as_ref().and_then(Target::local_dir);
+fn post_files(job: &Job, target: &Target) {
+    let dir = target.local_dir();
 
     let files = SecretsMsg::Files {
         files: dir
             .as_deref()
-            .map(|dir| secret_files(nix.context(), dir))
+            .map(|dir| secret_files(job.nix.context(), dir))
             .unwrap_or_default(),
         has_rules: dir.is_some_and(|dir| dir.ancestors().any(|dir| dir.join(RULES).is_file())),
-        target,
     };
 
-    hub.post_about_target(epoch, |mail| mail.secrets.post(files));
+    job.post(|mail| mail.secrets.post(files));
 }
 
 fn secret_files(exec: &Context, dir: &Path) -> Vec<SecretFile> {

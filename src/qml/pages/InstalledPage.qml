@@ -148,12 +148,11 @@ Kirigami.ScrollablePage {
         }
     }
 
-    // A rebuild changes the system while another page is open.
-    onVisibleChanged: {
-        if (page.visible)
-            page.load();
+    PageLoad {
+        owner: page
+
+        onLoad: page.load()
     }
-    Component.onCompleted: page.load()
 
     Component {
         id: byHandPage

@@ -14,19 +14,9 @@ ColumnLayout {
     required property var details
     readonly property var app: actions.details.app
     readonly property var adoption: actions.app.ownFilesModel?.view.adoption ?? null
-    readonly property var drafts: actions.app.unstagedDrafts
-
-    // A draft goes away without this page when its value is written to a file.
-    function forgetWrittenDraft(): void {
-        if (actions.details.dirty && !actions.drafts[actions.details.draftKey()])
-            actions.details.resetEditor();
-    }
 
     visible: actions.details.editable && actions.details.specialisation.length === 0 && actions.details.stagedState.length === 0 && actions.adoption?.option === actions.details.optionName
     spacing: Kirigami.Units.smallSpacing
-
-    // Later, since the page drops a draft that it moves to another scope first.
-    onDraftsChanged: Qt.callLater(actions.forgetWrittenDraft)
 
     LabelButton {
         objectName: "adoptSetting"

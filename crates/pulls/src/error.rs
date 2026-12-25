@@ -105,13 +105,6 @@ impl From<RequestError> for GithubError {
     }
 }
 
-impl PullsError {
-    #[must_use = "only inspects the error"]
-    pub const fn is_cancelled(&self) -> bool {
-        matches!(self, Self::Github(error) if error.is_cancelled())
-    }
-}
-
 impl fmt::Display for PullsError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

@@ -1,6 +1,8 @@
+use drakeflake_caches::CacheError;
 use drakeflake_flake::{Listed, LocalCaches};
 
 use super::*;
+use crate::hub::Unanswered;
 use crate::hub::caches::OfHost;
 
 const NIXOS: &str = "https://cache.nixos.org";
@@ -19,10 +21,8 @@ fn unplaced(values: &[&str]) -> Vec<(String, Vec<Location>)> {
         .collect()
 }
 
-fn list() -> CacheList {
-    let mut list = CacheList::default();
-
-    list.handle(CachesMsg::Read(Caches {
+fn caches() -> Caches {
+    Caches {
         host: Ok(OfHost {
             enabled: true,
             substituters: unplaced(&["https://cache.nixos.org/", "https://alpha.example.org"]),
@@ -33,8 +33,14 @@ fn list() -> CacheList {
             keys: listed(&[NIXOS_KEY]),
         }),
         is_here: true,
-    }));
+    }
+}
 
+fn list() -> CacheList {
+    let mut list = CacheList::default();
+
+    let reply = list.reading.pretend((), Ok(caches()));
+    list.handle(CachesMsg::Read(reply));
     list
 }
 
@@ -77,7 +83,6 @@ fn a_cache_is_one_row_with_or_without_a_slash() {
 fn a_test_shows_that_it_runs_and_what_it_found() {
     let mut list = list();
     let address: CacheAddress = NIXOS.parse().unwrap();
-    list.tests.insert(address.clone(), None);
 
     let test = |shown: &CacheList| {
         let shown = shown.json();
@@ -86,19 +91,23 @@ fn a_test_shows_that_it_runs_and_what_it_found() {
         rows.iter().find(|row| row["address"] == NIXOS).unwrap()["test"].clone()
     };
 
+    let info = CacheInfo {
+        store_dir: "/nix/store".to_owned(),
+        priority: Some(40),
+        seconds: 0.5,
+    };
+
+    let first = list.tests.entry(address.clone()).or_default();
+    let reply = first.request.pretend((), Ok(info));
     assert_eq!(test(&list)["running"], true);
 
-    list.handle(CachesMsg::Tested(
-        address.clone(),
-        Ok(CacheInfo {
-            store_dir: "/nix/store".to_owned(),
-            priority: Some(40),
-            seconds: 0.5,
-        }),
-    ));
+    list.handle(CachesMsg::Tested(address.clone(), reply));
     assert_eq!(test(&list)["priority"], 40_i32);
 
-    list.handle(CachesMsg::Tested(address, Err(CacheError::NoCache)));
+    let second = list.tests.entry(address.clone()).or_default();
+    let no_cache = Err(Unanswered::Failed(CacheError::NoCache));
+    let refused = second.request.pretend((), no_cache);
+    list.handle(CachesMsg::Tested(address, refused));
     assert_eq!(test(&list)["running"], false);
     assert_ne!(test(&list)["error"], "");
 }
@@ -118,34 +127,46 @@ fn a_bad_cachix_name_is_refused_and_an_empty_one_forgets_the_answer() {
 }
 
 #[test]
-fn a_question_that_a_reload_ends_can_be_asked_again() {
-    let token = CancelToken::default();
-    let mut list = CacheList {
-        asking: Some(token.clone()),
-        ..CacheList::default()
-    };
+fn a_question_that_a_reload_ends_says_so() {
+    let mut list = list();
+    let reply = list.asking.pretend((), Err(Unanswered::Stopped));
+    list.handle(CachesMsg::Held(reply));
 
-    list.handle(CachesMsg::Stopped);
-    assert_eq!(list.json()["asking"], true, "an older question ended");
+    let shown = list.json();
+    assert_eq!(shown["asking"], false);
+    assert_ne!(shown["holders"]["error"], "");
+}
 
-    token.cancel();
-    list.handle(CachesMsg::Stopped);
-    assert_eq!(list.json()["asking"], false);
+/// Else the page would wait for a list that never comes.
+#[test]
+fn a_list_without_a_target_says_why_and_can_be_read_again() {
+    let mut list = CacheList::default();
+    let reply = list.reading.pretend((), Err(Unanswered::NoTarget));
+    list.handle(CachesMsg::Read(reply));
+
+    let shown = list.json();
+    assert_eq!(shown["loading"], false);
+    assert_eq!(shown["loaded"], false);
+    assert_ne!(shown["error"], "");
 }
 
 #[test]
 fn holders_say_which_cache_is_configured() {
-    let mut list = list();
+    let mut list = CacheList::default();
     let community = KNOWN[0];
 
-    list.handle(CachesMsg::Held(Ok(Holders {
+    let holders = Holders {
         found: BTreeMap::from([(
             "git 2.50".to_owned(),
             vec![NIXOS.parse().unwrap(), community.address.parse().unwrap()],
         )]),
         packages: 1,
         ..Holders::default()
-    })));
+    };
+
+    let answer = Ok((Some(caches()), holders));
+    let reply = list.asking.pretend((), answer);
+    list.handle(CachesMsg::Held(reply));
 
     let shown = list.json();
     assert_eq!(shown["asking"], false);

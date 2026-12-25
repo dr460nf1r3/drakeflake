@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 import "../optiondetails"
 import "form.js" as Form
@@ -47,7 +46,7 @@ Kirigami.ScrollablePage {
     property var problems: ({})
     readonly property var shown: Form.visibleFields(page.fields, page.query, page.showAll)
     readonly property int hiddenCount: page.fields.length - Form.visibleFields(page.fields, "", false).length
-    readonly property var drafts: Form.draftsOf(page.app.unstagedDrafts, page.entry, page.specialisation)
+    readonly property var drafts: page.app.drafts.below(page.entry).filter(draft => draft.specialisation === page.specialisation)
     readonly property var evaluated: {
         void page.options.revision;
         return page.options.entries(page.parentName);
@@ -60,16 +59,15 @@ Kirigami.ScrollablePage {
     }
     readonly property var missing: {
         void page.changes.revision;
-        return page.evaluatedEntry ? [] : Form.missing(page.fields, name => page.textOf(name).length > 0);
+        return page.evaluatedEntry ? [] : Form.missing(page.fields, name => page.shownOf(name).text.length > 0);
     }
     readonly property var hostInfo: {
         void page.app.optionModel.revision;
         return page.app.optionModel.details("networking.hostName");
     }
 
-    function textOf(name: string): string {
-        const draft = page.app.unstagedDrafts[Helpers.changeKey("option", name, page.specialisation)];
-        return draft ? draft.text : Form.savedText(page.changes.setting(name, page.specialisation), page.options.details(name));
+    function shownOf(name: string): var {
+        return page.app.drafts.of(name, page.specialisation) ?? page.app.drafts.saved(name, page.specialisation, Form.unsetText(page.options.details(name)));
     }
 
     // Fields move only while nothing is typed, so none jumps away from the cursor.
@@ -91,35 +89,31 @@ Kirigami.ScrollablePage {
     }
 
     function edit(name: string, change: var): void {
-        const setting = page.changes.setting(name, page.specialisation);
-        const saved = {
-            name: name,
-            text: page.textOf(name),
-            mode: setting.settings.mode || "typed",
-            priority: setting.settings.priority || "",
-            host: page.mixedHosts ? setting.settings.host || "" : page.scopeHost,
-            specialisation: page.specialisation
-        };
-        const key = Helpers.changeKey("option", name, page.specialisation);
+        const keepsHost = page.mixedHosts || page.app.drafts.of(name, page.specialisation) !== null;
 
         page.problems = Object.assign({}, page.problems, {
             [name]: ""
         });
-        page.app.storeDraft(key, Object.assign(saved, page.app.unstagedDrafts[key], change));
+        page.app.drafts.edit(page.shownOf(name), Object.assign(keepsHost ? {} : {
+            host: page.scopeHost
+        }, change));
     }
 
     function drop(name: string): void {
         page.problems = Object.assign({}, page.problems, {
             [name]: ""
         });
-        page.app.storeDraft(Helpers.changeKey("option", name, page.specialisation), null);
+        page.app.drafts.drop({
+            name: name,
+            specialisation: page.specialisation
+        });
     }
 
     function presetFields(): void {
         if (!page.fresh)
             return;
         for (const field of page.fields)
-            if (field.preset.length > 0 && !page.app.unstagedDrafts[Helpers.changeKey("option", field.name, page.specialisation)] && page.changes.setting(field.name, page.specialisation).state === "")
+            if (field.preset.length > 0 && page.app.drafts.of(field.name, page.specialisation) === null && page.changes.setting(field.name, page.specialisation).state === "")
                 page.edit(field.name, {
                     text: field.preset
                 });
@@ -128,7 +122,9 @@ Kirigami.ScrollablePage {
     function chooseScope(specialisation: string, host: string): void {
         const stays = specialisation === page.specialisation;
 
-        Form.moveDrafts(page.app, page.entry, page.specialisation, specialisation, host);
+        for (const draft of page.drafts)
+            page.app.drafts.move(draft, specialisation, host);
+
         page.specialisation = specialisation;
         page.pickedHost = stays || host.length > 0 ? host : null;
 
@@ -143,42 +139,10 @@ Kirigami.ScrollablePage {
         page.arrange();
     }
 
-    // Every problem is found first, so either all fields are staged or none.
     function stage(): void {
-        const problems = {};
-
-        for (const draft of page.drafts) {
-            const error = page.changes.validate(page.typeOf(draft.name), draft.text, draft.mode);
-            if (error.length > 0)
-                problems[draft.name] = error;
-        }
-
-        page.problems = problems;
-        if (Object.keys(problems).length > 0)
-            return;
-
-        if (page.drafts.length === 0)
-            problems[page.entry] = page.changes.stage_entry(page.entry, page.mixedHosts ? "" : page.scopeHost, page.specialisation);
-
-        for (const draft of page.drafts) {
-            const type = page.typeOf(draft.name);
-
-            // A single value of a specialisation always wins, so its priority is not offered.
-            const chosen = draft.specialisation.length === 0 || page.changes.priority_choices(type, draft.text, draft.mode).choices.includes("merge");
-            const error = page.changes.stage_setting(draft.name, type, draft.text, {
-                mode: draft.mode,
-                priority: chosen ? draft.priority : "",
-                host: draft.host,
-                specialisation: draft.specialisation
-            });
-
-            if (error.length > 0)
-                problems[draft.name] = error;
-            else
-                page.app.storeDraft(Helpers.changeKey("option", draft.name, draft.specialisation), null);
-        }
-
-        page.problems = problems;
+        page.problems = page.drafts.length > 0 ? page.app.drafts.stageAll(page.drafts, page.typeOf) : {
+            [page.entry]: page.changes.stage_entry(page.entry, page.mixedHosts ? "" : page.scopeHost, page.specialisation)
+        };
     }
 
     title: page.entry.slice(page.parentName.length + 1)
@@ -232,7 +196,6 @@ Kirigami.ScrollablePage {
             locations: page.evaluated.rows.find(row => row.option === page.entry)?.locations ?? []
 
             onProblemsFound: problems => page.problems = problems
-            onWritten: name => page.drop(name)
             onRemoved: page.app.pageStack.removePage(page)
         }
     }

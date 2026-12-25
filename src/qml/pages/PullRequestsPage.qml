@@ -67,12 +67,11 @@ Kirigami.ScrollablePage {
         }
     ]
 
-    // The lock and the running system can change while another page is open.
-    onVisibleChanged: {
-        if (page.visible)
-            page.pullsModel.load();
+    PageLoad {
+        owner: page
+
+        onLoad: page.pullsModel.load()
     }
-    Component.onCompleted: page.pullsModel.load()
 
     AddPullSheet {
         id: addSheet

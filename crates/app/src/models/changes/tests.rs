@@ -2,6 +2,7 @@ mod caches;
 mod customised;
 mod drafts;
 mod flake_modules;
+mod priorities;
 mod sources;
 mod staging;
 mod typed;
@@ -95,11 +96,23 @@ fn rows_show_the_settings() {
     assert_eq!(settings["effectivePriority"], "before");
     assert_eq!(model.staged_settings("none".into()), serde_json::json!({}));
 
-    let choices = model.priority_choices("list of string".into(), String::new(), "typed".into());
+    let choices = model.priority_choices(
+        "list of string".into(),
+        String::new(),
+        "typed".into(),
+        String::new(),
+    );
+
     assert_eq!(choices["implicit"], "merge");
     assert_eq!(choices["choices"][1], "before");
 
-    let unknown = model.priority_choices("list of string".into(), String::new(), "weird".into());
+    let unknown = model.priority_choices(
+        "list of string".into(),
+        String::new(),
+        "weird".into(),
+        String::new(),
+    );
+
     assert_eq!(unknown, choices, "an unknown mode offers the typed choices");
 }
 

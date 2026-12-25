@@ -86,6 +86,7 @@ fn plan(
     added(
         &hub,
         &hub.nix(),
+        &local_target(dir.path()),
         InputRequest {
             name: name.to_owned(),
             reference: "github:Mic92/sops-nix".parse().unwrap(),
@@ -196,7 +197,12 @@ fn removal(files: &[(&str, &str)]) -> Result<InputPlan, PlanFailure> {
     });
 
     let hub = hub_at(dir.path(), exec);
-    removed(&hub, &hub.nix(), "disko".to_owned())
+    removed(
+        &hub,
+        &hub.nix(),
+        &local_target(dir.path()),
+        "disko".to_owned(),
+    )
 }
 
 fn generated(module: &str) -> String {

@@ -71,7 +71,7 @@ impl Guided {
         self.undo_failed = false;
     }
 
-    /// What [`crate::hub::Hub::put_lock_back`] needs. It stays until the lock is put back.
+    /// What [`crate::hub::guided::put_back`] needs. It stays until the lock is put back.
     pub fn lock_change(&self) -> Option<LockChange> {
         self.lock.clone()
     }

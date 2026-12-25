@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::ChangeModel;
 use super::check::CheckState;
-use super::json::{settings_value, specialisation};
+use super::json::{settings_in_specialisation, settings_value, specialisation};
 use crate::hub::ownfiles::Typed;
 
 impl ChangeModel {
@@ -28,10 +28,15 @@ impl ChangeModel {
                 option,
             };
 
+            let settings = match scope {
+                Some(_) => settings_in_specialisation(&value, settings),
+                None => settings.clone(),
+            };
+
             let staged = model.changes.of_mut(scope).stage_option(
                 &setting.option,
                 value,
-                settings,
+                &settings,
                 model.managed.of(scope),
             );
 

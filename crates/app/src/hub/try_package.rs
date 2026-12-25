@@ -71,7 +71,7 @@ fn build_for_trying(nix: &Nix, target: &Target, attr: &str) -> Result<Vec<PathBu
 }
 
 /// The program `name` from `PATH`, or built from the package of that name.
-pub fn find_or_build(
+pub(super) fn find_or_build(
     nix: &Nix,
     target: Option<&Target>,
     name: &'static str,
@@ -88,7 +88,11 @@ pub fn find_or_build(
         .ok_or(ToolError::NoProgram(name))
 }
 
-pub fn build_tool(nix: &Nix, target: &Target, attr: &str) -> Result<Vec<PathBuf>, BuildError> {
+pub(super) fn build_tool(
+    nix: &Nix,
+    target: &Target,
+    attr: &str,
+) -> Result<Vec<PathBuf>, BuildError> {
     if !is_attr_path(attr) {
         return Err(BuildError::NotAttribute(attr.to_owned()));
     }

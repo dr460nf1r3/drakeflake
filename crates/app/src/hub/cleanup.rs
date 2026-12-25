@@ -168,7 +168,7 @@ pub fn now() -> u64 {
 }
 
 #[must_use = "only measures the store, nothing is cleaned"]
-pub fn usage(kind: SystemKind) -> Usage {
+pub(super) fn usage(kind: SystemKind) -> Usage {
     usage_in(tried_dir().as_deref(), kind)
 }
 

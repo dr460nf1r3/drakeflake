@@ -2,7 +2,7 @@ use drakeflake_file::{StagedChanges, StagedSource, StoredStaged};
 use drakeflake_state::ManagedState;
 
 use super::{ChangeModel, ManagedRead};
-use crate::hub::{ChangesMsg, Staged};
+use crate::hub::{ChangesMsg, Staged, customise};
 
 impl ChangeModel {
     pub(super) fn persist(&mut self) {
@@ -142,7 +142,7 @@ impl ChangeModel {
     }
 
     fn set_managed(&mut self, state: ManagedState) {
-        self.hub.look_for_vanished(&state);
+        customise::look_for_vanished(&self.hub, &state);
         self.managed = state;
         self.managed_read = ManagedRead::Done;
     }

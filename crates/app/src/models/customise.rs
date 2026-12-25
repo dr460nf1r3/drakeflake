@@ -4,7 +4,6 @@ mod rows;
 use core::fmt;
 use std::sync::Arc;
 
-use drakeflake_exec::CancelToken;
 use drakeflake_flake::Rebuilds;
 use drakeflake_render::PackageAttr;
 use drakeflake_state::{ArgumentName, CustomScope, Customisation, Patch};
@@ -13,14 +12,12 @@ use rows::ArgumentRow;
 use serde_json::{Value, json};
 
 use crate::hub::customise::{Loaded, PatchOrigin, Vanished};
-use crate::hub::{ChangesMsg, CustomiseNumber, Hub};
+use crate::hub::{ChangesMsg, Hub, Request, Ticket, customise};
 use crate::models::count_i32;
 use crate::models::vec_model::{handle_all, vec_list_model};
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Job {
-    #[default]
-    None,
     Load,
     Check,
     /// The check that comes before staging.
@@ -40,12 +37,8 @@ pub struct CustomiseModel {
     query: String,
     show_all: bool,
     rows: Vec<ArgumentRow>,
-    job: Job,
-    /// That of `job`, or of the last one.
-    number: CustomiseNumber,
-    token: Option<CancelToken>,
-    error: String,
-    /// The argument `error` is about.
+    request: Request<Job>,
+    /// The argument the error is about.
     culprit: Option<ArgumentName>,
     /// The present changes evaluate.
     checked: bool,
@@ -59,7 +52,6 @@ pub struct CustomiseModel {
 impl fmt::Display for Job {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::None => "",
             Self::Load => "load",
             Self::Check => "check",
             Self::Stage => "stage",
@@ -78,43 +70,28 @@ impl CustomiseModel {
         }
     }
 
-    fn start(&mut self, job: Job, begin: impl FnOnce(&Arc<Hub>, CustomiseNumber) -> CancelToken) {
-        if self.job == Job::None {
-            self.clear_error();
-            self.number = self.number.next();
-            self.token = Some(begin(&self.hub, self.number));
-            self.job = job;
+    fn start(&mut self, job: Job, ask: impl FnOnce(&Arc<Hub>) -> Ticket) {
+        if !self.request.is_running() {
+            self.culprit = None;
+            self.request.ask(job, ask(&self.hub));
         }
     }
 
     fn fetch(&mut self, origin: PatchOrigin) {
         self.patch = None;
-        self.start(Job::Patch, |hub, number| hub.fetch_patch(number, origin));
+        self.start(Job::Patch, |hub| customise::fetch_patch(hub, origin));
         self.refresh();
     }
 
-    fn end(&mut self) -> Job {
-        self.token = None;
-        core::mem::take(&mut self.job)
-    }
-
-    fn stop(&mut self) {
-        if let Some(token) = self.token.take() {
-            token.cancel();
-        }
-
-        self.job = Job::None;
-    }
-
     fn clear_error(&mut self) {
-        self.error.clear();
+        self.request.clear_error();
         self.culprit = None;
     }
 
     fn check_as(&mut self, job: Job) {
         let (attr, draft) = (self.attr.clone(), self.draft.clone());
         self.rebuilds = None;
-        self.start(job, |hub, number| hub.check_customised(number, attr, draft));
+        self.start(job, |hub| customise::check(hub, attr, draft));
         self.refresh();
     }
 
@@ -152,11 +129,13 @@ impl CustomiseModel {
     }
 
     pub fn job(&self) -> String {
-        self.job.to_string()
+        self.request
+            .job()
+            .map_or_else(String::new, |job| job.to_string())
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        self.request.error()
     }
 
     pub fn culprit(&self) -> String {
@@ -239,14 +218,14 @@ impl CustomiseModel {
 
         self.draft = serde_json::from_str(&kept).unwrap_or_else(|_| self.staged.clone());
         let wanted = self.attr.clone();
-        self.start(Job::Load, |hub, number| hub.load_customise(number, wanted));
+        self.start(Job::Load, |hub| customise::load(hub, wanted));
         self.refresh();
     }
 
     #[qslot]
     pub fn close(&mut self) {
-        self.stop();
-        self.clear_error();
+        self.request.reset();
+        self.culprit = None;
         self.attr = PackageAttr::default();
         self.loaded = None;
         self.patch = None;
@@ -369,11 +348,9 @@ impl CustomiseModel {
     pub fn test_build(&mut self) {
         self.clear_error();
 
-        if let Err(error) = self
-            .hub
-            .test_customised(self.attr.clone(), self.draft.clone())
+        if let Err(error) = customise::test_build(&self.hub, self.attr.clone(), self.draft.clone())
         {
-            self.error = error.to_string();
+            self.request.fail(Job::Check, &error);
         }
 
         self.refresh();
@@ -381,7 +358,7 @@ impl CustomiseModel {
 
     #[qslot]
     pub fn cancel(&mut self) {
-        self.stop();
+        self.request.cancel();
         self.refresh();
     }
 

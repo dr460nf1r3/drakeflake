@@ -2,11 +2,9 @@ use std::collections::BTreeSet;
 
 use super::*;
 
-fn target(host: &str) -> Target {
-    Target {
-        host: host.into(),
-        ..Target::default()
-    }
+fn arrive(compared: &mut Compared, comparison: Comparison) {
+    let reply = compared.request.pretend((), Ok(comparison));
+    compared.arrived(reply);
 }
 
 fn compared() -> Compared {
@@ -17,23 +15,25 @@ fn compared() -> Compared {
     };
 
     let mut compared = Compared::default();
-    compared.revisions_arrived(Some(target("alpha")), Vec::new());
-    compared.start(CancelToken::new());
-    compared.arrived(Ok(Comparison {
-        from: Side::Commit("4f2c".to_owned()),
-        to: Side::Now,
-        found: vec![Difference {
-            name: "services.web".into(),
-            kind: DifferenceKind::Changed,
-            lines: vec![
-                part(&["hosts", "a"], Some(json!(80_i32)), Some(json!(81_i32))),
-                part(&[], None, Some(json!({ "_drakeflakeDrv": "git-2" }))),
-                part(&["old"], Some(json!(true)), None),
-            ],
-        }],
-        unread: BTreeSet::from(["bob".into()]),
-        skipped: 2,
-    }));
+    compared.revisions_arrived(Vec::new());
+    arrive(
+        &mut compared,
+        Comparison {
+            from: Side::Commit("4f2c".to_owned()),
+            to: Side::Now,
+            found: vec![Difference {
+                name: "services.web".into(),
+                kind: DifferenceKind::Changed,
+                lines: vec![
+                    part(&["hosts", "a"], Some(json!(80_i32)), Some(json!(81_i32))),
+                    part(&[], None, Some(json!({ "_drakeflakeDrv": "git-2" }))),
+                    part(&["old"], Some(json!(true)), None),
+                ],
+            }],
+            unread: BTreeSet::from(["bob".into()]),
+            skipped: 2,
+        },
+    );
     compared
 }
 
@@ -60,28 +60,29 @@ fn only_a_comparison_with_now_goes_out_of_date() {
     compared.forget_now();
     assert!(compared.value().is_null());
 
-    compared.arrived(Ok(Comparison {
-        from: Side::Commit("4f2c".to_owned()),
-        to: Side::Commit("5a1b".to_owned()),
-        found: Vec::new(),
-        unread: BTreeSet::new(),
-        skipped: 0,
-    }));
+    arrive(
+        &mut compared,
+        Comparison {
+            from: Side::Commit("4f2c".to_owned()),
+            to: Side::Commit("5a1b".to_owned()),
+            found: Vec::new(),
+            unread: BTreeSet::new(),
+            skipped: 0,
+        },
+    );
     compared.forget_now();
     assert!(!compared.value().is_null());
 }
 
 #[test]
-fn a_comparison_belongs_to_one_host() {
+fn another_target_drops_the_comparison_and_the_commits() {
     let mut compared = compared();
-
-    compared.revisions_arrived(Some(target("alpha")), Vec::new());
-    assert!(!compared.value().is_null());
-
-    compared.revisions_arrived(Some(target("beta")), Vec::new());
-    assert!(compared.value().is_null());
     assert_eq!(
         compared.revisions(),
         json!({ "known": true, "commits": [] })
     );
+
+    compared.reset();
+    assert!(compared.value().is_null());
+    assert_eq!(compared.revisions()["known"], false);
 }

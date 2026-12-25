@@ -1,19 +1,9 @@
 use super::*;
-use crate::hub::PreviewError;
+use crate::hub::{PreviewError, Ticket, Unanswered};
 
-fn target(host: &str) -> Target {
-    Target {
-        flake: "/etc/nixos".to_owned(),
-        host: host.into(),
-        ..Target::default()
-    }
-}
-
-fn shown(host: &str) -> UpgradeMsg {
-    UpgradeMsg::Shown {
-        target: Some(target(host)),
-        next_release: Some("26.05".to_owned()),
-    }
+fn check(model: &mut UpgradeModel, result: Result<UpgradeReport, Unanswered<PreviewError>>) {
+    let reply = model.request.pretend((), result);
+    model.handle(UpgradeMsg::Checked(reply));
 }
 
 fn model_with_report() -> UpgradeModel {
@@ -22,8 +12,8 @@ fn model_with_report() -> UpgradeModel {
 
 fn model_checked_with(basis: Basis) -> UpgradeModel {
     let mut model = UpgradeModel::default();
-    model.handle(shown("alpha"));
-    model.handle(UpgradeMsg::Checked(Ok(UpgradeReport {
+    model.handle(UpgradeMsg::NextRelease(Some("26.05".to_owned())));
+    let report = UpgradeReport {
         basis,
         new_options: NewOptions::Found(vec![Addition {
             name: "programs.git.lfs.enable".into(),
@@ -44,7 +34,9 @@ fn model_checked_with(basis: Basis) -> UpgradeModel {
             },
             Vec::new(),
         )],
-    })));
+    };
+
+    check(&mut model, Ok(report));
     model
 }
 
@@ -57,28 +49,6 @@ fn a_rename_reaches_the_page_with_both_names() {
     assert_eq!(rows[0]["option"], "a.old");
     assert_eq!(rows[0]["to"], "a.new");
     assert_eq!(rows[0]["kind"], "renamed");
-}
-
-#[test]
-fn a_report_belongs_to_one_host() {
-    let mut model = model_with_report();
-
-    model.handle(shown("alpha"));
-    assert_eq!(model.basis(), "newest");
-
-    model.handle(shown("beta"));
-    assert_eq!(model.basis(), "");
-}
-
-#[test]
-fn a_cancelled_check_is_no_error() {
-    let mut model = UpgradeModel::default();
-
-    model.handle(UpgradeMsg::Checked(Err(PreviewError::Cancelled)));
-    assert_eq!(model.error(), "");
-
-    model.handle(UpgradeMsg::Checked(Err(PreviewError::NotLocal)));
-    assert_ne!(model.error(), "");
 }
 
 #[test]
@@ -96,11 +66,13 @@ fn a_new_option_comes_with_its_reason() {
 #[test]
 fn a_failed_look_for_new_options_keeps_the_rest_of_the_report() {
     let mut model = UpgradeModel::default();
-    model.handle(UpgradeMsg::Checked(Ok(UpgradeReport {
+    let report = UpgradeReport {
         basis: Basis::Newest,
         new_options: NewOptions::Failed("no network".to_owned()),
         notices: Vec::new(),
-    })));
+    };
+
+    check(&mut model, Ok(report));
 
     assert_eq!(model.new_options_state(), "failed");
     assert_eq!(model.new_options_error(), "no network");
@@ -111,7 +83,8 @@ fn a_failed_look_for_new_options_keeps_the_rest_of_the_report() {
 #[test]
 fn another_target_drops_the_report() {
     let mut model = model_with_report();
-    model.running = Some(CancelToken::new());
+    assert_eq!(model.next_release(), "26.05");
+    model.request.ask((), Ticket::default());
 
     model.handle(UpgradeMsg::Reset);
 
@@ -123,9 +96,9 @@ fn another_target_drops_the_report() {
 fn changed_files_start_a_check_only_for_the_inputs_in_use() {
     let mut current = model_checked_with(Basis::Current);
     current.handle(UpgradeMsg::Outdated);
-    assert!(current.running.is_some());
+    assert!(current.checking());
 
     let mut newest = model_with_report();
     newest.handle(UpgradeMsg::Outdated);
-    assert!(newest.running.is_none());
+    assert!(!newest.checking());
 }

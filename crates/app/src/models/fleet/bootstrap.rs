@@ -16,6 +16,7 @@ use super::deploy::{command_line, outcome_word};
 use super::remembered::{changed, overlay};
 use super::settings::{whole_numbers, without_remembered};
 use super::{FleetModel, Phase};
+use crate::hub::fleet;
 use crate::hub::fleet::{BootstrapEnd, BootstrapRequest, Bootstrapped};
 use crate::models::relay::SystemNote;
 
@@ -252,7 +253,7 @@ impl FleetModel {
             run: checked.run,
         };
 
-        match self.hub.bootstrap_fleet_node(request) {
+        match fleet::bootstrap(&self.hub, request) {
             Ok(()) => {
                 self.forget_results();
                 self.bootstrap = LastBootstrap {

@@ -7,14 +7,9 @@ use super::OwnFilesModel;
 use crate::hub::ownfiles::{Placement, Renaming};
 
 impl OwnFilesModel {
-    pub(super) fn want(&mut self, option: OptionName, placement: Option<Placement>) {
-        if let Some(token) = self.listing.take() {
-            token.cancel();
-        }
-
+    pub(super) fn want(&mut self, placement: Option<Placement>) {
+        self.listing.reset();
         self.targets.clear();
-        self.targets_error.clear();
-        self.wanted = option;
         self.placement = placement;
     }
 

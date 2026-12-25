@@ -2,21 +2,18 @@ use core::fmt;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use drakeflake_exec::CancelToken;
-use drakeflake_pins::{Cpu, Module, PinsError};
+use drakeflake_pins::{Cpu, Module};
 use drakeflake_render::PackageAttr;
 use drakeflake_state::{Commit, Origin, Pin, PinnedPackage};
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
-use crate::hub::pins::{Found, Hardware, Pinned, PinsMsg, Update};
-use crate::hub::{ChangesMsg, Hub};
+use crate::hub::pins::{Checked, Found, Hardware, Pinned, PinsMsg, Update};
+use crate::hub::{ChangesMsg, Hub, Request, Ticket, pins};
 use crate::models::vec_model::handle_all;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Job {
-    #[default]
-    None,
     LookUp,
     Check,
     Update,
@@ -26,7 +23,6 @@ enum Job {
 impl fmt::Display for Job {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::None => "",
             Self::LookUp => "look-up",
             Self::Check => "check",
             Self::Update => "update",
@@ -39,11 +35,8 @@ impl fmt::Display for Job {
 #[derive(Default)]
 pub struct PinsModel {
     hub: Arc<Hub>,
-    job: Job,
-    token: Option<CancelToken>,
-    /// The job `error` belongs to, so only the page that started it shows it.
-    failed: Job,
-    error: String,
+    /// Only the page that started a job shows its error.
+    request: Request<Job>,
     found: Option<Found>,
     /// The newest commits of the last check.
     newest: BTreeMap<Origin, Commit>,
@@ -62,60 +55,56 @@ impl PinsModel {
         }
     }
 
-    fn start(&mut self, job: Job, begin: impl FnOnce(&Arc<Hub>) -> CancelToken) {
-        if self.job == Job::None {
-            self.error.clear();
+    fn start(&mut self, job: Job, ask: impl FnOnce(&Arc<Hub>) -> Ticket) {
+        if !self.request.is_running() {
             self.current.clear();
-            self.token = Some(begin(&self.hub));
-            self.job = job;
+            self.request.ask(job, ask(&self.hub));
         }
     }
 
-    fn end<T>(&mut self, result: Result<T, PinsError>) -> Option<T> {
-        let failed = core::mem::take(&mut self.job);
-        self.token = None;
+    fn checked(&mut self, checked: Checked) {
+        let mut problems = Vec::new();
 
-        result
-            .inspect_err(|error| {
-                if !error.is_cancelled() {
-                    log::warn!("{error}");
-                    self.failed = failed;
-                    self.error = error.to_string();
+        for (origin, result) in checked {
+            match result {
+                Ok(commit) => {
+                    self.newest.insert(origin, commit);
                 }
-            })
-            .ok()
+                Err(error) => problems.push(format!("{}: {error}", origin.label())),
+            }
+        }
+
+        self.request.fail(Job::Check, &problems.join("\n"));
     }
 
     fn handle(&mut self, message: PinsMsg) {
         match message {
-            PinsMsg::Found(result) => self.found = self.end(result),
-            PinsMsg::Checked(checked) => {
-                let mut problems = Vec::new();
-                self.end(Ok(()));
-
-                for (origin, result) in checked {
-                    match result {
-                        Ok(commit) => {
-                            self.newest.insert(origin, commit);
-                        }
-                        Err(error) if error.is_cancelled() => {}
-                        Err(error) => problems.push(format!("{}: {error}", origin.label())),
-                    }
-                }
-
-                self.failed = Job::Check;
-                self.error = problems.join("\n");
+            PinsMsg::Reset => {
+                self.request.reset();
+                self.found = None;
+                self.newest.clear();
+                self.current.clear();
+                self.hardware = None;
+                self.modules = None;
             }
-            PinsMsg::Updated(origin, result) => {
-                let update = self.end(result);
-
-                // The branch may have moved on since the check.
-                if update.is_some() {
-                    self.newest.remove(&origin);
+            PinsMsg::Found(reply) => {
+                if let Some(found) = self.request.answer(reply) {
+                    self.found = Some(found);
                 }
+            }
+            PinsMsg::Checked(reply) => {
+                if let Some(checked) = self.request.answer(reply) {
+                    self.checked(checked);
+                }
+            }
+            PinsMsg::Updated(reply) => {
+                if let Some((origin, update)) = self.request.answer(reply) {
+                    // The branch may have moved on since the check.
+                    self.newest.remove(&origin);
 
-                if update == Some(Update::Current) {
-                    self.current = origin.label();
+                    if update == Update::Current {
+                        self.current = origin.label();
+                    }
                 }
             }
             PinsMsg::Hardware(hardware) => {
@@ -124,13 +113,12 @@ impl PinsModel {
                     self.hardware = hardware;
                 }
             }
-            PinsMsg::Modules(result) => self.modules = self.end(result),
+            PinsMsg::Modules(reply) => {
+                if let Some(modules) = self.request.answer(reply) {
+                    self.modules = Some(modules);
+                }
+            }
         }
-    }
-
-    fn refuse(&mut self, job: Job, error: impl ToString) {
-        self.failed = job;
-        self.error = error.to_string();
     }
 }
 
@@ -146,15 +134,15 @@ impl PinsModel {
     qproperty!("modules", Read = modules, Notify = state_changed);
 
     pub fn job(&self) -> String {
-        self.job.to_string()
+        name_of(self.request.job())
     }
 
     pub fn failed(&self) -> String {
-        self.failed.to_string()
+        name_of(self.request.failed())
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        self.request.error()
     }
 
     pub fn found(&self) -> Value {
@@ -220,11 +208,11 @@ impl PinsModel {
             drakeflake_validate::parse_package(attr),
             source.parse::<Origin>(),
         ) {
-            (Err(error), _) => self.refuse(Job::LookUp, error),
-            (Ok(_), Err(error)) => self.refuse(Job::LookUp, error),
+            (Err(error), _) => self.request.fail(Job::LookUp, &error),
+            (Ok(_), Err(error)) => self.request.fail(Job::LookUp, &error),
             (Ok(_), Ok(origin)) => {
                 let attr = PackageAttr::from(attr);
-                self.start(Job::LookUp, |hub| hub.look_up_pinned(attr, origin));
+                self.start(Job::LookUp, |hub| pins::look_up(hub, attr, origin));
             }
         }
 
@@ -246,12 +234,12 @@ impl PinsModel {
     /// Drops the answer and the error of the dialog.
     #[qslot]
     pub fn forget(&mut self) {
-        if self.job == Job::LookUp {
-            self.cancel();
+        if self.request.job() == Some(Job::LookUp) {
+            self.request.cancel();
         }
 
-        if self.failed == Job::LookUp {
-            self.error.clear();
+        if self.request.failed() == Some(Job::LookUp) {
+            self.request.clear_error();
         }
 
         self.found = None;
@@ -259,23 +247,21 @@ impl PinsModel {
     }
 
     #[qslot]
-    pub fn cancel(&self) {
-        if let Some(token) = &self.token {
-            token.cancel();
-        }
+    pub fn cancel(&mut self) {
+        self.request.cancel();
     }
 
     #[qslot]
     pub fn check(&mut self) {
-        self.start(Job::Check, Hub::check_pins);
+        self.start(Job::Check, pins::check);
         self.state_changed();
     }
 
     #[qslot]
     pub fn update(&mut self, source: String) {
         match source.parse::<Origin>() {
-            Ok(origin) => self.start(Job::Update, |hub| hub.update_pin(origin)),
-            Err(error) => self.refuse(Job::Check, error),
+            Ok(origin) => self.start(Job::Update, |hub| pins::update(hub, origin)),
+            Err(error) => self.request.fail(Job::Check, &error),
         }
 
         self.state_changed();
@@ -283,14 +269,14 @@ impl PinsModel {
 
     #[qslot]
     pub fn load_hardware(&self) {
-        self.hub.look_at_hardware();
+        pins::look_at_hardware(&self.hub);
     }
 
     #[qslot]
     pub fn find_modules(&mut self) {
         if let Some(hardware) = &self.hardware {
             let machine = hardware.machine.clone();
-            self.start(Job::Modules, |hub| hub.find_modules(machine));
+            self.start(Job::Modules, |hub| pins::find_modules(hub, machine));
         }
 
         self.state_changed();
@@ -311,10 +297,14 @@ impl PinsModel {
 
     #[qslot]
     pub fn dismiss(&mut self) {
-        self.error.clear();
+        self.request.clear_error();
         self.current.clear();
         self.state_changed();
     }
+}
+
+fn name_of(job: Option<Job>) -> String {
+    job.map_or_else(String::new, |job| job.to_string())
 }
 
 #[cfg(test)]

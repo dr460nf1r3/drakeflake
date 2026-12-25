@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtTest
 
-import "../src/qml/main/helpers.js" as Helpers
+import "../src/qml/main"
 import "../src/qml/pages"
 
 Item {
@@ -69,12 +69,9 @@ Item {
         readonly property var pageStack: null
         readonly property bool vibrancy: false
         readonly property string highlightTheme: ""
-        property var targetDrafts: ({})
-        property string draftTarget: "/flake#alpha"
-        readonly property var unstagedDrafts: fakeApp.targetDrafts[fakeApp.draftTarget] ?? {}
-
-        function storeDraft(key: string, draft: var): void {
-            fakeApp.targetDrafts = Helpers.withDraft(fakeApp.targetDrafts, fakeApp.draftTarget, key, draft);
+        readonly property Drafts drafts: Drafts {
+            changes: fakeChanges
+            target: "/flake#alpha"
         }
 
         function docText(text: string): string {
@@ -93,8 +90,8 @@ Item {
 
     TestCase {
         function init(): void {
-            fakeApp.targetDrafts = {};
-            fakeApp.draftTarget = "/flake#alpha";
+            fakeApp.drafts.byTarget = {};
+            fakeApp.drafts.target = "/flake#alpha";
             fakeChanges.calls = [];
             fakeChanges.scoped = {};
         }
@@ -122,32 +119,62 @@ Item {
 
         function test_typedTextMovesToTheScopeAndIsStagedThere(): void {
             const page = opened();
-            page.editSettings("typed", "force");
+            page.change({
+                priority: "force"
+            });
             page.edit("maybe");
             page.chooseScope("travel", "");
             compare(page.editText, "maybe");
-            compare(Object.keys(fakeApp.unstagedDrafts), ["specialisation:travel:option:a.enable"]);
+            compare(fakeApp.drafts.all.map(draft => draft.specialisation), ["travel"]);
 
             page.stage();
-            compare(fakeChanges.calls, [["a.enable", "maybe", "travel", ""]]);
+            compare(fakeChanges.calls, [["a.enable", "maybe", "travel", "force"]]);
         }
 
         function test_typedTextStaysWithItsTarget(): void {
             const page = opened();
             page.edit("maybe");
 
-            fakeApp.draftTarget = "/flake#beta";
+            fakeApp.drafts.target = "/flake#beta";
             page.show("a.enable", "");
             compare(page.editText, "false");
-            compare(fakeApp.unstagedDrafts, {});
+            compare(fakeApp.drafts.all, []);
 
-            fakeApp.draftTarget = "/flake#alpha";
+            fakeApp.drafts.target = "/flake#alpha";
             page.show("a.enable", "");
             compare(page.editText, "maybe");
 
             page.revert();
             compare(page.editText, "false");
-            compare(fakeApp.unstagedDrafts, {});
+            compare(fakeApp.drafts.all, []);
+        }
+
+        function test_anOpenPageFollowsItsTarget(): void {
+            const page = opened();
+            page.edit("maybe");
+            fakeApp.drafts.target = "/flake#beta";
+            compare(page.editText, "false");
+            page.edit("other");
+            fakeApp.drafts.target = "/flake#alpha";
+            compare(page.editText, "maybe");
+        }
+
+        function test_aWrittenDraftLeavesThePage(): void {
+            const page = opened();
+            page.edit("maybe");
+            fakeApp.drafts.written(page.draft);
+            verify(!page.dirty);
+            compare(page.editText, "false");
+        }
+
+        function test_aRefusalStaysUntilTheNextInput(): void {
+            const page = opened();
+            page.edit("maybe");
+            page.stageError = "refused";
+            fakeChanges.revision++;
+            compare(page.stageError, "refused");
+            page.edit("true");
+            compare(page.stageError, "");
         }
 
         function test_aDraftDoesNotReplaceTheScopeThatWasAskedFor(): void {
@@ -167,7 +194,7 @@ Item {
             page.edit("typed");
             action.staged();
             verify(!page.dirty);
-            compare(fakeApp.unstagedDrafts, {});
+            compare(fakeApp.drafts.all, []);
 
             page.chooseScope("", "alpha");
             verify(!action.visible);

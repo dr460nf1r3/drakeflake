@@ -62,7 +62,11 @@ impl core::error::Error for OpenError {
 }
 
 #[must_use = "only looks the option up, nothing is opened"]
-pub fn locate(option: &OptionName, files: &[String], flake_dir: Option<&Path>) -> Vec<Location> {
+pub(super) fn locate(
+    option: &OptionName,
+    files: &[String],
+    flake_dir: Option<&Path>,
+) -> Vec<Location> {
     files
         .iter()
         .map(|file| {
@@ -103,7 +107,7 @@ pub fn locate(option: &OptionName, files: &[String], flake_dir: Option<&Path>) -
 
 /// Reads and parses files, so it runs off the GUI thread.
 #[must_use = "only looks the options up, nothing is opened"]
-pub fn locate_all(
+pub(super) fn locate_all(
     snapshot: &ValueSnapshot,
     flake_dir: Option<&Path>,
 ) -> HashMap<OptionName, Vec<Location>> {
@@ -204,7 +208,7 @@ fn report(hub: &Hub, opened: Result<String, OpenError>) {
     }
 }
 
-pub fn open_in_editor(exec: &Context, file: &str, line: usize) -> Result<String, OpenError> {
+pub(super) fn open_in_editor(exec: &Context, file: &str, line: usize) -> Result<String, OpenError> {
     let path = Path::new(file);
 
     if !path.is_absolute() {

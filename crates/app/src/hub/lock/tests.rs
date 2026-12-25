@@ -54,7 +54,7 @@ fn updates_need_valid_names_and_a_local_flake() {
 
     for bad in ["", "--commit-lock-file", "a b", "../x", "x/y"] {
         assert!(matches!(
-            local.update_lock(vec!["nixpkgs".to_owned(), bad.to_owned()]),
+            update(&local, vec!["nixpkgs".to_owned(), bad.to_owned()]),
             Err(HubError::Invalid(reason)) if *reason == format!("\"{bad}\" is not an input name")
         ));
     }
@@ -71,11 +71,11 @@ fn updates_need_valid_names_and_a_local_flake() {
     }));
 
     assert!(matches!(
-        hub_with(None).update_lock(Vec::new()),
+        update(&hub_with(None), Vec::new()),
         Err(HubError::Invalid(reason)) if *reason == not_local
     ));
     assert!(matches!(
-        remote.update_lock(Vec::new()),
+        update(&remote, Vec::new()),
         Err(HubError::Invalid(reason)) if *reason == not_local
     ));
 }

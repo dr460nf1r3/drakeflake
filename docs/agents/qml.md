@@ -14,12 +14,33 @@
 - Free text (values, branch names, paths, links) goes into a translated text with
   `Helpers.fill`. Chained `.arg()` calls also fill a `%1` inside of such a text.
 - Models never borrow each other. Cross-model work goes through `hub::Mailbox`.
-- What a model holds about one flake or host is dropped on its `Reset` message,
-  which `hub/load.rs` posts when another target loads. A background answer about
-  the target goes through `Hub::post_about_target`, so it cannot arrive late. The
-  page loads again when `target_ready` becomes true.
+- What a model holds about one flake or host is dropped on its `Reset` message.
+  `Mailboxes::announce_load` posts it, and does not compile until a new mailbox
+  is named there. A model keeps no copy of the target to compare with.
+- A new model gets one line in `mailboxes!` (`hub/mailboxes.rs`), one in `models!`
+  (`wiring.rs`) and one property in `Main.qml`. The compiler then asks for its
+  reset and its constructor, and a test compares the names with `Main.qml`.
+- A model calls the functions of the hub modules, `pins::check(&self.hub)`. `Hub`
+  itself answers only for the state it hides. A function that only the hub may
+  call is `pub(super)`.
+- A model asks through `Hub::ask_about_target`, or `Hub::ask` for a read that
+  goes on when another target loads. It keeps the ticket in a `Request`, which
+  holds running, cancel and error, and drops late answers. Every question ends
+  with a `Reply`, also after a panic, a reload or without a target.
+- `Request::cancel` waits for the job to end and shows no error.
+  `Request::reset` forgets it at once.
+- A page says what it loads with one `PageLoad`. Bind `targetReady` when it needs
+  a target, `running` when a run can change it, `basis` for anything else it
+  depends on, and `loaded` when what is there may stay. Never react to
+  `target_ready` or `visible` by hand.
 - Structured data is `serde_json::Value`. QML never parses or stringifies model
   data. QML numbers are floats, so pass integers that must stay integers as `i32`.
+- What was typed and is not staged lives in `app.drafts` (`main/Drafts.qml`) and
+  nowhere else. A page shows `drafts.of(…) ?? drafts.saved(…)` and forwards each
+  input to `drafts.edit`. It keeps no copy of the text. A test uses the real
+  `Drafts` with a stand-in for the change model.
+- Drafts stay in QML. A slot returns a new object on every call, so a key press
+  would reach all fields of a form. `tst_DraftTyping.qml` counts that.
 - A binding that calls a model slot depends on the model's `revision` through
   `void model.revision;`. A bare `model.revision;` keeps the dependency too, but
   qmllint reports it as `confusing-expression-statement`.

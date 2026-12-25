@@ -7,6 +7,7 @@ use super::apply::render_plan;
 use super::error::state_failure;
 use super::operations::{Exclusive, Operation, Outcome};
 use super::{Hub, HubError, LoadGeneration, SetupMsg, reload};
+use crate::hub::load;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImportCheck {
@@ -136,7 +137,7 @@ pub fn check_import(owner: &Arc<Hub>) {
 
                     // The running or failed load read the flake without the file.
                     if unread {
-                        hub.restart_load();
+                        load::restart(hub);
                     }
                 });
                 Outcome::Succeeded

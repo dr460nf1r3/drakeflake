@@ -2,8 +2,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use super::{FleetModel, Phase};
-use crate::hub::Hub;
 use crate::hub::fleet::{FleetMsg, FleetNodes, Reload};
+use crate::hub::{Hub, fleet};
 use crate::models::config::SavedConfig;
 use crate::models::relay::Relay;
 
@@ -25,12 +25,10 @@ impl FleetModel {
         }
 
         // The comparison reads the hive as it was. It counts as running until its end arrives.
-        if let Some(comparing) = &self.comparing {
-            comparing.cancel();
-        }
+        self.comparing.cancel();
 
         self.phase = Phase::Loading;
-        self.hub.reload_fleet();
+        fleet::reload_fleet(&self.hub);
         self.state_changed();
     }
 
@@ -107,6 +105,11 @@ impl FleetModel {
             }
             FleetMsg::Status(found) => self.take_status(found),
             FleetMsg::Systems(found) => self.take_systems(found),
+            FleetMsg::Compared(reply) => {
+                if let Some(found) = self.comparing.answer(reply) {
+                    self.take_systems(found);
+                }
+            }
             FleetMsg::Progress(states) => self.take_progress(states),
             FleetMsg::Deployed(outcome) => self.take_deployed(outcome),
             FleetMsg::ReviewProgress(states) => self.take_review_progress(states),

@@ -1,8 +1,11 @@
 use drakeflake_exec::Context;
-use drakeflake_exec::testing::{clone_in, commit, run_git};
+use drakeflake_exec::testing::{clone_in, commit, failure, run_git};
 
 use super::*;
-use crate::hub::test_support::{console_lines, hub_with, local_target, system_until_finished};
+use crate::hub::fleet::Reload;
+use crate::hub::test_support::{
+    console_lines, hub_with, local_target, reloading_hub, system_until_finished, wait_until_idle,
+};
 
 fn fetched(flake: &Path) -> Exclusive {
     let run = Exclusive::detached(&hub_with(Some(local_target(flake))));
@@ -176,4 +179,17 @@ fn a_refusal_names_only_some_files() {
     let files: Vec<String> = (1..=7_u8).map(|number| format!("{number}.nix")).collect();
 
     assert!(refusal(&files).contains("changes: 1.nix, 2.nix, 3.nix, 4.nix, 5.nix and 2 more."));
+}
+
+#[test]
+fn the_branch_of_a_flake_that_was_left_is_not_shown() {
+    for (reload, answers) in [(Reload::SameFlake, 1), (Reload::OtherFlake, 0)] {
+        let target = local_target(Path::new("/flake"));
+        let hub = reloading_hub(target, reload, |_| Ok(failure("fatal: no")));
+
+        load(&hub);
+        wait_until_idle(&hub);
+
+        assert_eq!(hub.mail.generations.take().len(), answers, "{reload:?}");
+    }
 }

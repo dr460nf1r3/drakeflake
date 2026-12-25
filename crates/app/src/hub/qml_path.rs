@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde::Serializer;
 
-pub fn lossy<S>(path: &Path, serializer: S) -> Result<S::Ok, S::Error>
+pub(super) fn lossy<S>(path: &Path, serializer: S) -> Result<S::Ok, S::Error>
 where
     S: Serializer,
 {
@@ -16,7 +16,7 @@ where
 
 /// QML reads an unknown text as an empty string, not as `null`.
 #[expect(clippy::ref_option, reason = "serde hands the field over by reference")]
-pub fn or_empty<S>(text: &Option<String>, serializer: S) -> Result<S::Ok, S::Error>
+pub(super) fn or_empty<S>(text: &Option<String>, serializer: S) -> Result<S::Ok, S::Error>
 where
     S: Serializer,
 {
@@ -25,7 +25,7 @@ where
 
 /// QML reads an unknown time as 0, which it shows as unknown.
 #[expect(clippy::ref_option, reason = "serde hands the field over by reference")]
-pub fn or_zero<S>(seconds: &Option<u64>, serializer: S) -> Result<S::Ok, S::Error>
+pub(super) fn or_zero<S>(seconds: &Option<u64>, serializer: S) -> Result<S::Ok, S::Error>
 where
     S: Serializer,
 {

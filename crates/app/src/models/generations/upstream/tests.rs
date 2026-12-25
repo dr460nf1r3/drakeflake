@@ -41,7 +41,7 @@ fn followed(head: Head) -> Followed {
         }],
     };
 
-    followed.arrived(Followable::Repository(Ok(synced)), None);
+    followed.arrived(Followable::Repository(Ok(synced)));
     followed
 }
 
@@ -69,19 +69,15 @@ fn a_flake_without_a_repository_has_a_state_too() {
     let mut found = Followed::default();
     assert_eq!(found.value(), json!({ "state": "" }));
 
-    found.arrived(Followable::NotLocal, None);
+    found.arrived(Followable::NotLocal);
     assert_eq!(found.value(), json!({ "state": "remote" }));
 
-    found.arrived(
-        Followable::Repository(Err(RepositoryError::NoRepository)),
-        None,
-    );
+    found.arrived(Followable::Repository(Err(RepositoryError::NoRepository)));
     assert_eq!(found.value(), json!({ "state": "none" }));
 
-    found.arrived(
-        Followable::Repository(Err(RepositoryError::Refused(failure("")))),
-        None,
-    );
+    found.arrived(Followable::Repository(Err(RepositoryError::Refused(
+        failure(""),
+    ))));
     assert_eq!(found.value()["state"], "error");
     assert_eq!(found.behind(), 0_i32);
 }
@@ -104,21 +100,6 @@ fn the_page_gets_the_branch_and_its_new_commits() {
             ],
         })
     );
-}
-
-#[test]
-fn a_problem_stays_with_its_flake() {
-    let mut found = Followed::default();
-    let alpha = || Some("/flakes/alpha".to_owned());
-    found.arrived(Followable::NotLocal, alpha());
-    found.stopped("Diverged.".to_owned());
-
-    found.arrived(Followable::NotLocal, alpha());
-    found.arrived(Followable::NotLocal, None);
-    assert_eq!(found.problem(), "Diverged.");
-
-    found.arrived(Followable::NotLocal, Some("/flakes/beta".to_owned()));
-    assert_eq!(found.problem(), "");
 }
 
 #[test]

@@ -60,7 +60,7 @@ function write(test) {
             then: () => {
                 test.check(own(test).outcome.state === "done", "outcome: " + JSON.stringify(own(test).outcome));
                 test.check(test.app.changeModel.option_state(added) === "", "the value is staged as well");
-                test.check(test.app.unstagedDrafts["option:" + added] === undefined, "the written value stays as a draft");
+                test.check(test.app.drafts.of(added, "") === null, "the written value stays as a draft");
             },
             delay: 500
         },

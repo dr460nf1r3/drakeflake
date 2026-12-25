@@ -1,17 +1,16 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use drakeflake_exec::CancelToken;
 use drakeflake_file::{Owner, Place};
 use drakeflake_flake::{Nix, PackageLists, SystemKind, Target, package_lists};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::{OptionName, PackageAttr, render_attr_name};
 use serde::Serialize;
 
-use super::super::Hub;
 use super::super::changeset::{Expected, shown_name};
 use super::super::editor::local_copy;
 use super::super::system::module_kind;
+use super::super::{Hub, Ticket};
 use super::error::{OwnFileError, refusal};
 use super::files::Imported;
 use super::planning::{Edited, Planning};
@@ -68,20 +67,15 @@ pub struct Holder {
     pub own: bool,
 }
 
-pub fn look_for_lists(hub: &Arc<Hub>, query: ListQuery) -> CancelToken {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_cancellable("package-lists", move |hub, nix| {
-        let result = match query.edit {
-            ListEdit::Add => takers(hub, nix, &query),
-            ListEdit::Remove => holders(hub, nix, &query),
-        }
-        .inspect_err(|error| log::info!("no lists for {}: {error}", query.attr));
-
-        hub.post_about_target(epoch, |mail| {
-            mail.own_files.post(OwnFilesMsg::Lists { query, result });
-        });
-    })
+pub fn look_for_lists(hub: &Arc<Hub>, query: ListQuery) -> Ticket {
+    hub.ask_about_target(
+        "package-lists",
+        move |job, _| match query.edit {
+            ListEdit::Add => takers(&job.hub, &job.nix, &query),
+            ListEdit::Remove => holders(&job.hub, &job.nix, &query),
+        },
+        |mail, reply| mail.own_files.post(OwnFilesMsg::Lists(reply)),
+    )
 }
 
 /// The lists of one place. A new list is made for the first one.

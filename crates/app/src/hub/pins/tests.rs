@@ -5,7 +5,9 @@ use drakeflake_exec::{Captured, ExecError};
 use drakeflake_pins::Cpu;
 
 use super::*;
-use crate::hub::test_support::local_target;
+use crate::hub::Unanswered;
+use crate::hub::fleet::Reload;
+use crate::hub::test_support::{local_target, reloading_hub, wait_until_idle};
 
 const WAIT: Duration = Duration::from_secs(10);
 const OLD: &str = "1111111111111111111111111111111111111111";
@@ -74,6 +76,14 @@ fn answer(hub: &Hub) -> PinsMsg {
     hub.mail.pins.wait_take(WAIT).pop().unwrap()
 }
 
+fn updated(hub: &Hub) -> Result<(Origin, Update), Unanswered<PinsError>> {
+    let PinsMsg::Updated(reply) = answer(hub) else {
+        panic!("the source was not updated");
+    };
+
+    reply.into_result()
+}
+
 #[test]
 fn a_new_source_is_downloaded_and_a_used_one_keeps_its_revision() {
     let dir = tempfile::tempdir().unwrap();
@@ -84,11 +94,13 @@ fn a_new_source_is_downloaded_and_a_used_one_keeps_its_revision() {
         (state(OLD), OLD, 0),
     ] {
         let (runner, hub) = hub(dir.path(), plan, script());
-        look_up(&hub, "jq".into(), unstable());
+        _ = look_up(&hub, "jq".into(), unstable());
 
-        let PinsMsg::Found(Ok(found)) = answer(&hub) else {
-            panic!("the package was not found");
+        let PinsMsg::Found(reply) = answer(&hub) else {
+            panic!("the package was not looked for");
         };
+
+        let found = reply.into_result().unwrap();
 
         let prefetched = runner
             .calls()
@@ -108,21 +120,15 @@ fn an_update_stages_only_a_newer_commit() {
     let script = || upstream(NEW, dir.path(), r#"{"hello":"2.12.3"}"#);
 
     let (_, current) = hub(dir.path(), state(NEW), script());
-    update(&current, unstable());
+    _ = update(&current, unstable());
 
-    assert!(matches!(
-        answer(&current),
-        PinsMsg::Updated(_, Ok(Update::Current))
-    ));
+    assert_eq!(updated(&current).unwrap().1, Update::Current);
     assert!(current.mail.changes.take().is_empty());
 
     let (_, older) = hub(dir.path(), state(OLD), script());
-    update(&older, unstable());
+    _ = update(&older, unstable());
 
-    assert!(matches!(
-        answer(&older),
-        PinsMsg::Updated(_, Ok(Update::Staged))
-    ));
+    assert_eq!(updated(&older).unwrap().1, Update::Staged);
     assert!(matches!(
         older.mail.changes.take().as_slice(),
         [ChangesMsg::Pinned(Pinned::Update(_, staged))] if *staged == pin(NEW)
@@ -135,11 +141,11 @@ fn an_update_that_loses_a_package_is_refused() {
     let script = upstream(NEW, dir.path(), r#"{"hello":null}"#);
     let (_, hub) = hub(dir.path(), state(OLD), script);
 
-    update(&hub, unstable());
+    _ = update(&hub, unstable());
 
     assert!(matches!(
-        answer(&hub),
-        PinsMsg::Updated(_, Err(PinsError::NoPackage(_, _)))
+        updated(&hub),
+        Err(Unanswered::Failed(PinsError::NoPackage(_, _)))
     ));
     assert!(hub.mail.changes.take().is_empty());
 }
@@ -154,11 +160,11 @@ fn a_module_that_moved_away_stops_the_update() {
     };
 
     let (_, hub) = hub(dir.path(), plan, upstream(NEW, dir.path(), "{}"));
-    update(&hub, Origin::Hardware);
+    _ = update(&hub, Origin::Hardware);
 
     assert!(matches!(
-        answer(&hub),
-        PinsMsg::Updated(_, Err(PinsError::NoModule(_)))
+        updated(&hub),
+        Err(Unanswered::Failed(PinsError::NoModule(_)))
     ));
 }
 
@@ -177,11 +183,13 @@ fn the_fitting_modules_come_with_their_revision() {
 
     let script = upstream(NEW, dir.path(), "{}");
     let (_, hub) = hub(dir.path(), ManagedState::default(), script);
-    find_modules(&hub, machine);
+    _ = find_modules(&hub, machine);
 
-    let PinsMsg::Modules(Ok((found, modules))) = answer(&hub) else {
+    let PinsMsg::Modules(reply) = answer(&hub) else {
         panic!("the modules were not read");
     };
+
+    let (found, modules) = reply.into_result().unwrap();
 
     assert_eq!(found, pin(NEW));
     assert_eq!(modules.len(), 1);
@@ -211,4 +219,19 @@ fn a_module_of_an_input_is_named_with_its_input() {
         taken(&state),
         ["module nixosModules.sops of sops-nix".to_owned()].into()
     );
+}
+
+/// The new revision would be staged into the changes of the other flake.
+#[test]
+fn an_update_for_a_target_that_was_left_is_not_staged() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = upstream(NEW, dir.path(), r#"{"hello":"2.12.3"}"#);
+    let hub = reloading_hub(local_target(dir.path()), Reload::OtherFlake, script);
+    hub.set_staged_plan(state(OLD));
+
+    _ = update(&hub, unstable());
+    wait_until_idle(&hub);
+
+    assert!(hub.mail.changes.take().is_empty());
+    assert!(hub.mail.pins.take().is_empty());
 }

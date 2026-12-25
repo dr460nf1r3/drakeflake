@@ -10,17 +10,15 @@ use drakeflake_flake::{BuildCause, NIX_FEATURES, Nix, build_causes};
 
 use super::operations::Operation;
 use super::preview::is_this_machine;
-use super::{Hub, HubError};
+use super::{Hub, HubError, Reply, Ticket};
 
 const CLOSURE_FILE: &str = "closure.json";
 const PROFILE: &str = ".nix-profile";
 
 #[derive(Debug)]
 pub enum InstalledMsg {
-    Read(Vec<PathBuf>, Closure),
-    /// The system is the one that was read before.
-    Unchanged,
-    Failed(ClosureError),
+    /// `None` when the system is the one that was read before.
+    Read(Reply<Option<(Vec<PathBuf>, Closure)>, ClosureError>),
     ByHand(Vec<ByHand>),
     Builds(Builds),
     /// By derivation, only where the reason is certain.
@@ -28,34 +26,32 @@ pub enum InstalledMsg {
 }
 
 /// `known` are the roots of what the page already shows.
-pub fn load(hub: &Arc<Hub>, known: Vec<PathBuf>) {
-    hub.spawn_background("installed", move |hub, nix| {
-        let roots = drakeflake_closure::roots(std::env::home_dir().as_deref());
+pub fn load(hub: &Arc<Hub>, known: Vec<PathBuf>) -> Ticket {
+    hub.ask(
+        "installed",
+        move |job| {
+            let roots = drakeflake_closure::roots(std::env::home_dir().as_deref());
 
-        let message = if roots == known && !roots.is_empty() {
-            InstalledMsg::Unchanged
-        } else {
-            let _activity = hub
+            if roots == known && !roots.is_empty() {
+                return Ok(None);
+            }
+
+            let _activity = job
+                .hub
                 .console()
                 .activity("installed", "Reading what the system is made of…");
 
-            let file = hub.caches().path().map(|root| root.join(CLOSURE_FILE));
+            let file = job.hub.caches().path().map(|root| root.join(CLOSURE_FILE));
 
-            drakeflake_closure::read(nix.context(), &roots, file.as_deref()).map_or_else(
-                |error| {
-                    log::warn!("cannot read the running system: {error}");
-                    InstalledMsg::Failed(error)
-                },
-                |closure| InstalledMsg::Read(roots, closure),
-            )
-        };
-
-        hub.mail.installed.post(message);
-    });
+            drakeflake_closure::read(job.nix.context(), &roots, file.as_deref())
+                .map(|closure| Some((roots, closure)))
+        },
+        |mail, reply| mail.installed.post(InstalledMsg::Read(reply)),
+    )
 }
 
 pub fn load_builds(hub: &Arc<Hub>, closure: Arc<Closure>) {
-    hub.spawn_background("build-times", move |hub, nix| {
+    hub.spawn_persistent("build-times", move |hub, nix| {
         let builds = Builds::of(&closure, Path::new(BUILD_LOGS));
 
         let names = builds
@@ -96,7 +92,7 @@ pub fn show_build_log(hub: &Arc<Hub>, path: &str) -> Result<(), HubError> {
 }
 
 pub fn load_by_hand(hub: &Arc<Hub>) {
-    hub.spawn_background("by-hand", |hub, nix| {
+    hub.spawn_persistent("by-hand", |hub, nix| {
         let found = by_hand(nix.context())
             .inspect_err(|error| log::warn!("cannot read the profile: {error}"))
             .unwrap_or_default();
@@ -117,3 +113,6 @@ pub fn remove_by_hand(hub: &Arc<Hub>, package: ByHand) -> Result<(), HubError> {
         outcome
     })
 }
+
+#[cfg(test)]
+mod tests;

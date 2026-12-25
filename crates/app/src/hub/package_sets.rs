@@ -4,7 +4,7 @@ use drakeflake_evaluate::{Cache, EvalContext};
 use drakeflake_flake::Skips;
 
 use super::load::{Loader, log_step_failure};
-use super::{Hub, PackagesMsg};
+use super::{Hub, PackagesMsg, Unanswered};
 
 impl Loader<'_> {
     pub(super) fn keep_package_sets(
@@ -72,11 +72,11 @@ impl Loader<'_> {
             return;
         }
 
-        let result = result.map(Arc::new);
-
         if let Err(error) = &result {
             log_step_failure(&format!("package set {set}: indexing"), error);
         }
+
+        let result = result.map(Arc::new).map_err(Unanswered::Failed);
 
         self.post(|mail| {
             mail.packages.post(PackagesMsg::SetIndex { set, result });
@@ -89,6 +89,13 @@ pub fn request_package_set(owner: &Arc<Hub>, set: String) {
 
     owner.spawn_background("package-set", move |hub, nix| {
         let Some(target) = hub.session().target() else {
+            hub.session().post_if_current(generation, || {
+                hub.mail().packages.post(PackagesMsg::SetIndex {
+                    set,
+                    result: Err(Unanswered::NoTarget),
+                });
+            });
+
             return;
         };
 

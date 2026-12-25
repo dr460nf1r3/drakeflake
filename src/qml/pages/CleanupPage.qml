@@ -19,8 +19,6 @@ Kirigami.ScrollablePage {
     readonly property var generationsModel: page.app.generationsModel
     readonly property var info: page.generationsModel.cleanup_info
     readonly property bool reading: page.generationsModel.cleanup_loading && page.info.total === undefined
-    // The system model notifies for every property, so only the end of a run rescans.
-    readonly property bool running: page.system.running
     readonly property real usedShare: Math.min(1, Math.max(0, ((page.info.total || 0) - (page.info.free || 0)) / (page.info.total || 1)))
     readonly property alias keepersSection: keepersSection
     readonly property alias previewSheet: previewSheet
@@ -54,17 +52,13 @@ Kirigami.ScrollablePage {
         }
     }
 
-    onRunningChanged: {
-        if (!page.running)
-            page.reload();
-    }
+    PageLoad {
+        owner: page
+        running: page.system.running
+        basis: page.system.target_ready ? "ready" : ""
 
-    // Packages can be tried on another page.
-    onVisibleChanged: {
-        if (page.visible)
-            page.reload();
+        onLoad: page.reload()
     }
-    Component.onCompleted: page.reload()
 
     PreviewSheet {
         id: previewSheet

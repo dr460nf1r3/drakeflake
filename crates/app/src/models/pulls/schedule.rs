@@ -4,8 +4,8 @@ use drakeflake_config::{BadPullSetting, PullCheck, PullRequests};
 use drakeflake_pulls::Closed;
 
 use super::PullsModel;
-use crate::hub::LoginUse;
 use crate::hub::fleet::now;
+use crate::hub::{LoginUse, pulls};
 
 impl PullsModel {
     pub(super) fn settings_now(&self) -> PullRequests {
@@ -13,9 +13,9 @@ impl PullsModel {
     }
 
     pub(super) fn start_check(&mut self, closed: Closed) {
-        self.checking = true;
         self.tried = Some(Instant::now());
-        self.hub.check_pulls(closed, self.login_use());
+        self.checking
+            .ask((), pulls::check(&self.hub, closed, self.login_use()));
     }
 
     pub(super) fn start_if_due(&mut self) -> bool {
@@ -36,7 +36,7 @@ impl PullsModel {
         let tried_lately = self.tried.is_some_and(|at| at.elapsed() < every);
 
         if settings.check == PullCheck::Off
-            || self.checking
+            || self.checking.is_running()
             || tried_lately
             || self.limited_until > now()
         {

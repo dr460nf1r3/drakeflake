@@ -7,7 +7,7 @@ use std::sync::Arc;
 use qtbridge::qobject;
 use serde_json::{Value, json};
 
-use crate::hub::{Hub, ImagesMsg};
+use crate::hub::{Hub, ImagesMsg, Request, images};
 use crate::models::vec_model::handle_all;
 use crate::models::{OpenFolderError, open_folder};
 
@@ -19,11 +19,8 @@ struct BuiltImage {
 #[derive(Default)]
 pub struct ImagesModel {
     hub: Arc<Hub>,
-    /// The host of the last request. An answer about another one is dropped.
-    asked: Option<String>,
     formats: Vec<String>,
-    error: String,
-    loading: bool,
+    request: Request,
     saving: bool,
     built: Option<BuiltImage>,
 }
@@ -40,20 +37,11 @@ impl ImagesModel {
         match message {
             ImagesMsg::Reset => {
                 self.formats.clear();
-                self.error.clear();
-                self.loading = false;
+                self.request.reset();
             }
-            ImagesMsg::Formats { host, result: _ } if host != self.asked => {
-                log::debug!("dropping the image formats of {host:?}");
-            }
-            ImagesMsg::Formats { host: _, result } => {
-                self.loading = false;
-                match result {
-                    Ok(formats) => {
-                        self.formats = formats;
-                        self.error.clear();
-                    }
-                    Err(error) => self.error = error.to_string(),
+            ImagesMsg::Formats(reply) => {
+                if let Some(formats) = self.request.answer(reply) {
+                    self.formats = formats;
                 }
             }
             ImagesMsg::Saved => self.saving = false,
@@ -85,11 +73,11 @@ impl ImagesModel {
     }
 
     pub fn error(&self) -> String {
-        self.error.clone()
+        self.request.error()
     }
 
     pub const fn loading(&self) -> bool {
-        self.loading
+        self.request.is_running()
     }
 
     pub const fn saving(&self) -> bool {
@@ -125,11 +113,10 @@ impl ImagesModel {
     #[qslot]
     pub fn load_formats(&mut self, host: String) {
         log::debug!("listing image formats of {host:?}");
-        self.loading = true;
-        self.error.clear();
         self.formats.clear();
-        self.asked = Some(host).filter(|host| !host.is_empty());
-        self.hub.load_image_formats(self.asked.clone());
+        let host = Some(host).filter(|host| !host.is_empty());
+        self.request
+            .ask((), images::load_image_formats(&self.hub, host));
         self.state_changed();
     }
 
@@ -139,8 +126,7 @@ impl ImagesModel {
             return;
         };
 
-        self.hub
-            .save_image(built.file.clone(), PathBuf::from(destination));
+        images::save_image(&self.hub, built.file.clone(), PathBuf::from(destination));
         self.saving = true;
         self.state_changed();
     }
@@ -164,8 +150,7 @@ impl ImagesModel {
     #[qslot]
     pub fn start(&self) {
         if let Some(built) = self.require_built() {
-            self.hub
-                .start_image(built.file.clone(), built.format.clone());
+            images::start_image(&self.hub, built.file.clone(), built.format.clone());
         }
     }
 }

@@ -15,9 +15,8 @@ Kirigami.ScrollablePage {
     required property var app
     required property string option
     // Only for a typed value, which is no draft any more once it is written.
-    property string draftKey: ""
-    property string draft: ""
-    readonly property bool writes: page.draftKey.length > 0
+    property var draft: null
+    readonly property bool writes: page.draft !== null
     readonly property var ownFiles: page.app.ownFilesModel
     readonly property var own: page.ownFiles.view
     readonly property string stage: page.own.outcome.state
@@ -37,8 +36,8 @@ Kirigami.ScrollablePage {
         if (!page.written)
             return;
 
-        if (page.writes && JSON.stringify(page.app.unstagedDrafts[page.draftKey]) === page.draft)
-            page.app.storeDraft(page.draftKey, null);
+        if (page.writes)
+            page.app.drafts.written(page.draft);
 
         page.app.pageStack.removePage(page);
     }

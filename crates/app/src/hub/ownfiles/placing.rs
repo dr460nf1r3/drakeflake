@@ -4,16 +4,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_edit::{Around, Module};
-use drakeflake_exec::CancelToken;
 use drakeflake_file::ManagedOptionExt as _;
 use drakeflake_flake::Nix;
 use drakeflake_render::OptionName;
 use drakeflake_state::{InputMode, ManagedOption, ManagedState, Priority};
 use drakeflake_validate::{OptionType, parse_input};
 
-use super::super::Hub;
 use super::super::changeset::{Expected, FileError, load};
 use super::super::session::Session;
+use super::super::{Hub, Ticket};
 use super::error::OwnFileError;
 use super::files::{Files, Imported, OwnFile};
 use super::moving::{Fit, MoveTarget, chosen, is_single, listed, value_for};
@@ -159,20 +158,12 @@ pub fn check_unmanaged(
     }
 }
 
-pub fn list(hub: &Arc<Hub>, placement: Placement) -> CancelToken {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_cancellable("own-file-targets", move |hub, nix| {
-        let result = targets(hub, nix, &placement)
-            .inspect_err(|error| log::info!("{} goes into no file: {error}", placement.name));
-
-        hub.post_about_target(epoch, |mail| {
-            mail.own_files.post(OwnFilesMsg::Targets {
-                option: placement.name,
-                result,
-            });
-        });
-    })
+pub fn list(hub: &Arc<Hub>, placement: Placement) -> Ticket {
+    hub.ask_about_target(
+        "own-file-targets",
+        move |job, _| targets(&job.hub, &job.nix, &placement),
+        |mail, reply| mail.own_files.post(OwnFilesMsg::Targets(reply)),
+    )
 }
 
 pub fn targets(

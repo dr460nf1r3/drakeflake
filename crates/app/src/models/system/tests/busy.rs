@@ -3,8 +3,8 @@ use std::sync::{Arc, mpsc};
 use drakeflake_exec::testing::{ScriptedRunner, success};
 
 use super::super::SystemModel;
-use crate::hub::Hub;
 use crate::hub::test_support::{console_lines, local_target, set_target};
+use crate::hub::{Hub, apply};
 
 #[test]
 fn a_running_operation_keeps_its_target() {
@@ -25,7 +25,7 @@ fn a_running_operation_keeps_its_target() {
         ..SystemModel::default()
     };
 
-    hub.track_in_git();
+    apply::track_in_git(&hub);
     assert!(hub.is_busy());
     let refusal = model.retarget(
         "/etc/other".to_owned(),

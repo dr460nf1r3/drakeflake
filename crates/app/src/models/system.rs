@@ -19,13 +19,13 @@ use serde_json::{Value, json};
 use target::TargetState;
 
 use crate::hub::cleanup::{CleanupRequest, Optimise};
-use crate::hub::{Answer, CacheUse, Hub, Warning};
+use crate::hub::{self, Answer, CacheUse, Hub, Warning, apply, cleanup, images, review, vm};
 use crate::models::config::SavedConfig;
 use crate::models::generations::dev_shells;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
-const API_VERSION: i32 = 71;
+const API_VERSION: i32 = 72;
 
 #[derive(Default)]
 pub struct SystemModel {
@@ -289,7 +289,7 @@ impl SystemModel {
         if self.home_user.as_ref() != Some(&user) {
             log::info!("home manager user selected: {user}");
             self.home_user = Some(user.clone());
-            self.hub.select_home_user(user);
+            hub::home::select_user(&self.hub, user.into());
             self.state_changed();
         }
     }
@@ -297,13 +297,13 @@ impl SystemModel {
     #[qslot]
     pub fn track_in_git(&self) {
         log::info!("adding the generated files to git");
-        self.hub.track_in_git();
+        apply::track_in_git(&self.hub);
     }
 
     #[qslot]
     pub fn apply(&mut self, mode: String) {
         if let Some((plan, mode)) = self.parse_apply(&mode, |can| can.apply) {
-            let result = self.hub.apply(plan, mode);
+            let result = apply::start(&self.hub, plan, mode);
             self.run_started(result);
         }
 
@@ -313,7 +313,7 @@ impl SystemModel {
     #[qslot]
     pub fn review_apply(&mut self, mode: String) {
         if let Some((plan, mode)) = self.parse_apply(&mode, |can| can.review) {
-            let result = self.hub.review_apply(plan, mode);
+            let result = review::start(&self.hub, plan, mode);
             self.run_started(result);
             self.state_changed();
         }
@@ -337,7 +337,7 @@ impl SystemModel {
     #[qslot]
     pub fn restore_history(&mut self, file: String) {
         log::info!("restoring {file}");
-        let result = self.hub.restore(PathBuf::from(file));
+        let result = apply::restore(&self.hub, PathBuf::from(file));
         self.run_started(result);
         self.state_changed();
     }
@@ -366,9 +366,7 @@ impl SystemModel {
             },
         };
 
-        let result = self
-            .hub
-            .clean_up(request)
+        let result = cleanup::clean_up(&self.hub, request)
             .inspect(|()| log::info!("clean-up started: {request:?}"));
 
         self.run_started(result);
@@ -377,10 +375,12 @@ impl SystemModel {
 
     #[qslot]
     pub fn build_image(&mut self, host: String, format: String) {
-        let result = self
-            .hub
-            .build_image(Some(host.as_str()).filter(|host| !host.is_empty()), format)
-            .inspect(|()| log::info!("image build of {host:?} started"));
+        let result = images::build_image(
+            &self.hub,
+            Some(host.as_str()).filter(|host| !host.is_empty()),
+            format,
+        )
+        .inspect(|()| log::info!("image build of {host:?} started"));
 
         self.run_started(result);
         self.state_changed();
@@ -388,9 +388,10 @@ impl SystemModel {
 
     #[qslot]
     pub fn start_vm(&mut self, host: String) {
-        let result = self
-            .hub
-            .start_vm(Some(host.as_str()).filter(|host| !host.is_empty()));
+        let result = vm::start(
+            &self.hub,
+            Some(host.as_str()).filter(|host| !host.is_empty()),
+        );
 
         self.run_started(result);
         self.state_changed();

@@ -12,35 +12,35 @@ use drakeflake_checkup::{
     CheckupError, Finding, Fix, SourceFile, Tool, fixed, input_findings, package_findings, run_tool,
 };
 use drakeflake_evaluate::Cache;
-use drakeflake_exec::{CancelToken, Context};
+use drakeflake_exec::Context;
 use drakeflake_flake::{FlakeError, SystemKind, Target};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::OptionName;
 
 use super::changeset::{self, ChangeSet, FileChange, FileError, Progress, inside};
-use super::ids::PlanNumber;
 use super::operations::{Operation, Outcome};
 use super::system::module_kind;
-use super::{Hub, HubError, find_program};
+use super::{Hub, HubError, Reply, Ticket, find_program};
 
 #[derive(Debug)]
 pub enum CheckupMsg {
     /// Another flake or host is loading.
     Reset,
-    Checked(Result<Checkup, CheckupFailure>),
-    Planned {
-        number: PlanNumber,
-        result: Result<ChangeSet, CheckupFailure>,
-        /// Which settings stay after all, and why.
-        notes: Vec<String>,
-    },
+    Checked(Reply<Checkup, CheckupFailure>),
+    Planned(Reply<FixPlan, CheckupFailure>),
     Applied(Outcome),
-    Useless(Result<Vec<Finding>, CheckupFailure>),
+    Useless(Reply<Vec<Finding>, CheckupFailure>),
+}
+
+#[derive(Debug, Default)]
+pub struct FixPlan {
+    pub changes: ChangeSet,
+    /// Which settings stay after all, and why.
+    pub notes: Vec<String>,
 }
 
 #[derive(Debug)]
 pub struct Checkup {
-    pub target: Target,
     pub dir: PathBuf,
     pub findings: Vec<Finding>,
     /// Tools that are not installed.
@@ -110,45 +110,41 @@ impl From<FlakeError> for CheckupFailure {
     }
 }
 
-pub fn check(hub: &Arc<Hub>) -> CancelToken {
-    let epoch = hub.session().target_epoch();
+pub fn check(hub: &Arc<Hub>) -> Ticket {
+    hub.ask_about_target(
+        "check-up",
+        |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("check-up", "Checking the flake…");
 
-    hub.spawn_cancellable("check-up", move |hub, nix| {
-        let _activity = hub.console().activity("check-up", "Checking the flake…");
-
-        let result = local_target(hub)
-            .and_then(|(target, dir)| {
-                let used = package_files(&hub.caches().for_target(&target), target.kind);
-                checkup(nix.context(), target, dir, &installed(), &used)
-            })
-            .inspect_err(|error| log::warn!("no check-up: {error}"));
-
-        hub.post_about_target(epoch, |mail| mail.checkup.post(CheckupMsg::Checked(result)));
-    })
+            let dir = local_dir(target)?;
+            let used = package_files(&job.hub.caches().for_target(target), target.kind);
+            checkup(job.nix.context(), target.kind, dir, &installed(), &used)
+        },
+        |mail, reply| mail.checkup.post(CheckupMsg::Checked(reply)),
+    )
 }
 
-pub fn plan(hub: &Arc<Hub>, number: PlanNumber, fixes: Vec<(String, Fix)>) -> CancelToken {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_cancellable("plan-fixes", move |hub, nix| {
-        let mut notes = Vec::new();
-
-        let result = local_target(hub).and_then(|(target, dir)| {
-            let proven = useless::proven(hub, nix, (&target, &dir), fixes, &mut notes)?;
+pub fn plan(hub: &Arc<Hub>, fixes: Vec<(String, Fix)>) -> Ticket {
+    hub.ask_about_target(
+        "plan-fixes",
+        |job, target| {
+            let mut notes = Vec::new();
+            let dir = local_dir(target)?;
+            let proven = useless::proven(&job.hub, &job.nix, (target, &dir), fixes, &mut notes)?;
             let affects = useless::affects(&proven.fixes);
-            let changes = planned(nix.context(), &dir, proven.fixes)?;
+            let changes = planned(job.nix.context(), &dir, proven.fixes)?;
             useless::check_unedited(&proven.texts, &changes)?;
-            Ok(ChangeSet::new(changes, affects))
-        });
 
-        hub.post_about_target(epoch, |mail| {
-            mail.checkup.post(CheckupMsg::Planned {
-                number,
-                result,
+            Ok(FixPlan {
+                changes: ChangeSet::new(changes, affects),
                 notes,
-            });
-        });
-    })
+            })
+        },
+        |mail, reply| mail.checkup.post(CheckupMsg::Planned(reply)),
+    )
 }
 
 pub fn apply(hub: &Arc<Hub>, set: ChangeSet) -> Result<(), HubError> {
@@ -163,10 +159,8 @@ pub fn apply(hub: &Arc<Hub>, set: ChangeSet) -> Result<(), HubError> {
     )
 }
 
-fn local_target(hub: &Hub) -> Result<(Target, PathBuf), CheckupFailure> {
-    let target = hub.target().ok_or(CheckupFailure::NotLocal)?;
-    let dir = target.local_dir().ok_or(CheckupFailure::NotLocal)?;
-    Ok((target, dir))
+fn local_dir(target: &Target) -> Result<PathBuf, CheckupFailure> {
+    target.local_dir().ok_or(CheckupFailure::NotLocal)
 }
 
 fn installed() -> Vec<Tool> {
@@ -178,7 +172,7 @@ fn installed() -> Vec<Tool> {
 
 fn checkup(
     exec: &Context,
-    target: Target,
+    kind: SystemKind,
     dir: PathBuf,
     installed: &[Tool],
     used: &[String],
@@ -192,7 +186,7 @@ fn checkup(
     let mut findings = input_findings(&files, &locked);
     findings.extend(package_findings(
         &files,
-        module_kind(target.kind).packages_path(),
+        module_kind(kind).packages_path(),
         used,
         |file| has_generated_header(&file.text),
     ));
@@ -222,7 +216,6 @@ fn checkup(
             .into_iter()
             .filter(|tool| !installed.contains(tool))
             .collect(),
-        target,
         dir,
         findings,
         problems,

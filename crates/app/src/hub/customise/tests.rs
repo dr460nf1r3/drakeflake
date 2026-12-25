@@ -6,6 +6,7 @@ use drakeflake_state::Argument;
 use serde_json::json;
 
 use super::*;
+use crate::hub::Unanswered;
 use crate::hub::test_support::{console_lines, hub_with, local_target};
 
 const WAIT: Duration = Duration::from_secs(10);
@@ -34,6 +35,14 @@ fn reply(hub: &Hub) -> CustomiseMsg {
     hub.mail.customise.wait_take(WAIT).remove(0)
 }
 
+fn loaded_reply(hub: &Hub) -> Result<Option<Box<Loaded>>, Unanswered<FlakeError>> {
+    let CustomiseMsg::Loaded(reply) = reply(hub) else {
+        panic!("a package is read");
+    };
+
+    reply.into_result()
+}
+
 fn state(changes: &serde_json::Value) -> ManagedState {
     serde_json::from_value(json!({"customised": {"mpv": changes}})).unwrap()
 }
@@ -47,19 +56,12 @@ fn a_package_without_arguments_still_loads() {
 
     let (_runner, hub) = hub(dir.path(), vec![facts, "null"]);
 
-    load(&hub, 7.into(), "vim".into());
-    let CustomiseMsg::Done(number, Answer::Loaded(Ok(Some(loaded)))) = reply(&hub) else {
-        panic!("vim is a package");
-    };
-
-    assert_eq!(number, 7.into());
+    _ = load(&hub, "vim".into());
+    let loaded = loaded_reply(&hub).unwrap().unwrap();
     assert_eq!(loaded.package.version, "9.1");
 
-    load(&hub, 8.into(), "lib".into());
-    assert!(matches!(
-        reply(&hub),
-        CustomiseMsg::Done(_, Answer::Loaded(Ok(None)))
-    ));
+    _ = load(&hub, "lib".into());
+    assert!(loaded_reply(&hub).unwrap().is_none());
 }
 
 #[test]
@@ -72,9 +74,13 @@ fn a_package_that_fails_is_not_counted() {
         ..Customisation::default()
     };
 
-    check(&hub, 1.into(), "mpv".into(), custom);
+    _ = check(&hub, "mpv".into(), custom);
 
-    let CustomiseMsg::Done(_, Answer::Verified(Err(error))) = reply(&hub) else {
+    let CustomiseMsg::Verified(reply) = reply(&hub) else {
+        panic!("the check answers");
+    };
+
+    let Err(Unanswered::Failed(error)) = reply.into_result() else {
         panic!("the check fails");
     };
 
@@ -108,15 +114,11 @@ fn a_lost_argument_reaches_the_page_and_the_console() {
 }
 
 #[test]
-fn an_answer_about_a_target_that_was_left_is_dropped() {
+fn a_package_opened_without_a_system_gets_an_answer() {
     let hub = hub_with(None);
-    let before = hub.session().target_epoch();
+    _ = load(&hub, "vim".into());
 
-    hub.session()
-        .update(|state| state.target_epoch = state.target_epoch.next());
-    answer(&hub, before, 1.into(), Answer::Loaded(Ok(None)));
-
-    assert!(hub.mail.customise.take().is_empty());
+    assert!(matches!(loaded_reply(&hub), Err(Unanswered::NoTarget)));
 }
 
 #[test]

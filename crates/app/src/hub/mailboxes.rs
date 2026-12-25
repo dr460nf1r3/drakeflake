@@ -1,41 +1,69 @@
+use super::fleet::Reload;
 use super::{
     ChangesMsg, ConsoleMsg, FunctionsMsg, GenerationsMsg, ImagesMsg, InputsMsg, InstalledMsg,
     Mailbox, OptionsMsg, PackagesMsg, PullsMsg, SearchMsg, SecretsMsg, SettingsMsg, SetupMsg,
-    SystemMsg, TargetsChanged, UpgradeMsg, VulnerabilitiesMsg, catalog, checkup, customise, fleet,
-    ownfiles, persistence, pins,
+    Staged, SystemMsg, TargetsChanged, UpgradeMsg, VulnerabilitiesMsg, catalog, checkup, customise,
+    fleet, ownfiles, persistence, pins,
 };
 
-#[derive(Default)]
-pub struct Mailboxes {
-    pub options: Mailbox<OptionsMsg>,
-    pub configured: Mailbox<OptionsMsg>,
-    pub home: Mailbox<OptionsMsg>,
-    pub tree: Mailbox<OptionsMsg>,
-    pub home_tree: Mailbox<OptionsMsg>,
-    pub packages: Mailbox<PackagesMsg>,
-    pub changes: Mailbox<ChangesMsg>,
-    pub system: Mailbox<SystemMsg>,
-    pub console: Mailbox<ConsoleMsg>,
-    pub generations: Mailbox<GenerationsMsg>,
-    pub images: Mailbox<ImagesMsg>,
-    pub inputs: Mailbox<InputsMsg>,
-    pub setup: Mailbox<SetupMsg>,
-    pub functions: Mailbox<FunctionsMsg>,
-    pub search: Mailbox<SearchMsg>,
-    pub persistence: Mailbox<persistence::PersistenceMsg>,
-    pub settings: Mailbox<SettingsMsg>,
-    pub fleet: Mailbox<fleet::FleetMsg>,
-    pub pulls: Mailbox<PullsMsg>,
-    pub installed: Mailbox<InstalledMsg>,
-    pub vulnerabilities: Mailbox<VulnerabilitiesMsg>,
-    pub upgrade: Mailbox<UpgradeMsg>,
-    pub secrets: Mailbox<SecretsMsg>,
-    pub targets: Mailbox<TargetsChanged>,
-    pub checkup: Mailbox<checkup::CheckupMsg>,
-    pub own_files: Mailbox<ownfiles::OwnFilesMsg>,
-    pub catalog: Mailbox<catalog::CatalogMsg>,
-    pub pins: Mailbox<pins::PinsMsg>,
-    pub customise: Mailbox<customise::CustomiseMsg>,
+/// One line per mailbox. What a load takes away from its model is decided in `announce_load`.
+macro_rules! mailboxes {
+    ($($name:ident: $message:ty,)*) => {
+        #[derive(Default)]
+        pub struct Mailboxes {
+            $(pub $name: Mailbox<$message>,)*
+        }
+
+        /// Counts the busy models of each mailbox. Without a model for every mailbox it does not
+        /// compile, and the error names the mailbox.
+        pub struct BusyModels {
+            $(pub $name: usize,)*
+        }
+
+        impl BusyModels {
+            pub const fn count(&self) -> usize {
+                0 $(+ self.$name)*
+            }
+        }
+
+        impl Mailboxes {
+            pub fn detach_all(&self) {
+                $(self.$name.detach();)*
+            }
+        }
+    };
+}
+
+mailboxes! {
+    options: OptionsMsg,
+    configured: OptionsMsg,
+    home: OptionsMsg,
+    tree: OptionsMsg,
+    home_tree: OptionsMsg,
+    packages: PackagesMsg,
+    changes: ChangesMsg,
+    system: SystemMsg,
+    console: ConsoleMsg,
+    generations: GenerationsMsg,
+    images: ImagesMsg,
+    inputs: InputsMsg,
+    setup: SetupMsg,
+    functions: FunctionsMsg,
+    search: SearchMsg,
+    persistence: persistence::PersistenceMsg,
+    settings: SettingsMsg,
+    fleet: fleet::FleetMsg,
+    pulls: PullsMsg,
+    installed: InstalledMsg,
+    vulnerabilities: VulnerabilitiesMsg,
+    upgrade: UpgradeMsg,
+    secrets: SecretsMsg,
+    targets: TargetsChanged,
+    checkup: checkup::CheckupMsg,
+    own_files: ownfiles::OwnFilesMsg,
+    catalog: catalog::CatalogMsg,
+    pins: pins::PinsMsg,
+    customise: customise::CustomiseMsg,
 }
 
 impl Mailboxes {
@@ -50,68 +78,64 @@ impl Mailboxes {
         self.home.post(message);
     }
 
-    /// No `..` in the pattern, so a new mailbox does not compile until it is detached here.
-    pub fn detach_all(&self) {
+    /// Tells every model what a load takes away. No `..` in the pattern, so a new mailbox does not
+    /// compile until it gets a reset or is named as one that holds nothing of a target.
+    pub fn announce_load(&self, reload: Reload) {
         let Self {
-            options,
-            configured,
-            home,
-            tree,
-            home_tree,
+            options: _,
+            configured: _,
+            home: _,
+            tree: _,
+            home_tree: _,
             packages,
             changes,
-            system,
-            console,
+            system: _,
+            console: _,
             generations,
             images,
-            inputs,
+            // `SystemModel` tells it the flake, which it shows before a load ends.
+            inputs: _,
             setup,
-            functions,
+            functions: _,
             search,
             persistence,
-            settings,
+            settings: _,
             fleet,
-            pulls,
-            installed,
+            pulls: _,
+            installed: _,
             vulnerabilities,
             upgrade,
             secrets,
-            targets,
+            targets: _,
             checkup,
             own_files,
-            catalog,
+            catalog: _,
             pins,
             customise,
         } = self;
 
-        options.detach();
-        configured.detach();
-        home.detach();
-        tree.detach();
-        home_tree.detach();
-        packages.detach();
-        changes.detach();
-        system.detach();
-        console.detach();
-        generations.detach();
-        images.detach();
-        inputs.detach();
-        setup.detach();
-        functions.detach();
-        search.detach();
-        persistence.detach();
-        settings.detach();
-        fleet.detach();
-        pulls.detach();
-        installed.detach();
-        vulnerabilities.detach();
-        upgrade.detach();
-        secrets.detach();
-        targets.detach();
-        checkup.detach();
-        own_files.detach();
-        catalog.detach();
-        pins.detach();
-        customise.detach();
+        self.post_options(OptionsMsg::Reset);
+        self.post_home(OptionsMsg::Reset);
+        packages.post(PackagesMsg::Reset);
+        fleet.post(fleet::FleetMsg::Reset(reload));
+
+        if reload == Reload::SameFlake {
+            changes.post(ChangesMsg::Reset(Staged::Keep));
+            return;
+        }
+
+        changes.post(ChangesMsg::Reset(Staged::Drop));
+        generations.post(GenerationsMsg::Reset);
+        images.post(ImagesMsg::Reset);
+        setup.post(SetupMsg::Reset);
+        search.post(SearchMsg::Reset);
+        persistence.post(persistence::PersistenceMsg::Reset);
+        vulnerabilities.post(VulnerabilitiesMsg::Reset);
+        upgrade.post(UpgradeMsg::Reset);
+        secrets.post(SecretsMsg::Reset);
+        checkup.post(checkup::CheckupMsg::Reset);
+        own_files.post(ownfiles::OwnFilesMsg::Reset);
+        pins.post(pins::PinsMsg::Reset);
+        customise.post(customise::CustomiseMsg::Reset);
     }
 }

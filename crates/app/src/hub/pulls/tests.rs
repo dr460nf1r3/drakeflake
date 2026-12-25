@@ -6,7 +6,9 @@ use drakeflake_exec::{Captured, ExecError};
 use drakeflake_pulls::GithubError;
 
 use super::*;
-use crate::hub::test_support::local_target;
+use crate::hub::fleet::Reload;
+use crate::hub::test_support::{local_target, reloading_hub};
+use crate::hub::{Request, Unanswered};
 
 const WAIT: Duration = Duration::from_secs(10);
 const LOCK: &str = r#"{
@@ -58,7 +60,7 @@ fn answers(hub: &Hub, ends: impl Fn(&PullsMsg) -> bool) -> Vec<PullsMsg> {
 }
 
 fn added(hub: &Arc<Hub>, text: &str, input: &str) -> Vec<PullsMsg> {
-    add(
+    _ = add(
         hub,
         text.parse().unwrap(),
         input.to_owned(),
@@ -147,8 +149,11 @@ fn a_refused_pull_request_leaves_no_entry() {
         assert!(shown(&messages).is_none());
 
         match messages.pop() {
-            Some(PullsMsg::Added(Err(error))) => error,
-            other => panic!("not refused: {other:?}"),
+            Some(PullsMsg::Added(reply)) => match reply.into_result() {
+                Err(Unanswered::Failed(error)) => error,
+                other => panic!("not refused: {other:?}"),
+            },
+            other => panic!("not answered: {other:?}"),
         }
     };
 
@@ -177,22 +182,24 @@ fn a_pull_request_cancelled_while_it_is_added_is_not_kept() {
         Ok(open_pull())
     });
 
-    let token = add(
-        &hub,
-        "605218".parse().unwrap(),
-        String::new(),
-        LoginUse::Anonymous,
-    );
+    let mut request = Request::default();
+    let reference = "605218".parse().unwrap();
+    request.ask((), add(&hub, reference, String::new(), LoginUse::Anonymous));
 
     requests.recv_timeout(WAIT).unwrap();
-    token.cancel();
+    request.cancel();
 
-    let messages = answers(&hub, |message| matches!(message, PullsMsg::Added(_)));
+    let mut messages = answers(&hub, |message| matches!(message, PullsMsg::Added(_)));
 
-    assert!(matches!(
-        messages.as_slice(),
-        [PullsMsg::Added(Err(error))] if error.is_cancelled()
-    ));
+    let Some(PullsMsg::Added(reply)) = messages.pop() else {
+        panic!("the question has an end");
+    };
+
+    assert!(messages.is_empty() && request.answer(reply).is_none());
+    assert_eq!(
+        (request.is_running(), request.error()),
+        (false, String::new())
+    );
 
     let kept = store(hub.caches())
         .unwrap()
@@ -207,11 +214,16 @@ fn the_same_pull_request_is_added_once() {
     let (_, hub) = hub(dir.path(), |_| Ok(open_pull()));
     added(&hub, "605218", "");
 
-    let again = added(&hub, "https://github.com/nixos/nixpkgs/pull/605218", "");
+    let mut again = added(&hub, "https://github.com/nixos/nixpkgs/pull/605218", "");
 
+    let Some(PullsMsg::Added(reply)) = again.pop() else {
+        panic!("the question has an end");
+    };
+
+    assert!(again.is_empty());
     assert!(matches!(
-        again.as_slice(),
-        [PullsMsg::Added(Err(PullsError::AlreadyTracked))]
+        reply.into_result(),
+        Err(Unanswered::Failed(PullsError::AlreadyTracked))
     ));
 }
 
@@ -227,4 +239,17 @@ fn without_a_lock_file_the_page_is_told_why() {
         hub.mail.pulls.wait_take(WAIT).as_slice(),
         [PullsMsg::Unavailable(PullsError::Lock(_))]
     ));
+}
+
+#[test]
+fn the_list_of_a_flake_that_was_left_is_not_shown() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("flake.lock"), LOCK).unwrap();
+
+    for (reload, is_shown) in [(Reload::SameFlake, true), (Reload::OtherFlake, false)] {
+        let hub = reloading_hub(local_target(dir.path()), reload, |_| Ok(open_pull()));
+        let messages = added(&hub, "605218", "");
+
+        assert_eq!(shown(&messages).is_some(), is_shown, "{reload:?}");
+    }
 }

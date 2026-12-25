@@ -11,7 +11,7 @@ fn only_activating_modes_can_be_reviewed() {
     for mode in [Mode::Save, Mode::Build] {
         assert!(
             matches!(
-                hub.review_apply(ManagedState::default(), mode),
+                start(&hub, ManagedState::default(), mode),
                 Err(HubError::Invalid(reason)) if reason == "Only switch, boot and test can be reviewed"
             ),
             "{mode:?}"
@@ -25,8 +25,7 @@ fn only_activating_modes_can_be_reviewed() {
 fn reviewing_without_a_system_fails_and_ends_the_operation() {
     let hub = Arc::new(Hub::default());
 
-    hub.review_apply(ManagedState::default(), Mode::Switch)
-        .unwrap();
+    start(&hub, ManagedState::default(), Mode::Switch).unwrap();
     let started = Instant::now();
     while hub.operations().is_running() && started.elapsed() < Duration::from_secs(10) {
         std::thread::sleep(Duration::from_millis(10));

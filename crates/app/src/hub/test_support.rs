@@ -5,20 +5,20 @@ use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Instant;
 
 use drakeflake_config::{Fleet, ProgramSource};
 use drakeflake_evaluate::{Cache, Fresh};
-use drakeflake_exec::ExecError;
-use drakeflake_exec::testing::ScriptedRunner;
+use drakeflake_exec::testing::{Call, ScriptedRunner};
+use drakeflake_exec::{Captured, ExecError};
 use drakeflake_flake::{OptionSource, SystemKind, Target};
 use drakeflake_fleet::Colmena;
 use drakeflake_render::OptionName;
 use drakeflake_state::{ManagedOption, ManagedState};
 use drakeflake_store::{OptionIndex, PackageIndex, ValueSnapshot};
 
-use super::fleet::FleetMsg;
+use super::fleet::{FleetMsg, Reload};
 use super::operations::{Operation, Outcome};
 use super::{ConsoleMsg, Hub, SystemMsg, lock};
 
@@ -80,6 +80,42 @@ pub fn hub_with(target: Option<Target>) -> Arc<Hub> {
     let hub = Arc::new(Hub::default());
     set_target(&hub, target);
     hub
+}
+
+/// A hub that loads a flake while its first program runs.
+pub fn reloading_hub(
+    target: Target,
+    reload: Reload,
+    answer: impl Fn(&Call) -> Result<Captured, ExecError> + Send + Sync + 'static,
+) -> Arc<Hub> {
+    let owner = Arc::new(Mutex::new(Weak::<Hub>::new()));
+    let waiting = Arc::clone(&owner);
+
+    let (_, context) = ScriptedRunner::start(move |call| {
+        let hub = core::mem::take(&mut *lock(&waiting)).upgrade();
+
+        if let Some(hub) = hub {
+            hub.session()
+                .begin_load(None, |_| reload == Reload::SameFlake);
+        }
+
+        answer(call)
+    });
+
+    let hub = Arc::new(Hub::with_context(context));
+    set_target(&hub, Some(target));
+    *lock(&owner) = Arc::downgrade(&hub);
+    hub
+}
+
+/// Waits for the background jobs of a hub that nobody else holds.
+pub fn wait_until_idle(hub: &Arc<Hub>) {
+    let end = Instant::now() + Duration::from_secs(10);
+
+    while Arc::strong_count(hub) > 1 {
+        assert!(Instant::now() < end, "a job never ended");
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 /// A hub whose operation slot is taken until the sender is dropped.

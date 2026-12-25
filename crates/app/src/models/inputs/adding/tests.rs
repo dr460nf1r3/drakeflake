@@ -1,5 +1,3 @@
-use drakeflake_exec::ExecError;
-use drakeflake_flake::FlakeError;
 use drakeflake_flake::lock::LockedInput;
 
 use super::*;
@@ -44,10 +42,21 @@ fn plan(after: After, refusal: Option<Refusal>) -> InputPlan {
     }
 }
 
+fn read_offer(adding: &mut Adding) {
+    let reply = adding.request.pretend((), Ok(offer()));
+    adding.handle(AddingMsg::Offered(reply));
+}
+
+fn answer(adding: &mut Adding, result: Result<InputPlan, PlanFailure>) {
+    let result = result.map_err(Unanswered::Failed);
+    let reply = adding.request.pretend((), result);
+    adding.handle(AddingMsg::Planned(reply));
+}
+
 #[test]
 fn only_inputs_the_flake_has_can_be_followed() {
     let mut adding = Adding::default();
-    adding.handle(AddingMsg::Offered(Ok(offer())));
+    read_offer(&mut adding);
 
     let shown = adding.json("", &inputs(&["nixpkgs", "home-manager"]));
     assert_eq!(shown["offer"]["name"], "sops-nix");
@@ -64,16 +73,16 @@ fn a_choice_becomes_a_request_only_when_every_name_is_valid() {
         "modules": ["nixosModules:sops"],
     });
 
-    assert_eq!(adding.request(&chosen).unwrap_err(), "Read a flake first.");
-    adding.handle(AddingMsg::Offered(Ok(offer())));
+    assert_eq!(adding.chosen(&chosen).unwrap_err(), "Read a flake first.");
+    read_offer(&mut adding);
 
-    let request = adding.request(&chosen).unwrap();
+    let request = adding.chosen(&chosen).unwrap();
     assert_eq!(request.modules[0].to_string(), "sops:nixosModules:sops");
     assert_eq!(request.reference, offer().reference);
 
     for module in ["packages:sops", "nixosModules:", "nixosModules"] {
         let refused = json!({ "name": "sops", "follows": [], "modules": [module] });
-        assert!(adding.request(&refused).is_err(), "{module}");
+        assert!(adding.chosen(&refused).is_err(), "{module}");
     }
 }
 
@@ -81,7 +90,7 @@ fn a_choice_becomes_a_request_only_when_every_name_is_valid() {
 fn a_plan_names_its_modules_or_why_they_are_left_out() {
     let mut adding = Adding::default();
     let modules = vec!["sops-nix:nixosModules:sops".parse().unwrap()];
-    adding.handle(AddingMsg::Planned(Ok(plan(After::Stage(modules), None))));
+    answer(&mut adding, Ok(plan(After::Stage(modules), None)));
 
     let shown = &adding.json("", &[])["plan"];
     assert_eq!(shown["modules"], json!(["nixosModules.sops"]));
@@ -94,27 +103,25 @@ fn a_plan_names_its_modules_or_why_they_are_left_out() {
         lines: "imports = [ ];".to_owned(),
     };
 
-    adding.handle(AddingMsg::Planned(Ok(plan(
-        After::Stage(Vec::new()),
-        Some(refusal),
-    ))));
+    answer(
+        &mut adding,
+        Ok(plan(After::Stage(Vec::new()), Some(refusal))),
+    );
 
     assert_eq!(
         adding.json("", &[])["plan"]["refusal"],
         json!({ "reason": "no-inputs", "host": "alpha", "lines": "imports = [ ];" })
     );
 
-    adding.handle(AddingMsg::Planned(Ok(plan(After::Drop, None))));
+    answer(&mut adding, Ok(plan(After::Drop, None)));
     assert_eq!(adding.json("", &[])["plan"]["removes"], true);
 }
 
 #[test]
 fn a_failure_keeps_the_offer_and_the_lines_to_paste() {
     let mut adding = Adding::default();
-    adding.handle(AddingMsg::Offered(Ok(offer())));
-    adding.handle(AddingMsg::Planned(Err(PlanFailure::ByHand(
-        "sops.url".to_owned(),
-    ))));
+    read_offer(&mut adding);
+    answer(&mut adding, Err(PlanFailure::ByHand("sops.url".to_owned())));
 
     let shown = adding.json("", &[]);
     assert_eq!(shown["lines"], "sops.url");
@@ -152,9 +159,4 @@ fn a_bad_reference_is_refused_without_a_run() {
     let shown = adding.json("", &[]);
     assert_eq!(shown["running"], false);
     assert_ne!(shown["error"], "");
-
-    adding.handle(AddingMsg::Offered(Err(FlakeError::Exec(
-        ExecError::Cancelled(None),
-    ))));
-    assert!(adding.json("", &[])["offer"].is_null());
 }

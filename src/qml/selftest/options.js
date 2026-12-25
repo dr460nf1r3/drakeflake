@@ -102,7 +102,7 @@ function basics(test) {
                 test.app.showOption("services.openssh.ports");
                 test.check(page.dirty && page.editText === "[ 2222 ]", "the typed value is gone after a visit to another option: " + JSON.stringify(page.editText));
                 page.revert();
-                test.check(test.app.unstagedDrafts["option:services.openssh.ports"] === undefined, "a reverted value stays as a draft");
+                test.check(test.app.drafts.of("services.openssh.ports", "") === null, "a reverted value stays as a draft");
                 menu.target.deselect();
                 menu.runEdit(() => menu.target.copy());
                 test.check(!page.dirty, "a copy from the menu marked the page as changed");

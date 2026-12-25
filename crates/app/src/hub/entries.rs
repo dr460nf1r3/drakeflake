@@ -7,7 +7,7 @@ use drakeflake_plan::has_generated_header;
 use drakeflake_render::{OptionName, render_attr_name};
 
 use super::editor::{Location, locate};
-use super::{EvalError, Hub, Mailboxes};
+use super::{EvalError, Hub, Mailboxes, Reply, Ticket};
 
 /// The entries of one option, with where the files of the flake set them.
 #[derive(Debug, Clone, Default)]
@@ -32,24 +32,21 @@ pub struct Definition {
     pub paths: Vec<String>,
 }
 
-pub(super) fn load(
+pub fn load(
     hub: &Arc<Hub>,
     parent: OptionName,
-    answer: impl FnOnce(&Mailboxes, OptionName, Result<EntryList, EvalError>) + Send + 'static,
-) {
-    let epoch = hub.session().target_epoch();
-
-    hub.spawn_background("entries", move |hub, nix| {
-        let result = hub.target().ok_or(EvalError::NoTarget).and_then(|target| {
-            let cache = hub.caches().for_target(&target);
-            let found = drakeflake_evaluate::entries_current(nix, &target, &cache, &parent)
-                .inspect_err(|error| log::warn!("no entries of {parent}: {error}"))?;
+    post: impl FnOnce(&Mailboxes, Reply<EntryList, EvalError>) + Send + 'static,
+) -> Ticket {
+    hub.ask_about_target(
+        "entries",
+        move |job, target| {
+            let cache = job.hub.caches().for_target(target);
+            let found = drakeflake_evaluate::entries_current(&job.nix, target, &cache, &parent)?;
 
             Ok(listed(&parent, found, target.local_dir().as_deref()))
-        });
-
-        hub.post_about_target(epoch, |mail| answer(mail, parent, result));
-    });
+        },
+        post,
+    )
 }
 
 fn listed(parent: &OptionName, found: drakeflake_flake::Entries, dir: Option<&Path>) -> EntryList {

@@ -14,7 +14,7 @@ use super::{
 };
 
 #[derive(Debug, Clone, Copy)]
-pub struct Requested<'a> {
+pub(super) struct Requested<'a> {
     pub flake: &'a str,
     pub preferred_host: Option<&'a str>,
     pub preferred_kind: Option<SystemKind>,
@@ -130,7 +130,7 @@ fn post_target_error(
     });
 }
 
-pub(super) fn set_managed(
+pub fn set_managed(
     hub: &Arc<Hub>,
     managed_setting: Option<String>,
     hosts: Vec<drakeflake_flake::Host>,
@@ -199,7 +199,7 @@ fn announce(
         services
             .mail
             .generations
-            .post(GenerationsMsg::Generations(generations));
+            .post(GenerationsMsg::Loaded(generations));
         services
             .mail
             .changes

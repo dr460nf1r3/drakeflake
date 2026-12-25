@@ -7,14 +7,14 @@ use drakeflake_caches::{
     CacheAddress, CacheError, CacheInfo, Cachix, CachixName, KNOWN, cachix, holds, info,
 };
 use drakeflake_closure::StoreName;
-use drakeflake_exec::{CancelToken, Context, LONG_TIMEOUT};
+use drakeflake_exec::{Context, ExecError, LONG_TIMEOUT};
 use drakeflake_flake::{FlakeError, LocalCaches, Nix, Placed, Target, host_caches, local_caches};
 use drakeflake_render::OptionName;
 use drakeflake_request::RequestError;
 
 use super::editor::{self, Location};
 use super::preview::is_this_machine;
-use super::{Hub, InputsMsg, NIX_STORE};
+use super::{Hub, InputsMsg, Mailboxes, NIX_STORE, Reply, Ticket};
 
 pub const SUBSTITUTERS: &str = "nix.settings.substituters";
 pub const KEYS: &str = "nix.settings.trusted-public-keys";
@@ -25,12 +25,11 @@ const HASH_LENGTH: usize = 32;
 
 #[derive(Debug)]
 pub enum CachesMsg {
-    Read(Caches),
-    Tested(CacheAddress, Result<CacheInfo, CacheError>),
-    Cachix(Result<Cachix, CacheError>),
-    Held(Result<Holders, CacheError>),
-    /// A reload of the flake ends the question too.
-    Stopped,
+    Read(Reply<Caches, ExecError>),
+    Tested(CacheAddress, Reply<CacheInfo, CacheError>),
+    Cachix(Reply<Cachix, CacheError>),
+    /// The caches are those that were read for the question.
+    Held(Reply<(Option<Caches>, Holders), CacheError>),
 }
 
 #[derive(Debug)]
@@ -81,79 +80,68 @@ impl Caches {
     }
 }
 
-pub fn load(hub: &Arc<Hub>) {
-    let epoch = hub.session().target_epoch();
+pub fn load(hub: &Arc<Hub>) -> Ticket {
+    hub.ask_about_target(
+        "caches",
+        |job, target| {
+            let caches = read(&job.hub, &job.nix, target);
 
-    hub.spawn_background("caches", move |hub, nix| {
-        if let Some(target) = hub.target() {
-            let caches = read(hub, nix, &target);
-
-            hub.post_about_target(epoch, |mail| {
-                mail.inputs.post(InputsMsg::Caches(CachesMsg::Read(caches)));
-            });
-        }
-    });
+            if job.token.is_cancelled() {
+                Err(ExecError::Cancelled(None))
+            } else {
+                Ok(caches)
+            }
+        },
+        |mail, reply| post(mail, CachesMsg::Read(reply)),
+    )
 }
 
-pub fn test(hub: &Arc<Hub>, address: CacheAddress) {
-    hub.spawn_background("test-cache", move |hub, nix| {
-        let result = info(nix.context(), &address);
+pub fn test(hub: &Arc<Hub>, address: CacheAddress) -> Ticket {
+    let asked = address.clone();
 
-        hub.mail
-            .inputs
-            .post(InputsMsg::Caches(CachesMsg::Tested(address, result)));
-    });
+    hub.ask(
+        "test-cache",
+        move |job| info(job.nix.context(), &asked),
+        |mail, reply| post(mail, CachesMsg::Tested(address, reply)),
+    )
 }
 
-pub fn look_up(hub: &Arc<Hub>, name: CachixName) {
-    hub.spawn_background("cachix", move |hub, nix| {
-        let result = cachix(nix.context(), &name);
-
-        hub.mail
-            .inputs
-            .post(InputsMsg::Caches(CachesMsg::Cachix(result)));
-    });
+pub fn look_up(hub: &Arc<Hub>, name: CachixName) -> Ticket {
+    hub.ask(
+        "cachix",
+        move |job| cachix(job.nix.context(), &name),
+        |mail, reply| post(mail, CachesMsg::Cachix(reply)),
+    )
 }
 
 /// `known` are the addresses the page shows. Without them the caches are read first.
-pub fn who_has(hub: &Arc<Hub>, wanted: Wanted, known: Option<Vec<String>>) -> CancelToken {
-    let epoch = hub.session().target_epoch();
+pub fn who_has(hub: &Arc<Hub>, wanted: Wanted, known: Option<Vec<String>>) -> Ticket {
+    hub.ask_about_target(
+        "who-has",
+        move |job, target| {
+            let _activity = job
+                .hub
+                .console()
+                .activity("who-has", "Asking the binary caches…");
 
-    hub.spawn_cancellable("who-has", move |hub, nix| {
-        let _activity = hub
-            .console()
-            .activity("who-has", "Asking the binary caches…");
+            let caches = known.is_none().then(|| read(&job.hub, &job.nix, target));
 
-        let known = known.unwrap_or_else(|| {
-            hub.target()
-                .map(|target| read(hub, nix, &target))
-                .map_or_else(Vec::new, |caches| {
-                    let addresses = caches.addresses().map(str::to_owned).collect();
+            let known = known.unwrap_or_else(|| {
+                let addresses = caches.iter().flat_map(Caches::addresses);
+                addresses.map(str::to_owned).collect()
+            });
 
-                    hub.post_about_target(epoch, |mail| {
-                        mail.inputs.post(InputsMsg::Caches(CachesMsg::Read(caches)));
-                    });
+            let (asked, unasked) = addresses(&known);
+            let exec = job.nix.context();
+            let holders = holders(exec, &paths_of(exec, wanted)?, &asked)?;
+            Ok((caches, Holders { unasked, ..holders }))
+        },
+        |mail, reply| post(mail, CachesMsg::Held(reply)),
+    )
+}
 
-                    addresses
-                })
-        });
-
-        let (caches, unasked) = addresses(&known);
-
-        let result = paths_of(nix.context(), wanted)
-            .and_then(|paths| holders(nix.context(), &paths, &caches))
-            .map(|holders| Holders { unasked, ..holders });
-
-        let message = if nix.context().is_cancelled() {
-            CachesMsg::Stopped
-        } else {
-            CachesMsg::Held(result)
-        };
-
-        hub.post_about_target(epoch, |mail| {
-            mail.inputs.post(InputsMsg::Caches(message));
-        });
-    })
+fn post(mail: &Mailboxes, message: CachesMsg) {
+    mail.inputs.post(InputsMsg::Caches(message));
 }
 
 fn read(hub: &Hub, nix: &Nix, target: &Target) -> Caches {

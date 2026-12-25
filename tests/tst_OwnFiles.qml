@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
 
-import "../src/qml/main/helpers.js" as Helpers
+import "../src/qml/main"
 import "../src/qml/pages/optiondetails"
 import "../src/qml/pages/ownfiles"
 import "../src/qml/pages/ownfiles/open.js" as OwnFiles
@@ -34,7 +34,10 @@ Item {
     QtObject {
         id: fakeApp
 
-        property var unstagedDrafts: ({})
+        readonly property Drafts drafts: Drafts {
+            changes: fakeApp.changeModel
+            target: "all"
+        }
         readonly property var ownFilesModel: fakeOwn
         readonly property var pageStack: fakeStack
         readonly property string highlightTheme: ""
@@ -52,12 +55,6 @@ Item {
             function option_state(name: string): string {
                 return fakeApp.changeModel.state;
             }
-        }
-
-        function storeDraft(key: string, draft: var): void {
-            fakeApp.unstagedDrafts = Helpers.withDraft({
-                all: fakeApp.unstagedDrafts
-            }, "all", key, draft).all;
         }
 
         function createPage(component: Component, properties: var): var {
@@ -118,17 +115,6 @@ Item {
         readonly property string optionName: "a.b"
         property string specialisation: ""
         property string stagedState: ""
-        property bool dirty: false
-        property int resets: 0
-
-        function draftKey(): string {
-            return "option:a.b";
-        }
-
-        function resetEditor(): void {
-            fakePage.dirty = false;
-            fakePage.resets++;
-        }
     }
 
     Component {
@@ -144,14 +130,14 @@ Item {
         id: testCase
 
         function openWriting(): var {
-            fakeApp.storeDraft("option:a.b", {
+            fakeApp.drafts.edit({
                 name: "a.b",
+                specialisation: "",
                 text: "new",
                 mode: "typed",
                 priority: "force",
-                host: "",
-                specialisation: ""
-            });
+                host: ""
+            }, {});
             OwnFiles.write(fakeApp, {
                 name: "a.b",
                 type: "string",
@@ -165,14 +151,14 @@ Item {
                         local: false
                     }
                 ]
-            }, "option:a.b");
+            }, fakeApp.drafts.of("a.b", ""));
             return fakeStack.pages[0];
         }
 
         function init(): void {
             fakeOwn.reset();
             fakeStack.pages = [];
-            fakeApp.unstagedDrafts = {};
+            fakeApp.drafts.byTarget = {};
             fakeApp.changeModel.state = "managed";
         }
 
@@ -509,36 +495,21 @@ Item {
 
             fakeOwn.settle("writing");
             compare(fakeStack.pages.length, 1);
-            verify(fakeApp.unstagedDrafts["option:a.b"]);
+            verify(fakeApp.drafts.of("a.b", ""));
             fakeOwn.settle("done");
             compare(fakeStack.pages.length, 0);
-            compare(fakeApp.unstagedDrafts, {});
+            compare(fakeApp.drafts.all, []);
             page.destroy();
         }
 
         function test_textTypedSinceThenStaysADraft(): void {
             const page = testCase.openWriting();
-            fakeApp.storeDraft("option:a.b", {
-                name: "a.b",
+            fakeApp.drafts.edit(fakeApp.drafts.of("a.b", ""), {
                 text: "newer"
             });
             fakeOwn.settle("different");
-            compare(fakeApp.unstagedDrafts["option:a.b"].text, "newer");
+            compare(fakeApp.drafts.of("a.b", "").text, "newer");
             page.destroy();
-        }
-
-        function test_theOptionPageDropsAWrittenDraft(): void {
-            const actions = createTemporaryObject(ownActionsComponent, root);
-            verify(!actions.visible);
-            fakePage.resets = 0;
-            fakePage.dirty = true;
-            fakeApp.storeDraft("option:a.b", {
-                name: "a.b"
-            });
-            wait(0);
-            compare(fakePage.resets, 0);
-            fakeApp.storeDraft("option:a.b", null);
-            tryCompare(fakePage, "resets", 1);
         }
 
         function test_aSettingOfTheUserCanBeAdopted(): void {
