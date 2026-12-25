@@ -1,28 +1,25 @@
 //! The named entries that the files of the user hold, such as the users of `users.users`.
 
-mod gone;
-
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use drakeflake_edit::{EditError, ImportedBy, Module, comments, dotted};
-use drakeflake_flake::{Nix, Target};
-use drakeflake_render::{NixValue, OptionName, render_value, split_option_name};
+use drakeflake_edit::{EditError, comments};
+use drakeflake_flake::Nix;
+use drakeflake_render::{NixValue, OptionName, render_value};
 use drakeflake_validate::{OptionType, parse_input};
-pub use gone::verify_gone;
 use serde::Deserialize;
 
 use super::super::Hub;
-use super::super::checkup::{CheckupMsg, FileChange};
+use super::super::changeset::{
+    Affects, ChangeSet, Check, Expected, FileChange, FileError, flake_folder, split,
+};
 use super::error::OwnFileError;
-use super::hosts::Imports;
-use super::moving::load;
-use super::place::{inside, place};
+use super::files::{Files, Imported};
+use super::place::input_in;
 use super::placing::check_unmanaged;
-use super::plan::{checked, file_change, target_of};
-use super::verdict::{Check, Expected};
-use super::{OwnFilesMsg, OwnOption, OwnPlan, flake_folder, shown_name};
+use super::planning::{Edited, Planning};
+use super::{OwnFilesMsg, OwnOption, OwnPlan};
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct EntryField {
@@ -73,7 +70,7 @@ pub struct EntryPlace {
 pub struct EntryFile {
     pub path: PathBuf,
     pub name: String,
-    pub refusal: Option<OwnFileError>,
+    pub refusal: Option<String>,
 }
 
 #[derive(Debug)]
@@ -83,65 +80,46 @@ pub struct FieldPlace {
     pub input: Result<String, OwnFileError>,
 }
 
-struct OwnText {
+/// A file as the page names it.
+struct Holding {
     path: PathBuf,
-    name: String,
-    /// Also of a file that may not be written, since it can set an option too.
-    text: String,
-    refusal: Option<OwnFileError>,
+    own: Imported,
 }
 
-impl OwnText {
-    fn read(dir: &Path, path: &Path, entry: &OptionName) -> Self {
-        let text = std::fs::read_to_string(dir.join(path)).unwrap_or_default();
+/// The new values for the options of one file.
+type Edits<'a> = (&'a Imported, Vec<(OptionName, String)>);
 
-        let refusal = inside(dir, path)
-            .and_then(|file| file.read_own())
-            .and_then(|own| {
-                if module_of(&own).sets(entry) {
-                    Ok(())
-                } else {
-                    Err(EditError::NotFound.into())
-                }
-            })
-            .err();
-
-        Self {
-            path: path.to_path_buf(),
-            name: shown_name(dir, path),
-            text,
-            refusal,
-        }
-    }
-}
-
-fn read_all(dir: &Path, own: &OwnEntry) -> Vec<OwnText> {
-    let mut texts: Vec<OwnText> = Vec::new();
+fn read_all(files: &Files, own: &OwnEntry) -> Vec<Holding> {
+    let mut read: Vec<Holding> = Vec::new();
 
     for path in &own.files {
-        if !texts.iter().any(|known| known.path == *path) {
-            texts.push(OwnText::read(dir, path, &own.entry));
+        if !read.iter().any(|known| known.path == *path) {
+            read.push(Holding {
+                path: path.clone(),
+                own: files.named(path),
+            });
         }
     }
 
-    texts
+    read
 }
 
 /// The file that sets `option`, if there is one.
 fn holder<'a>(
-    texts: &'a [OwnText],
+    files: &'a [Holding],
     option: &OptionName,
-) -> Result<Option<&'a OwnText>, OwnFileError> {
-    let holding: Vec<&OwnText> = texts
+) -> Result<Option<&'a Imported>, OwnFileError> {
+    let holding: Vec<&Imported> = files
         .iter()
-        .filter(|own| module_of(&own.text).sets(option))
+        .map(|each| &each.own)
+        .filter(|own| own.may_set(option))
         .collect();
 
     match holding.as_slice() {
         [] => Ok(None),
         [only] => Ok(Some(only)),
         several => Err(OwnFileError::several(
-            several.iter().map(|own| own.name.clone()),
+            several.iter().map(|own| own.file.name.clone()),
         )),
     }
 }
@@ -154,25 +132,29 @@ pub fn look(hub: &Arc<Hub>, key: String, entries: Vec<OwnEntry>) {
             return;
         };
 
-        let places = entries.iter().map(|own| place_of(&dir, own)).collect();
+        let files = Files::look(dir);
+        let places = entries.iter().map(|own| place_of(&files, own)).collect();
 
         hub.post_about_target(epoch, |mail| {
-            mail.checkup
-                .post(CheckupMsg::Own(OwnFilesMsg::Entries { key, places }));
+            mail.own_files.post(OwnFilesMsg::Entries { key, places });
         });
     });
 }
 
-pub fn place_of(dir: &Path, own: &OwnEntry) -> EntryPlace {
-    let mut texts = read_all(dir, own);
-    texts.sort_by_key(|file| core::cmp::Reverse(module_of(&file.text).count_in_entry(&own.entry)));
+pub fn place_of(files: &Files, own: &OwnEntry) -> EntryPlace {
+    let mut holding = read_all(files, own);
+
+    holding
+        .sort_by_key(|each| core::cmp::Reverse(each.own.file.module().count_in_entry(&own.entry)));
 
     let field = |field: &EntryField| {
-        let place = match holder(&texts, &field.name) {
+        let place = match holder(&holding, &field.name) {
             Ok(None) => return None,
-            Ok(Some(file)) => FieldPlace {
-                file: file.name.clone(),
-                input: place(dir, &field.into(), file.path.clone()).input,
+            Ok(Some(held)) => FieldPlace {
+                file: held.file.name.clone(),
+                input: held
+                    .own()
+                    .and_then(|file| input_in(file.module(), &field.name, &field.type_name)),
             },
             Err(error) => FieldPlace {
                 file: String::new(),
@@ -186,13 +168,17 @@ pub fn place_of(dir: &Path, own: &OwnEntry) -> EntryPlace {
     EntryPlace {
         entry: own.entry.clone(),
         fields: own.fields.iter().filter_map(field).collect(),
-        removal: removed(dir, own).map(|_| ()),
-        files: texts
+        removal: removed(files, own).map(|_| ()),
+        files: holding
             .into_iter()
-            .map(|file| EntryFile {
-                path: file.path,
-                name: file.name,
-                refusal: file.refusal,
+            .map(|Holding { path, own: held }| EntryFile {
+                path,
+                refusal: held
+                    .own()
+                    .and_then(|file| Ok(file.module().check_sets(&own.entry)?))
+                    .err()
+                    .map(|error| error.to_string()),
+                name: held.file.name,
             })
             .collect(),
     }
@@ -206,27 +192,27 @@ pub fn plan(hub: &Hub, nix: &Nix, request: &EntryRequest) -> Result<OwnPlan, Own
 }
 
 fn plan_values(hub: &Hub, nix: &Nix, own: &OwnEntry) -> Result<OwnPlan, OwnFileError> {
-    let target = target_of(hub)?;
     let values = own
         .fields
         .iter()
         .map(value_of)
         .collect::<Result<Vec<_>, _>>()?;
 
-    let session = hub.session();
-    let managed = load(session, &session.managed_file()?)?;
+    let planning = Planning::start(hub, nix)?;
+    let managed = planning.managed()?;
 
     for (option, _) in &values {
-        check_unmanaged(session, &managed, &option.name)
+        check_unmanaged(planning.session(), &managed, &option.name)
             .map_err(|error| OwnFileError::at(&option.name, error))?;
     }
 
-    let changes = edited(nix, &flake_folder(hub)?, own, &values)?;
+    let changes = edited(&planning, own, &values)?;
     let mut notes = Vec::new();
     let mut checks = Vec::new();
 
     for (option, value) in values {
-        let (expected, note) = checked(nix, &target, &option, &value)
+        let (expected, note) = planning
+            .checked(&option, &value)
             .map_err(|error| OwnFileError::at(&option.name, error))?;
 
         notes.extend(note.map(|note| format!("{}: {note}", option.name)));
@@ -236,17 +222,11 @@ fn plan_values(hub: &Hub, nix: &Nix, own: &OwnEntry) -> Result<OwnPlan, OwnFileE
         });
     }
 
-    let mut touched: Vec<OptionName> = checks.iter().map(|check| check.option.clone()).collect();
-    touched.push(split(&own.entry).0);
+    let mut affected: Vec<OptionName> = checks.iter().map(|check| check.option.clone()).collect();
+    affected.push(split(&own.entry).0);
 
-    Ok(OwnPlan {
-        hosts: hosts_of(hub, nix, &target, &changes)?,
-        own: changes,
-        handover: None,
-        notes,
-        checks,
-        touched,
-    })
+    let changes = ChangeSet::new(changes, Affects::Options(affected)).checked(checks);
+    Ok(planning.plan(changes, notes))
 }
 
 fn value_of(field: &EntryField) -> Result<(OwnOption, NixValue), OwnFileError> {
@@ -258,125 +238,104 @@ fn value_of(field: &EntryField) -> Result<(OwnOption, NixValue), OwnFileError> {
 }
 
 fn edited(
-    nix: &Nix,
-    dir: &Path,
+    planning: &Planning<'_>,
     own: &OwnEntry,
     values: &[(OwnOption, NixValue)],
 ) -> Result<Vec<FileChange>, OwnFileError> {
-    let texts = read_all(dir, own);
-    let mut by_file: BTreeMap<&Path, Vec<(OptionName, String)>> = BTreeMap::new();
+    let holding = read_all(&planning.files, own);
+    let mut by_file: BTreeMap<&str, Edits<'_>> = BTreeMap::new();
 
     for (option, value) in values {
-        let file = holder(&texts, &option.name)
+        let held = holder(&holding, &option.name)
             .map_err(|error| OwnFileError::at(&option.name, error))?
-            .or_else(|| texts.first())
+            .or_else(|| holding.first().map(|first| &first.own))
             .ok_or(EditError::NotFound)?;
 
-        if !module_of(&file.text).sets(&own.entry) {
-            return Err(EditError::NotFound.into());
-        }
+        held.file.module().check_sets(&own.entry)?;
 
-        let edits = by_file.entry(&file.path).or_default();
-        edits.push((option.name.clone(), render_value(value)));
+        by_file
+            .entry(&held.file.name)
+            .or_insert_with(|| (held, Vec::new()))
+            .1
+            .push((option.name.clone(), render_value(value)));
     }
 
     let mut changes = Vec::new();
 
-    for (path, edits) in by_file {
-        let file = inside(dir, path)?;
-        let before = file.read_own()?;
+    for (held, edits) in by_file.into_values() {
+        let file = held.own()?;
 
-        let after = module_of(&before)
+        let after = file
+            .module()
             .set_in_entry(&own.entry, &edits)
             .map_err(|(option, error)| {
                 OwnFileError::at(&file.name, OwnFileError::at(&option, error.into()))
             })?;
 
-        if before != after {
-            changes.push(file_change(nix.context(), file.name, before, after)?);
+        if file.text != after {
+            let file = file.clone();
+            changes.push(planning.change(Edited { file, after })?);
         }
     }
 
     if changes.is_empty() {
-        Err(OwnFileError::SameValue)
+        Err(FileError::SameValue.into())
     } else {
         Ok(changes)
     }
 }
 
 fn plan_removal(hub: &Hub, nix: &Nix, own: &OwnEntry) -> Result<OwnPlan, OwnFileError> {
-    let target = target_of(hub)?;
-    let texts = removed(&flake_folder(hub)?, own)?;
+    let planning = Planning::start(hub, nix)?;
+    let left = removed(&planning.files, own)?;
 
-    let loses_comments = texts
+    let loses_comments = left
         .iter()
-        .any(|(_, before, after)| comments(before) != comments(after));
+        .any(|edited| comments(&edited.file.text) != comments(&edited.after));
 
-    let changes = texts
+    let changes = left
         .into_iter()
-        .map(|(file, before, after)| file_change(nix.context(), file, before, after))
+        .map(|edited| planning.change(edited))
         .collect::<Result<Vec<_>, _>>()?;
 
-    Ok(OwnPlan {
-        hosts: hosts_of(hub, nix, &target, &changes)?,
-        own: changes,
-        handover: None,
-        notes: loses_comments
+    let checks = vec![Check {
+        option: own.entry.clone(),
+        expected: Expected::Gone,
+    }];
+
+    let affected = Affects::Options(vec![split(&own.entry).0]);
+
+    Ok(planning.plan(
+        ChangeSet::new(changes, affected).checked(checks),
+        loses_comments
             .then(|| "The comments inside of the entry are removed with it.".to_owned())
             .into_iter()
             .collect(),
-        checks: vec![Check {
-            option: own.entry.clone(),
-            expected: Expected::Gone,
-        }],
-        touched: vec![split(&own.entry).0],
-    })
+    ))
 }
 
-/// The name and the text of every file, before and after. One file that has to stay keeps all of them.
-fn removed(dir: &Path, own: &OwnEntry) -> Result<Vec<(String, String, String)>, OwnFileError> {
-    let texts = read_all(dir, own);
+/// Every file without the entry. One file that has to stay keeps all of them.
+fn removed(files: &Files, own: &OwnEntry) -> Result<Vec<Edited>, OwnFileError> {
+    let holding = read_all(files, own);
 
-    if texts.is_empty() {
+    if holding.is_empty() {
         return Err(EditError::NotFound.into());
     }
 
-    texts
+    holding
         .into_iter()
-        .map(|own_text| {
-            let file = inside(dir, &own_text.path)?;
-            let before = file.read_own()?;
+        .map(|each| {
+            let file = each.own.own()?;
 
-            let after = module_of(&before)
+            let after = file
+                .module()
                 .remove_entry(&own.entry)
-                .map_err(|error| OwnFileError::at(&own_text.name, error.into()))?;
+                .map_err(|error| OwnFileError::at(&file.name, error.into()))?;
 
-            Ok((file.name, before, after))
+            Ok(Edited {
+                file: file.clone(),
+                after,
+            })
         })
         .collect()
-}
-
-fn hosts_of(
-    hub: &Hub,
-    nix: &Nix,
-    target: &Target,
-    changes: &[FileChange],
-) -> Result<Vec<super::Hosts>, OwnFileError> {
-    let imports = Imports::read(hub, nix, target, &flake_folder(hub)?)?;
-    Ok(changes
-        .iter()
-        .map(|change| imports.of(&change.file))
-        .collect())
-}
-
-/// The files are the ones that the evaluation names for the entry.
-const fn module_of(text: &str) -> Module<'_> {
-    Module::new(text, ImportedBy::Unknown)
-}
-
-/// The option that holds the entry, and the name of the entry in it.
-fn split(entry: &OptionName) -> (OptionName, String) {
-    let mut parts = split_option_name(entry.as_str());
-    let label = parts.pop().unwrap_or_default();
-    (dotted(&parts).into(), label)
 }

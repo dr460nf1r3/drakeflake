@@ -17,8 +17,8 @@ Kirigami.ScrollablePage {
     required property var location
     required property string expression
     property string editText: page.expression
-    readonly property string problem: page.app.changeModel.validate_expression(page.editText)
-    readonly property bool written: OwnFiles.isWritten(page.app.checkupModel.own_files.outcome.state)
+    readonly property string problem: page.app.changeModel.validate("", page.editText, "expression")
+    readonly property bool written: OwnFiles.isWritten(page.app.ownFilesModel.view.outcome.state)
 
     title: qsTr("Edit the Expression")
 
@@ -30,7 +30,7 @@ Kirigami.ScrollablePage {
             enabled: page.problem.length === 0 && page.editText !== page.expression
 
             onTriggered: {
-                page.app.checkupModel.plan_expression(page.option, page.location.file, page.editText);
+                page.app.ownFilesModel.plan_expression(page.option, page.location.file, page.editText);
                 OwnFiles.review(page.app);
             }
         },

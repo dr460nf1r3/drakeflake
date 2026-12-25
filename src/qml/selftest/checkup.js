@@ -57,7 +57,7 @@ function steps(test) {
         },
         {
             name: "check-up changes the file and checks again",
-            run: () => top(test).actions.find(action => action.objectName === "applyFixes").trigger(),
+            run: () => top(test).actions.find(action => action.objectName === "applyChanges").trigger(),
             timeout: 60000,
             until: () => !test.app.systemModel.running && !model().checking && model().rows.length === 0,
             then: () => {

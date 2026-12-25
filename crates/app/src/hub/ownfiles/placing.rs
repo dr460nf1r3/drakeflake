@@ -1,9 +1,9 @@
 //! A value that was typed for an option, written to a file of the user.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use drakeflake_edit::{Around, ImportedBy, Module};
+use drakeflake_edit::{Around, Module};
 use drakeflake_exec::CancelToken;
 use drakeflake_file::ManagedOptionExt as _;
 use drakeflake_flake::Nix;
@@ -12,15 +12,15 @@ use drakeflake_state::{InputMode, ManagedOption, ManagedState, Priority};
 use drakeflake_validate::{OptionType, parse_input};
 
 use super::super::Hub;
-use super::super::checkup::CheckupMsg;
+use super::super::changeset::{Expected, FileError, load};
 use super::super::session::Session;
 use super::error::OwnFileError;
-use super::hosts::Imports;
-use super::moving::{Fit, MoveTarget, is_single, listed, load, own_text, value_for};
-use super::place::{input_in, inside};
-use super::plan::{Edited, check_type, file_change, one_setting, target_of};
-use super::verdict::Expected;
-use super::{OwnFilesMsg, OwnPlan, flake_folder, shown_name};
+use super::files::{Files, Imported, OwnFile};
+use super::moving::{Fit, MoveTarget, chosen, is_single, listed, value_for};
+use super::place::input_in;
+use super::planning::{Edited, Planning};
+use super::typed::repeats_others;
+use super::{OwnFilesMsg, OwnPlan};
 
 pub const MERGED: &str = "Other files add to this value, and the whole value would repeat them. Use “Change in This File…” in a file that sets it.";
 
@@ -36,104 +36,84 @@ pub struct Placement {
 
 impl Placement {
     /// The files that set the option come first.
-    fn places(
-        &self,
-        session: &Session,
-        dir: &Path,
-        imports: &Imports,
-    ) -> Result<Vec<Fit>, OwnFileError> {
+    fn places(&self, session: &Session, files: &Files) -> Result<Vec<Fit>, OwnFileError> {
         let entry = session.managed_file()?;
         check_unmanaged(session, &load(session, &entry)?, &self.name)?;
 
-        let set_in: Vec<String> = self
+        let named: Vec<Imported> = self
             .files
             .iter()
-            .map(|file| {
-                inside(dir, file).map_or_else(|_| shown_name(dir, file), |inside| inside.name)
-            })
+            .map(|file| files.named(file))
+            .filter(Imported::takes_settings)
             .collect();
 
-        let mut names = imports.own_files();
-        names.extend_from_slice(&set_in);
-        names.sort();
-        names.dedup();
+        // The modules of a Home Manager user are not among the files of the system.
+        let mut all: Vec<&Imported> = named.iter().chain(files.takers()).collect();
+        all.sort_by(|first, second| first.file.name.cmp(&second.file.name));
+        all.dedup_by(|first, second| first.file.name == second.file.name);
 
-        let (setting, others): (Vec<_>, Vec<_>) = names
-            .into_iter()
-            .filter_map(|file| Some((own_text(dir, &file)?, file)))
-            .partition(|(text, file)| {
-                set_in.contains(file)
-                    || text
-                        .as_ref()
-                        .is_ok_and(|text| Module::new(text, ImportedBy::System).sets(&self.name))
-            });
+        let (setting, others): (Vec<_>, Vec<_>) = all.into_iter().partition(|each| {
+            named.iter().any(|own| own.file.name == each.file.name) || each.may_set(&self.name)
+        });
 
         let taken = setting
             .first()
             .filter(|_| is_single(&self.option))
-            .map(|(_, file)| file.clone());
+            .map(|each| each.file.name.clone());
 
-        let value = |file: &str| value_for((&self.name, &self.option), &entry, dir, file);
+        let value =
+            |file: &OwnFile| value_for((&self.name, &self.option), &entry, files.dir(), &file.name);
 
-        let replaced = setting.into_iter().map(|(text, file)| {
-            let edited = text.and_then(|text| {
-                let module = Module::new(&text, imports.imported_by(&file));
-                self.check_merged(Some(module))?;
-                let after = self.replaced(module, &value(&file)?)?;
+        let edited = |each: &Imported, edit: &dyn Fn(&OwnFile) -> Result<String, OwnFileError>| {
+            let edited = each.own().and_then(|file| {
                 Ok(Edited {
-                    before: text,
-                    after,
+                    after: edit(file)?,
+                    file: file.clone(),
                 })
             });
 
-            (file, edited)
+            (each.file.name.clone(), edited)
+        };
+
+        let replaced = setting.iter().map(|each| {
+            edited(each, &|file| {
+                self.check_merged(Some(file.module()))?;
+                self.replaced(file.module(), &value(file)?)
+            })
         });
 
-        let added = others.into_iter().map(|(text, file)| {
-            let edited = text.and_then(|before| {
+        let added = others.iter().map(|each| {
+            edited(each, &|file| {
                 if let Some(other) = &taken {
                     return Err(OwnFileError::TakesOneValue(other.clone()));
                 }
 
                 self.check_merged(None)?;
-
-                Ok(Edited {
-                    after: Module::new(&before, ImportedBy::System)
-                        .insert(&self.name, &value(&file)?)?,
-                    before,
-                })
-            });
-
-            (file, edited)
+                Ok(file.module().insert(&self.name, &value(file)?)?)
+            })
         });
 
         Ok(replaced.chain(added).collect())
     }
 
-    /// The editor starts with the merged value. A file must not get what other files add to it.
     fn check_merged(&self, module: Option<Module<'_>>) -> Result<(), OwnFileError> {
         let hides_others = matches!(
             self.option.priority,
             Some(Priority::Force | Priority::Replace | Priority::Override)
         );
 
-        let Some(merged) = self
-            .merged
-            .as_ref()
-            .filter(|_| !hides_others && self.option.mode == InputMode::Typed)
-        else {
+        if hides_others || self.option.mode == InputMode::Expression {
             return Ok(());
-        };
+        }
 
         let own = module
             .map(|module| input_in(module, &self.name, &self.option.type_name))
-            .transpose()?
-            .unwrap_or_default();
+            .transpose()?;
 
-        if own == *merged {
-            Ok(())
-        } else {
+        if repeats_others(self.merged.as_deref(), own.as_deref()) {
             Err(OwnFileError::other(MERGED))
+        } else {
+            Ok(())
         }
     }
 
@@ -187,10 +167,10 @@ pub fn list(hub: &Arc<Hub>, placement: Placement) -> CancelToken {
             .inspect_err(|error| log::info!("{} goes into no file: {error}", placement.name));
 
         hub.post_about_target(epoch, |mail| {
-            mail.checkup.post(CheckupMsg::Own(OwnFilesMsg::Targets {
+            mail.own_files.post(OwnFilesMsg::Targets {
                 option: placement.name,
                 result,
-            }));
+            });
         });
     })
 }
@@ -200,11 +180,8 @@ pub fn targets(
     nix: &Nix,
     placement: &Placement,
 ) -> Result<Vec<MoveTarget>, OwnFileError> {
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
-    let imports = Imports::read(hub, nix, &target, &dir)?;
-
-    placement.places(hub.session(), &dir, &imports).map(listed)
+    let files = Planning::start(hub, nix)?.files;
+    placement.places(hub.session(), &files).map(listed)
 }
 
 pub fn plan(
@@ -213,34 +190,28 @@ pub fn plan(
     placement: &Placement,
     file: &str,
 ) -> Result<OwnPlan, OwnFileError> {
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
-    let imports = Imports::read(hub, nix, &target, &dir)?;
-    let name = &placement.name;
+    let planning = Planning::start(hub, nix)?;
+    let edited = chosen(placement.places(hub.session(), &planning.files)?, file)?;
 
-    let edited = placement
-        .places(hub.session(), &dir, &imports)?
-        .into_iter()
-        .find_map(|(each, edited)| (each == file).then_some(edited))
-        .ok_or_else(|| OwnFileError::NotImported(file.to_owned()))??;
+    if edited.after == edited.file.text {
+        return Err(FileError::SameValue.into());
+    }
 
-    let own = file_change(nix.context(), file.to_owned(), edited.before, edited.after)?;
     let source = placement
         .option
         .check_source()
         .map_err(OwnFileError::other)?;
 
-    let unchecked = check_type(nix, &target, name, &source)?;
+    let unchecked = planning.check_type(&placement.name, &source)?;
 
     let expected = match &unchecked {
         None => placement.expected()?,
         Some(_) => Expected::WasBroken,
     };
 
-    Ok(one_setting(
-        name,
-        own,
-        &imports,
+    planning.one_setting(
+        &placement.name,
+        edited,
         (expected, unchecked.into_iter().collect()),
-    ))
+    )
 }

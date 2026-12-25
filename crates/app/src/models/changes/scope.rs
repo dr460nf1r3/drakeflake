@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::ChangeModel;
 use super::check::CheckState;
 use super::json::{settings_value, specialisation};
+use crate::hub::ownfiles::Typed;
 
 impl ChangeModel {
     pub(super) fn stage(
@@ -168,6 +169,19 @@ impl ChangeModel {
             "checkMessage": check.map(CheckState::message).unwrap_or_default(),
             "elsewhere": elsewhere,
         })
+    }
+
+    pub(super) fn refusal_of(&self, typed: Value) -> String {
+        match serde_json::from_value::<Typed>(typed) {
+            Ok(typed) => typed
+                .refusal(self.changes.option_state(&typed.name, &self.managed))
+                .map(|refusal| refusal.to_string())
+                .unwrap_or_default(),
+            Err(error) => {
+                log::warn!("cannot read a typed value: {error}");
+                error.to_string()
+            }
+        }
     }
 
     fn is_set(&self, option: &OptionName, name: &SpecialisationName) -> bool {

@@ -45,7 +45,14 @@ Kirigami.ScrollablePage {
     readonly property string validation: {
         if (!page.editable || !(page.dirty || page.editText.length > 0))
             return "";
-        return page.expressionMode ? page.changes.validate_expression(page.editText) : page.changes.validate(page.info.type, page.editText);
+        return page.changes.validate(page.info.type, page.editText, page.inputMode);
+    }
+    readonly property string writeRefusal: {
+        void page.changes.revision;
+        return page.changes.own_refusal({
+            name: page.optionName,
+            specialisation: page.specialisation
+        });
     }
     readonly property var priorityInfo: {
         if (!page.known)
@@ -316,6 +323,7 @@ Kirigami.ScrollablePage {
             checkStatus: page.checkStatus
             checkMessage: page.setting.checkMessage
             movable: page.specialisation.length === 0
+            writeRefusal: page.writeRefusal
 
             onStageRequested: page.stage()
             onRevertRequested: page.revert()

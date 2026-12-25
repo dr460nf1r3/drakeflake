@@ -18,8 +18,8 @@ Kirigami.ScrollablePage {
     property string draftKey: ""
     property string draft: ""
     readonly property bool writes: page.draftKey.length > 0
-    readonly property var checkup: page.app.checkupModel
-    readonly property var own: page.checkup.own_files
+    readonly property var ownFiles: page.app.ownFilesModel
+    readonly property var own: page.ownFiles.view
     readonly property string stage: page.own.outcome.state
     readonly property bool written: OwnFiles.isWritten(page.stage)
 
@@ -91,7 +91,7 @@ Kirigami.ScrollablePage {
                     icon.name: "document-open"
 
                     onClicked: {
-                        page.checkup.plan_move(page.option, target.modelData.file);
+                        page.ownFiles.plan_move(page.option, target.modelData.file);
                         OwnFiles.review(page.app);
                     }
                 }

@@ -265,3 +265,22 @@ fn a_file_edited_during_the_check_is_not_changed() {
     check_unedited(&texts, &[change(OWN)]).unwrap();
     check_unedited(&texts, &[change("{ a = 99; }")]).unwrap_err();
 }
+
+#[test]
+fn one_fix_without_an_option_reads_every_value_again() {
+    let removal = (
+        "a.nix".to_owned(),
+        Fix::RemoveSetting {
+            option: "a.b".into(),
+            imported_by: ImportedBy::System,
+        },
+    );
+
+    let dead = ("a.nix".to_owned(), Fix::DeadCode);
+
+    assert_eq!(
+        affects(core::slice::from_ref(&removal)),
+        Affects::Options(vec!["a.b".into()])
+    );
+    assert_eq!(affects(&[removal, dead]), Affects::Anything);
+}

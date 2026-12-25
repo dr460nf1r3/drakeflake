@@ -318,21 +318,21 @@ Item {
                 }
             ];
             fakeModel.planning = false;
-            verify(!findChild(review, "fixesNotes").visible);
+            verify(!findChild(review, "reviewNotes").visible);
 
             fakeModel.useless = {
                 searching: false,
                 searched: true,
                 notes: ["<b>x</b> stays."]
             };
-            tryVerify(() => findChild(review, "fixesNotes").visible);
-            verify(findChild(review, "fixesNotes").text.includes("&lt;b&gt;"));
+            tryVerify(() => findChild(review, "reviewNotes").visible);
+            verify(findChild(review, "reviewNotes").text.includes("&lt;b&gt;"));
         }
 
         function test_the_review_applies_or_drops_the_plan(): void {
             testCase.page.reviewFixes(["0"]);
             const review = fakeStack.pages[0];
-            verify(!action(review, "applyFixes").visible);
+            verify(!action(review, "applyChanges").visible);
 
             fakeModel.plan = [
                 {
@@ -342,12 +342,12 @@ Item {
                 }
             ];
             fakeModel.planning = false;
-            compare(action(review, "applyFixes").text, "Change 1 File");
+            compare(action(review, "applyChanges").text, "Change 1 File");
             tryVerify(() => findChild(review, "changedFile") !== null);
             compare(findChild(review, "changedFile").text, "flake.nix");
             verify(findChild(review, "moreLines").visible);
 
-            action(review, "applyFixes").trigger();
+            action(review, "applyChanges").trigger();
             compare(fakeModel.applied, 1);
             compare(fakeStack.pages.length, 0);
         }

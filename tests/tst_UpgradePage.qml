@@ -65,7 +65,7 @@ Item {
         id: fakeApp
 
         readonly property var upgradeModel: fakeUpgrade
-        readonly property var checkupModel: fakeOwn
+        readonly property var ownFilesModel: fakeOwn
         readonly property string highlightTheme: ""
         readonly property QtObject pageStack: QtObject {
             property int pushed: 0

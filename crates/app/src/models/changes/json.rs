@@ -1,6 +1,7 @@
 use drakeflake_file::{ManagedOptionExt as _, parse_mode, priority_choices};
 use drakeflake_render::{HostName, InvalidSpecialisation, SpecialisationName};
 use drakeflake_state::{InputMode, ManagedOption};
+use drakeflake_validate::{parse_expression, parse_input};
 use serde_json::{Value, json};
 
 /// QML sends an empty name for the configuration itself.
@@ -21,13 +22,26 @@ pub fn settings_value(option: &ManagedOption) -> Value {
     })
 }
 
-pub fn priority_choices_value(type_name: &str, input: &str, mode: &str) -> Value {
-    let mode = parse_mode(mode).unwrap_or_else(|error| {
-        log::warn!("{error}: offering the priorities of a typed value");
+fn mode_of(mode: &str) -> InputMode {
+    parse_mode(mode).unwrap_or_else(|error| {
+        log::warn!("{error}: taking the text for a typed value");
         InputMode::Typed
-    });
+    })
+}
 
-    let offered = priority_choices(type_name, input, mode);
+/// Empty for a text that the option takes, otherwise the reason.
+pub fn problem_of(type_name: &str, input: &str, mode: &str) -> String {
+    match mode_of(mode) {
+        InputMode::Typed => parse_input(&type_name.into(), input)
+            .err()
+            .map(|error| error.to_string()),
+        InputMode::Expression => parse_expression(input).err().map(|error| error.to_string()),
+    }
+    .unwrap_or_default()
+}
+
+pub fn priority_choices_value(type_name: &str, input: &str, mode: &str) -> Value {
+    let offered = priority_choices(type_name, input, mode_of(mode));
     let choices: Vec<String> = offered
         .choices
         .into_iter()

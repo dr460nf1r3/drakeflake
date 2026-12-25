@@ -35,7 +35,7 @@ Kirigami.ScrollablePage {
     readonly property alias newEntryDialog: newEntry
     readonly property alias removeOwnDialog: removeOwn
     readonly property bool loading: page.evaluated.state === Kinds.valueLoading
-    readonly property var ownFiles: page.app.checkupModel.own_files
+    readonly property var ownFiles: page.app.ownFilesModel.view
     readonly property var places: page.ownFiles.entries[page.parentName] ?? ({})
     readonly property var ownRows: page.rows.map(row => ({
                 entry: row.option,
@@ -46,7 +46,7 @@ Kirigami.ScrollablePage {
 
     function look(): void {
         if (page.ownRows.length > 0)
-            page.app.checkupModel.look_at_entries(page.parentName, page.ownRows);
+            page.app.ownFilesModel.look_at_entries(page.parentName, page.ownRows);
     }
 
     function focusSearch(): void {

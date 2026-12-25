@@ -4,29 +4,30 @@ const option = "services.openssh.enable";
 
 function steps(test) {
     const model = () => test.app.checkupModel;
+    const own = () => test.app.ownFilesModel;
     const top = () => test.app.pageStack.items[test.app.pageStack.depth - 1];
     const found = () => model().rows.filter(row => row.kind === "useless" && row.text === option);
 
     const set = value => ({
                 name: "without effect: " + option + " becomes " + value,
                 run: () => {
-                    model().plan_change(option, "boolean", "configuration.nix", value);
+                    own().plan_change(option, "boolean", "configuration.nix", value);
                 },
                 timeout: 120000,
-                until: () => !model().own_files.planning && (model().own_files.plan.length > 0 || model().own_files.error !== ""),
+                until: () => !own().view.planning && (own().view.plan.length > 0 || own().view.error !== ""),
                 then: () => {
-                    test.check(model().own_files.error === "", "plan: " + model().own_files.error);
-                    model().apply_own();
+                    test.check(own().view.error === "", "plan: " + own().view.error);
+                    own().apply_plan();
                 }
             });
 
     const written = {
         name: "without effect: the file is written",
         timeout: 600000,
-        until: () => !test.app.systemModel.running && !["", "writing", "checking"].includes(model().own_files.outcome.state),
+        until: () => !test.app.systemModel.running && !["", "writing", "checking"].includes(own().view.outcome.state),
         then: () => {
-            test.check(model().own_files.outcome.state === "done", "outcome: " + JSON.stringify(model().own_files.outcome));
-            model().dismiss_own();
+            test.check(own().view.outcome.state === "done", "outcome: " + JSON.stringify(own().view.outcome));
+            own().dismiss();
         }
     };
 

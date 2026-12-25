@@ -10,10 +10,10 @@ use std::sync::Arc;
 use drakeflake_file::ManagedStateExt as _;
 use drakeflake_flake::{SystemKind, Target};
 use drakeflake_plan::WritePlan;
-use drakeflake_render::OptionName;
 use drakeflake_state::ManagedState;
 pub use render_error::RenderError;
 
+use super::changeset::{Affects, ChangeSet};
 use super::commit::Prepared;
 use super::operations::{Exclusive, Operation, Outcome};
 use super::session::Session;
@@ -21,11 +21,11 @@ use super::setup::ImportCheck;
 use super::system::module_kind;
 use super::{ChangesMsg, Hub, HubError, Mode, import, reload, target};
 
-pub(super) struct Saved<'a> {
-    pub written: &'a WritePlan,
-    pub state: &'a ManagedState,
-    /// Options that a file of the user sets now, or no longer.
-    pub own: Vec<OptionName>,
+pub(super) struct Saved {
+    pub prepared: Prepared,
+    pub written: WritePlan,
+    /// Unknown when the values were not current before the write.
+    pub before: Option<ManagedState>,
 }
 
 impl Exclusive {
@@ -40,34 +40,21 @@ impl Exclusive {
             return Outcome::Failed;
         };
 
-        let Some((path, rendered)) = self.prepare_plan(&target, plan, mode) else {
-            return Outcome::Failed;
-        };
+        let alone = ChangeSet::new(Vec::new(), Affects::Options(Vec::new()));
 
-        let previous = reload::state_before_write(self.hub().services(), self.nix(), &path);
-        let written = match self.save_plan(&path, rendered) {
-            Ok(written) => written,
+        let saved = match self.save_state(&target, plan, mode, &alone) {
+            Ok(saved) => saved,
             Err(outcome) => return outcome,
         };
-
-        let prepared = self.show_saved(
-            &target,
-            previous.clone(),
-            Saved {
-                written: &written,
-                state: plan,
-                own: Vec::new(),
-            },
-        );
 
         let outcome = rebuild(self, &target);
 
         if outcome.is_success() {
             super::commit::commit_applied(
                 self,
-                &prepared,
-                &written,
-                previous.as_ref().map(|before| &before.state),
+                &saved.prepared,
+                &saved.written,
+                saved.before.as_ref(),
                 plan,
             );
         }
@@ -75,31 +62,48 @@ impl Exclusive {
         outcome
     }
 
-    pub(super) fn show_saved(
+    /// Writes the generated files and the files of the user in `set`, all of them or none.
+    pub(super) fn save_state(
         &self,
         target: &Target,
-        previous: Option<reload::BeforeWrite>,
-        saved: Saved<'_>,
-    ) -> Prepared {
-        let Saved {
-            written,
-            state,
-            own,
-        } = saved;
+        state: &ManagedState,
+        mode: Mode,
+        set: &ChangeSet,
+    ) -> Result<Saved, Outcome> {
+        let (path, rendered) = self
+            .prepare_plan(target, state, mode)
+            .ok_or(Outcome::Failed)?;
 
-        let prepared = super::commit::prepare(self, target);
-        self.track_written(written);
+        let previous = reload::state_before_write(self.hub().services(), self.nix(), &path);
+        let own = self.write_own(target, set)?;
 
+        let written = self
+            .save_plan(&path, rendered)
+            .inspect_err(|_| self.put_back(&own))?;
+
+        let prepared = if set.is_committed() {
+            super::commit::prepare(self, target)
+        } else {
+            Prepared::default()
+        };
+
+        self.track_written(&written);
         self.mail().changes.post(ChangesMsg::Saved(state.clone()));
+
+        let before = previous.as_ref().map(|before| before.state.clone());
 
         if prepared.created_repository {
             self.session().note_written_layout();
             self.hub().restart_load();
         } else {
-            reload::reload_after_write(self.hub(), self.nix(), previous, state.clone(), own);
+            self.reload_after(set, previous, state.clone());
         }
 
-        prepared
+        Ok(Saved {
+            prepared,
+            written,
+            before,
+        })
     }
 
     pub(super) fn prepare_plan(

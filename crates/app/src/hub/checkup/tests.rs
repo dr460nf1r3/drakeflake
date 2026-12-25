@@ -1,8 +1,9 @@
+use drakeflake_checkup::FLAKE_FILE;
 use drakeflake_exec::testing::{ScriptedRunner, failure, success};
 use drakeflake_validate::Site;
 
 use super::*;
-use crate::hub::test_support::{console_lines, local_target};
+use crate::hub::test_support::local_target;
 
 const FLAKE: &str = r#"{
   inputs.used.url = "github:a/used";
@@ -26,15 +27,6 @@ fn flake() -> tempfile::TempDir {
     std::fs::write(dir.path().join("flake.nix"), FLAKE).unwrap();
     std::fs::write(dir.path().join("flake.lock"), LOCK).unwrap();
     dir
-}
-
-fn change(file: &str, before: &str, after: &str) -> FileChange {
-    FileChange {
-        file: file.to_owned(),
-        before: before.to_owned(),
-        after: after.to_owned(),
-        diff: String::new(),
-    }
 }
 
 /// Everything fails except what `answer` knows.
@@ -147,58 +139,4 @@ fn the_fixes_of_a_file_become_one_change() {
         vec![("gone.nix".to_owned(), Fix::DeadCode)],
     )
     .unwrap_err();
-}
-
-#[test]
-fn a_file_edited_since_puts_the_others_back() {
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("a.nix"), "1").unwrap();
-    std::fs::write(dir.path().join("b.nix"), "edited").unwrap();
-    let hub = Arc::new(Hub::default());
-
-    let outcome = Exclusive::detached(&hub).fix_files(
-        dir.path(),
-        &[change("a.nix", "1", "2"), change("b.nix", "1", "2")],
-    );
-
-    assert_eq!(outcome, Outcome::Failed);
-    let read = |file: &str| std::fs::read_to_string(dir.path().join(file)).unwrap();
-    assert_eq!(read("a.nix"), "1");
-    assert_eq!(read("b.nix"), "edited");
-    assert!(
-        console_lines(&hub)
-            .iter()
-            .any(|line| line.contains("b.nix was not changed"))
-    );
-}
-
-#[test]
-fn files_other_than_the_flake_need_no_new_lock() {
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("a.nix"), "1").unwrap();
-    let hub = Arc::new(Hub::default());
-
-    let outcome = Exclusive::detached(&hub).fix_files(dir.path(), &[change("a.nix", "1", "2")]);
-
-    assert_eq!(outcome, Outcome::Succeeded);
-    assert_eq!(
-        std::fs::read_to_string(dir.path().join("a.nix")).unwrap(),
-        "2"
-    );
-    assert_eq!(console_lines(&hub), ["Changed a.nix"]);
-}
-
-#[test]
-fn a_flake_nix_refuses_is_put_back() {
-    let dir = flake();
-    let hub = Arc::new(Hub::default());
-
-    let outcome =
-        Exclusive::detached(&hub).fix_files(dir.path(), &[change(FLAKE_FILE, FLAKE, "no flake {")]);
-
-    assert_eq!(outcome, Outcome::Failed);
-    assert_eq!(
-        std::fs::read_to_string(dir.path().join(FLAKE_FILE)).unwrap(),
-        FLAKE
-    );
 }

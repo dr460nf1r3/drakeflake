@@ -5,6 +5,7 @@ use drakeflake_exec::ExecError;
 use drakeflake_validate::Site;
 
 use super::*;
+use crate::hub::changeset::{Affects, FileChange};
 use crate::hub::checkup::CheckupFailure;
 
 fn finding(kind: Kind, fix: Option<Fix>) -> Finding {
@@ -36,15 +37,15 @@ fn checked_message(findings: Vec<Finding>) -> CheckupMsg {
 fn planned(number: PlanNumber, file: &str, diff: &str) -> CheckupMsg {
     CheckupMsg::Planned {
         number,
-        result: Ok(FixPlan {
-            changes: vec![FileChange {
+        result: Ok(ChangeSet::new(
+            vec![FileChange {
                 file: file.to_owned(),
                 before: String::new(),
                 after: String::new(),
                 diff: diff.to_owned(),
             }],
-            touched: Vec::new(),
-        }),
+            Affects::Anything,
+        )),
         notes: Vec::new(),
     }
 }
@@ -117,24 +118,6 @@ fn a_cancelled_check_is_no_error() {
 
     assert_eq!(model.error(), "");
     assert!(!model.checked());
-}
-
-#[test]
-fn a_long_diff_is_cut() {
-    let mut model = CheckupModel::default();
-
-    model.handle(planned(
-        PlanNumber::default(),
-        "a.nix",
-        &"+line\n".repeat(DIFF_LINES + 5),
-    ));
-
-    let plan = model.plan();
-    assert_eq!(plan[0]["more"], 5_i32);
-    assert_eq!(
-        plan[0]["diff"].as_str().unwrap().lines().count(),
-        DIFF_LINES
-    );
 }
 
 #[test]
@@ -222,7 +205,7 @@ fn the_notes_go_with_their_plan() {
 
     model.handle(CheckupMsg::Planned {
         number: model.plan_number,
-        result: Ok(FixPlan::default()),
+        result: Ok(ChangeSet::default()),
         notes: vec!["a stays.".to_owned()],
     });
     assert_eq!(model.useless()["notes"], json!(["a stays."]));

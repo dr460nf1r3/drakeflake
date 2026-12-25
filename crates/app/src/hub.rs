@@ -7,6 +7,7 @@ mod cache_root;
 pub mod caches;
 mod capabilities;
 pub mod catalog;
+pub mod changeset;
 pub mod checkup;
 pub mod cleanup;
 mod commands;

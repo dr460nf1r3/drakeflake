@@ -17,6 +17,7 @@ use super::evaluation::Evaluation;
 use super::fleet::{FleetMsg, Reload};
 use super::home::HomeCache;
 use super::ids::{LoadGeneration, ReloadNumber};
+use super::ownfiles::OwnFilesMsg;
 use super::persistence::PersistenceMsg;
 use super::services::Services;
 use super::session::{LoadStart, Session};
@@ -357,6 +358,7 @@ fn post_target_left(mail: &Mailboxes) {
     mail.secrets.post(SecretsMsg::Reset);
     mail.upgrade.post(UpgradeMsg::Reset);
     mail.checkup.post(CheckupMsg::Reset);
+    mail.own_files.post(OwnFilesMsg::Reset);
     mail.customise.post(CustomiseMsg::Reset);
     mail.search.post(SearchMsg::Reset);
 }

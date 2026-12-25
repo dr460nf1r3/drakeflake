@@ -25,7 +25,13 @@ fn rewritten(fixture: &Fixture, text: &str) -> Result<OwnPlan, OwnFileError> {
 #[test]
 fn a_place_tells_what_can_be_done_there() {
     let fixture = Fixture::new();
-    let look = |file: &str| place(fixture.dir.path(), &enable(), PathBuf::from(file));
+    let look = |file: &str| {
+        place(
+            &Files::look(fixture.dir.path().to_path_buf()),
+            &enable(),
+            PathBuf::from(file),
+        )
+    };
 
     let plain = look("own.nix");
     assert_eq!(plain.expression, None);
@@ -103,7 +109,7 @@ fn a_system_option_of_the_same_name_does_not_set_the_one_of_a_user() {
     )
     .unwrap();
 
-    assert_eq!(plan.own[0].after, "{ ... }:\n{\n}\n");
+    assert_eq!(plan.changes.own()[0].after, "{ ... }:\n{\n}\n");
     assert_eq!(
         plan.notes,
         ["No other file was found that sets this option."]
@@ -117,7 +123,7 @@ fn a_removed_setting_can_come_back() {
     let plan = removed(&fixture, "own.nix").unwrap();
     *fixture.value.lock().unwrap() = r#"{"_drakeflakeError":true}"#;
 
-    let (outcome, verdicts) = fixture.apply(&plan);
+    let (outcome, verdicts) = fixture.apply(&plan.changes);
     assert!(outcome.is_success());
     assert!(matches!(
         verdicts.as_slice(),
@@ -131,7 +137,7 @@ fn a_removed_setting_can_come_back() {
         "{ lib, x, ... }:\n{\n  b = 1;\n}\n"
     );
 
-    assert!(fixture.apply(&plan.reversed()).0.is_success());
+    assert!(fixture.apply(&plan.changes.reversed()).0.is_success());
     assert_eq!(fixture.read("own.nix"), CONDITION);
 }
 
@@ -141,7 +147,7 @@ fn the_same_value_from_another_file_is_fine_after_a_removal() {
     let plan = removed(&fixture, "own.nix").unwrap();
     *fixture.value.lock().unwrap() = "false";
 
-    assert_eq!(fixture.apply(&plan).1, [Verdict::AsWanted]);
+    assert_eq!(fixture.apply(&plan.changes).1, [Verdict::AsWanted]);
 }
 
 #[test]
@@ -151,14 +157,14 @@ fn an_expression_is_checked_first_only_when_it_needs_nothing_of_the_file() {
 
     let plan = rewritten(&fixture, "lib.mkIf (!x) (\n    true\n  )").unwrap();
     assert_eq!(
-        plan.own[0].after,
+        plan.changes.own()[0].after,
         CONDITION.replace(
             "lib.mkIf x (\n    # why\n    false",
             "lib.mkIf (!x) (\n    true"
         )
     );
     assert_eq!(plan.notes.len(), 1);
-    assert_eq!(fixture.apply(&plan).1, [Verdict::AsWanted]);
+    assert_eq!(fixture.apply(&plan.changes).1, [Verdict::AsWanted]);
 
     assert_eq!(
         rewritten(&fixture, "1 == 1").unwrap().notes,

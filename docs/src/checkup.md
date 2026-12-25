@@ -45,9 +45,9 @@ write them again. Files that git ignores are left out.
 | **no effect**        | The setting is removed, and a set that would be empty            |
 
 If `flake.nix` changes, `nix flake lock` runs afterwards. It removes or adds only
-what the change needs and updates no other input. If it fails, `flake.nix` gets
-its old content back. A file that was edited after the diff was made is left
-alone, and so are the others.
+what the change needs and updates no other input. If it fails, `flake.nix` and
+`flake.lock` get their old content back. A file that was edited after the diff
+was made is left alone, and so are the others.
 
 The changes are not committed. To undo them, use git, for example
 `git restore flake.nix flake.lock`. That also drops other uncommitted changes in

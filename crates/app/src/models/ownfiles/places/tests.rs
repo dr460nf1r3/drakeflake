@@ -26,8 +26,8 @@ fn a_typed_value_keeps_its_settings() {
     assert_eq!(placement.merged.as_deref(), Some("5\n6"));
 
     setting["priority"] = json!("before");
-    let mut model = OwnFiles::default();
-    model.list_places(&setting);
+    let mut model = OwnFilesModel::default();
+    model.list_places(setting);
     let view = model.view();
     assert_eq!(view["listing"], false);
     assert!(view["targetsError"].as_str().unwrap().contains("before"));
@@ -35,7 +35,7 @@ fn a_typed_value_keeps_its_settings() {
 
 #[test]
 fn an_adoption_carries_its_reason() {
-    let mut model = OwnFiles::default();
+    let mut model = OwnFilesModel::default();
     assert_eq!(model.view()["adoption"], Value::Null);
 
     let answer = |option: &str| OwnFilesMsg::Adoptable {

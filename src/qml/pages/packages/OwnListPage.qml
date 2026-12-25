@@ -15,9 +15,9 @@ Kirigami.ScrollablePage {
     required property var app
     required property string attr
     required property bool adding
-    readonly property var checkup: page.app.checkupModel
-    readonly property var lists: page.checkup.own_files.lists
-    readonly property bool written: OwnFiles.isWritten(page.checkup.own_files.outcome.state)
+    readonly property var ownFiles: page.app.ownFilesModel
+    readonly property var lists: page.ownFiles.view.lists
+    readonly property bool written: OwnFiles.isWritten(page.ownFiles.view.outcome.state)
 
     title: page.adding ? qsTr("Add to My File") : qsTr("Remove from My File")
 
@@ -106,7 +106,7 @@ Kirigami.ScrollablePage {
                     icon.name: "document-open"
 
                     onClicked: {
-                        page.checkup.plan_list(place.modelData.option, place.modelData.file);
+                        page.ownFiles.plan_list(place.modelData.option, place.modelData.file);
                         OwnFiles.review(page.app);
                     }
                 }

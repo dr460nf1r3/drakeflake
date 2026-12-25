@@ -76,6 +76,22 @@ Code is in `crates/file/src/{module,option}.rs`.
 - `is_imported` misses `modules` lists and loaders. Ask `hub/import.rs`, which
   evaluates, before telling the user that a file is not imported.
 
+## Files of the user
+
+- Every change of a file the user wrote is a `ChangeSet` (`hub/changeset.rs`).
+  State what it `Affects` and which values it is checked by. Diff, syntax check,
+  write of all or none, `flake.lock`, reload, the check afterwards, undo and
+  commit follow from it. Never write such a file in another way.
+- `Affects::Anything` loads the flake again. Use it unless every changed option
+  is known.
+- Only `.moving()` commits, and only when git had no other changes in the files.
+- Own files never go through the root helper. A generated file in the set is a
+  `Handover` and does.
+- A plan starts with `Planning::start`, which reads the imports once. Take files
+  from its `Files`, so an edit knows whether NixOS or Home Manager imports them.
+- What a page may write into an own file is decided in `ownfiles/typed.rs`,
+  without an evaluation.
+
 ## Inputs and setup
 
 - The first start without a flake runs the setup assistant. `DRAKEFLAKE_SETUP=1`

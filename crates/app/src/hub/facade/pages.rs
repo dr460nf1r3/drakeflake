@@ -10,6 +10,7 @@ use drakeflake_flake::FlakeReference;
 use drakeflake_render::{OptionName, PackageAttr};
 use drakeflake_state::{Customisation, ManagedState, Origin};
 
+use crate::hub::changeset::ChangeSet;
 use crate::hub::entries::{self, EntryList};
 use crate::hub::ownfiles::OwnOption;
 use crate::hub::{
@@ -164,8 +165,8 @@ impl Hub {
         checkup::useless::find(self)
     }
 
-    pub fn apply_fixes(self: &Arc<Self>, plan: checkup::FixPlan) -> Result<(), HubError> {
-        checkup::apply(self, plan)
+    pub fn apply_fixes(self: &Arc<Self>, set: ChangeSet) -> Result<(), HubError> {
+        checkup::apply(self, set)
     }
 
     pub fn look_at_own_files(self: &Arc<Self>, option: OwnOption, files: Vec<PathBuf>) {
@@ -199,10 +200,10 @@ impl Hub {
 
     pub fn write_own_files(
         self: &Arc<Self>,
-        plan: ownfiles::OwnPlan,
+        set: ChangeSet,
         direction: ownfiles::Direction,
     ) -> Result<(), HubError> {
-        ownfiles::write(self, plan, direction)
+        ownfiles::write(self, set, direction)
     }
 
     pub fn look_up_flake(self: &Arc<Self>, reference: FlakeReference) -> CancelToken {

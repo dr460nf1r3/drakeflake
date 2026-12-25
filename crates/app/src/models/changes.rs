@@ -23,7 +23,6 @@ use check::{Check, CheckState};
 use drakeflake_file::{Allowance, SettingName, StagedChanges};
 use drakeflake_render::{OptionName, SpecialisationName};
 use drakeflake_state::{Customisation, ManagedOption, ManagedState};
-use drakeflake_validate::{OptionType, parse_input};
 pub(super) use entries::risk_of;
 use qtbridge::qobject;
 use rows::ChangeRow;
@@ -125,10 +124,14 @@ impl ChangeModel {
 
     #[qslot]
     #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
-    pub fn validate(&self, type_name: String, input: String) -> String {
-        parse_input(&OptionType::from(type_name.as_str()), &input)
-            .err()
-            .map_or_else(String::new, |error| error.to_string())
+    pub fn validate(&self, type_name: String, input: String, mode: String) -> String {
+        json::problem_of(&type_name, &input, &mode)
+    }
+
+    /// Why the typed value cannot go into a file of the user, or an empty text.
+    #[qslot]
+    pub fn own_refusal(&self, typed: Value) -> String {
+        self.refusal_of(typed)
     }
 
     #[qslot]
@@ -269,14 +272,6 @@ impl ChangeModel {
     #[qslot]
     pub fn host_scope_allowed(&self, name: String) -> bool {
         self.hub.capabilities().whole_system() && drakeflake_file::host_scope_allowed(&name)
-    }
-
-    #[qslot]
-    #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
-    pub fn validate_expression(&self, input: String) -> String {
-        drakeflake_validate::parse_expression(&input)
-            .err()
-            .map_or_else(String::new, |error| error.to_string())
     }
 
     #[qslot]

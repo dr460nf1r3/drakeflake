@@ -5,8 +5,7 @@ use drakeflake_render::split_option_name;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
-use super::OwnFiles;
-use crate::hub::ownfiles::{EntryPlace, EntryRequest, OwnEntry, Request};
+use crate::hub::ownfiles::{EntryPlace, EntryRequest, OwnEntry};
 use crate::models::changes::risk_of;
 
 /// By the page that asked, so a list and the form above it do not replace each other.
@@ -32,27 +31,20 @@ impl OwnEntries {
     }
 }
 
-impl OwnFiles {
-    pub fn look_at_entries(&self, key: String, entries: Value) {
-        if let Some(entries) = read(entries) {
-            self.hub.look_at_own_entries(key, entries);
-        }
-    }
+pub fn request_of(action: &str, entry: Value) -> Option<EntryRequest> {
+    let entry = read::<OwnEntry>(entry)?;
 
-    pub fn plan_entry(&mut self, action: &str, entry: Value) {
-        let Some(entry) = read::<OwnEntry>(entry) else {
-            return;
-        };
-
-        match action {
-            "set" => self.request(Request::Entry(EntryRequest::Set(entry))),
-            "remove" => self.request(Request::Entry(EntryRequest::Remove(entry))),
-            other => log::warn!("no change of an entry is called {other}"),
+    match action {
+        "set" => Some(EntryRequest::Set(entry)),
+        "remove" => Some(EntryRequest::Remove(entry)),
+        other => {
+            log::warn!("no change of an entry is called {other}");
+            None
         }
     }
 }
 
-fn read<T>(value: Value) -> Option<T>
+pub fn read<T>(value: Value) -> Option<T>
 where
     T: DeserializeOwned,
 {
@@ -72,7 +64,7 @@ fn row(place: &EntryPlace) -> Value {
             json!({
                 "path": file.path.to_string_lossy(),
                 "name": file.name,
-                "refusal": file.refusal.as_ref().map_or_else(String::new, ToString::to_string),
+                "refusal": file.refusal.as_deref().unwrap_or_default(),
             })
         })
         .collect();

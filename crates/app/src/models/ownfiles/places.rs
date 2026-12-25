@@ -3,23 +3,10 @@ use drakeflake_render::OptionName;
 use drakeflake_state::ManagedOption;
 use serde_json::{Value, json};
 
-use super::OwnFiles;
-use crate::hub::ownfiles::{Placement, Request};
+use super::OwnFilesModel;
+use crate::hub::ownfiles::{Placement, Renaming};
 
-impl OwnFiles {
-    pub fn list_places(&mut self, setting: &Value) {
-        match placement_of(setting) {
-            Ok(placement) => {
-                self.want(placement.name.clone(), Some(placement.clone()));
-                self.listing = Some(self.hub.list_places(placement));
-            }
-            Err(error) => {
-                self.want(OptionName::default(), None);
-                self.targets_error = error.to_string();
-            }
-        }
-    }
-
+impl OwnFilesModel {
     pub(super) fn want(&mut self, option: OptionName, placement: Option<Placement>) {
         if let Some(token) = self.listing.take() {
             token.cancel();
@@ -31,15 +18,6 @@ impl OwnFiles {
         self.placement = placement;
     }
 
-    pub fn plan_adoption(&mut self) {
-        if let Some(adoption) = self.adoption.clone() {
-            self.request(Request::Adopt {
-                option: adoption.option,
-                file: adoption.file,
-            });
-        }
-    }
-
     pub(super) fn adoption_view(&self) -> Value {
         self.adoption.as_ref().map_or(
             Value::Null,
@@ -48,7 +26,7 @@ impl OwnFiles {
     }
 }
 
-fn placement_of(setting: &Value) -> Result<Placement, StageError> {
+pub fn placement_of(setting: &Value) -> Result<Placement, StageError> {
     let text = |key: &str| setting.get(key).and_then(Value::as_str).unwrap_or_default();
     let name = OptionName::from(text("name"));
     let option = ManagedOption::typed(text("type"), text("input"));
@@ -71,6 +49,23 @@ fn placement_of(setting: &Value) -> Result<Placement, StageError> {
             .and_then(Value::as_str)
             .map(str::to_owned),
     })
+}
+
+pub fn renamings_of(renamings: &Value) -> Vec<Renaming> {
+    renamings
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|each| {
+            let text = |key: &str| each.get(key)?.as_str();
+
+            Some(Renaming {
+                from: text("from")?.into(),
+                to: text("to")?.into(),
+                file: text("file")?.into(),
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]

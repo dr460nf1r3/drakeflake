@@ -16,8 +16,8 @@ Kirigami.ScrollablePage {
     required property var location
     required property string input
     property string editText: page.input
-    readonly property string problem: page.app.changeModel.validate(page.info.type, page.editText)
-    readonly property bool written: OwnFiles.isWritten(page.app.checkupModel.own_files.outcome.state)
+    readonly property string problem: page.app.changeModel.validate(page.info.type, page.editText, "typed")
+    readonly property bool written: OwnFiles.isWritten(page.app.ownFilesModel.view.outcome.state)
 
     title: qsTr("Change in This File")
 
@@ -29,7 +29,7 @@ Kirigami.ScrollablePage {
             enabled: page.problem.length === 0 && page.editText !== page.input
 
             onTriggered: {
-                page.app.checkupModel.plan_change(page.info.name, page.info.type, page.location.file, page.editText);
+                page.app.ownFilesModel.plan_change(page.info.name, page.info.type, page.location.file, page.editText);
                 OwnFiles.review(page.app);
             }
         },

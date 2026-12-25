@@ -6,34 +6,23 @@ function localFiles(locations) {
     return locations.filter(location => location.local).map(location => location.file);
 }
 
-// Why a typed value cannot go to a file of the user. Empty when it can. `place` comes from the model of the own files.
-function refusal(draft, setting, info, place, target) {
-    if (draft.specialisation.length > 0 || draft.host.length > 0)
-        return qsTr("A value for one host or a specialisation goes to the DrakeFlake file only.");
-    if (setting.state.length > 0)
-        return qsTr("DrakeFlake manages this option or has a staged change for it. Remove that first.");
-    if (draft.mode === "expression" || draft.priority.length > 0)
-        return qsTr("A Nix expression or a priority goes to the DrakeFlake file only.");
-
-    const own = place.fields[draft.name];
-
-    // The form shows the merged list, which would end up in the file twice.
-    const repeats = info.merges && typeof info.valueInput === "string" && info.valueInput !== (own?.input ?? "");
-
-    if (!own)
-        return repeats && (info.locations ?? []).length > 0 ? merged() : target.refusal;
-    if (own.refusal.length > 0)
-        return own.refusal;
-
-    return repeats ? merged() : "";
-}
-
-function merged() {
-    return qsTr("Other files add to this value. Change it on the page of the option.");
+// A draft of the form as `own_refusal` reads it.
+function typed(draft, info, place, target) {
+    return {
+        name: draft.name,
+        on: "form",
+        mode: draft.mode,
+        priority: draft.priority,
+        host: draft.host,
+        specialisation: draft.specialisation,
+        merged: OwnFiles.mergedInput(info),
+        own: place.fields[draft.name] ?? null,
+        closed: target.refusal
+    };
 }
 
 function write(app, entry, files, fields) {
-    app.checkupModel.plan_entry("set", {
+    app.ownFilesModel.plan_entry("set", {
         entry: entry,
         files: files,
         fields: fields
@@ -42,7 +31,7 @@ function write(app, entry, files, fields) {
 }
 
 function remove(app, entry, place) {
-    app.checkupModel.plan_entry("remove", {
+    app.ownFilesModel.plan_entry("remove", {
         entry: entry,
         files: place.files.map(file => file.path)
     });

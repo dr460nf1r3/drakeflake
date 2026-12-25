@@ -102,8 +102,8 @@ Item {
         }
 
         function look(key: string, entry: string, changed: var): void {
-            const own = app.checkupModel;
-            own.own_files = own.state({
+            const own = app.ownFilesModel;
+            own.view = own.state({
                 entries: {
                     [key]: {
                         [entry]: Object.assign({
@@ -142,7 +142,7 @@ Item {
 
         function test_anEntryOfOwnFilesIsRemovedThereAfterAWarning(data: var): void {
             const page = opened();
-            const own = app.checkupModel;
+            const own = app.ownFilesModel;
             tryVerify(() => own.calls.length === 1);
             compare(own.calls[0], ["look_at_entries", "users.users", [
                     {

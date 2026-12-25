@@ -16,25 +16,29 @@ function change(app, info, location, input) {
 }
 
 function move(app, option) {
-    app.checkupModel.list_targets(option);
+    app.ownFilesModel.list_targets(option);
     Pages.push(app, "../ownfiles/MovePage.qml", {
         app: app,
         option: option
     });
 }
 
+// The value of all files together. Nothing when only a default is there.
+function mergedInput(info) {
+    return info.merges && info.locations?.length > 0 && typeof info.valueInput === "string" ? info.valueInput : null;
+}
+
 function write(app, info, draftKey) {
     const draft = app.unstagedDrafts[draftKey];
-    const locations = info.locations || [];
-    app.checkupModel.list_places({
+    app.ownFilesModel.list_places({
         name: info.name,
         type: info.type,
         input: draft.text,
         mode: draft.mode,
         priority: draft.priority,
         host: draft.host,
-        files: locations.filter(location => location.local).map(location => location.file),
-        merged: info.merges && locations.length > 0 && typeof info.valueInput === "string" ? info.valueInput : null
+        files: (info.locations || []).filter(location => location.local).map(location => location.file),
+        merged: mergedInput(info)
     });
     Pages.push(app, "../ownfiles/MovePage.qml", {
         app: app,
@@ -45,12 +49,12 @@ function write(app, info, draftKey) {
 }
 
 function adopt(app) {
-    app.checkupModel.plan_adoption();
+    app.ownFilesModel.plan_adoption();
     review(app);
 }
 
 function rename(app, renamings) {
-    app.checkupModel.plan_renames(renamings);
+    app.ownFilesModel.plan_renames(renamings);
     review(app);
 }
 
@@ -64,12 +68,12 @@ function editExpression(app, option, location, expression) {
 }
 
 function remove(app, option, location) {
-    app.checkupModel.plan_removal(option, location.file);
+    app.ownFilesModel.plan_removal(option, location.file);
     review(app);
 }
 
 function review(app) {
-    Pages.push(app, "../ownfiles/ReviewPage.qml", {
+    Pages.push(app, "../ownfiles/OwnReviewPage.qml", {
         app: app
     });
 }

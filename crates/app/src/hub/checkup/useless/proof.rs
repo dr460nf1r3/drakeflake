@@ -12,7 +12,7 @@ use drakeflake_flake::{
 use drakeflake_render::OptionName;
 use serde_json::{Map, Value};
 
-use super::super::super::ownfiles::{OwnFileError, inside};
+use super::super::super::changeset::{FileError, inside};
 use super::super::super::values::evaluate_values;
 use super::super::CheckupFailure;
 
@@ -30,16 +30,6 @@ pub struct Proof<'a> {
     pub hosts: Vec<Host>,
     pub has_hive: bool,
     pub texts: BTreeMap<String, String>,
-}
-
-impl From<OwnFileError> for CheckupFailure {
-    fn from(error: OwnFileError) -> Self {
-        if let OwnFileError::Flake(error) = error {
-            Self::Flake(error)
-        } else {
-            Self::Unproven(error.to_string())
-        }
-    }
 }
 
 impl Removal {
@@ -93,7 +83,7 @@ impl<'a> Proof<'a> {
                 let text = inside(dir, Path::new(&removal.file))?.read_own()?;
                 Ok((removal.file.clone(), text))
             })
-            .collect::<Result<BTreeMap<_, _>, OwnFileError>>()?;
+            .collect::<Result<BTreeMap<_, _>, FileError>>()?;
 
         let (hosts, has_hive) = all_hosts(nix, &target.flake)?;
 

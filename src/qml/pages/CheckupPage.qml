@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "../main/helpers.js" as Helpers
 import "checkup"
+import "review"
 
 Kirigami.ScrollablePage {
     id: page
@@ -202,8 +203,28 @@ Kirigami.ScrollablePage {
     Component {
         id: fixes
 
-        FixesPage {
+        ReviewPage {
+            id: review
+
+            property bool proves: false
+
             app: page.app
+            title: qsTr("Review Fixes")
+            plan: page.checkup.plan
+            busy: page.checkup.planning
+            busyExplanation: review.proves ? qsTr("Every host that uses the files is evaluated with and without the settings.") : ""
+            refused: page.checkup.plan.length === 0
+            refusal: page.checkup.error
+            notes: page.checkup.useless.notes
+
+            onConfirmed: {
+                page.checkup.apply_plan();
+                page.app.pageStack.removePage(review);
+            }
+            onClosed: {
+                page.checkup.drop_plan();
+                page.app.pageStack.removePage(review);
+            }
         }
     }
 

@@ -1,8 +1,10 @@
+use std::sync::Arc;
+
 use drakeflake_exec::CancelToken;
 use serde_json::{Value, json};
 
-use super::OwnFiles;
-use crate::hub::ownfiles::{ListChange, ListEdit, ListPlaces, ListQuery, OwnFileError, Request};
+use crate::hub::Hub;
+use crate::hub::ownfiles::{ListChange, ListEdit, ListPlaces, ListQuery, OwnFileError};
 
 /// The package lists of the files, for one package.
 #[derive(Default)]
@@ -14,6 +16,32 @@ pub struct Lists {
 }
 
 impl Lists {
+    pub fn look(&mut self, hub: &Arc<Hub>, attr: String, places: Vec<String>, add: bool) {
+        if let Some(token) = self.looking.take() {
+            token.cancel();
+        }
+
+        let query = ListQuery {
+            attr: attr.into(),
+            edit: if add { ListEdit::Add } else { ListEdit::Remove },
+            places,
+        };
+
+        *self = Self {
+            looking: Some(hub.look_for_lists(query.clone())),
+            query: Some(query),
+            ..Self::default()
+        };
+    }
+
+    pub fn change(&self, option: String, file: String) -> Option<ListChange> {
+        Some(ListChange {
+            query: self.query.clone()?,
+            option: option.into(),
+            file,
+        })
+    }
+
     pub fn found(&mut self, query: &ListQuery, result: Result<ListPlaces, OwnFileError>) {
         let is_cancelled = result.as_ref().is_err_and(OwnFileError::is_cancelled);
 
@@ -37,37 +65,6 @@ impl Lists {
             "elsewhere": self.found.elsewhere,
             "error": self.error,
         })
-    }
-}
-
-impl OwnFiles {
-    /// `places` are written like those of the staged packages.
-    pub fn look_for_lists(&mut self, attr: String, places: Vec<String>, add: bool) {
-        if let Some(token) = self.lists.looking.take() {
-            token.cancel();
-        }
-
-        let query = ListQuery {
-            attr: attr.into(),
-            edit: if add { ListEdit::Add } else { ListEdit::Remove },
-            places,
-        };
-
-        self.lists = Lists {
-            looking: Some(self.hub.look_for_lists(query.clone())),
-            query: Some(query),
-            ..Lists::default()
-        };
-    }
-
-    pub fn plan_list(&mut self, option: String, file: String) {
-        if let Some(query) = self.lists.query.clone() {
-            self.request(Request::List(ListChange {
-                query,
-                option: option.into(),
-                file,
-            }));
-        }
     }
 }
 

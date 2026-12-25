@@ -54,7 +54,7 @@ function write(test) {
         },
         {
             name: "own place: the value is written and nothing is staged",
-            run: () => OwnFiles.trigger(test, "writeOwn"),
+            run: () => OwnFiles.trigger(test, "applyChanges"),
             timeout: 600000,
             until: () => !test.app.systemModel.running && !["", "writing", "checking"].includes(own(test).outcome.state),
             then: () => {
@@ -66,11 +66,11 @@ function write(test) {
         },
         {
             name: "own place: the file is put back",
-            run: () => test.app.checkupModel.undo_own(),
+            run: () => test.app.ownFilesModel.undo(),
             timeout: 600000,
             until: () => !test.app.systemModel.running && own(test).outcome.state === "undone",
             then: () => {
-                OwnFiles.trigger(test, "closeOwn");
+                OwnFiles.trigger(test, "closeReview");
                 test.check(!top(test).dirty, "the option page keeps the written value as a draft");
             },
             delay: 500

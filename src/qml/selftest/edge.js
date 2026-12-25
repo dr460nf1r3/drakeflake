@@ -59,16 +59,16 @@ function universal(test) {
                 const c = test.app.changeModel;
                 const portType = test.details("services.openssh.ports").type;
                 for (const good of ["true", "false", "yes", "0", " TRUE "])
-                    test.check(c.validate("boolean", good) === "", "bool rejected " + good);
+                    test.check(c.validate("boolean", good, "typed") === "", "bool rejected " + good);
                 for (const bad of ["maybe", "", "truthy"])
-                    test.check(c.validate("boolean", bad) !== "", "bool accepted " + bad);
-                test.check(c.validate("string", "") === "", "empty string rejected");
-                test.check(c.validate("string", "hello world") === "", "string rejected");
+                    test.check(c.validate("boolean", bad, "typed") !== "", "bool accepted " + bad);
+                test.check(c.validate("string", "", "typed") === "", "empty string rejected");
+                test.check(c.validate("string", "hello world", "typed") === "", "string rejected");
                 if (portType) {
-                    test.check(c.validate(portType, "22") === "", "port 22 rejected");
-                    test.check(c.validate(portType, " 22 ") === "", "port with blanks rejected");
+                    test.check(c.validate(portType, "22", "typed") === "", "port 22 rejected");
+                    test.check(c.validate(portType, " 22 ", "typed") === "", "port with blanks rejected");
                     for (const bad of ["ssh", "99999", "22 nope"])
-                        test.check(c.validate(portType, bad) !== "", "port accepted " + bad);
+                        test.check(c.validate(portType, bad, "typed") !== "", "port accepted " + bad);
                 } else {
                     test.log("services.openssh.ports is not defined, so the port checks are skipped");
                 }
@@ -78,10 +78,10 @@ function universal(test) {
             name: "edge: expression validation is local",
             run: () => {
                 const c = test.app.changeModel;
-                test.check(c.validate_expression("[ 1 2 ]") === "", "list expression rejected");
-                test.check(c.validate_expression("{ a = 1; }") === "", "attrset expression rejected");
-                test.check(c.validate_expression("[ 1") !== "", "broken expression accepted");
-                test.check(c.validate_expression("1); evil = (2") !== "", "escaping expression accepted");
+                test.check(c.validate("", "[ 1 2 ]", "expression") === "", "list expression rejected");
+                test.check(c.validate("", "{ a = 1; }", "expression") === "", "attrset expression rejected");
+                test.check(c.validate("", "[ 1", "expression") !== "", "broken expression accepted");
+                test.check(c.validate("", "1); evil = (2", "expression") !== "", "escaping expression accepted");
             }
         },
         {

@@ -3,23 +3,22 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_edit::{Definition, EditError, ImportedBy, Module, Wrapper, comments};
+use drakeflake_edit::{Definition, EditError, Wrapper, comments};
 use drakeflake_file::{ManagedOptionExt as _, OVERRIDE_PRIORITY};
 use drakeflake_flake::Nix;
 use drakeflake_state::{InputMode, ManagedOption, Priority};
 use drakeflake_validate::{OptionType, ValueShape, parse_input, value_to_input};
 
-use super::super::checkup::CheckupMsg;
+use super::super::changeset::{flake_folder, json, load, shown_name};
+use super::super::session::Session;
 use super::super::setup::relative_to;
 use super::super::{Hub, import};
 use super::error::{OwnFileError, refusal};
-use super::hosts::Imports;
-use super::moving::{generated_changes, load, own_text, with_paths_for};
-use super::place::{inside, json};
+use super::files::Files;
+use super::moving::with_paths_for;
 use super::placing::check_unmanaged;
-use super::plan::{Edited, check_type, file_change, target_of};
-use super::verdict::unchanged;
-use super::{Handover, OwnFilesMsg, OwnOption, OwnPlan, flake_folder, shown_name};
+use super::planning::{Edited, Planning};
+use super::{OwnFilesMsg, OwnOption, OwnPlan};
 
 /// The one file of the user that sets an option, and why DrakeFlake cannot take over.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,9 +30,7 @@ pub struct Adoption {
 }
 
 struct Taken {
-    /// Relative to the flake folder.
-    file: String,
-    text: Edited,
+    left: Edited,
     option: ManagedOption,
 }
 
@@ -46,21 +43,21 @@ pub fn look(hub: &Arc<Hub>, option: OwnOption, files: Vec<PathBuf>) {
         };
 
         let name = option.name.clone();
-        let adoption = adoption(&dir, option, files);
+        let adoption = adoption(&Files::look(dir), option, files);
 
         hub.post_about_target(epoch, |mail| {
-            mail.checkup.post(CheckupMsg::Own(OwnFilesMsg::Adoptable {
+            mail.own_files.post(OwnFilesMsg::Adoptable {
                 option: name,
                 adoption,
-            }));
+            });
         });
     });
 }
 
-pub fn adoption(dir: &Path, option: OwnOption, files: Vec<PathBuf>) -> Option<Adoption> {
-    let mut own: Vec<PathBuf> = files
+pub fn adoption(files: &Files, option: OwnOption, set_in: Vec<PathBuf>) -> Option<Adoption> {
+    let mut own: Vec<PathBuf> = set_in
         .into_iter()
-        .filter(|file| own_text(dir, &file.to_string_lossy()).is_some())
+        .filter(|file| !files.named(file).is_generated)
         .collect();
 
     own.sort();
@@ -68,10 +65,10 @@ pub fn adoption(dir: &Path, option: OwnOption, files: Vec<PathBuf>) -> Option<Ad
 
     let result = if own.len() > 1 {
         Err(OwnFileError::several(
-            own.iter().map(|file| shown_name(dir, file)),
+            own.iter().map(|file| shown_name(files.dir(), file)),
         ))
     } else {
-        take(dir, &option, own.first()?).map(|_| ())
+        take(files, &option, own.first()?).map(|_| ())
     };
 
     Some(Adoption {
@@ -81,12 +78,10 @@ pub fn adoption(dir: &Path, option: OwnOption, files: Vec<PathBuf>) -> Option<Ad
     })
 }
 
-fn take(dir: &Path, option: &OwnOption, file: &Path) -> Result<Taken, OwnFileError> {
-    let file = inside(dir, file)?;
-    let before = file.read_own()?;
-    let module = Module::new(&before, ImportedBy::Unknown);
-    let found = module.definition(&option.name)?;
-    let after = module.remove(&option.name)?;
+fn take(files: &Files, option: &OwnOption, file: &Path) -> Result<Taken, OwnFileError> {
+    let file = files.open(file)?;
+    let found = file.module().definition(&option.name)?;
+    let after = file.module().remove(&option.name)?;
     let managed = managed_option(&option.type_name, found)?;
 
     managed
@@ -94,8 +89,7 @@ fn take(dir: &Path, option: &OwnOption, file: &Path) -> Result<Taken, OwnFileErr
         .map_err(OwnFileError::other)?;
 
     Ok(Taken {
-        file: file.name,
-        text: Edited { before, after },
+        left: Edited { file, after },
         option: managed.normalized(),
     })
 }
@@ -139,31 +133,31 @@ pub fn plan(
     option: &OwnOption,
     file: &Path,
 ) -> Result<OwnPlan, OwnFileError> {
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
     let session = hub.session();
     let entry = session.managed_file()?;
     let managed = load(session, &entry)?;
     check_unmanaged(session, &managed, &option.name)?;
 
-    let taken = take(&dir, option, file)?;
-    let imports = Imports::read(hub, nix, &target, &dir)?;
-    let generated = generated_name(hub, &dir, &entry, &imports)?;
-    check_only_one(&dir, option, &taken.file, &imports)?;
+    let planning = Planning::start(hub, nix)?;
+    let files = &planning.files;
+    let Taken {
+        left,
+        option: taken,
+    } = take(files, option, file)?;
 
-    let adopted = with_paths_for(&taken.option, &dir, (Path::new(&taken.file), &entry))?;
+    let generated = generated_name(session, files, &entry)?;
+    check_only_one(files, option, &left.file.name)?;
 
-    let mut notes: Vec<String> = check_type(
-        nix,
-        &target,
-        &option.name,
-        &adopted.check_source().map_err(OwnFileError::other)?,
-    )?
-    .into_iter()
-    .chain(hosts_notes(&imports, &taken.file, &generated))
-    .collect();
+    let adopted = with_paths_for(&taken, files.dir(), (Path::new(&left.file.name), &entry))?;
+    let source = adopted.check_source().map_err(OwnFileError::other)?;
 
-    if comments(&taken.text.before) != comments(&taken.text.after) {
+    let mut notes: Vec<String> = planning
+        .check_type(&option.name, &source)?
+        .into_iter()
+        .chain(hosts_notes(files, &left.file.name, &generated))
+        .collect();
+
+    if comments(&left.file.text) != comments(&left.after) {
         notes.push("The comment next to the setting is removed with it.".to_owned());
     }
 
@@ -172,59 +166,30 @@ pub fn plan(
         .options
         .insert(option.name.clone(), adopted.into_owned());
 
-    let Edited {
-        before,
-        after: left,
-    } = taken.text;
-
-    Ok(OwnPlan {
-        hosts: vec![imports.of(&taken.file)],
-        own: vec![file_change(nix.context(), taken.file, before, left)?],
-        handover: Some(Handover {
-            generated: generated_changes(session, nix, &dir, &after)?,
-            before: managed,
-            after,
-        }),
-        notes,
-        checks: unchanged(nix, &target, vec![option.name.clone()]),
-        touched: vec![option.name.clone()],
-    })
+    planning.move_setting(&option.name, left, (managed, after), notes)
 }
 
-fn generated_name(
-    hub: &Hub,
-    dir: &Path,
-    entry: &Path,
-    imports: &Imports,
-) -> Result<String, OwnFileError> {
+fn generated_name(session: &Session, files: &Files, entry: &Path) -> Result<String, OwnFileError> {
+    let dir = files.dir();
+
     let name = dir
         .canonicalize()
         .ok()
         .and_then(|dir| relative_to(entry, &dir))
         .map_or_else(|| shown_name(dir, entry), |name| name.display().to_string());
 
-    if import::known(hub.session(), dir, entry) || imports.own_files().contains(&name) {
+    if import::known(session, dir, entry) || files.is_imported(&name) {
         Ok(name)
     } else {
         Err(OwnFileError::NotImportedYet(name))
     }
 }
 
-fn check_only_one(
-    dir: &Path,
-    option: &OwnOption,
-    file: &str,
-    imports: &Imports,
-) -> Result<(), OwnFileError> {
-    let others: Vec<String> = imports
-        .own_files()
-        .into_iter()
-        .filter(|other| other != file)
-        .filter(|other| {
-            own_text(dir, other)
-                .and_then(Result::ok)
-                .is_some_and(|text| Module::new(&text, ImportedBy::System).sets(&option.name))
-        })
+fn check_only_one(files: &Files, option: &OwnOption, file: &str) -> Result<(), OwnFileError> {
+    let others: Vec<String> = files
+        .takers()
+        .filter(|other| other.file.name != file && other.may_set(&option.name))
+        .map(|other| other.file.name.clone())
         .collect();
 
     if others.is_empty() {
@@ -237,8 +202,8 @@ fn check_only_one(
 }
 
 /// Tells about hosts that import only one of the two files.
-fn hosts_notes(imports: &Imports, own: &str, generated: &str) -> Vec<String> {
-    let (from, to) = (imports.of(own), imports.of(generated));
+fn hosts_notes(files: &Files, own: &str, generated: &str) -> Vec<String> {
+    let (from, to) = (files.hosts_of(own), files.hosts_of(generated));
 
     let only = |names: &[String], others: &[String]| {
         let left: Vec<&str> = names

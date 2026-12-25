@@ -130,7 +130,7 @@ function basics(test) {
                 const portType = test.details("services.openssh.ports").type;
                 test.check(c.stage_option("services.openssh.ports", portType, "22 nope") !== "", "invalid list accepted");
                 test.check(c.stage_option("services.openssh.ports", portType, "70000") !== "", "out-of-range port accepted");
-                test.check(c.validate("boolean", "maybe") !== "", "bad bool validated");
+                test.check(c.validate("boolean", "maybe", "typed") !== "", "bad bool validated");
                 test.check(c.stage_option("", "boolean", "true") !== "", "empty name accepted");
                 test.check(c.count === 2, "expected 2 staged, got " + c.count);
                 test.app.showOption("networking.hostName");

@@ -2,7 +2,7 @@ use super::{
     ChangesMsg, ConsoleMsg, FunctionsMsg, GenerationsMsg, ImagesMsg, InputsMsg, InstalledMsg,
     Mailbox, OptionsMsg, PackagesMsg, PullsMsg, SearchMsg, SecretsMsg, SettingsMsg, SetupMsg,
     SystemMsg, TargetsChanged, UpgradeMsg, VulnerabilitiesMsg, catalog, checkup, customise, fleet,
-    persistence, pins,
+    ownfiles, persistence, pins,
 };
 
 #[derive(Default)]
@@ -32,6 +32,7 @@ pub struct Mailboxes {
     pub secrets: Mailbox<SecretsMsg>,
     pub targets: Mailbox<TargetsChanged>,
     pub checkup: Mailbox<checkup::CheckupMsg>,
+    pub own_files: Mailbox<ownfiles::OwnFilesMsg>,
     pub catalog: Mailbox<catalog::CatalogMsg>,
     pub pins: Mailbox<pins::PinsMsg>,
     pub customise: Mailbox<customise::CustomiseMsg>,
@@ -77,6 +78,7 @@ impl Mailboxes {
             secrets,
             targets,
             checkup,
+            own_files,
             catalog,
             pins,
             customise,
@@ -107,6 +109,7 @@ impl Mailboxes {
         secrets.detach();
         targets.detach();
         checkup.detach();
+        own_files.detach();
         catalog.detach();
         pins.detach();
         customise.detach();

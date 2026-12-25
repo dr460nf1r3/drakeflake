@@ -5,13 +5,11 @@ pub mod useless;
 
 use core::fmt;
 use std::collections::BTreeMap;
-use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_checkup::{
-    CheckupError, FLAKE_FILE, Finding, Fix, SourceFile, Tool, diff, fixed, input_findings,
-    package_findings, run_tool,
+    CheckupError, Finding, Fix, SourceFile, Tool, fixed, input_findings, package_findings, run_tool,
 };
 use drakeflake_evaluate::Cache;
 use drakeflake_exec::{CancelToken, Context};
@@ -19,12 +17,11 @@ use drakeflake_flake::{FlakeError, SystemKind, Target};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::OptionName;
 
-use super::argv::{arg, echo};
+use super::changeset::{self, ChangeSet, FileChange, FileError, Progress, inside};
 use super::ids::PlanNumber;
-use super::operations::{Exclusive, Operation, Outcome};
-use super::ownfiles::{OwnFilesMsg, inside};
+use super::operations::{Operation, Outcome};
 use super::system::module_kind;
-use super::{Hub, HubError, InputsMsg, find_program};
+use super::{Hub, HubError, find_program};
 
 #[derive(Debug)]
 pub enum CheckupMsg {
@@ -33,12 +30,11 @@ pub enum CheckupMsg {
     Checked(Result<Checkup, CheckupFailure>),
     Planned {
         number: PlanNumber,
-        result: Result<FixPlan, CheckupFailure>,
+        result: Result<ChangeSet, CheckupFailure>,
         /// Which settings stay after all, and why.
         notes: Vec<String>,
     },
     Applied(Outcome),
-    Own(OwnFilesMsg),
     Useless(Result<Vec<Finding>, CheckupFailure>),
 }
 
@@ -53,27 +49,12 @@ pub struct Checkup {
     pub problems: Vec<String>,
 }
 
-#[derive(Debug, Default)]
-pub struct FixPlan {
-    pub changes: Vec<FileChange>,
-    /// Options that lose a setting.
-    pub touched: Vec<OptionName>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FileChange {
-    /// Relative to the flake folder.
-    pub file: String,
-    pub before: String,
-    pub after: String,
-    pub diff: String,
-}
-
 #[derive(Debug)]
 pub enum CheckupFailure {
     NotLocal,
     Check(CheckupError),
     Flake(FlakeError),
+    File(FileError),
     Unproven(String),
 }
 
@@ -83,6 +64,7 @@ impl CheckupFailure {
             Self::NotLocal | Self::Unproven(_) => false,
             Self::Check(error) => error.is_cancelled(),
             Self::Flake(error) => error.is_cancelled(),
+            Self::File(error) => error.is_cancelled(),
         }
     }
 }
@@ -93,6 +75,7 @@ impl fmt::Display for CheckupFailure {
             Self::NotLocal => f.write_str("Only a flake in a local folder can be checked."),
             Self::Check(error) => error.fmt(f),
             Self::Flake(error) => error.fmt(f),
+            Self::File(error) => error.fmt(f),
             Self::Unproven(reasons) => f.write_str(reasons),
         }
     }
@@ -104,6 +87,7 @@ impl core::error::Error for CheckupFailure {
             Self::NotLocal | Self::Unproven(_) => None,
             Self::Check(error) => Some(error),
             Self::Flake(error) => Some(error),
+            Self::File(error) => Some(error),
         }
     }
 }
@@ -114,58 +98,15 @@ impl From<CheckupError> for CheckupFailure {
     }
 }
 
-impl From<FlakeError> for CheckupFailure {
-    fn from(error: FlakeError) -> Self {
-        Self::Flake(error)
+impl From<FileError> for CheckupFailure {
+    fn from(error: FileError) -> Self {
+        Self::File(error)
     }
 }
 
-impl Exclusive {
-    /// Puts every file back when one cannot be written or Nix refuses the inputs.
-    pub(super) fn fix_files(&self, dir: &Path, changes: &[FileChange]) -> Outcome {
-        let mut written: Vec<&FileChange> = Vec::new();
-
-        for change in changes {
-            if let Err(error) = write(dir, &change.file, &change.before, &change.after) {
-                self.console()
-                    .error(format!("{} was not changed: {error}", change.file));
-                self.undo(dir, &written);
-                return Outcome::Failed;
-            }
-
-            written.push(change);
-            self.console().log(format!("Changed {}", change.file));
-        }
-
-        if !changes.iter().any(|change| change.file == FLAKE_FILE) {
-            return Outcome::Succeeded;
-        }
-
-        let args: Vec<OsString> = drakeflake_flake::NIX_FEATURES
-            .iter()
-            .map(arg)
-            .chain(["flake", "lock"].map(arg))
-            .collect();
-
-        self.console().log(echo(OsStr::new("nix"), &args));
-        let locked = self.stream_pty(OsStr::new("nix"), &args, dir);
-
-        if !locked.is_success() {
-            self.undo(dir, &written);
-        }
-
-        locked
-    }
-
-    pub(super) fn undo(&self, dir: &Path, written: &[&FileChange]) {
-        for change in written {
-            match write(dir, &change.file, &change.after, &change.before) {
-                Ok(()) => self.console().log(format!("Put back {}", change.file)),
-                Err(error) => self
-                    .console()
-                    .error(format!("{} was not put back: {error}", change.file)),
-            }
-        }
+impl From<FlakeError> for CheckupFailure {
+    fn from(error: FlakeError) -> Self {
+        Self::Flake(error)
     }
 }
 
@@ -194,10 +135,10 @@ pub fn plan(hub: &Arc<Hub>, number: PlanNumber, fixes: Vec<(String, Fix)>) -> Ca
 
         let result = local_target(hub).and_then(|(target, dir)| {
             let proven = useless::proven(hub, nix, (&target, &dir), fixes, &mut notes)?;
-            let touched = useless::options_of(&proven.fixes);
+            let affects = useless::affects(&proven.fixes);
             let changes = planned(nix.context(), &dir, proven.fixes)?;
             useless::check_unedited(&proven.texts, &changes)?;
-            Ok(FixPlan { changes, touched })
+            Ok(ChangeSet::new(changes, affects))
         });
 
         hub.post_about_target(epoch, |mail| {
@@ -210,41 +151,16 @@ pub fn plan(hub: &Arc<Hub>, number: PlanNumber, fixes: Vec<(String, Fix)>) -> Ca
     })
 }
 
-pub fn apply(hub: &Arc<Hub>, plan: FixPlan) -> Result<(), HubError> {
-    let dir = hub
-        .target()
-        .and_then(|target| target.local_dir())
-        .ok_or(HubError::NoLocalFlake)?;
-
-    hub.spawn_exclusive(Operation::FixFlake, move |run| {
-        let changes_inputs = plan.changes.iter().any(|change| change.file == FLAKE_FILE);
-
-        let outcome = if plan.touched.is_empty() {
-            run.fix_files(&dir, &plan.changes)
-        } else {
-            run.write_and_reload(&dir, &plan.changes, plan.touched)
-        };
-
-        if changes_inputs && outcome.is_success() {
-            run.mail().inputs.post(InputsMsg::Updated);
-        }
-
-        run.mail().checkup.post(CheckupMsg::Applied(outcome));
-        outcome
-    })
-}
-
-/// Only over the text the change was made from.
-fn write(dir: &Path, file: &str, from: &str, to: &str) -> std::io::Result<()> {
-    let path = inside(dir, Path::new(file))
-        .map_err(std::io::Error::other)?
-        .path;
-
-    if std::fs::read_to_string(&path)? == from {
-        drakeflake_fs::atomic_write(&path, to)
-    } else {
-        Err(std::io::Error::other("it was edited in the meantime"))
-    }
+pub fn apply(hub: &Arc<Hub>, set: ChangeSet) -> Result<(), HubError> {
+    changeset::write(
+        hub,
+        Operation::FixFlake,
+        set,
+        |hub, progress| match progress {
+            Progress::Written(outcome) => hub.mail().checkup.post(CheckupMsg::Applied(outcome)),
+            Progress::Verified(_) => {}
+        },
+    )
 }
 
 fn local_target(hub: &Hub) -> Result<(Target, PathBuf), CheckupFailure> {
@@ -350,13 +266,13 @@ fn planned(
     for (file, wanted) in by_file {
         match change(exec, dir, file, &wanted) {
             Ok(change) => changes.push(change),
-            Err(error) if error.is_cancelled() => return Err(error.into()),
+            Err(error) if error.is_cancelled() => return Err(error),
             Err(error) => refused = Some(error),
         }
     }
 
     match refused {
-        Some(error) if changes.is_empty() => Err(error.into()),
+        Some(error) if changes.is_empty() => Err(error),
         Some(error) => {
             log::warn!("{error}");
             Ok(changes)
@@ -370,21 +286,27 @@ fn change(
     dir: &Path,
     file: String,
     fixes: &[Fix],
-) -> Result<FileChange, CheckupError> {
-    let before = inside(dir, Path::new(&file))
+) -> Result<FileChange, CheckupFailure> {
+    let (before, after) = texts(exec, dir, &file, fixes)?;
+    Ok(FileChange::new(exec, file, before, after)?)
+}
+
+/// The file before and after the fixes.
+fn texts(
+    exec: &Context,
+    dir: &Path,
+    file: &str,
+    fixes: &[Fix],
+) -> Result<(String, String), CheckupFailure> {
+    let before = inside(dir, Path::new(file))
         .and_then(|found| found.read())
         .inspect_err(|error| log::warn!("cannot read {file}: {error}"))
         .ok()
-        .ok_or_else(|| CheckupError::NothingToFix(file.clone()))?;
+        .ok_or_else(|| CheckupError::NothingToFix(file.to_owned()))?;
 
-    let after = fixed(exec, &file, &before, fixes)?;
+    let after = fixed(exec, file, &before, fixes)?;
 
-    Ok(FileChange {
-        diff: diff(exec, &before, &after)?,
-        file,
-        before,
-        after,
-    })
+    Ok((before, after))
 }
 
 #[cfg(test)]

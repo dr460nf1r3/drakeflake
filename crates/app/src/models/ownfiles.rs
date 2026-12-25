@@ -1,23 +1,26 @@
 mod entry;
 mod lists;
 mod places;
-mod values;
+mod rows;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_exec::CancelToken;
 use drakeflake_render::OptionName;
-use entry::OwnEntries;
+use entry::{OwnEntries, read, request_of};
 use lists::Lists;
+use places::{placement_of, renamings_of};
+use qtbridge::qobject;
+use rows::{outcome, place_entry, plan_rows};
 use serde_json::{Map, Value, json};
 
-use super::change_row;
+use crate::hub::changeset::{ChangeSet, Verdict};
 use crate::hub::ownfiles::{
-    Adoption, Direction, MoveTarget, OwnFileError, OwnFilesMsg, OwnOption, OwnPlan, Place,
-    Placement, Renaming, Request, Verdict,
+    Adoption, Direction, MoveTarget, OwnFilesMsg, OwnOption, OwnPlan, Place, Placement, Request,
 };
 use crate::hub::{Hub, Outcome, PlanNumber};
+use crate::models::vec_model::handle_all;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 enum Stage {
@@ -31,7 +34,7 @@ enum Stage {
 }
 
 #[derive(Default)]
-pub struct OwnFiles {
+pub struct OwnFilesModel {
     hub: Arc<Hub>,
     /// The option of the page. Two looks run side by side, so an older one can answer last.
     asked: OptionName,
@@ -47,14 +50,14 @@ pub struct OwnFiles {
     error: String,
     stage: Stage,
     /// The last change, for its undo.
-    written: Option<OwnPlan>,
+    written: Option<ChangeSet>,
     /// The typed value that the listed files are for. `None` for a move.
     placement: Option<Placement>,
     adoption: Option<Adoption>,
     lists: Lists,
 }
 
-impl OwnFiles {
+impl OwnFilesModel {
     pub fn new(hub: Arc<Hub>) -> Self {
         Self {
             hub,
@@ -62,7 +65,7 @@ impl OwnFiles {
         }
     }
 
-    pub fn reset(&mut self) {
+    fn reset(&mut self) {
         self.stop_planning();
 
         *self = Self {
@@ -72,8 +75,9 @@ impl OwnFiles {
         };
     }
 
-    pub fn handle(&mut self, message: OwnFilesMsg) {
+    fn handle(&mut self, message: OwnFilesMsg) {
         match message {
+            OwnFilesMsg::Reset => self.reset(),
             OwnFilesMsg::Looked { option, places } if option == self.asked => {
                 self.looked = Some((option, places));
             }
@@ -139,7 +143,7 @@ impl OwnFiles {
         }
     }
 
-    pub fn stop_planning(&mut self) {
+    fn stop_planning(&mut self) {
         if let Some(token) = self.planning.take() {
             token.cancel();
         }
@@ -153,12 +157,13 @@ impl OwnFiles {
         self.stop_planning();
         self.stage = Stage::Idle;
         self.planning = Some(self.hub.plan_own_files(self.plan_number, request));
+        self.state_changed();
     }
 
-    fn write(&mut self, plan: OwnPlan, direction: Direction) -> bool {
-        match self.hub.write_own_files(plan.clone(), direction) {
+    fn write(&mut self, set: ChangeSet, direction: Direction) -> bool {
+        match self.hub.write_own_files(set.clone(), direction) {
             Ok(()) => {
-                self.written = Some(plan);
+                self.written = Some(set);
                 self.stage = Stage::Writing;
                 true
             }
@@ -168,6 +173,17 @@ impl OwnFiles {
             }
         }
     }
+
+    /// By file, what can be done with the setting there.
+    fn places(&self) -> Value {
+        let places = self.looked.iter().flat_map(|(_, places)| places);
+        Value::Object(places.map(place_entry).collect::<Map<_, _>>())
+    }
+}
+
+#[qobject]
+impl OwnFilesModel {
+    qproperty!("view", Read = view, Notify = state_changed);
 
     pub fn view(&self) -> Value {
         json!({
@@ -180,44 +196,29 @@ impl OwnFiles {
             "planning": self.planning.is_some(),
             "plan": self.plan.as_ref().map_or_else(|| json!([]), plan_rows),
             "notes": self.plan.as_ref().map_or_else(|| json!([]), |plan| json!(plan.notes)),
-            "moves": self.plan.as_ref().is_some_and(|plan| plan.handover.is_some()),
+            "moves": self.plan.as_ref().is_some_and(|plan| plan.changes.is_move()),
             "error": self.error,
-            "outcome": self.outcome(),
+            "outcome": outcome(&self.stage),
             "adoption": self.adoption_view(),
-            "written": self.written.iter().flat_map(|plan| &plan.checks).map(|check| check.option.as_str()).collect::<Vec<_>>(),
+            "written": self.written.iter().flat_map(ChangeSet::checks).map(|check| check.option.as_str()).collect::<Vec<_>>(),
             "lists": self.lists.view(),
         })
     }
 
-    /// By file, what can be done with the setting there.
-    fn places(&self) -> Value {
-        let places = self.looked.iter().flat_map(|(_, places)| places);
-        Value::Object(places.map(place_entry).collect::<Map<_, _>>())
+    #[qsignal]
+    fn state_changed(&mut self);
+
+    #[qslot]
+    pub fn drain(&mut self) {
+        let messages = self.hub.mail().own_files.take();
+
+        if handle_all(self, messages, Self::handle) {
+            self.state_changed();
+        }
     }
 
-    fn outcome(&self) -> Value {
-        let (state, option, detail) = match &self.stage {
-            Stage::Idle => ("", "", ""),
-            Stage::Writing => ("writing", "", ""),
-            Stage::Checking => ("checking", "", ""),
-            Stage::Checked(Verdict::AsWanted) => ("done", "", ""),
-            Stage::Checked(Verdict::Different { option, value }) => {
-                ("different", option.as_str(), value.as_str())
-            }
-            Stage::Checked(Verdict::Broken { option, error }) => {
-                ("broken", option.as_str(), error.as_str())
-            }
-            Stage::Checked(Verdict::Remains { option, files }) => {
-                ("remains", option.as_str(), files.as_str())
-            }
-            Stage::Checked(Verdict::Unknown(reason)) => ("unknown", "", reason.as_str()),
-            Stage::NotWritten => ("failed", "", ""),
-            Stage::Undone => ("undone", "", ""),
-        };
-
-        json!({ "state": state, "option": option, "detail": detail })
-    }
-
+    /// Asks what can be done with the setting of the option in each file.
+    #[qslot]
     pub fn look_at(&mut self, option: String, type_name: String, files: Vec<String>) {
         let option = OwnOption {
             name: option.into(),
@@ -230,11 +231,44 @@ impl OwnFiles {
             .look_at_own_files(option, files.into_iter().map(PathBuf::from).collect());
     }
 
+    #[qslot]
+    pub fn look_at_entries(&self, key: String, entries: Value) {
+        if let Some(entries) = read(entries) {
+            self.hub.look_at_own_entries(key, entries);
+        }
+    }
+
+    #[qslot]
     pub fn list_targets(&mut self, option: String) {
         self.want(option.into(), None);
         self.listing = Some(self.hub.list_own_files(self.wanted.clone()));
+        self.state_changed();
     }
 
+    #[qslot]
+    pub fn list_places(&mut self, setting: Value) {
+        match placement_of(&setting) {
+            Ok(placement) => {
+                self.want(placement.name.clone(), Some(placement.clone()));
+                self.listing = Some(self.hub.list_places(placement));
+            }
+            Err(error) => {
+                self.want(OptionName::default(), None);
+                self.targets_error = error.to_string();
+            }
+        }
+
+        self.state_changed();
+    }
+
+    /// `places` are written like those of the staged packages.
+    #[qslot]
+    pub fn look_for_lists(&mut self, attr: String, places: Vec<String>, add: bool) {
+        self.lists.look(&self.hub, attr, places, add);
+        self.state_changed();
+    }
+
+    #[qslot]
     pub fn plan_change(&mut self, option: String, type_name: String, file: String, input: String) {
         self.request(Request::Change {
             option: OwnOption {
@@ -246,6 +280,7 @@ impl OwnFiles {
         });
     }
 
+    #[qslot]
     pub fn plan_move(&mut self, option: String, file: String) {
         self.request(match self.placement.clone() {
             Some(placement) => Request::Place { placement, file },
@@ -256,41 +291,81 @@ impl OwnFiles {
         });
     }
 
-    pub fn plan_renames(&mut self, renamings: &Value) {
-        let renamings = renamings
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|each| {
-                let text = |key: &str| each.get(key)?.as_str();
-
-                Some(Renaming {
-                    from: text("from")?.into(),
-                    to: text("to")?.into(),
-                    file: text("file")?.into(),
-                })
-            })
-            .collect();
-
-        self.request(Request::Rename(renamings));
+    #[qslot]
+    pub fn plan_adoption(&mut self) {
+        if let Some(adoption) = self.adoption.clone() {
+            self.request(Request::Adopt {
+                option: adoption.option,
+                file: adoption.file,
+            });
+        }
     }
 
+    #[qslot]
+    pub fn plan_renames(&mut self, renamings: Value) {
+        self.request(Request::Rename(renamings_of(&renamings)));
+    }
+
+    #[qslot]
+    pub fn plan_removal(&mut self, option: String, file: String) {
+        self.request(Request::Remove {
+            option: option.into(),
+            file: file.into(),
+        });
+    }
+
+    #[qslot]
+    pub fn plan_expression(&mut self, option: String, file: String, text: String) {
+        self.request(Request::Rewrite {
+            option: option.into(),
+            file: file.into(),
+            text,
+        });
+    }
+
+    #[qslot]
+    pub fn plan_entry(&mut self, action: String, entry: Value) {
+        if let Some(request) = request_of(&action, entry) {
+            self.request(Request::Entry(request));
+        }
+    }
+
+    #[qslot]
+    pub fn plan_list(&mut self, option: String, file: String) {
+        if let Some(change) = self.lists.change(option, file) {
+            self.request(Request::List(change));
+        }
+    }
+
+    #[qslot]
     pub fn apply_plan(&mut self) {
         if let Some(plan) = self.plan.take() {
             self.error.clear();
 
-            if !self.write(plan.clone(), Direction::Forward) {
+            if !self.write(plan.changes.clone(), Direction::Forward) {
                 self.plan = Some(plan);
             }
         }
+
+        self.state_changed();
     }
 
+    #[qslot]
     pub fn undo(&mut self) {
-        if let Some(plan) = self.written.clone() {
-            self.write(plan.reversed(), Direction::Back);
+        if let Some(set) = self.written.clone() {
+            self.write(set.reversed(), Direction::Back);
         }
+
+        self.state_changed();
     }
 
+    #[qslot]
+    pub fn drop_plan(&mut self) {
+        self.stop_planning();
+        self.state_changed();
+    }
+
+    #[qslot]
     pub fn dismiss(&mut self) {
         if let Some(token) = self.listing.take() {
             token.cancel();
@@ -300,50 +375,9 @@ impl OwnFiles {
             self.stage = Stage::Idle;
             self.written = None;
         }
+
+        self.state_changed();
     }
-}
-
-fn place_entry(place: &Place) -> (String, Value) {
-    let (input, refusal) = match &place.input {
-        Ok(input) => (input.as_str(), String::new()),
-        Err(error) => ("", error.to_string()),
-    };
-
-    (
-        place.file.to_string_lossy().into_owned(),
-        json!({
-            "input": input,
-            "refusal": refusal,
-            "expression": place.expression,
-            "removalRefusal": place.removal.as_ref().err(),
-            "generated": matches!(place.input, Err(OwnFileError::Generated(_))),
-        }),
-    )
-}
-
-fn plan_rows(plan: &OwnPlan) -> Value {
-    let own = plan
-        .own
-        .iter()
-        .zip(&plan.hosts)
-        .map(|(change, hosts)| with_hosts(change_row(change), &hosts.names, hosts.incomplete));
-
-    let generated = plan
-        .handover
-        .iter()
-        .flat_map(|handover| &handover.generated)
-        .map(|change| with_hosts(change_row(change), &[], false));
-
-    own.chain(generated).collect()
-}
-
-fn with_hosts(mut row: Value, names: &[String], incomplete: bool) -> Value {
-    if let Some(fields) = row.as_object_mut() {
-        fields.insert("hosts".to_owned(), json!(names.join(", ")));
-        fields.insert("incomplete".to_owned(), json!(incomplete));
-    }
-
-    row
 }
 
 #[cfg(test)]

@@ -1,8 +1,6 @@
 use std::borrow::Cow;
 use std::path::{Component, Path, PathBuf};
 
-use drakeflake_checkup::FLAKE_FILE;
-use drakeflake_edit::{ImportedBy, Module};
 use drakeflake_file::{ManagedOptionExt as _, own_value};
 use drakeflake_flake::Nix;
 use drakeflake_render::OptionName;
@@ -10,18 +8,14 @@ use drakeflake_state::{ManagedOption, ManagedState};
 use drakeflake_validate::{OptionType, ValueShape, relative_path};
 use serde::Serialize;
 
-use super::super::apply::render_plan;
-use super::super::checkup::FileChange;
-use super::super::error::state_failure;
+use super::super::Hub;
+use super::super::changeset::load;
 use super::super::session::Session;
 use super::super::setup::relative_to;
-use super::super::{Hub, HubError};
-use super::error::OwnFileError;
-use super::hosts::Imports;
-use super::place::inside;
-use super::plan::{Edited, file_change, target_of};
-use super::verdict::unchanged;
-use super::{Handover, OwnPlan, flake_folder, shown_name};
+use super::OwnPlan;
+use super::error::{OwnFileError, refusal};
+use super::files::Files;
+use super::planning::{Edited, Planning};
 
 /// A file of the flake that the host imports.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -73,34 +67,27 @@ impl<'a> Setting<'a> {
         })
     }
 
-    /// The texts of the files that can take the setting, with the reason why one cannot.
-    fn places(&self, dir: &Path, imports: &Imports) -> Result<Vec<Fit>, OwnFileError> {
+    /// The files that can take the setting, with the reason why one cannot.
+    fn places(&self, files: &Files) -> Result<Vec<Fit>, OwnFileError> {
         let single = is_single(&self.option);
         let mut places = Vec::new();
 
-        for name in imports.own_files() {
-            let text = match own_text(dir, &name) {
-                None => continue,
-                Some(Ok(text)) => text,
-                Some(Err(error)) => {
-                    places.push((name, Err(error)));
-                    continue;
-                }
-            };
-
-            if single && Module::new(&text, ImportedBy::System).sets(self.name) {
-                return Err(OwnFileError::SetElsewhere(name));
+        for each in files.takers() {
+            if single && each.may_set(self.name) {
+                return Err(OwnFileError::SetElsewhere(each.file.name.clone()));
             }
 
-            let moved =
-                value_for((self.name, &self.option), &self.entry, dir, &name).and_then(|value| {
-                    Ok(Edited {
-                        after: Module::new(&text, ImportedBy::System).insert(self.name, &value)?,
-                        before: text,
-                    })
-                });
+            let moved = each.own().and_then(|file| {
+                let setting = (self.name, &self.option);
+                let value = value_for(setting, &self.entry, files.dir(), &file.name)?;
 
-            places.push((name, moved));
+                Ok(Edited {
+                    after: file.module().insert(self.name, &value)?,
+                    file: file.clone(),
+                })
+            });
+
+            places.push((each.file.name.clone(), moved));
         }
 
         Ok(places)
@@ -109,19 +96,6 @@ impl<'a> Setting<'a> {
 
 pub fn is_single(option: &ManagedOption) -> bool {
     option.shape() == ValueShape::Scalar && !OptionType::from(option.type_name.as_str()).merges()
-}
-
-/// `None` for a file that is not offered.
-pub fn own_text(dir: &Path, name: &str) -> Option<Result<String, OwnFileError>> {
-    // It holds modules at most in the arguments of a function.
-    if name == FLAKE_FILE {
-        return None;
-    }
-
-    match inside(dir, Path::new(name)).and_then(|file| file.read_own()) {
-        Err(OwnFileError::Generated(_)) => None,
-        text => Some(text),
-    }
 }
 
 /// The value for `file`, where a relative path leads to the same place as from `entry`.
@@ -192,19 +166,11 @@ pub(super) fn leading(from: &Path, to: &Path) -> Option<String> {
     (way.is_empty() || relative_path(&format!("{way}a")).is_some()).then_some(way)
 }
 
-pub fn load(session: &Session, entry: &Path) -> Result<ManagedState, OwnFileError> {
-    session
-        .load_managed(entry)
-        .map_err(|error| HubError::invalid(state_failure(&error)).into())
-}
-
 pub fn targets(hub: &Hub, nix: &Nix, name: &OptionName) -> Result<Vec<MoveTarget>, OwnFileError> {
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
     let setting = Setting::read(hub.session(), name)?;
-    let imports = Imports::read(hub, nix, &target, &dir)?;
+    let files = Planning::start(hub, nix)?.files;
 
-    let mut targets = listed(setting.places(&dir, &imports)?);
+    let mut targets = listed(setting.places(&files)?);
     targets.sort_by_key(|each| !each.refusal.is_empty());
     Ok(targets)
 }
@@ -214,111 +180,26 @@ pub fn listed(places: Vec<Fit>) -> Vec<MoveTarget> {
         .into_iter()
         .map(|(file, moved)| MoveTarget {
             file,
-            refusal: moved
-                .err()
-                .map(|error| error.to_string())
-                .unwrap_or_default(),
+            refusal: refusal(moved),
         })
         .collect()
 }
 
-pub fn plan(hub: &Hub, nix: &Nix, name: &OptionName, file: &str) -> Result<OwnPlan, OwnFileError> {
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
-    let setting = Setting::read(hub.session(), name)?;
-    let imports = Imports::read(hub, nix, &target, &dir)?;
-
-    let moved = setting
-        .places(&dir, &imports)?
+/// What happens to `file` among `places`.
+pub fn chosen(places: Vec<Fit>, file: &str) -> Result<Edited, OwnFileError> {
+    places
         .into_iter()
-        .find_map(|(each, moved)| (each == file).then_some(moved))
-        .ok_or_else(|| OwnFileError::NotImported(file.to_owned()))??;
+        .find_map(|(each, edited)| (each == file).then_some(edited))
+        .ok_or_else(|| OwnFileError::NotImported(file.to_owned()))?
+}
+
+pub fn plan(hub: &Hub, nix: &Nix, name: &OptionName, file: &str) -> Result<OwnPlan, OwnFileError> {
+    let setting = Setting::read(hub.session(), name)?;
+    let planning = Planning::start(hub, nix)?;
+    let moved = chosen(setting.places(&planning.files)?, file)?;
 
     let mut after = setting.managed.clone();
     after.options.remove(name);
 
-    let own = file_change(nix.context(), file.to_owned(), moved.before, moved.after)?;
-
-    Ok(OwnPlan {
-        own: vec![own],
-        hosts: vec![imports.of(file)],
-        handover: Some(Handover {
-            generated: generated_changes(hub.session(), nix, &dir, &after)?,
-            before: setting.managed,
-            after,
-        }),
-        notes: Vec::new(),
-        checks: unchanged(nix, &target, vec![name.clone()]),
-        touched: vec![name.clone()],
-    })
-}
-
-/// How the generated files change when they hold `state`.
-pub fn generated_changes(
-    session: &Session,
-    nix: &Nix,
-    dir: &Path,
-    state: &ManagedState,
-) -> Result<Vec<FileChange>, OwnFileError> {
-    let (entry, rendered) = render_plan(session, state).map_err(OwnFileError::other)?;
-
-    // Its file would go too, which this page does not show.
-    if drakeflake_file::superseded(&entry, &session.saved_entries())
-        .map_err(OwnFileError::other)?
-        .is_some()
-    {
-        return Err(OwnFileError::NewLayout);
-    }
-
-    let text = |path: &Path| match std::fs::read_to_string(path) {
-        Ok(text) => Ok(text),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
-        Err(source) => Err(OwnFileError::Missing {
-            file: shown_name(dir, path),
-            source,
-        }),
-    };
-
-    let previous = text(&entry)?;
-    let real = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
-
-    let name = |path: &Path| {
-        relative_to(path, &real)
-            .map_or_else(|| shown_name(dir, path), |file| file.display().to_string())
-    };
-
-    let plan = drakeflake_file::write_plan(
-        &entry,
-        rendered,
-        (!previous.is_empty()).then_some(previous.as_str()),
-        drakeflake_file::settings_folder(&entry)
-            .as_deref()
-            .map(Path::new),
-    )
-    .map_err(OwnFileError::other)?;
-
-    let removed = plan.remove.into_iter().map(|path| (path, String::new()));
-
-    plan.write
-        .into_iter()
-        .chain(removed)
-        .filter_map(|(path, after)| {
-            let before = match text(&path) {
-                Ok(before) if before == after => return None,
-                Ok(before) => before,
-                Err(error) => return Some(Err(error)),
-            };
-
-            let change = drakeflake_checkup::diff(nix.context(), &before, &after)
-                .map_err(OwnFileError::from)
-                .map(|diff| FileChange {
-                    file: name(&path),
-                    before,
-                    after,
-                    diff,
-                });
-
-            Some(change)
-        })
-        .collect()
+    planning.move_setting(name, moved, (setting.managed, after), Vec::new())
 }

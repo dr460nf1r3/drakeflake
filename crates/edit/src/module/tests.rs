@@ -72,10 +72,14 @@ fn the_full_name_wins_over_the_short_one() {
 
 #[test]
 fn a_module_of_home_manager_leaves_out_the_user() {
-    let changed = "{ programs.git.enable = true; }";
+    let marked = "{ home.username = \"bob\"; programs.git.enable = false; }";
 
-    for imported_by in [ImportedBy::HomeManager, ImportedBy::Unknown] {
-        let module = Module::new(TEXT, imported_by);
+    for (text, imported_by) in [
+        (TEXT, ImportedBy::HomeManager),
+        (marked, ImportedBy::Unknown),
+    ] {
+        let changed = text.replace("false", "true");
+        let module = Module::new(text, imported_by);
         assert!(module.stands_for(&short(), &bob()));
         assert_eq!(module.current(&bob()), Ok(NixValue::Bool(false)));
         assert_eq!(module.rewrite(&bob(), "true").unwrap(), changed);
@@ -83,6 +87,23 @@ fn a_module_of_home_manager_leaves_out_the_user() {
         let entry = "home-manager.users.bob.programs.git".into();
         let values = [(bob(), "true".to_owned())];
         assert_eq!(module.set_in_entry(&entry, &values).unwrap(), changed);
+    }
+}
+
+#[test]
+fn a_name_with_two_meanings_is_refused_when_nothing_tells_the_owner() {
+    let module = Module::new(TEXT, ImportedBy::Unknown);
+
+    assert!(!module.sets(&bob()));
+    assert!(module.sets(&short()));
+
+    for change in [
+        module.replace(&bob(), "true"),
+        module.rewrite(&bob(), "true"),
+        module.remove(&bob()),
+        module.rename(&bob(), &"home-manager.users.bob.programs.git.on".into()),
+    ] {
+        assert_eq!(change, Err(EditError::Owner));
     }
 }
 
@@ -145,7 +166,7 @@ fn a_module_of_home_manager_has_another_config() {
 
 #[test]
 fn a_setting_is_renamed_only_below_the_same_user() {
-    let module = Module::new(TEXT, ImportedBy::Unknown);
+    let module = Module::new(TEXT, ImportedBy::HomeManager);
     let renamed = |to: &str| module.rename(&bob(), &to.into());
 
     assert_eq!(
@@ -155,5 +176,29 @@ fn a_setting_is_renamed_only_below_the_same_user() {
 
     for other in ["home-manager.users.eve.programs.git.on", "programs.git.on"] {
         assert_eq!(renamed(other), Err(EditError::NoSharedSet), "{other}");
+    }
+}
+
+#[test]
+fn a_new_setting_goes_only_into_a_file_of_the_system() {
+    let marked = "{ home.username = \"bob\"; }";
+    let package = PackageAttr::from("git");
+
+    for (text, imported_by) in [
+        (marked, ImportedBy::Unknown),
+        ("{ }", ImportedBy::HomeManager),
+    ] {
+        let module = Module::new(text, imported_by);
+        assert_eq!(module.insert(&bob(), "true"), Err(EditError::HomeModule));
+        assert_eq!(
+            module.add_package(&"users.users.bob.packages".into(), &package),
+            Err(EditError::HomeModule)
+        );
+    }
+
+    for imported_by in [ImportedBy::System, ImportedBy::Unknown] {
+        Module::new("{ }", imported_by)
+            .insert(&bob(), "true")
+            .unwrap();
     }
 }

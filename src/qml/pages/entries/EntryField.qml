@@ -42,7 +42,7 @@ ColumnLayout {
     readonly property string mode: field.draft ? field.draft.mode : field.setting.settings.mode || "typed"
     readonly property string priority: field.draft ? field.draft.priority : field.setting.settings.priority || ""
     readonly property bool expression: field.mode === "expression"
-    readonly property string validation: !field.draft ? "" : field.expression ? field.changes.validate_expression(field.text) : field.changes.validate(field.info.type, field.text)
+    readonly property string validation: field.draft ? field.changes.validate(field.info.type, field.text, field.mode) : ""
 
     signal edited(var change)
     signal revertRequested

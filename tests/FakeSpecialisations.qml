@@ -47,11 +47,11 @@ QtObject {
         fake.calls = fake.calls.concat([["reset", name, specialisation]]);
     }
 
-    function validate(type: string, input: string): string {
+    function validate(type: string, input: string, mode: string): string {
         return "";
     }
 
-    function validate_expression(input: string): string {
+    function own_refusal(typed: var): string {
         return "";
     }
 

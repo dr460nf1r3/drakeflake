@@ -9,8 +9,8 @@ Kirigami.InlineMessage {
     id: message
 
     required property var app
-    readonly property var checkup: message.app.checkupModel
-    readonly property var outcome: message.checkup.own_files.outcome
+    readonly property var ownFiles: message.app.ownFilesModel
+    readonly property var outcome: message.ownFiles.view.outcome
     readonly property bool settled: !["", "writing", "checking"].includes(message.outcome.state)
 
     objectName: "ownOutcome"
@@ -48,7 +48,7 @@ Kirigami.InlineMessage {
         case "remains":
             return message.outcome.detail.length > 0 ? Helpers.fill(qsTr("The files are written, but %1 is still set by %2"), option, detail) : Helpers.fill(qsTr("The files are written, but %1 is still there. A module sets it."), option);
         case "broken":
-            return Helpers.fill(qsTr("The files are written, but %1 can no longer be evaluated: %2"), option, detail);
+            return message.outcome.detail.length > 0 ? Helpers.fill(qsTr("The files are written, but %1 can no longer be evaluated: %2"), option, detail) : Helpers.fill(qsTr("The files are written, but %1 can no longer be evaluated."), option);
         case "unknown":
             return Helpers.fill(qsTr("The files are written, but the new value was not checked: %1"), detail);
         case "failed":
@@ -69,7 +69,7 @@ Kirigami.InlineMessage {
             visible: ["different", "remains", "broken", "unknown"].includes(message.outcome.state)
             enabled: !message.app.systemModel.running
 
-            onTriggered: message.checkup.undo_own()
+            onTriggered: message.ownFiles.undo()
         },
         Kirigami.Action {
             text: qsTr("Dismiss")
@@ -77,7 +77,7 @@ Kirigami.InlineMessage {
             displayHint: Kirigami.DisplayHint.IconOnly
             visible: message.settled
 
-            onTriggered: message.checkup.dismiss_own()
+            onTriggered: message.ownFiles.dismiss()
         }
     ]
 }

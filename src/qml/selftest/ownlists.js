@@ -89,7 +89,7 @@ function steps(test) {
         },
         {
             name: "own list: a package that nixpkgs lacks is refused",
-            run: () => test.app.checkupModel.look_for_lists("noSuchPackage", [""], true),
+            run: () => test.app.ownFilesModel.look_for_lists("noSuchPackage", [""], true),
             timeout: 120000,
             until: () => !lists(test).looking,
             then: () => {

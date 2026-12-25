@@ -56,13 +56,13 @@ Item {
             const hint = findChild(actions, "writeHint");
             verify(write.visible && write.enabled && !hint.visible);
 
-            for (const state of ["set", "reset", "managed"]) {
-                actions.stagedState = state;
-                verify(!write.enabled, state);
-                verify(hint.visible && hint.text.includes("Move to My Files"), state);
-            }
+            actions.writeRefusal = "It has a <b>staged</b> change.";
+            verify(!write.enabled);
+            verify(hint.visible);
+            compare(hint.text, "It has a <b>staged</b> change.");
+            compare(hint.textFormat, Text.PlainText);
 
-            actions.stagedState = "";
+            actions.writeRefusal = "";
             actions.validation = "no";
             verify(!write.enabled);
             actions.movable = false;

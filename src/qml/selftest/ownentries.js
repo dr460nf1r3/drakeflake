@@ -28,13 +28,13 @@ function writeAndUndo(test, name, shot, written) {
         },
         {
             name: name + ": the file is written and checked",
-            run: () => OwnFiles.trigger(test, "writeOwn"),
+            run: () => OwnFiles.trigger(test, "applyChanges"),
             timeout: 600000,
             until: settled,
             then: () => {
                 test.check(outcome().state === "done", "outcome: " + JSON.stringify(outcome()));
                 written();
-                test.app.checkupModel.undo_own();
+                test.app.ownFilesModel.undo();
             }
         },
         {
@@ -43,7 +43,7 @@ function writeAndUndo(test, name, shot, written) {
             until: settled,
             then: () => {
                 test.check(outcome().state === "undone", "outcome: " + JSON.stringify(outcome()));
-                OwnFiles.trigger(test, "closeOwn");
+                OwnFiles.trigger(test, "closeReview");
             },
             delay: 800
         }
@@ -144,7 +144,7 @@ function steps(test) {
             name: "own entries: an entry of flake.nix has to stay",
             skip: () => !hasHomes(),
             run: () => {
-                OwnFiles.trigger(test, "closeOwn");
+                OwnFiles.trigger(test, "closeReview");
                 Entries.open(test, "users.users.<name>.shell");
             },
             timeout: 600000,

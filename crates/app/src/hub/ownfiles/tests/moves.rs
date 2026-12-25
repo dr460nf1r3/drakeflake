@@ -1,6 +1,7 @@
 use drakeflake_state::{InputMode, ManagedOption};
 
 use super::*;
+use crate::hub::changeset::{Affects, Handover};
 use crate::hub::ownfiles::moving::leading;
 use crate::hub::{Mode, commit};
 
@@ -29,15 +30,14 @@ fn a_move_writes_both_files_or_none() {
 
     let plan = moving::plan(&fixture.hub, &nix, &name, "own.nix").unwrap();
     let before = fixture.read("drakeflake.nix");
-    let handover = plan.handover.as_ref().unwrap();
-    assert_eq!(handover.generated.len(), 1);
+    assert_eq!(plan.changes.generated().len(), 1);
 
     fixture.write("own.nix", &format!("{OWN}\n"));
-    assert_eq!(fixture.apply(&plan).0, Outcome::Failed);
+    assert_eq!(fixture.apply(&plan.changes).0, Outcome::Failed);
     assert_eq!(fixture.read("drakeflake.nix"), before);
 
     fixture.write("own.nix", OWN);
-    let (outcome, verdicts) = fixture.apply(&plan);
+    let (outcome, verdicts) = fixture.apply(&plan.changes);
     assert!(outcome.is_success(), "{:?}", console_lines(&fixture.hub));
     assert_eq!(verdicts, [Verdict::AsWanted]);
     assert_eq!(
@@ -46,7 +46,7 @@ fn a_move_writes_both_files_or_none() {
     );
     assert!(!fixture.read("drakeflake.nix").contains("services.b"));
 
-    assert!(fixture.apply(&plan.reversed()).0.is_success());
+    assert!(fixture.apply(&plan.changes.reversed()).0.is_success());
     assert_eq!(fixture.read("own.nix"), OWN);
     assert_eq!(fixture.read("drakeflake.nix"), before);
 }
@@ -66,7 +66,7 @@ fn a_generated_file_edited_after_the_review_stops_the_move() {
     let other = bool_state(&[("services.b.enable", "true"), ("x", "true")]);
     fixture.write("drakeflake.nix", &other.render().unwrap());
 
-    assert_eq!(fixture.apply(&plan).0, Outcome::Failed);
+    assert_eq!(fixture.apply(&plan.changes).0, Outcome::Failed);
     assert_eq!(fixture.read("own.nix"), OWN);
 }
 
@@ -92,7 +92,7 @@ fn a_moved_path_leads_to_the_same_file() {
     let moved = |file: &str| {
         let name = "sops.defaultSopsFile".into();
         let plan = moving::plan(&fixture.hub, &fixture.hub.nix(), &name, file).unwrap();
-        plan.own[0].after.clone()
+        plan.changes.own()[0].after.clone()
     };
 
     let deeper = moved("hosts/alpha.nix");
@@ -172,8 +172,7 @@ fn a_move_commits_both_files_only_when_the_value_stays() {
     }
 }
 
-/// Moves `services.b.enable` in a repository. Its value is `value` afterwards.
-fn moved_in_git(value: &'static str) -> (Fixture, OwnPlan) {
+fn in_git() -> Fixture {
     let fixture = Fixture::new();
     fixture.manage(&bool_state(&[("services.b.enable", "true")]));
 
@@ -189,11 +188,26 @@ fn moved_in_git(value: &'static str) -> (Fixture, OwnPlan) {
     }
 
     fixture.hub.session().set_auto_commit(true);
+    fixture
+}
+
+fn plan_move(fixture: &Fixture) -> OwnPlan {
     let name = "services.b.enable".into();
-    let plan = moving::plan(&fixture.hub, &fixture.hub.nix(), &name, "own.nix").unwrap();
+    moving::plan(&fixture.hub, &fixture.hub.nix(), &name, "own.nix").unwrap()
+}
+
+/// Moves `services.b.enable` in a repository. Its value is `value` afterwards.
+fn moved_in_git(value: &'static str) -> (Fixture, OwnPlan) {
+    let fixture = in_git();
+    let plan = plan_move(&fixture);
     *fixture.value.lock().unwrap() = value;
-    assert!(fixture.apply(&plan).0.is_success());
+    assert!(fixture.apply(&plan.changes).0.is_success());
     (fixture, plan)
+}
+
+fn log(fixture: &Fixture) -> String {
+    let subjects = ["log", "--format=%s"];
+    git(subjects, Some(fixture.dir.path())).stdout().to_owned()
 }
 
 fn committed(fixture: &Fixture) -> String {
@@ -243,7 +257,7 @@ fn the_next_commit_takes_the_files_of_a_move_that_was_kept() {
     assert!(warned(&edited));
 
     let (undone, plan) = moved_in_git("false");
-    assert!(undone.apply(&plan.reversed()).0.is_success());
+    assert!(undone.apply(&plan.changes.reversed()).0.is_success());
     save(&undone);
     assert_eq!(committed(&undone), "drakeflake.nix\n");
     assert!(!warned(&undone));
@@ -253,4 +267,68 @@ fn the_next_commit_takes_the_files_of_a_move_that_was_kept() {
     save(&by_hand);
     assert_eq!(committed(&by_hand), "drakeflake.nix\n");
     assert!(!warned(&by_hand));
+}
+
+#[test]
+fn a_file_with_other_work_of_the_user_keeps_the_move_out_of_git() {
+    if !has_own_state(concat!(
+        module_path!(),
+        "::a_file_with_other_work_of_the_user_keeps_the_move_out_of_git"
+    )) {
+        return;
+    }
+
+    let fixture = in_git();
+    fixture.write("own.nix", &format!("{OWN}# mine\n"));
+    let plan = plan_move(&fixture);
+
+    assert!(fixture.apply(&plan.changes).0.is_success());
+    assert!(fixture.read("own.nix").contains("services.b.enable"));
+    assert_eq!(log(&fixture), "start\n");
+}
+
+#[test]
+fn an_undo_leaves_a_file_alone_that_was_edited_since() {
+    if !has_own_state(concat!(
+        module_path!(),
+        "::an_undo_leaves_a_file_alone_that_was_edited_since"
+    )) {
+        return;
+    }
+
+    let (fixture, plan) = moved_in_git("false");
+    let edited = format!("{}# mine\n", fixture.read("own.nix"));
+    let generated = fixture.read("drakeflake.nix");
+    fixture.write("own.nix", &edited);
+
+    assert_eq!(fixture.apply(&plan.changes.reversed()).0, Outcome::Failed);
+    assert_eq!(fixture.read("own.nix"), edited);
+    assert_eq!(fixture.read("drakeflake.nix"), generated);
+}
+
+#[test]
+fn generated_files_that_change_with_the_inputs_are_not_committed() {
+    if !has_own_state(concat!(
+        module_path!(),
+        "::generated_files_that_change_with_the_inputs_are_not_committed"
+    )) {
+        return;
+    }
+
+    let fixture = in_git();
+    let session = fixture.hub.session();
+    let before = bool_state(&[("services.b.enable", "true")]);
+
+    let handover = Handover::plan(
+        session,
+        &fixture.hub.nix(),
+        fixture.dir.path(),
+        (before, ManagedState::default()),
+    )
+    .unwrap();
+
+    let set = ChangeSet::new(Vec::new(), Affects::Anything).with_generated(handover);
+    assert!(fixture.apply(&set).0.is_success());
+    assert!(!fixture.read("drakeflake.nix").contains("services.b"));
+    assert_eq!(log(&fixture), "start\n");
 }

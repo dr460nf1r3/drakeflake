@@ -1,50 +1,17 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use drakeflake_checkup::diff;
-use drakeflake_edit::{ImportedBy, Module};
-use drakeflake_exec::Context;
-use drakeflake_flake::{Nix, Target, TypeCheck, check_value};
-use drakeflake_render::{NixValue, OptionName, render_value};
+use drakeflake_edit::Module;
+use drakeflake_flake::Nix;
+use drakeflake_render::{OptionName, render_value};
 use drakeflake_validate::{OptionType, parse_input};
 
-use super::super::checkup::FileChange;
-use super::super::{Hub, HubError};
+use super::super::Hub;
+use super::super::changeset::{Affects, ChangeSet, FileError, shown_name};
 use super::error::OwnFileError;
-use super::hosts::Imports;
-use super::place::{Own, inside};
-use super::verdict::{Check, Expected, unchanged};
-use super::{OwnOption, OwnPlan, Renaming, flake_folder};
-
-pub struct Edited {
-    pub before: String,
-    pub after: String,
-}
-
-pub fn target_of(hub: &Hub) -> Result<Target, HubError> {
-    hub.target().ok_or(HubError::NoTarget)
-}
-
-/// Checked by Nix itself before it is offered.
-pub fn file_change(
-    exec: &Context,
-    file: String,
-    before: String,
-    after: String,
-) -> Result<FileChange, OwnFileError> {
-    if before == after {
-        return Err(OwnFileError::SameValue);
-    }
-
-    drakeflake_file::check_syntax(exec, &after).map_err(OwnFileError::other)?;
-
-    Ok(FileChange {
-        diff: diff(exec, &before, &after)?,
-        file,
-        before,
-        after,
-    })
-}
+use super::files::Files;
+use super::planning::{Edited, Planning};
+use super::{OwnOption, OwnPlan, Renaming};
 
 pub fn change(
     hub: &Hub,
@@ -53,94 +20,40 @@ pub fn change(
     file: &Path,
     input: &str,
 ) -> Result<OwnPlan, OwnFileError> {
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
-    let setting = Own::read(&dir, &option.name, file)?;
+    let planning = Planning::start(hub, nix)?;
+    let file = planning.files.open_with(file, &option.name)?;
 
     let ty = OptionType::from(option.type_name.as_str());
     let value = parse_input(&ty, input).map_err(OwnFileError::other)?;
-    let text = render_value(&value);
-    let after = setting.module().replace(&option.name, &text)?;
-    let own = file_change(nix.context(), setting.file.name, setting.text, after)?;
+    let after = file.module().replace(&option.name, &render_value(&value))?;
 
-    let (expected, note) = checked(nix, &target, option, &value)?;
+    if after == file.text {
+        return Err(FileError::SameValue.into());
+    }
 
-    Ok(one_setting(
+    let (expected, note) = planning.checked(option, &value)?;
+
+    planning.one_setting(
         &option.name,
-        own,
-        &Imports::read(hub, nix, &target, &dir)?,
+        Edited { file, after },
         (expected, note.into_iter().collect()),
-    ))
-}
-
-pub fn one_setting(
-    option: &OptionName,
-    own: FileChange,
-    imports: &Imports,
-    (expected, notes): (Expected, Vec<String>),
-) -> OwnPlan {
-    OwnPlan {
-        hosts: vec![imports.of(&own.file)],
-        own: vec![own],
-        handover: None,
-        notes,
-        checks: vec![Check {
-            option: option.clone(),
-            expected,
-        }],
-        touched: vec![option.clone()],
-    }
-}
-
-pub fn checked(
-    nix: &Nix,
-    target: &Target,
-    option: &OwnOption,
-    value: &NixValue,
-) -> Result<(Expected, Option<String>), OwnFileError> {
-    let merges = OptionType::from(option.type_name.as_str()).merges();
-    let note = check_type(nix, target, &option.name, &render_value(value))?;
-
-    let expected = if note.is_none() {
-        Expected::written(value, merges)
-    } else {
-        Expected::WasBroken
-    };
-
-    Ok((expected, note))
-}
-
-/// Not an error when the check itself could not run, but a note.
-pub fn check_type(
-    nix: &Nix,
-    target: &Target,
-    option: &OptionName,
-    source: &str,
-) -> Result<Option<String>, OwnFileError> {
-    match check_value(nix, target, option, source) {
-        Ok(TypeCheck::Valid | TypeCheck::Unknown) => Ok(None),
-        Ok(TypeCheck::Invalid(wanted)) => Err(OwnFileError::WrongType(wanted)),
-        Ok(TypeCheck::Failed(reason)) => Err(OwnFileError::CheckFailed(reason)),
-        Err(error) if error.is_cancelled() => Err(error.into()),
-        Err(error) => Ok(Some(format!("The value was not checked: {error}"))),
-    }
+    )
 }
 
 /// What cannot be renamed is left out and named.
 pub fn rename(hub: &Hub, nix: &Nix, renamings: &[Renaming]) -> Result<OwnPlan, OwnFileError> {
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
+    let planning = Planning::start(hub, nix)?;
     let mut files: BTreeMap<String, Edited> = BTreeMap::new();
     let mut renamed: Vec<&Renaming> = Vec::new();
     let mut notes = Vec::new();
 
     for renaming in renamings {
-        match rename_one(&dir, &mut files, renaming) {
+        match rename_one(&planning.files, &mut files, renaming) {
             Ok(()) => renamed.push(renaming),
             Err(error) => notes.push(format!(
                 "{} in {} stays: {error}",
                 renaming.from,
-                super::shown_name(&dir, &renaming.file)
+                shown_name(planning.dir(), &renaming.file)
             )),
         }
     }
@@ -150,55 +63,40 @@ pub fn rename(hub: &Hub, nix: &Nix, renamings: &[Renaming]) -> Result<OwnPlan, O
     }
 
     let own = files
-        .into_iter()
-        .filter(|(_, edited)| edited.before != edited.after)
-        .map(|(file, Edited { before, after })| file_change(nix.context(), file, before, after))
+        .into_values()
+        .filter(|edited| edited.file.text != edited.after)
+        .map(|edited| planning.change(edited))
         .collect::<Result<Vec<_>, _>>()?;
 
     let mut wanted: Vec<OptionName> = renamed.iter().map(|each| each.to.clone()).collect();
     wanted.sort();
     wanted.dedup();
 
-    let imports = Imports::read(hub, nix, &target, &dir)?;
+    let affected = renamed
+        .into_iter()
+        .flat_map(|each| [each.from.clone(), each.to.clone()])
+        .collect();
 
-    Ok(OwnPlan {
-        hosts: own.iter().map(|change| imports.of(&change.file)).collect(),
-        own,
-        handover: None,
-        notes,
-        checks: unchanged(nix, &target, wanted),
-        touched: renamed
-            .into_iter()
-            .flat_map(|each| [each.from.clone(), each.to.clone()])
-            .collect(),
-    })
+    let changes =
+        ChangeSet::new(own, Affects::Options(affected)).checked(planning.unchanged(wanted));
+
+    Ok(planning.plan(changes, notes))
 }
 
 fn rename_one(
-    dir: &Path,
-    files: &mut BTreeMap<String, Edited>,
+    files: &Files,
+    edited: &mut BTreeMap<String, Edited>,
     renaming: &Renaming,
 ) -> Result<(), OwnFileError> {
-    let file = inside(dir, &renaming.file)?;
+    let file = files.open(&renaming.file)?;
 
-    if !files.contains_key(&file.name) {
-        let before = file.read_own()?;
-
-        files.insert(
-            file.name.clone(),
-            Edited {
-                after: before.clone(),
-                before,
-            },
-        );
-    }
-
-    let Some(edited) = files.get_mut(&file.name) else {
-        return Ok(());
-    };
+    let edited = edited.entry(file.name.clone()).or_insert_with(|| Edited {
+        after: file.text.clone(),
+        file,
+    });
 
     edited.after =
-        Module::new(&edited.after, ImportedBy::Unknown).rename(&renaming.from, &renaming.to)?;
+        Module::new(&edited.after, edited.file.imported_by).rename(&renaming.from, &renaming.to)?;
 
     Ok(())
 }

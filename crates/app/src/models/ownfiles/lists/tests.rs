@@ -1,3 +1,4 @@
+use super::super::OwnFilesModel;
 use super::*;
 use crate::hub::ownfiles::{ListPlace, OwnFilesMsg};
 
@@ -30,7 +31,7 @@ fn found() -> ListPlaces {
 
 #[test]
 fn only_the_answer_for_the_last_package_counts() {
-    let mut model = OwnFiles::default();
+    let mut model = OwnFilesModel::default();
     model.look_for_lists("git".to_owned(), vec![String::new()], false);
     model.handle(answer("vim", Ok(found())));
     assert_eq!(model.view()["lists"]["looking"], true);
@@ -47,7 +48,7 @@ fn only_the_answer_for_the_last_package_counts() {
 
 #[test]
 fn a_new_search_forgets_the_error_of_the_last_one() {
-    let mut model = OwnFiles::default();
+    let mut model = OwnFilesModel::default();
     model.look_for_lists("git".to_owned(), vec![String::new()], false);
     model.handle(answer(
         "git",
@@ -64,7 +65,7 @@ fn a_new_search_forgets_the_error_of_the_last_one() {
 
 #[test]
 fn the_answer_of_a_stopped_search_does_not_end_the_next_one() {
-    let mut model = OwnFiles::default();
+    let mut model = OwnFilesModel::default();
     model.look_for_lists("git".to_owned(), vec![String::new()], false);
     model.look_for_lists("git".to_owned(), vec![String::new()], false);
     model.handle(answer("git", Err(cancelled())));

@@ -111,7 +111,7 @@ fn a_new_input_is_written_and_its_module_staged() {
         After::Stage(vec!["sops-nix:nixosModules:sops".parse().unwrap()])
     );
 
-    let [change] = plan.changes.as_slice() else {
+    let [change] = plan.changes.own() else {
         panic!("only flake.nix changes");
     };
 
@@ -134,7 +134,7 @@ fn another_host_with_the_generated_file_can_refuse_the_module() {
         assert!(alpha.is_empty() || alpha.contains(STORE));
         let plan = plan(FLAKE, "sops-nix", "nixosModules:sops", alpha).unwrap();
         assert_eq!(plan.after, After::Stage(Vec::new()));
-        assert_eq!(plan.changes.len(), 1);
+        assert_eq!(plan.changes.files().count(), 1);
 
         let refusal = plan.refusal.unwrap();
         assert_eq!(refusal.host.as_str(), "alpha");
@@ -180,11 +180,19 @@ fn removal(files: &[(&str, &str)]) -> Result<InputPlan, PlanFailure> {
     }
 
     let (_runner, exec) = ScriptedRunner::start(|call| {
-        Ok(if call.args.iter().any(|arg| arg == "--no-index") {
-            success("@@ -1 +1 @@")
-        } else {
-            failure("no git repository")
-        })
+        Ok(
+            if call
+                .input
+                .as_deref()
+                .is_some_and(|text| text.contains("undefined"))
+            {
+                failure("error: undefined variable")
+            } else if call.program == "nix-instantiate" || call.has_arg("--no-index") {
+                success("@@ -1 +1 @@")
+            } else {
+                failure("no git repository")
+            },
+        )
     });
 
     let hub = hub_at(dir.path(), exec);
@@ -204,6 +212,20 @@ fn generated(module: &str) -> String {
 }
 
 #[test]
+fn an_input_that_the_flake_itself_uses_stays() {
+    let used = FLAKE.replace(
+        "{ nixpkgs, ... }: { }",
+        "{ nixpkgs, disko, ... }: { undefined = disko; }",
+    );
+
+    let failure = removal(&[(FLAKE_FILE, &used)]).unwrap_err();
+    assert!(
+        matches!(&failure, PlanFailure::Used(files) if files == &[FLAKE_FILE]),
+        "{failure}"
+    );
+}
+
+#[test]
 fn an_input_in_use_stays() {
     let failure = removal(&[("disks.nix", "{ inputs, ... }: { a = inputs.disko; }")]).unwrap_err();
     assert!(matches!(&failure, PlanFailure::Used(files) if files == &["disks.nix"]));
@@ -216,13 +238,13 @@ fn the_generated_file_lets_go_of_the_input() {
     assert!(text.starts_with(HEADER) && text.contains("inputs.disko.nixosModules.disko"));
 
     let plan = removal(&[("drakeflake.nix", &text)]).unwrap();
-    let files: Vec<&str> = plan.changes.iter().map(|it| it.file.as_str()).collect();
+    let files: Vec<&str> = plan.changes.files().map(|it| it.file.as_str()).collect();
 
     assert_eq!(files, [FLAKE_FILE, "drakeflake.nix"]);
     assert_eq!(plan.after, After::Drop);
     assert!(
         plan.changes
-            .iter()
+            .files()
             .all(|change| !change.after.contains("disko"))
     );
 }
@@ -231,5 +253,5 @@ fn the_generated_file_lets_go_of_the_input() {
 fn a_generated_file_with_other_modules_is_left_alone() {
     let text = generated("stylix:nixosModules:stylix");
     let plan = removal(&[("drakeflake.nix", &text)]).unwrap();
-    assert_eq!(plan.changes.len(), 1);
+    assert_eq!(plan.changes.files().count(), 1);
 }

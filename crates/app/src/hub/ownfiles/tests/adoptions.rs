@@ -24,7 +24,7 @@ impl Fixture {
 
     fn adopted(&self, option: &OwnOption) -> ManagedOption {
         let plan = self.adopt(option).unwrap();
-        plan.handover.unwrap().after.options[&option.name].clone()
+        plan.changes.state_after().unwrap().options[&option.name].clone()
     }
 }
 
@@ -50,17 +50,17 @@ fn a_setting_goes_to_drakeflake_and_back() {
 
     let plan = fixture.adopt(&enable()).unwrap();
     assert_eq!(fixture.read("own.nix"), own);
-    let (outcome, verdicts) = fixture.apply(&plan);
+    let (outcome, verdicts) = fixture.apply(&plan.changes);
     assert!(outcome.is_success(), "{:?}", console_lines(&fixture.hub));
     assert_eq!(verdicts, [Verdict::AsWanted]);
     assert!(!fixture.read("own.nix").contains("services.a"));
     assert!(fixture.read("drakeflake.nix").contains("services.a.enable"));
 
-    let after = plan.handover.unwrap().after;
+    let after = plan.changes.state_after().unwrap().clone();
     fixture.hub.session().set_staged_plan(after);
     let name = enable().name;
     let back = moving::plan(&fixture.hub, &fixture.hub.nix(), &name, "own.nix").unwrap();
-    assert!(fixture.apply(&back).0.is_success());
+    assert!(fixture.apply(&back.changes).0.is_success());
 
     let mut lines: Vec<String> = fixture.read("own.nix").lines().map(str::to_owned).collect();
     let mut wanted: Vec<&str> = own.lines().collect();
@@ -79,8 +79,8 @@ fn the_undo_puts_both_files_back() {
     let fixture = Fixture::adopting(OWN);
     let generated = fixture.read("drakeflake.nix");
     let plan = fixture.adopt(&enable()).unwrap();
-    assert!(fixture.apply(&plan).0.is_success());
-    assert!(fixture.apply(&plan.reversed()).0.is_success());
+    assert!(fixture.apply(&plan.changes).0.is_success());
+    assert!(fixture.apply(&plan.changes.reversed()).0.is_success());
     assert_eq!(fixture.read("own.nix"), OWN);
     assert_eq!(fixture.read("drakeflake.nix"), generated);
 }
@@ -166,7 +166,7 @@ fn a_path_leads_to_the_same_file() {
     .unwrap();
 
     assert_eq!(
-        plan.handover.unwrap().after.options[&file.name].input,
+        plan.changes.state_after().unwrap().options[&file.name].input,
         "./hosts/x.yaml"
     );
 }
@@ -212,17 +212,25 @@ fn what_stays_with_the_user_has_a_reason() {
 
 #[test]
 fn a_module_of_home_manager_has_its_own_config() {
-    let fixture = Fixture::adopting("{ config, ... }: { a.b = config.x; a.c = 1; }");
-    let name = |last: &str| format!("home-manager.users.alice.a.{last}");
+    let fixture = Fixture::adopting("{ }");
+    fixture.write("home.nix", "{ config, ... }: { a.b = config.x; a.c = 1; }");
+
+    let adopt = |last: &str| {
+        let option = option(
+            &format!("home-manager.users.alice.a.{last}"),
+            "signed integer",
+        );
+
+        let home = Path::new("home.nix");
+        let plan = adopting::plan(&fixture.hub, &fixture.hub.nix(), &option, home)?;
+        Ok(plan.changes.state_after().unwrap().options[&option.name].clone())
+    };
 
     assert!(matches!(
-        fixture.adopt(&option(&name("b"), "signed integer")),
+        adopt("b"),
         Err(OwnFileError::Edit(EditError::OtherConfig))
     ));
-    assert_eq!(
-        fixture.adopted(&option(&name("c"), "signed integer")).input,
-        "1"
-    );
+    assert_eq!(adopt("c").unwrap().input, "1");
 }
 
 #[test]
@@ -259,7 +267,7 @@ fn a_look_finds_the_one_file_that_can_give_the_setting() {
     fixture.write("other.nix", OWN);
     let look = |files: &[&str]| {
         let files = files.iter().map(|file| dir.join(file)).collect();
-        adopting::adoption(dir, enable(), files)
+        adopting::adoption(&Files::look(dir.to_path_buf()), enable(), files)
     };
 
     let found = look(&["drakeflake.nix", "own.nix", "own.nix"]).unwrap();

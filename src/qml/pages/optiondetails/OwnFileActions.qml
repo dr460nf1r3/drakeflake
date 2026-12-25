@@ -13,7 +13,7 @@ ColumnLayout {
 
     required property var details
     readonly property var app: actions.details.app
-    readonly property var adoption: actions.app.checkupModel?.own_files.adoption ?? null
+    readonly property var adoption: actions.app.ownFilesModel?.view.adoption ?? null
     readonly property var drafts: actions.app.unstagedDrafts
 
     // A draft goes away without this page when its value is written to a file.

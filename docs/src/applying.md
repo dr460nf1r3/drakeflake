@@ -365,8 +365,9 @@ An automatic commit treats a change of a file you wrote as follows:
 | **Rename in My Files…**       | None. Commit the files yourself                                 |
 | **Undo** of any of them       | None. After a committed move, the next one has both files       |
 
-The commit of a move holds the whole file. If your own file had other uncommitted
-changes, they are part of it.
+A commit holds whole files. If your own file had other uncommitted changes before
+the move, nothing is committed and the Console says so. Commit the files yourself
+in this case.
 
 A move is not committed when the value changed or could not be checked. If you
 keep such a move, the next automatic commit contains your own file as well. If

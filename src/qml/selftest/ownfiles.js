@@ -10,7 +10,7 @@ function top(test) {
 }
 
 function own(test) {
-    return test.app.checkupModel.own_files;
+    return test.app.ownFilesModel.view;
 }
 
 function trigger(test, name) {
@@ -35,12 +35,12 @@ function write(test, name, shot) {
         },
         {
             name: name + ": the files are written and the value is checked",
-            run: () => trigger(test, "writeOwn"),
+            run: () => trigger(test, "applyChanges"),
             timeout: 600000,
             until: () => !test.app.systemModel.running && !["", "writing", "checking"].includes(own(test).outcome.state),
             then: () => {
                 test.check(own(test).outcome.state === "done", "outcome: " + JSON.stringify(own(test).outcome));
-                trigger(test, "closeOwn");
+                trigger(test, "closeReview");
                 test.check(own(test).outcome.state === "" && own(test).plan.length === 0, "the change stays after its page is closed");
             },
             delay: 500

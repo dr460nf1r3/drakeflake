@@ -4,7 +4,7 @@ QtObject {
     id: fake
 
     property var calls: []
-    property var own_files: fake.state({})
+    property var view: fake.state({})
 
     function state(changed: var): var {
         return Object.assign({
@@ -37,11 +37,11 @@ QtObject {
 
     function reset(): void {
         fake.calls = [];
-        fake.own_files = fake.state({});
+        fake.view = fake.state({});
     }
 
     function settle(outcome: string): void {
-        fake.own_files = fake.state({
+        fake.view = fake.state({
             outcome: {
                 state: outcome,
                 option: "<b>a.b</b>",
@@ -102,19 +102,19 @@ QtObject {
         fake.calls.push(["plan_list", option, file]);
     }
 
-    function apply_own(): void {
-        fake.calls.push(["apply_own"]);
+    function apply_plan(): void {
+        fake.calls.push(["apply_plan"]);
     }
 
-    function undo_own(): void {
-        fake.calls.push(["undo_own"]);
+    function undo(): void {
+        fake.calls.push(["undo"]);
     }
 
-    function drop_own(): void {
-        fake.calls.push(["drop_own"]);
+    function drop_plan(): void {
+        fake.calls.push(["drop_plan"]);
     }
 
-    function dismiss_own(): void {
-        fake.calls.push(["dismiss_own"]);
+    function dismiss(): void {
+        fake.calls.push(["dismiss"]);
     }
 }

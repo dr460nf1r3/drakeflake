@@ -30,7 +30,7 @@ Item {
     QtObject {
         id: fakeApp
 
-        readonly property var checkupModel: fakeOwn
+        readonly property var ownFilesModel: fakeOwn
         readonly property var pageStack: fakeStack
         readonly property string highlightTheme: ""
         readonly property QtObject systemModel: QtObject {
@@ -108,7 +108,7 @@ Item {
         }
 
         function found(lists: var): void {
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 lists: Object.assign({
                     looking: false,
                     places: [],

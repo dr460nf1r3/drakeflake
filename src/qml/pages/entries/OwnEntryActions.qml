@@ -22,7 +22,7 @@ ColumnLayout {
     // By name, the drafts as they were when the review opened.
     property var sent: ({})
     readonly property var changes: own.app.changeModel
-    readonly property var ownFiles: own.app.checkupModel.own_files
+    readonly property var ownFiles: own.app.ownFilesModel.view
     readonly property string stage: own.ownFiles.outcome.state
     readonly property bool landed: OwnFiles.isWritten(own.stage)
     readonly property var files: Own.localFiles(own.locations)
@@ -36,7 +36,7 @@ ColumnLayout {
             return [];
         return own.drafts.map(draft => ({
                     draft: draft,
-                    refusal: Own.refusal(draft, own.changes.setting(draft.name, draft.specialisation), own.options.details(draft.name), own.place, own.target)
+                    refusal: own.changes.own_refusal(Own.typed(draft, own.options.details(draft.name), own.place, own.target))
                 }));
     }
     readonly property var writable: own.typed.filter(each => each.refusal.length === 0).map(each => each.draft)
@@ -52,7 +52,7 @@ ColumnLayout {
         if (own.files.length === 0 || own.fields.length === 0)
             return;
 
-        own.app.checkupModel.look_at_entries(own.entry, [
+        own.app.ownFilesModel.look_at_entries(own.entry, [
             {
                 entry: own.entry,
                 files: own.files,
@@ -73,7 +73,7 @@ ColumnLayout {
         const problems = {};
 
         for (const field of fields) {
-            const error = own.changes.validate(field.type, field.input);
+            const error = own.changes.validate(field.type, field.input, "typed");
             if (error.length > 0)
                 problems[field.name] = error;
         }

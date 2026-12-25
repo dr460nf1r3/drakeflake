@@ -1,27 +1,21 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use drakeflake_checkup::FLAKE_FILE;
-use drakeflake_edit::{ImportedBy, Module};
 use drakeflake_exec::CancelToken;
 use drakeflake_file::{Owner, Place};
 use drakeflake_flake::{Nix, PackageLists, SystemKind, Target, package_lists};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::{OptionName, PackageAttr, render_attr_name};
-use drakeflake_validate::ERROR_KEY;
 use serde::Serialize;
-use serde_json::{Value, json};
 
-use super::super::checkup::CheckupMsg;
+use super::super::Hub;
+use super::super::changeset::{Expected, shown_name};
 use super::super::editor::local_copy;
 use super::super::system::module_kind;
-use super::super::{EvalError, Hub};
 use super::error::{OwnFileError, refusal};
-use super::hosts::Imports;
-use super::place::inside;
-use super::plan::{Edited, file_change, one_setting, target_of};
-use super::verdict::Expected;
-use super::{OwnFilesMsg, OwnPlan, flake_folder, shown_name};
+use super::files::Imported;
+use super::planning::{Edited, Planning};
+use super::{OwnFilesMsg, OwnPlan};
 
 const FONTS: &str = "fonts.packages";
 
@@ -85,8 +79,7 @@ pub fn look_for_lists(hub: &Arc<Hub>, query: ListQuery) -> CancelToken {
         .inspect_err(|error| log::info!("no lists for {}: {error}", query.attr));
 
         hub.post_about_target(epoch, |mail| {
-            mail.checkup
-                .post(CheckupMsg::Own(OwnFilesMsg::Lists { query, result }));
+            mail.own_files.post(OwnFilesMsg::Lists { query, result });
         });
     })
 }
@@ -181,9 +174,13 @@ fn module_name(file: &str) -> String {
 }
 
 fn holders(hub: &Hub, nix: &Nix, query: &ListQuery) -> Result<ListPlaces, OwnFileError> {
-    let dir = flake_folder(hub)?;
-    let found = evaluated(nix, &target_of(hub)?, query)?;
-    let (own, elsewhere): (Vec<_>, _) = held(&dir, &found).into_iter().partition(|each| each.own);
+    let planning = Planning::start(hub, nix)?;
+    let files = &planning.files;
+    let found = evaluated(nix, &planning.target, query)?;
+
+    let (own, elsewhere): (Vec<_>, _) = held(files.dir(), &found)
+        .into_iter()
+        .partition(|each| each.own);
 
     let mut places: Vec<ListPlace> = own
         .into_iter()
@@ -193,7 +190,7 @@ fn holders(hub: &Hub, nix: &Nix, query: &ListQuery) -> Result<ListPlaces, OwnFil
                  file,
                  own: _,
              }| ListPlace {
-                refusal: refusal(edited(&dir, &file, &option, query)),
+                refusal: refusal(edited(&files.named(Path::new(&file)), &option, query)),
                 file,
                 option,
                 fresh: false,
@@ -206,35 +203,33 @@ fn holders(hub: &Hub, nix: &Nix, query: &ListQuery) -> Result<ListPlaces, OwnFil
 }
 
 fn takers(hub: &Hub, nix: &Nix, query: &ListQuery) -> Result<ListPlaces, OwnFileError> {
-    let dir = flake_folder(hub)?;
-    let target = target_of(hub)?;
-    let found = evaluated(nix, &target, query)?;
-
-    let system = Imports::read(hub, nix, &target, &dir)?.own_files();
+    let planning = Planning::start(hub, nix)?;
+    let files = &planning.files;
+    let found = evaluated(nix, &planning.target, query)?;
 
     // The modules of a Home Manager user are known only through what they set.
-    let mut files: Vec<String> = found
+    let named: Vec<Imported> = found
         .lists
         .iter()
         .flat_map(|list| &list.definitions)
-        .filter_map(|definition| local_copy(&definition.file, &dir))
-        .map(|path| shown_name(&dir, &path))
-        .chain(system.iter().cloned())
-        .filter(|name| name != FLAKE_FILE)
+        .filter_map(|definition| local_copy(&definition.file, files.dir()))
+        .map(|path| files.named(&path))
+        .filter(Imported::takes_settings)
         .collect();
 
-    files.sort_unstable();
-    files.dedup();
+    let mut all: Vec<&Imported> = named.iter().chain(files.takers()).collect();
+    all.sort_by(|first, second| first.file.name.cmp(&second.file.name));
+    all.dedup_by(|first, second| first.file.name == second.file.name);
 
     let options: Vec<&OptionName> = found.lists.iter().map(|list| &list.option).collect();
     let mut places = Vec::new();
 
-    for file in files {
+    for own in all {
         // The options of a new list are those of the system.
         places.extend(
-            places_in(&dir, &file, &options, query)
+            places_in(own, &options, query)
                 .into_iter()
-                .filter(|place| !place.fresh || system.contains(&place.file)),
+                .filter(|place| !place.fresh || files.is_imported(&place.file)),
         );
     }
 
@@ -242,23 +237,15 @@ fn takers(hub: &Hub, nix: &Nix, query: &ListQuery) -> Result<ListPlaces, OwnFile
 
     Ok(ListPlaces {
         places,
-        elsewhere: held(&dir, &found),
+        elsewhere: held(files.dir(), &found),
     })
 }
 
-fn places_in(dir: &Path, file: &str, options: &[&OptionName], query: &ListQuery) -> Vec<ListPlace> {
-    let text = match inside(dir, Path::new(file)).and_then(|file| file.read_own()) {
-        Ok(text) => text,
-        Err(OwnFileError::Generated(_)) => return Vec::new(),
-        Err(_) => String::new(),
-    };
-
-    let module = Module::new(&text, ImportedBy::Unknown);
-
+fn places_in(own: &Imported, options: &[&OptionName], query: &ListQuery) -> Vec<ListPlace> {
     let mut listed: Vec<&OptionName> = options
         .iter()
         .copied()
-        .filter(|option| module.sets(option))
+        .filter(|option| own.may_set(option))
         .collect();
 
     let fresh = listed.is_empty();
@@ -270,33 +257,31 @@ fn places_in(dir: &Path, file: &str, options: &[&OptionName], query: &ListQuery)
     listed
         .into_iter()
         .map(|option| ListPlace {
-            file: file.to_owned(),
+            file: own.file.name.clone(),
             option: option.clone(),
             fresh,
-            refusal: refusal(edited(dir, file, option, query)),
+            refusal: refusal(edited(own, option, query)),
         })
         .collect()
 }
 
-/// The texts of the file, and whether the package was listed only under a condition.
+/// The new text, and whether the package was listed only under a condition.
 fn edited(
-    dir: &Path,
-    file: &str,
+    own: &Imported,
     option: &OptionName,
     query: &ListQuery,
 ) -> Result<(Edited, bool), OwnFileError> {
-    let before = inside(dir, Path::new(file))?.read_own()?;
-    let module = Module::new(&before, ImportedBy::Unknown);
+    let file = own.own()?.clone();
 
     let (after, conditional) = match query.edit {
-        ListEdit::Add => (module.add_package(option, &query.attr)?, false),
+        ListEdit::Add => (file.module().add_package(option, &query.attr)?, false),
         ListEdit::Remove => {
-            let removed = module.remove_package(option, &query.attr)?;
+            let removed = file.module().remove_package(option, &query.attr)?;
             (removed.text, removed.conditional)
         }
     };
 
-    Ok((Edited { before, after }, conditional))
+    Ok((Edited { file, after }, conditional))
 }
 
 pub fn plan(hub: &Hub, nix: &Nix, change: &ListChange) -> Result<OwnPlan, OwnFileError> {
@@ -306,14 +291,12 @@ pub fn plan(hub: &Hub, nix: &Nix, change: &ListChange) -> Result<OwnPlan, OwnFil
         file,
     } = change;
 
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
-    let found = evaluated(nix, &target, query)?;
-    let (edited, conditional) = edited(&dir, file, option, query)?;
-    let name = inside(&dir, Path::new(file))?.name;
-    let own = file_change(nix.context(), name, edited.before, edited.after)?;
+    let planning = Planning::start(hub, nix)?;
+    let found = evaluated(nix, &planning.target, query)?;
+    let own = planning.files.named(Path::new(file));
+    let (edited, conditional) = edited(&own, option, query)?;
 
-    let others: Vec<Holder> = held(&dir, &found)
+    let others: Vec<Holder> = held(planning.dir(), &found)
         .into_iter()
         .filter(|each| each.option != *option || each.file != *file)
         .collect();
@@ -354,24 +337,7 @@ pub fn plan(hub: &Hub, nix: &Nix, change: &ListChange) -> Result<OwnPlan, OwnFil
         }
     };
 
-    Ok(one_setting(
-        option,
-        own,
-        &Imports::read(hub, nix, &target, &dir)?,
-        (expected, notes),
-    ))
-}
-
-/// `true` when the list of the option holds the package.
-pub fn package_value(
-    nix: &Nix,
-    target: &Target,
-    option: &OptionName,
-    attr: &PackageAttr,
-) -> Result<Value, EvalError> {
-    let found = package_lists(nix, target, attr, core::slice::from_ref(option))?;
-    let holds = found.lists.first().and_then(|list| list.holds);
-    Ok(holds.map_or_else(|| json!({ ERROR_KEY: true }), Value::Bool))
+    planning.one_setting(option, edited, (expected, notes))
 }
 
 #[cfg(test)]

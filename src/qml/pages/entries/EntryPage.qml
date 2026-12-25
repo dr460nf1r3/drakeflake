@@ -148,7 +148,7 @@ Kirigami.ScrollablePage {
         const problems = {};
 
         for (const draft of page.drafts) {
-            const error = draft.mode === "expression" ? page.changes.validate_expression(draft.text) : page.changes.validate(page.typeOf(draft.name), draft.text);
+            const error = page.changes.validate(page.typeOf(draft.name), draft.text, draft.mode);
             if (error.length > 0)
                 problems[draft.name] = error;
         }

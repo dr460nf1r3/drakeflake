@@ -1,8 +1,9 @@
 use serde_json::json;
 
-use super::super::OwnFiles;
+use super::super::OwnFilesModel;
 use crate::hub::Outcome;
-use crate::hub::ownfiles::{Direction, EntryPlace, OwnEntry, OwnFileError, OwnFilesMsg, Verdict};
+use crate::hub::changeset::Verdict;
+use crate::hub::ownfiles::{Direction, EntryPlace, OwnEntry, OwnFileError, OwnFilesMsg};
 
 fn place(entry: &str) -> EntryPlace {
     EntryPlace {
@@ -15,7 +16,7 @@ fn place(entry: &str) -> EntryPlace {
 
 #[test]
 fn the_list_and_the_form_keep_their_own_answers_until_a_write() {
-    let mut model = OwnFiles::default();
+    let mut model = OwnFilesModel::default();
 
     for (key, entry) in [
         ("fileSystems", "fileSystems.\"/boot\""),
@@ -45,7 +46,7 @@ fn the_list_and_the_form_keep_their_own_answers_until_a_write() {
 
 #[test]
 fn what_still_sets_an_entry_is_told() {
-    let mut model = OwnFiles::default();
+    let mut model = OwnFilesModel::default();
     model.handle(OwnFilesMsg::Verified(Verdict::Remains {
         option: "users.users.bob".into(),
         files: "a.nix".to_owned(),

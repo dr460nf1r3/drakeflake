@@ -19,6 +19,7 @@ use crate::models::images::ImagesModel;
 use crate::models::inputs::InputsModel;
 use crate::models::installed::InstalledModel;
 use crate::models::options::{OptionModel, View};
+use crate::models::ownfiles::OwnFilesModel;
 use crate::models::packages::PackageModel;
 use crate::models::persistence::PersistenceModel;
 use crate::models::pins::PinsModel;
@@ -61,6 +62,7 @@ pub struct Models {
     secrets: Rc<RefCell<SecretsModel>>,
     targets: Rc<RefCell<TargetsModel>>,
     checkup: Rc<RefCell<CheckupModel>>,
+    own_files: Rc<RefCell<OwnFilesModel>>,
     catalog: Rc<RefCell<CatalogModel>>,
     pins: Rc<RefCell<PinsModel>>,
     customise: Rc<RefCell<CustomiseModel>>,
@@ -120,6 +122,7 @@ impl Models {
             upgrade: shared(UpgradeModel::new(Arc::clone(hub))),
             secrets: shared(SecretsModel::new(Arc::clone(hub))),
             checkup: shared(CheckupModel::new(Arc::clone(hub))),
+            own_files: shared(OwnFilesModel::new(Arc::clone(hub))),
             catalog: shared(CatalogModel::new(Arc::clone(hub))),
             pins: shared(PinsModel::new(Arc::clone(hub))),
             customise: shared(CustomiseModel::new(Arc::clone(hub))),
@@ -159,6 +162,7 @@ impl Models {
             .set_initial_object("secretsModel", Rc::clone(&self.secrets))
             .set_initial_object("targetsModel", Rc::clone(&self.targets))
             .set_initial_object("checkupModel", Rc::clone(&self.checkup))
+            .set_initial_object("ownFilesModel", Rc::clone(&self.own_files))
             .set_initial_object("catalogModel", Rc::clone(&self.catalog))
             .set_initial_object("pinsModel", Rc::clone(&self.pins))
             .set_initial_object("customiseModel", Rc::clone(&self.customise));
@@ -203,6 +207,7 @@ impl Models {
         connect(invoker(&self.pulls), &|it| mail.pulls.attach(it));
         connect(invoker(&self.targets), &|it| mail.targets.attach(it));
         connect(invoker(&self.checkup), &|it| mail.checkup.attach(it));
+        connect(invoker(&self.own_files), &|it| mail.own_files.attach(it));
         connect(invoker(&self.catalog), &|it| mail.catalog.attach(it));
         connect(invoker(&self.pins), &|it| mail.pins.attach(it));
         connect(invoker(&self.customise), &|it| mail.customise.attach(it));

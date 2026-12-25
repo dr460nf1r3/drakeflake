@@ -3,7 +3,7 @@ use drakeflake_flake::FlakeError;
 use drakeflake_flake::lock::LockedInput;
 
 use super::*;
-use crate::hub::checkup::FileChange;
+use crate::hub::changeset::{Affects, ChangeSet, FileChange};
 use crate::hub::checkup::inputs::refusal::{Reason, Refusal};
 
 fn inputs(names: &[&str]) -> Vec<LockedInput> {
@@ -30,12 +30,15 @@ fn offer() -> Offer {
 fn plan(after: After, refusal: Option<Refusal>) -> InputPlan {
     InputPlan {
         name: "sops-nix".to_owned(),
-        changes: vec![FileChange {
-            file: "flake.nix".to_owned(),
-            before: String::new(),
-            after: String::new(),
-            diff: "@@".to_owned(),
-        }],
+        changes: ChangeSet::new(
+            vec![FileChange {
+                file: "flake.nix".to_owned(),
+                before: String::new(),
+                after: String::new(),
+                diff: "@@".to_owned(),
+            }],
+            Affects::Anything,
+        ),
         after,
         refusal,
     }
@@ -44,7 +47,7 @@ fn plan(after: After, refusal: Option<Refusal>) -> InputPlan {
 #[test]
 fn only_inputs_the_flake_has_can_be_followed() {
     let mut adding = Adding::default();
-    assert!(!adding.handle(AddingMsg::Offered(Ok(offer()))));
+    adding.handle(AddingMsg::Offered(Ok(offer())));
 
     let shown = adding.json("", &inputs(&["nixpkgs", "home-manager"]));
     assert_eq!(shown["offer"]["name"], "sops-nix");
@@ -127,13 +130,13 @@ fn a_failure_keeps_the_offer_and_the_lines_to_paste() {
 }
 
 #[test]
-fn only_a_written_change_reads_the_flake_again() {
+fn only_a_written_change_is_done() {
     let mut adding = Adding::default();
-    assert!(adding.handle(AddingMsg::Applied(Outcome::Succeeded)));
+    adding.handle(AddingMsg::Applied(Outcome::Succeeded));
     assert_eq!(adding.json("", &[])["done"], true);
 
     adding.stop();
-    assert!(!adding.handle(AddingMsg::Applied(Outcome::Failed)));
+    adding.handle(AddingMsg::Applied(Outcome::Failed));
 
     let shown = adding.json("", &[]);
     assert_eq!(shown["done"], false);

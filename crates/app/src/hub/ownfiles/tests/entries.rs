@@ -52,7 +52,8 @@ fn each_value_goes_to_its_file_and_a_new_one_to_the_first() {
         .unwrap();
 
     let after: Vec<(&str, &str)> = plan
-        .own
+        .changes
+        .own()
         .iter()
         .map(|change| (change.file.as_str(), change.after.as_str()))
         .collect();
@@ -61,9 +62,9 @@ fn each_value_goes_to_its_file_and_a_new_one_to_the_first() {
     let own = "{\n  users.users = {\n    alice.createHome = false;\n    bob = {\n      # who\n      createHome = true;\n      linger = true;\n    };\n  };\n}\n";
     assert_eq!(after, [("more.nix", more.as_str()), ("own.nix", own)]);
     assert_eq!(plan.hosts.len(), 2);
-    assert_eq!(plan.checks.len(), 3);
+    assert_eq!(plan.changes.checks().len(), 3);
 
-    let (outcome, verdicts) = fixture.apply(&plan);
+    let (outcome, verdicts) = fixture.apply(&plan.changes);
     assert!(outcome.is_success());
     assert_eq!(verdicts, [Verdict::AsWanted]);
     assert_eq!(fixture.read("own.nix"), own);
@@ -90,7 +91,7 @@ fn a_value_that_cannot_be_written_names_its_option() {
     );
     assert_eq!(
         refusal(&["own.nix"], ("createHome", "false")),
-        OwnFileError::SameValue.to_string()
+        OwnFileError::File(FileError::SameValue).to_string()
     );
 
     fixture.write("more.nix", ALICE_AND_BOB);
@@ -117,23 +118,23 @@ fn a_home_module_names_the_entry_without_the_user() {
 
     let plan = fixture.entry(&EntryRequest::Set(own.clone())).unwrap();
     assert_eq!(
-        plan.own[0].after,
+        plan.changes.own()[0].after,
         "{\n  programs.a.x.on = false;\n  programs.a.x.off = true;\n}\n"
     );
 
     let removal = fixture.entry(&EntryRequest::Remove(own)).unwrap();
-    assert_eq!(removal.own[0].after, "{\n}\n");
+    assert_eq!(removal.changes.own()[0].after, "{\n}\n");
 }
 
 #[test]
 fn a_removal_changes_all_files_and_asks_what_still_sets_the_entry() {
     let fixture = two_files();
     let plan = fixture.removal(&["own.nix", "more.nix"]).unwrap();
-    assert_eq!(plan.own.len(), 2);
+    assert_eq!(plan.changes.own().len(), 2);
     assert!(plan.notes[0].contains("comments"));
 
     *fixture.value.lock().unwrap() = r#"{"names":["alice"],"definitions":[],"required":[]}"#;
-    let (outcome, verdicts) = fixture.apply(&plan);
+    let (outcome, verdicts) = fixture.apply(&plan.changes);
     assert!(outcome.is_success());
     assert_eq!(verdicts, [Verdict::AsWanted]);
     assert_eq!(
@@ -141,7 +142,12 @@ fn a_removal_changes_all_files_and_asks_what_still_sets_the_entry() {
         "{\n  users.users = {\n    alice.createHome = false;\n  };\n}\n"
     );
 
-    assert!(fixture.apply(&plan.clone().reversed()).0.is_success());
+    assert!(
+        fixture
+            .apply(&plan.changes.clone().reversed())
+            .0
+            .is_success()
+    );
     assert_eq!(fixture.read("own.nix"), ALICE_AND_BOB);
     assert_eq!(fixture.read("more.nix"), MORE_OF_BOB);
 
@@ -154,18 +160,23 @@ fn a_removal_changes_all_files_and_asks_what_still_sets_the_entry() {
     ] {
         *fixture.value.lock().unwrap() = answer;
         assert_eq!(
-            fixture.apply(&plan).1,
+            fixture.apply(&plan.changes).1,
             [Verdict::Remains {
                 option: "users.users.bob".into(),
                 files: files.to_owned(),
             }]
         );
-        assert!(fixture.apply(&plan.clone().reversed()).0.is_success());
+        assert!(
+            fixture
+                .apply(&plan.changes.clone().reversed())
+                .0
+                .is_success()
+        );
     }
 
     *fixture.value.lock().unwrap() = "error: broken";
     assert!(matches!(
-        fixture.apply(&plan).1.as_slice(),
+        fixture.apply(&plan.changes).1.as_slice(),
         [Verdict::Broken {
             option: _,
             error: _
@@ -196,7 +207,7 @@ fn one_file_that_has_to_stay_keeps_the_entry() {
 fn a_page_learns_where_each_option_is() {
     let fixture = two_files();
     let dir = fixture.dir.path();
-    let look = |own: &OwnEntry| place_of(dir, own);
+    let look = |own: &OwnEntry| place_of(&Files::look(dir.to_path_buf()), own);
 
     let fields = [
         ("createHome", ""),
@@ -229,10 +240,8 @@ fn a_page_learns_where_each_option_is() {
     let locked = dir.join("more.nix");
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o444)).unwrap();
     let blocked = look(&bob(&["own.nix", "more.nix"], &fields));
-    assert!(matches!(
-        blocked.files[0].refusal,
-        Some(OwnFileError::ReadOnly(_))
-    ));
+    let refusal = blocked.files[0].refusal.as_deref().unwrap();
+    assert!(refusal.contains("not allowed to write"), "{refusal}");
     blocked.fields[1].1.input.as_ref().unwrap_err();
     blocked.removal.unwrap_err();
 }

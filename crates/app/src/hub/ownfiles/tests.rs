@@ -1,10 +1,12 @@
 mod adoptions;
 mod entries;
 mod moves;
+mod owners;
 mod placements;
 mod values;
 
 use std::os::unix::fs::{PermissionsExt as _, symlink};
+use std::path::Path;
 use std::sync::Mutex;
 
 use drakeflake_config::{LayoutConfig, LayoutMode};
@@ -12,8 +14,10 @@ use drakeflake_exec::Captured;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_file::ManagedStateExt as _;
 use drakeflake_plan::HEADER;
+use drakeflake_state::ManagedState;
 
 use super::*;
+use crate::hub::changeset::{FileError, inside};
 use crate::hub::operations::Exclusive;
 use crate::hub::test_support::{
     bool_state, console_lines, has_own_state, local_target, set_target,
@@ -21,11 +25,15 @@ use crate::hub::test_support::{
 
 const OWN: &str = "{ ... }:\n{\n  services.a.enable = false;\n}\n";
 
+const GRAPH: &str = r#"{"alpha":["/nix/store/x-source/own.nix"],"beta":["/nix/store/x-source/other.nix"],"box":["/nix/store/x-source/flake.nix","/nix/store/x-source/own.nix","/nix/store/x-source/hosts/alpha.nix","/nix/store/x-source/drakeflake.nix"]}"#;
+
 struct Fixture {
     dir: tempfile::TempDir,
     hub: Arc<Hub>,
     value: Arc<Mutex<&'static str>>,
     definitions: Arc<Mutex<&'static str>>,
+    /// What each host imports.
+    graph: Arc<Mutex<&'static str>>,
 }
 
 impl Fixture {
@@ -38,18 +46,19 @@ impl Fixture {
         let shared = Arc::clone(&value);
         let definitions = Arc::new(Mutex::new("null"));
         let defined = Arc::clone(&definitions);
+        let graph = Arc::new(Mutex::new(GRAPH));
+        let listed = Arc::clone(&graph);
 
         let (_runner, exec) = ScriptedRunner::start(move |call| {
-            Ok(
-                if call
-                    .arg_after("--apply")
-                    .is_some_and(|apply| apply.contains("onlyDefault"))
-                {
-                    success(*defined.lock().unwrap())
-                } else {
-                    reply(call, *shared.lock().unwrap())
-                },
-            )
+            let apply = call.arg_after("--apply").unwrap_or_default();
+
+            Ok(if apply.contains("onlyDefault") {
+                success(*defined.lock().unwrap())
+            } else if apply.contains("system ? graph") {
+                success(*listed.lock().unwrap())
+            } else {
+                reply(call, *shared.lock().unwrap())
+            })
         });
 
         let hub = Arc::new(Hub::with_context(exec));
@@ -65,6 +74,7 @@ impl Fixture {
             hub,
             value,
             definitions,
+            graph,
         }
     }
 
@@ -91,19 +101,14 @@ impl Fixture {
         )
     }
 
-    fn apply(&self, plan: &OwnPlan) -> (Outcome, Vec<Verdict>) {
+    fn apply(&self, set: &ChangeSet) -> (Outcome, Vec<Verdict>) {
         let verdicts = Mutex::new(Vec::new());
 
-        let outcome = Exclusive::detached(&self.hub).write_own(
-            self.dir.path(),
-            plan,
-            |message| {
-                if let OwnFilesMsg::Verified(verdict) = message {
-                    verdicts.lock().unwrap().push(verdict);
-                }
-            },
-            |outcome| OwnFilesMsg::Written(Direction::Forward, outcome),
-        );
+        let outcome = Exclusive::detached(&self.hub).write_changes(set, |progress| {
+            if let Progress::Verified(verdict) = progress {
+                verdicts.lock().unwrap().push(verdict);
+            }
+        });
 
         (outcome, verdicts.into_inner().unwrap())
     }
@@ -141,9 +146,6 @@ fn reply(call: &Call, value: &str) -> Captured {
     match call.program.to_str().unwrap() {
         "nix-instantiate" => success(""),
         "git" => git(call.args.iter(), call.cwd.as_deref()),
-        "nix" if apply.contains("system ? graph") => success(
-            r#"{"alpha":["/nix/store/x-source/own.nix"],"beta":["/nix/store/x-source/other.nix"],"box":["/nix/store/x-source/flake.nix","/nix/store/x-source/own.nix","/nix/store/x-source/hosts/alpha.nix","/nix/store/x-source/drakeflake.nix"]}"#,
-        ),
         "nix" if apply.contains("hmTree") && apply.contains("elemOf") => {
             success(r#"{"type":"boolean","result":"ok"}"#)
         }
@@ -173,24 +175,43 @@ fn only_plain_files_inside_the_flake_folder_are_touched() {
     .unwrap();
 
     let refusal = |file: &str| {
-        place(dir, &enable(), PathBuf::from(file))
-            .input
-            .unwrap_err()
+        place(
+            &Files::look(dir.to_path_buf()),
+            &enable(),
+            PathBuf::from(file),
+        )
+        .input
+        .unwrap_err()
     };
 
     for file in ["link.nix", "folder/far.nix", "/nix/store"] {
-        assert!(matches!(refusal(file), OwnFileError::Outside(_)), "{file}");
+        assert!(
+            matches!(refusal(file), OwnFileError::File(FileError::Outside(_))),
+            "{file}"
+        );
     }
 
-    assert!(matches!(refusal("notes.txt"), OwnFileError::NotAFile(_)));
-    assert!(matches!(refusal("locked.nix"), OwnFileError::ReadOnly(_)));
+    assert!(matches!(
+        refusal("notes.txt"),
+        OwnFileError::File(FileError::NotAFile(_))
+    ));
+    assert!(matches!(
+        refusal("locked.nix"),
+        OwnFileError::File(FileError::ReadOnly(_))
+    ));
     assert!(matches!(
         refusal("drakeflake.nix"),
-        OwnFileError::Generated(_)
+        OwnFileError::File(FileError::Generated(_))
     ));
     assert_eq!(inside(dir, Path::new("near.nix")).unwrap().name, "own.nix");
     assert_eq!(
-        place(dir, &enable(), dir.join("own.nix")).input.unwrap(),
+        place(
+            &Files::look(dir.to_path_buf()),
+            &enable(),
+            dir.join("own.nix")
+        )
+        .input
+        .unwrap(),
         "false"
     );
 }
@@ -209,12 +230,12 @@ fn a_change_names_the_hosts_and_is_checked_after_the_write() {
     );
     assert_eq!(fixture.read("own.nix"), OWN);
 
-    let (outcome, verdicts) = fixture.apply(&plan);
+    let (outcome, verdicts) = fixture.apply(&plan.changes);
     assert!(outcome.is_success());
     assert_eq!(verdicts, [Verdict::AsWanted]);
     assert_eq!(fixture.read("own.nix"), OWN.replace("false", "true"));
 
-    let (undone, unchecked) = fixture.apply(&plan.reversed());
+    let (undone, unchecked) = fixture.apply(&plan.changes.reversed());
     assert!(undone.is_success());
     assert_eq!(unchecked, []);
     assert_eq!(fixture.read("own.nix"), OWN);
@@ -226,7 +247,7 @@ fn another_value_than_wanted_is_told() {
     let plan = fixture.change("true").unwrap();
     *fixture.value.lock().unwrap() = "false";
 
-    let (outcome, verdicts) = fixture.apply(&plan);
+    let (outcome, verdicts) = fixture.apply(&plan.changes);
     assert!(outcome.is_success());
     assert!(matches!(
         verdicts.as_slice(),
@@ -244,7 +265,7 @@ fn a_file_edited_after_the_review_is_left_alone() {
     let edited = format!("{OWN}# mine\n");
     fixture.write("own.nix", &edited);
 
-    assert_eq!(fixture.apply(&plan).0, Outcome::Failed);
+    assert_eq!(fixture.apply(&plan.changes).0, Outcome::Failed);
     assert_eq!(fixture.read("own.nix"), edited);
 }
 
@@ -258,7 +279,7 @@ fn a_file_that_became_a_link_to_the_outside_is_left_alone() {
     std::fs::remove_file(fixture.dir.path().join("own.nix")).unwrap();
     symlink(&far, fixture.dir.path().join("own.nix")).unwrap();
 
-    assert_eq!(fixture.apply(&plan).0, Outcome::Failed);
+    assert_eq!(fixture.apply(&plan.changes).0, Outcome::Failed);
     assert_eq!(std::fs::read_to_string(&far).unwrap(), OWN);
 }
 
@@ -266,7 +287,7 @@ fn a_file_that_became_a_link_to_the_outside_is_left_alone() {
 fn the_same_value_is_no_change() {
     assert!(matches!(
         Fixture::new().change("false"),
-        Err(OwnFileError::SameValue)
+        Err(OwnFileError::File(FileError::SameValue))
     ));
 }
 
@@ -291,9 +312,9 @@ fn renames_share_a_file_and_name_what_stays() {
     )
     .unwrap();
 
-    assert_eq!(plan.own.len(), 1);
+    assert_eq!(plan.changes.own().len(), 1);
     assert_eq!(
-        plan.own[0].after,
+        plan.changes.own()[0].after,
         "{\n  a.new = 1;\n  b.new = 2;\n  c.old = 3; c.new = 4;\n}\n"
     );
     assert_eq!(plan.notes.len(), 1);
@@ -313,6 +334,6 @@ fn a_name_below_a_user_is_renamed_in_a_home_module() {
     };
 
     let plan = plan::rename(&fixture.hub, &fixture.hub.nix(), &[renaming]).unwrap();
-    assert_eq!(plan.own[0].after, "{ programs.a.new = 1; }\n");
+    assert_eq!(plan.changes.own()[0].after, "{ programs.a.new = 1; }\n");
     assert!(plan.hosts[0].incomplete);
 }

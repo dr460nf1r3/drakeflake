@@ -4,6 +4,7 @@ mod drafts;
 mod flake_modules;
 mod sources;
 mod staging;
+mod typed;
 mod users;
 
 use drakeflake_file::SettingName;

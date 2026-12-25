@@ -24,8 +24,8 @@ impl Fixture {
 
     fn placed(&self, placement: &Placement, file: &str) -> String {
         let plan = placing::plan(&self.hub, &self.hub.nix(), placement, file).unwrap();
-        assert!(plan.handover.is_none());
-        plan.own[0].after.clone()
+        assert_eq!(plan.changes.generated(), []);
+        plan.changes.own()[0].after.clone()
     }
 }
 
@@ -53,7 +53,7 @@ fn a_single_value_only_goes_where_it_is_set() {
     );
 
     let plan = placing::plan(&fixture.hub, &fixture.hub.nix(), &wanted, "own.nix").unwrap();
-    let (outcome, verdicts) = fixture.apply(&plan);
+    let (outcome, verdicts) = fixture.apply(&plan.changes);
     assert!(outcome.is_success());
     assert_eq!(verdicts, [Verdict::AsWanted]);
     assert_eq!(fixture.read("own.nix"), OWN.replace("false", "true"));

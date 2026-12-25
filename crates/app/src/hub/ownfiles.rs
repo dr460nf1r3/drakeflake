@@ -3,44 +3,43 @@
 mod adopting;
 mod entry;
 mod error;
-mod hosts;
+mod files;
 mod lists;
 mod moving;
 mod place;
 mod placing;
 mod plan;
+mod planning;
+mod typed;
 mod values;
-mod verdict;
-mod write;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use adopting::{Adoption, look as look_for_adoption};
 use drakeflake_exec::CancelToken;
 use drakeflake_render::OptionName;
-use drakeflake_state::ManagedState;
 pub use entry::{EntryPlace, EntryRequest, OwnEntry, look as look_at_entries};
 pub use error::OwnFileError;
-pub use hosts::Hosts;
+use files::Files;
+pub use files::Hosts;
 #[cfg(test)]
 pub use lists::ListPlace;
 pub use lists::{ListChange, ListEdit, ListPlaces, ListQuery, look_for_lists};
 pub use moving::MoveTarget;
-pub(super) use moving::{generated_changes, load};
-pub(super) use place::inside;
 pub use place::{Place, place};
 pub use placing::{Placement, list as list_places};
-use verdict::Check;
-pub use verdict::Verdict;
+pub use typed::Typed;
 
-use super::checkup::{CheckupMsg, FileChange};
+use super::changeset::{self, ChangeSet, Progress, Verdict, flake_folder};
 use super::ids::PlanNumber;
 use super::operations::{Operation, Outcome};
 use super::{Hub, HubError, UpgradeMsg};
 
 #[derive(Debug)]
 pub enum OwnFilesMsg {
+    /// Another flake or host is loading.
+    Reset,
     Looked {
         option: OptionName,
         places: Vec<Place>,
@@ -125,58 +124,12 @@ pub enum Direction {
     Back,
 }
 
-/// The settings that DrakeFlake manages, before and after one of them moves.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Handover {
-    pub before: ManagedState,
-    pub after: ManagedState,
-    pub generated: Vec<FileChange>,
-}
-
 #[derive(Debug, Clone, Default)]
 pub struct OwnPlan {
-    pub own: Vec<FileChange>,
-    /// Who imports each file of `own`.
+    pub changes: ChangeSet,
+    /// Who imports each file of the user in `changes`.
     pub hosts: Vec<Hosts>,
-    pub handover: Option<Handover>,
     pub notes: Vec<String>,
-    pub checks: Vec<Check>,
-    /// Options whose values are read again.
-    pub touched: Vec<OptionName>,
-}
-
-impl OwnPlan {
-    #[must_use = "only turns the plan around"]
-    pub fn reversed(self) -> Self {
-        let back = |changes: Vec<FileChange>| {
-            changes
-                .into_iter()
-                .map(|change| FileChange {
-                    file: change.file,
-                    before: change.after,
-                    after: change.before,
-                    diff: String::new(),
-                })
-                .collect()
-        };
-
-        Self {
-            own: back(self.own),
-            handover: self.handover.map(|handover| Handover {
-                before: handover.after,
-                after: handover.before,
-                generated: back(handover.generated),
-            }),
-            checks: Vec::new(),
-            ..self
-        }
-    }
-}
-
-fn flake_folder(hub: &Hub) -> Result<PathBuf, HubError> {
-    hub.target()
-        .and_then(|target| target.local_dir())
-        .ok_or(HubError::NoLocalFlake)
 }
 
 pub fn look(hub: &Arc<Hub>, option: OwnOption, files: Vec<PathBuf>) {
@@ -187,16 +140,18 @@ pub fn look(hub: &Arc<Hub>, option: OwnOption, files: Vec<PathBuf>) {
             return;
         };
 
+        let own = Files::look(dir);
+
         let places = files
             .into_iter()
-            .map(|file| place(&dir, &option, file))
+            .map(|file| place(&own, &option, file))
             .collect();
 
         hub.post_about_target(epoch, |mail| {
-            mail.checkup.post(CheckupMsg::Own(OwnFilesMsg::Looked {
+            mail.own_files.post(OwnFilesMsg::Looked {
                 option: option.name,
                 places,
-            }));
+            });
         });
     });
 }
@@ -209,8 +164,7 @@ pub fn list_targets(hub: &Arc<Hub>, option: OptionName) -> CancelToken {
             .inspect_err(|error| log::info!("{option} stays in the generated file: {error}"));
 
         hub.post_about_target(epoch, |mail| {
-            mail.checkup
-                .post(CheckupMsg::Own(OwnFilesMsg::Targets { option, result }));
+            mail.own_files.post(OwnFilesMsg::Targets { option, result });
         });
     })
 }
@@ -240,37 +194,28 @@ pub fn plan(hub: &Arc<Hub>, number: PlanNumber, request: Request) -> CancelToken
         .inspect_err(|error| log::info!("no change planned: {error}"));
 
         hub.post_about_target(epoch, |mail| {
-            mail.checkup
-                .post(CheckupMsg::Own(OwnFilesMsg::Planned { number, result }));
+            mail.own_files.post(OwnFilesMsg::Planned { number, result });
         });
     })
 }
 
-pub fn write(hub: &Arc<Hub>, plan: OwnPlan, direction: Direction) -> Result<(), HubError> {
-    let dir = flake_folder(hub)?;
+pub fn write(hub: &Arc<Hub>, set: ChangeSet, direction: Direction) -> Result<(), HubError> {
     let epoch = hub.session().target_epoch();
 
-    hub.spawn_exclusive(Operation::OwnFiles, move |run| {
-        let tell = |message| {
-            run.hub()
-                .post_about_target(epoch, |mail| mail.checkup.post(CheckupMsg::Own(message)));
-        };
+    changeset::write(hub, Operation::OwnFiles, set, move |hub, progress| {
+        hub.post_about_target(epoch, |mail| {
+            let is_written = matches!(progress, Progress::Written(Outcome::Succeeded));
 
-        let outcome = run.write_own(&dir, &plan, tell, |outcome| {
-            OwnFilesMsg::Written(direction, outcome)
+            mail.own_files.post(match progress {
+                Progress::Written(outcome) => OwnFilesMsg::Written(direction, outcome),
+                Progress::Verified(verdict) => OwnFilesMsg::Verified(verdict),
+            });
+
+            if is_written {
+                mail.upgrade.post(UpgradeMsg::Outdated);
+            }
         });
-
-        if outcome.is_success() {
-            run.hub()
-                .post_about_target(epoch, |mail| mail.upgrade.post(UpgradeMsg::Outdated));
-        }
-
-        outcome
     })
-}
-
-fn shown_name(dir: &Path, path: &Path) -> String {
-    path.strip_prefix(dir).unwrap_or(path).display().to_string()
 }
 
 #[cfg(test)]

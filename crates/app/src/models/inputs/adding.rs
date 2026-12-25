@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::hub::checkup::inputs::{AddingMsg, After, InputPlan, InputRequest, PlanFailure};
 use crate::hub::{Hub, Outcome};
-use crate::models::checkup::change_rows;
+use crate::models::file_changes::change_rows;
 
 #[derive(Default)]
 pub struct Adding {
@@ -31,14 +31,13 @@ struct Chosen {
 }
 
 impl Adding {
-    /// Whether `flake.nix` changed.
-    pub fn handle(&mut self, message: AddingMsg) -> bool {
+    pub fn handle(&mut self, message: AddingMsg) {
         if matches!(message, AddingMsg::Stopped) {
             if self.running.take_if(|token| token.is_cancelled()).is_some() {
                 "The flake was read again in the meantime. Try again.".clone_into(&mut self.error);
             }
 
-            return false;
+            return;
         }
 
         self.running = None;
@@ -55,17 +54,12 @@ impl Adding {
                     self.lines = lines;
                 }
             }
-            AddingMsg::Applied(Outcome::Succeeded) => {
-                self.done = true;
-                return true;
-            }
+            AddingMsg::Applied(Outcome::Succeeded) => self.done = true,
             AddingMsg::Applied(Outcome::Failed | Outcome::Cancelled) => {
                 "The files were not changed. See the Console for details."
                     .clone_into(&mut self.error);
             }
         }
-
-        false
     }
 
     pub fn look_up(&mut self, hub: &Arc<Hub>, reference: &str) {
@@ -176,7 +170,7 @@ fn planned(plan: &InputPlan) -> Value {
     json!({
         "name": plan.name,
         "removes": plan.after == After::Drop,
-        "changes": change_rows(&plan.changes),
+        "changes": change_rows(plan.changes.files()),
         "modules": modules,
         "refusal": plan.refusal,
     })

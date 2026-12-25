@@ -1,18 +1,16 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use drakeflake_edit::{ImportedBy, Module};
 use drakeflake_flake::{Definitions, FlakeError, Nix, definitions};
-use drakeflake_plan::has_generated_header;
 use drakeflake_render::OptionName;
 
 use super::super::Hub;
+use super::super::changeset::Expected;
+use super::OwnPlan;
 use super::error::OwnFileError;
-use super::hosts::Imports;
-use super::place::Own;
-use super::plan::{check_type, file_change, one_setting, target_of};
-use super::verdict::Expected;
-use super::{OwnPlan, flake_folder};
+use super::files::Files;
+use super::place::without;
+use super::planning::{Edited, Planning};
 
 const LATER: &str = "The value can depend on the file around it, so it is checked after the write.";
 
@@ -22,14 +20,11 @@ pub fn remove(
     option: &OptionName,
     file: &Path,
 ) -> Result<OwnPlan, OwnFileError> {
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
-    let setting = Own::read(&dir, option, file)?;
-    let after = setting.without()?;
-    let own = file_change(nix.context(), setting.file.name, setting.text, after)?;
-    let imports = Imports::read(hub, nix, &target, &dir)?;
+    let planning = Planning::start(hub, nix)?;
+    let file = planning.files.open_with(file, option)?;
+    let after = without(&file, option)?;
 
-    let found = match definitions(nix, &target, option) {
+    let found = match definitions(nix, &planning.target, option) {
         Err(error) if error.is_cancelled() => return Err(error.into()),
         found => found,
     };
@@ -39,15 +34,14 @@ pub fn remove(
         Ok(None) | Err(_) => &[],
     };
 
-    let places = also_set(&dir, option, (&imports, &own.file), winning);
+    let places = also_set(&planning.files, option, &file.name, winning);
     let note = what_is_left(&places, &found);
 
-    Ok(one_setting(
+    planning.one_setting(
         option,
-        own,
-        &imports,
+        Edited { file, after },
         (Expected::AnyValue, vec![note]),
-    ))
+    )
 }
 
 pub fn rewrite(
@@ -57,15 +51,13 @@ pub fn rewrite(
     file: &Path,
     text: &str,
 ) -> Result<OwnPlan, OwnFileError> {
-    let target = target_of(hub)?;
-    let dir = flake_folder(hub)?;
-    let setting = Own::read(&dir, option, file)?;
-    let after = setting.module().rewrite(option, text)?;
-    let alone = setting.module().stands_alone(option, text);
-    let own = file_change(nix.context(), setting.file.name, setting.text, after)?;
+    let planning = Planning::start(hub, nix)?;
+    let file = planning.files.open_with(file, option)?;
+    let after = file.module().rewrite(option, text)?;
 
-    let checked = alone
-        && check_type(nix, &target, option, text)?
+    let checked = file.module().stands_alone(option, text)
+        && planning
+            .check_type(option, text)?
             .inspect(|note| log::info!("{option} is checked after the write: {note}"))
             .is_none();
 
@@ -75,29 +67,17 @@ pub fn rewrite(
         vec![LATER.to_owned()]
     };
 
-    Ok(one_setting(
-        option,
-        own,
-        &Imports::read(hub, nix, &target, &dir)?,
-        (Expected::AnyValue, notes),
-    ))
+    planning.one_setting(option, Edited { file, after }, (Expected::AnyValue, notes))
 }
 
 /// The places that set `option` too, for the user.
-fn also_set(
-    dir: &Path,
-    option: &OptionName,
-    (imports, changed): (&Imports, &str),
-    winning: &[String],
-) -> Vec<String> {
+fn also_set(files: &Files, option: &OptionName, changed: &str, winning: &[String]) -> Vec<String> {
     // The evaluation leaves out what a stronger definition hides.
-    let mut own: BTreeSet<String> = imports
-        .own_files()
-        .into_iter()
-        .filter(|name| {
-            std::fs::read_to_string(dir.join(name))
-                .is_ok_and(|text| Module::new(&text, ImportedBy::System).sets(option))
-        })
+    let mut own: BTreeSet<String> = files
+        .imported()
+        .iter()
+        .filter(|each| each.may_set(option))
+        .map(|each| each.file.name.clone())
         .collect();
 
     let mut foreign = BTreeSet::new();
@@ -108,7 +88,7 @@ fn also_set(
             .split_once(", via ")
             .map_or(file.as_str(), |(file, _)| file);
 
-        if let Some(name) = imports.name_of(file) {
+        if let Some(name) = files.name_of(file) {
             own.insert(name);
         } else {
             foreign.insert(file);
@@ -116,7 +96,7 @@ fn also_set(
     }
 
     own.remove(changed);
-    let mut places: Vec<String> = own.iter().map(|name| shown(dir, name)).collect();
+    let mut places: Vec<String> = own.iter().map(|name| shown(files, name)).collect();
 
     match foreign.len() {
         0 => {}
@@ -151,11 +131,13 @@ fn what_is_left(places: &[String], found: &Result<Option<Definitions>, FlakeErro
     .to_owned()
 }
 
-fn shown(dir: &Path, name: &str) -> String {
-    let generated =
-        std::fs::read_to_string(dir.join(name)).is_ok_and(|text| has_generated_header(&text));
+fn shown(files: &Files, name: &str) -> String {
+    let is_generated = files
+        .imported()
+        .iter()
+        .any(|each| each.is_generated && each.file.name == name);
 
-    if generated {
+    if is_generated {
         format!("{name} (written by DrakeFlake)")
     } else {
         name.to_owned()

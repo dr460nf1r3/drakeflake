@@ -15,8 +15,8 @@ ColumnLayout {
 
     required property var app
     required property var info
-    readonly property var checkup: section.app.checkupModel ?? null
-    readonly property var own: section.checkup?.own_files ?? null
+    readonly property var ownModel: section.app.ownFilesModel ?? null
+    readonly property var own: section.ownModel?.view ?? null
     readonly property var ownFiles: (section.info.locations || []).filter(location => location.local).map(location => location.file)
     // Looked at again after a write.
     readonly property string wanted: [section.info.name, section.own?.outcome.state, ...section.ownFiles].join("\n")
@@ -25,8 +25,8 @@ ColumnLayout {
     signal openLocation(string file, int line)
 
     function lookAtFiles(): void {
-        if (section.checkup)
-            section.checkup.look_at(section.info.name, section.info.type, section.ownFiles);
+        if (section.ownModel)
+            section.ownModel.look_at(section.info.name, section.info.type, section.ownFiles);
     }
 
     spacing: Kirigami.Units.largeSpacing

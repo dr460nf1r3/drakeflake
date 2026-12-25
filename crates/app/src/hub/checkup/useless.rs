@@ -10,13 +10,12 @@ use drakeflake_checkup::{Finding, Fix, Kind, SourceFile, candidates, useless_fin
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::{Nix, Target, set_options};
 use drakeflake_plan::has_generated_header;
-use drakeflake_render::OptionName;
 use proof::{Proof, Removal};
 
 use super::super::Hub;
+use super::super::changeset::{Affects, FileChange, inside};
 use super::super::editor::local_copy;
-use super::super::ownfiles::inside;
-use super::{CheckupFailure, CheckupMsg, FileChange, local_target, sources};
+use super::{CheckupFailure, CheckupMsg, local_target, sources};
 
 const HIVE_NOTE: &str = "The hive was not compared. Its nodes count as the hosts of the same name.";
 
@@ -157,10 +156,11 @@ pub(super) fn proven(
     }
 }
 
-pub(super) fn options_of(fixes: &[(String, Fix)]) -> Vec<OptionName> {
+/// Only a removed setting names what changes.
+pub(super) fn affects(fixes: &[(String, Fix)]) -> Affects {
     fixes
         .iter()
-        .filter_map(|(_, fix)| match fix {
+        .map(|(_, fix)| match fix {
             Fix::RemoveSetting {
                 option,
                 imported_by: _,
@@ -174,7 +174,8 @@ pub(super) fn options_of(fixes: &[(String, Fix)]) -> Vec<OptionName> {
             | Fix::DeadCode
             | Fix::Replace(_) => None,
         })
-        .collect()
+        .collect::<Option<Vec<_>>>()
+        .map_or(Affects::Anything, Affects::Options)
 }
 
 /// The evaluation takes long enough to edit a file.

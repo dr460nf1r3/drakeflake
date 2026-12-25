@@ -101,7 +101,7 @@ function remove(test) {
         },
         {
             name: "own removal: an option without a value is told",
-            run: () => OwnFiles.trigger(test, "writeOwn"),
+            run: () => OwnFiles.trigger(test, "applyChanges"),
             timeout: 600000,
             until: () => !test.app.systemModel.running && !["", "writing", "checking"].includes(outcome().state),
             then: () => test.check(outcome().state === "broken" && outcome().option === label, "outcome: " + JSON.stringify(outcome())),
@@ -119,7 +119,7 @@ function remove(test) {
             until: () => !test.app.systemModel.running && ["undone", "failed"].includes(outcome().state),
             then: () => {
                 test.check(outcome().state === "undone", "outcome: " + JSON.stringify(outcome()));
-                OwnFiles.trigger(test, "closeOwn");
+                OwnFiles.trigger(test, "closeReview");
             },
             delay: 500
         },

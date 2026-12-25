@@ -112,7 +112,7 @@ function steps(test) {
         {
             name: "the input is written",
             skip: skip,
-            run: () => press(test, "applyInput"),
+            run: () => press(test, "applyChanges"),
             timeout: 120000,
             until: () => !test.app.systemModel.running && model().adding.done && has("sops-nix") && !model().checking,
             then: () => {
@@ -140,7 +140,7 @@ function steps(test) {
         {
             name: "the input is removed",
             skip: skip,
-            run: () => press(test, "applyInput"),
+            run: () => press(test, "applyChanges"),
             timeout: 120000,
             until: () => !test.app.systemModel.running && model().adding.done && !has("sops-nix") && !model().checking,
             then: () => {
@@ -157,7 +157,7 @@ function steps(test) {
             until: () => !model().adding.running,
             then: () => {
                 test.check(model().adding.plan === null, "nixpkgs can be removed");
-                test.check(test.findChild(top(test), "planError").text.includes("flake.nix"), "the file that uses it is not named: " + model().adding.error);
+                test.check(test.findChild(top(test), "reviewProblem").text.includes("flake.nix"), "the file that uses it is not named: " + model().adding.error);
                 top(test).closed();
             },
             delay: 300

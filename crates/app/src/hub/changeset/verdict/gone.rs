@@ -5,8 +5,7 @@ use drakeflake_render::OptionName;
 
 use super::super::super::editor::local_copy;
 use super::super::shown_name;
-use super::super::verdict::Verdict;
-use super::split;
+use super::{Verdict, split};
 
 /// Asks for the list of entries, since a removed entry has no value to compare.
 pub fn verify_gone(nix: &Nix, target: &Target, entry: &OptionName) -> Verdict {

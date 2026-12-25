@@ -17,6 +17,8 @@ use crate::replace::{current, replace};
 use crate::sites::{dotted, names_of, parsed, sites};
 
 const HOME_MANAGER: &str = "home-manager";
+/// Neither NixOS nor nix-darwin has these options.
+const ONLY_IN_HOME_MANAGER: [&str; 2] = ["home", "programs.home-manager"];
 
 /// Who imports a file, which decides what a name in it stands for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,7 +27,7 @@ pub enum ImportedBy {
     System,
     /// A Home Manager user, whose modules leave out `home-manager.users.<user>`.
     HomeManager,
-    /// Only for a file that is known to set the option. Its text has to tell the rest.
+    /// Its text has to tell, or a Home Manager option that leaves out the user is refused.
     Unknown,
 }
 
@@ -44,7 +46,11 @@ impl<'a> Module<'a> {
 
     #[must_use = "only reads the text"]
     pub fn sets(&self, option: &OptionName) -> bool {
-        self.name_of(option).is_ok()
+        self.check_sets(option).is_ok()
+    }
+
+    pub fn check_sets(&self, option: &OptionName) -> Result<(), EditError> {
+        self.name_of(option).map(drop)
     }
 
     /// Whether `name`, which the file sets, is `option` there.
@@ -103,8 +109,9 @@ impl<'a> Module<'a> {
         rewrite(self.text, &self.name_of(option)?, new)
     }
 
-    /// Writes the full name, as a file of the system needs it.
+    /// Writes the full name, which only a file of the system can take.
     pub fn insert(&self, option: &OptionName, value: &str) -> Result<String, EditError> {
+        self.check_of_system()?;
         insert(self.text, option, value)
     }
 
@@ -172,8 +179,14 @@ impl<'a> Module<'a> {
         option: &OptionName,
         package: &PackageAttr,
     ) -> Result<String, EditError> {
-        let name = self.name_of(option);
-        add_package(self.text, name.as_ref().unwrap_or(option), package)
+        match self.name_of(option) {
+            Ok(name) => add_package(self.text, &name, package),
+            Err(EditError::NotFound) => {
+                self.check_of_system()?;
+                add_package(self.text, option, package)
+            }
+            Err(error) => Err(error),
+        }
     }
 
     pub fn remove_package(
@@ -184,6 +197,21 @@ impl<'a> Module<'a> {
         remove_package(self.text, &self.name_of(option)?, package)
     }
 
+    fn check_of_system(&self) -> Result<(), EditError> {
+        let of_user = match self.imported_by {
+            ImportedBy::System => false,
+            ImportedBy::HomeManager => true,
+            ImportedBy::Unknown => parsed(self.text)
+                .is_ok_and(|root| !names_home_manager(&root) && is_home_module(&root)),
+        };
+
+        if of_user {
+            Err(EditError::HomeModule)
+        } else {
+            Ok(())
+        }
+    }
+
     fn name_of(&self, option: &OptionName) -> Result<OptionName, EditError> {
         let root = parsed(self.text).ok().ok_or(EditError::NotFound)?;
         let is_set = |name: &OptionName| !sites(&root, name).is_empty();
@@ -192,18 +220,27 @@ impl<'a> Module<'a> {
             return Ok(option.clone());
         }
 
-        let leaves_out_the_user = match self.imported_by {
-            ImportedBy::System => false,
-            // Whoever says so can miss that the system imports the file too.
-            ImportedBy::HomeManager => !is_set(&HOME_MANAGER.into()),
-            ImportedBy::Unknown => !names_home_manager(&root),
-        };
-
-        below_user(option)
+        let short = below_user(option)
             .map(|(_, short)| short)
-            .filter(|short| leaves_out_the_user && is_set(short))
-            .ok_or(EditError::NotFound)
+            .filter(is_set)
+            .ok_or(EditError::NotFound)?;
+
+        match self.imported_by {
+            ImportedBy::System => Err(EditError::NotFound),
+            // Whoever says so can miss that the system imports the file too.
+            ImportedBy::HomeManager if is_set(&HOME_MANAGER.into()) => Err(EditError::NotFound),
+            ImportedBy::HomeManager => Ok(short),
+            ImportedBy::Unknown if names_home_manager(&root) => Err(EditError::NotFound),
+            ImportedBy::Unknown if is_home_module(&root) => Ok(short),
+            ImportedBy::Unknown => Err(EditError::Owner),
+        }
     }
+}
+
+fn is_home_module(root: &ast::Root) -> bool {
+    ONLY_IN_HOME_MANAGER
+        .iter()
+        .any(|&own| !sites(root, &own.into()).is_empty())
 }
 
 /// The user of a Home Manager option, and its name in a module of that user.

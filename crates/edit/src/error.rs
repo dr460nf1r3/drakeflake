@@ -22,6 +22,9 @@ pub enum EditError {
     /// A name that only this file gives a meaning.
     Needs(String),
     OtherConfig,
+    /// A name that stands for one option in a file of the system and for another in one of a user.
+    Owner,
+    HomeModule,
     /// A name that the file gives another meaning.
     Hidden(String),
     OtherForm,
@@ -66,6 +69,12 @@ impl fmt::Display for EditError {
             }
             Self::OtherConfig => {
                 "The value reads config, which holds other settings in the other file."
+            }
+            Self::Owner => {
+                "Neither the evaluation nor the file tells whether it belongs to the system or to a Home Manager user, and the name stands for another option in each."
+            }
+            Self::HomeModule => {
+                "The file belongs to a Home Manager user, where the name stands for another option."
             }
             Self::Hidden(name) => {
                 return write!(f, "The file gives the name {name} another meaning here.");

@@ -1814,7 +1814,7 @@
 <context>
     <name>ChangeActions</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/ChangeActions.qml" line="+47"/>
+        <location filename="../src/qml/pages/optiondetails/ChangeActions.qml" line="+48"/>
         <source>Written as typed, in parentheses. The names config, lib and pkgs are in scope. It is parsed and type-checked before saving.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1854,17 +1854,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
-        <source>DrakeFlake manages this setting. To put it into a file of yours, use “Move to My Files…”.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>The setting has a staged change. Unstage it to write it to a file of yours, or save it and use “Move to My Files…”.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-40"/>
+        <location line="-26"/>
         <source>Revert</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2131,7 +2121,7 @@
 <context>
     <name>CheckupPage</name>
     <message>
-        <location filename="../src/qml/pages/CheckupPage.qml" line="+40"/>
+        <location filename="../src/qml/pages/CheckupPage.qml" line="+41"/>
         <source>Check-Up</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2242,7 +2232,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+30"/>
+        <source>Review Fixes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Every host that uses the files is evaluated with and without the settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+58"/>
         <source>Checking the flake…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3980,7 +3980,7 @@
 <context>
     <name>FileChanges</name>
     <message>
-        <location filename="../src/qml/pages/checkup/FileChanges.qml" line="+50"/>
+        <location filename="../src/qml/pages/review/FileChanges.qml" line="+50"/>
         <source>Used by: %1. Other hosts can use it too.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4121,49 +4121,6 @@
     <message>
         <location line="+8"/>
         <source>%1, line %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FixesPage</name>
-    <message>
-        <location filename="../src/qml/pages/checkup/FixesPage.qml" line="+20"/>
-        <source>Review Fixes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Change 1 File</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Change %1 Files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Close</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>Preparing the changes…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Nothing can be changed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Every host that uses the files is evaluated with and without the settings.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>The changes are not committed. When flake.nix changes, Nix brings flake.lock in line with it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6007,7 +5964,7 @@
 <context>
     <name>InputPlanPage</name>
     <message>
-        <location filename="../src/qml/pages/inputs/InputPlanPage.qml" line="+27"/>
+        <location filename="../src/qml/pages/inputs/InputPlanPage.qml" line="+23"/>
         <source>Remove Input</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6017,22 +5974,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>Change 1 File</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Change %1 Files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Close</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+16"/>
+        <location line="+3"/>
         <source>Changing the files…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6047,7 +5989,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+24"/>
         <source>%1 is no longer in flake.nix.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6084,11 +6026,6 @@
     <message>
         <location line="+17"/>
         <source>Open flake.nix</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>The changes are not committed. When flake.nix changes, Nix brings flake.lock in line with it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6826,7 +6763,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+242"/>
+        <location filename="../src/qml/Main.qml" line="+243"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7508,7 +7445,7 @@
 <context>
     <name>OptionDetailsPage</name>
     <message>
-        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+184"/>
+        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+191"/>
         <source>Option</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7796,6 +7733,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>The files are written, but %1 can no longer be evaluated.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+2"/>
         <source>The files are written, but the new value was not checked: %1</source>
         <translation type="unfinished"></translation>
@@ -7956,6 +7898,24 @@
     <message>
         <location line="+32"/>
         <source>Listed in %1 by %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OwnReviewPage</name>
+    <message>
+        <location filename="../src/qml/pages/ownfiles/OwnReviewPage.qml" line="+11"/>
+        <source>Review File Changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Either all of these files change, or none. An automatic commit holds all of them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The changes are not committed.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9482,12 +9442,7 @@
 <context>
     <name>ReviewPage</name>
     <message>
-        <location filename="../src/qml/pages/ownfiles/ReviewPage.qml" line="+21"/>
-        <source>Review File Changes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location filename="../src/qml/pages/review/ReviewPage.qml" line="+35"/>
         <source>Change 1 File</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9502,23 +9457,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="-27"/>
         <source>Preparing the changes…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+7"/>
+        <source>The changes are not committed. When flake.nix changes, Nix brings flake.lock in line with it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+38"/>
         <source>Nothing can be changed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+28"/>
-        <source>Either all of these files change, or none. An automatic commit holds all of them.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>The changes are not committed.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -14205,27 +14155,7 @@
 <context>
     <name>own</name>
     <message>
-        <location filename="../src/qml/pages/entries/own.js" line="+12"/>
-        <source>A value for one host or a specialisation goes to the DrakeFlake file only.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>DrakeFlake manages this option or has a staged change for it. Remove that first.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>A Nix expression or a priority goes to the DrakeFlake file only.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Other files add to this value. Change it on the page of the option.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+24"/>
+        <location filename="../src/qml/pages/entries/own.js" line="+45"/>
         <source>nix-darwin deletes the account only if users.knownUsers has its name. The home folder stays.</source>
         <translation type="unfinished"></translation>
     </message>

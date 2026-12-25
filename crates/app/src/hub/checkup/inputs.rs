@@ -6,17 +6,19 @@ use core::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_checkup::{CheckupError, FLAKE_FILE, Fix, NewInput, diff, users_of};
+use drakeflake_checkup::{CheckupError, FLAKE_FILE, Fix, NewInput, users_of};
 use drakeflake_exec::CancelToken;
 use drakeflake_flake::lock::{is_input_name, read_lock};
 use drakeflake_flake::{FlakeError, FlakeReference, Nix, Offer, read_offer, source_prefix};
 use drakeflake_state::FlakeModule;
 use refusal::{Refusal, refusal};
 
-use super::{CheckupFailure, FileChange, change, local_target, sources};
+use super::{CheckupFailure, local_target, sources, texts};
+use crate::hub::changeset::{
+    self, Affects, ChangeSet, FileChange, FileError, Handover, Progress, load,
+};
 use crate::hub::ids::TargetEpoch;
 use crate::hub::operations::Operation;
-use crate::hub::ownfiles::{OwnFileError, generated_changes, load};
 use crate::hub::setup::relative_to;
 use crate::hub::{ChangesMsg, Hub, HubError, InputsMsg, Outcome};
 
@@ -40,7 +42,7 @@ pub struct InputRequest {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InputPlan {
     pub name: String,
-    pub changes: Vec<FileChange>,
+    pub changes: ChangeSet,
     pub after: After,
     /// Why the modules are left out. The input itself can still be added.
     pub refusal: Option<Refusal>,
@@ -107,6 +109,12 @@ impl From<CheckupFailure> for PlanFailure {
     }
 }
 
+impl From<FileError> for PlanFailure {
+    fn from(error: FileError) -> Self {
+        Self::Checkup(error.into())
+    }
+}
+
 impl From<CheckupError> for PlanFailure {
     fn from(error: CheckupError) -> Self {
         Self::Checkup(error.into())
@@ -154,25 +162,28 @@ pub fn plan_removal(hub: &Arc<Hub>, name: String) -> CancelToken {
 }
 
 pub fn apply(hub: &Arc<Hub>, plan: InputPlan) -> Result<(), HubError> {
-    let dir = hub
-        .target()
-        .and_then(|target| target.local_dir())
-        .ok_or(HubError::NoLocalFlake)?;
+    let InputPlan {
+        name,
+        changes,
+        after,
+        refusal: _,
+    } = plan;
 
-    hub.spawn_exclusive(Operation::FixFlake, move |run| {
-        let outcome = run.fix_files(&dir, &plan.changes);
+    changeset::write(hub, Operation::FixFlake, changes, move |hub, progress| {
+        let Progress::Written(outcome) = progress else {
+            return;
+        };
 
         if outcome.is_success() {
-            run.mail().changes.post(match plan.after {
-                After::Stage(modules) => ChangesMsg::FlakeModules(modules),
-                After::Drop => ChangesMsg::InputRemoved(plan.name),
+            hub.mail().changes.post(match &after {
+                After::Stage(modules) => ChangesMsg::FlakeModules(modules.clone()),
+                After::Drop => ChangesMsg::InputRemoved(name.clone()),
             });
         }
 
-        run.mail()
+        hub.mail()
             .inputs
             .post(InputsMsg::Adding(AddingMsg::Applied(outcome)));
-        outcome
     })
 }
 
@@ -223,12 +234,15 @@ fn added(hub: &Hub, nix: &Nix, request: InputRequest) -> Result<InputPlan, PlanF
 
     Ok(InputPlan {
         name,
-        changes: vec![FileChange {
-            file: FLAKE_FILE.to_owned(),
-            diff: diff(nix.context(), &before, &after)?,
-            before,
-            after,
-        }],
+        changes: ChangeSet::new(
+            vec![FileChange::new(
+                nix.context(),
+                FLAKE_FILE.to_owned(),
+                before,
+                after,
+            )?],
+            Affects::Anything,
+        ),
         after: After::Stage(if refusal.is_some() {
             Vec::new()
         } else {
@@ -248,23 +262,22 @@ fn entry_in(hub: &Hub, dir: &Path) -> Option<PathBuf> {
 fn removed(hub: &Hub, nix: &Nix, name: String) -> Result<InputPlan, PlanFailure> {
     let exec = nix.context();
     let (_, dir) = local_target(hub)?;
+    let (before, after) = texts(exec, &dir, FLAKE_FILE, &[Fix::RemoveInput(name.clone())])?;
+
+    let generated = without_modules(hub, nix, &dir, &name)
+        .map_err(|error| PlanFailure::Generated(error.to_string()))?;
+
     let mut files = sources(exec, &dir);
 
-    let mut changes = vec![change(
-        exec,
-        &dir,
-        FLAKE_FILE.to_owned(),
-        &[Fix::RemoveInput(name.clone())],
-    )?];
-
-    changes.extend(
-        without_modules(hub, nix, &dir, &name)
-            .map_err(|error| PlanFailure::Generated(error.to_string()))?,
-    );
-
     for file in &mut files {
-        if let Some(change) = changes.iter().find(|change| change.file == file.name) {
-            file.text.clone_from(&change.after);
+        if file.name == FLAKE_FILE {
+            file.text.clone_from(&after);
+        }
+
+        for change in generated.iter().flat_map(Handover::files) {
+            if change.file == file.name {
+                file.text.clone_from(&change.after);
+            }
         }
     }
 
@@ -273,48 +286,55 @@ fn removed(hub: &Hub, nix: &Nix, name: String) -> Result<InputPlan, PlanFailure>
         .map(str::to_owned)
         .collect();
 
-    if used.is_empty() {
-        Ok(InputPlan {
-            name,
-            changes,
-            after: After::Drop,
-            refusal: None,
-        })
-    } else {
-        Err(PlanFailure::Used(used))
+    // Before the syntax check, which only says that a name is undefined.
+    if !used.is_empty() {
+        return Err(PlanFailure::Used(used));
     }
+
+    let flake = FileChange::new(exec, FLAKE_FILE.to_owned(), before, after)?;
+    let alone = ChangeSet::new(vec![flake], Affects::Anything);
+
+    Ok(InputPlan {
+        name,
+        changes: match generated {
+            Some(handover) => alone.with_generated(handover),
+            None => alone,
+        },
+        after: After::Drop,
+        refusal: None,
+    })
 }
 
-/// How the generated files change without the modules of the input. Empty when they import none.
+/// How the generated files change without the modules of the input. `None` when they import none.
 fn without_modules(
     hub: &Hub,
     nix: &Nix,
     dir: &Path,
     input: &str,
-) -> Result<Vec<FileChange>, OwnFileError> {
+) -> Result<Option<Handover>, FileError> {
     let session = hub.session();
-    let mut state = load(session, &session.managed_file()?)?;
-    let before = state.flake_modules.len();
-    state.flake_modules.retain(|module| module.input() != input);
+    let before = load(session, &session.managed_file()?)?;
+    let mut after = before.clone();
+    after.flake_modules.retain(|module| module.input() != input);
 
-    if state.flake_modules.len() == before {
-        return Ok(Vec::new());
+    if after == before {
+        return Ok(None);
     }
 
-    let changes = generated_changes(session, nix, dir, &state)?;
+    let handover = Handover::plan(session, nix, dir, (before, after))?;
 
-    for change in &changes {
+    for change in handover.files() {
         if Path::new(&change.file).is_absolute() {
-            return Err(OwnFileError::Outside(change.file.clone()));
+            return Err(FileError::Outside(change.file.clone()));
         }
 
         // A new or a removed file, which only a save writes.
         if change.before.is_empty() || change.after.is_empty() {
-            return Err(OwnFileError::NewLayout);
+            return Err(FileError::NewLayout);
         }
     }
 
-    Ok(changes)
+    Ok(Some(handover))
 }
 
 fn read(dir: &Path, file: &str) -> Result<String, PlanFailure> {

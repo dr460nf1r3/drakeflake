@@ -1,13 +1,14 @@
-use drakeflake_flake::{Nix, Target};
-use drakeflake_render::{NixValue, OptionName, PackageAttr};
-use drakeflake_validate::display_value;
+mod gone;
+
+use drakeflake_edit::dotted;
+use drakeflake_flake::{Nix, Target, package_lists};
+use drakeflake_render::{NixValue, OptionName, PackageAttr, split_option_name};
+use drakeflake_validate::{ERROR_KEY, display_value};
+use gone::verify_gone;
 use serde_json::Value;
 
 use super::super::EvalError;
 use super::super::values::evaluate_values;
-use super::entry::verify_gone;
-use super::lists::package_value;
-use super::place::json;
 
 const STORE: &str = "/nix/store/";
 const STORE_HASH: usize = 32;
@@ -80,6 +81,7 @@ pub enum Verdict {
         option: OptionName,
         value: String,
     },
+    /// `error` is empty when the value is all that fails.
     Broken {
         option: OptionName,
         error: String,
@@ -134,7 +136,7 @@ pub fn verify(nix: &Nix, target: &Target, checks: &[Check]) -> Verdict {
             Ok(value) if is_error(&value) => {
                 return Verdict::Broken {
                     option,
-                    error: "Its value cannot be evaluated.".to_owned(),
+                    error: String::new(),
                 };
             }
             Ok(value) if check.expected.is_met(&value) => {}
@@ -184,7 +186,7 @@ fn values_of(nix: &Nix, target: &Target, checks: &[Check]) -> Vec<Result<Value, 
 }
 
 fn is_error(value: &Value) -> bool {
-    value.get(drakeflake_validate::ERROR_KEY).is_some()
+    value.get(ERROR_KEY).is_some()
 }
 
 /// The write itself moves the flake in the store, and with it every file that a value names.
@@ -257,6 +259,37 @@ fn holds(wanted: &Value, value: &Value) -> bool {
 /// Long lists are cut and end in a marker.
 fn is_cut(items: &[Value]) -> bool {
     items.last().is_some_and(Value::is_object)
+}
+
+/// `true` when the list of the option holds the package.
+fn package_value(
+    nix: &Nix,
+    target: &Target,
+    option: &OptionName,
+    attr: &PackageAttr,
+) -> Result<Value, EvalError> {
+    let found = package_lists(nix, target, attr, core::slice::from_ref(option))?;
+    let holds = found.lists.first().and_then(|list| list.holds);
+    Ok(holds.map_or_else(|| serde_json::json!({ ERROR_KEY: true }), Value::Bool))
+}
+
+pub fn json(value: &NixValue) -> Option<Value> {
+    match value {
+        NixValue::Bool(flag) => Some(Value::from(*flag)),
+        NixValue::Int(number) => Some(Value::from(*number)),
+        NixValue::Float(number) => Some(Value::from(*number)),
+        NixValue::Str(text) => Some(Value::from(text.as_str())),
+        NixValue::Null => Some(Value::Null),
+        NixValue::List(items) => items.iter().map(json).collect(),
+        NixValue::Attrs(_) | NixValue::Raw(_) => None,
+    }
+}
+
+/// The option that holds the entry, and the name of the entry in it.
+pub fn split(entry: &OptionName) -> (OptionName, String) {
+    let mut parts = split_option_name(entry.as_str());
+    let label = parts.pop().unwrap_or_default();
+    (dotted(&parts).into(), label)
 }
 
 #[cfg(test)]

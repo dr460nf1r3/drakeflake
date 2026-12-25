@@ -83,7 +83,7 @@ Item {
         }
 
         function apply(page: var): var {
-            return page.actions.find(action => action.objectName === "applyInput");
+            return page.actions.find(action => action.objectName === "applyChanges");
         }
 
         function init(): void {
@@ -97,7 +97,7 @@ Item {
             const page = show({
                 running: true
             });
-            verify(findChild(page, "planLoading").visible);
+            verify(findChild(page, "reviewPlaceholder").visible);
             verify(!apply(page).visible);
 
             fakeInputs.adding = fakeInputs.state({
@@ -111,7 +111,7 @@ Item {
 
             fakeApp.systemModel.running = true;
             fakeApp.systemModel.operation = "fix-flake";
-            verify(findChild(page, "planLoading").visible && !apply(page).enabled);
+            verify(findChild(page, "reviewPlaceholder").visible && !apply(page).enabled);
         }
 
         function test_theModulesWaitOnTheChangesPage(): void {
@@ -149,7 +149,7 @@ Item {
                 error: "written in a way <b>",
                 lines: "inputs.sops-nix.url = \"github:Mic92/sops-nix\";"
             });
-            verify(findChild(page, "planError").text.includes("&lt;b&gt;"));
+            verify(findChild(page, "reviewProblem").text.includes("&lt;b&gt;"));
             verify(findChild(page, "linesByHand").visible && findChild(page, "openFlake").visible);
             verify(!apply(page).visible);
         }

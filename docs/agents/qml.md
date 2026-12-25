@@ -27,6 +27,8 @@
   uses new slots or properties. An older binary then shows the rebuild banner.
 - A text for a key from Rust stays in QML, as one `case` of a script. A Rust test
   compares the keys with `script_cases` (`hub/test_support.rs`).
+- A change of files is shown on `pages/review/ReviewPage.qml`. The page of a
+  feature fills its properties and handles `confirmed` and `closed`.
 - Icons are freedesktop action names that exist in Breeze. No `-symbolic`, and
   no names shared with app, place, mimetype or emblem icons (those render in
   colour). `text-x-log` is the one exception, since `viewlog` draws as a speech

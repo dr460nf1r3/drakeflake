@@ -109,11 +109,7 @@ impl InputsModel {
             }
             InputsMsg::Preview(_, _) => log::debug!("dropping the preview of another target"),
             InputsMsg::Guided(message) => self.on_guided(message),
-            InputsMsg::Adding(message) => {
-                if self.adding.handle(message) {
-                    self.read_again();
-                }
-            }
+            InputsMsg::Adding(message) => self.adding.handle(message),
             InputsMsg::Caches(message) => self.caches.handle(message),
         }
     }

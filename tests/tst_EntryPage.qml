@@ -4,7 +4,7 @@ import QtTest
 
 import "../src/qml/pages/entries"
 import "../src/qml/pages/entries/form.js" as Form
-import "../src/qml/pages/entries/own.js" as Own
+import "../src/qml/pages/ownfiles/open.js" as OwnFiles
 
 Item {
     id: root
@@ -82,13 +82,13 @@ Item {
         }
 
         function look(changed: var): void {
-            const own = app.checkupModel;
+            const own = app.ownFilesModel;
             const file = name => ({
                         path: "/flake/" + name,
                         name: name,
                         refusal: ""
                     });
-            own.own_files = own.state({
+            own.view = own.state({
                 entries: {
                     "users.users.alice": {
                         "users.users.alice": Object.assign({
@@ -104,7 +104,7 @@ Item {
 
         function test_typedValuesGoToTheChosenFileAtOnce(): void {
             const page = opened("users.users.alice", false);
-            const own = app.checkupModel;
+            const own = app.ownFilesModel;
             tryVerify(() => own.calls.length === 1);
             compare(own.calls[0][1], "users.users.alice");
             compare(own.calls[0][2][0].fields.map(field => field.name.split(".").pop()), ["uid", "isNormalUser", "password"]);
@@ -159,7 +159,7 @@ Item {
             ]);
             compare(fakeStack.pushed.length, 1);
 
-            own.own_files = own.state({
+            own.view = own.state({
                 written: ["users.users.alice.uid"],
                 outcome: {
                     state: "done",
@@ -190,56 +190,16 @@ Item {
             compare(refusals.textFormat, Text.PlainText);
             verify(!findChild(page, "writeEntry").enabled);
 
-            const reason = change => {
-                page.drop("users.users.alice.password");
-                fieldOf(page, "password").edited(Object.assign({
-                    text: "x"
-                }, change));
-                return refusals.text.split("password: ")[1] ?? "";
-            };
-            compare(reason({}), "");
-            verify(findChild(page, "writeEntry").enabled);
-            verify(reason({
-                mode: "expression"
-            }).includes("expression"));
-            verify(reason({
+            fieldOf(page, "password").edited({
+                text: "x",
                 priority: "force"
-            }).includes("priority"));
-            verify(reason({
-                host: "alpha"
-            }).includes("one host"));
-            app.changes.staged["users.users.alice.password"] = "y";
-            app.changes.revision++;
-            verify(reason({}).includes("staged change"));
+            });
+            verify(findChild(page, "writeEntry").enabled);
+            const asked = app.changes.asked;
+            compare([asked.name, asked.on, asked.mode, asked.priority], ["users.users.alice.password", "form", "typed", "force"]);
         }
 
-        function test_aMergedListStaysOutOfTheFile(): void {
-            const draft = {
-                name: "a.b",
-                text: "x",
-                mode: "typed",
-                priority: "",
-                host: "",
-                specialisation: ""
-            };
-            const refusal = (own, merges) => Own.refusal(draft, {
-                    state: ""
-                }, {
-                    merges: merges,
-                    valueInput: "wheel\naudio"
-                }, {
-                    fields: {
-                        "a.b": {
-                            file: "a.nix",
-                            input: own,
-                            refusal: ""
-                        }
-                    }
-                }, null);
-            verify(refusal("wheel", true).includes("Other files"));
-            compare(refusal("wheel\naudio", true), "");
-            compare(refusal("wheel", false), "");
-
+        function test_theMergedValueComesFromTheFiles(): void {
             const info = {
                 merges: true,
                 valueInput: "wheel",
@@ -250,18 +210,13 @@ Item {
                     }
                 ]
             };
-            const unset = {
-                fields: {}
-            };
-            const target = {
-                refusal: ""
-            };
-            const setting = {
-                state: ""
-            };
-            verify(Own.refusal(draft, setting, info, unset, target).includes("Other files"));
-            info.locations = [];
-            compare(Own.refusal(draft, setting, info, unset, target), "");
+            compare(OwnFiles.mergedInput(info), "wheel");
+            compare(OwnFiles.mergedInput(Object.assign({}, info, {
+                merges: false
+            })), null);
+            compare(OwnFiles.mergedInput(Object.assign({}, info, {
+                locations: []
+            })), null);
         }
 
         function test_theFormClosesWhenItsEntryIsGone(): void {
@@ -271,8 +226,8 @@ Item {
             tryVerify(() => findChild(page, "ownActions").removeDialog.opened);
             findChild(page, "ownActions").removeDialog.close();
 
-            const own = app.checkupModel;
-            own.own_files = own.state({
+            const own = app.ownFilesModel;
+            own.view = own.state({
                 written: ["users.users.alice"],
                 outcome: {
                     state: "done",

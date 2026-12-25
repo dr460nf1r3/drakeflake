@@ -33,7 +33,7 @@ function remove(app, attr) {
 }
 
 function open(app, attr, places, adding) {
-    app.checkupModel.look_for_lists(attr, places, adding);
+    app.ownFilesModel.look_for_lists(attr, places, adding);
     Pages.push(app, "../packages/OwnListPage.qml", {
         app: app,
         attr: attr,

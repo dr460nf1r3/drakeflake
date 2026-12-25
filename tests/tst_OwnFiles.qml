@@ -35,7 +35,7 @@ Item {
         id: fakeApp
 
         property var unstagedDrafts: ({})
-        readonly property var checkupModel: fakeOwn
+        readonly property var ownFilesModel: fakeOwn
         readonly property var pageStack: fakeStack
         readonly property string highlightTheme: ""
         readonly property QtObject systemModel: QtObject {
@@ -45,11 +45,7 @@ Item {
             property int revision: 0
             property string state: "managed"
 
-            function validate(type: string, input: string): string {
-                return input === "bad" ? "not <b>good</b>" : "";
-            }
-
-            function validate_expression(input: string): string {
+            function validate(type: string, input: string, mode: string): string {
                 return input === "bad" ? "not <b>good</b>" : "";
             }
 
@@ -192,9 +188,9 @@ Item {
         function test_theReviewStaysOpenUntilTheValueIsChecked(): void {
             OwnFiles.review(fakeApp);
             const page = fakeStack.pages[0];
-            verify(!action(page, "writeOwn").visible);
+            verify(!action(page, "applyChanges").visible);
 
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 plan: [
                     {
                         file: "a.nix",
@@ -214,29 +210,29 @@ Item {
                 notes: ["<b>c.d</b> stays"],
                 moves: true
             });
-            compare(action(page, "writeOwn").text, "Change 2 Files");
+            compare(action(page, "applyChanges").text, "Change 2 Files");
             verify(findChild(page, "changedHosts").text.startsWith("Used by: alpha, beta."));
-            verify(findChild(page, "ownNote").text.includes("&lt;b&gt;"));
-            verify(findChild(page, "ownCommitNote").text.includes("all of these files"));
+            verify(findChild(page, "reviewNotes").text.includes("&lt;b&gt;"));
+            verify(findChild(page, "commitNote").text.includes("all of these files"));
 
-            action(page, "writeOwn").trigger();
-            compare(fakeOwn.calls, [["apply_own"]]);
+            action(page, "applyChanges").trigger();
+            compare(fakeOwn.calls, [["apply_plan"]]);
 
             fakeOwn.settle("checking");
-            action(page, "closeOwn").trigger();
-            compare(fakeOwn.calls.pop(), ["drop_own"]);
+            action(page, "closeReview").trigger();
+            compare(fakeOwn.calls.pop(), ["drop_plan"]);
             compare(fakeStack.pages.length, 0);
 
             fakeOwn.settle("done");
-            action(page, "closeOwn").trigger();
-            compare(fakeOwn.calls.pop(), ["dismiss_own"]);
+            action(page, "closeReview").trigger();
+            compare(fakeOwn.calls.pop(), ["dismiss"]);
             page.destroy();
         }
 
         function test_thePageShrinksWithItsPlan(): void {
             OwnFiles.review(fakeApp);
             const page = fakeStack.pages[0];
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 plan: Array.from({
                     length: 12
                 }, (none, index) => ({
@@ -256,12 +252,12 @@ Item {
 
         function test_aRefusalIsShownAsText(): void {
             OwnFiles.review(fakeApp);
-            const placeholder = findChild(fakeStack.pages[0], "ownPlaceholder");
-            fakeOwn.own_files = fakeOwn.state({
+            const placeholder = findChild(fakeStack.pages[0], "reviewPlaceholder");
+            fakeOwn.view = fakeOwn.state({
                 planning: true
             });
             verify(placeholder.busy);
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 error: "no <b>file</b>"
             });
             verify(placeholder.explanation.includes("&lt;b&gt;"));
@@ -285,6 +281,22 @@ Item {
             verify(message.visible);
             verify(!message.text.includes("<b>") && !message.text.includes("<i>"));
             compare(action(message, "undoOwn").visible, data.undo);
+        }
+
+        function test_aBrokenValueIsNamedOnce(): void {
+            OwnFiles.review(fakeApp);
+            const message = findChild(fakeStack.pages[0], "ownOutcome");
+            const broken = detail => fakeOwn.view = fakeOwn.state({
+                    outcome: {
+                        state: "broken",
+                        option: "a.b",
+                        detail: detail
+                    }
+                });
+            broken("");
+            verify(message.text.endsWith("can no longer be evaluated."));
+            broken("no such host");
+            verify(message.text.includes("can no longer be evaluated: "));
         }
 
         function test_aChangeIsPlannedForTheFile(): void {
@@ -317,7 +329,7 @@ Item {
 
         function test_anExpressionIsPlannedForTheFile(): void {
             const section = createTemporaryObject(valueComponent, root);
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 option: "a.b",
                 places: {
                     "/flake/a.nix": {
@@ -355,7 +367,7 @@ Item {
 
         function test_aRemovalIsReviewedFirst(): void {
             const section = createTemporaryObject(valueComponent, root);
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 option: "a.b",
                 places: {
                     "/flake/a.nix": {
@@ -377,7 +389,7 @@ Item {
             OwnFiles.move(fakeApp, "a.b");
             compare(fakeOwn.calls, [["list_targets", "a.b"]]);
             const page = fakeStack.pages[0];
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 targets: [
                     {
                         file: "a.nix",
@@ -390,7 +402,7 @@ Item {
             compare(findChild(page, "moveRefusal").text, "It is <b>full</b>.");
             compare(findChild(page, "moveRefusal").textFormat, Text.PlainText);
 
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 targets: [
                     {
                         file: "b.nix",
@@ -436,7 +448,7 @@ Item {
             actions.destroy();
             wait(0);
 
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 targets: [
                     {
                         file: "b.nix",
@@ -453,7 +465,7 @@ Item {
             fakeStack.removePage(move);
             wait(0);
             fakeOwn.settle("done");
-            action(review, "closeOwn").trigger();
+            action(review, "closeReview").trigger();
             compare(fakeStack.pages.length, 0);
             review.destroy();
         }
@@ -464,7 +476,7 @@ Item {
             compare(fakeOwn.calls[0], look);
             wait(0);
 
-            fakeOwn.own_files = fakeOwn.state({
+            fakeOwn.view = fakeOwn.state({
                 option: "other",
                 places: {
                     "/flake/a.nix": {
@@ -475,7 +487,7 @@ Item {
                 }
             });
             verify(!findChild(section, "changeInFile").visible);
-            fakeOwn.own_files = fakeOwn.state(Object.assign({}, fakeOwn.own_files, {
+            fakeOwn.view = fakeOwn.state(Object.assign({}, fakeOwn.view, {
                 option: "a.b"
             }));
             verify(findChild(section, "changeInFile").visible);
@@ -532,7 +544,7 @@ Item {
         function test_aSettingOfTheUserCanBeAdopted(): void {
             const actions = createTemporaryObject(ownActionsComponent, root);
             const adopt = findChild(actions, "adoptSetting");
-            const offer = refusal => fakeOwn.own_files = fakeOwn.state({
+            const offer = refusal => fakeOwn.view = fakeOwn.state({
                     adoption: {
                         option: "a.b",
                         refusal: refusal

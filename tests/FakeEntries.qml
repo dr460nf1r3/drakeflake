@@ -10,7 +10,7 @@ QtObject {
     readonly property string highlightTheme: ""
     readonly property var optionModel: fakeOptions
     readonly property var changeModel: fakeChanges
-    readonly property var checkupModel: FakeOwnFiles {
+    readonly property var ownFilesModel: FakeOwnFiles {
     }
     readonly property var systemModel: QtObject {
         property var capabilities: ({
@@ -131,6 +131,7 @@ QtObject {
         property int revision: 0
         property bool hostScope: true
         property var staged: ({})
+        property var asked: null
         // The host of each option that applies to one only.
         property var hosts: ({})
         property var rows: [
@@ -191,12 +192,13 @@ QtObject {
             fake.calls.push("unstage " + entry);
         }
 
-        function validate(type: string, input: string): string {
-            return input === "bad" ? "refused" : "";
+        function validate(type: string, input: string, mode: string): string {
+            return input === "bad" && mode === "typed" ? "refused" : "";
         }
 
-        function validate_expression(input: string): string {
-            return "";
+        function own_refusal(typed: var): string {
+            fakeChanges.asked = typed;
+            return typed.own?.refusal ?? typed.closed;
         }
 
         function priority_choices(type: string, input: string, mode: string): var {

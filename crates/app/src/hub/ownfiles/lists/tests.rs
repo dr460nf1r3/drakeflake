@@ -1,10 +1,11 @@
 use std::sync::Mutex;
 
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
+use serde_json::{Value, json};
 
 use super::*;
+use crate::hub::changeset::{ChangeSet, Progress, Verdict};
 use crate::hub::operations::Exclusive;
-use crate::hub::ownfiles::{Direction, Verdict};
 use crate::hub::test_support::{local_target, set_target};
 
 const OWN: &str = "{ pkgs, ... }:\n{\n  environment.systemPackages = with pkgs; [\n    git # vcs\n    vim\n  ];\n}\n";
@@ -48,19 +49,14 @@ impl Fixture {
         plan(&self.hub, &self.hub.nix(), &change)
     }
 
-    fn apply(&self, plan: &OwnPlan) -> Verdict {
+    fn apply(&self, set: &ChangeSet) -> Verdict {
         let verdict = Mutex::new(Verdict::Unknown("none".to_owned()));
 
-        Exclusive::detached(&self.hub).write_own(
-            self.dir.path(),
-            plan,
-            |message| {
-                if let OwnFilesMsg::Verified(found) = message {
-                    *verdict.lock().unwrap() = found;
-                }
-            },
-            |outcome| OwnFilesMsg::Written(Direction::Forward, outcome),
-        );
+        Exclusive::detached(&self.hub).write_changes(set, |progress| {
+            if let Progress::Verified(found) = progress {
+                *verdict.lock().unwrap() = found;
+            }
+        });
 
         verdict.into_inner().unwrap()
     }
@@ -126,7 +122,7 @@ fn a_package_is_found_and_removed_where_it_is_written() {
     assert_eq!(plan.notes, Vec::<String>::new());
 
     *fixture.answer.lock().unwrap() = lists(&[]).to_string();
-    assert_eq!(fixture.apply(&plan), Verdict::AsWanted);
+    assert_eq!(fixture.apply(&plan.changes), Verdict::AsWanted);
     assert_eq!(fixture.read(), OWN.replace("    git # vcs\n", ""));
 }
 
@@ -137,7 +133,7 @@ fn a_package_that_a_module_adds_too_stays_and_is_told() {
 
     assert_eq!(plan.notes.len(), 1);
     assert!(plan.notes[0].contains("nixos/modules/git.nix"));
-    assert_eq!(fixture.apply(&plan), Verdict::AsWanted);
+    assert_eq!(fixture.apply(&plan.changes), Verdict::AsWanted);
 }
 
 #[test]
@@ -146,7 +142,7 @@ fn a_package_that_did_not_arrive_is_told() {
     let plan = fixture.plan(ListEdit::Add, "zsh").unwrap();
 
     assert_eq!(
-        fixture.apply(&plan),
+        fixture.apply(&plan.changes),
         Verdict::Different {
             option: SYSTEM.into(),
             value: "the list does not hold zsh".to_owned(),
@@ -158,7 +154,7 @@ fn a_package_that_did_not_arrive_is_told() {
         json!({ "known": true, "accepted": true, "lists": [{ "holds": null, "definitions": [] }] })
             .to_string();
     assert!(matches!(
-        fixture.apply(&plan.reversed()),
+        fixture.apply(&plan.changes.reversed()),
         Verdict::Unknown(_)
     ));
 }

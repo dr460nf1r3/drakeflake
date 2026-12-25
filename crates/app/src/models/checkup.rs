@@ -1,4 +1,3 @@
-mod own;
 mod row;
 mod useless;
 
@@ -6,18 +5,16 @@ use std::sync::Arc;
 
 use drakeflake_checkup::{Finding, Fix, Tool};
 use drakeflake_exec::CancelToken;
-use own::OwnFiles;
 use qtbridge::qobject;
 use row::row;
 use serde_json::{Value, json};
 use useless::UselessSearch;
 
-use crate::hub::checkup::{Checkup, CheckupMsg, FileChange, FixPlan};
+use crate::hub::changeset::ChangeSet;
+use crate::hub::checkup::{Checkup, CheckupMsg};
 use crate::hub::{Hub, Outcome, PlanNumber};
+use crate::models::file_changes::change_rows;
 use crate::models::vec_model::handle_all;
-
-/// A dialog cannot show more in a useful way.
-const DIFF_LINES: usize = 400;
 
 #[derive(Default)]
 pub struct CheckupModel {
@@ -26,16 +23,14 @@ pub struct CheckupModel {
     running: Option<CancelToken>,
     planning: Option<CancelToken>,
     plan_number: PlanNumber,
-    plan: FixPlan,
+    plan: ChangeSet,
     error: String,
-    own: OwnFiles,
     useless: UselessSearch,
 }
 
 impl CheckupModel {
     pub fn new(hub: Arc<Hub>) -> Self {
         Self {
-            own: OwnFiles::new(Arc::clone(&hub)),
             hub,
             ..Self::default()
         }
@@ -48,10 +43,8 @@ impl CheckupModel {
                 self.running = None;
                 self.error.clear();
                 self.forget_plan();
-                self.own.reset();
                 self.useless = UselessSearch::default();
             }
-            CheckupMsg::Own(own) => self.own.handle(own),
             CheckupMsg::Checked(result) => {
                 self.running = None;
 
@@ -106,7 +99,7 @@ impl CheckupModel {
     }
 
     fn forget_plan(&mut self) {
-        self.plan = FixPlan::default();
+        self.plan = ChangeSet::default();
         self.useless.set_notes(Vec::new());
 
         if let Some(token) = self.planning.take() {
@@ -133,7 +126,6 @@ impl CheckupModel {
     qproperty!("planning", Read = planning, Notify = state_changed);
     qproperty!("plan", Read = plan, Notify = state_changed);
     qproperty!("error", Read = error, Notify = state_changed);
-    qproperty!("own_files", Read = own_files, Notify = state_changed);
     qproperty!("useless", Read = useless, Notify = state_changed);
 
     pub const fn checking(&self) -> bool {
@@ -171,15 +163,11 @@ impl CheckupModel {
     }
 
     pub fn plan(&self) -> Value {
-        change_rows(&self.plan.changes)
+        change_rows(self.plan.files())
     }
 
     pub fn error(&self) -> String {
         self.error.clone()
-    }
-
-    pub fn own_files(&self) -> Value {
-        self.own.view()
     }
 
     pub fn useless(&self) -> Value {
@@ -272,120 +260,6 @@ impl CheckupModel {
         self.error.clear();
         self.state_changed();
     }
-
-    #[qslot]
-    pub fn look_at(&mut self, option: String, type_name: String, files: Vec<String>) {
-        self.own.look_at(option, type_name, files);
-    }
-
-    #[qslot]
-    pub fn look_at_entries(&self, key: String, entries: Value) {
-        self.own.look_at_entries(key, entries);
-    }
-
-    #[qslot]
-    pub fn plan_entry(&mut self, action: String, entry: Value) {
-        self.own.plan_entry(&action, entry);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn list_targets(&mut self, option: String) {
-        self.own.list_targets(option);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn plan_change(&mut self, option: String, type_name: String, file: String, input: String) {
-        self.own.plan_change(option, type_name, file, input);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn plan_move(&mut self, option: String, file: String) {
-        self.own.plan_move(option, file);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn list_places(&mut self, setting: Value) {
-        self.own.list_places(&setting);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn plan_adoption(&mut self) {
-        self.own.plan_adoption();
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn plan_renames(&mut self, renamings: Value) {
-        self.own.plan_renames(&renamings);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn plan_removal(&mut self, option: String, file: String) {
-        self.own.plan_removal(option, file);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn look_for_lists(&mut self, attr: String, places: Vec<String>, add: bool) {
-        self.own.look_for_lists(attr, places, add);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn plan_expression(&mut self, option: String, file: String, text: String) {
-        self.own.plan_expression(option, file, text);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn plan_list(&mut self, option: String, file: String) {
-        self.own.plan_list(option, file);
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn apply_own(&mut self) {
-        self.own.apply_plan();
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn undo_own(&mut self) {
-        self.own.undo();
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn drop_own(&mut self) {
-        self.own.stop_planning();
-        self.state_changed();
-    }
-
-    #[qslot]
-    pub fn dismiss_own(&mut self) {
-        self.own.dismiss();
-        self.state_changed();
-    }
-}
-
-pub fn change_row(change: &FileChange) -> Value {
-    let lines: Vec<&str> = change.diff.lines().take(DIFF_LINES).collect();
-
-    json!({
-        "file": change.file,
-        "diff": lines.join("\n"),
-        "more": change.diff.lines().count() - lines.len(),
-    })
-}
-
-pub fn change_rows(changes: &[FileChange]) -> Value {
-    changes.iter().map(change_row).collect()
 }
 
 #[cfg(test)]
