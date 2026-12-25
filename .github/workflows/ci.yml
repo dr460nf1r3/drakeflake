@@ -174,7 +174,7 @@ jobs:
           path: coverage/
           if-no-files-found: ignore
 
-  commitizen:
+  commit-message:
     name: Commit message
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -185,8 +185,8 @@ jobs:
         env:
           COMMIT_MESSAGE: ${{ github.event.pull_request.title || github.event.head_commit.message }}
         run: |
-          subject=$(printf '%s\n' "$COMMIT_MESSAGE" | head -n1)
-          nix run nixpkgs#commitizen -- check --message "$subject"
+          printf '%s\n' "$COMMIT_MESSAGE" | head -n1 |
+            nix run --inputs-from . nixpkgs#convco -- check --from-stdin
 
   stable-tag:
     name: Move stable
