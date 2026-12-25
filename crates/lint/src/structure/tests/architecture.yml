@@ -1,0 +1,129 @@
+id: programs-through-exec
+valid:
+  - 'fn run(exec: &Context) { exec.command("nix", args, TIMEOUT); }'
+invalid:
+  - 'fn run() { Command::new("nix").output(); }'
+  - 'fn run() { std::process::Command::new("nix").output(); }'
+---
+id: one-caller-of-curl
+valid:
+  - 'const NAME:&str = "curl";'
+  - "fn ask() { Request::new(url, TIMEOUT, LIMIT).get(exec); }"
+invalid:
+  - 'fn ask() { exec.run(Invocation::new("curl", args, TIMEOUT)); }'
+---
+id: one-caller-of-git
+valid:
+  - 'fn kind(text:&str) -> bool { matches!(text, "git") }'
+  - 'fn ask() { Repository::at(exec, dir).commit("HEAD"); }'
+invalid:
+  - 'fn ask() { exec.command("git", args, TIMEOUT); }'
+---
+id: files-through-changeset
+valid:
+  - "fn write() { changeset::write(hub, Operation::OwnFiles, set, tell); }"
+invalid:
+  - "fn write() { drakeflake_fs::atomic_write(&path, &text); }"
+  - "fn write() { std::fs::write(&path, &text); }"
+---
+id: hub-impl-in-facade
+valid:
+  - "impl Drop for Hub { fn drop(&mut self) {} }"
+  - "impl HubError { fn new() {} }"
+invalid:
+  - "impl Hub { fn new() {} }"
+---
+id: hub-method-adds-something
+valid:
+  - "impl Hub { pub fn target(&self) -> Option<Target> { self.session().target() } }"
+  - "impl Hub { pub fn render_plan(&self, plan: &ManagedState) { apply::render_plan(self.session(), plan) } }"
+  - "impl Hub { pub fn start(&self) { let epoch = self.epoch(); values::ask(self, epoch); } }"
+  - "impl Hub { fn spawn(&self, job: Job) { operations::start(self, job) } }"
+  - "impl Other { pub fn check(&self) { pins::check(self) } }"
+invalid:
+  - "impl Hub { pub fn check_pins(self: &Arc<Self>) -> Ticket { pins::check(self) } }"
+  - "impl Hub { pub fn load_pulls(self: &Arc<Self>) { pulls::load(self); } }"
+  - "impl Hub { pub fn look_up(self: &Arc<Self>, name: Name) -> Ticket { checkup::inputs::look_up(self, name) } }"
+---
+id: threads-through-hub
+valid:
+  - 'fn start(hub:&Hub) { hub.spawn_background("pins", job); }'
+invalid:
+  - "fn start() { std::thread::spawn(job); }"
+  - "fn start() { std::thread::Builder::new().spawn(job); }"
+---
+id: models-keep-apart
+valid:
+  - "use crate::models::vec_model::handle_all;"
+  - "use crate::models::relay::Relay;"
+  - "use super::FleetModel;"
+invalid:
+  - "use crate::models::fleet::FleetModel;"
+  - "use crate::models::fleet::{FleetModel, Phase};"
+---
+id: models-ask-with-request
+valid:
+  - "struct Model { reading: Request, tests: BTreeMap<Address, Request> }"
+invalid:
+  - "struct Model { running: Option<CancelToken> }"
+  - "fn start(&mut self) { let token = CancelToken::new(); }"
+---
+id: target-epoch-stays-in-job
+valid:
+  - "fn load(hub: &Arc<Hub>) { hub.tell_about_target(name, |job, target| job.post(send)); }"
+invalid:
+  - "fn load(hub: &Arc<Hub>) { let epoch = hub.session().target_epoch(); }"
+  - "fn load(hub: &Hub) { hub.session().read(|state| state.target_epoch); }"
+  - "fn answer(hub: &Hub, epoch: TargetEpoch) { hub.session().post_if_same_target(epoch, send); }"
+---
+id: root-links-little
+valid:
+  - "use drakeflake_plan::WritePlan;"
+invalid:
+  - "use drakeflake_state::ManagedState;"
+  - "fn read() { drakeflake_render::render_value(value); }"
+---
+id: ports-know-no-crate
+valid:
+  - "use log::debug;"
+invalid:
+  - "use drakeflake_config::Config;"
+---
+id: state-fields-default
+valid:
+  - 'pub struct ManagedState { #[serde(default)] pub options: Options, #[serde(default, skip_serializing_if = "Set::is_empty")] pub modules: Set }'
+  - "pub struct Other { pub options: Options }"
+invalid:
+  - "pub struct ManagedState { #[serde(default)] pub options: Options, pub modules: Set }"
+  - "pub struct ManagedState { pub options: Options }"
+---
+id: one-parser-of-generations
+valid:
+  - 'const FLAG:&str = "--no-link";'
+invalid:
+  - 'fn number(name:&str) { name.strip_suffix("-link"); }'
+---
+id: importer-is-known
+valid:
+  - "fn open(files:&Files) { Module::new(text, files.imported_by(name)); }"
+invalid:
+  - "fn open() { Module::new(text, ImportedBy::Unknown); }"
+---
+id: private-temp-dirs
+valid:
+  - "fn folder() { tempfile::tempdir(); }"
+invalid:
+  - 'fn folder() { std::env::temp_dir().join("drakeflake"); }'
+---
+id: settings-checked-before-write
+valid:
+  - "fn save() { drakeflake_file::write_files(exec, &plan, helper); }"
+invalid:
+  - "fn save() { write_elevated(exec, &plan, helper); }"
+  - "fn save() { apply_direct(&plan); }"
+---
+id: one-owner-of-the-token
+valid:
+  - "fn ask() { Request::new(url, TIMEOUT, LIMIT).token(token); }"
+invalid:
+  - 'fn ask() { Request::new(url, TIMEOUT, LIMIT).headers(&["Authorization: Bearer x"]); }'

@@ -1,0 +1,34 @@
+id: assert-compares
+language: rust
+message: Use `assert_eq!` or `assert_ne!`.
+note: They show both sides when they fail.
+rule:
+  kind: macro_invocation
+  regex: ^(debug_)?assert!\((?:[^(){}|&<>"=!,]|\([^()]*\))+ [=!]= (?:[^(){}|&<>=!,]|\([^()]*\))+\)$
+---
+id: tests-do-not-sleep
+language: rust
+message: Wait for the event itself.
+note: A test that sleeps is slow, and fails on a busy machine.
+files: ["crates/**/tests.rs", "crates/**/tests/**"]
+rule:
+  any:
+    - pattern: thread::sleep($$$)
+    - pattern: std::thread::sleep($$$)
+  # A loop asks again until its deadline, and a closure stands for slow work.
+  not:
+    inside:
+      any:
+        - kind: loop_expression
+        - kind: while_expression
+        - kind: for_expression
+        - kind: closure_expression
+      stopBy: end
+---
+id: core-instead-of-std
+language: rust
+message: Import it from `core`.
+note: Clippy misses this for a whole module, and behind `cfg` of another system.
+rule:
+  kind: use_declaration
+  regex: use std::(\{([^}]*[,{ ])?)?(any|cell|cmp|convert|fmt|future|hint|iter|marker|mem|num|ops|option|pin|ptr|result)\b

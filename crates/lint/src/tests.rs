@@ -43,9 +43,15 @@ fn findings_print_one_based_positions_with_why_and_fix() {
 /// No wildcard arm, so a new rule cannot skip the question.
 const fn suppressible(rule: Rule) -> bool {
     match rule {
-        Rule::AllowWithoutReason | Rule::AllowUnknown | Rule::AllowUnused => false,
+        // `structure::names` lists these.
+        Rule::Structure { name: _, why: _ }
+        | Rule::AllowWithoutReason
+        | Rule::AllowUnknown
+        | Rule::AllowUnused => false,
         Rule::Placeholder
         | Rule::Stub
+        | Rule::BareComponent
+        | Rule::MissingFunction
         | Rule::BlankBeforeComment
         | Rule::LongDoc
         | Rule::LongBodyComment
@@ -56,6 +62,7 @@ const fn suppressible(rule: Rule) -> bool {
         | Rule::ParamRepeatsName
         | Rule::EmptyReturns
         | Rule::Divider
+        | Rule::DraftInternals
         | Rule::Filler
         | Rule::FunctionTypes
         | Rule::HeaderTour
@@ -85,6 +92,9 @@ fn every_reported_rule_can_be_allowed_by_name() {
         Rule::ParamRepeatsName,
         Rule::EmptyReturns,
         Rule::Divider,
+        Rule::BareComponent,
+        Rule::DraftInternals,
+        Rule::MissingFunction,
         Rule::Filler,
         Rule::FunctionTypes,
         Rule::HeaderTour,

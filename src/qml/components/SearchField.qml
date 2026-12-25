@@ -4,6 +4,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 
 // The clear button of Kirigami logs a TypeError under Breeze whenever a field goes away.
+// drakeflake-lint: allow(no-bare-component) This is the wrapper.
 Kirigami.SearchField {
     id: field
 

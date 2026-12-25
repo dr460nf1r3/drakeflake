@@ -8,11 +8,17 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+ast-grep-config.workspace = true
+ast-grep-core.workspace = true
+ast-grep-language.workspace = true
 regex.workspace = true
 tree-sitter.workspace = true
 tree-sitter-javascript.workspace = true
 tree-sitter-qmljs.workspace = true
 tree-sitter-rust.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
 
 [lints]
 workspace = true

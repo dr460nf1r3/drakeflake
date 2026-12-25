@@ -23,11 +23,10 @@ fn missing_result_type_is_reported() {
 
 #[test]
 fn problem_names_what_is_missing() {
-    let findings = crate::rules::lint_text(
+    let findings = super::lint_text(
         Lang::Qml,
         "Item {\n    function shot(name, wait: int) {\n        go(name, wait);\n    }\n}\n",
-    )
-    .unwrap();
+    );
 
     let hit = findings.iter().find(|finding| finding.rule.name() == RULE);
     assert_eq!(

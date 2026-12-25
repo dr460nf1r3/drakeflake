@@ -1,0 +1,311 @@
+id: programs-through-exec
+language: rust
+message: Run the program through `drakeflake_exec::Context`.
+note: A program that is started by hand cannot be cancelled with its operation, and tests cannot replace it.
+files: [crates/*/src/**]
+ignores:
+  - crates/exec/**
+  # The root helper links no other crate for this.
+  - crates/helper/**
+  - crates/plan/src/syntax.rs
+  # These programs outlive the call, or own a terminal.
+  - crates/open/src/launch.rs
+  - crates/tray-core/src/links.rs
+  - crates/app/src/hub/pty/spawn.rs
+  - crates/app/src/hub/terminal.rs
+  # The environment is read before the hub exists.
+  - crates/app/src/environment.rs
+  - crates/app/src/hub/test_support.rs
+  - crates/*/src/integration.rs
+  - crates/app/src/hub/integration.rs
+  - "**/tests.rs"
+  - "**/tests/**"
+rule:
+  any:
+    - pattern: Command::new($$$)
+    - pattern: process::Command::new($$$)
+    - pattern: std::process::Command::new($$$)
+---
+id: one-caller-of-curl
+language: rust
+message: Ask the network through `drakeflake_request`.
+note: It owns the flags, the limits and the token, which every other caller would have to repeat.
+files: [crates/*/src/**]
+ignores: [crates/request/**, "**/tests.rs", "**/tests/**"]
+rule:
+  kind: string_literal
+  regex: ^"curl"$
+  inside:
+    kind: arguments
+---
+id: one-caller-of-git
+language: rust
+message: Ask the repository through `drakeflake_git`, and a remote through `drakeflake_request`.
+note: They fix the language and the environment of git, which its answers depend on.
+files: [crates/*/src/**]
+ignores:
+  - crates/git/**
+  - crates/request/**
+  # They write to the repository, or let the user answer git.
+  - crates/app/src/hub/commit/repo.rs
+  - crates/app/src/hub/gitsync.rs
+  - crates/file/src/git.rs
+  # `git diff --no-index` needs no repository.
+  - crates/checkup/src/fix.rs
+  - crates/exec/src/testing/**
+  - "**/tests.rs"
+  - "**/tests/**"
+rule:
+  kind: string_literal
+  regex: ^"git"$
+  inside:
+    kind: arguments
+---
+id: files-through-changeset
+language: rust
+message: Change files of the user through `hub/changeset.rs`.
+note: It writes all files or none, reloads, checks the values and can undo.
+files: [crates/app/src/hub/**, crates/app/src/models/**]
+ignores:
+  - crates/app/src/hub/changeset/**
+  # Files of the app itself, or a copy that a build reads.
+  - crates/app/src/hub/customise.rs
+  - crates/app/src/hub/fleet/records.rs
+  - crates/app/src/hub/impact.rs
+  - crates/app/src/hub/lock.rs
+  - crates/app/src/models/settings/tray.rs
+  - crates/app/src/hub/integration.rs
+  - crates/app/src/hub/test_support.rs
+  - "**/tests.rs"
+  - "**/tests/**"
+rule:
+  any:
+    - pattern: atomic_write($$$)
+    - pattern: drakeflake_fs::atomic_write($$$)
+    - pattern: fs::write($$$)
+    - pattern: std::fs::write($$$)
+---
+id: hub-impl-in-facade
+language: rust
+message: Write a function of the hub module that takes the hub, or put the method into `hub/facade.rs`.
+note: What the models can ask `Hub` itself is read in one place.
+files: [crates/app/src/**]
+ignores:
+  - crates/app/src/hub.rs
+  - crates/app/src/hub/facade.rs
+  # For the parts of the hub, not for the models.
+  - crates/app/src/hub/ask.rs
+rule:
+  kind: impl_item
+  has:
+    field: type
+    regex: ^Hub$
+  not:
+    has:
+      field: trait
+      regex: .
+---
+id: hub-method-adds-something
+language: rust
+message: Let the models call the function of the hub module, `pins::check(&self.hub)`.
+note: A method that only passes its arguments on is one more name for the same thing.
+files: [crates/app/src/hub.rs, crates/app/src/hub/facade.rs]
+rule:
+  kind: function_item
+  all:
+    - has:
+        kind: visibility_modifier
+        regex: ^pub$
+    - inside:
+        kind: declaration_list
+        inside:
+          kind: impl_item
+          has:
+            field: type
+            regex: ^Hub$
+    - has:
+        field: body
+        has:
+          matches: passes-self-on
+          all:
+            - nthChild: 1
+            - nthChild:
+                position: 1
+                reverse: true
+utils:
+  passes-self-on:
+    any:
+      - matches: call-with-self
+      - kind: expression_statement
+        has:
+          matches: call-with-self
+  call-with-self:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          kind: scoped_identifier
+          regex: ^[a-z]
+      - has:
+          field: arguments
+          has:
+            kind: self
+            nthChild: 1
+---
+id: threads-through-hub
+language: rust
+message: Use `Hub::spawn_background` or `Hub::spawn_exclusive`.
+note: A thread of its own goes on after the app has ended and tells nobody when it panics.
+files: [crates/app/src/hub/**, crates/app/src/models/**]
+ignores:
+  - crates/app/src/hub/launch.rs
+  - crates/app/src/hub/steps.rs
+  - crates/app/src/hub/pty/read.rs
+  - "**/tests.rs"
+  - "**/tests/**"
+rule:
+  any:
+    - pattern: thread::spawn($$$)
+    - pattern: std::thread::spawn($$$)
+    - pattern: thread::Builder::new()
+    - pattern: std::thread::Builder::new()
+---
+id: models-keep-apart
+language: rust
+message: Send a note through `models/relay.rs`.
+note: A model that borrows another one panics when the other is borrowed already.
+files: [crates/app/src/models/**]
+# These use the model of their own folder.
+ignores: [crates/app/src/models/options/**, "**/tests.rs", "**/tests/**"]
+rule:
+  kind: use_declaration
+  regex: crate::models::.*\b[A-Z][a-z]\w*Model\b
+---
+id: models-ask-with-request
+language: rust
+message: Keep the ticket of a question in a `Request`.
+note: It holds running, cancel and error, and drops late answers.
+files: [crates/app/src/models/**]
+rule:
+  any:
+    - kind: identifier
+      regex: ^CancelToken$
+    - kind: type_identifier
+      regex: ^CancelToken$
+---
+id: target-epoch-stays-in-job
+language: rust
+message: Use `Hub::ask_about_target`, `Hub::tell_about_target` or `Job::of_target`.
+note: They drop an answer about a target that was left, which a check by hand forgets sooner or later.
+files: [crates/app/src/**]
+ignores:
+  - crates/app/src/hub/ids.rs
+  - crates/app/src/hub/job.rs
+  - crates/app/src/hub/session.rs
+  - crates/app/src/hub/session/**
+rule:
+  any:
+    - kind: field_identifier
+      regex: ^(target_epoch|post_if_same_target)$
+    - kind: type_identifier
+      regex: ^TargetEpoch$
+---
+id: root-links-little
+language: rust
+message: Use only `drakeflake_plan` and `drakeflake_scan` here.
+note: This code runs as root, so all it links has to be trusted with that.
+files: [crates/helper/src/**, crates/plan/src/**, crates/scan/src/**]
+rule:
+  kind: identifier
+  regex: ^drakeflake_
+  not:
+    regex: ^drakeflake_(plan|scan)$
+---
+id: ports-know-no-crate
+language: rust
+message: Move the code to the crate that needs it.
+note: Every crate uses `exec` and `fs`, so they depend on none of the workspace.
+files: [crates/exec/src/**, crates/fs/src/**]
+rule:
+  kind: identifier
+  regex: ^drakeflake_
+  not:
+    regex: ^drakeflake_(exec|fs)$
+---
+id: state-fields-default
+language: rust
+message: Add `serde(default)`.
+note: Files of an older version lack the field and would no longer open.
+files: [crates/state/src/state.rs]
+rule:
+  kind: field_declaration
+  inside:
+    kind: struct_item
+    stopBy: end
+    has:
+      field: name
+      regex: ^ManagedState$
+  not:
+    follows:
+      kind: attribute_item
+      regex: default
+---
+id: one-parser-of-generations
+language: rust
+message: Read the number of a generation with `drakeflake_closure`.
+note: Several readers of the same link names drift apart.
+files: [crates/*/src/**]
+ignores: [crates/closure/**, "**/tests.rs", "**/tests/**"]
+rule:
+  kind: string_literal
+  regex: ^"-link"$
+---
+id: importer-is-known
+language: rust
+message: Find out who imports the file with `Files::imported_by`.
+note: With a guess, an edit can change the option of the system in place of the one of a user.
+files: [crates/*/src/**]
+ignores:
+  - crates/edit/src/module.rs
+  - crates/app/src/hub/ownfiles/files.rs
+  - "**/tests.rs"
+  - "**/tests/**"
+rule:
+  pattern: ImportedBy::Unknown
+---
+id: private-temp-dirs
+language: rust
+message: Use `drakeflake_fs` or `tempfile`.
+note: A known name in the shared temporary folder can belong to somebody else.
+files: [crates/*/src/**]
+ignores:
+  - crates/fs/src/env.rs
+  # Only as the parent of a random name.
+  - crates/evaluate/src/other_lock.rs
+  - "**/tests.rs"
+  - "**/tests/**"
+rule:
+  any:
+    - pattern: env::temp_dir()
+    - pattern: std::env::temp_dir()
+---
+id: settings-checked-before-write
+language: rust
+message: Use `drakeflake_file::write_files`.
+note: It checks the settings, which the root helper does not.
+files: [crates/*/src/**]
+ignores: [crates/file/src/write.rs, "**/tests.rs", "**/tests/**"]
+rule:
+  any:
+    - pattern: write_elevated($$$)
+    - pattern: apply_direct($$$)
+---
+id: one-owner-of-the-token
+language: rust
+message: Pass a `drakeflake_request::Token`.
+note: A header is an argument of curl, which every user of the machine can read.
+files: [crates/*/src/**]
+ignores: [crates/request/**, "**/tests.rs", "**/tests/**"]
+rule:
+  kind: string_literal
+  regex: (?i)authorization:|bearer

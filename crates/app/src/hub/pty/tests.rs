@@ -305,6 +305,7 @@ fn cancel_interrupts_a_running_program() {
         run.stream_pty(OsStr::new("sleep"), &[arg("30")], Path::new("/"))
     });
 
+    // drakeflake-lint: allow(tests-do-not-sleep) The program prints nothing that tells when it runs.
     std::thread::sleep(Duration::from_millis(500));
     cancel.cancel();
     let started = Instant::now();

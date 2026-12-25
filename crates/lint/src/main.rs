@@ -3,6 +3,7 @@ mod pattern;
 mod rule;
 mod rules;
 mod source;
+mod structure;
 #[cfg(test)]
 mod tests;
 mod words;
@@ -40,6 +41,8 @@ fn main() -> ExitCode {
 
 fn run(roots: &[PathBuf]) -> Result<usize> {
     source::check_grammars()?;
+    structure::check_rules()?;
+    let here = std::env::current_dir().context("cannot find the current folder")?;
 
     let mut files = Vec::new();
     for root in roots {
@@ -55,7 +58,7 @@ fn run(roots: &[PathBuf]) -> Result<usize> {
         let text =
             fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))?;
 
-        let findings = rules::lint_text(*lang, &text)
+        let findings = rules::lint_file(in_repository(path, &here), *lang, &text)
             .with_context(|| format!("cannot lint {}", path.display()))?;
 
         for finding in findings {
@@ -79,6 +82,13 @@ fn run(roots: &[PathBuf]) -> Result<usize> {
     )
     .ok();
     Ok(count)
+}
+
+/// The rules name files from the root of the repository, where the linter runs.
+fn in_repository<'a>(path: &'a Path, here: &Path) -> &'a Path {
+    path.strip_prefix(here)
+        .or_else(|_| path.strip_prefix("."))
+        .unwrap_or(path)
 }
 
 fn collect_files(path: &Path) -> Result<Vec<(PathBuf, Lang)>> {

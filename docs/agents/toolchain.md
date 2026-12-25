@@ -35,13 +35,26 @@
   lints are denied by name.
 - `std_instead_of_core` is denied, so items that live in `core` are imported
   from `core`. Clippy misses `use std::fmt;` and code behind
-  `cfg(target_os = "macos")`, so write those as `core::` by hand.
+  `cfg(target_os = "macos")`. The rule `core-instead-of-std` finds those.
 - Exceptions use `#[expect(lint, reason = …)]`, never `#[allow]`.
 - `unsafe` needs `#[expect(unsafe_code, reason = …)]` and a `// SAFETY:` comment
   directly above the block.
 - `clippy.toml` orders module items by kind only. Fields, variants and impl items
   keep their order.
 - `rustfmt.toml` uses nightly options.
+
+## Rules of this project
+
+`drakeflake-lint` (`scripts/lint.sh`) holds the rules that clippy has no lint for.
+
+- Rust structure: ast-grep rules in `crates/lint/rules/`. `architecture.yml`
+  guards the decisions on who may do what, `code.yml` guards patterns.
+- Comments, QML and JavaScript: Rust code in `crates/lint/src/rules/`.
+- In a YAML rule, `message` says what to do instead, `note` gives the reason, and
+  `ignores` lists the files that may break it.
+- Each YAML rule needs valid and invalid code in `crates/lint/src/structure/tests/`.
+  A test fails without it, and when a file in `ignores` is gone.
+- When a decision changes, change its rule in the same commit.
 
 ## Dev loop
 

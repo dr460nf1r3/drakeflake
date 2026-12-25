@@ -9,6 +9,11 @@
   holds a `ClearSelection`, or Qt frames the first row of every new model.
 - No `Kirigami.FormLayout`: it centres itself and scrolls to focus. Use a
   left-aligned `GridLayout` with `FieldLabel`.
+- The QML engine lacks some functions of newer JavaScript, such as
+  `Object.fromEntries`. qmllint accepts them, and they fail when the line runs.
+  `drakeflake-lint` knows the list (`no-missing-function`).
+- `no-bare-component` rejects a control that the app wraps. Add new wrappers to
+  its table.
 - Never override FINAL properties (`state`, `baseline`, `action`). The component
   then fails to load.
 - Free text (values, branch names, paths, links) goes into a translated text with

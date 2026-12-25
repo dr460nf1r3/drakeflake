@@ -20,6 +20,8 @@ allow = [
 ]
 confidence-threshold = 0.9
 version = 2
+# Only in drakeflake-lint, which is not shipped.
+exceptions = [{ allow = ["BSD-3-Clause"], crate = "encoding_rs" }]
 
 [licenses.private]
 ignore = true

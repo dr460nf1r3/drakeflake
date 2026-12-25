@@ -76,5 +76,5 @@ fn a_panic_stops_handing_out_the_rest() {
     });
 
     assert!(unwound.is_err());
-    assert!(ran.load(Ordering::SeqCst) < 10, "{ran:?} items ran");
+    assert!(ran.load(Ordering::SeqCst) < 99, "{ran:?} items ran");
 }

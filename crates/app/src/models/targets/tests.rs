@@ -136,6 +136,8 @@ fn removing_a_target_removes_its_cache_unless_another_one_uses_it() {
     model.add(fields("Twin", "/srv/lab", "alpha"));
 
     assert_eq!(model.remove("Twin".to_owned()), "");
+
+    // drakeflake-lint: allow(tests-do-not-sleep) Long enough for a job that would delete the cache.
     std::thread::sleep(Duration::from_millis(100));
     assert!(cache.home_users().is_some());
 

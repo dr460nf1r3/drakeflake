@@ -66,6 +66,7 @@ function openExternal(url) {
     const target = externalLink(url);
 
     if (target !== "")
+        // drakeflake-lint: allow(no-bare-component) This is the wrapper.
         Qt.openUrlExternally(target);
     else
         console.warn("not opening a link that is not http(s):", unescapeHtml(url));

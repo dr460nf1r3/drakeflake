@@ -82,6 +82,9 @@ drakeflake-sops = { path = "crates/sops" }
 drakeflake-vulnix = { path = "crates/vulnix" }
 
 anyhow = "1"
+ast-grep-config = "0.51.4"
+ast-grep-core = "0.51.4"
+ast-grep-language = { version = "0.51.4", default-features = false, features = ["tree-sitter-rust"] }
 alacritty_terminal = { version = "0.26", default-features = false }
 cc = "1"
 dispatch2 = "0.3"

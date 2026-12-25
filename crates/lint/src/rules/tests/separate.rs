@@ -66,11 +66,10 @@ fn single_line_block_passes() {
 
 #[test]
 fn block_problem_names_the_block() {
-    let findings = crate::rules::lint_text(
+    let findings = super::lint_text(
         Lang::Rust,
         "fn f() {\n    if ready {\n        go();\n    }\n    let next = 1;\n}\n",
-    )
-    .unwrap();
+    );
 
     let hit = findings.iter().find(|finding| finding.rule.name() == RULE);
     assert_eq!(
@@ -87,11 +86,10 @@ fn multiline_let_before_any_statement_counts() {
 
 #[test]
 fn findings_point_at_the_next_statement() {
-    let findings = crate::rules::lint_text(
+    let findings = super::lint_text(
         Lang::Rust,
         "fn f() {\n    let map = data\n        .as_object()?;\n    let next = 1;\n}\n",
-    )
-    .unwrap();
+    );
 
     let hit = findings.iter().find(|finding| finding.rule.name() == RULE);
     assert_eq!(

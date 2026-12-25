@@ -6,6 +6,7 @@ pub enum Rule {
     AllowUnused,
     Placeholder,
     Stub,
+    BareComponent,
     BlankBeforeComment,
     LongDoc,
     LongBodyComment,
@@ -16,28 +17,38 @@ pub enum Rule {
     ParamRepeatsName,
     EmptyReturns,
     Divider,
+    DraftInternals,
     Filler,
     FunctionTypes,
     HeaderTour,
+    MissingFunction,
     Restating,
     Semicolon,
     SeparateStatements,
     Untranslated,
+    /// From `rules/*.yml`.
+    Structure {
+        name: &'static str,
+        why: &'static str,
+    },
     VariantLabel,
 }
 
 impl Rule {
     /// The rule names an `allow` directive can suppress.
-    pub const CHECKED: [&str; 14] = [
+    pub const CHECKED: [&str; 17] = [
         Self::Placeholder.name(),
+        Self::BareComponent.name(),
         Self::BlankBeforeComment.name(),
         Self::LongComment.name(),
         Self::CommentStyle.name(),
         Self::CommentedCode.name(),
         Self::DocRepeatsName.name(),
+        Self::DraftInternals.name(),
         Self::Filler.name(),
         Self::FunctionTypes.name(),
         Self::HeaderTour.name(),
+        Self::MissingFunction.name(),
         Self::Restating.name(),
         Self::Semicolon.name(),
         Self::SeparateStatements.name(),
@@ -51,6 +62,7 @@ impl Rule {
             Self::AllowUnknown => "allow-unknown-rule",
             Self::AllowUnused => "allow-unused",
             Self::Placeholder | Self::Stub => "no-llm-artifacts",
+            Self::BareComponent => "no-bare-component",
             Self::BlankBeforeComment => "blank-before-comment",
             Self::LongDoc | Self::LongBodyComment | Self::LongComment => "max-comment-lines",
             Self::CommentStyle => "comment-style",
@@ -59,11 +71,14 @@ impl Rule {
                 "no-restating-doc"
             }
             Self::Divider | Self::Filler => "no-filler-comments",
+            Self::DraftInternals => "no-draft-internals",
             Self::FunctionTypes => "qml-function-types",
             Self::HeaderTour => "no-header-tour",
+            Self::MissingFunction => "no-missing-function",
             Self::Restating => "no-restating-comment",
             Self::Semicolon => "no-comment-semicolon",
             Self::SeparateStatements => "separate-statements",
+            Self::Structure { name, why: _ } => name,
             Self::Untranslated => "no-untranslated-text",
             Self::VariantLabel => "no-variant-label",
         }
@@ -78,6 +93,7 @@ impl Rule {
                 "Elision markers mean code was skipped or truncated. The file may be incomplete."
             }
             Self::Stub => "Stubs load and pass review but fail at runtime.",
+            Self::BareComponent => "The wrapper avoids a fault of the control or checks its input.",
             Self::BlankBeforeComment => {
                 "A comment glued to the code above reads as part of it, not as the heading of the step below."
             }
@@ -102,6 +118,9 @@ impl Rule {
             Self::Divider => {
                 "Dividers and labels like \"// Helpers\" structure a file that is too big. Names and files should carry the structure."
             }
+            Self::DraftInternals => {
+                "Every reader would have to know the keys and the current target."
+            }
             Self::Filler => {
                 "Phrases like \"This method\", \"simply\", \"note that\" and \"in order to\" pad comments without adding information."
             }
@@ -111,6 +130,7 @@ impl Rule {
             Self::HeaderTour => {
                 "QML structure is visible in the code. A header tour doubles the reading and goes stale on rename."
             }
+            Self::MissingFunction => "The page loads, and the error comes only when the line runs.",
             Self::Restating => {
                 "What-comments repeat the code, double the reading and go stale when the code changes."
             }
@@ -118,6 +138,7 @@ impl Rule {
                 "Clauses chained with `;` read like generated text and usually pack two thoughts into one line."
             }
             Self::SeparateStatements => "Cramped steps blur together and hide where one step ends.",
+            Self::Structure { name: _, why } => why,
             Self::Untranslated => "Literal labels are shown in one language only.",
             Self::VariantLabel => {
                 "Backticked variant names restate the match arm and go stale when the arm changes."

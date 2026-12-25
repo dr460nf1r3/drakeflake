@@ -1,0 +1,30 @@
+id: assert-compares
+valid:
+  - "fn test() { assert_eq!(left, right); }"
+  - "fn test() { assert!(found.iter().any(|each| each == wanted)); }"
+  - "fn test() { assert!(left == right || is_empty); }"
+  - "fn test() { assert!(matches!(left, Some(right) if right == wanted)); }"
+  - "fn test() { assert!(size <= limit); }"
+invalid:
+  - "fn test() { assert!(left == right); }"
+  - "fn test() { assert!(found.len() == 3); }"
+  - "fn test() { assert!(model.name(1) != other); }"
+---
+id: tests-do-not-sleep
+valid:
+  - "fn test() { while !done() { std::thread::sleep(STEP); } }"
+  - "fn test() { let slow = || std::thread::sleep(STEP); }"
+invalid:
+  - "fn test() { std::thread::sleep(STEP); }"
+---
+id: core-instead-of-std
+valid:
+  - "use std::io;"
+  - "use std::{fs, io};"
+  - "use core::fmt;"
+  - "use std::collections::BTreeMap;"
+invalid:
+  - "use std::fmt;"
+  - "use std::fmt::{self, Display};"
+  - "use std::{fmt, io};"
+  - "use std::{io, mem};"

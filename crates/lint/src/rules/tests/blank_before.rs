@@ -124,11 +124,10 @@ fn case_label_passes() {
 
 #[test]
 fn finding_points_at_the_comment() {
-    let findings = crate::rules::lint_text(
+    let findings = super::lint_text(
         Lang::Rust,
         "fn f() {\n    let a = 1;\n    // The second value waits for the first.\n    let b = a;\n}\n",
-    )
-    .unwrap();
+    );
 
     let hit = findings.iter().find(|finding| finding.rule.name() == RULE);
     assert_eq!(
