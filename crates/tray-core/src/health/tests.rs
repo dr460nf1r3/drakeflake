@@ -152,23 +152,10 @@ fn reports_that_are_turned_off_read_nothing() {
 fn failed_services_come_from_systemctl_through_the_runner() {
     use drakeflake_exec::testing::{ScriptedRunner, success};
 
-    let only_services = drakeflake_config::Tray {
-        restart: false,
-        failed_services: true,
-        low_space: false,
-        staged: false,
-        new_generation: false,
-        old_generations: false,
-        ..drakeflake_config::Tray::default()
-    };
-
     let (runner, exec) =
         ScriptedRunner::answering(vec![Ok(success("● a.service loaded failed\n"))]);
 
-    assert_eq!(
-        Health::read(only_services, &exec).failed_units,
-        ["a.service"]
-    );
+    assert_eq!(failed_units(&exec), ["a.service"]);
 
     let calls = runner.calls();
     assert_eq!(calls[0].program, "systemctl");

@@ -101,17 +101,17 @@ fn choose(hosts: &[Host], preferred: Option<&str>, here: &Here) -> Result<Host, 
 /// The names Home Manager looks for when none is given, in its order.
 #[must_use = "only reads the names"]
 pub fn local_home_names(context: &Context, host: Option<&str>) -> Vec<String> {
-    let Some(user) = std::env::var("USER").ok().filter(|user| !user.is_empty()) else {
-        return Vec::new();
-    };
-
     let full = context
         .probe("hostname", ["-f"], FULL_NAME_TIMEOUT)
         .ok()
         .filter(|captured| captured.success() && captured.raw_stdout().is_none())
         .map(|captured| captured.stdout().trim().to_owned());
 
-    home_names(&user, full.as_deref(), host)
+    std::env::var("USER")
+        .ok()
+        .filter(|user| !user.is_empty())
+        .map(|user| home_names(&user, full.as_deref(), host))
+        .unwrap_or_default()
 }
 
 fn home_names(user: &str, full: Option<&str>, host: Option<&str>) -> Vec<String> {
