@@ -62,6 +62,10 @@ FakeModel {
         return fake.refusal;
     }
 
+    function deploy_rules(options: var, change: var): var {
+        return fake.like("deploy_rules", {});
+    }
+
     function show_log(node: string, unit: string): string {
         fake.asked = fake.asked.concat([node + " " + unit]);
         return "";

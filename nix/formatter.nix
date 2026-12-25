@@ -34,6 +34,11 @@ treefmt-nix.lib.evalModule pkgs {
     ];
     formatter = {
       shellcheck.excludes = [ ".envrc" ];
+      # statix drops brackets together with the comment in them, and the self-test edits both.
+      statix.excludes = [
+        "tests/fixtures/hmflake/values.nix"
+        "tests/fixtures/testflake/values.nix"
+      ];
       qmlformat.options = [
         "--group-attributes-together"
         "--objects-spacing"
@@ -47,6 +52,7 @@ treefmt-nix.lib.evalModule pkgs {
         # Written by sops, and tests read them as it leaves them.
         "crates/sops/tests/files/*"
         "tests/fixtures/hmflake/secrets/*"
+        "tests/fixtures/homeflake/secrets/*"
         "tests/fixtures/sops/*"
         # Written by scripts/record-models.sh, and a test compares the text.
         "tests/recorded/*"

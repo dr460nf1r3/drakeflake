@@ -187,6 +187,7 @@ Item {
 
             const node = (name, inSync, deployable) => ({
                         name: name,
+                        target: "",
                         in_sync: inSync,
                         deployable: deployable
                     });

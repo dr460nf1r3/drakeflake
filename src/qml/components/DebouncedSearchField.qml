@@ -13,7 +13,6 @@ SearchField {
     signal queryEdited(string query)
     signal queryCommitted(string query)
 
-
     // textEdited (not textChanged): restoring a saved query when the page is created must not search again.
     onTextEdited: {
         field.queryEdited(field.text);

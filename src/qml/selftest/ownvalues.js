@@ -43,8 +43,7 @@ function plan(test, name, from, to) {
 }
 
 function expression(test) {
-    return [
-        open(test, "own expression", "editExpression", () => {
+    return [open(test, "own expression", "editExpression", () => {
             test.check(!test.findChild(OwnFiles.top(test), "changeInFile").visible, "a condition can be changed as a plain value");
         }),
         {
@@ -71,19 +70,13 @@ function expression(test) {
             run: () => test.shot("09w-own-expression"),
             delay: 400
         },
-        plan(test, "own expression", "one", "two"),
-        ...OwnFiles.write(test, "own expression", "09x-own-expression-review"),
-        open(test, "own expression back", "editExpression", () => edit(test)),
-        plan(test, "own expression back", "two", "one"),
-        ...OwnFiles.write(test, "own expression back", "09y-own-expression-back")
-    ];
+        plan(test, "own expression", "one", "two"), ...OwnFiles.write(test, "own expression", "09x-own-expression-review"), open(test, "own expression back", "editExpression", () => edit(test)), plan(test, "own expression back", "two", "one"), ...OwnFiles.write(test, "own expression back", "09y-own-expression-back")];
 }
 
 function remove(test) {
     const outcome = () => OwnFiles.own(test).outcome;
 
-    return [
-        open(test, "own removal", "removeFromFile", () => test.findChild(OwnFiles.top(test), "removeFromFile").clicked()),
+    return [open(test, "own removal", "removeFromFile", () => test.findChild(OwnFiles.top(test), "removeFromFile").clicked()),
         {
             name: "own removal: the review says what is left",
             timeout: 120000,
@@ -125,8 +118,7 @@ function remove(test) {
         },
         open(test, "own removal undone", "editExpression", () => {
             test.check(OwnFiles.own(test).places[Object.keys(OwnFiles.own(test).places)[0]].expression.includes("\"one\""), "places: " + JSON.stringify(OwnFiles.own(test).places));
-        })
-    ];
+        })];
 }
 
 function steps(test) {

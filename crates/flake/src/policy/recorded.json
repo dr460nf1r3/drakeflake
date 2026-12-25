@@ -3,9 +3,7 @@
     "allowInsecurePredicate": [],
     "allowUnfree": [],
     "allowUnfreePredicate": [],
-    "permittedInsecurePackages": [
-      "/etc/nixos/extra.nix"
-    ]
+    "permittedInsecurePackages": ["/etc/nixos/extra.nix"]
   },
   "listMerges": true,
   "overridden": false,

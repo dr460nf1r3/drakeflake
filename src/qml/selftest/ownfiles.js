@@ -85,19 +85,13 @@ function planChange(test, name, value) {
 }
 
 function change(test) {
-    return [
-        openChange(test, "own file"),
+    return [openChange(test, "own file"),
         {
             name: "screenshot own file editor",
             run: () => test.shot("09r-own-change"),
             delay: 400
         },
-        planChange(test, "own file", "/dev/vda"),
-        ...write(test, "own file", "09s-own-review"),
-        openChange(test, "own file back"),
-        planChange(test, "own file back", "nodev"),
-        ...write(test, "own file back", "09t-own-review-back")
-    ];
+        planChange(test, "own file", "/dev/vda"), ...write(test, "own file", "09s-own-review"), openChange(test, "own file back"), planChange(test, "own file back", "nodev"), ...write(test, "own file back", "09t-own-review-back")];
 }
 
 function rename(test) {

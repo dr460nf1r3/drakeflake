@@ -60,6 +60,7 @@ TestCase {
     Component {
         id: pageComponent
 
-        Kirigami.Page {}
+        Kirigami.Page {
+        }
     }
 }

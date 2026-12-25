@@ -29,8 +29,7 @@ function typed(test, name, option, value) {
 }
 
 function write(test) {
-    return [
-        typed(test, "own place", added, "true"),
+    return [typed(test, "own place", added, "true"),
         {
             name: "own place: a file without the option can take it",
             timeout: 600000,

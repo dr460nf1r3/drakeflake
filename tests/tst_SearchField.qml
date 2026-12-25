@@ -21,7 +21,8 @@ Item {
     Component {
         id: pickerComponent
 
-        FilterPicker {}
+        FilterPicker {
+        }
     }
 
     SignalSpy {

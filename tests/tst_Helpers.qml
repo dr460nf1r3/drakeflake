@@ -13,7 +13,8 @@ Item {
     Component {
         id: pageComponent
 
-        Kirigami.Page {}
+        Kirigami.Page {
+        }
     }
 
     Kirigami.PageRow {

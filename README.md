@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/dr460nf1r3/drakeflake/actions/workflows/ci.yml"><img src="https://github.com/dr460nf1r3/drakeflake/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <a href="http://commitizen.github.io/cz-cli/"><img src="https://img.shields.io/badge/commitizen-friendly-brightgreen.svg" alt="Commitizen friendly"></a>
+  <a href="https://www.conventionalcommits.org"><img src="https://img.shields.io/badge/conventional-commits-brightgreen.svg" alt="Conventional Commits"></a>
   <a href="https://github.com/dr460nf1r3/drakeflake/releases"><img src="https://img.shields.io/github/v/release/dr460nf1r3/drakeflake" alt="Latest Release"></a>
 </p>
 
@@ -85,8 +85,8 @@ install also brings the polkit actions that give the password prompts a clear de
 
 ## How to release a new version?
 
-Versions are git tags in semantic versioning, written by commitizen from the commit history. The CI turns every new tag
-into a GitHub release.
+Versions are git tags in semantic versioning, chosen from the types of the commits since the last tag. The CI turns every
+new tag into a GitHub release.
 
 ## License
 
