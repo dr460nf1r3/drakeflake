@@ -221,7 +221,7 @@ Kirigami.ScrollablePage {
         // Half-typed text sits in a draft, but the cursor would be lost with the delegate.
         cacheBuffer: Kirigami.Units.gridUnit * 60
 
-        header: ColumnLayout {
+        header: ListHeader {
             width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
             spacing: Kirigami.Units.largeSpacing
 

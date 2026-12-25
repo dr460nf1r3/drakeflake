@@ -24,4 +24,14 @@ fn main() -> std::process::ExitCode {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn main() {}
+fn main() {
+    use std::io::Write as _;
+
+    // The exit code still tells the failure when stderr is closed.
+    writeln!(
+        std::io::stderr(),
+        "drakeflake-krunner answers KRunner, which macOS does not have"
+    )
+    .ok();
+    std::process::exit(1);
+}

@@ -49,13 +49,7 @@ Kirigami.ScrollablePage {
         model: page.builds ? page.builds.rows : []
         currentIndex: -1
 
-        header: ColumnLayout {
-            width: ListView.view ? ListView.view.width : 0
-            spacing: 0
-
-            // It gets its text after the list has its place, which then stays below it.
-            onHeightChanged: list.positionViewAtBeginning()
-
+        header: ListHeader {
             Controls.Label {
                 objectName: "buildTimesSummary"
                 Layout.fillWidth: true

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
@@ -39,24 +40,14 @@ Kirigami.ScrollablePage {
         currentIndex: -1
         reuseItems: true
 
-        header: Item {
-            width: ListView.view ? ListView.view.width : 0
-            height: overview.visible ? overview.implicitHeight + Kirigami.Units.largeSpacing * 2 : 0
-
+        header: ListHeader {
             FunctionsOverview {
-                id: overview
-
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.largeSpacing
                 visible: page.functions.state === "ready" && !page.functions.browsing
                 app: page.app
 
                 onNamespaceChosen: name => page.functions.set_namespace(name)
-
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    top: parent.top
-                    margins: Kirigami.Units.largeSpacing
-                }
             }
         }
         delegate: FunctionRow {

@@ -132,6 +132,22 @@ Item {
             return Array.from(item.children ?? []).reduce((all, child) => all.concat(shownTexts(child)), own);
         }
 
+        function test_theNoticeLeavesTheListAtItsTop(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            waitForRendering(page);
+            const height = page.flickable.headerItem.height;
+            fakeGenerations.finish(false);
+            const generation = fakeGenerations.generations[0];
+            fakeGenerations.generations = Array.from({
+                length: 30
+            }, (_, at) => Object.assign({}, generation, {
+                    id: 41 - at
+                }));
+            tryVerify(() => page.flickable.headerItem.height > height);
+            wait(400);
+            compare(page.flickable.contentY, page.flickable.originY);
+        }
+
         function test_aHomeIsInUseAndNeverBooted(): void {
             const before = fakeSystem.capabilities;
             fakeSystem.capabilities = {

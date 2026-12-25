@@ -124,10 +124,7 @@ Kirigami.ScrollablePage {
 
         model: page.generations
 
-        header: ColumnLayout {
-            width: ListView.view ? ListView.view.width : 0
-            spacing: 0
-
+        header: ListHeader {
             Controls.Label {
                 Layout.fillWidth: true
                 padding: Kirigami.Units.largeSpacing
@@ -141,7 +138,7 @@ Kirigami.ScrollablePage {
                 Layout.margins: Kirigami.Units.smallSpacing
                 visible: page.generations.length > 0 && !page.generations.some(generation => generation.running)
                 type: Kirigami.MessageType.Information
-                text: qsTr("The running system is not one of these generations (it was activated with Test). It is replaced by the default generation at the next boot.")
+                text: qsTr("The running system is not one of these generations, so the next boot starts the default one instead. This happens after Test, and when a switch stops with an error before it saves the generation. Switch again to keep the running system.")
             }
         }
         delegate: Controls.Control {

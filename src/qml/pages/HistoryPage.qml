@@ -72,10 +72,7 @@ Kirigami.ScrollablePage {
 
         model: page.entries
 
-        header: ColumnLayout {
-            width: ListView.view ? ListView.view.width : 0
-            spacing: 0
-
+        header: ListHeader {
             GitCard {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing

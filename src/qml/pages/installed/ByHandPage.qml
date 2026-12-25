@@ -36,10 +36,7 @@ Kirigami.ScrollablePage {
         model: page.installed.by_hand
         currentIndex: -1
 
-        header: ColumnLayout {
-            width: ListView.view ? ListView.view.width : 0
-            spacing: 0
-
+        header: ListHeader {
             Controls.Label {
                 objectName: "byHandIntro"
                 Layout.fillWidth: true

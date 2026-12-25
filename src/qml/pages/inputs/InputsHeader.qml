@@ -5,9 +5,10 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
 
-ColumnLayout {
+ListHeader {
     id: header
 
     required property var app

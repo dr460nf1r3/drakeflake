@@ -86,9 +86,10 @@ fn the_revision_that_was_checked_is_evaluated() {
 
 #[test]
 fn a_flake_that_names_a_folder_of_this_machine_is_never_evaluated() {
-    let github = r#""owner":"NixOS","repo":"nixpkgs","rev":"f20cd90e28fe0403873f473b29e42662cd86e8c4","type":"github""#;
-    let metadata = METADATA.replace(github, r#""path":"/home/me","type":"path""#);
-    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(&metadata))]);
+    let mut metadata: Value = serde_json::from_str(METADATA).unwrap();
+    metadata["locks"]["nodes"]["nixpkgs"]["locked"] =
+        serde_json::json!({ "path": "/home/me", "type": "path" });
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(&metadata.to_string()))]);
 
     let error = read_offer(&Nix::new(exec), &sops()).unwrap_err();
 

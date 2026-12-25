@@ -64,8 +64,7 @@ Kirigami.ScrollablePage {
         model: page.caches.rows
         currentIndex: -1
 
-        header: ColumnLayout {
-            width: ListView.view ? ListView.view.width : 0
+        header: ListHeader {
             spacing: Kirigami.Units.smallSpacing
 
             Controls.Label {

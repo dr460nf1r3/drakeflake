@@ -185,13 +185,12 @@ Item {
             const select = action(page, "fleetSelectPending");
             verify(!select.visible, "nothing is out of sync yet");
 
-            const node = (name, inSync, deployable) => ({
-                        name: name,
-                        target: "",
-                        in_sync: inSync,
-                        deployable: deployable
-                    });
             const before = fakeFleet.nodes;
+            const node = (name, inSync, deployable) => Object.assign({}, before[0], {
+                    name: name,
+                    in_sync: inSync,
+                    deployable: deployable
+                });
             fakeFleet.nodes = [node("one", "no", true), node("two", "same", true), node("three", "no", false), node("four", "yes", true)];
             verify(select.visible);
             select.trigger();

@@ -1566,7 +1566,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+25"/>
         <source>This machine spent %1 on builds for the running system.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1624,7 +1624,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+25"/>
         <source>These packages are in your user profile (nix profile or nix-env). An update of the configuration does not update them. Add a package to the configuration and apply, then remove the copy in the profile.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1781,7 +1781,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+38"/>
         <source>Nix downloads packages from these servers instead of building them. It only accepts what is signed with one of the public keys.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4812,7 +4812,7 @@
 <context>
     <name>FunctionsPage</name>
     <message>
-        <location filename="../src/qml/pages/FunctionsPage.qml" line="+20"/>
+        <location filename="../src/qml/pages/FunctionsPage.qml" line="+21"/>
         <source>Functions</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4850,7 +4850,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+63"/>
         <source>Every rebuild creates a generation. Test runs one until the next reboot, Boot makes it the default from the next boot on, Switch does both now. Compare lists what differs from the running system.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4861,7 +4861,7 @@
     </message>
     <message>
         <location line="+8"/>
-        <source>The running system is not one of these generations (it was activated with Test). It is replaced by the default generation at the next boot.</source>
+        <source>The running system is not one of these generations, so the next boot starts the default one instead. This happens after Test, and when a switch stops with an error before it saves the generation. Switch again to keep the running system.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5384,7 +5384,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+45"/>
         <source>Each save keeps the settings it replaced. Restoring writes them back (and keeps the current ones here). Rebuild afterwards to use them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6115,7 +6115,7 @@
 <context>
     <name>InputsHeader</name>
     <message>
-        <location filename="../src/qml/pages/inputs/InputsHeader.qml" line="+40"/>
+        <location filename="../src/qml/pages/inputs/InputsHeader.qml" line="+41"/>
         <location line="+20"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
