@@ -9,7 +9,7 @@ use crate::flake_target::{folder_ref, local_flake_dir, validate_flake};
 use crate::hosts::is_missing_output;
 use crate::nix::Nix;
 
-const HIVE_OUTPUT: &str = "colmenaHive";
+pub const HIVE_OUTPUT: &str = "colmenaHive";
 const COLMENA_INPUT: &str = "colmena";
 const NIXOS_ANYWHERE_INPUT: &str = "nixos-anywhere";
 

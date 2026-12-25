@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use drakeflake_checkup::CheckupError;
+use drakeflake_checkup::{CheckupError, Kind, Reason, Remark, Useless};
 use drakeflake_exec::ExecError;
 use drakeflake_validate::Site;
 
@@ -19,25 +19,33 @@ fn finding(kind: Kind, fix: Option<Fix>) -> Finding {
 
 fn checked(findings: Vec<Finding>) -> CheckupModel {
     let mut model = CheckupModel::default();
-    model.handle(CheckupMsg::Checked(Ok(Checkup {
+    model.handle(checked_message(findings));
+    model
+}
+
+fn checked_message(findings: Vec<Finding>) -> CheckupMsg {
+    CheckupMsg::Checked(Ok(Checkup {
         target: drakeflake_flake::Target::default(),
         dir: PathBuf::from("/flake"),
         findings,
         missing: vec![Tool::Statix],
         problems: vec!["deadnix: no".to_owned()],
-    })));
-    model
+    }))
 }
 
 fn planned(number: PlanNumber, file: &str, diff: &str) -> CheckupMsg {
     CheckupMsg::Planned {
         number,
-        result: Ok(vec![FileChange {
-            file: file.to_owned(),
-            before: String::new(),
-            after: String::new(),
-            diff: diff.to_owned(),
-        }]),
+        result: Ok(FixPlan {
+            changes: vec![FileChange {
+                file: file.to_owned(),
+                before: String::new(),
+                after: String::new(),
+                diff: diff.to_owned(),
+            }],
+            touched: Vec::new(),
+        }),
+        notes: Vec::new(),
     }
 }
 
@@ -143,4 +151,82 @@ fn before_the_first_check_every_list_is_empty() {
     assert_eq!(model.missing(), json!([]));
     assert_eq!(model.problems(), json!([]));
     assert_eq!(model.plan(), json!([]));
+}
+
+fn useless(files: usize) -> Finding {
+    let files = (0..files).map(|number| format!("{number}.nix")).collect();
+
+    finding(
+        Kind::Useless(Useless {
+            reason: Reason::SetTwice(files),
+            remark: Some(Remark::Goes),
+            refusal: None,
+        }),
+        Some(Fix::RemoveSetting {
+            name: "a".into(),
+            option: "a".into(),
+        }),
+    )
+}
+
+#[test]
+fn a_new_search_replaces_the_settings_and_keeps_the_rest() {
+    let mut model = checked(vec![finding(Kind::Lint, None)]);
+    model.handle(CheckupMsg::Useless(Ok(vec![useless(1), useless(1)])));
+    model.handle(CheckupMsg::Useless(Ok(vec![useless(5)])));
+
+    let rows = model.rows();
+    assert_eq!(rows.as_array().unwrap().len(), 2);
+    assert_eq!(rows[0]["kind"], "lint");
+    assert_eq!(
+        rows[1]["other"],
+        json!({ "reason": "twice", "files": "0.nix, 1.nix, 2.nix, …", "comment": "goes", "refusal": "" })
+    );
+    assert_eq!(model.useless()["searched"], true);
+}
+
+#[test]
+fn a_check_repeats_the_search_that_was_made() {
+    let mut model = checked(Vec::new());
+    assert_eq!(model.useless()["searching"], false);
+
+    model.handle(CheckupMsg::Useless(Ok(Vec::new())));
+    model.start();
+    model.handle(CheckupMsg::Checked(Err(CheckupFailure::NotLocal)));
+    assert_eq!(model.useless()["searching"], false);
+
+    let again = checked_message(Vec::new());
+    model.handle(again);
+    assert_eq!(model.useless()["searching"], true);
+}
+
+#[test]
+fn the_end_of_a_stopped_search_does_not_end_the_next_one() {
+    let mut model = checked(Vec::new());
+    let cancelled =
+        || CheckupMsg::Useless(Err(CheckupError::Run(ExecError::Cancelled(None)).into()));
+
+    model.search_useless();
+    model.handle(cancelled());
+    assert_eq!(model.useless()["searching"], true);
+
+    model.search_useless();
+    model.handle(cancelled());
+    assert_eq!(model.useless()["searching"], false);
+    assert_eq!(model.error(), "");
+}
+
+#[test]
+fn the_notes_go_with_their_plan() {
+    let mut model = checked(vec![useless(1)]);
+
+    model.handle(CheckupMsg::Planned {
+        number: model.plan_number,
+        result: Ok(FixPlan::default()),
+        notes: vec!["a stays.".to_owned()],
+    });
+    assert_eq!(model.useless()["notes"], json!(["a stays."]));
+
+    model.drop_plan();
+    assert_eq!(model.useless()["notes"], json!([]));
 }

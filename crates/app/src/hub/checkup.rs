@@ -1,6 +1,7 @@
 //! Leftovers in the files of the flake, and those files once they are fixed.
 
 pub mod inputs;
+pub mod useless;
 
 use core::fmt;
 use core::str::FromStr as _;
@@ -16,7 +17,7 @@ use drakeflake_checkup::{
 use drakeflake_evaluate::Cache;
 use drakeflake_evaluate::cache::VALUES_FILE;
 use drakeflake_exec::{CancelToken, Context};
-use drakeflake_flake::{SystemKind, Target};
+use drakeflake_flake::{FlakeError, SystemKind, Target};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::OptionName;
 use drakeflake_store::ValueSnapshot;
@@ -35,10 +36,13 @@ pub enum CheckupMsg {
     Checked(Result<Checkup, CheckupFailure>),
     Planned {
         number: PlanNumber,
-        result: Result<Vec<FileChange>, CheckupFailure>,
+        result: Result<FixPlan, CheckupFailure>,
+        /// Which settings stay after all, and why.
+        notes: Vec<String>,
     },
     Applied(Outcome),
     Own(OwnFilesMsg),
+    Useless(Result<Vec<Finding>, CheckupFailure>),
 }
 
 #[derive(Debug)]
@@ -50,6 +54,13 @@ pub struct Checkup {
     pub missing: Vec<Tool>,
     /// What went wrong with the tools that are.
     pub problems: Vec<String>,
+}
+
+#[derive(Debug, Default)]
+pub struct FixPlan {
+    pub changes: Vec<FileChange>,
+    /// Options that lose a setting.
+    pub touched: Vec<OptionName>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,13 +76,16 @@ pub struct FileChange {
 pub enum CheckupFailure {
     NotLocal,
     Check(CheckupError),
+    Flake(FlakeError),
+    Unproven(String),
 }
 
 impl CheckupFailure {
     pub const fn is_cancelled(&self) -> bool {
         match self {
-            Self::NotLocal => false,
+            Self::NotLocal | Self::Unproven(_) => false,
             Self::Check(error) => error.is_cancelled(),
+            Self::Flake(error) => error.is_cancelled(),
         }
     }
 }
@@ -81,6 +95,8 @@ impl fmt::Display for CheckupFailure {
         match self {
             Self::NotLocal => f.write_str("Only a flake in a local folder can be checked."),
             Self::Check(error) => error.fmt(f),
+            Self::Flake(error) => error.fmt(f),
+            Self::Unproven(reasons) => f.write_str(reasons),
         }
     }
 }
@@ -88,8 +104,9 @@ impl fmt::Display for CheckupFailure {
 impl core::error::Error for CheckupFailure {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
-            Self::NotLocal => None,
+            Self::NotLocal | Self::Unproven(_) => None,
             Self::Check(error) => Some(error),
+            Self::Flake(error) => Some(error),
         }
     }
 }
@@ -97,6 +114,12 @@ impl core::error::Error for CheckupFailure {
 impl From<CheckupError> for CheckupFailure {
     fn from(error: CheckupError) -> Self {
         Self::Check(error)
+    }
+}
+
+impl From<FlakeError> for CheckupFailure {
+    fn from(error: FlakeError) -> Self {
+        Self::Flake(error)
     }
 }
 
@@ -166,26 +189,43 @@ pub fn check(hub: &Arc<Hub>) -> CancelToken {
     })
 }
 
-pub fn plan(hub: &Arc<Hub>, number: PlanNumber, fixes: Vec<(String, Fix)>) {
+pub fn plan(hub: &Arc<Hub>, number: PlanNumber, fixes: Vec<(String, Fix)>) -> CancelToken {
     let epoch = hub.session().target_epoch();
 
-    hub.spawn_background("plan-fixes", move |hub, nix| {
-        let result = local_target(hub).and_then(|(_, dir)| planned(nix.context(), &dir, fixes));
+    hub.spawn_cancellable("plan-fixes", move |hub, nix| {
+        let mut notes = Vec::new();
+
+        let result = local_target(hub).and_then(|(target, dir)| {
+            let proven = useless::proven(hub, nix, (&target, &dir), fixes, &mut notes)?;
+            let touched = useless::options_of(&proven.fixes);
+            let changes = planned(nix.context(), &dir, proven.fixes)?;
+            useless::check_unedited(&proven.texts, &changes)?;
+            Ok(FixPlan { changes, touched })
+        });
 
         hub.post_about_target(epoch, |mail| {
-            mail.checkup.post(CheckupMsg::Planned { number, result });
+            mail.checkup.post(CheckupMsg::Planned {
+                number,
+                result,
+                notes,
+            });
         });
-    });
+    })
 }
 
-pub fn apply(hub: &Arc<Hub>, changes: Vec<FileChange>) -> Result<(), HubError> {
+pub fn apply(hub: &Arc<Hub>, plan: FixPlan) -> Result<(), HubError> {
     let dir = hub
         .target()
         .and_then(|target| target.local_dir())
         .ok_or(HubError::NoLocalFlake)?;
 
     hub.spawn_exclusive("fix-flake", Reporting::Shown, move |run| {
-        let outcome = run.fix_files(&dir, &changes);
+        let outcome = if plan.touched.is_empty() {
+            run.fix_files(&dir, &plan.changes)
+        } else {
+            run.write_and_reload(&dir, &plan.changes, plan.touched)
+        };
+
         run.mail().checkup.post(CheckupMsg::Applied(outcome));
         outcome
     })

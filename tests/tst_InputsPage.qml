@@ -70,6 +70,7 @@ Item {
     QtObject {
         id: fakeStack
 
+        property int currentIndex: 0
         property var items: []
         readonly property int depth: fakeStack.items.length
 

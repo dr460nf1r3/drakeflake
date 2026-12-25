@@ -4,6 +4,7 @@ import QtTest
 
 import "../src/qml/pages/entries"
 import "../src/qml/pages/entries/form.js" as Form
+import "../src/qml/pages/entries/own.js" as Own
 
 Item {
     id: root
@@ -34,6 +35,21 @@ Item {
         }
     }
 
+    QtObject {
+        id: fakeStack
+
+        property var pushed: []
+        property var closed: []
+
+        function push(page: var): void {
+            fakeStack.pushed = fakeStack.pushed.concat([page]);
+        }
+
+        function removePage(page: var): void {
+            fakeStack.closed = fakeStack.closed.concat([page]);
+        }
+    }
+
     TestCase {
         property var app: null
 
@@ -41,6 +57,14 @@ Item {
             // A temporary one would go before the pages that read it.
             app?.destroy();
             app = appComponent.createObject(root);
+            app.pageStack = fakeStack;
+        }
+
+        function cleanup(): void {
+            for (const page of fakeStack.pushed)
+                page.destroy();
+            fakeStack.pushed = [];
+            fakeStack.closed = [];
         }
 
         function opened(entry: string, fresh: bool): var {
@@ -55,6 +79,208 @@ Item {
 
         function fieldOf(page: var, path: string): var {
             return findChild(page, "fieldList").itemAtIndex(page.shown.findIndex(field => field.path === path));
+        }
+
+        function look(changed: var): void {
+            const own = app.checkupModel;
+            const file = name => ({
+                        path: "/flake/" + name,
+                        name: name,
+                        refusal: ""
+                    });
+            own.own_files = own.state({
+                entries: {
+                    "users.users.alice": {
+                        "users.users.alice": Object.assign({
+                            files: [file("users.nix"), file("more.nix")],
+                            fields: {},
+                            removal: "",
+                            risk: "none"
+                        }, changed)
+                    }
+                }
+            });
+        }
+
+        function test_typedValuesGoToTheChosenFileAtOnce(): void {
+            const page = opened("users.users.alice", false);
+            const own = app.checkupModel;
+            tryVerify(() => own.calls.length === 1);
+            compare(own.calls[0][1], "users.users.alice");
+            compare(own.calls[0][2][0].fields.map(field => field.name.split(".").pop()), ["uid", "isNormalUser", "password"]);
+            const write = findChild(page, "writeEntry");
+            verify(!write.visible);
+
+            look({
+                fields: {
+                    "users.users.alice.uid": {
+                        file: "users.nix",
+                        input: "1",
+                        refusal: ""
+                    }
+                }
+            });
+            verify(write.visible && !write.enabled);
+            compare(findChild(fieldOf(page, "uid"), "ownField").text, "Set in users.nix");
+            verify(!findChild(fieldOf(page, "password"), "ownField").visible);
+
+            fieldOf(page, "uid").edited({
+                text: "bad"
+            });
+            write.clicked();
+            verify(findChild(page, "entryProblem").text.includes("uid: refused"));
+            compare(own.calls.length, 1);
+
+            fieldOf(page, "uid").edited({
+                text: "7"
+            });
+            fieldOf(page, "password").edited({
+                text: "x"
+            });
+            findChild(page, "ownFilePicker").picked("/flake/more.nix");
+            write.clicked();
+            compare(own.calls.pop(), ["plan_entry", "set",
+                {
+                    entry: "users.users.alice",
+                    files: ["/flake/more.nix", "/flake/users.nix"],
+                    fields: [
+                        {
+                            name: "users.users.alice.uid",
+                            type: "string",
+                            input: "7"
+                        },
+                        {
+                            name: "users.users.alice.password",
+                            type: "string",
+                            input: "x"
+                        }
+                    ]
+                }
+            ]);
+            compare(fakeStack.pushed.length, 1);
+
+            own.own_files = own.state({
+                written: ["users.users.alice.uid"],
+                outcome: {
+                    state: "done",
+                    option: "",
+                    detail: ""
+                }
+            });
+            compare(Object.keys(app.unstagedDrafts), ["option:users.users.alice.password"]);
+        }
+
+        function test_aValueThatStaysOutOfTheFileSaysWhy(): void {
+            const page = opened("users.users.alice", false);
+            look({
+                fields: {
+                    "users.users.alice.uid": {
+                        file: "users.nix",
+                        input: "",
+                        refusal: "It is <b>computed</b>."
+                    }
+                }
+            });
+            const refusals = findChild(page, "writeRefusals");
+            fieldOf(page, "uid").edited({
+                text: "7"
+            });
+            compare(findChild(fieldOf(page, "uid"), "ownField").text, "users.nix: It is <b>computed</b>.");
+            compare(refusals.text, "uid: It is <b>computed</b>.");
+            compare(refusals.textFormat, Text.PlainText);
+            verify(!findChild(page, "writeEntry").enabled);
+
+            const reason = change => {
+                page.drop("users.users.alice.password");
+                fieldOf(page, "password").edited(Object.assign({
+                    text: "x"
+                }, change));
+                return refusals.text.split("password: ")[1] ?? "";
+            };
+            compare(reason({}), "");
+            verify(findChild(page, "writeEntry").enabled);
+            verify(reason({
+                mode: "expression"
+            }).includes("expression"));
+            verify(reason({
+                priority: "force"
+            }).includes("priority"));
+            verify(reason({
+                host: "alpha"
+            }).includes("one host"));
+            app.changes.staged["users.users.alice.password"] = "y";
+            app.changes.revision++;
+            verify(reason({}).includes("staged change"));
+        }
+
+        function test_aMergedListStaysOutOfTheFile(): void {
+            const draft = {
+                name: "a.b",
+                text: "x",
+                mode: "typed",
+                priority: "",
+                host: "",
+                specialisation: ""
+            };
+            const refusal = (own, merges) => Own.refusal(draft, {
+                    state: ""
+                }, {
+                    merges: merges,
+                    valueInput: "wheel\naudio"
+                }, {
+                    fields: {
+                        "a.b": {
+                            file: "a.nix",
+                            input: own,
+                            refusal: ""
+                        }
+                    }
+                }, null);
+            verify(refusal("wheel", true).includes("Other files"));
+            compare(refusal("wheel\naudio", true), "");
+            compare(refusal("wheel", false), "");
+
+            const info = {
+                merges: true,
+                valueInput: "wheel",
+                locations: [
+                    {
+                        file: "/nix/store/x.nix",
+                        local: false
+                    }
+                ]
+            };
+            const unset = {
+                fields: {}
+            };
+            const target = {
+                refusal: ""
+            };
+            const setting = {
+                state: ""
+            };
+            verify(Own.refusal(draft, setting, info, unset, target).includes("Other files"));
+            info.locations = [];
+            compare(Own.refusal(draft, setting, info, unset, target), "");
+        }
+
+        function test_theFormClosesWhenItsEntryIsGone(): void {
+            const page = opened("users.users.alice", false);
+            look({});
+            findChild(page, "removeOwnEntry").clicked();
+            tryVerify(() => findChild(page, "ownActions").removeDialog.opened);
+            findChild(page, "ownActions").removeDialog.close();
+
+            const own = app.checkupModel;
+            own.own_files = own.state({
+                written: ["users.users.alice"],
+                outcome: {
+                    state: "done",
+                    option: "",
+                    detail: ""
+                }
+            });
+            compare(fakeStack.closed, [page]);
         }
 
         function test_aNewEntryIsStagedOnceItHasWhatItNeeds(): void {

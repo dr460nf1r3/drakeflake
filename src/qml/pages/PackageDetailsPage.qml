@@ -228,6 +228,10 @@ Kirigami.ScrollablePage {
                 details: page
             }
 
+            OwnListButtons {
+                details: page
+            }
+
             LabelButton {
                 objectName: "undoPackage"
                 visible: page.pkgState === "add" || page.pkgState === "remove"

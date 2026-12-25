@@ -5,14 +5,14 @@ use drakeflake_checkup::diff;
 use drakeflake_edit::{EditError, name_in};
 use drakeflake_exec::Context;
 use drakeflake_flake::{Nix, Target, TypeCheck, check_value};
-use drakeflake_render::{OptionName, render_value};
+use drakeflake_render::{NixValue, OptionName, render_value};
 use drakeflake_validate::{OptionType, parse_input};
 
 use super::super::checkup::FileChange;
 use super::super::{Hub, HubError};
 use super::error::OwnFileError;
 use super::hosts::Imports;
-use super::place::inside;
+use super::place::{Own, inside};
 use super::verdict::{Check, Expected, unchanged};
 use super::{OwnOption, OwnPlan, Renaming, flake_folder};
 
@@ -55,40 +55,75 @@ pub fn change(
 ) -> Result<OwnPlan, OwnFileError> {
     let target = target_of(hub)?;
     let dir = flake_folder(hub)?;
-    let file = inside(&dir, file)?;
-    let before = file.read_own()?;
-    let name = name_in(&before, &option.name).ok_or(EditError::NotFound)?;
+    let setting = Own::read(&dir, &option.name, file)?;
 
     let ty = OptionType::from(option.type_name.as_str());
     let value = parse_input(&ty, input).map_err(OwnFileError::other)?;
     let text = render_value(&value);
-    let after = drakeflake_edit::replace(&before, &name, &text)?;
-    let own = file_change(nix.context(), file.name, before, after)?;
+    let after = drakeflake_edit::replace(&setting.text, &setting.name, &text)?;
+    let own = file_change(nix.context(), setting.file.name, setting.text, after)?;
 
-    let mut notes = Vec::new();
+    let (expected, note) = checked(nix, &target, option, &value)?;
 
-    let expected = match check_value(nix, &target, &option.name, &text) {
-        Ok(TypeCheck::Valid | TypeCheck::Unknown) => Expected::written(&value, ty.merges()),
-        Ok(TypeCheck::Invalid(wanted)) => return Err(OwnFileError::WrongType(wanted)),
-        Ok(TypeCheck::Failed(reason)) => return Err(OwnFileError::CheckFailed(reason)),
-        Err(error) if error.is_cancelled() => return Err(error.into()),
-        Err(error) => {
-            notes.push(format!("The value was not checked: {error}"));
-            Expected::WasBroken
-        }
-    };
+    Ok(one_setting(
+        &option.name,
+        own,
+        &Imports::read(hub, nix, &target, &dir)?,
+        (expected, note.into_iter().collect()),
+    ))
+}
 
-    Ok(OwnPlan {
-        hosts: vec![Imports::read(hub, nix, &target, &dir)?.of(&own.file)],
+pub fn one_setting(
+    option: &OptionName,
+    own: FileChange,
+    imports: &Imports,
+    (expected, notes): (Expected, Vec<String>),
+) -> OwnPlan {
+    OwnPlan {
+        hosts: vec![imports.of(&own.file)],
         own: vec![own],
         handover: None,
         notes,
         checks: vec![Check {
-            option: option.name.clone(),
+            option: option.clone(),
             expected,
         }],
-        touched: vec![option.name.clone()],
-    })
+        touched: vec![option.clone()],
+    }
+}
+
+pub fn checked(
+    nix: &Nix,
+    target: &Target,
+    option: &OwnOption,
+    value: &NixValue,
+) -> Result<(Expected, Option<String>), OwnFileError> {
+    let merges = OptionType::from(option.type_name.as_str()).merges();
+    let note = check_type(nix, target, &option.name, &render_value(value))?;
+
+    let expected = if note.is_none() {
+        Expected::written(value, merges)
+    } else {
+        Expected::WasBroken
+    };
+
+    Ok((expected, note))
+}
+
+/// Not an error when the check itself could not run, but a note.
+pub fn check_type(
+    nix: &Nix,
+    target: &Target,
+    option: &OptionName,
+    source: &str,
+) -> Result<Option<String>, OwnFileError> {
+    match check_value(nix, target, option, source) {
+        Ok(TypeCheck::Valid | TypeCheck::Unknown) => Ok(None),
+        Ok(TypeCheck::Invalid(wanted)) => Err(OwnFileError::WrongType(wanted)),
+        Ok(TypeCheck::Failed(reason)) => Err(OwnFileError::CheckFailed(reason)),
+        Err(error) if error.is_cancelled() => Err(error.into()),
+        Err(error) => Ok(Some(format!("The value was not checked: {error}"))),
+    }
 }
 
 /// What cannot be renamed is left out and named.

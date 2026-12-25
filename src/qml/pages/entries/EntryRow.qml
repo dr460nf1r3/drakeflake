@@ -12,11 +12,14 @@ Controls.ItemDelegate {
     id: row
 
     required property var modelData
+    // What can be done in the files of the user. Null until they were read.
+    property var place: null
     readonly property bool own: row.modelData.locations.length > 0
 
     signal opened(string option)
     signal locationOpened(string file, int line)
     signal removeRequested(var row)
+    signal ownRemovalRequested(string option)
     signal restoreRequested(string option)
     signal discardRequested(string option)
 
@@ -91,19 +94,14 @@ Controls.ItemDelegate {
                 onOpened: (file, line) => row.locationOpened(file, line)
             }
 
-            Controls.Label {
+            EntryHint {
                 objectName: "entryOwnHint"
-                Layout.fillWidth: true
-                visible: row.own
-                wrapMode: Text.Wrap
-                font: Kirigami.Theme.smallFont
-                opacity: 0.75
-                text: qsTr("This entry is in a file of your own. To remove it, delete it there.")
+                text: row.place?.removal ?? ""
             }
 
             Flow {
                 Layout.fillWidth: true
-                visible: row.modelData.managed || row.modelData.staged || row.modelData.removed || row.modelData.drafts > 0
+                visible: row.place !== null || row.modelData.managed || row.modelData.staged || row.modelData.removed || row.modelData.drafts > 0
                 spacing: Kirigami.Units.smallSpacing
 
                 LabelButton {
@@ -113,6 +111,12 @@ Controls.ItemDelegate {
                     icon.name: "edit-delete"
 
                     onClicked: row.removeRequested(row.modelData)
+                }
+
+                RemoveOwnButton {
+                    place: row.place
+
+                    onClicked: row.ownRemovalRequested(row.modelData.option)
                 }
 
                 LabelButton {

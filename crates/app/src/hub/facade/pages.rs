@@ -152,23 +152,41 @@ impl Hub {
         checkup::check(self)
     }
 
-    pub fn plan_fixes(self: &Arc<Self>, number: PlanNumber, fixes: Vec<(String, Fix)>) {
-        checkup::plan(self, number, fixes);
+    pub fn plan_fixes(
+        self: &Arc<Self>,
+        number: PlanNumber,
+        fixes: Vec<(String, Fix)>,
+    ) -> CancelToken {
+        checkup::plan(self, number, fixes)
     }
 
-    pub fn apply_fixes(
-        self: &Arc<Self>,
-        changes: Vec<checkup::FileChange>,
-    ) -> Result<(), HubError> {
-        checkup::apply(self, changes)
+    pub fn find_useless_settings(self: &Arc<Self>) -> CancelToken {
+        checkup::useless::find(self)
+    }
+
+    pub fn apply_fixes(self: &Arc<Self>, plan: checkup::FixPlan) -> Result<(), HubError> {
+        checkup::apply(self, plan)
     }
 
     pub fn look_at_own_files(self: &Arc<Self>, option: OwnOption, files: Vec<PathBuf>) {
+        ownfiles::look_for_adoption(self, option.clone(), files.clone());
         ownfiles::look(self, option, files);
+    }
+
+    pub fn look_at_own_entries(self: &Arc<Self>, key: String, entries: Vec<ownfiles::OwnEntry>) {
+        ownfiles::look_at_entries(self, key, entries);
     }
 
     pub fn list_own_files(self: &Arc<Self>, option: OptionName) -> CancelToken {
         ownfiles::list_targets(self, option)
+    }
+
+    pub fn list_places(self: &Arc<Self>, placement: ownfiles::Placement) -> CancelToken {
+        ownfiles::list_places(self, placement)
+    }
+
+    pub fn look_for_lists(self: &Arc<Self>, query: ownfiles::ListQuery) -> CancelToken {
+        ownfiles::look_for_lists(self, query)
     }
 
     pub fn plan_own_files(

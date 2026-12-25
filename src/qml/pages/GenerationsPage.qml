@@ -66,7 +66,7 @@ Kirigami.ScrollablePage {
             tooltip: qsTr("When a package changed its version")
             enabled: page.generations.length > 0
 
-            onTriggered: page.app.pageStack.push(page.app.createPage(historyPage, {}))
+            onTriggered: Helpers.push(page.app.pageStack, page.app.createPage(historyPage, {}))
         },
         Kirigami.Action {
             text: qsTr("Refresh")

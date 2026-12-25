@@ -1,4 +1,8 @@
+mod adoptions;
+mod entries;
 mod moves;
+mod placements;
+mod values;
 
 use std::os::unix::fs::{PermissionsExt as _, symlink};
 use std::sync::Mutex;
@@ -21,6 +25,7 @@ struct Fixture {
     dir: tempfile::TempDir,
     hub: Arc<Hub>,
     value: Arc<Mutex<&'static str>>,
+    definitions: Arc<Mutex<&'static str>>,
 }
 
 impl Fixture {
@@ -31,9 +36,21 @@ impl Fixture {
         std::fs::write(dir.path().join("flake.nix"), "{ }\n").unwrap();
         let value = Arc::new(Mutex::new("true"));
         let shared = Arc::clone(&value);
+        let definitions = Arc::new(Mutex::new("null"));
+        let defined = Arc::clone(&definitions);
 
-        let (_runner, exec) =
-            ScriptedRunner::start(move |call| Ok(reply(call, *shared.lock().unwrap())));
+        let (_runner, exec) = ScriptedRunner::start(move |call| {
+            Ok(
+                if call
+                    .arg_after("--apply")
+                    .is_some_and(|apply| apply.contains("onlyDefault"))
+                {
+                    success(*defined.lock().unwrap())
+                } else {
+                    reply(call, *shared.lock().unwrap())
+                },
+            )
+        });
 
         let hub = Arc::new(Hub::with_context(exec));
         set_target(&hub, Some(local_target(dir.path())));
@@ -43,7 +60,12 @@ impl Fixture {
             ..LayoutConfig::default()
         });
 
-        Self { dir, hub, value }
+        Self {
+            dir,
+            hub,
+            value,
+            definitions,
+        }
     }
 
     fn read(&self, file: &str) -> String {

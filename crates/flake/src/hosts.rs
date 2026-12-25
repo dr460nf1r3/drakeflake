@@ -9,6 +9,7 @@ use crate::command::{failure, parse_json, run_nix, run_nix_raw};
 use crate::error::FlakeError;
 use crate::expr::EVAL_VERSION;
 use crate::flake_target::{SystemKind, Target, local_flake_dir, validate_flake, validate_host};
+use crate::hive::HIVE_OUTPUT;
 use crate::nix::Nix;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -20,7 +21,7 @@ pub struct Host {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostList {
     pub hosts: Vec<Host>,
-    /// Without the home configurations when they fail to evaluate.
+    /// `false` when home configurations fail to evaluate or have no usable name.
     pub complete: bool,
 }
 
@@ -181,12 +182,15 @@ pub fn list_hosts(nix: &Nix, flake: &str) -> Result<HostList, FlakeError> {
         )
     });
 
-    let complete = homes.is_some();
+    let homes = homes.map(|all| (all.len(), usable(all)));
+    let complete = homes
+        .as_ref()
+        .is_some_and(|(all, usable)| *all == usable.len());
 
     let names = HostNames {
         nixos: nixos?,
         darwin: darwin?,
-        homes: usable(homes.unwrap_or_default()),
+        homes: homes.map(|(_, usable)| usable).unwrap_or_default(),
     };
 
     let hosts = names.into_hosts(SystemKind::native());
@@ -199,6 +203,13 @@ pub fn list_hosts(nix: &Nix, flake: &str) -> Result<HostList, FlakeError> {
 
     log::debug!("{} declares hosts: {summary}", flake.trim());
     Ok(HostList { hosts, complete })
+}
+
+/// The nodes of the hive. Empty for a flake without one.
+pub fn list_nodes(nix: &Nix, flake: &str) -> Result<Vec<String>, FlakeError> {
+    validate_flake(flake)?;
+    let nodes = format!("{HIVE_OUTPUT}.nodes");
+    attr_names(nix, flake, &nodes, local_flake_dir(flake).as_deref())
 }
 
 /// Such a name can come from any flake and ends up on the command line of nh.

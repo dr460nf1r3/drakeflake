@@ -122,7 +122,11 @@ The page shows:
   line. Click one to open it in your editor (see
   [Where is this set?](#where-is-this-set)). A file of your own also has
   **Change in This File…** (see
-  [Change a setting in your own file](#change-a-setting-in-your-own-file)).
+  [Change a setting in your own file](#change-a-setting-in-your-own-file)) or
+  **Edit the Expression…** (see
+  [Edit an expression in your own file](#edit-an-expression-in-your-own-file)),
+  and **Remove from This File…** (see
+  [Remove a setting from your own file](#remove-a-setting-from-your-own-file)).
 - **Default**, **Example** and **Declared In**: the option's documentation. For
   options from nixpkgs, **Declared In** links to the module on GitHub.
 
@@ -153,6 +157,9 @@ one more change.
 > staged changes on the **Changes** page (see
 > [Reviewing and applying](applying.md)). Until then, **Unstage** drops the
 > change.
+
+To put the value into a file of your own instead, click **Write to My File…**. See
+[Write a value to your own file](#write-a-value-to-your-own-file).
 
 An option that takes a file with a password or token, for example one named
 `passwordFile`, also has **Use a Secret…**. It sets the option to the path of a
@@ -301,6 +308,7 @@ nix-darwin has no specialisations, so they are not offered there.
 | **Unstage**                                    | Drops the staged change                                                                                                             |
 | **Remove from DrakeFlake File**                | For an option the generated file already sets: stages its removal. The rest of your configuration then decides.                     |
 | **Move to My Files…**                          | For an option the generated file already sets: moves it to a file of yours. See [Move a setting](#move-a-setting-to-your-own-files) |
+| **Write to My File…**                          | Writes the typed value to a file of yours. Nothing is staged. See [Write a value](#write-a-value-to-your-own-file)                  |
 
 > **Note:** **Remove from DrakeFlake File** only stages the removal. The tag
 > **staged reset** appears. Click **Unstage** to keep the setting.
@@ -347,7 +355,8 @@ button. You can still add an entry.
 3. Optional: choose the hosts or the specialisation at the top. The form opens with
    the hosts the entry is saved for, or with **Different for each option**. Another
    choice of hosts applies to all values of the entry, also to the saved ones.
-4. Click **Stage … Options**.
+4. Click **Stage … Options**, or write the values to
+   [your own file](#change-an-entry-in-your-own-file).
 
 The arrow next to an option opens its description, default and example, and lets
 you enter a Nix expression or choose a priority. For an option that has entries
@@ -365,13 +374,62 @@ of the same entry in your own files stay.
 Values that you typed but did not stage are kept until the app closes. The entry
 is marked **not staged**, and **Discard Input** drops the values.
 
+### Change an entry in your own file
+
+If one of your own files sets the entry, the form can write to that file. Under
+each option that the file sets, **Set in …** names the file.
+
+1. Type the new values.
+2. If several of your files set the entry, choose one next to **Write to My
+   File…**. By default, it is the file with most options of the entry. It takes
+   the options that no file sets yet. The other options change in the file that
+   sets them.
+3. Click **Write to My File…**. All values are checked against their types.
+4. Read the diff of each file, then click **Change 1 File**. For several files,
+   the button shows their number.
+
+> **Warning:** This writes to a file you wrote yourself. The change is not
+> committed. To take it back later, use git.
+
+![The file system / with a new type, and Write to My File below the form](images/own-entry.png)
+
+After the write the app evaluates the options again, as for
+[a single setting](#change-a-setting-in-your-own-file).
+
+Some values cannot go to your file. The form names each of them with the reason
+below the buttons. You can still stage them for the generated file. These are:
+
+- an option that your file sets to an expression, below a condition or in more
+  than one place
+- an option that more than one of your files sets
+- a list that other files add to
+- an option that DrakeFlake manages or that has a staged change
+- a value that you typed as a Nix expression, with a priority, for one host or for
+  a specialisation
+
 ### Remove an entry
 
 **Remove** stages the removal of every option that DrakeFlake sets in the entry,
 also in specialisations. **Unstage** takes this back.
 
-DrakeFlake does not remove entries from your own files. Open the file with the
-link in the row and delete the entry there.
+**Remove from My File…** removes an entry from your own files. The button is in the
+row of the entry and in its form. For a user or a file system, a warning comes
+first. If several of your files set the entry, all of them change. Read the diffs,
+then click **Change … Files**. Comments inside the entry are removed with it.
+
+After the write the app reads the entries again. If the entry is still there, a
+message names the file that sets it, or says that a module does, and offers
+**Undo**.
+
+The button is disabled, with the file and the reason below it, if a part of the
+entry comes from an `inherit`, is inside an expression or below a condition such as
+`lib.mkIf`. The same applies if you may not write to one of the files, or if the
+entry is in a module inside `flake.nix`. Delete the entry in the file yourself in
+these cases.
+
+When a user is removed, the next switch deletes the account on NixOS. The home
+folder stays. nix-darwin deletes an account only if `users.knownUsers` has its
+name.
 
 > **Warning:** If you remove the user you are logged in as, you may not be able to
 > log in again. Without `/`, `/boot` or `/nix`, the system may not boot. The app
@@ -413,6 +471,8 @@ To change a value where you wrote it, use the button next to the file:
 > use git, for example `git restore configuration.nix`. That also drops other
 > uncommitted changes in the file.
 
+![The diff of a changed value, with the hosts that use the file](images/own-change.png)
+
 Only the value is replaced. Comments and `lib.mkDefault`, `lib.mkForce` or
 `lib.mkOverride` around it stay. A file that was edited after the diff was made
 is left alone.
@@ -429,13 +489,77 @@ The button is disabled, with the reason below it, in these cases:
 - The file is a link to a place outside of the flake folder.
 - The file sets the option in more than one place, or in a way the app cannot
   find, for example through a function.
-- The value depends on a condition such as `lib.mkIf`, has comments inside it, or
-  is an expression. A list with `pkgs.git` in it is an expression too.
+- The file sets only parts of the option, or takes the value from an `inherit`.
 
-A file from a flake input and a generated file have no such button.
+If the value depends on a condition such as `lib.mkIf`, has comments inside it, or
+is an expression, the file has **Edit the Expression…** instead. A list with
+`pkgs.git` in it is an expression too. To add a package to it, see
+[Add a package to your own file](packages.md#add-a-package-to-your-own-file).
+
+A file from a flake input and a generated file have none of these buttons.
 
 The change is not committed. See
 [Your own files and commits](applying.md#your-own-files-and-commits).
+
+## Edit an expression in your own file
+
+If a value cannot be entered in the editor of its type, you can edit its text:
+
+1. Under **Set in:**, click **Edit the Expression…**.
+2. Edit the text. It is the whole value as the file has it, with `lib.mkIf`,
+   comments and line breaks. The syntax is checked while you type.
+3. Click **Show the Change…**, read the diff, then click **Change 1 File**.
+
+> **Warning:** This writes to a file you wrote yourself. To take the change back
+> later, use git, for example `git restore configuration.nix`. That also drops
+> other uncommitted changes in the file.
+
+![Editing an expression with lib.mkIf and a comment](images/own-expression.png)
+
+The text is written as typed, without the spaces and empty lines around it. If it
+ends in a `#` comment, the semicolon goes to the next line. The rest of the file
+stays as it is. If the text uses `lib` or `pkgs`, the function at the top of the
+file must take that argument. The app does not add it.
+
+The type of the value is checked before the write if the value does not depend on
+the file. Names from a `let` or from other function arguments, relative paths,
+`lib.mkIf` and a place inside of a condition need the file around them. In this
+case the review says that the value is checked after the write.
+
+After the write the app evaluates the option. If that fails, a message offers
+**Undo**. A value that evaluates counts as correct, also when another file wins,
+so check **Current Value** afterwards.
+
+## Remove a setting from your own file
+
+1. Under **Set in:**, click **Remove from This File…**.
+2. Read the note. It names the other places that set the option. If there are
+   none, it says whether the option has a default.
+3. Read the diff, then click **Change 1 File**.
+
+> **Warning:** This deletes text from a file you wrote yourself. To take the
+> removal back later, use git, for example `git restore configuration.nix`. That
+> also drops other uncommitted changes in the file.
+
+![The diff of a removed setting, with a note that nothing else sets it](images/own-removal.png)
+
+The whole definition is removed, also one with a condition or an expression. A
+comment inside the value or behind it on the same line goes with it, and so does
+an attribute set that would be empty afterwards. A comment on the line above
+stays.
+
+If the option cannot be evaluated afterwards, for example because it has no
+default and no other file sets it, a message says so and offers **Undo**.
+
+The button is disabled, with the reason below it, in these cases:
+
+- You may not write to the file or its folder.
+- The file is a link to a place outside of the flake folder.
+- The file sets the option in more than one place, only in parts, through an
+  `inherit`, or in a way the app cannot find.
+- The file is `flake.nix`.
+
+As with a change, nothing is committed.
 
 ## Move a setting to your own files
 
@@ -480,6 +604,80 @@ A move is refused in these cases:
 
 `flake.nix` is not offered. For a nix-darwin host the list can miss files that
 set no option.
+
+## Write a value to your own file
+
+A value that you typed can go into one of your own files without being staged:
+
+1. In the **Change** section of the option, enter the value. Choose a priority or a
+   host if you need one.
+2. Click **Write to My File…**.
+3. Click a file. A file that already sets the option comes first, and its value is
+   replaced. In any other file the setting is added. A file that cannot take it is
+   disabled, with the reason below it.
+4. Read the diff, then click **Change 1 File**.
+
+![Choosing the file for a value, with one file that cannot take it](images/own-place.png)
+
+The value is checked against the option type first. After the write the option is
+evaluated again, with **Undo** if the value is not the one you entered. The change
+is not committed.
+
+- If one of your files already sets the option and it takes a single value, the
+  other files are disabled.
+- If other files or modules add to a list, the editor holds the whole list. No file is
+  offered then, since the file would repeat what the others add. Choose **Replace** as
+  the priority, or use **Change in This File…** in the file that sets it.
+- **Default**, **Force**, **Add first** and **Add last** are written as in a move. If
+  you did not choose a priority, a `lib.mkForce` or `lib.mkDefault` in the file stays.
+  Choose **Normal** to remove it.
+- An expression in the file is replaced as well. A value with a condition such as
+  `lib.mkIf`, or with comments inside it, is refused.
+- For a module of Home Manager, only a file that already sets the option is offered,
+  next to the files of the system. It cannot take a value that reads `config` or is
+  limited to one host, because `config` holds the settings of the user there.
+
+The button is disabled when DrakeFlake manages the option or a change for it is
+staged. Use **Move to My Files…** for such a setting. In a specialisation the button
+is hidden.
+
+## Let DrakeFlake manage a setting
+
+This is the reverse of a move. The setting leaves your own file and goes into the
+generated file:
+
+1. On the page of the option, click **Let DrakeFlake Manage It…**.
+2. Read the diffs, then click **Change … Files**.
+
+![The diffs of a setting that goes to the generated files](images/own-adopt.png)
+
+Either all files change, or none. An automatic commit holds all of them. If the value
+is not the same afterwards, a message offers **Undo**, and nothing is committed.
+To take the setting back later, use **Move to My Files…**.
+
+- A plain value can be edited as a **Value** afterwards. Anything else becomes a
+  **Nix expression**.
+- A setting without a priority gets the default one of the app, for example
+  **Override** for a single value. `lib.mkDefault`, `lib.mkForce`, `lib.mkBefore` and
+  `lib.mkAfter` are kept.
+- A relative path is adjusted to the folder of the generated entry file.
+- A comment on the line of the setting is removed with it. The review says so.
+- If other hosts import only one of the two files, the review names those that lose or
+  get the setting. Not every host or Home Manager user tells what it imports. In this
+  case the review says that others can lose the setting.
+
+The button is disabled, or the review shows the reason, in these cases:
+
+- More than one place or file of yours sets the option.
+- The value depends on a condition, has comments inside it, comes from an `inherit` or
+  is set through a function.
+- The value needs a name that only your file has, for example `inputs` or a variable
+  from a `let`. The names `config`, `lib` and `pkgs` work. In a module of Home Manager,
+  `config` does not.
+- The priority is written with another function or number, for example
+  `lib.mkOverride 80`, or does not apply to the type of the option.
+- A specialisation sets the option in DrakeFlake.
+- The host does not import the generated file yet.
 
 ## See everything your host sets
 

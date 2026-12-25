@@ -5,15 +5,22 @@ use rowan::ast::AstNode as _;
 use crate::error::EditError;
 use crate::lines::{Edit, indentation};
 
-const ARGUMENTS: [&str; 3] = ["config", "lib", "pkgs"];
+pub const PKGS: &str = "pkgs";
+pub const ARGUMENTS: [&str; 3] = ["config", "lib", PKGS];
 
 /// Adds the module arguments that `value` uses to the function around `at`.
 pub fn provide(text: &str, at: &rnix::SyntaxNode, value: &str) -> Result<Vec<Edit>, EditError> {
     let used = names(value);
+    let reads = |name: &str| used.iter().any(|other| other == name);
+
+    // A `lib` of the file is as good as the argument, but `pkgs` can be another nixpkgs.
+    if reads(PKGS) && binder(at, PKGS).is_some_and(|from| !ast::Lambda::can_cast(from.kind())) {
+        return Err(EditError::Hidden(PKGS.to_owned()));
+    }
 
     let missing: Vec<&'static str> = ARGUMENTS
         .into_iter()
-        .filter(|name| used.iter().any(|other| other == name))
+        .filter(|name| reads(name))
         .filter(|name| !in_scope(at, name))
         .collect();
 
@@ -21,9 +28,15 @@ pub fn provide(text: &str, at: &rnix::SyntaxNode, value: &str) -> Result<Vec<Edi
         return Ok(Vec::new());
     };
 
-    let dots = at
-        .ancestors()
-        .find_map(ast::Lambda::cast)
+    let mut functions = at.ancestors().filter_map(ast::Lambda::cast);
+    let function = functions.next();
+
+    // A submodule is not given `pkgs`.
+    if missing.contains(&PKGS) && functions.next().is_some() {
+        return Err(EditError::NotInScope(PKGS));
+    }
+
+    let dots = function
         .and_then(|lambda| pattern(&lambda))
         .and_then(|pattern| pattern.ellipsis_token())
         .ok_or(EditError::NotInScope(first))?;
@@ -46,10 +59,14 @@ fn pattern(lambda: &ast::Lambda) -> Option<ast::Pattern> {
     }
 }
 
-fn names(value: &str) -> Vec<String> {
-    rnix::Root::parse(value)
-        .syntax()
-        .descendants()
+pub fn names(value: &str) -> Vec<String> {
+    idents(&rnix::Root::parse(value).syntax())
+        .map(|ident| ident.syntax().text().to_string())
+        .collect()
+}
+
+pub fn idents(node: &rnix::SyntaxNode) -> impl Iterator<Item = ast::Ident> {
+    node.descendants()
         .filter_map(ast::Ident::cast)
         .filter(|ident| {
             ident
@@ -57,12 +74,20 @@ fn names(value: &str) -> Vec<String> {
                 .parent()
                 .is_none_or(|parent| !ast::Attrpath::can_cast(parent.kind()))
         })
-        .map(|ident| ident.syntax().text().to_string())
-        .collect()
 }
 
-fn in_scope(at: &rnix::SyntaxNode, name: &str) -> bool {
-    at.ancestors().any(|node| {
+pub fn in_scope(at: &rnix::SyntaxNode, name: &str) -> bool {
+    binder(at, name).is_some()
+}
+
+/// The `let`, `rec` or function that `name` comes from.
+pub fn binder(at: &rnix::SyntaxNode, name: &str) -> Option<rnix::SyntaxNode> {
+    binders(at, name).next()
+}
+
+/// The functions, `let` and `rec` around `at` that bind `name`, the innermost first.
+pub fn binders(at: &rnix::SyntaxNode, name: &str) -> impl Iterator<Item = rnix::SyntaxNode> {
+    at.ancestors().filter(move |node| {
         if let Some(let_in) = ast::LetIn::cast(node.clone()) {
             return binds(&let_in, name);
         }
@@ -71,7 +96,7 @@ fn in_scope(at: &rnix::SyntaxNode, name: &str) -> bool {
             return set.rec_token().is_some() && binds(&set, name);
         }
 
-        ast::Lambda::cast(node)
+        ast::Lambda::cast(node.clone())
             .and_then(|lambda| lambda.param())
             .is_some_and(|param| takes(&param, name))
     })
@@ -99,6 +124,44 @@ fn binds(node: &impl ast::HasEntry, name: &str) -> bool {
     inherited
         .chain(bound)
         .any(|attr| attr_name(&attr).is_some_and(|other| other == name))
+}
+
+/// Whether another setting of a `rec` set reads `binding` by its name.
+pub fn is_read(binding: &ast::AttrpathValue) -> bool {
+    let node = binding.syntax();
+
+    let Some(set) = node.parent().and_then(ast::AttrSet::cast) else {
+        return false;
+    };
+
+    let Some(name) = binding
+        .attrpath()
+        .and_then(|path| path.attrs().next())
+        .and_then(|first| attr_name(&first))
+    else {
+        return false;
+    };
+
+    set.rec_token().is_some()
+        && idents(set.syntax())
+            .filter(|ident| ident.syntax().text() == name.as_str())
+            .filter(|ident| {
+                !node
+                    .text_range()
+                    .contains_range(ident.syntax().text_range())
+            })
+            .any(|ident| binder(ident.syntax(), &name).is_some_and(|from| from == *set.syntax()))
+}
+
+/// Whether a new `name` in a `rec` set would change what other settings of it read.
+pub fn captures(set: &ast::AttrSet, name: &str) -> bool {
+    let inside =
+        |node: &rnix::SyntaxNode| set.syntax().text_range().contains_range(node.text_range());
+
+    set.rec_token().is_some()
+        && idents(set.syntax())
+            .filter(|ident| ident.syntax().text() == name)
+            .any(|ident| !binder(ident.syntax(), name).is_some_and(|from| inside(&from)))
 }
 
 pub fn has_comments(node: &rnix::SyntaxNode) -> bool {

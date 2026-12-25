@@ -1,14 +1,18 @@
 mod own;
+mod row;
+mod useless;
 
 use std::sync::Arc;
 
-use drakeflake_checkup::{Finding, Fix, Kind, Tool};
+use drakeflake_checkup::{Finding, Fix, Tool};
 use drakeflake_exec::CancelToken;
 use own::OwnFiles;
 use qtbridge::qobject;
+use row::row;
 use serde_json::{Value, json};
+use useless::UselessSearch;
 
-use crate::hub::checkup::{Checkup, CheckupMsg, FileChange};
+use crate::hub::checkup::{Checkup, CheckupMsg, FileChange, FixPlan};
 use crate::hub::{Hub, Outcome, PlanNumber};
 use crate::models::vec_model::handle_all;
 
@@ -20,11 +24,12 @@ pub struct CheckupModel {
     hub: Arc<Hub>,
     checkup: Option<Checkup>,
     running: Option<CancelToken>,
-    planning: bool,
+    planning: Option<CancelToken>,
     plan_number: PlanNumber,
-    plan: Vec<FileChange>,
+    plan: FixPlan,
     error: String,
     own: OwnFiles,
+    useless: UselessSearch,
 }
 
 impl CheckupModel {
@@ -44,22 +49,40 @@ impl CheckupModel {
                 self.error.clear();
                 self.forget_plan();
                 self.own.reset();
+                self.useless = UselessSearch::default();
             }
             CheckupMsg::Own(own) => self.own.handle(own),
             CheckupMsg::Checked(result) => {
                 self.running = None;
 
                 match result {
-                    Ok(checkup) => self.checkup = Some(checkup),
+                    Ok(checkup) => {
+                        self.checkup = Some(checkup);
+                        self.useless.repeat(&self.hub);
+                    }
                     Err(error) if error.is_cancelled() => {}
                     Err(error) => self.error = error.to_string(),
                 }
             }
-            CheckupMsg::Planned { number, result: _ } if number != self.plan_number => {
+            CheckupMsg::Useless(result) => {
+                if let Err(error) = self.useless.found(result, self.checkup.as_mut()) {
+                    self.error = error.to_string();
+                }
+            }
+            CheckupMsg::Planned {
+                number,
+                result: _,
+                notes: _,
+            } if number != self.plan_number => {
                 log::debug!("dropping the fix plan of an older request");
             }
-            CheckupMsg::Planned { number: _, result } => {
-                self.planning = false;
+            CheckupMsg::Planned {
+                number: _,
+                result,
+                notes,
+            } => {
+                self.planning = None;
+                self.useless.set_notes(notes);
 
                 match result {
                     Ok(plan) => self.plan = plan,
@@ -77,13 +100,19 @@ impl CheckupModel {
     fn start(&mut self) {
         if self.running.is_none() {
             self.error.clear();
+            self.useless.cancel();
             self.running = Some(self.hub.check_flake());
         }
     }
 
     fn forget_plan(&mut self) {
-        self.plan.clear();
-        self.planning = false;
+        self.plan = FixPlan::default();
+        self.useless.set_notes(Vec::new());
+
+        if let Some(token) = self.planning.take() {
+            token.cancel();
+        }
+
         self.plan_number = self.plan_number.next();
     }
 
@@ -105,6 +134,7 @@ impl CheckupModel {
     qproperty!("plan", Read = plan, Notify = state_changed);
     qproperty!("error", Read = error, Notify = state_changed);
     qproperty!("own_files", Read = own_files, Notify = state_changed);
+    qproperty!("useless", Read = useless, Notify = state_changed);
 
     pub const fn checking(&self) -> bool {
         self.running.is_some()
@@ -137,11 +167,11 @@ impl CheckupModel {
     }
 
     pub const fn planning(&self) -> bool {
-        self.planning
+        self.planning.is_some()
     }
 
     pub fn plan(&self) -> Value {
-        change_rows(&self.plan)
+        change_rows(&self.plan.changes)
     }
 
     pub fn error(&self) -> String {
@@ -150,6 +180,10 @@ impl CheckupModel {
 
     pub fn own_files(&self) -> Value {
         self.own.view()
+    }
+
+    pub fn useless(&self) -> Value {
+        self.useless.view()
     }
 
     #[qsignal]
@@ -190,6 +224,14 @@ impl CheckupModel {
         }
     }
 
+    /// Stops the search when it runs. The settings are added to `rows`.
+    #[qslot]
+    pub fn search_useless(&mut self) {
+        self.error.clear();
+        self.useless.toggle(&self.hub);
+        self.state_changed();
+    }
+
     /// `ids` are from `rows`. The result arrives in `plan`.
     #[qslot]
     pub fn plan_fixes(&mut self, ids: Vec<String>) {
@@ -201,10 +243,8 @@ impl CheckupModel {
 
         self.error.clear();
         self.forget_plan();
-        self.planning = !fixes.is_empty();
-
-        if self.planning {
-            self.hub.plan_fixes(self.plan_number, fixes);
+        if !fixes.is_empty() {
+            self.planning = Some(self.hub.plan_fixes(self.plan_number, fixes));
         }
 
         self.state_changed();
@@ -212,9 +252,9 @@ impl CheckupModel {
 
     #[qslot]
     pub fn apply_plan(&mut self) {
-        let changes = core::mem::take(&mut self.plan);
+        let plan = core::mem::take(&mut self.plan);
 
-        if let Err(error) = self.hub.apply_fixes(changes) {
+        if let Err(error) = self.hub.apply_fixes(plan) {
             self.error = error.to_string();
         }
 
@@ -234,8 +274,19 @@ impl CheckupModel {
     }
 
     #[qslot]
-    pub fn look_at(&self, option: String, type_name: String, files: Vec<String>) {
+    pub fn look_at(&mut self, option: String, type_name: String, files: Vec<String>) {
         self.own.look_at(option, type_name, files);
+    }
+
+    #[qslot]
+    pub fn look_at_entries(&self, key: String, entries: Value) {
+        self.own.look_at_entries(key, entries);
+    }
+
+    #[qslot]
+    pub fn plan_entry(&mut self, action: String, entry: Value) {
+        self.own.plan_entry(&action, entry);
+        self.state_changed();
     }
 
     #[qslot]
@@ -257,8 +308,44 @@ impl CheckupModel {
     }
 
     #[qslot]
+    pub fn list_places(&mut self, setting: Value) {
+        self.own.list_places(&setting);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn plan_adoption(&mut self) {
+        self.own.plan_adoption();
+        self.state_changed();
+    }
+
+    #[qslot]
     pub fn plan_renames(&mut self, renamings: Value) {
         self.own.plan_renames(&renamings);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn plan_removal(&mut self, option: String, file: String) {
+        self.own.plan_removal(option, file);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn look_for_lists(&mut self, attr: String, places: Vec<String>, add: bool) {
+        self.own.look_for_lists(attr, places, add);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn plan_expression(&mut self, option: String, file: String, text: String) {
+        self.own.plan_expression(option, file, text);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn plan_list(&mut self, option: String, file: String) {
+        self.own.plan_list(option, file);
         self.state_changed();
     }
 
@@ -299,38 +386,6 @@ pub fn change_row(change: &FileChange) -> Value {
 
 pub fn change_rows(changes: &[FileChange]) -> Value {
     changes.iter().map(change_row).collect()
-}
-
-fn row(id: usize, finding: &Finding, path: &str) -> Value {
-    let (kind, other) = match &finding.kind {
-        Kind::UnusedInput => ("unused", Value::Null),
-        Kind::SecondCopy => ("copy", Value::Null),
-        Kind::RepeatedPackage { file, line } => ("package", json!({ "file": file, "line": line })),
-        Kind::DeadCode => ("dead", Value::Null),
-        Kind::Lint => ("lint", Value::Null),
-    };
-
-    let target = match &finding.fix {
-        Some(Fix::Follow {
-            target,
-            parent: _,
-            child: _,
-        }) => target.as_str(),
-        Some(Fix::RemoveInput(_) | Fix::DeadCode | Fix::Replace(_)) | None => "",
-    };
-
-    json!({
-        // QML would turn a number into a float.
-        "id": id.to_string(),
-        "kind": kind,
-        "other": other,
-        "file": finding.file,
-        "path": path,
-        "line": finding.site.line,
-        "text": finding.text,
-        "target": target,
-        "fixable": finding.fix.is_some(),
-    })
 }
 
 #[cfg(test)]

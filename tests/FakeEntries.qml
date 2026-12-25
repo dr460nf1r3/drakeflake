@@ -10,6 +10,8 @@ QtObject {
     readonly property string highlightTheme: ""
     readonly property var optionModel: fakeOptions
     readonly property var changeModel: fakeChanges
+    readonly property var checkupModel: FakeOwnFiles {
+    }
     readonly property var systemModel: QtObject {
         property var capabilities: ({
                 specialisations: true

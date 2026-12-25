@@ -5,7 +5,7 @@ use rowan::ast::AstNode as _;
 use crate::error::EditError;
 use crate::lines::{Edit, addition, apply, indentation, line_indentation, range_of};
 use crate::literal::laid_out;
-use crate::scope::provide;
+use crate::scope::{captures, provide};
 use crate::sites::{CONFIG, dotted, entries, inherited, names_of, parsed, set_of, sites};
 
 /// Only for a module whose settings are one plain set, at the top or below `config`.
@@ -101,6 +101,12 @@ pub fn room_for(
         && inherited(set).any(|each| each == *first)
     {
         return taken(core::slice::from_ref(first));
+    }
+
+    if let Some(first) = name.first()
+        && captures(set, first)
+    {
+        return Err(EditError::Read(first.clone()));
     }
 
     let mut inner = None;

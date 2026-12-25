@@ -217,6 +217,24 @@ Kirigami.ScrollablePage {
                 page.drop(draft.name);
             page.pickedHost = null;
         }
+
+        OwnEntryActions {
+            id: own
+
+            objectName: "ownActions"
+            Layout.fillWidth: true
+            app: page.app
+            options: page.options
+            entry: page.entry
+            parentName: page.parentName
+            fields: page.fields
+            drafts: page.drafts
+            locations: page.evaluated.rows.find(row => row.option === page.entry)?.locations ?? []
+
+            onProblemsFound: problems => page.problems = problems
+            onWritten: name => page.drop(name)
+            onRemoved: page.app.pageStack.removePage(page)
+        }
     }
 
     onEvaluatedChanged: Qt.callLater(page.load)
@@ -276,6 +294,7 @@ Kirigami.ScrollablePage {
             width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
             specialisation: page.specialisation
             evaluated: page.evaluatedEntry
+            ownPlace: own.place?.fields[field.modelData.name] ?? null
             heading: {
                 if (page.query.length > 0 || (field.index > 0 && page.shown[field.index - 1]?.group === field.modelData.group))
                     return "";

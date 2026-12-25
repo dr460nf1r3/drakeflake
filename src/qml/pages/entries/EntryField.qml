@@ -9,6 +9,7 @@ import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 import "form.js" as Form
+import "own.js" as Own
 
 ColumnLayout {
     id: field
@@ -22,6 +23,8 @@ ColumnLayout {
     required property bool evaluated
     required property string heading
     required property string problem
+    // Where a file of the user sets the option.
+    property var ownPlace: null
     property bool expanded: false
     readonly property var changes: field.app.changeModel
     readonly property string name: field.modelData.name
@@ -155,6 +158,11 @@ ColumnLayout {
         onEdited: text => field.edited({
                 text: text
             })
+    }
+
+    EntryHint {
+        objectName: "ownField"
+        text: field.ownPlace === null ? "" : Own.noteOf(field.ownPlace)
     }
 
     Controls.Label {

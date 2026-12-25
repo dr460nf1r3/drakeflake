@@ -29,17 +29,25 @@ The app writes to your own files in these cases only, each after a click:
 - **Add Input…** and **Remove Input…**, which change `flake.nix`
 - the fixes of the [Check-Up](checkup.md) page
 - [Change in This File…](options.md#change-a-setting-in-your-own-file)
+- [Edit the Expression…](options.md#edit-an-expression-in-your-own-file)
+- [Remove from This File…](options.md#remove-a-setting-from-your-own-file)
 - [Move to My Files…](options.md#move-a-setting-to-your-own-files)
+- [Write to My File…](options.md#write-a-value-to-your-own-file)
+- [Let DrakeFlake Manage It…](options.md#let-drakeflake-manage-a-setting)
+- **Write to My File…** and **Remove from My File…** for a
+  [named entry](options.md#change-an-entry-in-your-own-file)
 - [Rename in My Files…](upgrade.md#rename-options-in-your-own-files)
+- [Add to My File…](packages.md#add-a-package-to-your-own-file) and
+  [Remove from My File…](packages.md#remove-a-package-from-your-own-file)
 
-The last five show a diff first and follow these rules:
+All but the setup changes show a diff first and follow these rules:
 
 - Only `.nix` files below the flake folder are written, also when the path goes
   through a link.
 - If the file was edited after the diff was made, nothing is written.
 - They run as your user. If you may not write to the file, the app says so and
-  does not ask for a password. An exception is the generated file of a move, which
-  is written like in any other save.
+  does not ask for a password. An exception is the generated file of a move or of
+  **Let DrakeFlake Manage It…**, which is written like in any other save.
 
 ## What runs as your user
 

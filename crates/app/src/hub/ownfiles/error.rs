@@ -5,6 +5,7 @@ use std::io;
 use drakeflake_checkup::CheckupError;
 use drakeflake_edit::EditError;
 use drakeflake_flake::FlakeError;
+use drakeflake_render::PackageAttr;
 
 use super::super::HubError;
 
@@ -26,17 +27,42 @@ pub enum OwnFileError {
     RelativePath,
     SetElsewhere(String),
     NewLayout,
+    FlakeFile,
     Changed,
     Nothing(String),
+    UnknownPackage(PackageAttr),
+    RefusedPackage(PackageAttr),
     Flake(FlakeError),
     Diff(CheckupError),
     Hub(HubError),
     Other(Box<dyn Error + Send + Sync>),
+    Managed,
+    TakesOneValue(String),
+    AlsoSetIn(String),
+    NotImportedYet(String),
+    At { place: String, error: Box<Self> },
 }
 
 impl OwnFileError {
     pub fn other(error: impl Into<Box<dyn Error + Send + Sync>>) -> Self {
         Self::Other(error.into())
+    }
+
+    pub fn several(files: impl Iterator<Item = String>) -> Self {
+        Self::AlsoSetIn(files.collect::<Vec<_>>().join(", "))
+    }
+
+    pub fn at(place: &impl ToString, error: Self) -> Self {
+        Self::At {
+            place: place.to_string(),
+            error: Box::new(error),
+        }
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        matches!(self, Self::Flake(error) if error.is_cancelled())
+            || matches!(self, Self::Diff(error) if error.is_cancelled())
+            || matches!(self, Self::At { place: _, error } if error.is_cancelled())
     }
 }
 
@@ -70,14 +96,36 @@ impl fmt::Display for OwnFileError {
             Self::NewLayout => f.write_str(
                 "The layout of the generated files changed. Save your changes once, then try again.",
             ),
+            Self::FlakeFile => f.write_str("Settings in flake.nix are not removed."),
             Self::Changed => {
-                f.write_str("The generated files changed since the review. Move the setting again.")
+                f.write_str("The generated files changed since the review. Try again.")
             }
             Self::Nothing(reasons) => f.write_str(reasons),
+            Self::UnknownPackage(attr) => write!(f, "The nixpkgs of the flake has no {attr}."),
+            Self::RefusedPackage(attr) => write!(
+                f,
+                "nixpkgs refuses to build {attr}, for example because it is unfree or marked as broken. Allow it in your configuration first."
+            ),
             Self::Flake(error) => error.fmt(f),
             Self::Diff(error) => error.fmt(f),
             Self::Hub(error) => error.fmt(f),
             Self::Other(error) => error.fmt(f),
+            Self::Managed => f.write_str(
+                "DrakeFlake manages this setting. Use “Move to My Files…” to put it into a file of yours.",
+            ),
+            Self::TakesOneValue(file) => write!(
+                f,
+                "{file} already sets this option, and it takes one value only. Change it there."
+            ),
+            Self::AlsoSetIn(files) => write!(
+                f,
+                "More than one file of yours sets this option: {files}"
+            ),
+            Self::NotImportedYet(file) => write!(
+                f,
+                "The host does not import {file} yet, so the setting would be lost. Add the import first."
+            ),
+            Self::At { place, error } => write!(f, "{place}: {error}"),
         }
     }
 }
@@ -91,6 +139,7 @@ impl Error for OwnFileError {
             Self::Diff(error) => Some(error),
             Self::Hub(error) => Some(error),
             Self::Other(error) => Some(error.as_ref()),
+            Self::At { place: _, error } => error.source(),
             Self::Outside(_)
             | Self::NotAFile(_)
             | Self::ReadOnly(_)
@@ -105,8 +154,15 @@ impl Error for OwnFileError {
             | Self::RelativePath
             | Self::SetElsewhere(_)
             | Self::NewLayout
+            | Self::FlakeFile
             | Self::Changed
-            | Self::Nothing(_) => None,
+            | Self::Nothing(_)
+            | Self::Managed
+            | Self::TakesOneValue(_)
+            | Self::AlsoSetIn(_)
+            | Self::NotImportedYet(_)
+            | Self::UnknownPackage(_)
+            | Self::RefusedPackage(_) => None,
         }
     }
 }
@@ -133,4 +189,12 @@ impl From<HubError> for OwnFileError {
     fn from(error: HubError) -> Self {
         Self::Hub(error)
     }
+}
+
+/// Why something cannot be done. Empty when it can.
+pub fn refusal<T>(result: Result<T, OwnFileError>) -> String {
+    result
+        .err()
+        .map(|error| error.to_string())
+        .unwrap_or_default()
 }

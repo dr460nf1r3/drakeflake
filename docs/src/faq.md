@@ -14,8 +14,16 @@ These buttons change files you wrote:
   `flake.nix`. See [Add an input](inputs.md#add-an-input).
 - **Change in This File…** and **Move to My Files…** for an option. See
   [Change a setting in your own file](options.md#change-a-setting-in-your-own-file).
+- **Edit the Expression…** and **Remove from This File…** for an option. See
+  [Edit an expression in your own file](options.md#edit-an-expression-in-your-own-file).
+- **Write to My File…** and **Let DrakeFlake Manage It…** for an option. See
+  [Write a value to your own file](options.md#write-a-value-to-your-own-file).
+- **Write to My File…** and **Remove from My File…** for a named entry. See
+  [Change an entry in your own file](options.md#change-an-entry-in-your-own-file).
 - **Rename in My Files…** on the **Upgrade Assistant** page. See
   [Rename options in your own files](upgrade.md#rename-options-in-your-own-files).
+- **Add to My File…** and **Remove from My File…** for a package. See
+  [Add a package to your own file](packages.md#add-a-package-to-your-own-file).
 - **Fix…** on the [Check-Up](checkup.md) page.
 
 Every generated file starts with the header

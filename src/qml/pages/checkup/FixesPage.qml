@@ -12,6 +12,8 @@ Kirigami.ScrollablePage {
     id: page
 
     required property var app
+    // Whether the settings to remove are tried out first.
+    property bool proves: false
     readonly property var checkup: page.app.checkupModel
     readonly property var plan: page.checkup.plan
 
@@ -53,7 +55,20 @@ Kirigami.ScrollablePage {
             busy: page.checkup.planning
             icon.name: page.checkup.planning ? "" : "data-error"
             text: page.checkup.planning ? qsTr("Preparing the changes…") : qsTr("Nothing can be changed")
-            explanation: page.checkup.planning ? "" : Helpers.richText(page.checkup.error)
+            explanation: {
+                if (page.checkup.planning)
+                    return page.proves ? qsTr("Every host that uses the files is evaluated with and without the settings.") : "";
+
+                return Helpers.richLines(page.checkup.error.split("\n"));
+            }
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "fixesNotes"
+            Layout.fillWidth: true
+            visible: page.plan.length > 0 && page.checkup.useless.notes.length > 0
+            type: Kirigami.MessageType.Information
+            text: Helpers.richLines(page.checkup.useless.notes)
         }
 
         Controls.Label {

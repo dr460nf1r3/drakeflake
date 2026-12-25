@@ -26,6 +26,8 @@ pub fn value_of(expr: &ast::Expr) -> Option<NixValue> {
         ast::Expr::UnaryOp(op) if op.operator() == Some(UnaryOpKind::Negate) => {
             negated(&value_of(&op.expr()?)?)
         }
+        // Nix reads the line ending of such a file as `\n`.
+        ast::Expr::Str(string) if string.syntax().text().contains_char('\r') => None,
         ast::Expr::Str(string) => match string.normalized_parts().as_slice() {
             [] => Some(NixValue::Str(String::new())),
             [InterpolPart::Literal(text)] => Some(NixValue::Str(text.clone())),

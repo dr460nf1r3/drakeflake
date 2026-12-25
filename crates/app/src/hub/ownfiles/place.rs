@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use drakeflake_edit::{current, name_in};
+use drakeflake_checkup::FLAKE_FILE;
+use drakeflake_edit::{EditError, current, name_in, remove, written};
 use drakeflake_plan::has_generated_header;
-use drakeflake_render::NixValue;
+use drakeflake_render::{NixValue, OptionName};
 use drakeflake_validate::{OptionType, value_to_input};
 use rustix::fs::{Access, access};
 use serde_json::Value;
@@ -18,12 +19,22 @@ pub struct Inside {
     pub path: PathBuf,
 }
 
-/// Whether the setting of one option in one file can be changed there.
+/// What can be done with the setting of one option in one file.
 #[derive(Debug)]
 pub struct Place {
     pub file: PathBuf,
     /// The value as the editor of the option shows it.
     pub input: Result<String, OwnFileError>,
+    /// The whole value, when only its text can be edited.
+    pub expression: Option<String>,
+    pub removal: Result<(), String>,
+}
+
+/// The setting of one option in a file of the user.
+pub struct Own {
+    pub file: Inside,
+    pub text: String,
+    pub name: OptionName,
 }
 
 impl Inside {
@@ -42,6 +53,27 @@ impl Inside {
         } else {
             Ok(text)
         }
+    }
+}
+
+impl Own {
+    pub fn read(dir: &Path, option: &OptionName, file: &Path) -> Result<Self, OwnFileError> {
+        let file = inside(dir, file)?;
+        let text = file.read_own()?;
+        let name = name_in(&text, option).ok_or(EditError::NotFound)?;
+        Ok(Self { file, text, name })
+    }
+
+    fn input(&self, type_name: &str) -> Result<String, OwnFileError> {
+        input_of(&self.text, &self.name, type_name)
+    }
+
+    pub fn without(&self) -> Result<String, OwnFileError> {
+        if self.file.name == FLAKE_FILE {
+            return Err(OwnFileError::FlakeFile);
+        }
+
+        Ok(remove(&self.text, &self.name)?)
     }
 }
 
@@ -83,23 +115,58 @@ pub(in crate::hub) fn inside(dir: &Path, file: &Path) -> Result<Inside, OwnFileE
 }
 
 #[must_use = "only looks at the file"]
-pub fn place(dir: &Path, option: &OwnOption, file: PathBuf) -> Place {
-    Place {
-        input: input_of(dir, option, &file),
-        file,
-    }
+/// For the files of the system, where a setting of a Home Manager user has its whole name. Without it, the option is
+/// one of the system.
+pub fn sets_by_full_name(text: &str, option: &OptionName) -> bool {
+    name_in(text, option).as_ref() == Some(option)
 }
 
-fn input_of(dir: &Path, option: &OwnOption, file: &Path) -> Result<String, OwnFileError> {
-    let text = inside(dir, file)?.read_own()?;
-    let name = name_in(&text, &option.name).ok_or(drakeflake_edit::EditError::NotFound)?;
-    let value = current(&text, &name)?;
-    let ty = OptionType::from(option.type_name.as_str());
+/// The value of `option` as its editor shows it.
+pub fn input_in(text: &str, option: &OptionName, type_name: &str) -> Result<String, OwnFileError> {
+    input_of(
+        text,
+        &name_in(text, option).ok_or(EditError::NotFound)?,
+        type_name,
+    )
+}
+
+fn input_of(text: &str, name: &OptionName, type_name: &str) -> Result<String, OwnFileError> {
+    let value = current(text, name)?;
 
     // Without an input the editor starts empty.
     Ok(json(&value)
-        .and_then(|value| value_to_input(&ty, &value))
+        .and_then(|value| value_to_input(&OptionType::from(type_name), &value))
         .unwrap_or_default())
+}
+
+pub fn place(dir: &Path, option: &OwnOption, file: PathBuf) -> Place {
+    let own = match Own::read(dir, &option.name, &file) {
+        Ok(own) => own,
+        Err(error) => {
+            return Place {
+                file,
+                expression: None,
+                removal: Err(error.to_string()),
+                input: Err(error),
+            };
+        }
+    };
+
+    let input = own.input(&option.type_name);
+
+    let expression = match &input {
+        Err(OwnFileError::Edit(
+            EditError::Condition | EditError::Expression | EditError::Comments,
+        )) => written(&own.text, &own.name).ok(),
+        Ok(_) | Err(_) => None,
+    };
+
+    Place {
+        file,
+        input,
+        expression,
+        removal: own.without().map(drop).map_err(|error| error.to_string()),
+    }
 }
 
 pub fn json(value: &NixValue) -> Option<Value> {

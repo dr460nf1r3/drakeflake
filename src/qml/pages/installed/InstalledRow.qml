@@ -14,9 +14,11 @@ Controls.ItemDelegate {
     required property var modelData
     required property bool open
     required property var reasons
+    required property bool removable
 
     signal optionRequested(string name)
     signal copyRequested
+    signal removeRequested
 
     width: ListView.view ? ListView.view.width : implicitWidth
     Accessible.name: row.modelData.name + " " + row.modelData.version
@@ -103,9 +105,11 @@ Controls.ItemDelegate {
             sourceComponent: InstalledReasons {
                 path: row.modelData.path
                 reasons: row.reasons
+                removable: row.removable
 
                 onOptionRequested: name => row.optionRequested(name)
                 onCopyRequested: row.copyRequested()
+                onRemoveRequested: row.removeRequested()
             }
         }
     }

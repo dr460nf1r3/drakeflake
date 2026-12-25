@@ -75,7 +75,9 @@ pub enum FlakeError {
     SeveralHosts(String),
     ThreadCrashed(&'static str),
     UnfilledPlaceholder(String),
-    TemporaryLock(io::Error),
+    Temporary(io::Error),
+    /// Git does not track the file, or it changed after it was read.
+    NotInSource(String),
     Misplaced(Misplaced),
     ManualBuilds {
         forced: Box<Self>,
@@ -122,7 +124,8 @@ impl FlakeError {
             | Self::SeveralHosts(_)
             | Self::ThreadCrashed(_)
             | Self::UnfilledPlaceholder(_)
-            | Self::TemporaryLock(_)
+            | Self::Temporary(_)
+            | Self::NotInSource(_)
             | Self::Misplaced(_)
             | Self::ManualBuilds {
                 forced: _,
@@ -225,7 +228,11 @@ impl fmt::Display for FlakeError {
             Self::UnfilledPlaceholder(name) => {
                 write!(f, "the evaluation expression has no value for {name}")
             }
-            Self::TemporaryLock(err) => write!(f, "Cannot create a temporary file: {err}"),
+            Self::Temporary(err) => write!(f, "Cannot create a temporary file: {err}"),
+            Self::NotInSource(file) => write!(
+                f,
+                "Nix reads another version of {file}. Add the file to git, or check again if you edited it."
+            ),
             Self::Misplaced(misplaced) => misplaced.fmt(f),
             Self::ManualBuilds { forced, plain } => write!(f, "{forced}\n{plain}"),
         }
@@ -258,7 +265,7 @@ impl core::error::Error for FlakeError {
                 Some(source)
             }
             Self::Lock(err) => err.source(),
-            Self::TemporaryLock(err) => Some(err),
+            Self::Temporary(err) => Some(err),
             Self::InvalidFlake(_)
             | Self::InvalidHost(_)
             | Self::Nix(_)
@@ -275,6 +282,7 @@ impl core::error::Error for FlakeError {
             | Self::SeveralHosts(_)
             | Self::ThreadCrashed(_)
             | Self::UnfilledPlaceholder(_)
+            | Self::NotInSource(_)
             | Self::Misplaced(_) => None,
             Self::ManualBuilds { forced: _, plain } => plain.source(),
         }

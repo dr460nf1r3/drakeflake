@@ -1,9 +1,12 @@
 use drakeflake_flake::{Nix, Target};
-use drakeflake_render::{NixValue, OptionName};
+use drakeflake_render::{NixValue, OptionName, PackageAttr};
 use drakeflake_validate::display_value;
 use serde_json::Value;
 
+use super::super::EvalError;
 use super::super::values::evaluate_values;
+use super::entry::verify_gone;
+use super::lists::package_value;
 use super::place::json;
 
 const STORE: &str = "/nix/store/";
@@ -27,6 +30,13 @@ pub enum Expected {
     AnyValue,
     /// It had no value before either.
     WasBroken,
+    /// An entry that no file sets any more.
+    Gone,
+    /// Whether the list of the option holds the package.
+    Package {
+        attr: PackageAttr,
+        listed: bool,
+    },
 }
 
 impl Expected {
@@ -43,6 +53,22 @@ impl Expected {
             Self::Value(wanted) => same(&without_source(wanted), &without_source(value)),
             Self::Holds(wanted) => holds(wanted, value),
             Self::AnyValue | Self::WasBroken => true,
+            Self::Gone => value.is_null(),
+            Self::Package { attr: _, listed } => value.as_bool() == Some(*listed),
+        }
+    }
+
+    fn found(&self, value: &Value) -> String {
+        if let Self::Package { attr, listed } = self {
+            let still = if *listed {
+                "does not hold"
+            } else {
+                "still holds"
+            };
+
+            format!("the list {still} {attr}")
+        } else {
+            display_value(value)
         }
     }
 }
@@ -57,6 +83,11 @@ pub enum Verdict {
     Broken {
         option: OptionName,
         error: String,
+    },
+    /// `files` is empty when a module of NixOS sets the entry.
+    Remains {
+        option: OptionName,
+        files: String,
     },
     /// Cancelled, or without a value before the change too.
     Unknown(String),
@@ -80,8 +111,17 @@ pub fn unchanged(nix: &Nix, target: &Target, options: Vec<OptionName>) -> Vec<Ch
 }
 
 pub fn verify(nix: &Nix, target: &Target, checks: &[Check]) -> Verdict {
-    let options: Vec<OptionName> = checks.iter().map(|check| check.option.clone()).collect();
-    let values = evaluate_values(nix, target, &options);
+    if let [
+        Check {
+            option,
+            expected: Expected::Gone,
+        },
+    ] = checks
+    {
+        return verify_gone(nix, target, option);
+    }
+
+    let values = values_of(nix, target, checks);
     let mut unknown = None;
 
     for (check, value) in checks.iter().zip(values) {
@@ -101,7 +141,7 @@ pub fn verify(nix: &Nix, target: &Target, checks: &[Check]) -> Verdict {
             Ok(value) => {
                 return Verdict::Different {
                     option,
-                    value: display_value(&value),
+                    value: check.expected.found(&value),
                 };
             }
             Err(error) if error.is_cancelled() || check.expected == Expected::WasBroken => {
@@ -117,6 +157,30 @@ pub fn verify(nix: &Nix, target: &Target, checks: &[Check]) -> Verdict {
     }
 
     unknown.map_or(Verdict::AsWanted, Verdict::Unknown)
+}
+
+fn values_of(nix: &Nix, target: &Target, checks: &[Check]) -> Vec<Result<Value, EvalError>> {
+    let is_package =
+        |check: &Check| matches!(check.expected, Expected::Package { attr: _, listed: _ });
+
+    let plain: Vec<OptionName> = checks
+        .iter()
+        .filter(|check| !is_package(check))
+        .map(|check| check.option.clone())
+        .collect();
+
+    let mut values = evaluate_values(nix, target, &plain).into_iter();
+
+    checks
+        .iter()
+        .filter_map(|check| {
+            if let Expected::Package { attr, listed: _ } = &check.expected {
+                Some(package_value(nix, target, &check.option, attr))
+            } else {
+                values.next()
+            }
+        })
+        .collect()
 }
 
 fn is_error(value: &Value) -> bool {

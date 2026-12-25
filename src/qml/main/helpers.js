@@ -178,7 +178,7 @@ function showDetails(app, section, flag, component, properties) {
             top[key] = properties[key];
         app.pageStack.currentIndex = app.pageStack.depth - 1;
     } else {
-        app.pageStack.push(app.createPage(component, properties));
+        push(app.pageStack, app.createPage(component, properties));
     }
 }
 
@@ -195,7 +195,7 @@ function showGuide(app, component, file, anchor) {
     app.sectionPages.guide.open(file, anchor);
 
     if (app.pageStack.items[app.pageStack.depth - 1] !== app.sectionPages.guide)
-        app.pageStack.push(app.sectionPages.guide);
+        push(app.pageStack, app.sectionPages.guide);
 
     app.pageStack.currentIndex = app.pageStack.depth - 1;
 }
@@ -219,6 +219,13 @@ function targetShortcut(index) {
 function popTo(pageStack, page) {
     while (pageStack.depth > 1 && pageStack.items[pageStack.depth - 1] !== page)
         pageStack.pop();
+}
+
+// Kirigami keeps the first column in view when the column before the new page was scrolled to earlier. The step back undoes that.
+function push(pageStack, page) {
+    pageStack.push(page);
+    pageStack.currentIndex = Math.max(0, pageStack.depth - 2);
+    pageStack.currentIndex = pageStack.depth - 1;
 }
 
 function popToFirst(pageStack) {

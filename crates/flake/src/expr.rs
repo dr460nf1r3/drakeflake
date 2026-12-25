@@ -2,7 +2,7 @@ use crate::error::FlakeError;
 use crate::tree::OptionSource;
 
 /// Bump on every expression change, so cached results of an older app version are not reused.
-pub const EVAL_VERSION: u32 = 6;
+pub const EVAL_VERSION: u32 = 7;
 
 pub const UNDOCUMENTED: &str = "(This option's documentation could not be evaluated.)";
 
@@ -30,6 +30,8 @@ pub const VALUE: &str = include_str!("expr/value.nix");
 
 pub const VALUES: &str = include_str!("expr/values.nix");
 
+pub const DEFINITIONS: &str = include_str!("expr/definitions.nix");
+
 pub const PACKAGES: &str = include_str!("expr/packages.nix");
 
 pub const PACKAGE_SETS: &str = include_str!("expr/package-sets.nix");
@@ -45,6 +47,8 @@ pub const PACKAGE_POLICY: &str = include_str!("expr/package-policy.nix");
 pub const PKGS_SOURCE: &str = include_str!("expr/pkgs-source.nix");
 
 pub const PACKAGE_USERS: &str = include_str!("expr/package-users.nix");
+
+pub const PACKAGE_LISTS: &str = include_str!("expr/package-lists.nix");
 
 pub const BUILD_CAUSES: &str = include_str!("expr/build-causes.nix");
 
@@ -80,6 +84,10 @@ pub const OPTION_AT: &str = include_str!("expr/option-at.nix");
 pub const SECRETS: &str = include_str!("expr/secrets.nix");
 
 pub const STAGED: &str = include_str!("expr/staged.nix");
+
+pub const SET_OPTIONS: &str = include_str!("expr/set-options.nix");
+
+pub const CHANGED: &str = include_str!("expr/changed.nix");
 
 pub const UPGRADE: &str = include_str!("expr/upgrade.nix");
 

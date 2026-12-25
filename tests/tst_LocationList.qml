@@ -43,6 +43,18 @@ Item {
         signalName: "changeRequested"
     }
 
+    SignalSpy {
+        id: expressionSpy
+
+        signalName: "expressionRequested"
+    }
+
+    SignalSpy {
+        id: removalSpy
+
+        signalName: "removalRequested"
+    }
+
     TestCase {
         function test_returnOpensTheFocusedLocation(): void {
             const list = createTemporaryObject(listComponent, root);
@@ -65,6 +77,8 @@ Item {
                         "/etc/nixos/configuration.nix": {
                             input: "5",
                             refusal: refusal,
+                            expression: null,
+                            removalRefusal: refusal || null,
                             generated: generated
                         }
                     });
@@ -80,6 +94,39 @@ Item {
             changeSpy.target = list;
             change.clicked();
             compare(changeSpy.signalArguments[0][1], "5");
+        }
+
+        function test_anExpressionIsEditedAsText(): void {
+            const list = createTemporaryObject(listComponent, root);
+            const place = removalRefusal => ({
+                        "/etc/nixos/configuration.nix": {
+                            input: "",
+                            refusal: "The value depends on a condition.",
+                            expression: "lib.mkIf x 1",
+                            removalRefusal: removalRefusal,
+                            generated: false
+                        }
+                    });
+            const edit = findChild(list, "editExpression");
+            const remove = findChild(list, "removeFromFile");
+            verify(!edit.visible && !remove.visible);
+
+            list.places = place(null);
+            verify(edit.visible && edit.enabled);
+            verify(!findChild(list, "changeInFile").visible);
+            verify(!findChild(list, "changeRefusal").visible);
+            expressionSpy.target = list;
+            edit.clicked();
+            compare(expressionSpy.signalArguments[0][1], "lib.mkIf x 1");
+
+            verify(remove.visible && remove.enabled);
+            removalSpy.target = list;
+            remove.clicked();
+            compare(removalSpy.signalArguments[0][0].line, 12);
+
+            list.places = place("Not here.");
+            verify(!remove.enabled);
+            compare(findChild(list, "changeRefusal").text, "Not here.");
         }
 
         function test_pathsStayPlainText(): void {

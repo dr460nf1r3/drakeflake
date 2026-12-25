@@ -17,7 +17,7 @@ Kirigami.ScrollablePage {
     required property string input
     property string editText: page.input
     readonly property string problem: page.app.changeModel.validate(page.info.type, page.editText)
-    readonly property string stage: page.app.checkupModel.own_files.outcome.state
+    readonly property bool written: OwnFiles.isWritten(page.app.checkupModel.own_files.outcome.state)
 
     title: qsTr("Change in This File")
 
@@ -42,7 +42,7 @@ Kirigami.ScrollablePage {
         }
     ]
 
-    onStageChanged: if (page.stage === "writing")
+    onWrittenChanged: if (page.written)
         page.app.pageStack.removePage(page)
 
     ColumnLayout {

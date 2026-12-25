@@ -352,12 +352,18 @@ under **Applying**.
 
 An automatic commit treats a change of a file you wrote as follows:
 
-| Action                   | Commit                                                          |
-| ------------------------ | --------------------------------------------------------------- |
-| **Move to My Files…**    | One commit with both files, as soon as the new value is checked |
-| **Change in This File…** | None. Commit the file yourself                                  |
-| **Rename in My Files…**  | None. Commit the files yourself                                 |
-| **Undo** of any of them  | None. After a committed move, the next one has both files       |
+| Action                        | Commit                                                          |
+| ----------------------------- | --------------------------------------------------------------- |
+| **Move to My Files…**         | One commit with both files, as soon as the new value is checked |
+| **Let DrakeFlake Manage It…** | The same as for a move                                          |
+| **Change in This File…**      | None. Commit the file yourself                                  |
+| **Write to My File…**         | None. Commit the file yourself                                  |
+| **Edit the Expression…**      | None. Commit the file yourself                                  |
+| **Add to My File…**           | None. Commit the file yourself                                  |
+| **Remove from This File…**    | None. Commit the file yourself                                  |
+| **Remove from My File…**      | None. Commit the files yourself                                 |
+| **Rename in My Files…**       | None. Commit the files yourself                                 |
+| **Undo** of any of them       | None. After a committed move, the next one has both files       |
 
 The commit of a move holds the whole file. If your own file had other uncommitted
 changes, they are part of it.

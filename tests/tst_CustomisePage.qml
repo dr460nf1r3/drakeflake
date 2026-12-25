@@ -142,6 +142,8 @@ Item {
         property var unstagedDrafts: ({})
         property var pushed: null
         readonly property QtObject pageStack: QtObject {
+            property int currentIndex: 0
+
             function push(page: var): void {
                 fakeApp.pushed = page;
             }

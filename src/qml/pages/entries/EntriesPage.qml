@@ -9,6 +9,7 @@ import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 import "open.js" as Entries
+import "own.js" as Own
 import "rows.js" as Rows
 
 Kirigami.ScrollablePage {
@@ -32,7 +33,21 @@ Kirigami.ScrollablePage {
     readonly property var shown: Rows.shown(page.rows, page.onlyOwn, page.query)
     readonly property int hiddenCount: page.rows.length - page.rows.filter(Rows.isOwn).length
     readonly property alias newEntryDialog: newEntry
+    readonly property alias removeOwnDialog: removeOwn
     readonly property bool loading: page.evaluated.state === Kinds.valueLoading
+    readonly property var ownFiles: page.app.checkupModel.own_files
+    readonly property var places: page.ownFiles.entries[page.parentName] ?? ({})
+    readonly property var ownRows: page.rows.map(row => ({
+                entry: row.option,
+                files: Own.localFiles(row.locations)
+            })).filter(row => row.files.length > 0)
+    // Looked at again after a write.
+    readonly property string wanted: [page.ownFiles.outcome.state, ...page.ownRows.map(row => [row.entry, ...row.files].join("\n"))].join("\n")
+
+    function look(): void {
+        if (page.ownRows.length > 0)
+            page.app.checkupModel.look_at_entries(page.parentName, page.ownRows);
+    }
 
     function focusSearch(): void {
         search.forceActiveFocus();
@@ -152,7 +167,11 @@ Kirigami.ScrollablePage {
     }
 
     onEvaluatedChanged: Qt.callLater(page.load)
-    Component.onCompleted: Qt.callLater(page.load)
+    onWantedChanged: Qt.callLater(page.look)
+    Component.onCompleted: {
+        Qt.callLater(page.load);
+        Qt.callLater(page.look);
+    }
 
     ListView {
         id: list
@@ -162,11 +181,15 @@ Kirigami.ScrollablePage {
         currentIndex: -1
 
         delegate: EntryRow {
+            id: entryRow
+
             width: ListView.view.width
+            place: page.places[entryRow.modelData.option] ?? null
 
             onOpened: option => page.edit(option, false)
             onLocationOpened: (file, line) => page.options.open_in_editor(file, line)
             onRemoveRequested: row => page.remove(row)
+            onOwnRemovalRequested: option => removeOwn.ask(option, entryRow.place)
             onRestoreRequested: option => page.changes.unstage_entry(option)
             onDiscardRequested: option => page.discard(option)
         }
@@ -196,6 +219,13 @@ Kirigami.ScrollablePage {
         taken: page.rows.map(row => row.option)
 
         onNamed: entry => page.edit(entry, true)
+    }
+
+    RemoveOwnDialog {
+        id: removeOwn
+
+        app: page.app
+        parentName: page.parentName
     }
 
     RemoveEntryDialog {

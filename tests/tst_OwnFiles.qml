@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 
+import "../src/qml/main/helpers.js" as Helpers
 import "../src/qml/pages/optiondetails"
 import "../src/qml/pages/ownfiles"
 import "../src/qml/pages/ownfiles/open.js" as OwnFiles
@@ -18,6 +19,7 @@ Item {
     QtObject {
         id: fakeStack
 
+        property int currentIndex: 0
         property var pages: []
 
         function push(page: var): void {
@@ -32,6 +34,7 @@ Item {
     QtObject {
         id: fakeApp
 
+        property var unstagedDrafts: ({})
         readonly property var checkupModel: fakeOwn
         readonly property var pageStack: fakeStack
         readonly property string highlightTheme: ""
@@ -46,9 +49,19 @@ Item {
                 return input === "bad" ? "not <b>good</b>" : "";
             }
 
+            function validate_expression(input: string): string {
+                return input === "bad" ? "not <b>good</b>" : "";
+            }
+
             function option_state(name: string): string {
                 return fakeApp.changeModel.state;
             }
+        }
+
+        function storeDraft(key: string, draft: var): void {
+            fakeApp.unstagedDrafts = Helpers.withDraft({
+                all: fakeApp.unstagedDrafts
+            }, "all", key, draft).all;
         }
 
         function createPage(component: Component, properties: var): var {
@@ -101,12 +114,69 @@ Item {
         }
     }
 
+    QtObject {
+        id: fakePage
+
+        readonly property var app: fakeApp
+        readonly property bool editable: true
+        readonly property string optionName: "a.b"
+        property string specialisation: ""
+        property string stagedState: ""
+        property bool dirty: false
+        property int resets: 0
+
+        function draftKey(): string {
+            return "option:a.b";
+        }
+
+        function resetEditor(): void {
+            fakePage.dirty = false;
+            fakePage.resets++;
+        }
+    }
+
+    Component {
+        id: ownActionsComponent
+
+        OwnFileActions {
+            details: fakePage
+            width: root.width
+        }
+    }
+
     TestCase {
         id: testCase
+
+        function openWriting(): var {
+            fakeApp.storeDraft("option:a.b", {
+                name: "a.b",
+                text: "new",
+                mode: "typed",
+                priority: "force",
+                host: "",
+                specialisation: ""
+            });
+            OwnFiles.write(fakeApp, {
+                name: "a.b",
+                type: "string",
+                locations: [
+                    {
+                        file: "/flake/a.nix",
+                        local: true
+                    },
+                    {
+                        file: "/nix/store/b.nix",
+                        local: false
+                    }
+                ]
+            }, "option:a.b");
+            return fakeStack.pages[0];
+        }
 
         function init(): void {
             fakeOwn.reset();
             fakeStack.pages = [];
+            fakeApp.unstagedDrafts = {};
             fakeApp.changeModel.state = "managed";
         }
 
@@ -201,7 +271,7 @@ Item {
             return ["done", "undone", "failed", "checking"].map(state => ({
                         tag: state,
                         undo: false
-                    })).concat(["different", "broken", "unknown"].map(state => ({
+                    })).concat(["different", "remains", "broken", "unknown"].map(state => ({
                         tag: state,
                         undo: true
                     })));
@@ -239,8 +309,68 @@ Item {
             compare(fakeStack.pages.length, 2);
 
             fakeOwn.settle("writing");
+            compare(fakeStack.pages.length, 2);
+            fakeOwn.settle("checking");
             compare(fakeStack.pages.length, 1);
             verify(fakeStack.pages[0] !== page);
+        }
+
+        function test_anExpressionIsPlannedForTheFile(): void {
+            const section = createTemporaryObject(valueComponent, root);
+            fakeOwn.own_files = fakeOwn.state({
+                option: "a.b",
+                places: {
+                    "/flake/a.nix": {
+                        input: "",
+                        refusal: "no",
+                        expression: "lib.mkIf x (\n  1\n)",
+                        removalRefusal: null,
+                        generated: false
+                    }
+                }
+            });
+            fakeOwn.calls = [];
+            findChild(section, "editExpression").clicked();
+            const page = fakeStack.pages[0];
+            const show = action(page, "showOwnExpression");
+            const field = findChild(page, "ownExpression");
+            compare(field.text, "lib.mkIf x (\n  1\n)");
+            compare(findChild(page, "expressionPlace").text, "a.nix, line 3");
+            verify(!show.enabled);
+
+            field.textEdited("bad");
+            compare(page.editText, "bad");
+            verify(!show.enabled);
+            field.textEdited("2");
+            show.trigger();
+            compare(fakeOwn.calls, [["plan_expression", "a.b", "/flake/a.nix", "2"]]);
+            compare(fakeStack.pages.length, 2);
+
+            fakeOwn.settle("writing");
+            compare(fakeStack.pages.length, 2);
+            fakeOwn.settle("checking");
+            compare(fakeStack.pages.length, 1);
+            verify(fakeStack.pages[0] !== page);
+        }
+
+        function test_aRemovalIsReviewedFirst(): void {
+            const section = createTemporaryObject(valueComponent, root);
+            fakeOwn.own_files = fakeOwn.state({
+                option: "a.b",
+                places: {
+                    "/flake/a.nix": {
+                        input: "x",
+                        refusal: "",
+                        expression: null,
+                        removalRefusal: null,
+                        generated: false
+                    }
+                }
+            });
+            fakeOwn.calls = [];
+            findChild(section, "removeFromFile").clicked();
+            compare(fakeOwn.calls, [["plan_removal", "a.b", "/flake/a.nix"]]);
+            compare(fakeStack.pages[0].title, "Review File Changes");
         }
 
         function test_aFileThatCannotTakeTheSettingSaysWhy(): void {
@@ -354,6 +484,78 @@ Item {
             fakeOwn.settle("done");
             tryVerify(() => fakeOwn.calls.length === 1);
             compare(fakeOwn.calls[0], look);
+        }
+
+        function test_aTypedValueIsWrittenWithItsSettings(): void {
+            const page = testCase.openWriting();
+            const [call, setting] = fakeOwn.calls[0];
+            compare(call, "list_places");
+            compare(setting.input, "new");
+            compare(setting.priority, "force");
+            compare(setting.files, ["/flake/a.nix"]);
+            compare(page.title, "Write to My File");
+
+            fakeOwn.settle("writing");
+            compare(fakeStack.pages.length, 1);
+            verify(fakeApp.unstagedDrafts["option:a.b"]);
+            fakeOwn.settle("done");
+            compare(fakeStack.pages.length, 0);
+            compare(fakeApp.unstagedDrafts, {});
+            page.destroy();
+        }
+
+        function test_textTypedSinceThenStaysADraft(): void {
+            const page = testCase.openWriting();
+            fakeApp.storeDraft("option:a.b", {
+                name: "a.b",
+                text: "newer"
+            });
+            fakeOwn.settle("different");
+            compare(fakeApp.unstagedDrafts["option:a.b"].text, "newer");
+            page.destroy();
+        }
+
+        function test_theOptionPageDropsAWrittenDraft(): void {
+            const actions = createTemporaryObject(ownActionsComponent, root);
+            verify(!actions.visible);
+            fakePage.resets = 0;
+            fakePage.dirty = true;
+            fakeApp.storeDraft("option:a.b", {
+                name: "a.b"
+            });
+            wait(0);
+            compare(fakePage.resets, 0);
+            fakeApp.storeDraft("option:a.b", null);
+            tryCompare(fakePage, "resets", 1);
+        }
+
+        function test_aSettingOfTheUserCanBeAdopted(): void {
+            const actions = createTemporaryObject(ownActionsComponent, root);
+            const adopt = findChild(actions, "adoptSetting");
+            const offer = refusal => fakeOwn.own_files = fakeOwn.state({
+                    adoption: {
+                        option: "a.b",
+                        refusal: refusal
+                    }
+                });
+
+            offer("It needs <b>x</b>.");
+            verify(adopt.visible && !adopt.enabled);
+            compare(findChild(actions, "adoptRefusal").text, "It needs <b>x</b>.");
+            compare(findChild(actions, "adoptRefusal").textFormat, Text.PlainText);
+
+            offer("");
+            verify(adopt.enabled && !findChild(actions, "adoptRefusal").visible);
+            adopt.clicked();
+            compare(fakeOwn.calls, [["plan_adoption"]]);
+            compare(fakeStack.pages.length, 1);
+
+            fakePage.stagedState = "managed";
+            verify(!adopt.visible);
+            fakePage.stagedState = "";
+            fakePage.specialisation = "gaming";
+            verify(!adopt.visible);
+            fakePage.specialisation = "";
         }
 
         name: "OwnFiles"

@@ -24,6 +24,7 @@ use drakeflake_file::{Allowance, SettingName, StagedChanges};
 use drakeflake_plan::{Customisation, ManagedOption, ManagedState};
 use drakeflake_render::{OptionName, SpecialisationName};
 use drakeflake_validate::{OptionType, parse_input};
+pub(super) use entries::risk_of;
 use qtbridge::qobject;
 use rows::ChangeRow;
 use serde_json::{Value, json};

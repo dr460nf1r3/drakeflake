@@ -242,18 +242,41 @@ pub fn name_in(text: &str, option: &OptionName) -> Option<OptionName> {
         return None;
     };
 
-    let names_users = root
-        .syntax()
-        .descendants()
-        .filter_map(ast::Attr::cast)
-        .any(|attr| attr_name(&attr).is_some_and(|name| name == "home-manager"));
-
-    if area != "home-manager" || users != "users" || names_users {
+    if area != "home-manager" || users != "users" || names_home_manager(&root) {
         return None;
     }
 
     let inside = OptionName::from(dotted(rest));
     (!sites(&root, &inside).is_empty()).then_some(inside)
+}
+
+/// `programs.home-manager` is an option of Home Manager itself.
+fn names_home_manager(root: &ast::Root) -> bool {
+    let mut paths = root.syntax().descendants().filter_map(ast::Attrpath::cast);
+
+    paths.any(|path| {
+        let names: Vec<Option<String>> = path.attrs().map(|attr| attr_name(&attr)).collect();
+
+        let Some(at) = names
+            .iter()
+            .position(|name| name.as_deref() == Some("home-manager"))
+        else {
+            return false;
+        };
+
+        let above = at.checked_sub(1).map_or_else(
+            || {
+                let outer = path.syntax().ancestors().skip(2);
+
+                outer
+                    .filter_map(ast::AttrpathValue::cast)
+                    .find_map(|binding| names_of(&binding)?.pop())
+            },
+            |at| names.get(at).cloned().flatten(),
+        );
+
+        above.as_deref() != Some("programs")
+    })
 }
 
 #[must_use = "only builds the name"]

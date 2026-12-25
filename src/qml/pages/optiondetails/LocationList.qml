@@ -11,11 +11,13 @@ ColumnLayout {
     id: list
 
     required property var locations
-    // By file, whether the setting can be changed there.
+    // By file, what can be done with the setting there.
     property var places: ({})
 
     signal opened(string file, int line)
     signal changeRequested(var location, string input)
+    signal expressionRequested(var location, string expression)
+    signal removalRequested(var location)
 
     spacing: 0
 
@@ -34,6 +36,8 @@ ColumnLayout {
             required property var modelData
             readonly property var place: list.places[location.modelData.file] ?? null
             readonly property bool own: location.modelData.local && location.place !== null && !location.place.generated
+            readonly property bool isExpression: location.own && typeof location.place.expression === "string"
+            readonly property list<string> refusals: location.own ? [location.isExpression ? "" : location.place.refusal, location.place.removalRefusal ?? ""] : []
 
             Layout.fillWidth: true
             spacing: 0
@@ -67,15 +71,39 @@ ColumnLayout {
                 Item {
                     Layout.fillWidth: true
                 }
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                visible: location.own
+                spacing: Kirigami.Units.smallSpacing
 
                 LabelButton {
                     objectName: "changeInFile"
-                    visible: location.own
+                    visible: location.own && !location.isExpression
                     enabled: location.own && location.place.refusal.length === 0
                     text: qsTr("Change in This File…")
                     icon.name: "document-edit"
 
                     onClicked: list.changeRequested(location.modelData, location.place.input)
+                }
+
+                LabelButton {
+                    objectName: "editExpression"
+                    visible: location.isExpression
+                    text: qsTr("Edit the Expression…")
+                    icon.name: "document-edit"
+
+                    onClicked: list.expressionRequested(location.modelData, location.place.expression)
+                }
+
+                LabelButton {
+                    objectName: "removeFromFile"
+                    enabled: location.own && !location.place.removalRefusal
+                    text: qsTr("Remove from This File…")
+                    icon.name: "edit-delete"
+
+                    onClicked: list.removalRequested(location.modelData)
                 }
             }
 
@@ -87,7 +115,7 @@ ColumnLayout {
                 wrapMode: Text.Wrap
                 opacity: 0.75
                 font: Kirigami.Theme.smallFont
-                text: location.own ? location.place.refusal : ""
+                text: location.refusals.filter((reason, index, all) => reason.length > 0 && all.indexOf(reason) === index).join("\n")
             }
         }
     }

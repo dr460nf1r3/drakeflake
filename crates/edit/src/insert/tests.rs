@@ -105,3 +105,31 @@ fn a_module_in_the_imports_can_set_the_option_already() {
         Ok("{ imports = [ { a.c = 1; } ]; a.b = 5; }")
     );
 }
+
+#[test]
+fn another_package_set_of_the_file_is_not_used() {
+    assert_eq!(
+        inserted(
+            "{ inputs, pkgs, ... }: let pkgs = import inputs.unstable { }; in { a.c = 1; }",
+            "a.b",
+            "pkgs.hello"
+        ),
+        Err(EditError::Hidden("pkgs".to_owned()))
+    );
+}
+
+#[test]
+fn a_new_name_in_a_recursive_set_does_not_change_its_neighbours() {
+    assert_eq!(
+        inserted(
+            "{ group, ... }: { a = rec { home = group; }; }",
+            "a.group",
+            "2"
+        ),
+        Err(EditError::Read("group".to_owned()))
+    );
+    assert_eq!(
+        inserted("{ a = rec { home = 1; }; }", "a.group", "2").as_deref(),
+        Ok("{ a = rec { home = 1; group = 2; }; }")
+    );
+}

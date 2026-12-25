@@ -119,3 +119,25 @@ fn text_with_lines_is_indented() {
         Ok("{\n  a.b = ''\n    one\n      two '''''${x}\n  '';\n}")
     );
 }
+
+#[test]
+fn a_new_argument_does_not_run_into_its_function() {
+    for (value, wanted) in [
+        ("null", "lib.mkDefault null"),
+        ("-1", "lib.mkDefault (-1)"),
+        ("[ 1 ] ++ x", "lib.mkDefault ([ 1 ] ++ x)"),
+    ] {
+        assert_eq!(
+            change("{ a.b = lib.mkDefault\"x\"; }", value).unwrap(),
+            format!("{{ a.b = {wanted}; }}")
+        );
+    }
+}
+
+#[test]
+fn a_text_over_two_windows_lines_is_no_plain_value() {
+    assert_eq!(
+        change("{ a.b = \"x\r\ny\"; }", "1"),
+        Err(EditError::Expression)
+    );
+}

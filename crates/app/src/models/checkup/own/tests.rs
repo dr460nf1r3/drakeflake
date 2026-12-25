@@ -93,6 +93,7 @@ fn an_outcome_can_be_dismissed_once_it_is_known() {
 #[test]
 fn places_and_targets_carry_the_reason() {
     let mut model = OwnFiles::default();
+    model.look_at("a.b".to_owned(), "signed integer".to_owned(), Vec::new());
 
     model.handle(OwnFilesMsg::Looked {
         option: "a.b".into(),
@@ -100,10 +101,14 @@ fn places_and_targets_carry_the_reason() {
             Place {
                 file: "/flake/a.nix".into(),
                 input: Ok("5".to_owned()),
+                expression: None,
+                removal: Err("no".to_owned()),
             },
             Place {
                 file: "/flake/b.nix".into(),
                 input: Err(OwnFileError::SameValue),
+                expression: Some("x".to_owned()),
+                removal: Ok(()),
             },
         ],
     });
@@ -115,6 +120,19 @@ fn places_and_targets_carry_the_reason() {
         view["places"]["/flake/b.nix"]["refusal"],
         OwnFileError::SameValue.to_string()
     );
+    assert_eq!(view["places"]["/flake/a.nix"]["expression"], Value::Null);
+    assert_eq!(view["places"]["/flake/a.nix"]["removalRefusal"], "no");
+    assert_eq!(view["places"]["/flake/b.nix"]["expression"], "x");
+    assert_eq!(
+        view["places"]["/flake/b.nix"]["removalRefusal"],
+        Value::Null
+    );
+
+    model.handle(OwnFilesMsg::Looked {
+        option: "a.old".into(),
+        places: Vec::new(),
+    });
+    assert_eq!(model.view()["option"], "a.b");
 
     model.handle(OwnFilesMsg::Targets {
         option: "other".into(),

@@ -46,6 +46,29 @@ Item {
             verify(!move.visible);
         }
 
+        function test_aSettingOfDrakeFlakeIsNotWrittenElsewhere(): void {
+            const actions = createTemporaryObject(actionsComponent, root, {
+                dirty: true,
+                movable: true,
+                stagedState: ""
+            });
+            const write = findChild(actions, "writeToMyFile");
+            const hint = findChild(actions, "writeHint");
+            verify(write.visible && write.enabled && !hint.visible);
+
+            for (const state of ["set", "reset", "managed"]) {
+                actions.stagedState = state;
+                verify(!write.enabled, state);
+                verify(hint.visible && hint.text.includes("Move to My Files"), state);
+            }
+
+            actions.stagedState = "";
+            actions.validation = "no";
+            verify(!write.enabled);
+            actions.movable = false;
+            verify(!write.visible);
+        }
+
         function test_theTagIsCentredOnTheButtons(): void {
             const actions = createTemporaryObject(actionsComponent, root, {
                 dirty: true

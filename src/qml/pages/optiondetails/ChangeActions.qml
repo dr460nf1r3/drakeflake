@@ -28,6 +28,7 @@ ColumnLayout {
     signal unstageRequested
     signal removeRequested
     signal moveRequested
+    signal writeRequested
 
     // An empty group would still add spacing in the page's column.
     visible: changeActions.editable || changeActions.checkStatus.length > 0
@@ -91,6 +92,16 @@ ColumnLayout {
         }
 
         LabelButton {
+            objectName: "writeToMyFile"
+            visible: changeActions.movable
+            text: qsTr("Write to My File…")
+            icon.name: "document-save"
+            enabled: changeActions.dirty && changeActions.validation.length === 0 && changeActions.stagedState.length === 0
+
+            onClicked: changeActions.writeRequested()
+        }
+
+        LabelButton {
             text: qsTr("Revert")
             icon.name: "document-revert"
             enabled: changeActions.dirty
@@ -122,6 +133,16 @@ ColumnLayout {
 
             onClicked: changeActions.moveRequested()
         }
+    }
+
+    Controls.Label {
+        objectName: "writeHint"
+        Layout.fillWidth: true
+        visible: changeActions.editable && changeActions.movable && changeActions.dirty && changeActions.stagedState.length > 0
+        wrapMode: Text.Wrap
+        font: Kirigami.Theme.smallFont
+        opacity: 0.75
+        text: changeActions.stagedState === Kinds.stagedManaged ? qsTr("DrakeFlake manages this setting. To put it into a file of yours, use “Move to My Files…”.") : qsTr("The setting has a staged change. Unstage it to write it to a file of yours, or save it and use “Move to My Files…”.")
     }
 
     Kirigami.InlineMessage {

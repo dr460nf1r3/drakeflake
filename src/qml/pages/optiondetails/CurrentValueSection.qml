@@ -25,7 +25,7 @@ ColumnLayout {
     signal openLocation(string file, int line)
 
     function lookAtFiles(): void {
-        if (section.checkup && section.ownFiles.length > 0)
+        if (section.checkup)
             section.checkup.look_at(section.info.name, section.info.type, section.ownFiles);
     }
 
@@ -99,5 +99,7 @@ ColumnLayout {
 
         onOpened: (file, line) => section.openLocation(file, line)
         onChangeRequested: (location, input) => OwnFiles.change(section.app, section.info, location, input)
+        onExpressionRequested: (location, expression) => OwnFiles.editExpression(section.app, section.info.name, location, expression)
+        onRemovalRequested: location => OwnFiles.remove(section.app, section.info.name, location)
     }
 }

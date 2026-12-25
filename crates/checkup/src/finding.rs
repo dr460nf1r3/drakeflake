@@ -1,6 +1,9 @@
 use core::ops::Range;
 
+use drakeflake_render::OptionName;
 use drakeflake_validate::Site;
+
+use crate::useless::Useless;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
@@ -13,6 +16,7 @@ pub enum Kind {
     },
     DeadCode,
     Lint,
+    Useless(Useless),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +43,11 @@ pub enum Fix {
     /// deadnix only fixes whole files.
     DeadCode,
     Replace(Replacement),
+    RemoveSetting {
+        /// As the file writes it, which a module of Home Manager does without the user.
+        name: OptionName,
+        option: OptionName,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

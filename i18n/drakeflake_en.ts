@@ -1813,7 +1813,7 @@
 <context>
     <name>ChangeActions</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/ChangeActions.qml" line="+46"/>
+        <location filename="../src/qml/pages/optiondetails/ChangeActions.qml" line="+47"/>
         <source>Written as typed, in parentheses. The names config, lib and pkgs are in scope. It is parsed and type-checked before saving.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1838,7 +1838,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+11"/>
+        <source>Write to My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
         <source>Remove from DrakeFlake File</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1848,7 +1853,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-26"/>
+        <location line="+14"/>
+        <source>DrakeFlake manages this setting. To put it into a file of yours, use “Move to My Files…”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The setting has a staged change. Unstage it to write it to a file of yours, or save it and use “Move to My Files…”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-40"/>
         <source>Revert</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2115,7 +2130,7 @@
 <context>
     <name>CheckupPage</name>
     <message>
-        <location filename="../src/qml/pages/CheckupPage.qml" line="+36"/>
+        <location filename="../src/qml/pages/CheckupPage.qml" line="+40"/>
         <source>Check-Up</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2131,6 +2146,21 @@
     </message>
     <message>
         <location line="+7"/>
+        <source>Stop Searching</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Find Settings Without Effect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Evaluate every setting in your files. This takes longer than the check.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2141,12 +2171,12 @@
     </message>
     <message>
         <location line="+19"/>
-        <location line="+34"/>
+        <location line="+38"/>
         <source>Show</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-25"/>
+        <location line="-29"/>
         <source>Everything (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2173,6 +2203,11 @@
     <message>
         <location line="+4"/>
         <source>Improvements (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Settings Without Effect (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2206,8 +2241,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+71"/>
         <source>Checking the flake…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Looking for settings without effect…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Not searched yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2231,7 +2276,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+4"/>
+        <source>“Find Settings Without Effect” lists settings in your files that can go without a change to the system.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Finds inputs nothing uses, inputs with their own copy of another one, dead code and what can be written better.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3417,7 +3467,7 @@
 <context>
     <name>EntriesPage</name>
     <message>
-        <location filename="../src/qml/pages/entries/EntriesPage.qml" line="+62"/>
+        <location filename="../src/qml/pages/entries/EntriesPage.qml" line="+77"/>
         <source>Entries of %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3502,7 +3552,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+49"/>
         <source>Reading the entries…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3568,7 +3618,7 @@
 <context>
     <name>EntryField</name>
     <message>
-        <location filename="../src/qml/pages/entries/EntryField.qml" line="+82"/>
+        <location filename="../src/qml/pages/entries/EntryField.qml" line="+85"/>
         <source>set in your configuration</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3623,7 +3673,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+29"/>
         <source>The current value could not be evaluated.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3646,12 +3696,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+85"/>
         <source>Reading what your configuration sets…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>Needed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3689,7 +3739,7 @@
 <context>
     <name>EntryRow</name>
     <message>
-        <location filename="../src/qml/pages/entries/EntryRow.qml" line="+52"/>
+        <location filename="../src/qml/pages/entries/EntryRow.qml" line="+55"/>
         <source>set in your configuration</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3724,12 +3774,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
-        <source>This entry is in a file of your own. To remove it, delete it there.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+11"/>
+        <location line="+25"/>
         <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3739,7 +3784,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+14"/>
         <source>Unstage</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3834,6 +3879,39 @@
     <message>
         <location line="+0"/>
         <source>Keep this file across reboots</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ExpressionPage</name>
+    <message>
+        <location filename="../src/qml/pages/ownfiles/ExpressionPage.qml" line="+23"/>
+        <source>Edit the Expression</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Show the Change…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>%1, line %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Nix expression</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Written as typed. Names of the file, such as function arguments, can be used.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3960,7 +4038,22 @@
 <context>
     <name>FindingRow</name>
     <message>
-        <location filename="../src/qml/pages/checkup/FindingRow.qml" line="+46"/>
+        <location filename="../src/qml/pages/checkup/FindingRow.qml" line="+26"/>
+        <source>%1 is the same without this setting, because of %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 is overridden by %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 has this value by default.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+30"/>
         <source>unused input</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3977,6 +4070,11 @@
     <message>
         <location line="+2"/>
         <source>dead code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>no effect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4000,7 +4098,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+24"/>
+        <source>The comment on its line goes with it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The comment above it stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Fix This File…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4018,7 +4126,7 @@
 <context>
     <name>FixesPage</name>
     <message>
-        <location filename="../src/qml/pages/checkup/FixesPage.qml" line="+18"/>
+        <location filename="../src/qml/pages/checkup/FixesPage.qml" line="+20"/>
         <source>Review Fixes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4048,7 +4156,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+3"/>
+        <source>Every host that uses the files is evaluated with and without the settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
         <source>The changes are not committed. When flake.nix changes, Nix brings flake.lock in line with it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6211,7 +6324,7 @@
 <context>
     <name>InstalledPage</name>
     <message>
-        <location filename="../src/qml/pages/InstalledPage.qml" line="+49"/>
+        <location filename="../src/qml/pages/InstalledPage.qml" line="+50"/>
         <source>Installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6286,7 +6399,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+71"/>
         <source>Cannot read the running system</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6304,12 +6417,17 @@
 <context>
     <name>InstalledReasons</name>
     <message>
-        <location filename="../src/qml/pages/installed/InstalledReasons.qml" line="+42"/>
+        <location filename="../src/qml/pages/installed/InstalledReasons.qml" line="+44"/>
         <source>Copy path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+14"/>
+        <source>Remove from My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Nothing else needs it. It is the running system or a profile of your user.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6327,7 +6445,7 @@
 <context>
     <name>InstalledRow</name>
     <message>
-        <location filename="../src/qml/pages/installed/InstalledRow.qml" line="+23"/>
+        <location filename="../src/qml/pages/installed/InstalledRow.qml" line="+25"/>
         <source>Expanded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6528,12 +6646,12 @@
 <context>
     <name>LocationList</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/LocationList.qml" line="+23"/>
+        <location filename="../src/qml/pages/optiondetails/LocationList.qml" line="+25"/>
         <source>Set in:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+35"/>
         <source>Open in the editor</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6543,8 +6661,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+17"/>
         <source>Change in This File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Edit the Expression…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Remove from This File…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6779,8 +6907,13 @@
 <context>
     <name>MovePage</name>
     <message>
-        <location filename="../src/qml/pages/ownfiles/MovePage.qml" line="+21"/>
+        <location filename="../src/qml/pages/ownfiles/MovePage.qml" line="+26"/>
         <source>Move to My Files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Write to My File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6789,8 +6922,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+32"/>
         <source>The setting goes into the file you choose and leaves the generated one. The changes are shown first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The value goes into the file you choose, and nothing is staged. The change is shown first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6806,6 +6944,11 @@
     <message>
         <location line="+0"/>
         <source>The host imports no file of yours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The value cannot be written</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7617,7 +7760,7 @@
 <context>
     <name>OutcomeMessage</name>
     <message>
-        <location filename="../src/qml/pages/ownfiles/OutcomeMessage.qml" line="+40"/>
+        <location filename="../src/qml/pages/ownfiles/OutcomeMessage.qml" line="+41"/>
         <source>Writing the files…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7628,12 +7771,22 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>The files are written, and the value is as expected.</source>
+        <source>The files are written, and the check found no problem.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The files are written, but %1 has another value: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The files are written, but %1 is still set by %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The files are written, but %1 is still there. A module sets it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7704,6 +7857,108 @@
     </message>
 </context>
 <context>
+    <name>OwnEntryActions</name>
+    <message>
+        <location filename="../src/qml/pages/entries/OwnEntryActions.qml" line="+116"/>
+        <source>Write to My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>File for options that are not set yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OwnFileActions</name>
+    <message>
+        <location filename="../src/qml/pages/optiondetails/OwnFileActions.qml" line="+34"/>
+        <source>Let DrakeFlake Manage It…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OwnListButtons</name>
+    <message>
+        <location filename="../src/qml/pages/packages/OwnListButtons.qml" line="+39"/>
+        <source>Add to My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Remove from My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OwnListPage</name>
+    <message>
+        <location filename="../src/qml/pages/packages/OwnListPage.qml" line="+22"/>
+        <source>Add to My File</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Remove from My File</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>These files belong to the configuration of %1. The package goes into the one you choose. The change is shown first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>These files install the package in the configuration of %1. The change is shown first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Looking for package lists…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The package lists cannot be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The host imports no file of yours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No file of yours lists this package</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Something else installs it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A file of yours can install a changed version, for example with an override.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>New List in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Listed in %1 by %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PackageChoice</name>
     <message>
         <location filename="../src/qml/pages/customise/PackageChoice.qml" line="+33"/>
@@ -7769,7 +8024,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+90"/>
         <source>Try It</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7779,12 +8034,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-82"/>
         <source>from %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+87"/>
+        <location line="+91"/>
         <source>Switch to the Normal Package</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9154,6 +9409,32 @@
     <message>
         <location line="+6"/>
         <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RemoveOwnButton</name>
+    <message>
+        <location filename="../src/qml/pages/entries/RemoveOwnButton.qml" line="+12"/>
+        <source>Remove from My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RemoveOwnDialog</name>
+    <message>
+        <location filename="../src/qml/pages/entries/RemoveOwnDialog.qml" line="+32"/>
+        <source>Remove %1?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Show the Change…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13020,7 +13301,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+121"/>
+        <location line="+128"/>
         <source>1 match</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13887,6 +14168,59 @@
     <message>
         <location line="+2"/>
         <source>Through the system itself, set by a module</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>own</name>
+    <message>
+        <location filename="../src/qml/pages/entries/own.js" line="+12"/>
+        <source>A value for one host or a specialisation goes to the DrakeFlake file only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>DrakeFlake manages this option or has a staged change for it. Remove that first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A Nix expression or a priority goes to the DrakeFlake file only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Other files add to this value. Change it on the page of the option.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>nix-darwin deletes the account only if users.knownUsers has its name. The home folder stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The next switch deletes the account. Its home folder stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>You are logged in as this user, and you may not be able to log in again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The system needs this file system to start. Without the entry it may not boot.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The next boot does without this file system. The data on it stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Set in %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -18,6 +18,18 @@ pub enum EditError {
     ComputedSettings,
     NotInScope(&'static str),
     Broken,
+    Priority,
+    /// A name that only this file gives a meaning.
+    Needs(String),
+    OtherConfig,
+    /// A name that the file gives another meaning.
+    Hidden(String),
+    OtherForm,
+    PackageTwice,
+    PackageListed,
+    NoList,
+    /// Another setting of a `rec` set reads the name.
+    Read(String),
 }
 
 impl fmt::Display for EditError {
@@ -45,6 +57,28 @@ impl fmt::Display for EditError {
                 );
             }
             Self::Broken => "The change would leave the file with a syntax error.",
+            Self::Priority => "The setting has a priority that DrakeFlake does not offer.",
+            Self::Needs(name) => {
+                return write!(
+                    f,
+                    "The value needs {name}, which only has a meaning in this file."
+                );
+            }
+            Self::OtherConfig => {
+                "The value reads config, which holds other settings in the other file."
+            }
+            Self::Hidden(name) => {
+                return write!(f, "The file gives the name {name} another meaning here.");
+            }
+            Self::OtherForm => {
+                "The file does not list the package by its plain name. It can be changed there, for example with an override, or come from a variable."
+            }
+            Self::PackageTwice => "The file lists the package more than once.",
+            Self::PackageListed => "The file lists the package already.",
+            Self::NoList => "The file sets this option without a plain list outside of a condition.",
+            Self::Read(name) => {
+                return write!(f, "Another setting of the file reads {name}, so it would change too.");
+            }
         })
     }
 }

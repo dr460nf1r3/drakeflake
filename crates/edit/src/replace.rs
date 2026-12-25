@@ -17,10 +17,14 @@ pub fn current(text: &str, option: &OptionName) -> Result<NixValue, EditError> {
 pub fn replace(text: &str, option: &OptionName, value: &str) -> Result<String, EditError> {
     let root = parsed(text)?;
     let (old, _) = find(&root, option)?;
+    put(text, &old, value)
+}
+
+pub fn put(text: &str, old: &ast::Expr, value: &str) -> Result<String, EditError> {
     let range = range_of(old.syntax());
     let indentation = line_indentation(text, range.start);
 
-    let spread = matches!(&old, ast::Expr::List(_)) && old.syntax().text().contains_char('\n');
+    let spread = matches!(old, ast::Expr::List(_)) && old.syntax().text().contains_char('\n');
 
     let new = if spread {
         one_per_line(value, indentation)
@@ -33,15 +37,40 @@ pub fn replace(text: &str, option: &OptionName, value: &str) -> Result<String, E
         .parent()
         .is_some_and(|parent| ast::Apply::can_cast(parent.kind()));
 
-    let new = if argument && new.starts_with('-') {
+    let new = if argument && !is_argument(&new) {
         format!("({new})")
     } else {
         new
     };
 
+    let sticks = argument
+        && text.get(..range.start).is_some_and(|before| {
+            !before.ends_with(|last: char| last.is_whitespace() || last == '(')
+        });
+
+    let new = if sticks { format!(" {new}") } else { new };
+
     let mut edits = provide(text, old.syntax(), value)?;
     edits.push((range, new));
     apply(text, edits)
+}
+
+/// Whether a function takes all of `value` without parentheses around it.
+fn is_argument(value: &str) -> bool {
+    rnix::Root::parse(value).tree().expr().is_some_and(|expr| {
+        !matches!(
+            expr,
+            ast::Expr::Apply(_)
+                | ast::Expr::Assert(_)
+                | ast::Expr::BinOp(_)
+                | ast::Expr::HasAttr(_)
+                | ast::Expr::IfElse(_)
+                | ast::Expr::Lambda(_)
+                | ast::Expr::LetIn(_)
+                | ast::Expr::UnaryOp(_)
+                | ast::Expr::With(_)
+        )
+    })
 }
 
 fn find(root: &ast::Root, option: &OptionName) -> Result<(ast::Expr, NixValue), EditError> {

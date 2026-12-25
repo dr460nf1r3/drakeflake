@@ -47,7 +47,7 @@ pub fn entries(nix: &Nix, target: &Target, parent: &OptionName) -> Result<Entrie
     })
 }
 
-fn place(kind: SystemKind, mut loc: Vec<String>) -> (OptionSource, Vec<String>) {
+pub fn place(kind: SystemKind, mut loc: Vec<String>) -> (OptionSource, Vec<String>) {
     match loc.as_slice() {
         [home, users, user, _, ..] if home == "home-manager" && users == "users" => {
             let user = UserName::from(user);

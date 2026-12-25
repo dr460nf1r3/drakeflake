@@ -282,7 +282,7 @@ fn homes_with_a_name_that_is_no_name_are_left_out() {
 
     let HostList { hosts, complete } = list_hosts(&Nix::new(exec), "/flake").unwrap();
 
-    assert!(complete);
+    assert!(!complete);
 
     assert_eq!(
         hosts,

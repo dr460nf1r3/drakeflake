@@ -325,6 +325,12 @@ Kirigami.ScrollablePage {
             }
             onRemoveRequested: page.changes.stage_reset_in(page.optionName, page.specialisation)
             onMoveRequested: OwnFiles.move(page.app, page.optionName)
+            onWriteRequested: OwnFiles.write(page.app, page.info, page.draftKey())
+        }
+
+        OwnFileActions {
+            Layout.fillWidth: true
+            details: page
         }
 
         SecretAction {

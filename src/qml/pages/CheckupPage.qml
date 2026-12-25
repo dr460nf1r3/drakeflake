@@ -18,6 +18,7 @@ Kirigami.ScrollablePage {
     readonly property bool canFix: !page.app.systemModel.running && !page.checkup.checking
     property string kind: ""
     readonly property var rows: page.kind.length > 0 ? page.checkup.rows.filter(row => row.kind === page.kind) : page.checkup.rows
+    readonly property bool searching: page.checkup.useless.searching
     readonly property var fixable: page.rows.filter(row => row.fixable).map(row => row.id)
 
     function countOf(kind: string): int {
@@ -29,8 +30,11 @@ Kirigami.ScrollablePage {
     }
 
     function reviewFixes(ids: var): void {
+        const proves = page.checkup.rows.some(row => row.kind === "useless" && ids.includes(row.id));
         page.checkup.plan_fixes(ids);
-        page.app.pageStack.push(page.app.createPage(fixes, {}));
+        Helpers.push(page.app.pageStack, page.app.createPage(fixes, {
+            proves: proves
+        }));
     }
 
     title: qsTr("Check-Up")
@@ -44,6 +48,20 @@ Kirigami.ScrollablePage {
             enabled: page.canFix && page.fixable.length > 0
 
             onTriggered: page.reviewFixes(page.fixable)
+        },
+        Kirigami.Action {
+            objectName: "checkupUseless"
+            text: page.searching ? qsTr("Stop Searching") : qsTr("Find Settings Without Effect")
+            icon.name: page.searching ? "process-stop" : "search"
+            tooltip: qsTr("Evaluate every setting in your files. This takes longer than the check.")
+            enabled: page.searching || page.checkup.checked && !page.checkup.checking
+
+            onTriggered: {
+                if (!page.searching)
+                    page.kind = "useless";
+
+                page.checkup.search_useless();
+            }
         },
         Kirigami.Action {
             objectName: "checkupCheck"
@@ -97,6 +115,10 @@ Kirigami.ScrollablePage {
                     {
                         label: qsTr("Improvements (%1)").arg(page.countOf("lint")),
                         value: "lint"
+                    },
+                    {
+                        label: qsTr("Settings Without Effect (%1)").arg(page.countOf("useless")),
+                        value: "useless"
                     }
                 ]
                 currentValue: page.kind
@@ -206,14 +228,19 @@ Kirigami.ScrollablePage {
         }
 
         LoadingMessage {
+            readonly property bool searchesHere: page.kind === "useless" && page.checkup.checked
+
             objectName: "checkupPlaceholder"
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
-            busy: page.checkup.checking
+            busy: page.checkup.checking || searchesHere && page.searching
             icon.name: {
-                if (page.checkup.checking)
+                if (busy)
                     return "";
+
+                if (searchesHere && !page.checkup.useless.searched)
+                    return "search";
 
                 if (page.checkup.checked)
                     return "dialog-ok-apply";
@@ -224,12 +251,21 @@ Kirigami.ScrollablePage {
                 if (page.checkup.checking)
                     return qsTr("Checking the flake…");
 
+                if (searchesHere && page.searching)
+                    return qsTr("Looking for settings without effect…");
+
+                if (searchesHere && !page.checkup.useless.searched)
+                    return qsTr("Not searched yet");
+
                 if (page.checkup.checked)
                     return page.checkup.rows.length > 0 ? qsTr("Nothing of this kind") : qsTr("Nothing to tidy up");
 
                 return page.checkup.error.length > 0 ? qsTr("The check failed") : qsTr("Not checked yet");
             }
             explanation: {
+                if (searchesHere && !busy && !page.checkup.useless.searched)
+                    return qsTr("“Find Settings Without Effect” lists settings in your files that can go without a change to the system.");
+
                 if (page.checkup.checking || page.checkup.checked)
                     return "";
 

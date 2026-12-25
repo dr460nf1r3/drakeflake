@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::path::{Component, Path, PathBuf};
 
 use drakeflake_checkup::FLAKE_FILE;
-use drakeflake_edit::{insert, name_in};
+use drakeflake_edit::insert;
 use drakeflake_file::{ManagedOptionExt as _, own_value};
 use drakeflake_flake::Nix;
 use drakeflake_plan::{ManagedOption, ManagedState};
@@ -18,7 +18,7 @@ use super::super::setup::relative_to;
 use super::super::{Hub, HubError};
 use super::error::OwnFileError;
 use super::hosts::Imports;
-use super::place::inside;
+use super::place::{inside, sets_by_full_name};
 use super::plan::{Edited, file_change, target_of};
 use super::verdict::unchanged;
 use super::{Handover, OwnPlan, flake_folder, shown_name};
@@ -32,7 +32,7 @@ pub struct MoveTarget {
     pub refusal: String,
 }
 
-type Fit = (String, Result<Edited, OwnFileError>);
+pub type Fit = (String, Result<Edited, OwnFileError>);
 
 struct Setting<'a> {
     name: &'a OptionName,
@@ -73,64 +73,95 @@ impl<'a> Setting<'a> {
         })
     }
 
-    /// The value for `file`, where a relative path leads to the same place as before.
-    fn value_for(&self, dir: &Path, file: &str) -> Result<String, OwnFileError> {
-        let folder = |path: &Path| path.parent().map(Path::to_path_buf);
-
-        // Any other folder than this one changes the text when there is such a path.
-        let has_path = matches!(self.option.with_paths_from("../"), Cow::Owned(_));
-
-        let option = if has_path {
-            let leading = relative_to(&self.entry, dir)
-                .and_then(|entry| leading(&folder(Path::new(file))?, &folder(&entry)?))
-                .ok_or(OwnFileError::RelativePath)?;
-
-            self.option.with_paths_from(&leading)
-        } else {
-            Cow::Borrowed(&self.option)
-        };
-
-        own_value(&option, self.name.as_str()).map_err(OwnFileError::other)
-    }
-
     /// The texts of the files that can take the setting, with the reason why one cannot.
     fn places(&self, dir: &Path, imports: &Imports) -> Result<Vec<Fit>, OwnFileError> {
-        let single = self.option.shape() == ValueShape::Scalar
-            && !OptionType::from(self.option.type_name.as_str()).merges();
-
+        let single = is_single(&self.option);
         let mut places = Vec::new();
 
         for name in imports.own_files() {
-            // It holds modules at most in the arguments of a function.
-            if name == FLAKE_FILE {
-                continue;
-            }
-
-            let text = match inside(dir, Path::new(&name)).and_then(|file| file.read_own()) {
-                Ok(text) => text,
-                Err(OwnFileError::Generated(_)) => continue,
-                Err(error) => {
+            let text = match own_text(dir, &name) {
+                None => continue,
+                Some(Ok(text)) => text,
+                Some(Err(error)) => {
                     places.push((name, Err(error)));
                     continue;
                 }
             };
 
-            if single && name_in(&text, self.name).is_some() {
+            if single && sets_by_full_name(&text, self.name) {
                 return Err(OwnFileError::SetElsewhere(name));
             }
 
-            let moved = self.value_for(dir, &name).and_then(|value| {
-                Ok(Edited {
-                    after: insert(&text, self.name, &value)?,
-                    before: text,
-                })
-            });
+            let moved =
+                value_for((self.name, &self.option), &self.entry, dir, &name).and_then(|value| {
+                    Ok(Edited {
+                        after: insert(&text, self.name, &value)?,
+                        before: text,
+                    })
+                });
 
             places.push((name, moved));
         }
 
         Ok(places)
     }
+}
+
+pub fn is_single(option: &ManagedOption) -> bool {
+    option.shape() == ValueShape::Scalar && !OptionType::from(option.type_name.as_str()).merges()
+}
+
+/// `None` for a file that is not offered.
+pub fn own_text(dir: &Path, name: &str) -> Option<Result<String, OwnFileError>> {
+    // It holds modules at most in the arguments of a function.
+    if name == FLAKE_FILE {
+        return None;
+    }
+
+    match inside(dir, Path::new(name)).and_then(|file| file.read_own()) {
+        Err(OwnFileError::Generated(_)) => None,
+        text => Some(text),
+    }
+}
+
+/// The value for `file`, where a relative path leads to the same place as from `entry`.
+pub fn value_for(
+    (name, option): (&OptionName, &ManagedOption),
+    entry: &Path,
+    dir: &Path,
+    file: &str,
+) -> Result<String, OwnFileError> {
+    let option = with_paths_for(option, dir, (entry, Path::new(file)))?;
+    own_value(&option, name.as_str()).map_err(OwnFileError::other)
+}
+
+/// The option for a file that stands at `to` instead of `from`.
+pub fn with_paths_for<'a>(
+    option: &'a ManagedOption,
+    dir: &Path,
+    (from, to): (&Path, &Path),
+) -> Result<Cow<'a, ManagedOption>, OwnFileError> {
+    // Any other folder than this one changes the text when there is such a path.
+    if let Cow::Borrowed(same) = option.with_paths_from("../") {
+        return Ok(Cow::Borrowed(same));
+    }
+
+    let folder = |path: &Path| {
+        let inside = if path.is_absolute() {
+            relative_to(path, dir)?
+        } else {
+            path.to_path_buf()
+        };
+
+        inside.parent().map(Path::to_path_buf)
+    };
+
+    let way = folder(to)
+        .zip(folder(from))
+        .and_then(|(to, from)| leading(&to, &from))
+        .ok_or(OwnFileError::RelativePath)?;
+
+    Ok(option.with_paths_from(&way))
 }
 
 /// The way between two folders, unless a path in Nix cannot hold it.
@@ -173,8 +204,13 @@ pub fn targets(hub: &Hub, nix: &Nix, name: &OptionName) -> Result<Vec<MoveTarget
     let setting = Setting::read(hub.session(), name)?;
     let imports = Imports::read(hub, nix, &target, &dir)?;
 
-    let mut targets: Vec<MoveTarget> = setting
-        .places(&dir, &imports)?
+    let mut targets = listed(setting.places(&dir, &imports)?);
+    targets.sort_by_key(|each| !each.refusal.is_empty());
+    Ok(targets)
+}
+
+pub fn listed(places: Vec<Fit>) -> Vec<MoveTarget> {
+    places
         .into_iter()
         .map(|(file, moved)| MoveTarget {
             file,
@@ -183,10 +219,7 @@ pub fn targets(hub: &Hub, nix: &Nix, name: &OptionName) -> Result<Vec<MoveTarget
                 .map(|error| error.to_string())
                 .unwrap_or_default(),
         })
-        .collect();
-
-    targets.sort_by_key(|each| !each.refusal.is_empty());
-    Ok(targets)
+        .collect()
 }
 
 pub fn plan(hub: &Hub, nix: &Nix, name: &OptionName, file: &str) -> Result<OwnPlan, OwnFileError> {

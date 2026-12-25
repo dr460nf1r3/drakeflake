@@ -1,25 +1,36 @@
 //! Settings in the files that the user wrote. A change is shown first and written on request.
 
+mod adopting;
+mod entry;
 mod error;
 mod hosts;
+mod lists;
 mod moving;
 mod place;
+mod placing;
 mod plan;
+mod values;
 mod verdict;
 mod write;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub use adopting::{Adoption, look as look_for_adoption};
 use drakeflake_exec::CancelToken;
 use drakeflake_plan::ManagedState;
 use drakeflake_render::OptionName;
+pub use entry::{EntryPlace, EntryRequest, OwnEntry, look as look_at_entries};
 pub use error::OwnFileError;
 pub use hosts::Hosts;
+#[cfg(test)]
+pub use lists::ListPlace;
+pub use lists::{ListChange, ListEdit, ListPlaces, ListQuery, look_for_lists};
 pub use moving::MoveTarget;
 pub(super) use moving::{generated_changes, load};
 pub(super) use place::inside;
 pub use place::{Place, place};
+pub use placing::{Placement, list as list_places};
 use verdict::Check;
 pub use verdict::Verdict;
 
@@ -44,6 +55,19 @@ pub enum OwnFilesMsg {
     },
     Written(Direction, Outcome),
     Verified(Verdict),
+    Adoptable {
+        option: OptionName,
+        adoption: Option<Adoption>,
+    },
+    Entries {
+        /// The page that asked.
+        key: String,
+        places: Vec<EntryPlace>,
+    },
+    Lists {
+        query: ListQuery,
+        result: Result<ListPlaces, OwnFileError>,
+    },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -72,6 +96,27 @@ pub enum Request {
         file: String,
     },
     Rename(Vec<Renaming>),
+    Remove {
+        option: OptionName,
+        file: PathBuf,
+    },
+    Rewrite {
+        option: OptionName,
+        file: PathBuf,
+        /// Nix code for the whole value.
+        text: String,
+    },
+    Place {
+        placement: Placement,
+        /// Relative to the flake folder.
+        file: String,
+    },
+    Adopt {
+        option: OwnOption,
+        file: PathBuf,
+    },
+    Entry(EntryRequest),
+    List(ListChange),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -182,6 +227,14 @@ pub fn plan(hub: &Arc<Hub>, number: PlanNumber, request: Request) -> CancelToken
             } => plan::change(hub, nix, &option, &file, &input),
             Request::Move { option, file } => moving::plan(hub, nix, &option, &file),
             Request::Rename(renamings) => plan::rename(hub, nix, &renamings),
+            Request::Remove { option, file } => values::remove(hub, nix, &option, &file),
+            Request::Rewrite { option, file, text } => {
+                values::rewrite(hub, nix, &option, &file, &text)
+            }
+            Request::Place { placement, file } => placing::plan(hub, nix, &placement, &file),
+            Request::Adopt { option, file } => adopting::plan(hub, nix, &option, &file),
+            Request::Entry(request) => entry::plan(hub, nix, &request),
+            Request::List(change) => lists::plan(hub, nix, &change),
         }
         .map(Box::new)
         .inspect_err(|error| log::info!("no change planned: {error}"));

@@ -92,7 +92,7 @@ impl Imports {
         names
     }
 
-    fn name_of(&self, file: &str) -> Option<String> {
+    pub fn name_of(&self, file: &str) -> Option<String> {
         let local = local_copy(file, &self.dir)?.canonicalize().ok()?;
         Some(local.strip_prefix(&self.dir).ok()?.to_str()?.to_owned())
     }

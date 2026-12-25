@@ -1,14 +1,21 @@
+mod entry;
+mod lists;
+mod places;
+mod values;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_exec::CancelToken;
 use drakeflake_render::OptionName;
+use entry::OwnEntries;
+use lists::Lists;
 use serde_json::{Map, Value, json};
 
 use super::change_row;
 use crate::hub::ownfiles::{
-    Direction, MoveTarget, OwnFileError, OwnFilesMsg, OwnOption, OwnPlan, Place, Renaming, Request,
-    Verdict,
+    Adoption, Direction, MoveTarget, OwnFileError, OwnFilesMsg, OwnOption, OwnPlan, Place,
+    Placement, Renaming, Request, Verdict,
 };
 use crate::hub::{Hub, Outcome, PlanNumber};
 
@@ -26,7 +33,10 @@ enum Stage {
 #[derive(Default)]
 pub struct OwnFiles {
     hub: Arc<Hub>,
+    /// The option of the page. Two looks run side by side, so an older one can answer last.
+    asked: OptionName,
     looked: Option<(OptionName, Vec<Place>)>,
+    entries: OwnEntries,
     wanted: OptionName,
     listing: Option<CancelToken>,
     targets: Vec<MoveTarget>,
@@ -38,6 +48,10 @@ pub struct OwnFiles {
     stage: Stage,
     /// The last change, for its undo.
     written: Option<OwnPlan>,
+    /// The typed value that the listed files are for. `None` for a move.
+    placement: Option<Placement>,
+    adoption: Option<Adoption>,
+    lists: Lists,
 }
 
 impl OwnFiles {
@@ -60,7 +74,23 @@ impl OwnFiles {
 
     pub fn handle(&mut self, message: OwnFilesMsg) {
         match message {
-            OwnFilesMsg::Looked { option, places } => self.looked = Some((option, places)),
+            OwnFilesMsg::Looked { option, places } if option == self.asked => {
+                self.looked = Some((option, places));
+            }
+            OwnFilesMsg::Adoptable { option, adoption } if option == self.asked => {
+                self.adoption = adoption;
+            }
+            OwnFilesMsg::Looked { option, places: _ }
+            | OwnFilesMsg::Adoptable {
+                option,
+                adoption: _,
+            } => {
+                log::debug!("dropping what an older page asked about {option}");
+            }
+            OwnFilesMsg::Targets {
+                option: _,
+                result: Err(error),
+            } if error.is_cancelled() => {}
             OwnFilesMsg::Targets { option, result } if option == self.wanted => {
                 self.listing = None;
 
@@ -86,11 +116,15 @@ impl OwnFiles {
             } => log::debug!("dropping the plan of an older request"),
             OwnFilesMsg::Written(direction, outcome) => self.on_written(direction, outcome),
             OwnFilesMsg::Verified(verdict) => self.stage = Stage::Checked(verdict),
+            OwnFilesMsg::Entries { key, places } => self.entries.put(key, places),
+            OwnFilesMsg::Lists { query, result } => self.lists.found(&query, result),
         }
     }
 
     fn on_written(&mut self, direction: Direction, outcome: Outcome) {
         self.looked = None;
+        self.adoption = None;
+        self.entries = OwnEntries::default();
 
         match (direction, outcome) {
             (Direction::Forward, Outcome::Succeeded) => self.stage = Stage::Checking,
@@ -139,6 +173,7 @@ impl OwnFiles {
         json!({
             "option": self.looked.as_ref().map_or("", |(option, _)| option.as_str()),
             "places": self.places(),
+            "entries": self.entries.view(),
             "listing": self.listing.is_some(),
             "targets": self.targets,
             "targetsError": self.targets_error,
@@ -148,10 +183,13 @@ impl OwnFiles {
             "moves": self.plan.as_ref().is_some_and(|plan| plan.handover.is_some()),
             "error": self.error,
             "outcome": self.outcome(),
+            "adoption": self.adoption_view(),
+            "written": self.written.iter().flat_map(|plan| &plan.checks).map(|check| check.option.as_str()).collect::<Vec<_>>(),
+            "lists": self.lists.view(),
         })
     }
 
-    /// By file, whether the setting can be changed there.
+    /// By file, what can be done with the setting there.
     fn places(&self) -> Value {
         let places = self.looked.iter().flat_map(|(_, places)| places);
         Value::Object(places.map(place_entry).collect::<Map<_, _>>())
@@ -169,6 +207,9 @@ impl OwnFiles {
             Stage::Checked(Verdict::Broken { option, error }) => {
                 ("broken", option.as_str(), error.as_str())
             }
+            Stage::Checked(Verdict::Remains { option, files }) => {
+                ("remains", option.as_str(), files.as_str())
+            }
             Stage::Checked(Verdict::Unknown(reason)) => ("unknown", "", reason.as_str()),
             Stage::NotWritten => ("failed", "", ""),
             Stage::Undone => ("undone", "", ""),
@@ -177,20 +218,20 @@ impl OwnFiles {
         json!({ "state": state, "option": option, "detail": detail })
     }
 
-    pub fn look_at(&self, option: String, type_name: String, files: Vec<String>) {
+    pub fn look_at(&mut self, option: String, type_name: String, files: Vec<String>) {
         let option = OwnOption {
             name: option.into(),
             type_name,
         };
+
+        self.asked = option.name.clone();
 
         self.hub
             .look_at_own_files(option, files.into_iter().map(PathBuf::from).collect());
     }
 
     pub fn list_targets(&mut self, option: String) {
-        self.targets.clear();
-        self.targets_error.clear();
-        self.wanted = option.into();
+        self.want(option.into(), None);
         self.listing = Some(self.hub.list_own_files(self.wanted.clone()));
     }
 
@@ -206,9 +247,12 @@ impl OwnFiles {
     }
 
     pub fn plan_move(&mut self, option: String, file: String) {
-        self.request(Request::Move {
-            option: option.into(),
-            file,
+        self.request(match self.placement.clone() {
+            Some(placement) => Request::Place { placement, file },
+            None => Request::Move {
+                option: option.into(),
+                file,
+            },
         });
     }
 
@@ -270,6 +314,8 @@ fn place_entry(place: &Place) -> (String, Value) {
         json!({
             "input": input,
             "refusal": refusal,
+            "expression": place.expression,
+            "removalRefusal": place.removal.as_ref().err(),
             "generated": matches!(place.input, Err(OwnFileError::Generated(_))),
         }),
     )

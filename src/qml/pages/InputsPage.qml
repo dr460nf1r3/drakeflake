@@ -47,7 +47,7 @@ Kirigami.ScrollablePage {
         const stack = page.app.pageStack;
 
         Helpers.popTo(stack, page);
-        stack.push(page.app.createPage(component));
+        Helpers.push(stack, page.app.createPage(component));
     }
 
     function showPreview(): void {
@@ -161,7 +161,7 @@ Kirigami.ScrollablePage {
         AddInputPage {
             app: page.app
 
-            onReviewRequested: page.app.pageStack.push(page.app.createPage(planPage))
+            onReviewRequested: Helpers.push(page.app.pageStack, page.app.createPage(planPage))
         }
     }
 

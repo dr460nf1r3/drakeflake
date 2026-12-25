@@ -33,6 +33,7 @@ pub fn fixed(
             } if !fixes.contains(&Fix::RemoveInput(target.clone())) => {
                 follow(&done, parent, child, target)
             }
+            Fix::RemoveSetting { name, option: _ } => drakeflake_edit::remove(&done, name).ok(),
             Fix::Follow {
                 parent: _,
                 child: _,
@@ -69,6 +70,7 @@ fn replaced(text: &str, fixes: &[Fix]) -> String {
             Fix::Replace(replacement) => Some(replacement),
             Fix::RemoveInput(_)
             | Fix::DeadCode
+            | Fix::RemoveSetting { name: _, option: _ }
             | Fix::Follow {
                 parent: _,
                 child: _,

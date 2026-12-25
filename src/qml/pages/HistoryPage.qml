@@ -27,7 +27,7 @@ Kirigami.ScrollablePage {
     }
 
     function compare(saved: double): void {
-        page.app.pageStack.push(page.app.createPage(comparePage, {
+        Helpers.push(page.app.pageStack, page.app.createPage(comparePage, {
             saved: saved
         }));
     }

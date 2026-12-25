@@ -10,6 +10,8 @@ QtObject {
         return Object.assign({
             option: "",
             places: {},
+            entries: {},
+            written: [],
             listing: false,
             targets: [],
             targetsError: "",
@@ -18,10 +20,17 @@ QtObject {
             notes: [],
             moves: false,
             error: "",
+            adoption: null,
             outcome: {
                 state: "",
                 option: "",
                 detail: ""
+            },
+            lists: {
+                looking: false,
+                places: [],
+                elsewhere: [],
+                error: ""
             }
         }, changed);
     }
@@ -45,6 +54,14 @@ QtObject {
         fake.calls.push(["look_at", option, type, files]);
     }
 
+    function look_at_entries(key: string, entries: var): void {
+        fake.calls.push(["look_at_entries", key, entries]);
+    }
+
+    function plan_entry(action: string, entry: var): void {
+        fake.calls.push(["plan_entry", action, entry]);
+    }
+
     function list_targets(option: string): void {
         fake.calls.push(["list_targets", option]);
     }
@@ -57,8 +74,32 @@ QtObject {
         fake.calls.push(["plan_move", option, file]);
     }
 
+    function list_places(setting: var): void {
+        fake.calls.push(["list_places", setting]);
+    }
+
+    function plan_adoption(): void {
+        fake.calls.push(["plan_adoption"]);
+    }
+
     function plan_renames(renamings: var): void {
         fake.calls.push(["plan_renames", renamings]);
+    }
+
+    function plan_removal(option: string, file: string): void {
+        fake.calls.push(["plan_removal", option, file]);
+    }
+
+    function plan_expression(option: string, file: string, text: string): void {
+        fake.calls.push(["plan_expression", option, file, text]);
+    }
+
+    function look_for_lists(attr: string, places: var, add: bool): void {
+        fake.calls.push(["look_for_lists", attr, places, add]);
+    }
+
+    function plan_list(option: string, file: string): void {
+        fake.calls.push(["plan_list", option, file]);
     }
 
     function apply_own(): void {

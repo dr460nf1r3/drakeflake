@@ -1,7 +1,9 @@
 use std::path::Path;
 
+use drakeflake_checkup::FLAKE_FILE;
 use drakeflake_flake::Target;
 use drakeflake_plan::WritePlan;
+use drakeflake_render::OptionName;
 
 use super::super::apply::Saved;
 use super::super::checkup::FileChange;
@@ -58,13 +60,17 @@ impl Exclusive {
         match &verdict {
             Verdict::AsWanted => self
                 .console()
-                .log("The setting has the value you asked for.".to_owned()),
+                .log("The check after the write found no problem.".to_owned()),
             Verdict::Different { option, value } => self
                 .console()
                 .warn(format!("{option} has another value now: {value}")),
             Verdict::Broken { option, error } => self
                 .console()
                 .error(format!("{option} cannot be evaluated any more: {error}")),
+            Verdict::Remains { option, files } => self.console().warn(format!(
+                "{option} is still set by {}",
+                if files.is_empty() { "a module" } else { files }
+            )),
             Verdict::Unknown(reason) => self
                 .console()
                 .warn(format!("The new value was not checked: {reason}")),
@@ -80,11 +86,35 @@ impl Exclusive {
         plan: &OwnPlan,
         check: impl FnOnce() -> Verdict,
     ) -> Outcome {
-        let previous = self.session().managed_file().ok().and_then(|entry| {
-            reload::state_before_write(self.hub().services(), self.nix(), &entry)
-        });
+        let outcome = self.write_and_reload(dir, &plan.own, plan.touched.clone());
 
-        let outcome = self.fix_files(dir, &plan.own);
+        if outcome.is_success() {
+            check();
+        }
+
+        outcome
+    }
+
+    /// `touched` are the options that the changes set, or no longer set.
+    pub(in crate::hub) fn write_and_reload(
+        &self,
+        dir: &Path,
+        changes: &[FileChange],
+        touched: Vec<OptionName>,
+    ) -> Outcome {
+        // Other inputs can change any value.
+        let keeps_inputs = !changes.iter().any(|change| change.file == FLAKE_FILE);
+
+        let previous = self
+            .session()
+            .managed_file()
+            .ok()
+            .filter(|_| keeps_inputs)
+            .and_then(|entry| {
+                reload::state_before_write(self.hub().services(), self.nix(), &entry)
+            });
+
+        let outcome = self.fix_files(dir, changes);
 
         if outcome.is_success() {
             let state = previous
@@ -92,14 +122,7 @@ impl Exclusive {
                 .map(|before| before.state.clone())
                 .unwrap_or_default();
 
-            reload::reload_after_write(
-                self.hub(),
-                self.nix(),
-                previous,
-                state,
-                plan.touched.clone(),
-            );
-            check();
+            reload::reload_after_write(self.hub(), self.nix(), previous, state, touched);
         }
 
         outcome

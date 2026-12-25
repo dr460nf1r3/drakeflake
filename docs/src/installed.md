@@ -34,6 +34,19 @@ On the details of an installed [package](packages.md), **Why is it here?**
 opens this page with its name. If nothing matches, the package has another name
 in the store. Search for a part of it.
 
+## Remove a package from your files
+
+If a package is directly in `environment.systemPackages`, in `home.packages` or in
+the packages of a user, its opened row has the button **Remove from My File…**. It
+lists the files that install the package and shows the change before it is
+written. See
+[Remove a package from your own file](packages.md#remove-a-package-from-your-own-file).
+
+The files are those of the selected system, which can be another one than this
+machine. The button is missing if the selected system does not have the package,
+or if the package has another name in nixpkgs than in the store. Use the details
+page of the [package](packages.md) in this case.
+
 ## Move packages into the configuration
 
 If you installed packages with `nix profile` or `nix-env`, a message at the top

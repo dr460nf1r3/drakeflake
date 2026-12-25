@@ -12,7 +12,7 @@ use super::json::specialisation;
 /// What a removal can break beyond the entry itself.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Risk {
+pub(in crate::models) enum Risk {
     #[default]
     None,
     User,
@@ -32,7 +32,6 @@ struct EntryState {
 impl ChangeModel {
     pub(super) fn entry_rows(&self, parent: &str) -> Value {
         let above = split_option_name(parent);
-        let login = std::env::var("USER").ok();
         let mut entries: BTreeMap<String, EntryState> = BTreeMap::new();
 
         for (_, name, state) in self.option_states() {
@@ -50,7 +49,7 @@ impl ChangeModel {
             let entry = entries.entry(option.clone()).or_insert_with(|| EntryState {
                 option,
                 label: label.clone(),
-                risk: risk(parent, label, login.as_deref()),
+                risk: risk_of(parent, label),
                 ..EntryState::default()
             });
 
@@ -145,6 +144,10 @@ impl ChangeModel {
                 .map(move |name| (scope, name, changes.option_state(name, managed)))
         })
     }
+}
+
+pub(in crate::models) fn risk_of(parent: &str, label: &str) -> Risk {
+    risk(parent, label, std::env::var("USER").ok().as_deref())
 }
 
 fn risk(parent: &str, label: &str, login: Option<&str>) -> Risk {

@@ -3,6 +3,7 @@ import QtTest
 
 import "../src/qml/pages"
 import "../src/qml/pages/installed/origins.js" as Origins
+import "../src/qml/pages/packages/lists.js" as Lists
 
 Item {
     id: root
@@ -77,6 +78,17 @@ Item {
 
         readonly property var installedModel: fakeModel
         readonly property bool vibrancy: false
+        readonly property QtObject packageModel: QtObject {
+            readonly property int revision: 0
+            readonly property int size: 1
+
+            function details(name: string): var {
+                return {
+                    installed: true,
+                    known: name === "firefox"
+                };
+            }
+        }
 
         function showOption(name: string): void {
             root.shownOption = name;
@@ -121,6 +133,26 @@ Item {
             compare(root.shownOption, "environment.systemPackages");
             mouseClick(row, 40, 10);
             tryVerify(() => findChild(row, "chainText") === null);
+        }
+
+        function test_aPackageOfAListCanBeRemoved(): void {
+            for (const [name, offered] of [["firefox", true], ["glibc", false]]) {
+                page.searchFor(name);
+                tryVerify(() => list().itemAtIndex(0) !== null && list().itemAtIndex(0).modelData.name === name);
+                page.openPath = list().itemAtIndex(0).modelData.path;
+                tryVerify(() => findChild(list().itemAtIndex(0), "removeFromMyFile") !== null);
+                compare(findChild(list().itemAtIndex(0), "removeFromMyFile").visible, offered);
+            }
+
+            const packages = fakeApp.packageModel;
+            verify(!Lists.isListed(packages, "firefox", {
+                chains: [
+                    {
+                        origin: "system-packages",
+                        chain: ["nixos-system-alpha", "system-path", "chromium-1", "firefox-146.0"]
+                    }
+                ]
+            }));
         }
 
         function test_searchForWritesTheField(): void {

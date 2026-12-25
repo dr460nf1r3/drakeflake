@@ -1,6 +1,6 @@
 { lib, pkgs, ... }:
 {
-  imports = lib.optional (builtins.pathExists ./drakeflake.nix) ./drakeflake.nix;
+  imports = [ ./values.nix ] ++ lib.optional (builtins.pathExists ./drakeflake.nix) ./drakeflake.nix;
 
   boot.loader.grub.device = "nodev";
   fileSystems."/" = {

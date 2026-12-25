@@ -40,7 +40,7 @@ Kirigami.ScrollablePage {
 
             onTriggered: {
                 Helpers.popTo(page.app.pageStack, page);
-                page.app.pageStack.push(page.app.createPage(appsPage, {}));
+                Helpers.push(page.app.pageStack, page.app.createPage(appsPage, {}));
             }
         }
     ]

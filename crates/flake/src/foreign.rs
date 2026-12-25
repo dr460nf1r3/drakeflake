@@ -127,10 +127,10 @@ pub fn read_offer(nix: &Nix, reference: &FlakeReference) -> Result<Offer, FlakeE
 
 /// Without it, Nix could lock an input again and evaluate another one than the one that was checked.
 fn lock_file(locks: &Value) -> Result<NamedTempFile, FlakeError> {
-    let mut file = NamedTempFile::new().map_err(FlakeError::TemporaryLock)?;
+    let mut file = NamedTempFile::new().map_err(FlakeError::Temporary)?;
 
     file.write_all(locks.to_string().as_bytes())
-        .map_err(FlakeError::TemporaryLock)?;
+        .map_err(FlakeError::Temporary)?;
 
     Ok(file)
 }

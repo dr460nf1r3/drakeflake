@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "../main/helpers.js" as Helpers
 import "installed"
+import "packages/lists.js" as Lists
 
 Kirigami.ScrollablePage {
     id: page
@@ -56,7 +57,7 @@ Kirigami.ScrollablePage {
             tooltip: qsTr("What this machine compiled itself")
             enabled: page.installed.count > 0
 
-            onTriggered: page.app.pageStack.push(page.app.createPage(buildTimesPage, {}))
+            onTriggered: Helpers.push(page.app.pageStack, page.app.createPage(buildTimesPage, {}))
         }
     ]
     header: SearchHeader {
@@ -123,7 +124,7 @@ Kirigami.ScrollablePage {
                     text: qsTr("Show")
                     icon.name: "go-next"
 
-                    onTriggered: page.app.pageStack.push(page.app.createPage(byHandPage, {}))
+                    onTriggered: Helpers.push(page.app.pageStack, page.app.createPage(byHandPage, {}))
                 }
             ]
         }
@@ -186,9 +187,14 @@ Kirigami.ScrollablePage {
 
             open: page.openPath === row.modelData.path
             reasons: row.open ? page.installed.reasons(row.modelData.path) : null
+            removable: {
+                void page.app.packageModel.revision;
+                return row.reasons !== null && Lists.isListed(page.app.packageModel, row.modelData.name, row.reasons);
+            }
 
             onClicked: page.openPath = row.open ? "" : row.modelData.path
             onOptionRequested: name => page.app.showOption(name)
+            onRemoveRequested: Lists.remove(page.app, row.modelData.name)
             onCopyRequested: clipboard.copyText(row.modelData.path)
         }
 

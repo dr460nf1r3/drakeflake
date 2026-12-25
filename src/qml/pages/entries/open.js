@@ -10,7 +10,7 @@ function push(app, file, properties) {
         return;
     }
 
-    app.pageStack.push(app.createPage(component, properties));
+    Helpers.push(app.pageStack, app.createPage(component, properties));
 }
 
 // Pages after `below` are closed first. Without it the new page comes last.

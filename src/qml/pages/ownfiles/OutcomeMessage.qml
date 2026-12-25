@@ -22,6 +22,7 @@ Kirigami.InlineMessage {
         case "undone":
             return Kirigami.MessageType.Positive;
         case "different":
+        case "remains":
         case "unknown":
             return Kirigami.MessageType.Warning;
         case "broken":
@@ -41,13 +42,15 @@ Kirigami.InlineMessage {
         case "checking":
             return qsTr("The files are written. Checking the new value…");
         case "done":
-            return qsTr("The files are written, and the value is as expected.");
+            return qsTr("The files are written, and the check found no problem.");
         case "different":
-            return qsTr("The files are written, but %1 has another value: %2").arg(option).arg(detail);
+            return Helpers.fill(qsTr("The files are written, but %1 has another value: %2"), option, detail);
+        case "remains":
+            return message.outcome.detail.length > 0 ? Helpers.fill(qsTr("The files are written, but %1 is still set by %2"), option, detail) : Helpers.fill(qsTr("The files are written, but %1 is still there. A module sets it."), option);
         case "broken":
-            return qsTr("The files are written, but %1 can no longer be evaluated: %2").arg(option).arg(detail);
+            return Helpers.fill(qsTr("The files are written, but %1 can no longer be evaluated: %2"), option, detail);
         case "unknown":
-            return qsTr("The files are written, but the new value was not checked: %1").arg(detail);
+            return Helpers.fill(qsTr("The files are written, but the new value was not checked: %1"), detail);
         case "failed":
             return qsTr("The files were not changed. See the Console for details.");
         case "undone":
@@ -63,7 +66,7 @@ Kirigami.InlineMessage {
             objectName: "undoOwn"
             text: qsTr("Undo")
             icon.name: "edit-undo"
-            visible: ["different", "broken", "unknown"].includes(message.outcome.state)
+            visible: ["different", "remains", "broken", "unknown"].includes(message.outcome.state)
             enabled: !message.app.systemModel.running
 
             onTriggered: message.checkup.undo_own()

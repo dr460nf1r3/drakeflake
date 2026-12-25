@@ -7,7 +7,8 @@ use rowan::ast::AstNode as _;
 use crate::error::EditError;
 use crate::insert::room_for;
 use crate::lines::{addition, apply, comment_length, indentation, range_of, whole_line};
-use crate::sites::{CONFIG, Step, dotted, entries, only_site, parsed, sites};
+use crate::scope::is_read;
+use crate::sites::{CONFIG, Step, dotted, entries, names_of, only_site, parsed, sites};
 
 /// The value stays as it is, so it can be any expression.
 pub fn rename(text: &str, from: &OptionName, to: &OptionName) -> Result<String, EditError> {
@@ -37,8 +38,7 @@ pub fn rename(text: &str, from: &OptionName, to: &OptionName) -> Result<String, 
     let attrpath = range_of(attrpath.syntax());
     let binding = range_of(own.binding.syntax());
 
-    let gone =
-        emptied(text, site.steps.get(depth..).unwrap_or_default()).ok_or(EditError::NotFound)?;
+    let gone = emptied(text, site.steps.get(depth..).unwrap_or_default())?;
 
     let replaces = gone.binding.syntax() == shared.binding.syntax();
     room_for(&shared.set, &written, replaces.then_some(&shared.binding))?;
@@ -92,8 +92,8 @@ fn below_config(step: &Step) -> bool {
 }
 
 /// The outermost step whose binding would hold nothing after the last one is gone.
-fn emptied<'a>(text: &str, steps: &'a [Step]) -> Option<&'a Step> {
-    let mut gone = steps.last()?;
+pub fn emptied<'a>(text: &str, steps: &'a [Step]) -> Result<&'a Step, EditError> {
+    let mut gone = steps.last().ok_or(EditError::NotFound)?;
 
     for step in steps.iter().rev().skip(1) {
         let holds_more = gone.set.entries().count() > 1 || keeps_comments(text, gone);
@@ -105,7 +105,12 @@ fn emptied<'a>(text: &str, steps: &'a [Step]) -> Option<&'a Step> {
         gone = step;
     }
 
-    Some(gone)
+    if is_read(&gone.binding) {
+        let name = names_of(&gone.binding).unwrap_or_default();
+        return Err(EditError::Read(dotted(name.get(..1).unwrap_or_default())));
+    }
+
+    Ok(gone)
 }
 
 fn keeps_comments(text: &str, gone: &Step) -> bool {
@@ -117,7 +122,7 @@ fn keeps_comments(text: &str, gone: &Step) -> bool {
     })
 }
 
-fn cut(text: &str, step: &Step) -> Range<usize> {
+pub fn cut(text: &str, step: &Step) -> Range<usize> {
     let binding = range_of(step.binding.syntax());
     let range = whole_line(text, binding.clone());
 

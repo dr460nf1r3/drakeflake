@@ -1,8 +1,10 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/pages/entries"
+import "../src/qml/pages/entries/own.js" as Own
 import "../src/qml/pages/entries/rows.js" as Rows
 
 Item {
@@ -99,11 +101,102 @@ Item {
             compare(fakeStack.pushed.map(each => each.entry), ["users.users.bob"]);
         }
 
-        function test_entriesOfOwnFilesNameTheirFileInsteadOfARemoval(): void {
+        function look(key: string, entry: string, changed: var): void {
+            const own = app.checkupModel;
+            own.own_files = own.state({
+                entries: {
+                    [key]: {
+                        [entry]: Object.assign({
+                            files: [
+                                {
+                                    path: "/flake/users.nix",
+                                    name: "users.nix",
+                                    refusal: ""
+                                }
+                            ],
+                            fields: {},
+                            removal: "",
+                            risk: "none"
+                        }, changed)
+                    }
+                }
+            });
+        }
+
+        function test_anEntryOfOwnFilesIsRemovedThereAfterAWarning_data(): var {
+            return [
+                {
+                    tag: "user",
+                    risk: "none",
+                    type: Kirigami.MessageType.Warning,
+                    text: "home folder stays"
+                },
+                {
+                    tag: "own account",
+                    risk: "user",
+                    type: Kirigami.MessageType.Error,
+                    text: "log in again"
+                }
+            ];
+        }
+
+        function test_anEntryOfOwnFilesIsRemovedThereAfterAWarning(data: var): void {
+            const page = opened();
+            const own = app.checkupModel;
+            tryVerify(() => own.calls.length === 1);
+            compare(own.calls[0], ["look_at_entries", "users.users", [
+                    {
+                        entry: "users.users.alice",
+                        files: ["/flake/users.nix"]
+                    }
+                ]]);
+            verify(!findChild(rowOf(page, "alice"), "removeOwnEntry").visible);
+
+            look("users.users", "users.users.alice", {
+                risk: data.risk
+            });
+            waitForRendering(page);
+            verify(!findChild(rowOf(page, "bob"), "removeOwnEntry").visible);
+            findChild(rowOf(page, "alice"), "removeOwnEntry").clicked();
+            compare(own.calls.length, 1);
+
+            const dialog = page.removeOwnDialog;
+            tryVerify(() => dialog.opened);
+            const warning = findChild(dialog.contentItem, "removeOwnWarning");
+            compare(warning.type, data.type);
+            verify(warning.text.includes(data.text), warning.text);
+            dialog.customFooterActions[0].trigger();
+            compare(own.calls.pop(), ["plan_entry", "remove",
+                {
+                    entry: "users.users.alice",
+                    files: ["/flake/users.nix"]
+                }
+            ]);
+            compare(fakeStack.pushed.length, 1);
+        }
+
+        function test_theWarningFitsTheEntry(): void {
+            verify(Own.removalWarning("fileSystems", "mount", false).includes("may not boot"));
+            verify(Own.removalWarning("fileSystems", "none", false).includes("next boot"));
+            verify(Own.removalWarning("users.users", "none", true).includes("knownUsers"));
+            compare(Own.removalWarning("services.nginx.virtualHosts", "none", false), "");
+        }
+
+        function test_anEntryThatHasToStaySaysWhy(): void {
+            const page = opened();
+            look("users.users", "users.users.alice", {
+                removal: "users.nix: It is <b>computed</b>."
+            });
+            const alice = rowOf(page, "alice");
+            verify(!findChild(alice, "removeOwnEntry").enabled);
+            compare(findChild(alice, "entryOwnHint").text, "users.nix: It is <b>computed</b>.");
+            compare(findChild(alice, "entryOwnHint").textFormat, Text.PlainText);
+        }
+
+        function test_entriesOfOwnFilesNameTheirFile(): void {
             const page = opened();
             const alice = rowOf(page, "alice");
             verify(findChild(alice, "locationLink").visible);
-            verify(findChild(alice, "entryOwnHint").visible);
             verify(!findChild(alice, "removeEntry").visible);
 
             mouseClick(findChild(alice, "locationLink"));

@@ -23,5 +23,5 @@ Kirigami.Action {
     enabled: action.impact.state === "running" || Helpers.canApply(action.app)
     tooltip: action.impact.saves_first ? qsTr("Write the generated file, build the system and compare it with the running one") : qsTr("Build the system with the staged changes and compare it with the running one")
 
-    onTriggered: action.app.pageStack.push(action.app.createPage(action.impactPage, {}))
+    onTriggered: Helpers.push(action.app.pageStack, action.app.createPage(action.impactPage, {}))
 }

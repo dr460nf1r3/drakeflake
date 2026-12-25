@@ -156,6 +156,45 @@ To move a package that DrakeFlake added, choose where it should go under
 **Move Here From User …**. The button is missing for a package from another
 channel.
 
+### Add a package to your own file
+
+**Add to System** writes to the generated file. To put the package into a list
+in a file you wrote, use **Add to My File…** on the details page:
+
+1. Choose under **Applies to:** who gets the package, then click
+   **Add to My File…**. The app evaluates the configuration to find the lists,
+   which can take a few seconds.
+2. Click a file. The name of the option is below it. Files that already have a
+   list come first. **New List in …** means that the file has no list for this
+   option yet, and that the app adds one. A file that cannot take the package is
+   disabled, with the reason below it.
+3. Read the diff. Under the name of the file, **Used by:** lists the hosts of the
+   flake that import it. They all get the package.
+4. Click **Change 1 File**.
+
+> **Warning:** This writes to a file you wrote yourself. It does not rebuild the
+> system, but the next rebuild installs the package. The change is not committed.
+
+![Choosing the file for the package figlet](images/own-package.png)
+
+The package goes into the first plain list that does not depend on a condition.
+It is written like its neighbours: as `git` below `with pkgs;`, otherwise as
+`pkgs.git`, and on a line of its own if they have one. In a sorted list it goes
+to its alphabetical place, otherwise to the end.
+
+For the whole system, files with a list in `fonts.packages` are offered as well.
+A module of a Home Manager user is only offered if it already sets
+`home.packages`.
+
+After the write the app evaluates the list again. If the package is not in it, for
+example because another file sets the list with `lib.mkForce`, a message says so
+and offers **Undo**.
+
+The button is missing while a specialisation is chosen, for a package that is
+already installed at this place, and if your nixpkgs does not have the package. A
+package that nixpkgs refuses to build has to be
+[allowed](#allow-unfree-insecure-and-broken-packages) first.
+
 ## Use the module instead of the package
 
 Many programs have a module which does more than install the package. For example,
@@ -238,12 +277,45 @@ To take an exception back, remove it under **Managed by DrakeFlake** on the
 2. Check the row. It now shows **will be removed** and an **Undo** button.
 3. Apply the change on the **Changes** page.
 
-The app only removes packages it added itself. Packages installed by your own
-configuration show **Set in your configuration** in the list and
-**Installed by your configuration** on the details page. Remove those in your
-own files.
+**Remove** is for packages that the app added itself. Packages installed by your
+own configuration show **Set in your configuration** in the list and
+**Installed by your configuration** on the details page. To remove one of those,
+see [Remove a package from your own file](#remove-a-package-from-your-own-file).
 
 To take back a staged addition or removal, click **Undo**.
+
+### Remove a package from your own file
+
+1. Open the package's details and click **Remove from My File…**. The app
+   evaluates `environment.systemPackages`, `fonts.packages` and the packages of
+   every user to find the files that list the package.
+2. Click the file to take the package from.
+3. Read the diff, then click **Change 1 File**.
+
+> **Warning:** This writes to a file you wrote yourself. It does not rebuild the
+> system, but the next rebuild removes the package. The change is not committed.
+
+A comment on the same line goes with the package if nothing else is on that line.
+Other comments stay.
+
+"Listed in …" names what else installs the package, for example a module of NixOS
+or the generated file. The package stays installed because of it, and the review
+says so. A package that is only a dependency of another one is not named there.
+See [Find out why something is installed](installed.md#find-out-why-something-is-installed).
+
+The app removes `pkgs.git`, and `git` in a list below `with pkgs;`. It also looks
+into lists that are joined with `++`, and into `lib.mkBefore`, `lib.mkAfter`,
+`lib.mkDefault`, `lib.mkForce`, `lib.mkIf` and `lib.optionals`. If the package
+depends on a condition, the review says so. The file is disabled in these cases:
+
+- The package is written in another form, for example through a variable.
+- The file lists the package more than once.
+- A `let`, a `rec` or a function gives `pkgs` or the name of the package another
+  meaning at this place.
+- You may not write to the file or its folder.
+
+A changed package such as `(vim.override { … })` is another package than the one
+in nixpkgs, so the app does not find it. Remove it by hand.
 
 ### Where added packages go
 

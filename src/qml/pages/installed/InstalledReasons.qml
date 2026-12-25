@@ -13,9 +13,11 @@ ColumnLayout {
 
     required property string path
     required property var reasons
+    required property bool removable
 
     signal optionRequested(string name)
     signal copyRequested
+    signal removeRequested
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -48,6 +50,15 @@ ColumnLayout {
         Item {
             Layout.fillWidth: true
         }
+    }
+
+    LabelButton {
+        objectName: "removeFromMyFile"
+        visible: details.removable
+        text: qsTr("Remove from My File…")
+        icon.name: "list-remove"
+
+        onClicked: details.removeRequested()
     }
 
     Controls.Label {

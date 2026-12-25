@@ -78,14 +78,18 @@ function basics(test) {
             delay: 500
         },
         {
+            name: "the ports are shown again without the draft",
+            run: () => test.app.pageStack.currentItem.revert(),
+            timeout: 300000,
+            until: () => test.valueSettled("services.openssh.ports") && test.app.pageStack.currentItem.editText.length > 0
+        },
+        {
             name: "list edits from the field menu reach the page",
             run: () => {
                 const page = test.app.pageStack.currentItem;
-                page.revert();
                 const menu = test.findChild(test.findChild(page, "area"), "fieldMenu");
                 test.check(menu !== null, "the list editor has no field menu");
                 const before = page.editText;
-                test.check(before.length > 0, "the ports list is empty");
                 test.app.globalDrawer.forceActiveFocus();
                 menu.target.selectAll();
                 menu.runEdit(() => menu.target.cut());

@@ -42,9 +42,14 @@ import "selftest/entries.js" as Entries
 import "selftest/packageplaces.js" as PackagePlaces
 import "selftest/standalone.js" as Standalone
 import "selftest/ownfiles.js" as OwnFiles
+import "selftest/ownvalues.js" as OwnValues
+import "selftest/ownentries.js" as OwnEntries
+import "selftest/ownuseless.js" as OwnUseless
+import "selftest/ownlists.js" as OwnLists
 import "selftest/customise.js" as Customise
 import "selftest/addinput.js" as AddInput
 import "selftest/caches.js" as Caches
+import "selftest/ownplaces.js" as OwnPlaces
 import "main/kinds.js" as Kinds
 
 Item {
@@ -69,7 +74,7 @@ Item {
     readonly property bool isMissing: test.app ? test.app.systemModel.selftest("suite") === "missing" : false
     readonly property bool isHive: test.app ? test.app.systemModel.selftest("suite") === "hive" : false
     readonly property bool isStandalone: test.app ? test.app.systemModel.selftest("suite") === "standalone" : false
-    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isStandalone ? Standalone.steps(test) : test.isHive ? [].concat(Fleet.steps(test), FleetNodes.steps(test), FleetDeploy.steps(test), FleetUpkeep.steps(test), GitSync.steps(test), FleetBootstrap.steps(test)) : test.isDarwin ? [].concat(Darwin.steps(test), Targets.darwin(test), Overview.flakeSource(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), Packages.search(test), Overview.steps(test), FleetNodes.hidden(test), Overview.flakeSource(test), Functions.steps(test), Changes.review(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Apps.steps(test), Upgrade.beforeUpdate(test), Inputs.steps(test), Pulls.steps(test), Pins.steps(test), Customise.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Maintenance.steps(test), Installed.steps(test), Vulnerabilities.steps(test), Upgrade.steps(test), OwnFiles.rename(test), Checkup.steps(test), OwnFiles.change(test), AddInput.steps(test), Caches.steps(test), Secrets.steps(test), Settings.steps(test), Krunner.steps(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Choices.steps(test), PackagePlaces.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), test.applyMode === "" ? [] : [].concat(Compare.steps(test), OwnFiles.move(test)), test.isPlain ? Targets.steps(test) : [], Setup.fromScratch(test), Entries.steps(test)), [
+    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isStandalone ? Standalone.steps(test) : test.isHive ? [].concat(Fleet.steps(test), FleetNodes.steps(test), FleetDeploy.steps(test), FleetUpkeep.steps(test), GitSync.steps(test), FleetBootstrap.steps(test)) : test.isDarwin ? [].concat(Darwin.steps(test), Targets.darwin(test), Overview.flakeSource(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), Packages.search(test), Overview.steps(test), FleetNodes.hidden(test), Overview.flakeSource(test), Functions.steps(test), Changes.review(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Apps.steps(test), Upgrade.beforeUpdate(test), Inputs.steps(test), Pulls.steps(test), Pins.steps(test), Customise.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Maintenance.steps(test), Installed.steps(test), Vulnerabilities.steps(test), Upgrade.steps(test), OwnFiles.rename(test), Checkup.steps(test), OwnFiles.change(test), OwnValues.steps(test), OwnPlaces.write(test), OwnEntries.steps(test), OwnLists.steps(test), OwnUseless.steps(test), AddInput.steps(test), Caches.steps(test), Secrets.steps(test), Settings.steps(test), Krunner.steps(test), Menu.steps(test), Docs.steps(test), WindowState.steps(test), Choices.steps(test), PackagePlaces.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), test.applyMode === "" ? [] : [].concat(Compare.steps(test), OwnFiles.move(test), OwnPlaces.adopt(test)), test.isPlain ? Targets.steps(test) : [], Setup.fromScratch(test), Entries.steps(test)), [
         {
             name: "done",
             run: () => {

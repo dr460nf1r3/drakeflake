@@ -24,6 +24,12 @@ Item {
         property var missing: []
         property var plan: []
         property var planned: []
+        property int searches: 0
+        property var useless: ({
+                searching: false,
+                searched: false,
+                notes: []
+            })
         property int applied: 0
         property int dropped: 0
         property var rows: [
@@ -66,6 +72,21 @@ Item {
                     line: 4
                 },
                 fixable: false
+            },
+            {
+                id: "4",
+                kind: "useless",
+                file: "b.nix",
+                path: "/flake/b.nix",
+                line: 9,
+                text: "a.%2",
+                other: {
+                    reason: "twice",
+                    files: "a.nix",
+                    comment: "goes",
+                    refusal: ""
+                },
+                fixable: true
             }
         ]
 
@@ -84,6 +105,10 @@ Item {
             fakeModel.planning = true;
         }
 
+        function search_useless(): void {
+            fakeModel.searches++;
+        }
+
         function apply_plan(): void {
             fakeModel.applied++;
         }
@@ -96,6 +121,7 @@ Item {
     QtObject {
         id: fakeStack
 
+        property int currentIndex: 0
         property var pages: []
 
         function push(page: var): void {
@@ -159,13 +185,18 @@ Item {
             fakeModel.missing = [];
             fakeModel.checked = true;
             fakeModel.error = "";
+            fakeModel.useless = {
+                searching: false,
+                searched: false,
+                notes: []
+            };
             testCase.page = createTemporaryObject(pageComponent, root);
             tryVerify(() => findChild(testCase.page, "findingFix") !== null);
         }
 
         function test_only_shown_findings_are_fixed(): void {
             action(testCase.page, "checkupFixAll").trigger();
-            compare(fakeModel.planned, ["0", "2"]);
+            compare(fakeModel.planned, ["0", "2", "4"]);
 
             testCase.page.kind = "dead";
             action(testCase.page, "checkupFixAll").trigger();
@@ -222,6 +253,80 @@ Item {
             verify(!note.actions[0].visible);
             note.actions[1].trigger();
             compare(root.shownPackages, ["statix"]);
+        }
+
+        function test_a_setting_without_effect_says_why(): void {
+            testCase.page.kind = "useless";
+            tryVerify(() => findChild(testCase.page, "findingKind").text === "no effect");
+            compare(findChild(testCase.page, "findingText").text, "a.%2 is the same without this setting, because of a.nix.");
+            verify(findChild(testCase.page, "findingComment").visible);
+        }
+
+        function test_a_file_that_cannot_be_written_says_so(): void {
+            const rows = fakeModel.rows;
+            const locked = Object.assign({}, rows[4], {
+                fixable: false
+            });
+            locked.other = Object.assign({}, locked.other, {
+                refusal: "You are not allowed to write b.nix."
+            });
+            fakeModel.rows = [locked];
+
+            tryVerify(() => findChild(testCase.page, "findingComment").text === locked.other.refusal);
+            verify(findChild(testCase.page, "findingFix").visible);
+            verify(!findChild(testCase.page, "findingFix").enabled);
+            fakeModel.rows = rows;
+        }
+
+        function test_the_search_starts_and_stops(): void {
+            const rows = fakeModel.rows;
+            const search = action(testCase.page, "checkupUseless");
+            const placeholder = findChild(testCase.page, "checkupPlaceholder");
+            fakeModel.rows = rows.filter(row => row.kind !== "useless");
+
+            search.trigger();
+            compare(fakeModel.searches, 1);
+            compare(testCase.page.kind, "useless");
+            tryCompare(placeholder, "text", "Not searched yet");
+
+            fakeModel.useless = {
+                searching: true,
+                searched: false,
+                notes: []
+            };
+            compare(search.text, "Stop Searching");
+            verify(placeholder.busy);
+
+            fakeModel.useless = {
+                searching: false,
+                searched: true,
+                notes: []
+            };
+            compare(placeholder.text, "Nothing of this kind");
+            fakeModel.rows = rows;
+        }
+
+        function test_the_review_names_the_settings_that_stay(): void {
+            testCase.page.reviewFixes(["4"]);
+            const review = fakeStack.pages[0];
+            verify(review.proves);
+            fakeModel.plan = [
+                {
+                    file: "b.nix",
+                    diff: "",
+                    more: 0
+                }
+            ];
+            fakeModel.planning = false;
+            verify(!findChild(review, "fixesNotes").visible);
+
+            fakeModel.useless = {
+                searching: false,
+                searched: true,
+                notes: ["<b>x</b> stays."]
+            };
+            tryVerify(() => findChild(review, "fixesNotes").visible);
+            verify(findChild(review, "fixesNotes").text.includes("&lt;b&gt;"));
         }
 
         function test_the_review_applies_or_drops_the_plan(): void {
