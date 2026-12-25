@@ -33,9 +33,18 @@ struct Chosen {
 impl Adding {
     /// Whether `flake.nix` changed.
     pub fn handle(&mut self, message: AddingMsg) -> bool {
+        if matches!(message, AddingMsg::Stopped) {
+            if self.running.take_if(|token| token.is_cancelled()).is_some() {
+                "The flake was read again in the meantime. Try again.".clone_into(&mut self.error);
+            }
+
+            return false;
+        }
+
         self.running = None;
 
         match message {
+            AddingMsg::Stopped => {}
             AddingMsg::Offered(Ok(offer)) => self.offer = Some(offer),
             AddingMsg::Offered(Err(error)) => self.error = error.to_string(),
             AddingMsg::Planned(Ok(plan)) => self.plan = Some(plan),

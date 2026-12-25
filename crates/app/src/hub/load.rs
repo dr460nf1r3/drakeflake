@@ -22,7 +22,7 @@ use super::services::Services;
 use super::session::{LoadStart, Session};
 use super::target::{self, Requested, is_same_system};
 use super::{
-    CacheRoot, CacheUse, ChangesMsg, Hub, ImagesMsg, Mailboxes, OptionsMsg, PackagesMsg,
+    CacheRoot, CacheUse, ChangesMsg, Hub, ImagesMsg, Mailboxes, OptionsMsg, PackagesMsg, SearchMsg,
     SecretsMsg, Staged, UpgradeMsg, steps,
 };
 
@@ -357,6 +357,7 @@ fn post_target_left(mail: &Mailboxes) {
     mail.upgrade.post(UpgradeMsg::Reset);
     mail.checkup.post(CheckupMsg::Reset);
     mail.customise.post(CustomiseMsg::Reset);
+    mail.search.post(SearchMsg::Reset);
 }
 
 pub fn restart(hub: &Arc<Hub>) {

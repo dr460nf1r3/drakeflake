@@ -285,6 +285,8 @@ pub struct TargetsChanged;
 
 #[derive(Debug)]
 pub enum SearchMsg {
+    /// Another flake or host is loading.
+    Reset,
     Flake {
         query: String,
         total: usize,

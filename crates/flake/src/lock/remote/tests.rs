@@ -109,6 +109,30 @@ fn an_http_error_fails_the_tarball_check() {
 
     assert!(error.to_string().contains(message), "{error}");
     assert!(runner.calls()[0].has_arg("--fail"));
+    assert_eq!(runner.calls()[0].args[0], "-q");
+}
+
+#[test]
+fn the_ssh_command_of_the_user_is_kept() {
+    use drakeflake_exec::testing::{ScriptedRunner, failure, success};
+
+    let answers = vec![Ok(success("ssh -i key\n")), Ok(failure(""))];
+    let (_, exec) = ScriptedRunner::answering(answers);
+
+    let commands = [
+        ssh_command(&exec, Some("ssh -v".into())).unwrap(),
+        ssh_command(&exec, None).unwrap(),
+        ssh_command(&exec, None).unwrap(),
+    ];
+
+    assert_eq!(
+        commands,
+        [
+            "ssh -v -oBatchMode=yes",
+            "ssh -i key -oBatchMode=yes",
+            "ssh -oBatchMode=yes"
+        ]
+    );
 }
 
 #[test]

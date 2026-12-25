@@ -21,6 +21,7 @@ Item {
         property string error: ""
         property var hiding: []
         property int scans: 0
+        property int loads: 0
         property int cancels: 0
         readonly property var rows: [row("openssl", 9.8), row("zlib", 0)]
 
@@ -42,6 +43,7 @@ Item {
         }
 
         function load(): void {
+            fakeModel.loads++;
         }
 
         function scan(): void {
@@ -76,6 +78,7 @@ Item {
         readonly property var vulnerabilityModel: fakeModel
         readonly property bool vibrancy: false
         property var systemModel: ({
+                target_ready: true,
                 capabilities: {
                     whole_system: true
                 }
@@ -181,6 +184,20 @@ Item {
             tryCompare(list(), "count", 2);
             page.onlyHigh = true;
             tryCompare(list(), "count", 1);
+        }
+
+        function test_theReportOfAnotherTargetIsRead(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            const loads = fakeModel.loads;
+            fakeApp.systemModel = Object.assign({}, fakeApp.systemModel, {
+                target_ready: false
+            });
+            compare(fakeModel.loads, loads);
+            fakeApp.systemModel = Object.assign({}, fakeApp.systemModel, {
+                target_ready: true
+            });
+            tryCompare(fakeModel, "loads", loads + 1);
+            page.destroy();
         }
 
         function test_severityLimits_data(): var {

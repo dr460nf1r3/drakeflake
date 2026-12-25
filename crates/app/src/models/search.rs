@@ -25,6 +25,12 @@ impl SearchModel {
 
     fn handle(&mut self, message: SearchMsg) {
         match message {
+            SearchMsg::Reset => {
+                self.query.clear();
+                self.answered.clear();
+                self.total = 0;
+                self.hits.clear();
+            }
             SearchMsg::Flake { query, total, hits } => {
                 if query != self.query {
                     log::debug!("dropping source hits for the older query {query:?}");
@@ -89,3 +95,6 @@ impl SearchModel {
         crate::hub::editor::open_and_report(&self.hub, file, line);
     }
 }
+
+#[cfg(test)]
+mod tests;

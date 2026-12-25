@@ -45,6 +45,9 @@ impl CacheList {
                 self.asking = None;
                 self.holders = Some(result);
             }
+            CachesMsg::Stopped => {
+                self.asking.take_if(|token| token.is_cancelled());
+            }
         }
     }
 

@@ -27,7 +27,7 @@ use super::ids::PlanNumber;
 use super::operations::{Exclusive, Outcome, Reporting};
 use super::ownfiles::{OwnFilesMsg, inside};
 use super::system::module_kind;
-use super::{Hub, HubError, find_program};
+use super::{Hub, HubError, InputsMsg, find_program};
 
 #[derive(Debug)]
 pub enum CheckupMsg {
@@ -220,11 +220,17 @@ pub fn apply(hub: &Arc<Hub>, plan: FixPlan) -> Result<(), HubError> {
         .ok_or(HubError::NoLocalFlake)?;
 
     hub.spawn_exclusive("fix-flake", Reporting::Shown, move |run| {
+        let changes_inputs = plan.changes.iter().any(|change| change.file == FLAKE_FILE);
+
         let outcome = if plan.touched.is_empty() {
             run.fix_files(&dir, &plan.changes)
         } else {
             run.write_and_reload(&dir, &plan.changes, plan.touched)
         };
+
+        if changes_inputs && outcome.is_success() {
+            run.mail().inputs.post(InputsMsg::Updated);
+        }
 
         run.mail().checkup.post(CheckupMsg::Applied(outcome));
         outcome

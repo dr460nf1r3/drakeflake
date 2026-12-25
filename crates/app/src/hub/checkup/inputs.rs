@@ -25,6 +25,8 @@ pub enum AddingMsg {
     Offered(Result<Offer, FlakeError>),
     Planned(Result<InputPlan, PlanFailure>),
     Applied(Outcome),
+    /// A reload of the flake ends the work too.
+    Stopped,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -175,10 +177,14 @@ pub fn apply(hub: &Arc<Hub>, plan: InputPlan) -> Result<(), HubError> {
 }
 
 fn post(hub: &Hub, nix: &Nix, epoch: TargetEpoch, message: AddingMsg) {
-    // The page asks for something else already, and would take this for the answer.
-    if !nix.context().is_cancelled() {
-        hub.post_about_target(epoch, |mail| mail.inputs.post(InputsMsg::Adding(message)));
-    }
+    // The page can ask for something else already, and would take this for the answer.
+    let message = if nix.context().is_cancelled() {
+        AddingMsg::Stopped
+    } else {
+        message
+    };
+
+    hub.post_about_target(epoch, |mail| mail.inputs.post(InputsMsg::Adding(message)));
 }
 
 fn added(hub: &Hub, nix: &Nix, request: InputRequest) -> Result<InputPlan, PlanFailure> {

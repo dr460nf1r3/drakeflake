@@ -11972,7 +11972,7 @@
 <context>
     <name>VulnerabilitiesPage</name>
     <message>
-        <location filename="../src/qml/pages/VulnerabilitiesPage.qml" line="+40"/>
+        <location filename="../src/qml/pages/VulnerabilitiesPage.qml" line="+41"/>
         <source>Vulnerabilities</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12022,7 +12022,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+60"/>
         <source>Scanning the running system…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13890,6 +13890,36 @@
     <message>
         <location line="+1"/>
         <source>Nix may not have brought flake.lock in line yet. The next rebuild does.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Removing a package…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Quit while a package is being removed?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The profile stays as it was if the removal is not done yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Reading a build log…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Quit while a build log is being read?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The log is cut off. Nothing changes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

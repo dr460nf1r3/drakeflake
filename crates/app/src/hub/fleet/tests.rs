@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use drakeflake_evaluate::cache::FLEET_FILE;
 use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_flake::SystemKind;
 
@@ -128,11 +129,13 @@ fn a_flake_without_a_hive_runs_no_colmena() {
     });
 
     let (_dir, cache) = temp_cache();
+    cache.write(FLEET_FILE, "{}").unwrap();
 
     let seen = read(&nix, "path:/flake", Some(&stub("absent")), &cache);
 
     assert_eq!(seen, ["absent"]);
     assert!(colmena_calls(&runner).is_empty());
+    assert!(!cache.contains(FLEET_FILE));
 }
 
 #[test]

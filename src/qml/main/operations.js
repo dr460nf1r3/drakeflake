@@ -45,6 +45,18 @@ function describe(name) {
             quit: qsTr("Quit while files of the flake are being changed?"),
             effect: qsTr("Nix may not have brought flake.lock in line yet. The next rebuild does.")
         };
+    case "by-hand":
+        return {
+            doing: qsTr("Removing a package…"),
+            quit: qsTr("Quit while a package is being removed?"),
+            effect: qsTr("The profile stays as it was if the removal is not done yet.")
+        };
+    case "build-log":
+        return {
+            doing: qsTr("Reading a build log…"),
+            quit: qsTr("Quit while a build log is being read?"),
+            effect: qsTr("The log is cut off. Nothing changes.")
+        };
     case "own-files":
         return {
             doing: qsTr("Changing your files…"),

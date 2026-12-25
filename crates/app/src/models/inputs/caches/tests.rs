@@ -118,6 +118,22 @@ fn a_bad_cachix_name_is_refused_and_an_empty_one_forgets_the_answer() {
 }
 
 #[test]
+fn a_question_that_a_reload_ends_can_be_asked_again() {
+    let token = CancelToken::default();
+    let mut list = CacheList {
+        asking: Some(token.clone()),
+        ..CacheList::default()
+    };
+
+    list.handle(CachesMsg::Stopped);
+    assert_eq!(list.json()["asking"], true, "an older question ended");
+
+    token.cancel();
+    list.handle(CachesMsg::Stopped);
+    assert_eq!(list.json()["asking"], false);
+}
+
+#[test]
 fn holders_say_which_cache_is_configured() {
     let mut list = list();
     let community = KNOWN[0];

@@ -193,7 +193,10 @@ fn read_fleet(
     report: &dyn Fn(FleetMsg),
 ) {
     match drakeflake_flake::find_hive(nix, &target.flake) {
-        Ok(None) => return report(FleetMsg::Absent),
+        Ok(None) => {
+            drakeflake_evaluate::forget_nodes(request.cache);
+            return report(FleetMsg::Absent);
+        }
         Ok(Some(hive)) => {
             log::debug!("{} is a hive with schema {:?}", target.flake, hive.schema);
             report(FleetMsg::Detected);

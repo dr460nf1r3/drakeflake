@@ -14,6 +14,13 @@ pub enum ClosureError {
     Pin(std::io::Error),
 }
 
+impl ClosureError {
+    #[must_use = "this only asks about the error"]
+    pub const fn is_cancelled(&self) -> bool {
+        matches!(self, Self::Run(ExecError::Cancelled(_)))
+    }
+}
+
 impl fmt::Display for ClosureError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

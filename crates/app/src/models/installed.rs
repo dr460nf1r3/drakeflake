@@ -55,6 +55,8 @@ impl InstalledModel {
                 self.error.clear();
             }
             InstalledMsg::Unchanged => {}
+            // A reload of the flake stops the reading too.
+            InstalledMsg::Failed(error) if error.is_cancelled() => {}
             InstalledMsg::Failed(error) => {
                 self.roots.clear();
                 self.closure = Arc::default();

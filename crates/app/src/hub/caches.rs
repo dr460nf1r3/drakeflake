@@ -28,6 +28,8 @@ pub enum CachesMsg {
     Tested(CacheAddress, Result<CacheInfo, CacheError>),
     Cachix(Result<Cachix, CacheError>),
     Held(Result<Holders, CacheError>),
+    /// A reload of the flake ends the question too.
+    Stopped,
 }
 
 #[derive(Debug)]
@@ -141,11 +143,15 @@ pub fn who_has(hub: &Arc<Hub>, wanted: Wanted, known: Option<Vec<String>>) -> Ca
             .and_then(|paths| holders(nix.context(), &paths, &caches))
             .map(|holders| Holders { unasked, ..holders });
 
-        if !nix.context().is_cancelled() {
-            hub.post_about_target(epoch, |mail| {
-                mail.inputs.post(InputsMsg::Caches(CachesMsg::Held(result)));
-            });
-        }
+        let message = if nix.context().is_cancelled() {
+            CachesMsg::Stopped
+        } else {
+            CachesMsg::Held(result)
+        };
+
+        hub.post_about_target(epoch, |mail| {
+            mail.inputs.post(InputsMsg::Caches(message));
+        });
     })
 }
 

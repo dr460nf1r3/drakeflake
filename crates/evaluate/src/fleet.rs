@@ -90,6 +90,11 @@ pub fn fleet_nodes<E>(
     Ok(identified(nodes))
 }
 
+/// The flake is no hive any more. `KRunner` offers the Fleet page for as long as the file is there.
+pub fn forget_nodes(cache: &Cache) {
+    _ = cache.remove(FLEET_FILE);
+}
+
 fn identified(mut nodes: Vec<Node>) -> Vec<Node> {
     drop_shared_host_names(&mut nodes);
     nodes

@@ -1,10 +1,13 @@
 use core::time::Duration;
+use std::env::var_os;
+use std::ffi::OsString;
 
 use drakeflake_exec::{Captured, Context, ExecError, Invocation, redact_urls};
 
 use crate::error::LockError;
 
 const REMOTE_TIMEOUT: Duration = Duration::from_secs(30);
+const SSH_VAR: &str = "GIT_SSH_COMMAND";
 const UNREADABLE_REMOTE: &str = "fatal: Could not read from remote repository.";
 
 pub fn remote_rev(
@@ -15,15 +18,44 @@ pub fn remote_rev(
     let pattern = reference.unwrap_or("HEAD");
 
     // No password prompts: a private repository just fails the check.
-    let listing = Invocation::new("git", ["ls-remote", "--", remote, pattern], REMOTE_TIMEOUT)
+    let mut listing = Invocation::new("git", ["ls-remote", "--", remote, pattern], REMOTE_TIMEOUT)
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_ASKPASS", "")
         .env("SSH_ASKPASS", "")
-        .env("GIT_SSH_COMMAND", "ssh -oBatchMode=yes");
+        .env("LC_ALL", "C");
+
+    if !remote.starts_with("http") {
+        listing = listing.env(SSH_VAR, ssh_command(exec, var_os(SSH_VAR))?);
+    }
 
     let captured = exec.run(listing)?;
 
     ls_remote_rev(&captured, reference)
+}
+
+/// The variable replaces `core.sshCommand`, which can name the key of a private repository.
+fn ssh_command(exec: &Context, chosen: Option<OsString>) -> Result<OsString, LockError> {
+    let mut command = if let Some(chosen) = chosen {
+        chosen
+    } else {
+        let asked = Invocation::new(
+            "git",
+            ["config", "--get", "core.sshCommand"],
+            REMOTE_TIMEOUT,
+        );
+
+        let captured = exec.run(asked)?;
+        let configured = captured.stdout().trim();
+
+        if captured.success() && !configured.is_empty() {
+            configured.into()
+        } else {
+            "ssh".into()
+        }
+    };
+
+    command.push(" -oBatchMode=yes");
+    Ok(command)
 }
 
 fn ls_remote_rev(captured: &Captured, reference: Option<&str>) -> Result<String, LockError> {
@@ -87,6 +119,7 @@ pub fn is_full_rev(rev: &str) -> bool {
 pub fn immutable_link(exec: &Context, url: &str) -> Result<Option<String>, LockError> {
     let max_time = REMOTE_TIMEOUT.as_secs().to_string();
     let args = [
+        "-q",
         "-sSIL",
         "--fail",
         "--max-time",
