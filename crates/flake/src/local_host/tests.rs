@@ -93,13 +93,20 @@ fn a_chosen_name_wins_over_every_guess() {
 fn the_full_name_is_only_asked_for_when_there_are_homes() {
     let (runner, exec) = ScriptedRunner::start(|_| Ok(success("alpha.example.org\n")));
 
+    // On macOS the short name comes from a program too.
+    let full_name = || {
+        let mut calls = runner.calls();
+        calls.retain(|call| call.program == "hostname");
+        calls
+    };
+
     find_host(&exec, &[host("beta", SystemKind::NixOs)], None, None).unwrap();
     find_host(&exec, &[home("bob")], Some("bob"), None).unwrap();
-    assert!(runner.calls().is_empty());
+    assert!(full_name().is_empty());
 
     find_host(&exec, &[home("bob")], None, None).unwrap();
-    assert!(runner.calls()[0].has_arg("-f"));
-    assert!(runner.calls()[0].timeout <= Duration::from_secs(1));
+    assert!(full_name()[0].has_arg("-f"));
+    assert!(full_name()[0].timeout <= Duration::from_secs(1));
 }
 
 #[test]
