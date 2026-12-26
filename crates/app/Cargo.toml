@@ -54,6 +54,7 @@ rustix = { workspace = true, features = ["event", "fs", "pipe", "pty", "process"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The file chooser portal and the global menu registrar.
+futures-util.workspace = true
 zbus.workspace = true
 wayland-backend.workspace = true
 wayland-client.workspace = true

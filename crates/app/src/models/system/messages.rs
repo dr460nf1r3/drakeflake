@@ -94,7 +94,7 @@ impl SystemModel {
         }
     }
 
-    fn check_ui(&self) {
+    pub fn check_ui(&self) {
         if self.ui_ready {
             return;
         }

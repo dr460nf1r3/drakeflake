@@ -1,5 +1,5 @@
-use zbus::blocking::Connection;
-use zbus::blocking::fdo::DBusProxy;
+use zbus::Connection;
+use zbus::fdo::DBusProxy;
 use zbus::names::BusName;
 
 const REGISTRAR: &str = "com.canonical.AppMenu.Registrar";
@@ -11,7 +11,7 @@ pub fn available() -> bool {
         return false;
     }
 
-    match registrar_present() {
+    match zbus::block_on(registrar_present()) {
         Ok(present) => {
             log::debug!("global menu registrar present: {present}");
             present
@@ -27,11 +27,14 @@ fn is_headless_qpa(platform: &str) -> bool {
     matches!(platform, "offscreen" | "minimal")
 }
 
-fn registrar_present() -> zbus::Result<bool> {
-    let connection = Connection::session()?;
+async fn registrar_present() -> zbus::Result<bool> {
+    let connection = Connection::session().await?;
     let name = BusName::try_from(REGISTRAR)?;
 
-    Ok(DBusProxy::new(&connection)?.name_has_owner(name)?)
+    Ok(DBusProxy::new(&connection)
+        .await?
+        .name_has_owner(name)
+        .await?)
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@ use core::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use qtbridge::{QApp, QmlMethodInvoker, QmlObject};
+use qtbridge::{QApp, QThreadHandle, QmlObject};
 
 use crate::hub::{BusyModels, Hub, Mailbox, Mailboxes};
 use crate::models::catalog::CatalogModel;
@@ -58,7 +58,7 @@ macro_rules! models {
 
             fn attach_mailboxes(&self, mail: &Mailboxes) -> usize {
                 BusyModels {
-                    $($name: connect(&self.$name, &mail.$name),)*
+                    $($name: connect(&self.$name, &mail.$name, <$model>::drain),)*
                 }
                 .count()
             }
@@ -172,15 +172,13 @@ impl Models {
 
     pub fn attach(&self, hub: &Hub, relay: &Relay, launch: Launch) {
         let mut busy = self.attach_mailboxes(hub.mail())
-            + connect(&self.system, &relay.system)
-            + connect(&self.targets, &relay.open);
+            + connect(&self.system, &relay.system, SystemModel::drain)
+            + connect(&self.targets, &relay.open, TargetsModel::drain);
 
         match launch {
             // Queued: runs once the event loop is up, independent of QML.
-            Launch::Load => match invoker(&self.system) {
-                Some(invoker) => {
-                    invoker.invoke_method("start");
-                }
+            Launch::Load => match handle(&self.system) {
+                Some(system) => system.invoke(SystemModel::start),
                 None => busy += 1,
             },
             Launch::Setup => {
@@ -192,6 +190,10 @@ impl Models {
             log::warn!("{busy} models were busy and not connected to the hub");
         }
     }
+
+    pub fn check_ui(&self) {
+        self.system.borrow().check_ui();
+    }
 }
 
 fn shared<T>(model: T) -> Rc<RefCell<T>> {
@@ -199,24 +201,24 @@ fn shared<T>(model: T) -> Rc<RefCell<T>> {
 }
 
 /// Returns how many models were busy and get no messages.
-fn connect<T, M>(model: &RefCell<T>, mailbox: &Mailbox<M>) -> usize
+fn connect<T, M>(model: &RefCell<T>, mailbox: &Mailbox<M>, drain: fn(&mut T)) -> usize
 where
     T: QmlObject,
 {
-    invoker(model).map_or(1, |invoker| {
-        mailbox.attach(invoker);
+    handle(model).map_or(1, |model| {
+        mailbox.attach(Box::new(move || model.invoke_mut(drain)));
         0
     })
 }
 
-fn invoker<T>(model: &RefCell<T>) -> Option<QmlMethodInvoker>
+fn handle<T>(model: &RefCell<T>) -> Option<QThreadHandle<T>>
 where
     T: QmlObject,
 {
     model
         .try_borrow()
         .ok()
-        .map(|model| model.get_qml_method_invoker())
+        .map(|model| model.get_thread_handle())
 }
 
 #[cfg(test)]

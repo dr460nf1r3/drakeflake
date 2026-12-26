@@ -60,12 +60,8 @@ where
             let node = match self.reader.read_event_into(&mut self.buffer)? {
                 Event::Start(start) => Node::Open(Element::read(&start)?),
                 Event::End(_) => Node::Close,
-                Event::Text(text) => {
-                    Node::Text(text.decode().map_err(quick_xml::Error::from)?.into_owned())
-                }
-                Event::CData(text) => {
-                    Node::Text(text.decode().map_err(quick_xml::Error::from)?.into_owned())
-                }
+                Event::Text(text) => Node::Text(text.into_inner().into_owned()),
+                Event::CData(text) => Node::Text(text.into_inner().into_owned()),
                 Event::GeneralRef(reference) => Node::Text(resolve(&reference)?),
                 Event::Eof => return Ok(None),
                 Event::Empty(_)
@@ -186,7 +182,7 @@ impl Element {
             .attributes()
             .map(|attribute| {
                 let attribute = attribute?;
-                let key = String::from_utf8_lossy(attribute.key.as_ref()).into_owned();
+                let key = attribute.key.into_inner().to_owned();
                 Ok((
                     key,
                     attribute
@@ -197,7 +193,7 @@ impl Element {
             .collect::<Result<_, quick_xml::Error>>()?;
 
         Ok(Self {
-            name: String::from_utf8_lossy(start.name().as_ref()).into_owned(),
+            name: start.name().into_inner().to_owned(),
             attributes,
         })
     }
@@ -279,7 +275,7 @@ fn resolve(reference: &BytesRef<'_>) -> Result<String, quick_xml::Error> {
         return Ok(ch.to_string());
     }
 
-    Ok(resolve_predefined_entity(&reference.decode()?)
+    Ok(resolve_predefined_entity(reference)
         .unwrap_or_default()
         .to_owned())
 }

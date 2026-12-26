@@ -4,7 +4,7 @@ use drakeflake_open::OpenRequest;
 use drakeflake_tray_core::{
     Action, MenuEntry, MenuItem as Entry, Request, State, menu, open_link, open_manager,
 };
-use ksni::menu::{StandardItem, SubMenu};
+use ksni::menu::{StandardItem, Submenu};
 use ksni::{MenuItem, Status, ToolTip};
 
 const ICONS: [(&str, &str); 2] = [
@@ -33,8 +33,8 @@ impl ksni::Tray for Tray {
         icon_dir()
     }
 
-    fn activate(&mut self, _x: i32, _y: i32) {
-        open_window(OpenRequest::default());
+    fn activate(&mut self, _x: i32, _y: i32, xdg_token: Option<String>) {
+        open_window(OpenRequest::default(), xdg_token);
     }
 
     fn title(&self) -> String {
@@ -75,11 +75,11 @@ impl ksni::Tray for Tray {
             .map(|entry| match entry {
                 MenuEntry::Separator => MenuItem::Separator,
                 MenuEntry::Item(item) => drawn(item),
-                MenuEntry::Submenu { label, icon, items } => SubMenu {
+                MenuEntry::Submenu { label, icon, items } => Submenu {
                     label: escaped(&label),
                     icon_name: icon.to_owned(),
                     submenu: items.into_iter().map(drawn).collect(),
-                    ..SubMenu::default()
+                    ..Submenu::default()
                 }
                 .into(),
             })
@@ -88,9 +88,9 @@ impl ksni::Tray for Tray {
 }
 
 impl Tray {
-    fn act(&self, action: Action) {
+    fn act(&self, action: Action, token: Option<String>) {
         match action {
-            Action::Open(request) => open_window(request),
+            Action::Open(request) => open_window(request, token),
             Action::Link(url) => open_link(&url),
             Action::Tray(request) => {
                 if self.requests.send(request).is_err() {
@@ -101,11 +101,8 @@ impl Tray {
     }
 }
 
-fn open_window(request: OpenRequest) {
-    open_manager(OpenRequest {
-        token: ksni::current_xdg_activation_token(),
-        ..request
-    });
+fn open_window(request: OpenRequest, token: Option<String>) {
+    open_manager(OpenRequest { token, ..request });
 }
 
 fn drawn(
@@ -119,9 +116,9 @@ fn drawn(
         label: escaped(&label),
         icon_name: icon.to_owned(),
         enabled: action.is_some(),
-        activate: Box::new(move |tray: &mut Tray| {
+        activate: Box::new(move |tray: &mut Tray, token| {
             if let Some(action) = &action {
-                tray.act(action.clone());
+                tray.act(action.clone(), token);
             }
         }),
         ..StandardItem::default()

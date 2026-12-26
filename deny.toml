@@ -9,6 +9,8 @@ yanked = "deny"
 allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
+    # xxhash-rust, through notify (the macOS tray).
+    "BSL-1.0",
     "CC0-1.0",
     # libloading, through wayland-sys (the window blur).
     "ISC",

@@ -15,7 +15,6 @@ pub enum PortalError {
     },
     Closed,
     Answer(Box<zbus::Error>),
-    Uris(Box<zbus::zvariant::Error>),
     Failed(u32),
     NoFile,
     NotLocal(String),
@@ -31,7 +30,6 @@ impl fmt::Display for PortalError {
             Self::Call { method, source } => write!(f, "{method} failed: {source}"),
             Self::Closed => f.write_str("the portal closed the request"),
             Self::Answer(error) => write!(f, "unexpected portal answer: {error}"),
-            Self::Uris(error) => write!(f, "unexpected portal answer: {error}"),
             Self::Failed(code) => write!(f, "the chooser failed (code {code})"),
             Self::NoFile => f.write_str("the portal answered without a file"),
             Self::NotLocal(uri) => write!(f, "not a local file: {uri}"),
@@ -48,7 +46,6 @@ impl core::error::Error for PortalError {
             Self::Watch { source, path: _ } | Self::Call { source, method: _ } => {
                 Some(source.as_ref())
             }
-            Self::Uris(error) => Some(error.as_ref()),
             Self::NoUniqueName
             | Self::Closed
             | Self::Failed(_)

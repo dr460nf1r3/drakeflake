@@ -28,11 +28,11 @@
 
 ## Toolchain and Cargo
 
-- Versions live in `[workspace.dependencies]`. `rust-version` is 1.91.
+- Versions live in `[workspace.dependencies]`. `rust-version` is 1.92.
 - One pinned nightly (`nix/rust-toolchain.nix`) serves the dev shell, checks,
   formatter and package. `nix flake update rust-overlay` moves it.
 - Nothing builds on stable, so the minimum version is unchecked.
-- No LTO and no `panic = "abort"`. qtbridge-interfaces is at opt-level 0.
+- No `panic = "abort"`, since the app catches panics. Release builds use fat LTO.
 - `cargo deny check` needs network for advisories, so run it in the dev shell.
 
 ## Lints

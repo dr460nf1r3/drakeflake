@@ -6,9 +6,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use drakeflake_open::{OpenRequest, open_manager};
-use zbus::blocking::connection::Builder;
-use zbus::interface;
-use zbus::zvariant::Value;
+use zbus::connection::Builder;
+use zbus::{Variant, interface};
 
 use crate::hit::Hit;
 use crate::library::{Library, locate_active, lock};
@@ -27,7 +26,7 @@ type Match = (
     &'static str,
     i32,
     f64,
-    HashMap<&'static str, Value<'static>>,
+    HashMap<&'static str, Variant<'static>>,
 );
 
 struct Runner {
@@ -45,11 +44,11 @@ impl Runner {
         vec![(COPY, "Copy Name", "edit-copy")]
     }
 
-    fn config(&self) -> HashMap<&'static str, Value<'static>> {
+    fn config(&self) -> HashMap<&'static str, Variant<'static>> {
         self.touch();
         let letters = i32::try_from(MIN_LETTERS).unwrap_or(i32::MAX);
 
-        HashMap::from([("MinLetterCount", Value::from(letters))])
+        HashMap::from([("MinLetterCount", Variant::from(letters))])
     }
 
     #[zbus(name = "Match")]
@@ -121,8 +120,8 @@ impl From<Found> for Match {
             found.group,
             found.relevance,
             HashMap::from([
-                ("subtext", Value::from(found.subtext)),
-                ("actions", Value::from(actions)),
+                ("subtext", Variant::from(found.subtext)),
+                ("actions", Variant::from(actions)),
             ]),
         )
     }
@@ -138,10 +137,12 @@ pub fn serve() -> zbus::Result<()> {
         used: Arc::clone(&used),
     };
 
-    let connection = Builder::session()?
-        .serve_at(PATH, runner)?
-        .name(BUS_NAME)?
-        .build()?;
+    let connection = zbus::block_on(
+        Builder::session()
+            .serve_at(PATH, runner)
+            .name(BUS_NAME)
+            .build(),
+    )?;
 
     loop {
         let unused = lock(&used).elapsed();
@@ -154,9 +155,11 @@ pub fn serve() -> zbus::Result<()> {
     }
 
     // Without the name the bus starts a new process for the next call instead of asking this one.
-    connection.release_name(BUS_NAME)?;
-    connection.graceful_shutdown();
-    Ok(())
+    zbus::block_on(async {
+        connection.release_name(BUS_NAME).await?;
+        connection.graceful_shutdown().await;
+        Ok(())
+    })
 }
 
 /// Wayland gives the clipboard only to a program with a focused window, so Plasma's own sets it.

@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn mailbox_without_invoker_just_queues() {
+fn a_mailbox_without_a_model_just_queues() {
     let mailbox: Mailbox<u32> = Mailbox::default();
     mailbox.post(1);
     mailbox.post(2);

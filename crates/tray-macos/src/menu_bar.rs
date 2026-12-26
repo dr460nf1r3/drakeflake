@@ -2,7 +2,7 @@
 
 use core::cell::RefCell;
 use core::fmt;
-use std::sync::mpsc;
+use std::sync::{Arc, mpsc};
 
 use dispatch2::DispatchQueue;
 use drakeflake_tray_core::{
@@ -163,7 +163,7 @@ fn escaped(label: &str) -> String {
 /// Installs the menu bar on the main thread, whose run loop `tray-icon` needs.
 pub fn install(requests: mpsc::Sender<Request>) {
     // Menu actions arrive on the main thread, where the item lives.
-    MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+    MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
         match clicked(event.id().as_ref()) {
             Some(Action::Open(request)) => open_manager(request),
             Some(Action::Link(url)) => open_link(&url),
@@ -174,7 +174,7 @@ pub fn install(requests: mpsc::Sender<Request>) {
             }
             None => {}
         }
-    }));
+    })));
 
     DispatchQueue::main().exec_async(|| match MenuBar::new() {
         Ok(menu_bar) => MENU_BAR.with(|slot| *slot.borrow_mut() = Some(menu_bar)),

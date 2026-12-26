@@ -3,10 +3,8 @@ use std::sync::mpsc;
 use drakeflake_evaluate::{Cache, Fresh};
 use drakeflake_flake::SystemKind;
 use drakeflake_store::PackageIndex;
-use zbus::Guid;
-use zbus::blocking::{Connection, Proxy};
 use zbus::connection::socket::Channel;
-use zbus::zvariant::OwnedValue;
+use zbus::{Connection, Guid, OwnedVariant, Proxy, block_on};
 
 use super::*;
 use crate::library::Active;
@@ -17,7 +15,7 @@ type Answer = (
     String,
     i32,
     f64,
-    HashMap<String, OwnedValue>,
+    HashMap<String, OwnedVariant>,
 );
 
 struct Bus {
@@ -29,7 +27,7 @@ struct Bus {
 
 impl Bus {
     fn runner(&self) -> Proxy<'_> {
-        Proxy::new(&self.client, BUS_NAME, PATH, "org.kde.krunner1").unwrap()
+        block_on(Proxy::new(&self.client, BUS_NAME, PATH, "org.kde.krunner1")).unwrap()
     }
 }
 
@@ -57,19 +55,15 @@ fn bus() -> Bus {
     let guid = Guid::generate();
     let (near, far) = Channel::pair();
 
-    let server = Builder::authenticated_socket(far, guid.clone())
-        .unwrap()
-        .p2p()
-        .serve_at(PATH, runner)
-        .unwrap()
-        .build()
-        .unwrap();
+    let server = block_on(
+        Builder::authenticated_socket(far, guid.clone())
+            .p2p()
+            .serve_at(PATH, runner)
+            .build(),
+    )
+    .unwrap();
 
-    let client = Builder::authenticated_socket(near, guid)
-        .unwrap()
-        .p2p()
-        .build()
-        .unwrap();
+    let client = block_on(Builder::authenticated_socket(near, guid).p2p().build()).unwrap();
 
     Bus {
         client,
@@ -84,13 +78,13 @@ fn krunner_gets_the_matches_in_its_own_types() {
     let bus = bus();
     let runner = bus.runner();
 
-    let config: HashMap<String, OwnedValue> = runner.call("Config", &()).unwrap();
+    let config: HashMap<String, OwnedVariant> = block_on(runner.call("Config", &())).unwrap();
     assert_eq!(i32::try_from(&config["MinLetterCount"]).unwrap(), 3_i32);
 
-    let actions: Vec<(String, String, String)> = runner.call("Actions", &()).unwrap();
+    let actions: Vec<(String, String, String)> = block_on(runner.call("Actions", &())).unwrap();
     assert_eq!(actions[0].0, COPY);
 
-    let matches: Vec<Answer> = runner.call("Match", &("nix firefox",)).unwrap();
+    let matches: Vec<Answer> = block_on(runner.call("Match", &("nix firefox",))).unwrap();
     let [(id, title, icon, group, _, properties)] = matches.as_slice() else {
         panic!("{matches:?}");
     };
@@ -104,7 +98,7 @@ fn krunner_gets_the_matches_in_its_own_types() {
         "128.0 · Web browser"
     );
 
-    runner.call::<_, _, ()>("Teardown", &()).unwrap();
+    block_on(runner.call::<_, _, ()>("Teardown", &())).unwrap();
 }
 
 #[test]
@@ -112,15 +106,9 @@ fn a_run_needs_no_earlier_search_and_uses_the_token_once() {
     let bus = bus();
     let runner = bus.runner();
 
-    runner
-        .call_noreply("SetActivationToken", &("token",))
-        .unwrap();
-    runner
-        .call_noreply("Run", &("option:services.openssh.enable", ""))
-        .unwrap();
-    runner
-        .call::<_, _, ()>("Run", &("page:inputs", ""))
-        .unwrap();
+    block_on(runner.call_noreply("SetActivationToken", &("token",))).unwrap();
+    block_on(runner.call_noreply("Run", &("option:services.openssh.enable", ""))).unwrap();
+    block_on(runner.call::<_, _, ()>("Run", &("page:inputs", ""))).unwrap();
 
     let first = bus.requests.recv_timeout(Duration::from_secs(5)).unwrap();
     assert_eq!(first.option.unwrap().as_str(), "services.openssh.enable");
@@ -141,7 +129,7 @@ fn a_bad_match_or_action_opens_nothing() {
         ("package:hello", "build"),
         ("page:inputs", COPY),
     ] {
-        runner.call::<_, _, ()>("Run", &call).unwrap();
+        block_on(runner.call::<_, _, ()>("Run", &call)).unwrap();
     }
 
     bus.requests.try_recv().unwrap_err();

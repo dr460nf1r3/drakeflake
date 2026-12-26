@@ -172,11 +172,13 @@ fn main() {
 
     blur_windows(mode);
 
-    // QApp does not report load failures. If Main.qml never says it is ready,
-    // exit with an error instead of running without a window.
+    // If Main.qml never says it is ready, exit with an error instead of running without a window.
     hub.watch_ui(UI_LOAD_TIMEOUT);
 
     let code = app.run();
+
+    // qtbridge ends the event loop with code 0 when Main.qml cannot be loaded.
+    models.check_ui();
     log::info!("event loop ended (exit code {code})");
     drop(listener);
 

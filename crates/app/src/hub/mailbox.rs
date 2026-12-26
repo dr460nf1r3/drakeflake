@@ -3,13 +3,13 @@ use core::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Condvar;
 use std::sync::Mutex;
 
-use qtbridge::QmlMethodInvoker;
-
 use super::lock;
+
+type Wake = Box<dyn Fn() + Send + Sync>;
 
 pub struct Mailbox<T> {
     queue: Mutex<Vec<T>>,
-    invoker: Mutex<Option<QmlMethodInvoker>>,
+    wake: Mutex<Option<Wake>>,
     detached: AtomicBool,
     #[cfg(test)]
     arrived: Condvar,
@@ -28,7 +28,7 @@ impl<T> Default for Mailbox<T> {
     fn default() -> Self {
         Self {
             queue: Mutex::new(Vec::new()),
-            invoker: Mutex::new(None),
+            wake: Mutex::new(None),
             detached: AtomicBool::new(false),
             #[cfg(test)]
             arrived: Condvar::new(),
@@ -37,13 +37,13 @@ impl<T> Default for Mailbox<T> {
 }
 
 impl<T> Mailbox<T> {
-    pub fn attach(&self, invoker: QmlMethodInvoker) {
-        *lock(&self.invoker) = Some(invoker);
+    pub fn attach(&self, wake: Wake) {
+        *lock(&self.wake) = Some(wake);
         self.wake();
     }
 
     pub fn post(&self, message: T) {
-        // Relaxed: a post racing the detach only lands in the queue, which no invoker drains.
+        // Relaxed: a post racing the detach only lands in the queue, which no model drains.
         if self.detached.load(Ordering::Relaxed) {
             return;
         }
@@ -66,12 +66,12 @@ impl<T> Mailbox<T> {
     pub fn detach(&self) {
         self.detached.store(true, Ordering::Relaxed);
 
-        lock(&self.invoker).take();
+        lock(&self.wake).take();
     }
 
     fn wake(&self) {
-        if let Some(invoker) = lock(&self.invoker).as_ref() {
-            invoker.invoke_method("drain");
+        if let Some(wake) = lock(&self.wake).as_ref() {
+            wake();
         } else {
             log::debug!(
                 "no model attached to the {} mailbox. The message stays queued",
