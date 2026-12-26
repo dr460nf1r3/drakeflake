@@ -4,6 +4,11 @@ Use the **Packages** page to find, add, remove and try packages. It searches the
 nixpkgs your system uses, so the versions it shows are the ones your system
 would install.
 
+The page has two views. **Apps** opens first and lists desktop apps (see
+[Browse apps](#browse-apps)). **All packages** lists every package. Each view
+keeps its search while you use the other one, and the page keeps the view you
+chose until you close the app.
+
 ## Before you start
 
 - Select a system in **Settings** (see [Settings](settings.md#system)).
@@ -15,7 +20,7 @@ If the page shows **Could not index packages**, see
 
 ## Find a package
 
-1. Open **Packages**.
+1. Open **Packages** and click **All packages** at the top.
 2. Type a name or a word from the description into the search field, for
    example `firefox` or `password manager`.
 3. Read the results. The line next to the filters shows the number of matches
@@ -76,41 +81,44 @@ download fails, the page shows the error and offers **Download** again.
 
 ## Browse apps
 
-**Browse Apps** lists desktop apps with their icon, name and a short
-description. It opens next to the list of packages when you open **Packages**.
-After you opened the details of a package, **Browse Apps** at the top of the
-page brings it back. It is offered for NixOS systems only.
+The **Apps** view lists desktop apps with their icon, name and a short
+description. It is the first view of the **Packages** page. The list only names
+packages for Linux, so for a macOS system the page has no switch and shows all
+packages.
 
 nixpkgs has no such list, so it comes from the
 [drakeflake-appstream](https://github.com/dr460nf1r3/drakeflake-appstream)
 project on GitHub. The project reads the desktop and AppStream files that the
 packages of nixpkgs ship from the binary cache. The first time you open the
-page, it offers to **Download** the list, which is about 19 MB with its icons.
-The app keeps it in `~/.cache/drakeflake/app-catalog`.
+view, it offers to **Download** the list, which is about 19 MB with its icons.
+The app keeps it in `~/.cache/drakeflake/app-catalog`. **All packages** works
+without the list.
 
-![Browse Apps next to the package list](images/apps.png)
+![The apps on the Packages page](images/apps.png)
 
-1. Open **Packages**.
-2. If the page asks for it, click **Download**.
+1. Open **Packages**. If the page shows all packages, click **Apps** at the top.
+2. If the view asks for it, click **Download**.
 3. Type into the search field, or choose a category instead of
    **All categories**.
-4. Click an app. The details page of its package opens, with the name, the icon
-   and the description of the app. Add it or try it like any other package.
+4. Click an app. The details of its package open next to the list, with the
+   name, the icon and the description of the app. Add it or try it like any
+   other package.
 
 An app has the icon of your icon theme if the theme has one for it. Otherwise it
 has the picture from the list, or a package icon if the list has none.
 
-The tags are the same as in the list of packages. Names and descriptions are
+The tags are the same as in **All packages**. Names and descriptions are
 shown in the language of your desktop if the list has them, otherwise in
 English.
 
-The line next to the categories shows how old the list is. Apps that were added
-to nixpkgs after that date are missing. Search for them on the **Packages** page
+The line below the list shows the date of the list. **Refresh** downloads it
+again. Apps that were added to nixpkgs after that date are missing, and the line
+says so when the list is older than 14 days. Search for them in **All packages**
 instead. Apps whose package your nixpkgs does not have are left out.
 
-If the project has published a newer list, the page offers **Refresh**. The app
-never replaces the list by itself. If a download fails, the page keeps the list
-it has and shows the error.
+The line also says if the project has published a newer list. The app never
+replaces the list by itself. If a download fails, the view keeps the list it has
+and shows the error.
 
 If the error says that a file does not match the manifest, its size or SHA-256
 checksum is not the published one, so the app did not use the file. This can
@@ -225,8 +233,8 @@ If several modules match the package, none is shown.
 ## Allow unfree, insecure and broken packages
 
 nixpkgs refuses to build some packages unless your configuration allows them.
-When you stage such a package, a message appears on the details page, on the
-**Packages** page and in **Browse Apps**. Click **Allow…** to see what can be
+When you stage such a package, a message appears on the details page and on the
+**Packages** page. Click **Allow…** to see what can be
 staged.
 
 If the check itself fails, the **Console** says "Could not check whether nixpkgs
@@ -362,7 +370,7 @@ The layout is chosen in the setup assistant (see
 Packages from a package set are mostly libraries. They usually belong in an
 environment, for example `python3.withPackages`, rather than directly in the
 system packages. The details page shows a note about this, unless you opened it
-from **Browse Apps**.
+from **Apps**.
 
 ## Take a package from another channel
 

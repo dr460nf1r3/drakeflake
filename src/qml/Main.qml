@@ -86,6 +86,9 @@ Kirigami.ApplicationWindow {
     property bool homeOnlyUser: false
     property bool homeShowTemplated: false
     property string packageQuery: ""
+
+    // "apps" or "packages".
+    property string packageView: "apps"
     property bool setupOpen: false
     readonly property Item setupItem: setupOverlay.page
     property bool packageOnlyInstalled: false

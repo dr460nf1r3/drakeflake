@@ -82,6 +82,10 @@ Item {
             packages: "packageQuery"
         };
         opener.app[query[opener.section]] = opener.name;
+
+        if (opener.section === "packages")
+            opener.app.packageView = "packages";
+
         opener.model.search(opener.name);
         opener.name = "";
     }

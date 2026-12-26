@@ -16,14 +16,8 @@ Controls.ItemDelegate {
     required property var modelData
     required property var packages
     required property var changes
-    readonly property real gap: Math.round(Kirigami.Units.smallSpacing / 2)
 
     hoverEnabled: true
-    padding: Kirigami.Units.largeSpacing
-    topInset: tile.gap
-    bottomInset: tile.gap
-    leftInset: tile.gap
-    rightInset: tile.gap
     down: false
     highlighted: false
     Accessible.name: tile.modelData.name
@@ -33,9 +27,9 @@ Controls.ItemDelegate {
     Controls.ToolTip.text: Helpers.richText(tile.modelData.summary)
 
     background: SelectionBackground {
-        selected: tile.GridView.isCurrentItem
+        selected: tile.ListView.isCurrentItem
         hovered: tile.hovered
-        focused: tile.GridView.isCurrentItem && tile.GridView.view.activeFocus
+        focused: tile.ListView.isCurrentItem && tile.ListView.view.activeFocus
     }
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
@@ -95,8 +89,7 @@ Controls.ItemDelegate {
                 textFormat: Text.PlainText
                 opacity: 0.75
                 elide: Text.ElideRight
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
+                maximumLineCount: 1
             }
         }
     }

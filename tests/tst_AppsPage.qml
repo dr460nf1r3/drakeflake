@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import QtTest
 
 import "../src/qml/pages/packages"
@@ -9,6 +10,7 @@ Item {
     property int loads: 0
     property int downloads: 0
     property int searches: 0
+    property var picked: []
 
     width: 900
     height: 600
@@ -95,21 +97,29 @@ Item {
         helpers: ["added"]
     }
 
-    FakeApp {
-        id: fakeApp
-
-        catalogModel: fakeCatalog
-        packageModel: fakePackages
-        changeModel: fakeChanges
-    }
-
     Component {
         id: pageComponent
 
-        AppsPage {
-            app: fakeApp
+        ColumnLayout {
             width: root.width
             height: root.height
+
+            AppSearchBar {
+                Layout.fillWidth: true
+                apps: view
+            }
+
+            AppsView {
+                id: view
+
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                catalog: fakeCatalog
+                packages: fakePackages
+                changes: fakeChanges
+
+                onAppPicked: (attr, id) => root.picked = [attr, id]
+            }
         }
     }
 
@@ -128,7 +138,7 @@ Item {
         }
 
         function init(): void {
-            fakeApp.shown = [];
+            root.picked = [];
             root.loads = 0;
             root.downloads = 0;
             fakePackages.error = "";
@@ -171,74 +181,89 @@ Item {
 
             const before = root.loads;
             fakePackages.size++;
-            compare(root.loads, before + 1);
+            tryCompare(root, "loads", before + 1);
         }
 
-        function test_searchAndCategoryNarrowTheGrid(): void {
+        function test_searchAndCategoryNarrowTheList(): void {
             const page = pageWith({});
-            const grid = findChild(page, "appGrid");
-            compare(grid.count, 40);
-            verify(findChild(page, "appSummaryLine").text.includes("newer apps are missing"));
+            const list = findChild(page, "appList");
+            compare(list.count, 40);
+            compare(findChild(page, "appCount").text, "40 apps");
 
             findChild(page, "appSearch").queryCommitted("app1");
-            compare(grid.count, 11);
+            compare(list.count, 11);
             findChild(page, "appSearch").queryCommitted("");
             findChild(page, "appCategory").picked("games");
-            compare(grid.count, 1);
+            compare(list.count, 1);
         }
 
         function test_theKeyboardReachesAndOpensAnApp(): void {
             const page = pageWith({});
-            const grid = findChild(page, "appGrid");
-            compare(grid.currentIndex, -1);
+            const list = findChild(page, "appList");
+            compare(list.currentIndex, -1);
 
-            grid.forceActiveFocus(Qt.TabFocusReason);
-            compare(grid.currentIndex, 0);
-            keyClick(Qt.Key_Right);
+            list.forceActiveFocus(Qt.TabFocusReason);
+            compare(list.currentIndex, 0);
+            keyClick(Qt.Key_Down);
             keyClick(Qt.Key_Return);
-            compare(fakeApp.shown, [["app", "app1", "id1"]]);
+            compare(root.picked, ["app1", "id1"]);
         }
 
-        function test_aTileTellsItsStateAndShowsForeignTextPlain(): void {
+        function test_aRowTellsItsStateAndShowsForeignTextPlain(): void {
             const page = pageWith({});
-            const grid = findChild(page, "appGrid");
-            const tile = grid.itemAtIndex(1);
-            compare(findChild(tile, "appName").textFormat, Text.PlainText);
-            compare(tile.Accessible.name, "App <b>1");
-            verify(findChild(tile, "appFallback").visible);
-            verify(findChild(tile, "appTags").installed);
+            const list = findChild(page, "appList");
+            const row = list.itemAtIndex(1);
+            compare(findChild(row, "appName").textFormat, Text.PlainText);
+            compare(row.Accessible.name, "App <b>1");
+            verify(findChild(row, "appFallback").visible);
+            verify(findChild(row, "appTags").installed);
 
-            const other = findChild(grid.itemAtIndex(2), "appTags");
+            const other = findChild(list.itemAtIndex(2), "appTags");
             verify(!other.visible);
             fakeChanges.added = "app2";
             fakeChanges.revision++;
             verify(other.visible);
         }
 
-        function test_aMessageKeepsThePlaceInTheGrid(): void {
+        function test_aMessageKeepsThePlaceInTheList(): void {
             const page = pageWith({});
-            const grid = findChild(page, "appGrid");
-            grid.currentIndex = 30;
+            const list = findChild(page, "appList");
+            list.currentIndex = 30;
             const before = root.searches;
 
             // One signal tells about all properties of the real model.
             fakeCatalog.stateChanged();
             compare(root.searches, before);
-            compare(grid.currentIndex, 30);
+            compare(list.currentIndex, 30);
 
             fakeCatalog.revision++;
             compare(root.searches, before + 1);
+        }
+
+        function test_onlyAnOldListSaysThatNewerAppsAreMissing(): void {
+            const page = pageWith({});
+            const hint = findChild(page, "appListHint");
+            const day = 86400000;
+            fakeCatalog.built = "2026-02-19T09:15:59Z";
+            compare(findChild(page, "appListDate").text, "List of 19 Feb 2026");
+            fakeCatalog.built = new Date(Date.now() - 13 * day).toISOString();
+            compare(hint.text, "");
+            fakeCatalog.built = new Date(Date.now() - 15 * day).toISOString();
+            compare(hint.text, "Newer apps are missing.");
         }
 
         function test_aNewerListIsOnlyOffered(): void {
             const page = pageWith({
                 newer: true
             });
-            const message = findChild(page, "appsNewer");
-            verify(message.visible);
+            const refresh = findChild(page, "appsRefresh");
+            verify(findChild(page, "appListHint").text.includes("19 MB"));
             compare(root.downloads, 0);
-            message.actions[0].trigger();
+            refresh.clicked();
             compare(root.downloads, 1);
+
+            fakeCatalog.downloading = true;
+            verify(!refresh.enabled);
         }
 
         name: "AppsPage"

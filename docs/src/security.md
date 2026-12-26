@@ -297,8 +297,8 @@ network for:
   **Download** on the Packages page
 - downloading the list of apps from `github.com`, which redirects to
   `release-assets.githubusercontent.com`, only when you click **Download** or
-  **Refresh** under **Browse Apps** on the [Packages](packages.md#browse-apps)
-  page. Once you have the list, opening the **Packages** page downloads its
+  **Refresh** in the **Apps** view of the [Packages](packages.md#browse-apps)
+  page. Once you have the list, opening the **Apps** view downloads its
   small manifest from there to look for a newer list, once per start of the app
 - downloading the list of known vulnerabilities from `nvd.nist.gov`, only when
   you select **Scan Now** on the [Vulnerabilities](vulnerabilities.md) page or

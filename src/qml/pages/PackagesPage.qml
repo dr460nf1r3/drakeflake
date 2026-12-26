@@ -2,18 +2,22 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
 import "packages"
-import "../main/helpers.js" as Helpers
 
-Kirigami.ScrollablePage {
+// A ScrollablePage shows only one Flickable child and hides the rest, so each list here scrolls itself.
+Kirigami.Page {
     id: page
 
     required property var app
     readonly property var packages: page.app.packageModel
     readonly property var changes: page.app.changeModel
+    readonly property bool hasApps: page.app.systemModel.capabilities.apps === true
+    readonly property bool showsApps: page.hasApps && page.app.packageView === "apps"
+    readonly property bool hasSystem: page.app.systemModel.target_error.length === 0
     property string stageError: ""
     readonly property var setList: {
         void page.packages.revision;
@@ -24,104 +28,147 @@ Kirigami.ScrollablePage {
         page.stageError = page.changes.stage_package(attr, add);
     }
 
-    function openApps(): void {
-        if (!page.app.systemModel.capabilities.apps)
-            return;
-
-        Helpers.popTo(page.app.pageStack, page);
-        Helpers.push(page.app.pageStack, page.app.createPage(appsPage, {}));
-    }
-
     function focusSearch(): void {
-        searchBar.focusSearch();
+        if (page.showsApps)
+            appBar.focusSearch();
+        else
+            searchBar.focusSearch();
     }
 
     title: qsTr("Packages")
+    padding: 0
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
 
-    actions: [
-        Kirigami.Action {
-            objectName: "browseApps"
-            text: qsTr("Browse Apps")
-            icon.name: "package"
-            tooltip: qsTr("Desktop apps with icons, sorted into categories")
-            visible: page.app.systemModel.capabilities.apps
+    header: SearchHeader {
+        clear: page.app.vibrancy
 
-            onTriggered: page.openApps()
-        }
-    ]
-    header: PackageSearchBar {
-        id: searchBar
+        ViewTabs {
+            objectName: "packageViews"
+            Layout.fillWidth: true
+            visible: page.hasApps
+            current: page.app.packageView
+            views: [
+                {
+                    name: "apps",
+                    title: qsTr("Apps"),
+                    icon: "view-list-icons"
+                },
+                {
+                    name: "packages",
+                    title: qsTr("All packages"),
+                    icon: "package"
+                }
+            ]
 
-        app: page.app
-        packages: page.packages
-        query: page.app.packageQuery
-        onlyInstalled: page.app.packageOnlyInstalled
-        setList: page.setList
-        stageError: page.stageError
-
-        onQueryEdited: text => page.app.packageQuery = text
-        onOnlyInstalledToggled: checked => {
-            page.app.packageOnlyInstalled = checked;
-            page.packages.set_only_installed(checked);
-        }
-        onStageErrorDismissed: page.stageError = ""
-    }
-
-    Component {
-        id: appsPage
-
-        AppsPage {
-            app: page.app
-        }
-    }
-
-    ListView {
-        id: list
-
-        model: page.packages
-        currentIndex: -1
-        reuseItems: true
-
-        delegate: PackageRow {
-            id: row
-
-            width: ListView.view.width
-            changes: page.changes
-            packageSet: page.packages.package_set
-
-            onStageRequested: add => page.stage(row.attr, add)
-            onUndoRequested: page.changes.unstage("package:" + row.attr)
-            onClicked: {
-                list.currentIndex = row.index;
-                page.app.showPackage(row.attr);
-            }
-        }
-        footer: ShowMoreFooter {
-            shown: list.count
-            source: page.packages
+            onPicked: name => page.app.packageView = name
         }
 
-        Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
-        Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+        AppSearchBar {
+            id: appBar
 
-        ClearSelection {
-            view: list
-            role: "attr"
+            Layout.fillWidth: true
+
+            // A layout keeps its height when the last of its rows hides.
+            visible: page.showsApps && page.hasSystem && (appsView.ready || page.app.catalogModel.error.length > 0)
+            apps: appsView
         }
 
-        NoSystemMessage {
-            anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
-            app: page.app
-        }
+        PackageSearchBar {
+            id: searchBar
 
-        PackagePlaceholder {
-            anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0 && page.app.systemModel.target_error.length === 0
+            Layout.fillWidth: true
+            visible: !page.showsApps
             packages: page.packages
             query: page.app.packageQuery
             onlyInstalled: page.app.packageOnlyInstalled
+            setList: page.setList
+            stageError: page.stageError
+
+            onQueryEdited: text => page.app.packageQuery = text
+            onOnlyInstalledToggled: checked => {
+                page.app.packageOnlyInstalled = checked;
+                page.packages.set_only_installed(checked);
+            }
+            onStageErrorDismissed: page.stageError = ""
         }
+
+        PolicyNotice {
+            Layout.fillWidth: true
+            packages: page.packages
+            changes: page.changes
+        }
+    }
+
+    AppsView {
+        id: appsView
+
+        objectName: "appsView"
+        anchors.fill: parent
+        visible: page.showsApps && page.hasSystem
+        catalog: page.app.catalogModel
+        packages: page.packages
+        changes: page.changes
+
+        onAppPicked: (attr, id) => page.app.showApp(attr, id)
+    }
+
+    Controls.ScrollView {
+        anchors.fill: parent
+        visible: !page.showsApps
+
+        ListView {
+            id: list
+
+            objectName: "packageList"
+            clip: true
+            model: page.packages
+            currentIndex: -1
+            reuseItems: true
+            activeFocusOnTab: true
+
+            delegate: PackageRow {
+                id: row
+
+                width: ListView.view.width
+                changes: page.changes
+                packageSet: page.packages.package_set
+
+                onStageRequested: add => page.stage(row.attr, add)
+                onUndoRequested: page.changes.unstage("package:" + row.attr)
+                onClicked: {
+                    list.currentIndex = row.index;
+                    page.app.showPackage(row.attr);
+                }
+            }
+            footer: ShowMoreFooter {
+                shown: list.count
+                source: page.packages
+            }
+
+            Keys.onReturnPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+            Keys.onEnterPressed: (list.currentItem as Controls.ItemDelegate)?.clicked()
+
+            ClearSelection {
+                view: list
+                role: "attr"
+            }
+        }
+    }
+
+    PackagePlaceholder {
+        objectName: "packagePlaceholder"
+        anchors.centerIn: parent
+        width: parent.width - Kirigami.Units.gridUnit * 4
+        visible: !page.showsApps && list.count === 0 && page.hasSystem
+        packages: page.packages
+        query: page.app.packageQuery
+        onlyInstalled: page.app.packageOnlyInstalled
+    }
+
+    NoSystemMessage {
+        anchors.centerIn: parent
+        width: parent.width - Kirigami.Units.gridUnit * 4
+        app: page.app
     }
 }

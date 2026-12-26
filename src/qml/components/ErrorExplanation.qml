@@ -96,6 +96,7 @@ ColumnLayout {
 
                 onTriggered: {
                     card.app.packageQuery = card.explained.name;
+                    card.app.packageView = "packages";
                     card.app.showSection("packages");
                 }
             },

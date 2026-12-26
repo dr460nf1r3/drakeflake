@@ -4,8 +4,11 @@
 
 function steps(test) {
     const catalog = () => test.app.catalogModel;
-    const page = () => test.app.pageStack.items[1];
-    const placeholder = () => test.findChild(page().flickable, "appsPlaceholder");
+    const section = () => test.app.sectionPages.packages;
+    const views = () => test.findChild(section(), "packageViews");
+    const packages = () => test.findChild(section(), "packageList");
+    const page = () => test.findChild(section(), "appsView");
+    const placeholder = () => test.findChild(page(), "appsPlaceholder");
     const names = () => page().rows.map(app => app.name).join(", ");
     const iconOf = item => ["appThemeIcon", "appPicture", "appFallback"].filter(name => test.findChild(item, name).visible).join(", ");
     const tile = name => page().flickable.itemAtIndex(page().rows.findIndex(app => app.name === name));
@@ -13,23 +16,15 @@ function steps(test) {
 
     return [
         {
-            name: "the packages section opens with the apps next to the list",
+            name: "the packages page opens the apps on request",
             run: () => {
                 test.app.showSection("packages");
-                test.check(test.app.pageStack.depth === 2 && placeholder() !== null, "apps not opened with the section");
-                test.check(test.app.pageStack.currentIndex === 0, "the package list lost the focus");
-            }
-        },
-        {
-            name: "browse apps downloads nothing by itself",
-            run: () => {
-                const browse = test.app.sectionPages.packages.actions.find(action => action.objectName === "browseApps");
-                test.check(browse.visible, "Browse Apps hidden");
-                browse.trigger();
-                test.check(test.app.pageStack.depth === 2, "Browse Apps opened a second copy");
+                views().picked("apps");
+                test.check(test.app.pageStack.depth === 1, "the section starts with " + test.app.pageStack.depth + " columns");
             },
-            until: () => catalog().state === Kinds.appsAbsent,
+            until: () => page().visible && catalog().state === Kinds.appsAbsent,
             then: () => {
+                test.check(!packages().visible, "all packages are shown next to the apps");
                 test.check(!catalog().downloading, "download started without a click");
                 test.check(placeholder().visible && placeholder().helpfulAction.enabled, "no download offered");
             },
@@ -39,6 +34,17 @@ function steps(test) {
             name: "screenshot apps before the download",
             run: () => test.shot("08d-apps-download"),
             delay: 500
+        },
+        {
+            name: "all packages work without the list of apps",
+            run: () => views().picked("packages"),
+            then: () => {
+                test.check(!placeholder().visible && packages().visible, "all packages are not shown");
+                test.check(packages().count > 0, "no packages without the list of apps");
+                views().picked("apps");
+                test.check(placeholder().visible, "the download is not offered again");
+            },
+            delay: 300
         },
         {
             name: "a list that does not match its manifest is refused",
@@ -104,15 +110,44 @@ function steps(test) {
             delay: 300
         },
         {
+            name: "each view of the packages keeps its query",
+            skip: () => test.offline,
+            run: () => {
+                const search = test.findChild(section(), "appSearch");
+                search.text = "editor";
+                search.queryCommitted("editor");
+                views().picked("packages");
+                test.app.packageQuery = "hello";
+                test.app.packageModel.search("hello");
+                views().picked("apps");
+                test.check(names() === "Kate" && search.text === "editor", "the apps lost their query: " + names());
+                search.text = "";
+                search.queryCommitted("");
+                views().picked("packages");
+                test.check(test.app.packageQuery === "hello" && test.app.packageModel.total < test.app.packageModel.size, "the packages lost their query");
+                views().picked("apps");
+            },
+            delay: 300
+        },
+        {
+            name: "an old list says that newer apps are missing",
+            skip: () => test.offline,
+            run: () => {
+                test.check(test.findChild(page(), "appListDate").text.includes("2026"), "date: " + test.findChild(page(), "appListDate").text);
+                test.check(test.findChild(page(), "appListHint").text !== "", "no hint for a list of February 2026");
+            }
+        },
+        {
             name: "open an app",
             skip: () => test.offline,
             run: () => page().flickable.itemAtIndex(3).clicked(),
             timeout: 120000,
             until: () => test.app.packageModel.details(kate).state === "ready",
             then: () => {
-                const details = test.app.pageStack.items[2];
+                const details = test.app.pageStack.items[1];
                 const description = test.findChild(details.flickable, "appDescription");
                 test.check(details.attr === kate, "opened " + details.attr);
+                test.check(test.app.pageStack.depth === 2, "columns with the details: " + test.app.pageStack.depth);
                 test.check(test.findChild(details.flickable, "appHeading").text === "Kate", "app name missing");
                 test.check(iconOf(details.flickable) === "appThemeIcon", "icon in the details: " + iconOf(details.flickable));
                 test.check(test.shownAsPlainText(description) && description.text.includes("<b>This is not bold</b>"), "description: " + description.text);
@@ -131,15 +166,32 @@ function steps(test) {
             run: () => {
                 const changes = test.app.changeModel;
                 const before = changes.count;
-                test.app.pageStack.items[2].stage(true);
+                test.app.pageStack.items[1].stage(true);
                 test.check(changes.package_state(kate) === Kinds.stagedAdd, "app not staged");
                 changes.unstage("package:" + kate);
                 test.check(changes.count === before, "app still staged");
             }
         },
         {
+            name: "a package replaces the details of the app",
+            skip: () => test.offline,
+            run: () => views().picked("packages"),
+            until: () => packages().itemAtIndex(0) !== null,
+            then: () => {
+                const attr = packages().itemAtIndex(0).attr;
+                packages().itemAtIndex(0).clicked();
+                test.check(test.app.pageStack.depth === 2, "columns after the second details: " + test.app.pageStack.depth);
+                test.check(test.app.pageStack.items[1].attr === attr, "the details still show " + test.app.pageStack.items[1].attr);
+            },
+            delay: 300
+        },
+        {
             name: "back from the apps",
-            run: () => Helpers.popTo(test.app.pageStack, test.app.sectionPages.packages),
+            run: () => {
+                Helpers.popTo(test.app.pageStack, section());
+                test.app.packageQuery = "";
+                test.app.packageModel.search("");
+            },
             delay: 300
         }
     ];

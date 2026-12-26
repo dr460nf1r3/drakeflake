@@ -239,6 +239,7 @@ function steps(test) {
             until: () => model().attr === "python3Packages.numpy" && ready(),
             then: () => {
                 test.check(model().error === "", "numpy: " + model().error);
+                test.check(test.app.pageStack.depth === 3, "columns with the second package: " + test.app.pageStack.depth);
                 test.check(!find("customiseScope").enabled, "an overlay is offered for a package of a set");
                 test.check(test.app.changeModel.count === test.stagedBefore, "changes are left: " + test.app.changeModel.count);
                 test.app.showSection("packages");

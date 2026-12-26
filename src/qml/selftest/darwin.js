@@ -86,6 +86,15 @@ function steps(test) {
             delay: 800
         },
         {
+            name: "darwin packages without the apps",
+            run: () => test.app.showSection("packages"),
+            until: () => test.findChild(test.app.sectionPages.packages, "packageList").visible,
+            then: () => {
+                const page = test.app.sectionPages.packages;
+                test.check(!test.findChild(page, "packageViews").visible && !test.findChild(page, "appsView").visible, "darwin offers the apps");
+            }
+        },
+        {
             name: "darwin generations empty",
             run: () => test.app.generationsModel.load_generations(),
             until: () => !test.app.generationsModel.generations_loading,

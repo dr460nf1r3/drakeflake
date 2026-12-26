@@ -9,16 +9,6 @@ Item {
     width: 800
     height: 600
 
-    FakeApp {
-        id: fakeApp
-
-        changeModel: FakeModel {
-            readonly property int revision: 0
-
-            of: "ChangeModel"
-        }
-    }
-
     FakeModel {
         id: fakePackages
 
@@ -59,7 +49,6 @@ Item {
 
         PackageSearchBar {
             width: 700
-            app: fakeApp
             query: ""
             onlyInstalled: false
             setList: []

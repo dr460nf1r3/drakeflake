@@ -56,6 +56,8 @@ QtObject {
     property string highlightTheme: ""
     property string section: ""
     property string packageQuery: ""
+    property string packageView: "apps"
+    property bool packageOnlyInstalled: false
     property var sectionPages: ({})
     readonly property Drafts drafts: Drafts {
         changes: root.changeModel

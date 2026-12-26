@@ -6,6 +6,11 @@ function search(test) {
             name: "packages index",
             run: () => {
                 test.app.showSection("packages");
+
+                const page = test.app.sectionPages.packages;
+                test.check(page.showsApps && test.app.pageStack.depth === 1, "the packages do not open with the apps");
+                test.findChild(page, "packageViews").picked("packages");
+                test.check(!page.showsApps, "the switch left the apps open");
                 test.app.packageQuery = "firefox";
                 test.app.packageModel.search("firefox");
             },
@@ -80,7 +85,10 @@ function sets(test) {
     return [
         {
             name: "package sets listed",
-            run: () => test.app.showSection("packages"),
+            run: () => {
+                test.app.showSection("packages");
+                test.app.packageView = "packages";
+            },
             timeout: 300000,
             until: () => test.app.packageModel.package_sets().length > 0,
             then: () => {

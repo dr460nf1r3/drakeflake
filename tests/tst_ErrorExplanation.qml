@@ -151,6 +151,7 @@ Item {
             fakeInstalled.log = "";
             fakeApp.shown = [];
             fakeApp.packageQuery = "";
+            fakeApp.packageView = "apps";
         }
 
         function explain(facts: var): void {
@@ -260,6 +261,7 @@ Item {
             });
             press("explainSearch");
             compare(fakeApp.packageQuery, "vmi");
+            compare(fakeApp.packageView, "packages");
             compare(fakeApp.shownOf("section"), ["packages"]);
         }
 

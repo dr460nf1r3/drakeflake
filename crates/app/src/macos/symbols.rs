@@ -101,6 +101,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("view-hidden", "eye.slash"),
     ("view-history", "clock.arrow.circlepath"),
     ("view-list-details", "list.bullet"),
+    ("view-list-icons", "square.grid.2x2"),
     ("view-list-tree", "list.bullet.indent"),
     ("view-pim-tasks", "checklist"),
     ("view-process-system", "gearshape.2"),

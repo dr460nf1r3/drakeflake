@@ -38,11 +38,6 @@ Item {
 
         if (navigation.app.section === "docs")
             navigation.showDoc("introduction.md", "");
-
-        if (navigation.app.section === "packages") {
-            navigation.sectionPages.packages.openApps();
-            navigation.pageStack.currentIndex = 0;
-        }
     }
 
     function showSettings(tab: string): void {
@@ -100,6 +95,12 @@ Item {
     }
 
     function showApp(attr: string, id: string): void {
+        const details = navigation.pageStack.items[1];
+
+        // What was opened from the details of another package is no column next to this one.
+        if (details?.isPackageDetails)
+            Helpers.popTo(navigation.pageStack, details);
+
         Helpers.showDetails(navigation.app, "packages", "isPackageDetails", pages.packageDetails, {
             appId: id,
             attr: attr

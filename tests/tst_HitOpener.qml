@@ -87,6 +87,7 @@ Item {
             fakeApp.setupOpen = false;
             fakeApp.section = "overview";
             fakeApp.optionQuery = "";
+            fakeApp.packageView = "apps";
             fakeApp.shown = [];
             createTemporaryObject(openerComponent, root);
         }
@@ -124,6 +125,7 @@ Item {
             packages.error = "no packages";
             packages.state_changed();
             tryCompare(packages, "searched", "firefox");
+            compare(fakeApp.packageView, "packages");
         }
 
         function test_aHomeOptionSwitchesToItsUser(): void {

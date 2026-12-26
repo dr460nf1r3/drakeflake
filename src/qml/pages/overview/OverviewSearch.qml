@@ -157,6 +157,7 @@ ColumnLayout {
             app.homeModel.search(query);
         } else if (section === "packages") {
             app.packageQuery = query;
+            app.packageView = "packages";
             app.packageModel.search(query);
         } else if (section === "functions") {
             app.functionQuery = query;
