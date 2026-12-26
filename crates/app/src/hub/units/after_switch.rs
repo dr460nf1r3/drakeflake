@@ -62,9 +62,18 @@ impl Exclusive {
         mode: Mode,
         activate: impl FnOnce() -> Outcome,
     ) -> Outcome {
+        self.watching_units_of(SystemKind::native(), mode, activate)
+    }
+
+    fn watching_units_of(
+        &self,
+        system: SystemKind,
+        mode: Mode,
+        activate: impl FnOnce() -> Outcome,
+    ) -> Outcome {
         let changes_units = matches!(mode, Mode::Switch | Mode::Test | Mode::Guard);
 
-        if !changes_units || SystemKind::native() == SystemKind::Darwin {
+        if !changes_units || system == SystemKind::Darwin {
             return activate();
         }
 

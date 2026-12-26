@@ -10,7 +10,7 @@ fn state(unit: &str, active: &str) -> String {
 }
 
 /// The failures that the page is told of, when the activation makes `after` of `before`.
-fn told(mode: Mode, before: &str, after: &'static str) -> Vec<Vec<String>> {
+fn told(system: SystemKind, mode: Mode, before: &str, after: &'static str) -> Vec<Vec<String>> {
     let answer = Arc::new(Mutex::new(before.to_owned()));
     let given = Arc::clone(&answer);
 
@@ -23,7 +23,7 @@ fn told(mode: Mode, before: &str, after: &'static str) -> Vec<Vec<String>> {
     let hub = Arc::new(Hub::with_context(context));
     let run = Exclusive::detached(&hub);
 
-    let outcome = run.watching_units(mode, || {
+    let outcome = run.watching_units_of(system, mode, || {
         state("b.service", after).clone_into(&mut answer.lock().unwrap());
         Outcome::Failed
     });
@@ -49,7 +49,7 @@ fn a_unit_that_fails_since_the_switch_is_told() {
     let before = state("b.service", "active");
 
     assert_eq!(
-        told(Mode::Switch, &before, "failed"),
+        told(SystemKind::NixOs, Mode::Switch, &before, "failed"),
         [vec![], vec!["b.service".to_owned()]]
     );
 }
@@ -59,7 +59,7 @@ fn a_unit_that_failed_before_is_not_blamed_on_the_switch() {
     let before = state("b.service", "failed");
 
     assert_eq!(
-        told(Mode::Test, &before, "failed"),
+        told(SystemKind::NixOs, Mode::Test, &before, "failed"),
         [Vec::<String>::new(), vec![]]
     );
 }
@@ -69,7 +69,17 @@ fn a_build_changes_no_units() {
     let before = state("b.service", "active");
 
     assert_eq!(
-        told(Mode::Boot, &before, "failed"),
+        told(SystemKind::NixOs, Mode::Boot, &before, "failed"),
+        Vec::<Vec<String>>::new()
+    );
+}
+
+#[test]
+fn macos_has_no_units() {
+    let before = state("b.service", "active");
+
+    assert_eq!(
+        told(SystemKind::Darwin, Mode::Switch, &before, "failed"),
         Vec::<Vec<String>>::new()
     );
 }
