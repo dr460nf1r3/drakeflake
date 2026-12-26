@@ -1,3 +1,5 @@
+pub(super) mod hardware;
+
 use std::collections::BTreeSet;
 
 use drakeflake_flake::SystemKind;
@@ -20,10 +22,6 @@ const PRIMARY_USER: &str = "system.primaryUser";
 const COLLECT: &str = "nix.gc.automatic";
 const OPTIMISE: &str = "nix.optimise.automatic";
 const AUTO_OPTIMISE: &str = "nix.settings.auto-optimise-store";
-const FIRMWARE: &str = "hardware.enableRedistributableFirmware";
-const ALL_FIRMWARE: &str = "hardware.enableAllFirmware";
-const AMD_MICROCODE: &str = "hardware.cpu.amd.updateMicrocode";
-const INTEL_MICROCODE: &str = "hardware.cpu.intel.updateMicrocode";
 
 const EXAMPLES: usize = 5;
 
@@ -53,26 +51,26 @@ const RECOMMENDATIONS: &[Recommendation] = &[
     // nix-darwin refuses auto-optimise-store ("known to corrupt the Nix Store").
     Recommendation {
         key: "optimise-schedule",
-        on: |place| place.kind == SystemKind::Darwin,
+        on: |kind| kind == SystemKind::Darwin,
         when: When::Values(&[(NIX, Is::NotOff), (OPTIMISE, Is::Off)]),
         then: Then::TurnOn(OPTIMISE),
     },
     Recommendation {
         key: "optimise",
-        on: |place| place.kind != SystemKind::Darwin,
+        on: |kind| kind != SystemKind::Darwin,
         when: When::Values(&[(AUTO_OPTIMISE, Is::Off)]),
         then: Then::TurnOn(AUTO_OPTIMISE),
     },
     Recommendation {
         key: "clean",
-        on: |place| place.kind != SystemKind::Darwin,
+        on: |kind| kind != SystemKind::Darwin,
         when: CAN_CLEAN,
         then: Then::TurnOn(NH_CLEAN),
     },
     // nix-darwin refuses to activate with the cleaner enabled but no user set for it.
     Recommendation {
         key: "clean",
-        on: |place| place.kind == SystemKind::Darwin,
+        on: |kind| kind == SystemKind::Darwin,
         when: CAN_CLEAN,
         then: Then::TurnOnFor {
             option: NH_CLEAN,
@@ -87,32 +85,14 @@ const RECOMMENDATIONS: &[Recommendation] = &[
         then: Then::TurnOn(COLLECT),
     },
     Recommendation {
-        key: "firmware",
-        on: |place| !place.cpu.is_empty(),
-        when: When::Values(&[(FIRMWARE, Is::Off), (ALL_FIRMWARE, Is::Off)]),
-        then: Then::TurnOn(FIRMWARE),
-    },
-    Recommendation {
-        key: "microcode",
-        on: |place| place.cpu == "amd",
-        when: When::Values(&[(AMD_MICROCODE, Is::Off)]),
-        then: Then::TurnOn(AMD_MICROCODE),
-    },
-    Recommendation {
-        key: "microcode",
-        on: |place| place.cpu == "intel",
-        when: When::Values(&[(INTEL_MICROCODE, Is::Off)]),
-        then: Then::TurnOn(INTEL_MICROCODE),
-    },
-    Recommendation {
         key: "generations",
-        on: |place| place.kind != SystemKind::Home,
+        on: |kind| kind != SystemKind::Home,
         when: When::MoreGenerationsThan(20),
         then: Then::Open(Section::Cleanup),
     },
     Recommendation {
         key: "home-generations",
-        on: |place| place.kind == SystemKind::Home,
+        on: |kind| kind == SystemKind::Home,
         when: When::MoreGenerationsThan(20),
         then: Then::Open(Section::Cleanup),
     },
@@ -126,16 +106,9 @@ const RECOMMENDATIONS: &[Recommendation] = &[
 
 struct Recommendation {
     key: &'static str,
-    on: fn(Place<'_>) -> bool,
+    on: fn(SystemKind) -> bool,
     when: When,
     then: Then,
-}
-
-#[derive(Clone, Copy)]
-pub(super) struct Place<'a> {
-    kind: SystemKind,
-    /// Empty for a system of another computer.
-    cpu: &'a str,
 }
 
 enum When {
@@ -152,6 +125,10 @@ enum Is {
     /// Also while the value is unknown, and without such an option.
     NotOff,
     Undeclared,
+    /// Off, or without such an option.
+    NotOn,
+    /// A known list without this entry.
+    Without(&'static str),
 }
 
 /// An option that is managed or staged here is never turned on.
@@ -202,25 +179,18 @@ struct Extra {
 }
 
 impl OptionModel {
-    pub(super) fn place<'a>(&self, cpu: &'a str) -> Place<'a> {
-        Place {
-            kind: self.hub.capabilities().kind,
-            cpu,
-        }
-    }
-
     pub(super) fn recommended(
         &self,
-        place: Place<'_>,
         generations: i32,
         nixpkgs_days: i32,
         touched: &[String],
     ) -> Value {
+        let kind = self.hub.capabilities().kind;
         let broken = self.broken_docs();
 
         let shown = RECOMMENDATIONS
             .iter()
-            .filter(|it| (it.on)(place))
+            .filter(|it| (it.on)(kind))
             .filter_map(|it| {
                 let (holds, count) = match it.when {
                     When::Values(values) => (
@@ -294,6 +264,8 @@ impl OptionModel {
             Is::Off => shown.as_deref() == Some("false"),
             Is::NotOff => shown.as_deref() != Some("false"),
             Is::Undeclared => shown.is_none(),
+            Is::NotOn => shown.as_deref().is_none_or(|text| text == "false"),
+            Is::Without(entry) => self.list_lacks(option, entry),
         }
     }
 
@@ -317,10 +289,10 @@ impl OptionModel {
     }
 }
 
-pub(super) fn options_read(place: Place<'_>) -> BTreeSet<&'static str> {
+pub(super) fn options_read(kind: SystemKind) -> BTreeSet<&'static str> {
     let mut read = BTreeSet::new();
 
-    for recommendation in RECOMMENDATIONS.iter().filter(|it| (it.on)(place)) {
+    for recommendation in RECOMMENDATIONS.iter().filter(|it| (it.on)(kind)) {
         if let When::Values(values) = recommendation.when {
             read.extend(values.iter().map(|(option, _)| option));
         }

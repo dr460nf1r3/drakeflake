@@ -10,6 +10,8 @@ pub struct Mount {
     pub kind: String,
     /// A path such as `/dev/sda1`, or the name a virtual file system gives itself.
     pub device: String,
+    /// Shows a folder of a file system that is mounted elsewhere.
+    pub is_bind: bool,
 }
 
 pub fn mounts(root: &Path) -> Option<Vec<Mount>> {
@@ -34,12 +36,27 @@ fn table(root: &Path, name: &str) -> Option<String> {
 
 fn mount(line: &str) -> Option<Mount> {
     let (place, origin) = line.split_once(" - ")?;
+    let mut place = place.split(' ').skip(3);
     let mut origin = origin.split(' ');
 
+    let folder = place.next()?;
+    let point = unescape(place.next()?).into();
+    let kind = unescape(origin.next()?);
+    let device = unescape(origin.next()?);
+
+    // Btrfs names the mounted subvolume in its options. Other file systems are mounted from `/`.
+    let whole = origin
+        .next()
+        .unwrap_or_default()
+        .split(',')
+        .find_map(|option| option.strip_prefix("subvol="))
+        .unwrap_or("/");
+
     Some(Mount {
-        point: unescape(place.split(' ').nth(4)?).into(),
-        kind: unescape(origin.next()?),
-        device: unescape(origin.next()?),
+        point,
+        kind,
+        device,
+        is_bind: folder != whole,
     })
 }
 

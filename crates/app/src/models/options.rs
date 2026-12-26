@@ -16,7 +16,7 @@ use drakeflake_store::{NamespaceCount, OptionDecl, OptionIndex, ValueSnapshot};
 use entries::EntryLists;
 use qtbridge::qobject;
 use rows::OptionRow;
-use serde::Deserialize as _;
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tree::{TreeBuild, TreeState};
 use values::Refresh;
@@ -234,27 +234,29 @@ impl OptionModel {
         json!(self.top_matches(query.trim(), count_arg(count)))
     }
 
-    /// The options `recommendations` reads. `cpu` is empty for a system of another computer.
+    /// The options `recommendations` reads.
     #[qslot]
-    pub fn recommendation_options(&self, cpu: String) -> Value {
-        json!(recommend::options_read(self.place(&cpu)))
+    pub fn recommendation_options(&self) -> Value {
+        json!(recommend::options_read(self.hub.capabilities().kind))
     }
 
     /// `touched` are the options of `recommendation_options` that are managed or staged here.
     #[qslot]
-    pub fn recommendations(
-        &self,
-        cpu: String,
-        generations: i32,
-        nixpkgs_days: i32,
-        touched: Value,
-    ) -> Value {
-        let touched = Vec::<String>::deserialize(touched).unwrap_or_else(|error| {
-            log::warn!("invalid option list from QML: {error}");
-            Vec::new()
-        });
+    pub fn recommendations(&self, generations: i32, nixpkgs_days: i32, touched: Value) -> Value {
+        self.recommended(generations, nixpkgs_days, &list(touched))
+    }
 
-        self.recommended(self.place(&cpu), generations, nixpkgs_days, &touched)
+    /// The options `hardware_checks` reads for the `signs` of the hardware.
+    #[qslot]
+    #[expect(clippy::unused_self, reason = "qtbridge slots are methods")]
+    pub fn hardware_options(&self, signs: Value) -> Value {
+        json!(recommend::hardware::options_checked(&list(signs)))
+    }
+
+    /// `touched` are the options of `hardware_options` that are managed or staged here.
+    #[qslot]
+    pub fn hardware_checks(&self, signs: Value, touched: Value) -> Value {
+        self.checked_hardware(&list(signs), &list(touched))
     }
 
     #[qslot]
@@ -368,6 +370,16 @@ impl OptionModel {
     pub fn open_in_editor(&self, file: String, line: i32) {
         crate::hub::editor::open_and_report(&self.hub, file, line);
     }
+}
+
+fn list<T>(value: Value) -> Vec<T>
+where
+    T: DeserializeOwned,
+{
+    serde_json::from_value(value).unwrap_or_else(|error| {
+        log::warn!("invalid list from QML: {error}");
+        Vec::new()
+    })
 }
 
 fn namespace_rows(counts: Vec<NamespaceCount>) -> Value {

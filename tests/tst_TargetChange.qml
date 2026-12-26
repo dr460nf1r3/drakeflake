@@ -137,8 +137,8 @@ Item {
             of: "InputsModel"
         }
         pinsModel: FakePins {
-            function load_hardware(): void {
-            }
+        }
+        hardwareModel: FakeHardware {
         }
         targetsModel: FakeTargets {
         }

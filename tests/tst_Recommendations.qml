@@ -45,13 +45,21 @@ Item {
 
         signal state_changed
 
-        function recommendation_options(cpu: string): var {
-            return fakeOptions.like("recommendation_options", ["a.known", "a.unknown", "a.touched." + cpu]);
+        function recommendation_options(): var {
+            return fakeOptions.like("recommendation_options", ["a.known", "a.unknown", "a.touched"]);
         }
 
-        function recommendations(cpu: string, generations: int, days: int, touched: var): var {
-            fakeOptions.asked = [cpu, generations, days, touched];
+        function recommendations(generations: int, days: int, touched: var): var {
+            fakeOptions.asked = [generations, days, touched];
             return fakeOptions.like("recommendations", fakeOptions.shown);
+        }
+
+        function hardware_options(signs: var): var {
+            return fakeOptions.like("hardware_options", []);
+        }
+
+        function hardware_checks(signs: var, touched: var): var {
+            return fakeOptions.like("hardware_checks", []);
         }
 
         function details(name: string): var {
@@ -134,14 +142,8 @@ Item {
             of: "InputsModel"
         }
         pinsModel: FakePins {
-            function load_hardware(): void {
-            }
-
-            hardware: ({
-                    name: "Desk",
-                    cpu: "amd",
-                    wantsModule: false
-                })
+        }
+        hardwareModel: FakeHardware {
         }
     }
 
@@ -171,7 +173,7 @@ Item {
 
         function test_thePageHandsOverWhatItKnows(): void {
             open();
-            compare(fakeOptions.asked, ["amd", 3, 0, ["a.touched.amd"]]);
+            compare(fakeOptions.asked, [3, 0, ["a.touched"]]);
 
             fakeApp.inputsModel.inputs = [
                 {
@@ -182,7 +184,7 @@ Item {
                     name: "nixpkgs"
                 }
             ];
-            compare(fakeOptions.asked[2], 0);
+            compare(fakeOptions.asked[1], 0);
 
             fakeApp.inputsModel.inputs = [
                 {
@@ -190,7 +192,7 @@ Item {
                     last_modified: Date.now() / 1000 - 40.5 * 86400
                 }
             ];
-            compare(fakeOptions.asked[2], 40);
+            compare(fakeOptions.asked[1], 40);
         }
 
         function test_onlyUnknownValuesAreRequested(): void {

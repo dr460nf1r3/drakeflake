@@ -2,6 +2,7 @@ use core::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use drakeflake_config::Config;
 use qtbridge::{QApp, QThreadHandle, QmlObject};
 
 use crate::hub::{BusyModels, Hub, Mailbox, Mailboxes};
@@ -15,6 +16,7 @@ use crate::models::docs::DocsModel;
 use crate::models::fleet::FleetModel;
 use crate::models::functions::FunctionModel;
 use crate::models::generations::GenerationsModel;
+use crate::models::hardware::HardwareModel;
 use crate::models::images::ImagesModel;
 use crate::models::inputs::InputsModel;
 use crate::models::installed::InstalledModel;
@@ -33,7 +35,7 @@ use crate::models::system::SystemModel;
 use crate::models::targets::TargetsModel;
 use crate::models::upgrade::UpgradeModel;
 use crate::models::vulnerabilities::VulnerabilityModel;
-use crate::startup::{Launch, Startup};
+use crate::startup::{Launch, Overrides, Startup};
 
 /// One line per model: its field, its type and its name in `Main.qml`. The field also names its
 /// mailbox, so a mailbox without a model does not compile, nor does a model without one.
@@ -97,6 +99,7 @@ models! {
         catalog: CatalogModel = "catalogModel",
         pins: PinsModel = "pinsModel",
         customise: CustomiseModel = "customiseModel",
+        hardware: HardwareModel = "hardwareModel",
     }
     without_mailbox {
         docs: DocsModel = "docsModel",
@@ -113,12 +116,7 @@ impl Models {
 
         let (config, overrides) = startup.into_parts();
         let flake = overrides.apply(&config.targets.active().nix).flake_path;
-        let config = Rc::new(SavedConfig::new(
-            Arc::clone(hub),
-            config,
-            overrides,
-            SaveTo::UserConfig,
-        ));
+        let config = saved(hub, config, overrides);
 
         Self {
             options: shared(OptionModel::with_view(Arc::clone(hub), View::Search)),
@@ -161,6 +159,7 @@ impl Models {
             catalog: shared(CatalogModel::new(Arc::clone(hub))),
             pins: shared(PinsModel::new(Arc::clone(hub))),
             customise: shared(CustomiseModel::new(Arc::clone(hub))),
+            hardware: shared(HardwareModel::new(Arc::clone(hub))),
             pulls: shared(PullsModel::new(Arc::clone(hub), Rc::clone(&config))),
             targets: shared(TargetsModel::new(
                 Arc::clone(hub),
@@ -194,6 +193,15 @@ impl Models {
     pub fn check_ui(&self) {
         self.system.borrow().check_ui();
     }
+}
+
+fn saved(hub: &Arc<Hub>, config: Config, overrides: Overrides) -> Rc<SavedConfig> {
+    Rc::new(SavedConfig::new(
+        Arc::clone(hub),
+        config,
+        overrides,
+        SaveTo::UserConfig,
+    ))
 }
 
 fn shared<T>(model: T) -> Rc<RefCell<T>> {

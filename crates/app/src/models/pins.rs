@@ -2,7 +2,6 @@ use core::fmt;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use drakeflake_hardware::Cpu;
 use drakeflake_pins::Module;
 use drakeflake_render::PackageAttr;
 use drakeflake_state::{Commit, Origin, Pin, PinnedPackage};
@@ -170,11 +169,6 @@ impl PinsModel {
         self.hardware.as_ref().map_or(Value::Null, |hardware| {
             json!({
                 "name": format!("{} {}", hardware.machine.vendor, hardware.machine.model).trim(),
-                "cpu": match hardware.machine.cpu {
-                    Some(Cpu::Amd) => "amd",
-                    Some(Cpu::Intel) => "intel",
-                    None => "",
-                },
                 "wantsModule": hardware.wants_module,
             })
         })
@@ -267,12 +261,6 @@ impl PinsModel {
 
         self.state_changed();
     }
-
-    #[qslot]
-    pub fn load_hardware(&self) {
-        pins::look_at_hardware(&self.hub);
-    }
-
     #[qslot]
     pub fn find_modules(&mut self) {
         if let Some(hardware) = &self.hardware {

@@ -38,6 +38,7 @@ QtObject {
     property QtObject pinsModel: null
     property QtObject catalogModel: null
     property QtObject customiseModel: null
+    property QtObject hardwareModel: null
     property var pageStack: null
     // Where the pages of `createPage` go.
     property Item pageParent: null

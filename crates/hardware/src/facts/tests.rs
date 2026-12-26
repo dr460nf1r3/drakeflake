@@ -1,3 +1,5 @@
+mod parts;
+
 use std::fs;
 use std::os::unix::fs::symlink;
 
@@ -157,6 +159,7 @@ fn a_hybrid_laptop_names_both_chips_and_its_battery() {
             point: point.into(),
             kind: kind.to_owned(),
             device: device.to_owned(),
+            is_bind: false,
         })
     );
     assert_eq!(facts.swaps, Some(vec!["/swap file".into()]));
@@ -169,6 +172,7 @@ fn a_usb_device_has_the_classes_of_its_own_interfaces() {
         ("sys/bus/usb/devices/1-2/idProduct", "2b17\n"),
         ("sys/bus/usb/devices/1-2/bDeviceClass", "00\n"),
         ("sys/bus/usb/devices/1-2:1.0/bInterfaceClass", "07\n"),
+        ("sys/bus/usb/devices/1-2:1.0/modalias", "usb:v03F0p2B17\n"),
         ("sys/bus/usb/devices/1-2:1.1/bInterfaceClass", "ff\n"),
         ("sys/bus/usb/devices/1-2.1/idVendor", "05e3\n"),
         ("sys/bus/usb/devices/1-2.1/bDeviceClass", "09\n"),
@@ -182,11 +186,13 @@ fn a_usb_device_has_the_classes_of_its_own_interfaces() {
                 vendor: Some(0x03f0),
                 product: Some(0x2b17),
                 classes: [0x07, 0xff].into(),
+                modalias: Some("usb:v03F0p2B17".to_owned()),
             },
             UsbDevice {
                 vendor: Some(0x05e3),
                 product: None,
                 classes: [0x09].into(),
+                modalias: None,
             },
         ]
     );
@@ -240,6 +246,15 @@ fn an_empty_root_leaves_everything_unknown() {
             batteries: None,
             mounts: None,
             swaps: None,
+            disks: None,
+            disk_links: None,
+            secure_boot: None,
+            tpm: None,
+            wireless: None,
+            bluetooth: None,
+            has_lid: false,
+            memory: None,
+            virtualisation: None,
         }
     );
 }

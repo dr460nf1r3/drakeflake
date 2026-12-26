@@ -298,6 +298,27 @@ network for:
 - reading the status of the nodes of a colmena hive over SSH, on the
   [Fleet](fleet.md) page (see below) and, when you turn it on, by the tray
 
+## What the hardware check reads
+
+For [Your Hardware](maintenance.md#your-hardware) on the Actions page, the app
+reads files of the system as your user. It starts no program with root rights
+for that, and the result stays on this computer.
+
+| Read                                                    | From                                                                                               |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Vendor, model, board and chassis type                   | `/sys/class/dmi/id`                                                                                |
+| Processor and memory                                    | `/proc/cpuinfo`, `/proc/meminfo`                                                                   |
+| PCI and USB devices with their IDs, classes and drivers | `/sys/bus/pci/devices`, `/sys/bus/usb/devices`                                                     |
+| Disks, and whether they support trim                    | `/sys/block`                                                                                       |
+| UUIDs and labels of disks and partitions                | `/dev/disk`, `/dev/mapper`                                                                         |
+| Mounted file systems and swap                           | `/proc/self/mountinfo`, `/proc/swaps`                                                              |
+| UEFI, Secure Boot and TPM                               | `/sys/firmware/efi`, `/sys/class/tpm`                                                              |
+| Battery, lid, Wi-Fi and Bluetooth adapters              | `/sys/class/power_supply`, `/proc/acpi/button/lid`, `/sys/class/ieee80211`, `/sys/class/bluetooth` |
+
+The app never reads serial numbers, the `product_uuid` of the mainboard, MAC
+addresses or the names in `/dev/disk/by-id`. The names there can contain the
+serial number of a disk.
+
 ## Secrets
 
 The [Secrets](secrets.md) page reads the names of keys and recipients, which are

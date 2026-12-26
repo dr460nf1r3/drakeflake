@@ -12,7 +12,6 @@
     ],
     "hardware": [
       {
-        "cpu": "amd",
         "name": "Example Desk",
         "wantsModule": true
       },
@@ -68,10 +67,6 @@
       "takes": []
     },
     "forget": {
-      "returns": "void",
-      "takes": []
-    },
-    "load_hardware": {
       "returns": "void",
       "takes": []
     },

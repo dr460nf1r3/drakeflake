@@ -21,6 +21,15 @@ pub enum Platform {
     Virtual,
 }
 
+/// The processor flag that says that virtual machines can run on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Virtualisation {
+    /// Of Intel.
+    Vmx,
+    /// Of AMD.
+    Svm,
+}
+
 /// A name that is not known is empty.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Machine {
@@ -65,6 +74,18 @@ impl Machine {
 
         (machine, platform(&maker, &cpu_info))
     }
+}
+
+pub fn virtualisation(root: &Path) -> Option<Virtualisation> {
+    let cpu_info = fs::read_to_string(root.join(CPU_INFO)).ok()?;
+
+    cpu_field(&cpu_info, "flags")?
+        .split(' ')
+        .find_map(|flag| match flag {
+            "vmx" => Some(Virtualisation::Vmx),
+            "svm" => Some(Virtualisation::Svm),
+            _ => None,
+        })
 }
 
 fn platform(maker: &str, cpu_info: &str) -> Option<Platform> {

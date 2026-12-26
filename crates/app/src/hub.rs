@@ -29,6 +29,7 @@ pub mod functions;
 pub mod generations;
 pub mod gitsync;
 pub mod guided;
+pub mod hardware;
 pub mod history;
 pub mod home;
 mod home_place;

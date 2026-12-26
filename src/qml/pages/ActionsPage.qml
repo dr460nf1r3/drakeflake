@@ -25,7 +25,6 @@ Kirigami.ScrollablePage {
     readonly property var formats: page.imagesModel.formats
     readonly property var labels: Formats.labels()
     property string format: "iso"
-    readonly property string cpu: page.app.pinsModel.hardware ? page.app.pinsModel.hardware.cpu : ""
     readonly property string target: page.system.flake + "#" + page.system.host
     property string imageHost: ""
     readonly property string shownHost: page.imageHost.length > 0 ? page.imageHost : page.system.host
@@ -43,8 +42,8 @@ Kirigami.ScrollablePage {
             return [];
 
         const generations = page.system.capabilities.generations ? page.generationsModel.generations.length : 0;
-        const touched = page.app.optionModel.recommendation_options(page.cpu).filter(name => page.app.changeModel.option_state(name) !== "");
-        return page.app.optionModel.recommendations(page.cpu, generations, page.nixpkgsDays(), touched);
+        const touched = page.app.optionModel.recommendation_options().filter(name => page.app.changeModel.option_state(name) !== "");
+        return page.app.optionModel.recommendations(generations, page.nixpkgsDays(), touched);
     }
 
     function nixpkgsDays(): int {
@@ -56,7 +55,7 @@ Kirigami.ScrollablePage {
         if (!page.app.optionModel.values_ready)
             return;
 
-        for (const name of page.app.optionModel.recommendation_options(page.cpu)) {
+        for (const name of page.app.optionModel.recommendation_options()) {
             if (page.app.optionModel.details(name).valueState === Kinds.valueUnknown)
                 page.app.optionModel.request_value(name);
         }
@@ -97,7 +96,6 @@ Kirigami.ScrollablePage {
         if (JSON.stringify(page.recommendations) !== JSON.stringify(page.shownRecommendations))
             page.shownRecommendations = page.recommendations;
     }
-    onCpuChanged: page.requestValues()
     onTargetChanged: {
         page.imageHost = "";
         vmSection.picked = "";
@@ -105,11 +103,18 @@ Kirigami.ScrollablePage {
     Component.onCompleted: {
         page.shownRecommendations = page.recommendations;
         page.generationsModel.load_generations();
-        page.app.pinsModel.load_hardware();
         page.requestValues();
 
         if (page.inputsModel.inputs.length === 0)
             page.inputsModel.load(false);
+    }
+
+    PageLoad {
+        owner: page
+        targetReady: page.system.target_ready
+        running: page.system.running
+
+        onLoad: page.app.hardwareModel.load()
     }
 
     PageLoad {
@@ -288,68 +293,27 @@ Kirigami.ScrollablePage {
         Repeater {
             model: page.shownRecommendations
 
-            delegate: Kirigami.AbstractCard {
+            delegate: SuggestionCard {
                 id: suggestion
 
                 required property var modelData
                 readonly property var texts: Recommendations.describe(suggestion.modelData)
 
                 Layout.fillWidth: true
+                title: suggestion.texts.title
+                description: suggestion.texts.text
+                button.objectName: "followRecommendation"
+                button.text: suggestion.modelData.option ? qsTr("Stage") : suggestion.modelData.search ? qsTr("Show Them") : qsTr("Open %1").arg(Sections.title(suggestion.modelData.section))
+                button.icon.name: suggestion.modelData.option ? "list-add" : "go-next"
 
-                contentItem: RowLayout {
-                    spacing: Kirigami.Units.largeSpacing
-
-                    Kirigami.Icon {
-                        source: "help-hint"
-                        isMask: true
-                        color: Kirigami.Theme.highlightColor
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                        Layout.alignment: Qt.AlignTop
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-
-                        Controls.Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.Wrap
-                            textFormat: Text.PlainText
-                            font.bold: true
-                            text: suggestion.texts.title
-                        }
-
-                        Controls.Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.Wrap
-                            textFormat: Text.PlainText
-                            opacity: 0.85
-                            text: suggestion.texts.text
-                        }
-                    }
-
-                    LabelButton {
-                        objectName: "followRecommendation"
-                        Layout.alignment: Qt.AlignVCenter
-                        text: suggestion.modelData.option ? qsTr("Stage") : suggestion.modelData.search ? qsTr("Show Them") : qsTr("Open %1").arg(Sections.title(suggestion.modelData.section))
-                        icon.name: suggestion.modelData.option ? "list-add" : "go-next"
-
-                        onClicked: page.follow(suggestion.modelData)
-                    }
-                }
+                onFollowed: page.follow(suggestion.modelData)
             }
         }
 
-        HardwareTips {
+        HardwareCheck {
             Layout.fillWidth: true
-            pins: page.app.pinsModel
+            app: page.app
             severalSystems: page.hostList.length > 1
-
-            onStageRequested: name => {
-                page.app.pinsModel.use_module(name);
-                page.app.showSection("changes");
-            }
         }
     }
 

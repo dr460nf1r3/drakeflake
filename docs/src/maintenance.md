@@ -288,8 +288,6 @@ settings that your configuration does not have. Until then the section says
 - turning on the NixOS manual,
 - fixing option documentation that fails to evaluate,
 - removing old generations when many are kept,
-- installing the redistributable firmware and updating the microcode of the
-  processor, when the selected host is this machine,
 - updating nixpkgs when it is old.
 
 On a host with `nix.enable = false`, the app does not suggest
@@ -312,12 +310,85 @@ configuration already does all of this."
 
 ### Your Hardware
 
-[nixos-hardware](https://github.com/NixOS/nixos-hardware) is a collection of
-NixOS modules with fixes and settings for single laptop and board models. The
-app reads the vendor, the model and the processor from `/sys/class/dmi/id` and
-`/proc/cpuinfo`.
+On the machine you are using, the app compares the hardware with the evaluated
+values of your configuration. It lists what it found, the settings that are
+missing and what is already set up.
 
-![A module that fits a ThinkPad T480](images/hardware.png)
+![What the app found on a ThinkPad T480](images/hardware.png)
+
+Each proposal names the option it sets. **Stage** adds the setting to the
+Changes page, limited to this host, where you review and
+[apply](applying.md) it like any other change. If a setting is turned on by a
+module, by nixos-hardware or in your own files, it is not proposed again.
+
+| Proposal                                         | Condition                                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Microcode of the processor                       | An AMD or Intel processor, and `updateMicrocode` is off.                                                  |
+| `hardware.enableRedistributableFirmware`         | It and `hardware.enableAllFirmware` are off.                                                              |
+| `hardware.graphics.enable`                       | There is a graphics chip, and the configuration starts a login screen (`services.displayManager.enable`). |
+| [NVIDIA driver](#nvidia-graphics)                | There is an NVIDIA chip, and `services.xserver.videoDrivers` has no `nvidia`.                             |
+| `hardware.bluetooth.enable`                      | There is a Bluetooth adapter.                                                                             |
+| `services.fprintd.enable`                        | The fingerprint reader is in the list of supported readers in your nixpkgs.                               |
+| `services.power-profiles-daemon.enable`          | There is a battery, and TLP, auto-cpufreq and tuned are off.                                              |
+| `services.fstrim.enable`                         | A disk supports trim, and your configuration turned the weekly trim off. It is on by default.             |
+| `services.fwupd.enable`                          | The computer started with UEFI.                                                                           |
+| `kvm-intel` or `kvm-amd` in `boot.kernelModules` | The processor can run virtual machines, libvirtd is on, and the module is missing.                        |
+
+An option that your nixpkgs does not have is not proposed. In a virtual machine
+the section leaves out microcode, firmware, fwupd and power management, because
+its host takes care of them.
+
+The section is hidden when the selected host is not this machine, for a
+standalone Home Manager configuration and on nix-darwin.
+
+#### What does not match
+
+Below the proposals, the app names what differs between this computer and the
+configuration:
+
+- a disk in `fileSystems` or `swapDevices` that does not exist, for example
+  because it was formatted again and has a new UUID,
+- a mounted disk or a swap in use that is not in the configuration,
+- a storage or USB module that `nixos-generate-config` would add to
+  `boot.initrd.availableKernelModules`,
+- a network, graphics, sound or Bluetooth device without a driver.
+
+> **Warning:** If a disk in `fileSystems` does not exist, the next start can stop
+> in the emergency shell. Correct the entry before you restart. If you already
+> restarted, select an older generation in the boot menu.
+
+The app does not change `hardware-configuration.nix`. Edit the file yourself, or
+run `nixos-generate-config --show-hardware-config` to see what NixOS would write
+for this computer.
+
+Disks that are named by `/dev/disk/by-id` or `/dev/disk/by-path` are not
+checked, because those names can hold serial numbers. Disks with the `nofail` or
+`noauto` option may be missing, and removable disks are left out.
+
+#### NVIDIA graphics
+
+The app names the chip but does not stage a driver, because the right settings
+depend on the chip:
+
+- `services.xserver.videoDrivers = [ "nvidia" ];` turns on the driver of NVIDIA,
+  also on Wayland.
+- `hardware.nvidia.open` chooses the open kernel modules. They need a chip of the
+  Turing generation (GTX 16 or RTX 20) or newer. For an older chip, set it to
+  `false`.
+- An old chip needs an older driver, which `hardware.nvidia.package` selects.
+- In a laptop with a second chip, `hardware.nvidia.prime` needs the bus ID of
+  both. The app shows them behind the chips under **Graphics:**. The address
+  `0000:01:00.0` is `PCI:1:0:0` there, with decimal numbers.
+
+The driver is not free software, so nixpkgs only builds it when unfree packages
+are allowed. See the
+[NVIDIA page of the NixOS Wiki](https://wiki.nixos.org/wiki/NVIDIA) for the
+generations and the matching drivers.
+
+#### A module for your model
+
+[nixos-hardware](https://github.com/NixOS/nixos-hardware) is a collection of
+NixOS modules with fixes and settings for single laptop and board models.
 
 1. Click **Find Modules**. The app downloads the newest nixos-hardware and
    compares its modules with your model. The model is not sent anywhere.
@@ -335,12 +406,8 @@ The generated file imports the module. If several systems import that file, the
 module applies to all of them. To update or remove it, see
 [Packages pinned by DrakeFlake](inputs.md#packages-pinned-by-drakeflake).
 
-The section is hidden:
-
-- on nix-darwin and in a virtual machine,
-- when the selected host is not this machine,
-- when nixos-hardware is an input of your flake, or a module was added here
-  already.
+The module part is hidden in a virtual machine, and when nixos-hardware is an
+input of your flake or a module was added here already.
 
 ## Related
 

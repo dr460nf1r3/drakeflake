@@ -1,4 +1,4 @@
-use drakeflake_hardware::Machine;
+use drakeflake_hardware::{Cpu, Machine};
 use drakeflake_pins::Module;
 
 use super::*;

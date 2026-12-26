@@ -188,6 +188,31 @@
         }
       ]
     ],
+    "hardware_checks": [
+      [
+        {
+          "key": "nvidia",
+          "state": "guide"
+        },
+        {
+          "key": "trim",
+          "state": "fine"
+        },
+        {
+          "input": "[ \"kvm-intel\" ]",
+          "key": "kvm",
+          "mode": "expression",
+          "option": "boot.kernelModules",
+          "state": "stage"
+        }
+      ]
+    ],
+    "hardware_options": [
+      [
+        "hardware.enableAllFirmware",
+        "hardware.enableRedistributableFirmware"
+      ]
+    ],
     "namespaces": [
       [
         {
@@ -199,9 +224,6 @@
     "recommendation_options": [
       [
         "documentation.nixos.enable",
-        "hardware.cpu.amd.updateMicrocode",
-        "hardware.enableAllFirmware",
-        "hardware.enableRedistributableFirmware",
         "nix.enable",
         "nix.gc.automatic",
         "nix.settings.auto-optimise-store",
@@ -333,6 +355,19 @@
       "returns": "json",
       "takes": []
     },
+    "hardware_checks": {
+      "returns": "json",
+      "takes": [
+        "signs: json",
+        "touched: json"
+      ]
+    },
+    "hardware_options": {
+      "returns": "json",
+      "takes": [
+        "signs: json"
+      ]
+    },
     "load_more": {
       "returns": "void",
       "takes": []
@@ -361,14 +396,11 @@
     },
     "recommendation_options": {
       "returns": "json",
-      "takes": [
-        "cpu: string"
-      ]
+      "takes": []
     },
     "recommendations": {
       "returns": "json",
       "takes": [
-        "cpu: string",
         "generations: int",
         "nixpkgs_days: int",
         "touched: json"

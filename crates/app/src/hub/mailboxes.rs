@@ -4,7 +4,7 @@ use super::{
     ChangesMsg, ConsoleMsg, FunctionsMsg, GenerationsMsg, ImagesMsg, InputsMsg, InstalledMsg,
     Mailbox, OptionsMsg, PackagesMsg, PullsMsg, SearchMsg, SecretsMsg, SettingsMsg, SetupMsg,
     Staged, SystemMsg, TargetsChanged, UpgradeMsg, VulnerabilitiesMsg, catalog, checkup, customise,
-    fleet, ownfiles, persistence, pins,
+    fleet, hardware, ownfiles, persistence, pins,
 };
 
 /// One line per mailbox. What a load takes away from its model is decided in `announce_load`.
@@ -65,6 +65,7 @@ mailboxes! {
     catalog: catalog::CatalogMsg,
     pins: pins::PinsMsg,
     customise: customise::CustomiseMsg,
+    hardware: hardware::HardwareMsg,
 }
 
 impl Mailboxes {
@@ -113,6 +114,7 @@ impl Mailboxes {
             catalog: _,
             pins,
             customise,
+            hardware,
         } = self;
 
         self.post_options(OptionsMsg::Reset);
@@ -140,5 +142,6 @@ impl Mailboxes {
         own_files.post(ownfiles::OwnFilesMsg::Reset);
         pins.post(pins::PinsMsg::Reset);
         customise.post(customise::CustomiseMsg::Reset);
+        hardware.post(hardware::HardwareMsg::Reset);
     }
 }

@@ -59,7 +59,7 @@ impl<'a> RowValues<'a> {
             .map_or(&[], |snapshot| snapshot.user_files(name))
     }
 
-    fn current_value(&self, name: &OptionName) -> Option<&Value> {
+    pub(super) fn current_value(&self, name: &OptionName) -> Option<&Value> {
         match self.evaluated.get(name) {
             Some(Ok(value)) => Some(value),
             Some(Err(_)) => None,

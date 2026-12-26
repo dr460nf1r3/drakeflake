@@ -66,6 +66,8 @@ pub const HOME_MANAGER_USERS: &str = include_str!("expr/home-manager-users.nix")
 
 pub const PERSISTENCE: &str = include_str!("expr/persistence.nix");
 
+pub const HARDWARE: &str = include_str!("expr/hardware.nix");
+
 pub const CACHES: &str = include_str!("expr/caches.nix");
 
 pub const MODULE_ARGS: &str = include_str!("expr/module-args.nix");

@@ -779,6 +779,7 @@ dependencies = [
  "drakeflake-flake",
  "drakeflake-fleet",
  "drakeflake-fs",
+ "drakeflake-hardware",
  "drakeflake-render",
  "drakeflake-store",
  "log",
@@ -831,6 +832,7 @@ dependencies = [
  "drakeflake-explain",
  "drakeflake-fs",
  "drakeflake-git",
+ "drakeflake-hardware",
  "drakeflake-plan",
  "drakeflake-render",
  "drakeflake-request",
@@ -900,6 +902,8 @@ dependencies = [
 name = "drakeflake-hardware"
 version = "1.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "tempfile",
 ]
 

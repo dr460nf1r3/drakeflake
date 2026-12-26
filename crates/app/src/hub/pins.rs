@@ -2,10 +2,10 @@
 
 mod names;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
-use drakeflake_flake::{Nix, SystemKind, Target};
+use drakeflake_flake::{Nix, Target};
 use drakeflake_hardware::Machine;
 use drakeflake_pins::{
     Module, PinsError, fetch, fitting, modules, newest, suggested_packages, versions,
@@ -17,9 +17,6 @@ pub(super) use names::{moved, taken};
 
 use super::job::Job;
 use super::{ChangesMsg, Hub, LoginUse, PullsMsg, Reply, Ticket};
-
-/// Holds the `sys` and `proc` the self-test shows instead of those of this machine.
-const HARDWARE_ROOT: &str = "DRAKEFLAKE_HARDWARE_ROOT";
 
 /// What the changes list stages for a source.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,13 +119,6 @@ pub fn update(hub: &Arc<Hub>, origin: Origin) -> Ticket {
         },
         |mail, reply| mail.pins.post(PinsMsg::Updated(reply)),
     )
-}
-
-pub fn look_at_hardware(hub: &Arc<Hub>) {
-    hub.tell_about_target("pins-hardware", |job, target| {
-        let found = hardware(job, target);
-        job.post(|mail| mail.pins.post(PinsMsg::Hardware(found)));
-    });
 }
 
 pub fn find_modules(hub: &Arc<Hub>, machine: Machine) -> Ticket {
@@ -248,24 +238,12 @@ fn fitting_modules(
     ))
 }
 
-/// `None` unless the loaded NixOS system is the one of this machine.
-fn hardware(job: &Job, target: &Target) -> Option<Hardware> {
-    let replaced = std::env::var_os(HARDWARE_ROOT).map(PathBuf::from);
-
-    if target.kind != SystemKind::NixOs || (replaced.is_none() && !is_this_host(target, &job.nix)) {
-        return None;
-    }
-
-    let machine = Machine::read(replaced.as_deref().unwrap_or_else(|| Path::new("/")))?;
-
+/// `None` for a machine without a model, such as a virtual one.
+pub(super) fn hardware(job: &Job, target: &Target, root: &Path) -> Option<Hardware> {
     Some(Hardware {
-        machine,
+        machine: Machine::read(root)?,
         wants_module: job.hub.staged_plan().modules.is_empty() && !has_input(target),
     })
-}
-
-fn is_this_host(target: &Target, nix: &Nix) -> bool {
-    drakeflake_flake::local_hostname(nix.context()).as_deref() == Some(target.host.as_str())
 }
 
 fn has_input(target: &Target) -> bool {

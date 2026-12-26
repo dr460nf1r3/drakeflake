@@ -1,3 +1,4 @@
+pub mod hardware;
 mod rules;
 
 use std::collections::BTreeMap;
@@ -95,16 +96,14 @@ impl System {
         model
     }
 
-    fn shown(&self, cpu: &str, touched: &[&str]) -> Vec<Value> {
-        let shown = self
-            .model()
-            .recommendations(cpu.to_owned(), 0, 0, json!(touched));
+    fn shown(&self, touched: &[&str]) -> Vec<Value> {
+        let shown = self.model().recommendations(0, 0, json!(touched));
 
         shown.as_array().unwrap().clone()
     }
 
-    fn keys(&self, cpu: &str, touched: &[&str]) -> Vec<String> {
-        keys(&self.shown(cpu, touched))
+    fn keys(&self, touched: &[&str]) -> Vec<String> {
+        keys(&self.shown(touched))
     }
 }
 
@@ -116,15 +115,12 @@ pub fn every_form() -> Value {
         .set(NH_CLEAN_USER, Value::Null)
         .broken(&["a.a"])
         .model()
-        .recommendations(String::new(), 21, 31, json!([]))
+        .recommendations(21, 31, json!([]))
 }
 
-/// Those of NixOS, whatever machine asks.
+/// Those of NixOS.
 pub fn read_options() -> Value {
-    json!(options_read(Place {
-        kind: LINUX,
-        cpu: "amd",
-    }))
+    json!(options_read(LINUX))
 }
 
 /// Nothing is recommended for it.
@@ -148,7 +144,7 @@ fn keys(shown: &[Value]) -> Vec<String> {
 #[test]
 fn broken_docs_come_with_five_examples() {
     let names = ["a.a", "a.b", "a.c", "a.d", "a.e", "a.f"];
-    let docs = healthy(LINUX).broken(&names).shown("", &[]);
+    let docs = healthy(LINUX).broken(&names).shown(&[]);
 
     assert_eq!(
         json!(docs),
@@ -161,7 +157,7 @@ fn broken_docs_come_with_five_examples() {
     );
 
     let manual = healthy(LINUX).broken(&["a.a"]).off([MANUAL]);
-    let shown = manual.shown("", &[]);
+    let shown = manual.shown(&[]);
     assert_eq!(keys(&shown), ["fix-docs", "manual"]);
     assert_eq!(shown[1]["count"], json!(1_i32));
     assert_eq!(shown[0]["examples"], json!(["a.a"]));
@@ -196,7 +192,7 @@ fn many_generations_and_old_inputs_open_their_page() {
         assert_eq!(
             healthy(kind)
                 .model()
-                .recommendations(String::new(), generations, days, json!([])),
+                .recommendations(generations, days, json!([])),
             json!(expected),
             "{kind:?} {generations} {days}"
         );
@@ -254,7 +250,7 @@ fn the_cleaner_of_a_mac_gets_the_primary_user() {
     ];
 
     for (name, system, touched, expected) in cases {
-        let shown = system.shown("", touched);
+        let shown = system.shown(touched);
         assert_eq!(keys(&shown), ["clean"], "{name}");
         assert_eq!(shown[0]["also"], expected, "{name}");
     }
@@ -269,25 +265,16 @@ fn a_home_is_asked_for_its_own_cleaner() {
         broken_docs: Vec::new(),
     };
 
-    assert_eq!(home.off([NH, NH_CLEAN, COLLECT]).keys("", &[]), ["nh"]);
+    assert_eq!(home.off([NH, NH_CLEAN, COLLECT]).keys(&[]), ["nh"]);
 }
 
 #[test]
 fn everything_at_once_keeps_its_order() {
     let system = healthy(LINUX)
-        .off([
-            MANUAL,
-            NH,
-            AUTO_OPTIMISE,
-            FIRMWARE,
-            ALL_FIRMWARE,
-            AMD_MICROCODE,
-        ])
+        .off([MANUAL, NH, AUTO_OPTIMISE])
         .broken(&["a.b"]);
 
-    let shown = system
-        .model()
-        .recommendations("amd".to_owned(), 21, 31, json!([]));
+    let shown = system.model().recommendations(21, 31, json!([]));
 
     assert_eq!(
         keys(shown.as_array().unwrap()),
@@ -296,8 +283,6 @@ fn everything_at_once_keeps_its_order() {
             "manual",
             "nh",
             "optimise",
-            "firmware",
-            "microcode",
             "generations",
             "inputs"
         ]
@@ -306,13 +291,13 @@ fn everything_at_once_keeps_its_order() {
 
 #[test]
 fn only_the_options_of_the_place_are_read() {
-    let read = |kind, cpu: &str| {
+    let read = |kind| {
         let system = System {
             kind,
             ..healthy(LINUX)
         };
 
-        let names = system.model().recommendation_options(cpu.to_owned());
+        let names = system.model().recommendation_options();
         let mut names: Vec<String> = serde_json::from_value(names).unwrap();
         names.sort_unstable();
         names
@@ -327,22 +312,12 @@ fn only_the_options_of_the_place_are_read() {
     let everywhere = [NIX, MANUAL, NH, NH_CLEAN, COLLECT];
 
     assert_eq!(
-        read(LINUX, ""),
+        read(LINUX),
         sorted(&[&everywhere[..], &[AUTO_OPTIMISE]].concat())
     );
     assert_eq!(
-        read(MAC, ""),
+        read(MAC),
         sorted(&[&everywhere[..], &[OPTIMISE, PRIMARY_USER, NH_CLEAN_USER]].concat())
-    );
-    assert_eq!(
-        read(LINUX, "intel"),
-        sorted(
-            &[
-                &everywhere[..],
-                &[AUTO_OPTIMISE, FIRMWARE, ALL_FIRMWARE, INTEL_MICROCODE]
-            ]
-            .concat()
-        )
     );
 }
 

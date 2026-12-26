@@ -38,16 +38,6 @@ function describe(item) {
             title: qsTranslate("ActionsPage", "Clean up old generations automatically"),
             text: qsTranslate("ActionsPage", "Without it, every rebuild keeps its generation and the store keeps growing. Nix's garbage collector then removes old ones on a schedule.")
         };
-    case "firmware":
-        return {
-            title: qsTranslate("ActionsPage", "Install the firmware for your hardware"),
-            text: qsTranslate("ActionsPage", "Many Wi-Fi, Bluetooth and graphics chips do not work without files from linux-firmware. They are not open source, but may be redistributed.")
-        };
-    case "microcode":
-        return {
-            title: qsTranslate("ActionsPage", "Update the microcode of your processor"),
-            text: qsTranslate("ActionsPage", "Fixes errors and security holes of the processor at each start. Without it, the version from the mainboard firmware is used.")
-        };
     case "generations":
         return {
             title: qsTranslate("ActionsPage", "%1 system generations are kept").arg(item.count),

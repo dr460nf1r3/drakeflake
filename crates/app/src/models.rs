@@ -20,6 +20,7 @@ mod file_changes;
 pub mod fleet;
 pub mod functions;
 pub mod generations;
+pub mod hardware;
 pub mod images;
 mod impact;
 pub mod inputs;

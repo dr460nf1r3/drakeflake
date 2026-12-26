@@ -1,0 +1,101 @@
+{
+  "examples": {
+    "facts": [
+      {
+        "batteries": [
+          "BAT0"
+        ],
+        "bluetooth": false,
+        "cpu": "amd",
+        "disks": [
+          {
+            "medium": "solid",
+            "name": "nvme0n1",
+            "trim": true
+          }
+        ],
+        "firmware": "uefi",
+        "graphics": [
+          {
+            "address": "0000:01:00.0",
+            "id": "10de:2520",
+            "vendor": "nvidia"
+          }
+        ],
+        "laptop": false,
+        "memory": 0,
+        "name": "Example Book",
+        "secureBoot": "",
+        "tpm": 0,
+        "virtual": false,
+        "wireless": false
+      },
+      null
+    ],
+    "findings": [
+      [
+        {
+          "id": "14c3:0616",
+          "key": "no-driver",
+          "kind": "network"
+        },
+        {
+          "device": "/dev/sda1",
+          "key": "missing-disk",
+          "point": "/data"
+        },
+        {
+          "device": "/dev/sda1",
+          "key": "missing-swap"
+        },
+        {
+          "device": "/dev/sda1",
+          "key": "extra-mount",
+          "point": "/data"
+        },
+        {
+          "device": "/dev/sda1",
+          "key": "extra-swap"
+        },
+        {
+          "key": "initrd-module",
+          "module": "vmd"
+        }
+      ]
+    ],
+    "signs": [
+      [
+        "real",
+        "amd",
+        "graphics",
+        "nvidia",
+        "uefi",
+        "trim",
+        "battery"
+      ]
+    ]
+  },
+  "properties": {
+    "error": "string",
+    "facts": "json",
+    "findings": "json",
+    "loading": "bool",
+    "signs": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "load": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

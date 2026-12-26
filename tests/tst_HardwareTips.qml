@@ -34,7 +34,6 @@ Item {
             fakePins.reset();
             fakePins.hardware = {
                 name: "LENOVO ThinkPad T480",
-                cpu: "intel",
                 wantsModule: true
             };
         }
@@ -44,7 +43,6 @@ Item {
             verify(tips.visible);
             fakePins.hardware = {
                 name: "x",
-                cpu: "intel",
                 wantsModule: false
             };
             verify(!tips.visible);

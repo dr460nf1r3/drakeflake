@@ -21,10 +21,6 @@ ColumnLayout {
     visible: tips.hardware !== null && tips.hardware.wantsModule
     spacing: Kirigami.Units.largeSpacing
 
-    SectionHeading {
-        text: qsTr("Your Hardware")
-    }
-
     Controls.Label {
         objectName: "hardwareName"
         Layout.fillWidth: true

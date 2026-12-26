@@ -11,6 +11,7 @@ mod error;
 mod expr;
 mod flake_target;
 mod foreign;
+mod hardware;
 mod hive;
 mod home_owner;
 mod host_files;
@@ -56,6 +57,7 @@ pub use flake_target::{
     source_prefix, store_relative, validate_host,
 };
 pub use foreign::{BadReference, FlakeReference, Misplaced, Offer, Output, read_offer};
+pub use hardware::configured_hardware;
 pub use hive::{Hive, colmena_from_input, find_hive, nixos_anywhere_from_input};
 pub use home_owner::{HomeOwner, home_owner};
 pub use host_files::{HostFiles, host_files};

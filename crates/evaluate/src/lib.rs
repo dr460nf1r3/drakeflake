@@ -6,6 +6,7 @@ mod evaluate;
 mod fleet;
 mod fresh;
 mod generated;
+mod hardware;
 mod hosts;
 mod keyed;
 mod other_lock;
@@ -29,6 +30,7 @@ pub use fleet::{
 };
 pub use fresh::Fresh;
 pub use generated::generated_paths;
+pub use hardware::hardware_current;
 pub use hosts::{flake_hosts, owner_of_home};
 pub use other_lock::{OtherLock, PreviewError, newest_notices, newest_plan, read_local_lock};
 pub use persistence::{persistence_current, secrets_current};
