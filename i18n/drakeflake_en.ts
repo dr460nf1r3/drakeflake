@@ -6763,7 +6763,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+244"/>
+        <location filename="../src/qml/Main.qml" line="+165"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>

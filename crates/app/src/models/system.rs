@@ -3,25 +3,22 @@ mod home;
 mod messages;
 mod runs;
 mod target;
+mod tasks;
 #[cfg(test)]
 mod tests;
 
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
 pub use check::check_target;
-use drakeflake_closure::Retention;
 use home::HomeCheck;
 use qtbridge::qobject;
 use runs::RunState;
 use serde_json::{Value, json};
 use target::TargetState;
 
-use crate::hub::cleanup::{CleanupRequest, Optimise};
-use crate::hub::{self, Answer, CacheUse, Hub, Warning, apply, cleanup, images, review, vm};
+use crate::hub::{Answer, CacheUse, Hub, Warning, apply};
 use crate::models::config::SavedConfig;
-use crate::models::generations::dev_shells;
 use crate::models::relay::Relay;
 
 /// Bumped whenever QML starts using new slots or properties of the models.
@@ -194,29 +191,7 @@ impl SystemModel {
 
     #[qslot]
     pub fn drain(&mut self) {
-        let notes = self.relay.system.take();
-        let messages = self.hub.mail().system.take();
-
-        if notes.is_empty() && messages.is_empty() {
-            return;
-        }
-
-        log::trace!(
-            "system mailbox: {} messages, {} notes",
-            messages.len(),
-            notes.len()
-        );
-
-        // Notes first: they were posted by slots that ran before the hub's answers.
-        for note in notes {
-            self.handle_note(note);
-        }
-
-        for message in messages {
-            self.handle(message);
-        }
-
-        self.state_changed();
+        self.drain_mail();
     }
 
     #[qslot]
@@ -281,17 +256,7 @@ impl SystemModel {
 
     #[qslot]
     pub fn select_home_user(&mut self, user: String) {
-        if !self.home_users.contains(&user) {
-            log::warn!("ignoring unknown home manager user {user:?}");
-            return;
-        }
-
-        if self.home_user.as_ref() != Some(&user) {
-            log::info!("home manager user selected: {user}");
-            self.home_user = Some(user.clone());
-            hub::home::select_user(&self.hub, user.into());
-            self.state_changed();
-        }
+        self.choose_home_user(user);
     }
 
     #[qslot]
@@ -302,21 +267,12 @@ impl SystemModel {
 
     #[qslot]
     pub fn apply(&mut self, mode: String) {
-        if let Some((plan, mode)) = self.parse_apply(&mode, |can| can.apply) {
-            let result = apply::start(&self.hub, plan, mode);
-            self.run_started(result);
-        }
-
-        self.state_changed();
+        self.start_apply(&mode);
     }
 
     #[qslot]
     pub fn review_apply(&mut self, mode: String) {
-        if let Some((plan, mode)) = self.parse_apply(&mode, |can| can.review) {
-            let result = review::start(&self.hub, plan, mode);
-            self.run_started(result);
-            self.state_changed();
-        }
+        self.start_review(&mode);
     }
 
     #[qslot]
@@ -336,10 +292,7 @@ impl SystemModel {
 
     #[qslot]
     pub fn restore_history(&mut self, file: String) {
-        log::info!("restoring {file}");
-        let result = apply::restore(&self.hub, PathBuf::from(file));
-        self.run_started(result);
-        self.state_changed();
+        self.start_restore_history(file);
     }
 
     #[qslot]
@@ -349,51 +302,16 @@ impl SystemModel {
 
     #[qslot]
     pub fn clean_up(&mut self, keep: i32, days: i32, keep_shells: bool, optimise: bool) {
-        let (Ok(keep), Ok(days)) = (u32::try_from(keep), u32::try_from(days)) else {
-            self.hub.log_error(format!(
-                "Cannot clean up: keep {keep} and {days} days must not be negative"
-            ));
-            return;
-        };
-
-        let request = CleanupRequest {
-            retention: Retention { keep, days },
-            shells: dev_shells(keep_shells),
-            optimise: if optimise {
-                Optimise::Run
-            } else {
-                Optimise::Skip
-            },
-        };
-
-        let result = cleanup::clean_up(&self.hub, request)
-            .inspect(|()| log::info!("clean-up started: {request:?}"));
-
-        self.run_started(result);
-        self.state_changed();
+        self.start_cleanup(keep, days, keep_shells, optimise);
     }
 
     #[qslot]
     pub fn build_image(&mut self, host: String, format: String) {
-        let result = images::build_image(
-            &self.hub,
-            Some(host.as_str()).filter(|host| !host.is_empty()),
-            format,
-        )
-        .inspect(|()| log::info!("image build of {host:?} started"));
-
-        self.run_started(result);
-        self.state_changed();
+        self.start_image_build(&host, format);
     }
 
     #[qslot]
     pub fn start_vm(&mut self, host: String) {
-        let result = vm::start(
-            &self.hub,
-            Some(host.as_str()).filter(|host| !host.is_empty()),
-        );
-
-        self.run_started(result);
-        self.state_changed();
+        self.start_vm_of(&host);
     }
 }

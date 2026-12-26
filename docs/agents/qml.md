@@ -25,6 +25,9 @@
 - A new model gets one line in `mailboxes!` (`hub/mailboxes.rs`), one in `models!`
   (`wiring.rs`) and one property in `Main.qml`. The compiler then asks for its
   reset and its constructor, and a test compares the names with `Main.qml`.
+- A new section gets one entry in `main/sections.js`, one component of the same
+  name in `main/PageComponents.qml` and one variant of `Section` in
+  `crates/open`. `main/Navigation.qml` opens it, and `Main.qml` stays as it is.
 - A model calls the functions of the hub modules, `pins::check(&self.hub)`. `Hub`
   itself answers only for the state it hides. A function that only the hub may
   call is `pub(super)`.

@@ -4,6 +4,32 @@ use crate::hub::{CacheUse, SystemMsg, target};
 use crate::models::relay::SystemNote;
 
 impl SystemModel {
+    pub(super) fn drain_mail(&mut self) {
+        let notes = self.relay.system.take();
+        let messages = self.hub.mail().system.take();
+
+        if notes.is_empty() && messages.is_empty() {
+            return;
+        }
+
+        log::trace!(
+            "system mailbox: {} messages, {} notes",
+            messages.len(),
+            notes.len()
+        );
+
+        // Notes first: they were posted by slots that ran before the hub's answers.
+        for note in notes {
+            self.handle_note(note);
+        }
+
+        for message in messages {
+            self.handle(message);
+        }
+
+        self.state_changed();
+    }
+
     pub(super) fn handle(&mut self, message: SystemMsg) {
         match message {
             // Queued before a switch, so it is about the target that was left.

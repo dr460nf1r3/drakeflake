@@ -1,3 +1,6 @@
+use super::SystemModel;
+use crate::hub;
+
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub enum HomeCheck {
     #[default]
@@ -28,6 +31,22 @@ impl HomeCheck {
         match self {
             Self::Failed(error) => error,
             Self::Unknown | Self::Ok => "",
+        }
+    }
+}
+
+impl SystemModel {
+    pub(super) fn choose_home_user(&mut self, user: String) {
+        if !self.home_users.contains(&user) {
+            log::warn!("ignoring unknown home manager user {user:?}");
+            return;
+        }
+
+        if self.home_user.as_ref() != Some(&user) {
+            log::info!("home manager user selected: {user}");
+            self.home_user = Some(user.clone());
+            hub::home::select_user(&self.hub, user.into());
+            self.state_changed();
         }
     }
 }

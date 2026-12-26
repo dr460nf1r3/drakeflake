@@ -8,7 +8,7 @@ use serde_json::Value;
 use super::SystemModel;
 use crate::hub::generations::GenerationAction;
 use crate::hub::{
-    Capabilities, HubError, Mode, Operation, Outcome, apply, generations, lock, rebuild,
+    Capabilities, HubError, Mode, Operation, Outcome, apply, generations, lock, rebuild, review,
 };
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -188,6 +188,30 @@ impl SystemModel {
 }
 
 impl SystemModel {
+    pub(super) fn start_apply(&mut self, mode: &str) {
+        if let Some((plan, mode)) = self.parse_apply(mode, |can| can.apply) {
+            let result = apply::start(&self.hub, plan, mode);
+            self.run_started(result);
+        }
+
+        self.state_changed();
+    }
+
+    pub(super) fn start_review(&mut self, mode: &str) {
+        if let Some((plan, mode)) = self.parse_apply(mode, |can| can.review) {
+            let result = review::start(&self.hub, plan, mode);
+            self.run_started(result);
+            self.state_changed();
+        }
+    }
+
+    pub(super) fn start_restore_history(&mut self, file: String) {
+        log::info!("restoring {file}");
+        let result = apply::restore(&self.hub, PathBuf::from(file));
+        self.run_started(result);
+        self.state_changed();
+    }
+
     pub(super) fn start_rebuild(&mut self, mode: &str) -> String {
         let Some(parsed) = parse_mode(mode, self.target.capabilities().rebuild) else {
             log::warn!("ignoring rebuild mode {mode:?}, not available for this host here");

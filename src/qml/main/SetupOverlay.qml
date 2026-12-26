@@ -10,11 +10,14 @@ Controls.Popup {
     id: popup
 
     required property var app
-    required property bool shown
     readonly property var page: setupLoader.item
 
-    signal finished
-    signal cancelled
+    // Not in the handler below, since closing deletes the page that runs it.
+    function finish(): void {
+        popup.app.setupModel.finish_setup();
+        popup.app.setupOpen = false;
+        popup.app.showSection("overview");
+    }
 
     parent: Controls.Overlay.overlay
     x: 0
@@ -25,7 +28,7 @@ Controls.Popup {
     focus: true
     closePolicy: Controls.Popup.NoAutoClose
     padding: 0
-    visible: popup.shown
+    visible: popup.app.setupOpen
 
     background: Rectangle {
         color: Kirigami.Theme.backgroundColor
@@ -33,14 +36,14 @@ Controls.Popup {
     contentItem: Loader {
         id: setupLoader
 
-        active: popup.shown
+        active: popup.app.setupOpen
         focus: true
 
         sourceComponent: SetupPage {
             app: popup.app
 
-            onFinished: popup.finished()
-            onCancelled: popup.cancelled()
+            onFinished: popup.finish()
+            onCancelled: popup.app.setupOpen = false
         }
     }
 }

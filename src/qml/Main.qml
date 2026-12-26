@@ -7,7 +7,6 @@ import org.kde.syntaxhighlighting
 import "components"
 import "main"
 import "main/helpers.js" as Helpers
-import "main/sections.js" as Sections
 
 Kirigami.ApplicationWindow {
     id: root
@@ -18,7 +17,6 @@ Kirigami.ApplicationWindow {
     required property var packageModel
     required property var changeModel
     required property var systemModel
-    readonly property bool hasHomeManager: root.systemModel.home_users.length > 0
     // Not `required`: a program with an older API_VERSION must still load far enough to show the rebuild banner.
     property var consoleModel: null
     property var treeModel: null
@@ -44,6 +42,7 @@ Kirigami.ApplicationWindow {
     property var pinsModel: null
     property var catalogModel: null
     property var customiseModel: null
+    readonly property bool hasHomeManager: root.systemModel.home_users.length > 0
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
     readonly property int expectedApi: 72
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
@@ -84,9 +83,7 @@ Kirigami.ApplicationWindow {
     readonly property Item setupItem: setupOverlay.page
     property bool packageOnlyInstalled: false
     property string functionQuery: ""
-
-    // Recreating a section page would churn its toolbar action list, so each is created once.
-    property var sectionPages: ({})
+    readonly property alias sectionPages: navigation.sectionPages
 
     function docText(markdown: var): string {
         return Helpers.docText(markdown);
@@ -100,110 +97,44 @@ Kirigami.ApplicationWindow {
         Helpers.openExternal(url);
     }
 
-    // Kirigami pushes Components with a non-visual parent, which logs a "not placed in the graphics scene" warning.
-    function createPage(component: Component, properties: var): var {
-        const page = component.createObject(root.pageStack, properties || {});
-        pageVibrancy.track(page);
-        return page;
-    }
-
     function matchingHighlightTheme(desktop: string): string {
         return Helpers.matchingHighlightTheme(desktop, Repository.themes);
     }
 
+    function createPage(component: Component, properties: var): var {
+        return navigation.createPage(component, properties);
+    }
+
     function showSection(name: string): void {
-        if (name === "docs" && root.section === "docs" && root.pageStack.depth > 1)
-            return;
-
-        root.openSection(name);
-
-        if (root.section === "docs")
-            root.showDoc("introduction.md", "");
-
-        if (root.section === "packages") {
-            root.sectionPages.packages.openApps();
-            root.pageStack.currentIndex = 0;
-        }
+        navigation.showSection(name);
     }
 
     function showSettings(tab: string): void {
-        root.showSection("settings");
-        root.sectionPages.settings.tab = tab;
+        navigation.showSettings(tab);
     }
 
     function openSection(name: string): void {
-        let component = pages.forSection(name);
-
-        if (!component) {
-            name = "overview";
-            component = pages.overview;
-        }
-
-        root.section = name;
-
-        Helpers.popToFirst(root.pageStack);
-
-        let page = root.sectionPages[name];
-
-        if (!page) {
-            page = root.createPage(component);
-            root.sectionPages[name] = page;
-            pages.addHelp(page, name);
-        }
-
-        const top = root.pageStack.items[root.pageStack.depth - 1];
-
-        if (top === page)
-            root.pageStack.currentIndex = root.pageStack.depth - 1;
-        else if (root.pageStack.depth === 0)
-            root.pageStack.push(page);
-        else
-            root.pageStack.replace(page);
+        navigation.openSection(name);
     }
 
     function showOption(name: string, source: var, specialisation: var): void {
-        const model = source || root.optionModel;
-
-        if (!Sections.showsOptions(root.section))
-            root.showSection("options");
-
-        const top = root.pageStack.items[root.pageStack.depth - 1];
-
-        if (top && top.isOptionDetails) {
-            top.options = model;
-            top.show(name, specialisation || "");
-            root.pageStack.currentIndex = root.pageStack.depth - 1;
-        } else {
-            Helpers.push(root.pageStack, root.createPage(pages.optionDetails, {
-                options: model,
-                optionName: name,
-                specialisation: specialisation || ""
-            }));
-        }
+        navigation.showOption(name, source, specialisation);
     }
 
     function showPackage(attr: string): void {
-        Helpers.showDetails(root, "packages", "isPackageDetails", pages.packageDetails, {
-            appId: "",
-            attr: attr
-        });
+        navigation.showApp(attr, "");
     }
 
     function showApp(attr: string, id: string): void {
-        Helpers.showDetails(root, "packages", "isPackageDetails", pages.packageDetails, {
-            appId: id,
-            attr: attr
-        });
+        navigation.showApp(attr, id);
     }
 
     function showFunction(path: string): void {
-        Helpers.showDetails(root, "functions", "isFunctionDetails", pages.functionDetails, {
-            path: path
-        });
+        navigation.showFunction(path);
     }
 
     function showDoc(file: string, anchor: string): void {
-        Helpers.showGuide(root, pages.guide, file, anchor);
+        navigation.showDoc(file, anchor);
     }
 
     function showHelp(section: string): void {
@@ -211,17 +142,7 @@ Kirigami.ApplicationWindow {
     }
 
     function showPreview(mode: string): void {
-        const resolved = mode || "";
-        const top = root.pageStack.items[root.pageStack.depth - 1];
-
-        if (top && top.isPreview) {
-            top.pendingMode = resolved;
-            top.refresh();
-        } else {
-            Helpers.push(root.pageStack, root.createPage(pages.preview, {
-                pendingMode: resolved
-            }));
-        }
+        navigation.showPreview(mode);
     }
 
     function toggleFullScreen(): void {
@@ -293,7 +214,7 @@ Kirigami.ApplicationWindow {
         onShowConsole: root.showSection("log")
     }
 
-    onVibrancyChanged: pageVibrancy.applyAll()
+    onVibrancyChanged: navigation.applyVibrancy()
     onDirtyChanged: {
         if (!root.programOutdated)
             root.systemModel.set_window_dirty(root.dirty);
@@ -323,8 +244,8 @@ Kirigami.ApplicationWindow {
         value: root.vibrancy ? (root.macos ? "transparent" : Qt.alpha(root.palette.window, 0.7)) : root.palette.window
     }
 
-    PageComponents {
-        id: pages
+    Navigation {
+        id: navigation
 
         app: root
     }
@@ -358,24 +279,6 @@ Kirigami.ApplicationWindow {
         system: root.systemModel
     }
 
-    PageVibrancy {
-        id: pageVibrancy
-
-        active: root.vibrancy
-    }
-
-    // Kirigami deletes only the pages it created itself, and a section page is shown again later.
-    Connections {
-        function onPageRemoved(page: Item): void {
-            if (Object.values(root.sectionPages).includes(page))
-                return;
-            pageVibrancy.untrack(page);
-            page.destroy();
-        }
-
-        target: root.pageStack
-    }
-
     Shortcuts {
         app: root
     }
@@ -384,14 +287,6 @@ Kirigami.ApplicationWindow {
         id: setupOverlay
 
         app: root
-        shown: root.setupOpen
-
-        onFinished: {
-            root.setupModel.finish_setup();
-            root.setupOpen = false;
-            root.showSection("overview");
-        }
-        onCancelled: root.setupOpen = false
     }
 
     SelfTestLoader {
