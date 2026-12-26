@@ -6,7 +6,7 @@ dead code and expressions that can be written better. On request it also lists
 settings that have no effect. Most entries have a fix, which you see as
 a diff before a file is changed.
 
-![The Check-Up page with the diff of two fixes](images/checkup.png)
+![The Check-Up page with the diff of three fixes](images/checkup.png)
 
 The check runs when you open the page. After an edit in another program, click
 **Check for Leftovers**. With **Show** you choose one kind of entry.

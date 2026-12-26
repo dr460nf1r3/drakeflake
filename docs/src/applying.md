@@ -7,7 +7,7 @@ This page also covers the **Console**, git commits and the **History** page.
 The sidebar entry shows the number of pending changes, for example "Changes
 (3)". With nothing staged, the page says **Nothing staged**.
 
-![The Changes page with five pending changes](images/changes.png)
+![The Changes page with seven pending changes](images/changes.png)
 
 ## Before you start
 

@@ -49,6 +49,8 @@ that your system has are shown. The filters do not apply to them. If you type a
 name with a dot, such as `services.tlp`, they are folded into the button
 **Show … Hits by Task**.
 
+![Options by task for the word battery](images/options-task.png)
+
 If there is a [recipe](recipes.md) for what you typed, for example
 `play steam games`, it is one of the three hits and a click opens its page. A
 recipe that needs an option your system does not have is left out.

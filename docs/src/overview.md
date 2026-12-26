@@ -42,6 +42,8 @@ list, **Recipes** then shows the [recipes](recipes.md) that fit, and **By Task**
 up to three options with the words that led to them. Opening one of them shows
 its details and changes nothing.
 
+![Searching for a goal instead of a name](images/overview-task.png)
+
 ### What the search finds
 
 | Group                                               | What it finds                                                                                                                                                                                                                                                                                   |

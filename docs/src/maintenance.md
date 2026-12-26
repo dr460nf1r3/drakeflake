@@ -84,6 +84,8 @@ To undo a save:
 3. Click **Test Build** to see whether the system builds, or
    **Rebuild and Switch** to use it.
 
+![What the default generation changed, and the diff of the undo](images/rescue.png)
+
 The undo runs in the **Console**, where git can wait for the passphrase or the
 touch that your signing key needs. If a later commit changed the same lines, git
 stops, the app aborts the revert and names these commits. No file is changed

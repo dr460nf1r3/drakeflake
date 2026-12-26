@@ -41,6 +41,8 @@ which package needs this one, what needs that package, and so on. The tab
 **Why Here?** in the details of a [package](packages.md#read-a-packages-details)
 shows the same rows.
 
+![What needs qemu in the running system](images/dependencies.png)
+
 Each row is a package. Click a row to open it. A row that leads to only one
 other package opens that one too, down to the next fork. The arrow keys work as
 well.

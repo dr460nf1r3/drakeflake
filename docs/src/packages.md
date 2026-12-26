@@ -509,6 +509,8 @@ one.
 4. Click **Test Build** to see whether it compiles.
 5. Click **Stage** and [apply](applying.md) the change.
 
+![The downloaded source of btop 9.1.0](images/package-version.png)
+
 Nix calculates the hash on your machine, and you cannot enter one yourself. The
 hash only proves that the source stays the same. It does not tell whether the
 source is safe.
@@ -611,6 +613,8 @@ Tags show whether it is **unfree** or **marked broken** (see
 **Close** closes the details.
 
 ![Details of the firefox package](images/package-details.png)
+
+![The Why Here? tab of the qemu package](images/package-why.png)
 
 ## Try a package without installing it
 
