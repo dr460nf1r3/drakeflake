@@ -82,6 +82,7 @@ ColumnLayout {
 
     FieldLabel {
         text: qsTr("Name of the input")
+        term: "input"
     }
 
     Controls.TextField {
@@ -102,6 +103,7 @@ ColumnLayout {
     SectionHeading {
         visible: view.offer.follows.length > 0
         text: qsTr("Use Your Own Inputs")
+        term: "follows"
     }
 
     Repeater {

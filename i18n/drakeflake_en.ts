@@ -516,7 +516,7 @@
     </message>
     <message>
         <location line="+6"/>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Address of the flake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -710,17 +710,17 @@
 <context>
     <name>AppearanceSection</name>
     <message>
-        <location filename="../src/qml/pages/settings/AppearanceSection.qml" line="+21"/>
+        <location filename="../src/qml/pages/settings/AppearanceSection.qml" line="+19"/>
         <source>Appearance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Blurred background:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Automatic (blur on Wayland)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -752,6 +752,21 @@
     <message>
         <location line="+0"/>
         <source>The window stays solid.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Explanations:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Explain terms</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Shows a small question mark behind some words. Point at it or click it to read what the word means.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -882,7 +897,7 @@
     </message>
     <message>
         <location line="+0"/>
-        <source>There is a newer list of apps (about 12 MB).</source>
+        <source>There is a newer list of apps (about 19 MB).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -935,7 +950,7 @@
     </message>
     <message>
         <location line="+7"/>
-        <source>nixpkgs has no such list, so it comes from the project nixos-appstream-data of Snowfall on GitHub. The download is about 12 MB and stays on this computer.</source>
+        <source>nixpkgs has no such list, so it comes from the drakeflake-appstream project on GitHub, which reads the desktop and AppStream files of the packages from the binary cache. The download is about 19 MB and stays on this computer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1933,7 +1948,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+14"/>
         <source>This is a nix-darwin host. On this Linux machine it can only be saved. Build and switch to it on the Mac.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1958,7 +1973,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-212"/>
+        <location line="-218"/>
         <source>1 change discarded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2048,7 +2063,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+14"/>
         <source>This is the home of another user or for another platform. It can only be saved here. Build and switch to it as its user.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2058,12 +2073,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+102"/>
         <source>%1 with %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-98"/>
+        <location line="-99"/>
         <source>Open %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2103,7 +2118,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Already saved in the generated file. Removing an entry hands the setting back to the rest of your configuration.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3884,6 +3899,120 @@
     </message>
 </context>
 <context>
+    <name>ErrorExplanation</name>
+    <message>
+        <location filename="../src/qml/components/ErrorExplanation.qml" line="+37"/>
+        <source>Evaluating again…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The configuration evaluates now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The error goes through: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No file of the flake is part of the error.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Open in Editor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Show Setting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Open Upgrade Assistant</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Search Packages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Allow…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Copy New Hash</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Show Build Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+8"/>
+        <source>Show %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-8"/>
+        <source>Show Package</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Open Cleanup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Try Again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Show Log of the Unit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Go Back…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Track in Git</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Find the Files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Evaluates the configuration again and names the files of the flake that the error goes through</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>Show the log of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ExpressionPage</name>
     <message>
         <location filename="../src/qml/pages/ownfiles/ExpressionPage.qml" line="+23"/>
@@ -4168,7 +4297,7 @@
     </message>
     <message>
         <location line="+4"/>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Name of the input</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4178,7 +4307,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Its %1 follows yours</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6617,7 +6746,7 @@
 <context>
     <name>LogPage</name>
     <message>
-        <location filename="../src/qml/pages/LogPage.qml" line="+49"/>
+        <location filename="../src/qml/pages/LogPage.qml" line="+50"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6697,7 +6826,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+214"/>
+        <location line="+221"/>
         <source>No output yet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6799,7 +6928,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>The generated file imports them. Most modules only add options, which you then set on the Options page.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7111,7 +7240,7 @@
 <context>
     <name>NoSystemMessage</name>
     <message>
-        <location filename="../src/qml/components/NoSystemMessage.qml" line="+13"/>
+        <location filename="../src/qml/components/NoSystemMessage.qml" line="+14"/>
         <source>No system selected</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7566,12 +7695,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>staged</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>staged reset</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7584,7 +7713,7 @@
 <context>
     <name>OptionIndexMessage</name>
     <message>
-        <location filename="../src/qml/components/OptionIndexMessage.qml" line="+15"/>
+        <location filename="../src/qml/components/OptionIndexMessage.qml" line="+16"/>
         <source>Loading options…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10089,7 +10218,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Applies to:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10757,7 +10886,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <location line="+19"/>
         <source>Found:</source>
         <translation type="unfinished"></translation>
@@ -10769,29 +10898,29 @@
     </message>
     <message>
         <location line="+42"/>
-        <location line="+119"/>
+        <location line="+121"/>
         <source>Folder:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-107"/>
+        <location line="-109"/>
         <source>System flake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+120"/>
+        <location line="+122"/>
         <source>Browse…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-107"/>
+        <location line="-109"/>
         <source>There is no flake.nix in this folder or above it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Host</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10811,7 +10940,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>The settings stay in %1. Choose a folder to write them somewhere else.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10846,12 +10975,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-177"/>
+        <location line="-178"/>
         <source>Choose…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+24"/>
         <source>The settings are written to drakeflake.nix in this folder. It must be inside the flake.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11189,6 +11318,14 @@
     <message>
         <location line="+9"/>
         <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>Term</name>
+    <message>
+        <location filename="../src/qml/components/Term.qml" line="+148"/>
+        <source>More in the Guide</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -12776,7 +12913,18 @@
     <message>
         <location line="+0"/>
         <location line="+0"/>
+        <location line="+0"/>
         <source>Settings › App</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Explain Terms</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>glossary meaning words question mark help</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13064,6 +13212,194 @@
     </message>
 </context>
 <context>
+    <name>explanations</name>
+    <message>
+        <location filename="../src/qml/main/explanations.js" line="+8"/>
+        <source>%1, line %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Set in: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Place: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>nixpkgs refuses to build %1, because its license is not free (%2).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>nixpkgs refuses to build %1, because it has known security problems: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 refused the download (HTTP %2).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 answered the download with the error HTTP %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Nothing could be downloaded from %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>The name %1 is not defined.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The first line of the file has to list %1 between its braces.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check the spelling of the name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The file is no valid Nix: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is missing often belongs at the end of the line before.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>nixpkgs has no package %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The attribute %1 does not exist.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>No module has the option %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>It was renamed or removed, it is misspelled, or its module is not imported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The value of %1 has the wrong type. Expected: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 has two values with the same priority.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Remove one of them, or give one a higher priority.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 needs a value, and nothing sets it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A value depends on itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Changed since the last build that worked: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A check of your configuration failed:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>nixpkgs marks %1 as broken, so it is not built.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The download for %1 is not the file that its hash belongs to.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Expected: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Downloaded: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>After a change of the version this is normal. Otherwise the file was changed at its source, which can be an attack.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 could not be built. Its last lines were:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 and %2 contain the same file, so they cannot be installed together.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The disk is full.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Free on the disk of the Nix store: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>GitHub allows only a few requests per hour without a login. Try again in an hour.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The new system runs, but these units did not start: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Git does not track %1, so Nix does not see it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Nix stopped with this message:</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>form</name>
     <message>
         <location filename="../src/qml/pages/entries/form.js" line="+15"/>
@@ -13073,6 +13409,499 @@
     <message>
         <location line="+1"/>
         <source>The name of a user cannot have spaces, colons or slashes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>glossary</name>
+    <message>
+        <location filename="../src/qml/main/glossary.js" line="+9"/>
+        <source>Activation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The step that makes a new system the running one. It updates the files in /etc, creates users and restarts services.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The step that makes a new system the running one. It updates the files in /etc, applies the macOS settings and restarts services.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The step that puts a new home into use. It links the files into your home folder and restarts your user services.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The first part of an option name, for example services in services.openssh.enable. DrakeFlake can write one generated file per area.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Binary cache</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A server with finished builds. Nix downloads a package from there instead of building it, and a signature shows that the package was not changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Build</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Nix makes a package or a whole system from its sources. The result goes into the Nix store. The running system stays as it is.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Closure</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A store path together with everything it needs to run. The closure of your system is all that has to be on the disk for it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Customised package</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A package that is built with other features, patches or flags than nixpkgs uses. No binary cache has it, so your machine builds it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>CVE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The public number of a known security problem, for example CVE-2024-3094. A package can be listed with a CVE although your use of it is not affected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Derivation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The exact instructions for one build: the sources, the tools and the steps. Nix writes them to a .drv file before it builds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Entry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>An item that you name yourself inside of an option, for example a user in users.users or a site in services.nginx.virtualHosts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Evaluation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Nix reads your flake and works out the value of each option and what has to be built. Your running system does not change in this step.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Exception</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Your permission for a package that nixpkgs refuses to build otherwise, because it is unfree or insecure.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Flake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A folder with a file flake.nix. It says which sources your system is built from and what comes out of them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Follows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Makes an input use one of your own inputs instead of a second copy. This saves downloads and disk space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Garbage collection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Deletes everything in the Nix store that nothing uses any more. What an existing generation needs stays, so old generations have to go first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Generated file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A .nix file that DrakeFlake writes and overwrites. The configuration of your host imports it once.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Generation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>One saved version of your system. Each rebuild with a change makes a new one, and you can start an older one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>One saved version of your nix-darwin system. Each rebuild with a change makes a new one, and you can switch back to an older one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>One saved version of your home. Each switch to a changed home makes a new one, and you can switch back to an older one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Hive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The part of a flake that describes several computers for the program colmena, so that they can be updated together.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Home Manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sets up the programs and files of one user, in the way NixOS sets up the whole system.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Host</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The configuration of one computer in your flake. It has a name in nixosConfigurations.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The configuration of one Mac in your flake. It has a name in darwinConfigurations.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The configuration of one home in your flake. It has a name in homeConfigurations, for example alice@laptop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Impact</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What the staged changes would do to the running system: other packages, restarted services and the disk space they take.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Impermanence</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The root file system is emptied at every boot. Only the files and folders that you list are kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Input</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A source that your flake uses, for example nixpkgs. Its exact version is written in the lock file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Insecure</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>nixpkgs marks a package as insecure when it has known security problems that are not fixed in this version. It is only built after you allow it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Lock file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The file flake.lock. It holds the exact version of every input, so a rebuild gives the same result until you update.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Managed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Set by DrakeFlake in its generated file. You can hand the setting back to your own files at any time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Module</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A .nix file that adds options, gives them values or does both. Your configuration is made of many modules.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>nix-darwin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sets up a Mac with Nix modules, in the way NixOS sets up a Linux system.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Nix store</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The folder /nix/store. Nix keeps all packages and systems there, and nothing in it is changed after it was built.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>nixpkgs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The collection of packages and NixOS modules that most flakes use as an input.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Node</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>One computer of a hive. DrakeFlake reaches it over SSH.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Option</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>One setting with a name, for example services.openssh.enable. A module defines the option, and your configuration gives it a value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Option type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Says which values an option takes, for example true or false, a number or a list of packages. Nix refuses a value of another type.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Overlay</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A change to nixpkgs that adds or replaces packages. Everything that uses a replaced package is built again with the new one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Own file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A .nix file that you wrote yourself. DrakeFlake changes it only when you ask for it and shows the difference first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Pinned package</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A package from a fixed version of another nixpkgs. An update of your inputs does not change it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Priority</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Decides which value wins when several files set the same option. For lists and sets it also decides whether the values are added together.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Recipient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A public key that a file with secrets is encrypted for. Whoever has the matching private key can read the file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Save only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>DrakeFlake writes the generated files and stops there. The running system does not change until the next rebuild.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>sops</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A program that encrypts the values in a file, so that passwords and keys can be stored in your flake. DrakeFlake never decrypts such a file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Specialisation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A named variant of your NixOS system with extra settings, for example for gaming. You can switch to it without a rebuild.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Staged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Chosen in the app, but not written to a file yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Standalone home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Home Manager without NixOS or nix-darwin. A switch changes only the programs and files of one user and needs no password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>State version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The release that a system or home was first installed with. Programs use it to keep the format of old data. It is not the version you run, so do not raise it for an update.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Store path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>One file or folder in the Nix store. A code in its name depends on how it was built, so several versions can exist next to each other.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Target</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A flake, a host and an output file, saved under one name. All pages show the target that is loaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Unfree</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The licence of the package restricts its use, changes or copies. nixpkgs only builds it after you allow it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -13870,11 +14699,22 @@
     </message>
     <message>
         <location line="+1"/>
+        <location line="+6"/>
         <source>The log is cut off. Nothing changes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-2"/>
+        <source>Reading the log of a unit…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Quit while the log of a unit is being read?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Changing your files…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14429,7 +15269,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Home Manager</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14439,7 +15279,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Packages</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14464,7 +15304,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-50"/>
+        <location line="-51"/>
         <source>Tree View</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14484,7 +15324,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+48"/>
         <source>Actions</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14504,7 +15344,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14514,7 +15354,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Vulnerabilities</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14524,7 +15364,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Inputs</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14534,7 +15374,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+21"/>
         <source>Options in your configuration that were renamed or removed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14544,7 +15384,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-8"/>
+        <location line="-9"/>
         <source>Binary Caches</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14554,7 +15394,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Check-Up</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14584,7 +15424,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Secrets</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14594,7 +15434,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Impermanence</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14604,7 +15444,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>History</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14619,7 +15459,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Console</source>
         <translation type="unfinished"></translation>
     </message>

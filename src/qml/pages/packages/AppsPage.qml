@@ -146,7 +146,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.catalog.newer || page.catalog.downloading
             type: Kirigami.MessageType.Information
-            text: page.catalog.downloading ? qsTr("Downloading the list of apps…") : qsTr("There is a newer list of apps (about 12 MB).")
+            text: page.catalog.downloading ? qsTr("Downloading the list of apps…") : qsTr("There is a newer list of apps (about 19 MB).")
 
             actions: [
                 Kirigami.Action {

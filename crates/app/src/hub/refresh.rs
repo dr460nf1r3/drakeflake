@@ -72,6 +72,7 @@ impl Loader<'_> {
             }
             Err(error) => {
                 log_step_failure("option index", &error);
+                self.explain(error.output());
                 self.post(|mail| mail.post_options(OptionsMsg::IndexError(error.to_string())));
                 false
             }
@@ -175,6 +176,7 @@ impl Loader<'_> {
             }
             Err(error) => {
                 log_step_failure("option values", &error);
+                self.explain(error.output());
                 self.post(|mail| mail.post_options(OptionsMsg::SnapshotError(error.to_string())));
                 false
             }

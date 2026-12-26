@@ -219,6 +219,12 @@ Kirigami.ScrollablePage {
             }
         }
 
+        ErrorExplanation {
+            Layout.fillWidth: true
+            app: page.app
+            explained: page.changes.failed_check
+        }
+
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             visible: page.system.target_ready && !page.can.native
@@ -319,6 +325,7 @@ Kirigami.ScrollablePage {
         SectionHeading {
             visible: page.managed.length > 0
             text: qsTr("Managed by DrakeFlake (%1)").arg(page.managed.length)
+            term: "managed"
         }
 
         Controls.Label {

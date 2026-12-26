@@ -319,6 +319,56 @@ log, and the prompt line is hidden from the output.
 
 See [Privacy and security](security.md) for what runs as root.
 
+### When something fails
+
+If a build, a switch or loading your flake fails, a message above the output of
+the **Console** says what the error means. It names the setting, the package or
+the file with its line, as far as Nix tells them. The buttons open the place
+where you can fix it, and none of them changes your configuration.
+
+| The message is about                                | Buttons                                        |
+| --------------------------------------------------- | ---------------------------------------------- |
+| An undefined name or a syntax error                 | **Open in Editor**                             |
+| An attribute or a package that does not exist       | **Open in Editor**, **Search Packages**        |
+| An option that does not exist                       | **Open Upgrade Assistant**                     |
+| A value of the wrong type, two values or none       | **Show Setting**                               |
+| A value that depends on itself                      | **Find the Files**                             |
+| A failed check of your configuration                | **Show Setting** or **Open Upgrade Assistant** |
+| An unfree or insecure package                       | **Allow…**                                     |
+| A broken package or two packages with the same file | **Show Package**                               |
+| A download with another hash                        | **Copy New Hash**, **Open in Editor**          |
+| A package that does not build                       | **Show Build Log**, **Show Package**           |
+| A full disk                                         | **Open Cleanup**                               |
+| A failed download                                   | **Try Again**                                  |
+| A unit that did not start                           | **Show Log of the Unit**, **Go Back…**         |
+| A file that git does not track                      | **Track in Git**, for the generated file       |
+
+- **Open in Editor** is only there for files of your flake. The message names a
+  file of nixpkgs or of another input without a button.
+- **Show Package** and **Allow…** need a package that you manage or staged with
+  DrakeFlake. If the package that fails is a dependency of another one, the
+  message only names it.
+- For a value that depends on itself, Nix does not say which setting causes it.
+  The message lists the settings you changed since the last build that worked.
+  **Find the Files** evaluates the configuration again and names the files of
+  your flake that the error goes through. If you edited a file by hand, look
+  there first.
+- If a unit did not start, the new system already runs. **Go Back…** opens the
+  [generations](maintenance.md#generations), where you can switch to the one before.
+- Copy a new hash only if you changed the version or the address of the
+  download. Otherwise the file was changed at its source, which can be an
+  attack.
+
+The app compares the output with errors it knows and asks no service. If it does
+not know the error, the message says "Nix stopped with this message:" with the
+last error, and **Copy** copies that text. The whole output stays in the
+**Console**. A run that you cancel is not explained, and neither is the output
+of the **Fleet** page.
+
+If the flake cannot be loaded, the same message appears below "No system
+selected" or "Could not load the options". On the **Changes** page it appears if
+a staged value does not evaluate.
+
 ## Git
 
 Flakes only see files that git tracks. When the app creates a new generated

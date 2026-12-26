@@ -3,13 +3,14 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use drakeflake_flake::{PackagePolicy, Verdict};
+use drakeflake_flake::{Nix, PackagePolicy, Target, Verdict};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::{PackageAttr, render_string};
 use drakeflake_state::ManagedState;
 use serde::Serialize;
 
 use super::job::Job;
+use super::upgrade::package_name;
 use super::{PackagesMsg, editor};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -210,6 +211,30 @@ pub(super) fn answer(job: &Job, asked: Vec<Vec<PackageAttr>>) {
             ));
         }),
     }
+}
+
+/// Why nixpkgs refuses `name`, which the plan has as one of `attrs`. A package that only a module
+/// asks for is tried under its own name.
+pub(super) fn problem_of(
+    nix: &Nix,
+    target: &Target,
+    attrs: &[PackageAttr],
+    name: &str,
+) -> Option<Problem> {
+    let pname = package_name(name);
+
+    let wanted = match attrs {
+        [] => vec![PackageAttr::from(pname.as_str())],
+        [..] => attrs.to_vec(),
+    };
+
+    let policy = drakeflake_flake::package_policy(nix, target, &wanted)
+        .inspect_err(|error| log::debug!("no way to allow {name}: {error}"))
+        .ok()?;
+
+    problems(policy, target.local_dir().as_deref())
+        .into_iter()
+        .find(|problem| problem.kind != Kind::Broken && [name, &pname].contains(&&*problem.name))
 }
 
 fn problems(policy: PackagePolicy, flake_dir: Option<&Path>) -> Vec<Problem> {

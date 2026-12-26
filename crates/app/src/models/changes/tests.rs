@@ -41,6 +41,7 @@ fn check(input: &str) -> Check {
     Check {
         input: input.to_owned(),
         state: CheckState::Pending,
+        explained: None,
     }
 }
 

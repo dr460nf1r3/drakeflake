@@ -1,0 +1,26 @@
+hashing '«path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?lastModified=0&narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»'[0m[Kevaluating derivation 'path:/home/alice/system#nixosConfigurations.undefined.config.system.build.toplevel'[0m[K[K[?25h[31;1merror:[0m
+       … while calling the '[35;1mderivationStrict[0m' builtin
+         [34;1mat [35;1m«nix-internal»/derivation-internal.nix:37:12[0m:
+           36|
+           37|   strict = derivationStrict drvAttrs;
+             |            [31;1m^[0m
+           38|
+
+       … while evaluating derivation '[35;1mnixos-system-undefined-1[0m'
+         whose name attribute is located at [35;1m«path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?lastModified=0&narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/pkgs/stdenv/generic/make-derivation.nix:651:11[0m
+
+       … while evaluating attribute '[35;1mbuildCommand[0m' of derivation '[35;1mnixos-system-undefined-1[0m'
+         [34;1mat [35;1m«path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?lastModified=0&narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/pkgs/build-support/trivial-builders/default.nix:88:9[0m:
+           87|         inherit name;
+           88|         buildCommand = lib.toFunction buildCommand finalAttrs;
+             |         [31;1m^[0m
+           89|         passAsFile = defaultPassAsFile ++ (userAttrs.passAsFile or [ ]);
+
+       [35;1m(stack trace truncated; use '--show-trace' to show the full, detailed trace)[0m
+
+       [31;1merror:[0m undefined variable '[35;1mnopkgs[0m'
+       [34;1mat [35;1m/nix/store/1f66lgihrpb3sqkgnc0f8p14kzijp9q5-source/flake.nix:14:29[0m:
+           13|       fetch = builtins.fetchurl "https://no-such-host.invalid/file.tar.gz";
+           14|       undefined = with { }; nopkgs.git;
+             |                             [31;1m^[0m
+           15|     };

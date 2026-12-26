@@ -1,0 +1,7 @@
+[K[[32;1m0[0m/2 built] [0m[?2026l[?2026h[K[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-src[0m[0m[?2026l[?2026h[K[31;1merror:[0m hash mismatch in fixed-output derivation '[35;1m/nix/store/f0dnkklb3m7ipdaz5xsggfbj1ir7i2gi-drakeflake-demo-src.drv[0m':
+         specified: [35;1msha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=[0m
+            got:    [35;1msha256-mOpuTyFvL7S2n/+bOkSELDhobKaF8/VdxIxdP7EQe+Q=[0m[0m
+[[32;1m0[0m/2 built ([31;1m1 failed[0m)] [0m[?2026l[K[31;1merror:[0m [35;1mCannot build '[35;1m/nix/store/r1cv05vv62dpnmb25xlvf33c99ph2y9k-nixos-system-hash-1.drv[0m'.
+       Reason: [31;1m1 dependency failed[0m.
+       Output paths:
+         [35;1m/nix/store/yrq6yc5wzvr5whx8xf2sif16002j6cxn-nixos-system-hash-1[0m[0m[0m

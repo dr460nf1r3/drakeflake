@@ -1,5 +1,20 @@
 # Stand-in for nh in the self-test. A build takes no time and gives some folder as the system.
+# The host name in the generated files can ask for a failure. nh runs in the folder of the flake.
 if [ "$1 $2" = "os build" ]; then
+	if grep -rqs explain-undefined drakeflake drakeflake.nix; then
+		printf '\033[31;1merror:\033[0m\n       … while evaluating the attribute\n\n' >&2
+		printf "       \\033[31;1merror:\\033[0m undefined variable '\\033[35;1mpkgs\\033[0m'\n" >&2
+		printf '       at /nix/store/00000000000000000000000000000000-source/values.nix:6:5:\n' >&2
+		exit 1
+	fi
+	if grep -rqs explain-unknown drakeflake drakeflake.nix; then
+		printf '\033[31;1merror:\033[0m <b>boom</b> \033[5mfrom\033[0m nobody knows where\n' >&2
+		exit 1
+	fi
+	if grep -rqs explain-wait drakeflake drakeflake.nix; then
+		printf "error: undefined variable 'pkgs'\nstill building\n" >&2
+		exec sleep 600
+	fi
 	for word; do
 		[ "$last" != --out-link ] || ln -sfn "${0%/*}" "$word"
 		last=$word

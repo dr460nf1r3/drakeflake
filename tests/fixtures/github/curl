@@ -5,14 +5,39 @@ pull() {
 	printf '{"title":"%s","state":"%s","merged":%s,"merge_commit_sha":"eb563106a6308e107a5880bbaea2d52af6327e20","base":{"ref":"master","repo":{"default_branch":"master"}}}\n200 50 4102444800' "$1" "$2" "$3"
 }
 
-# Writes the file of the list of apps to the path after -o, like curl.
+# The entry of a file in the manifest of the list of apps.
+published() {
+	sum=$(sha256sum <"$1")
+	printf '"%s":{"size":%d,"sha256":"%s"}' "${1##*/}" "$(wc -c <"$1")" "${sum%% *}"
+}
+
+# Writes a file of the list of apps to the path after -o, like curl.
+# The first list does not match the manifest, so the app has to refuse it.
 apps() {
+	folder=${0%/*}/apps
+	case " $* " in
+	*" --location "*) ;;
+	*)
+		printf '\n302'
+		return
+		;;
+	esac
+	if [ "${url##*/}" = manifest.json ]; then
+		printf '{"format":1,"revision":"cdaea047fcab9e534ffff5011e32872ec500665d","generated":"2026-02-19T09:15:59Z","files":{%s,%s}}\n200' \
+			"$(published "$folder/Components-x86_64-linux.xml.gz")" "$(published "$folder/icons-64x64.tar.gz")"
+		return
+	fi
 	out=/dev/null
 	while [ $# -gt 0 ]; do
 		[ "$1" = -o ] && out=$2
 		shift
 	done
-	cat "${0%/*}/apps/${url##*/}" >"$out" && printf '200 "selftest"'
+	cat "$folder/${url##*/}" >"$out" || return
+	if [ ! -e "$folder/refused" ]; then
+		: >"$folder/refused"
+		echo forged >>"$out"
+	fi
+	printf '\n200'
 }
 
 signed_in() {
@@ -55,6 +80,6 @@ https://api.github.com/repos/*/pulls/429) printf '{}\n403 0 4102444800' ;;
 https://api.github.com/repos/*/pulls/*) printf '{}\n404 50 4102444800' ;;
 https://api.github.com/repos/*/compare/*) printf '{"status":"ahead"}\n200 50 4102444800' ;;
 https://example.org/selftest.patch) printf -- '--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-# Waybar\n+# Waybar for <b>alpha</b>\n\n200' ;;
-https://raw.githubusercontent.com/snowfallorg/nixos-appstream-data/*) apps "$@" ;;
+https://github.com/dr460nf1r3/drakeflake-appstream/releases/download/nixos-unstable/*) apps "$@" ;;
 *) exec "$real" "$@" ;;
 esac

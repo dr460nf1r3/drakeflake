@@ -179,10 +179,11 @@ impl Exclusive {
         );
         let (sender, receiver) = mpsc::sync_channel(QUEUED_READS);
         let stop_reader = read_output(master, sender);
+        let tail = self.tail();
         let mut output = Output {
             visibility: watch.visibility,
             screen: &mut screen,
-            lines: watch.lines.map(Lines::new),
+            lines: tail.tap(watch.lines).map(Lines::new),
         };
 
         let exit = self.pump_pty(program_name, &mut child, &receiver, &mut output);
@@ -192,6 +193,10 @@ impl Exclusive {
         }
 
         log::debug!("{program_name} exited: {exit:?}");
+
+        if !matches!(exit, Exit::Status(status) if status.success()) {
+            self.note_failed_program(&tail);
+        }
 
         if matches!(exit, Exit::Abandoned(_))
             && let Err(err) = drakeflake_open::reap(child, program_name.to_owned())

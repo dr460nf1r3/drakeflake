@@ -77,6 +77,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("password-show-off", "eye.slash"),
     ("password-show-on", "eye"),
     ("process-stop", "stop.circle"),
+    ("question", "questionmark.circle"),
     ("run-build", "hammer"),
     ("run-build-install", "hammer.circle"),
     ("run-install", "arrow.down.to.line.circle"),

@@ -19,6 +19,7 @@ function all() {
             icon: "view-list-details",
             tooltip: "",
             help: "options.md",
+            term: "option",
             key: 2,
             showsOptions: true
         },
@@ -49,6 +50,7 @@ function all() {
             icon: "user",
             tooltip: qsTr("Home Manager options of the users on this host"),
             help: "home-manager.md",
+            term: "home-manager",
             wholeSystem: true,
             key: 3,
             showsOptions: true
@@ -78,6 +80,7 @@ function all() {
             icon: "view-history",
             tooltip: qsTr("Earlier versions of your system: compare, test or go back"),
             help: "maintenance.md#generations",
+            term: "generation",
             key: 6,
             needsGenerations: true
         },
@@ -97,6 +100,7 @@ function all() {
             icon: "edit-clear-all",
             tooltip: qsTr("Free disk space: old generations and unused packages"),
             help: "maintenance.md#cleanup",
+            term: "garbage-collection",
             key: 8
         },
         {
@@ -105,7 +109,8 @@ function all() {
             title: qsTr("Installed"),
             icon: "drive-harddisk",
             tooltip: qsTr("What the running system consists of and what brings it in"),
-            help: "installed.md"
+            help: "installed.md",
+            term: "closure"
         },
         {
             name: "vulnerabilities",
@@ -113,7 +118,8 @@ function all() {
             title: qsTr("Vulnerabilities"),
             icon: "tools-report-bug",
             tooltip: qsTr("Packages of the running system with known vulnerabilities (CVEs)"),
-            help: "vulnerabilities.md"
+            help: "vulnerabilities.md",
+            term: "cve"
         },
         {
             name: "inputs",
@@ -122,6 +128,7 @@ function all() {
             icon: "download",
             tooltip: qsTr("Flake inputs from flake.lock: sources, revisions and updates"),
             help: "inputs.md",
+            term: "input",
             key: 9
         },
         {
@@ -132,7 +139,8 @@ function all() {
             title: qsTr("Binary Caches"),
             icon: "internet-services",
             tooltip: qsTr("Where Nix gets packages it does not build"),
-            help: "binary-caches.md"
+            help: "binary-caches.md",
+            term: "binary-cache"
         },
         {
             name: "upgrade",
@@ -165,6 +173,7 @@ function all() {
             icon: "network-connect",
             tooltip: qsTr("The nodes of this flake's colmena hive"),
             help: "fleet.md",
+            term: "hive",
             needsHive: true
         },
         {
@@ -173,7 +182,8 @@ function all() {
             title: qsTr("Secrets"),
             icon: "lock",
             tooltip: qsTr("Files encrypted with sops and what uses them"),
-            help: "secrets.md"
+            help: "secrets.md",
+            term: "sops"
         },
         {
             name: "impermanence",
@@ -182,6 +192,7 @@ function all() {
             icon: "edit-clear-history",
             tooltip: qsTr("What survives a reboot and what is removed"),
             help: "impermanence.md",
+            term: "impermanence",
             wholeSystem: true,
             linuxOnly: true
         },
@@ -199,7 +210,8 @@ function all() {
             title: qsTr("Changes"),
             icon: "document-edit",
             tooltip: "",
-            help: "applying.md"
+            help: "applying.md",
+            term: "staged"
         },
         {
             name: "log",
@@ -247,6 +259,10 @@ function find(name) {
 function title(name) {
     const section = find(name);
     return section ? section.title : "";
+}
+
+function term(name) {
+    return find(name)?.term ?? "";
 }
 
 function helpTopic(name) {

@@ -262,6 +262,7 @@ impl Exclusive {
             }
 
             self.console().error(error.to_string());
+            self.note_failed_nix(error.output().unwrap_or_default());
             Ending::Stopped(Outcome::Failed)
         })
     }
@@ -328,7 +329,7 @@ fn run_folder() -> PathBuf {
     std::env::var_os(RUN_ROOT).map_or_else(|| PathBuf::from(RUN), PathBuf::from)
 }
 
-fn changed_options(saved: &ManagedState, plan: &ManagedState) -> Vec<OptionName> {
+pub(super) fn changed_options(saved: &ManagedState, plan: &ManagedState) -> Vec<OptionName> {
     let mut names: Vec<OptionName> = saved
         .options
         .keys()

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use additions::Compared;
 pub use additions::NewOptions;
+pub(super) use additions::package_name;
 use drakeflake_evaluate::{Cache, OtherLock, UpgradeRecord, UpgradeRecordFile, read_local_lock};
 use drakeflake_flake::{Fix, Nix, Notice, Problem, Target, lock, upgrade_notices};
 

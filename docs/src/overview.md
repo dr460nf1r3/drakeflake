@@ -10,6 +10,9 @@ The top of the page shows:
 - the running generation with its NixOS or nix-darwin version,
 - the folder of your system flake.
 
+If a word is new to you, click the question mark behind it or look it up in the
+[glossary](glossary.md).
+
 ![The Overview](images/overview.png)
 
 If the remote branch of your flake has commits that are not here yet, a message

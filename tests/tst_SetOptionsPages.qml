@@ -47,6 +47,7 @@ Item {
 
         systemModel: FakeModel {
             property bool busy: false
+            property bool running: false
             property string host: "alpha"
             property string target_error: ""
             property var home_users: like("home_users", ["alice"])

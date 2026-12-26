@@ -1,0 +1,17 @@
+[33m![0m `--no-nom` is deprecated and will be removed in 5.0, use `--no-rom` (nh/crates/nh-core/src/util.rs:332)
+[32m>[0m Building NixOS configuration
+[[32;1m0[0m/2 built] [0m[K[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-src[0m[0m[K[K[31;1merror:[0m hash mismatch in fixed-output derivation '[35;1m/nix/store/f0dnkklb3m7ipdaz5xsggfbj1ir7i2gi-drakeflake-demo-src.drv[0m':
+         specified: [35;1msha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=[0m
+            got:    [35;1msha256-mOpuTyFvL7S2n/+bOkSELDhobKaF8/VdxIxdP7EQe+Q=[0m[0m
+[[32;1m0[0m/2 built ([31;1m1 failed[0m)] [0m[K[K[?25h[31;1merror:[0m Cannot build '[35;1m/nix/store/r1cv05vv62dpnmb25xlvf33c99ph2y9k-nixos-system-hash-1.drv[0m'.
+       Reason: [31;1m1 dependency failed[0m.
+       Output paths:
+         [35;1m/nix/store/yrq6yc5wzvr5whx8xf2sif16002j6cxn-nixos-system-hash-1[0m
+Error: [31mCommand exited with status ExitStatus(Exited(1))[0m
+
+[1mContext[0m:
+  0: Failed to build configuration
+     at crates/nh-nixos/src/nixos.rs:817:6
+
+[1mLocation[0m:
+  crates/nh-core/src/command.rs:955:7

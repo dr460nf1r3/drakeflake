@@ -72,6 +72,21 @@ fn a_line_without_an_end_is_cut() {
 }
 
 #[test]
+fn an_error_behind_a_long_progress_line_arrives() {
+    let (sink, seen) = recorder();
+    let mut lines = Lines::new(sink);
+
+    for _ in 0_i32..100_i32 {
+        lines.feed(&[b'x'; 1024]);
+        lines.feed(b"\r");
+    }
+
+    lines.feed(b"error: boom\r\n");
+
+    assert!(seen.lock().unwrap()[0].ends_with("\rerror: boom"));
+}
+
+#[test]
 fn tokens_in_urls_never_reach_the_sink() {
     let (sink, seen) = recorder();
     let mut lines = Lines::new(sink);

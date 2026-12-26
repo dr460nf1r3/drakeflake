@@ -48,6 +48,7 @@ QtObject {
     property bool hasHomeManager: false
     property string highlightTheme: ""
     property string section: ""
+    property string packageQuery: ""
     property var sectionPages: ({})
     readonly property Drafts drafts: Drafts {
         changes: root.changeModel

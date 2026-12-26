@@ -98,6 +98,7 @@ Kirigami.ScrollablePage {
 
         FieldLabel {
             text: qsTr("Address of the flake")
+            term: "flake"
         }
 
         RowLayout {

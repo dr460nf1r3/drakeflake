@@ -12,6 +12,7 @@ pub(super) use guard::{CacheLock, forget_skips};
 
 use super::console::Console;
 use super::evaluation::Evaluation;
+use super::explain::{self, Surroundings};
 use super::fleet::FleetMsg;
 use super::home::HomeCache;
 use super::ids::{LoadGeneration, ReloadNumber};
@@ -88,6 +89,16 @@ impl<'a> Loader<'a> {
             self.session
                 .post_if_current(self.generation, || post(self.mail))
         })
+    }
+
+    /// The page of the options shows the error, and the card says what it means.
+    pub(super) fn explain(&self, output: Option<&str>) {
+        let dir = self.target.local_dir();
+        let around = Surroundings::new(self.session, self.nix.context(), dir);
+
+        if let Some(message) = explain::of_load(output, &around) {
+            self.post(|mail| mail.console.post(message));
+        }
     }
 
     /// Console lines of a superseded load are dropped like its mail.

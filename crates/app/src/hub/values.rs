@@ -4,6 +4,7 @@ use drakeflake_render::{OptionName, PackageAttr};
 use drakeflake_state::InputMode;
 use serde_json::Value;
 
+use super::explain::{self, Explained, Surroundings};
 use super::ids::HomeEpoch;
 use super::job::Job;
 use super::{ChangesMsg, CheckRequest, EvalError, OptionsMsg, PackagesMsg};
@@ -17,15 +18,31 @@ pub struct ValueRequest {
 pub fn answer_checks(job: &Job, asked: Vec<CheckRequest>) {
     for request in newest_by_key(asked, |request| &request.setting) {
         let result = check(job, &request);
+        let explained = explain_check(job, &result);
 
         job.post(|mail| {
             mail.changes.post(ChangesMsg::Checked {
                 setting: request.setting,
                 input: request.input,
                 result,
+                explained,
             });
         });
     }
+}
+
+fn explain_check(job: &Job, result: &Result<TypeCheck, EvalError>) -> Option<Box<Explained>> {
+    let output = match result {
+        Ok(TypeCheck::Failed(text)) => text,
+        Err(EvalError::Flake(error)) => error.output()?,
+        Ok(TypeCheck::Valid | TypeCheck::Invalid(_) | TypeCheck::Unknown)
+        | Err(EvalError::NoTarget | EvalError::NotEvaluated) => return None,
+    };
+
+    let dir = job.target.as_ref()?.local_dir();
+    let around = Surroundings::new(job.hub.session(), job.nix.context(), dir);
+
+    explain::of_check(output, &around)
 }
 
 fn check(job: &Job, request: &CheckRequest) -> Result<TypeCheck, EvalError> {

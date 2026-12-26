@@ -20,6 +20,11 @@ fn status(model: &ChangeModel, name: &str) -> String {
     model.check_status(name.to_owned())
 }
 
+fn answer(model: &mut ChangeModel, name: &str, input: &str, result: Result<TypeCheck, &str>) {
+    let result = result.map_err(str::to_owned);
+    model.on_checked(setting(name), input.to_owned(), result, None);
+}
+
 #[test]
 fn a_staged_value_is_type_checked_once_per_input() {
     let mut model = model_with_managed();
@@ -28,11 +33,7 @@ fn a_staged_value_is_type_checked_once_per_input() {
     assert_eq!(model.option_state("b.port".to_owned()), "set");
     assert_eq!(status(&model, "b.port"), "pending");
 
-    model.on_checked(
-        setting("b.port"),
-        "typed:80".to_owned(),
-        Ok(TypeCheck::Valid),
-    );
+    answer(&mut model, "b.port", "typed:80", Ok(TypeCheck::Valid));
     assert_eq!(status(&model, "b.port"), "ok");
 
     assert_eq!(
@@ -77,22 +78,14 @@ fn checks_of_older_inputs_are_discarded() {
     stage(&mut model, "b.port", "80", Value::Null);
     stage(&mut model, "c.port", "1", Value::Null);
 
-    model.on_checked(
-        setting("b.port"),
-        "typed:79".to_owned(),
-        Ok(TypeCheck::Valid),
-    );
-    model.on_checked(setting("gone"), "typed:1".to_owned(), Ok(TypeCheck::Valid));
+    answer(&mut model, "b.port", "typed:79", Ok(TypeCheck::Valid));
+    answer(&mut model, "gone", "typed:1", Ok(TypeCheck::Valid));
     assert_eq!(
         (model.checks_pending(), model.checks_failed()),
         (2_i32, 0_i32)
     );
 
-    model.on_checked(
-        setting("c.port"),
-        "typed:1".to_owned(),
-        Err("eval broke".to_owned()),
-    );
+    answer(&mut model, "c.port", "typed:1", Err("eval broke"));
     assert_eq!(status(&model, "c.port"), "failed");
     assert_eq!(model.check_message("c.port".to_owned()), "eval broke");
     assert_eq!(
@@ -268,7 +261,7 @@ fn a_specialisation_has_its_own_value_check_and_row() {
         ..setting("b.port")
     };
 
-    model.on_checked(checked, "typed:81".to_owned(), Ok(TypeCheck::Valid));
+    model.on_checked(checked, "typed:81".to_owned(), Ok(TypeCheck::Valid), None);
     assert_eq!(read(&model, "gaming")["check"], "ok");
     assert_eq!(read(&model, "")["check"], "pending");
 

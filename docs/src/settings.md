@@ -310,7 +310,7 @@ the Console. The "Automatic" entry follows your desktop:
 ## Appearance
 
 **Blurred background:** whether the compositor blurs the desktop behind the
-window. On a Mac the blur always follows the system, so this section is hidden
+window. On a Mac the blur always follows the system, so this choice is hidden
 there.
 
 The app asks for the blur through the Wayland protocol
@@ -333,6 +333,10 @@ a busy desktop. The choice takes effect at once. A line below the choices
 says whether the window blurs. When the `DRAKEFLAKE_BLUR` variable is set, that
 line says the variable overrides your choice (see
 [Environment variables](#environment-variables)).
+
+**Explain terms:** shows a small question mark behind some words, for example
+behind **Priority:** and next to the title of a page. It is on at first. See
+[Read what a word means](introduction.md#read-what-a-word-means).
 
 ## Troubleshooting
 
@@ -364,6 +368,7 @@ highlight_theme = ""       # empty: automatic
 log_level = "info"         # error, warn, info, debug or trace
 blur = "auto"              # auto, on or off: the blur behind the window (Wayland)
 auto_commit = true         # commit the flake after every successful apply
+show_terms = true          # a question mark behind words that the app can explain
 
 [[targets]]
 name = "nixos"
@@ -463,6 +468,7 @@ upload_keys = false
 | `general.log_level`       | Detail of the log file: `error`, `warn`, `info` (default), `debug` or `trace`. Also used by the tray.                                                                                        |
 | `general.blur`            | Blurred window background on Linux: `auto` (default, blur on Wayland), `on` or `off`. Ignored on a Mac.                                                                                      |
 | `general.auto_commit`     | Commit the flake after every successful apply (default `true`).                                                                                                                              |
+| `general.show_terms`      | The question marks that explain a word (default `true`).                                                                                                                                     |
 | `active`                  | Name of the loaded target. When no target has it, the first one loads and the Console says so.                                                                                               |
 | `targets.name`            | Name of a [target](targets.md), 1 to 40 characters. Two targets with one name stop the load.                                                                                                 |
 | `targets.tray`            | Whether the tray checks this flake. Unset: only the first target.                                                                                                                            |

@@ -282,10 +282,11 @@ network for:
   hashes of the packages and your internet address
 - downloading the nix-index command database from GitHub, only when you click
   **Download** on the Packages page
-- downloading the list of apps from `raw.githubusercontent.com`, only when you
-  click **Download** or **Refresh** under **Browse Apps** on the
-  [Packages](packages.md#browse-apps) page. Once you have the list, opening
-  the **Packages** page asks GitHub for its version, once per start of the app
+- downloading the list of apps from `github.com`, which redirects to
+  `release-assets.githubusercontent.com`, only when you click **Download** or
+  **Refresh** under **Browse Apps** on the [Packages](packages.md#browse-apps)
+  page. Once you have the list, opening the **Packages** page downloads its
+  small manifest from there to look for a newer list, once per start of the app
 - downloading the list of known vulnerabilities from `nvd.nist.gov`, only when
   you select **Scan Now** on the [Vulnerabilities](vulnerabilities.md) page or
   turn on the daily scan of the tray. The packages of your system are compared on

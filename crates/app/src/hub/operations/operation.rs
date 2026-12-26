@@ -37,6 +37,7 @@ operations! {
     FixFlake => "fix-flake", Shown;
     ByHand => "by-hand", Shown;
     BuildLog => "build-log", Shown;
+    UnitLog => "unit-log", Shown;
     OwnFiles => "own-files", Shown;
     GitFetch => "git-fetch", Shown;
     GitPull => "git-pull", Shown;
@@ -54,6 +55,26 @@ operations! {
     FleetUpkeep => "fleet-upkeep", Shown;
     FleetRollback => "fleet-rollback", Shown;
     FleetBootstrap => "fleet-bootstrap", Shown;
+}
+
+impl Operation {
+    /// Only what Nix says about the configuration of this computer is explained.
+    pub const fn runs_nix(self) -> bool {
+        matches!(
+            self,
+            Self::Apply
+                | Self::ReviewApply
+                | Self::Rebuild
+                | Self::Generation
+                | Self::UpdateLock
+                | Self::GuidedUpdate
+                | Self::GuidedApply
+                | Self::Impact
+                | Self::Customise
+                | Self::Image
+                | Self::Vm
+        )
+    }
 }
 
 #[cfg(test)]

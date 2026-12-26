@@ -25,6 +25,10 @@
 - A new model gets one line in `mailboxes!` (`hub/mailboxes.rs`), one in `models!`
   (`wiring.rs`) and one property in `Main.qml`. The compiler then asks for its
   reset and its constructor, and a test compares the names with `Main.qml`.
+- A word is explained with `term: "priority"` on a `FieldLabel`, `SectionHeading`
+  or `Tag`, or with `term` in `main/sections.js` for the title of a page. The
+  texts are in `main/glossary.js`. Mark a word once per page, and never in the
+  rows of a list, since each mark is one more stop for Tab.
 - A new section gets one entry in `main/sections.js`, one component of the same
   name in `main/PageComponents.qml` and one variant of `Section` in
   `crates/open`. `main/Navigation.qml` opens it, and `Main.qml` stays as it is.

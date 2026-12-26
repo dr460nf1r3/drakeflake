@@ -11,6 +11,7 @@ pub use operation::Operation;
 use super::busy::as_own_change;
 use super::console::Console;
 use super::error::HubError;
+use super::explain::{ExplainMsg, Failure, Unbuilt};
 use super::ids::OperationId;
 use super::impact::{ImpactMsg, running_system};
 use super::pty::Pty;
@@ -65,11 +66,16 @@ struct State {
 pub struct Operations {
     state: Mutex<State>,
     pty: Pty,
+    unbuilt: Unbuilt,
 }
 
 impl Operations {
     pub const fn pty(&self) -> &Pty {
         &self.pty
+    }
+
+    pub const fn unbuilt(&self) -> &Unbuilt {
+        &self.unbuilt
     }
 
     pub fn is_running(&self) -> bool {
@@ -154,6 +160,7 @@ pub struct Exclusive {
     nix: Nix,
     backup: Cell<Option<PathBuf>>,
     commit: Cell<Option<String>>,
+    failure: Failure,
 }
 
 impl Exclusive {
@@ -181,6 +188,10 @@ impl Exclusive {
         self.hub.operations().pty()
     }
 
+    pub const fn failure(&self) -> &Failure {
+        &self.failure
+    }
+
     pub fn is_cancelled(&self) -> bool {
         self.cancel.is_cancelled()
     }
@@ -204,12 +215,19 @@ impl Exclusive {
 
     #[cfg(test)]
     pub fn detached(hub: &Arc<Hub>) -> Self {
+        Self::detached_as(hub, Operation::Apply)
+    }
+
+    /// As a run of `operation` that nothing started.
+    #[cfg(test)]
+    pub fn detached_as(hub: &Arc<Hub>, operation: Operation) -> Self {
         Self {
             hub: Arc::clone(hub),
             cancel: CancelToken::new(),
             nix: hub.nix(),
             backup: Cell::default(),
             commit: Cell::default(),
+            failure: Failure::new(hub, operation),
         }
     }
 
@@ -278,6 +296,9 @@ pub fn start(
 
     if reporting == Reporting::Shown {
         hub.mail().console.post(ConsoleMsg::HomeConflict(None));
+        hub.mail()
+            .console
+            .post(ConsoleMsg::Explain(ExplainMsg::Run(None)));
     }
 
     let mut finish = Finish {
@@ -287,6 +308,7 @@ pub fn start(
             cancel,
             backup: Cell::default(),
             commit: Cell::default(),
+            failure: Failure::new(hub, operation),
         },
         id,
         outcome: Outcome::Failed,
@@ -295,6 +317,11 @@ pub fn start(
 
     super::launch(hub, name, move |_| {
         let outcome = as_own_change(|| job(&finish.run));
+
+        if outcome == Outcome::Failed {
+            finish.run.explain_failure();
+        }
+
         finish.complete(outcome);
 
         match outcome {

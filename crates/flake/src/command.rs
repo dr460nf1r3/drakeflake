@@ -14,6 +14,9 @@ pub const NIX_FEATURES: [&str; 2] = ["--extra-experimental-features", "nix-comma
 const ERROR_SUMMARY_LINES: usize = 6;
 const TAIL_SUMMARY_LINES: usize = 4;
 
+/// Bytes that an error keeps of what Nix wrote.
+const MAX_OUTPUT: usize = 64 * 1024;
+
 #[derive(Debug, Clone, Copy)]
 pub struct Query<'a> {
     pub attr: &'a str,
@@ -121,12 +124,18 @@ where
 
 #[must_use = "the error is only built"]
 pub fn failure(stderr: &str) -> FlakeError {
-    let summary = summarize_error(stderr);
+    let output = tail(stderr).to_owned();
 
-    match missing_attribute(&summary) {
-        Some(attr) => FlakeError::MissingAttribute { attr, summary },
-        None => FlakeError::Nix(summary),
+    match missing_attribute(&summarize_error(stderr)) {
+        Some(attr) => FlakeError::MissingAttribute { attr, output },
+        None => FlakeError::Nix(output),
     }
+}
+
+/// The error stands at the end, below whatever Nix warned about before.
+fn tail(output: &str) -> &str {
+    let start = output.ceil_char_boundary(output.len().saturating_sub(MAX_OUTPUT));
+    output.get(start..).unwrap_or(output)
 }
 
 fn missing_attribute(summary: &str) -> Option<String> {
@@ -148,7 +157,7 @@ pub fn json_arg(value: &impl serde::Serialize) -> Result<String, FlakeError> {
 }
 
 #[must_use = "the summary is only built, nothing is logged"]
-fn summarize_error(stderr: &str) -> String {
+pub fn summarize_error(stderr: &str) -> String {
     let lines: Vec<&str> = stderr
         .lines()
         .map(str::trim_end)

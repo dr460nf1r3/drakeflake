@@ -1,3 +1,4 @@
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../main/helpers.js" as Helpers
@@ -21,5 +22,10 @@ LoadingMessage {
         icon.name: "view-refresh"
 
         onTriggered: message.app.systemModel.reload()
+    }
+
+    LoadExplanation {
+        Layout.fillWidth: true
+        app: message.app
     }
 }

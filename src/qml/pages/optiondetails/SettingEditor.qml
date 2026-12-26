@@ -114,6 +114,7 @@ GridLayout {
     FieldLabel {
         visible: editor.priorityInfo.choices.length > 0
         text: qsTr("Priority:")
+        term: "priority"
     }
 
     PriorityPicker {
@@ -129,6 +130,7 @@ GridLayout {
     FieldLabel {
         visible: editor.hostScopeAllowed
         text: qsTr("Applies to:")
+        term: "host"
     }
 
     HostScopePicker {

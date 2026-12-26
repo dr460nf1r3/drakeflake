@@ -1,0 +1,24 @@
+fetching path input 'path:/home/alice/system'
+error:
+       … while calling the 'seq' builtin
+         at /nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/lib/modules.nix:408:18:
+          407|         options = checked options;
+          408|         config = checked (removeAttrs config [ "_module" ]);
+             |                  ^
+          409|         _module = checked (config._module);
+
+       … while evaluating an expression to select '_module.check' on it
+         at /nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/lib/modules.nix:311:12:
+          310|       checkUnmatched =
+          311|         if config._module.check && config._module.freeformType == null && merged.unmatchedDefns != [ ] then
+             |            ^
+          312|           let
+
+       (stack trace truncated; use '--show-trace' to show the full trace)
+
+       error: syntax error, expecting ';' to end binding
+       at /nix/store/nsm8gflz2bpxnca2m3szdj3n236q427a-source/syntax.nix:4:27:
+            3|   networking.hostName = "box"
+            4|   services.openssh.enable = true;
+             |                           ^
+            5| }

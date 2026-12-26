@@ -2,9 +2,11 @@ use core::fmt;
 
 use drakeflake_file::{CheckNeeded, SettingName, check_key};
 use drakeflake_flake::TypeCheck;
+use serde_json::{Value, json};
 
 use super::ChangeModel;
 use crate::hub::CheckRequest;
+use crate::hub::explain::Explained;
 
 const UNRENDERED: &str = "The restored value cannot be read. Enter it again";
 
@@ -20,6 +22,7 @@ pub enum CheckState {
 pub struct Check {
     pub input: String,
     pub state: CheckState,
+    pub explained: Option<Box<Explained>>,
 }
 
 impl fmt::Display for CheckState {
@@ -84,7 +87,15 @@ impl ChangeModel {
 
         let Some(nix_value) = nix_value else {
             let state = CheckState::Error(UNRENDERED.to_owned());
-            self.checks.insert(setting, Check { input, state });
+            let explained = None;
+            self.checks.insert(
+                setting,
+                Check {
+                    input,
+                    state,
+                    explained,
+                },
+            );
             return;
         };
 
@@ -95,6 +106,7 @@ impl ChangeModel {
             Check {
                 input: input.clone(),
                 state: CheckState::Pending,
+                explained: None,
             },
         );
         self.hub.request_check(CheckRequest {
@@ -104,11 +116,21 @@ impl ChangeModel {
         });
     }
 
+    /// The first failed check that has an explanation, or `null`.
+    pub(super) fn explained_check(&self) -> Value {
+        self.checks
+            .iter()
+            .filter_map(|(setting, check)| Some((setting.to_string(), check.explained.as_ref()?)))
+            .min_by(|(first, _), (second, _)| first.cmp(second))
+            .map_or(Value::Null, |(_, explained)| json!(explained))
+    }
+
     pub(super) fn on_checked(
         &mut self,
         setting: SettingName,
         input: String,
         result: Result<TypeCheck, String>,
+        explained: Option<Box<Explained>>,
     ) {
         let current = self
             .changes
@@ -123,7 +145,14 @@ impl ChangeModel {
 
         let state = result.map_or_else(CheckState::Error, CheckState::Done);
         log::debug!("type check of {setting}: {state}");
-        self.checks.insert(setting, Check { input, state });
+        self.checks.insert(
+            setting,
+            Check {
+                input,
+                state,
+                explained,
+            },
+        );
     }
 }
 

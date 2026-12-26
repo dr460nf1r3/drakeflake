@@ -1,0 +1,1 @@
+error: source tree referenced by 'git+file:///home/alice/system' does not contain a '/flake.nix' file

@@ -1,0 +1,32 @@
+error:
+       … while calling the 'derivationStrict' builtin
+         at «nix-internal»/derivation-internal.nix:37:12:
+           36|
+           37|   strict = derivationStrict drvAttrs;
+             |            ^
+           38|
+
+       … while evaluating derivation 'nixos-system-nixos-27.05.19700101.dirty'
+         whose name attribute is located at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/pkgs/stdenv/generic/make-derivation.nix:651:11
+
+       … while evaluating attribute 'buildCommand' of derivation 'nixos-system-nixos-27.05.19700101.dirty'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/nixos/modules/system/activation/top-level.nix:64:7:
+           63|       # We handle assertions here so that merely evaluating the name attribute (e.g. in `nix flake show`) doesn't trigger heavy instantiations.
+           64|       buildCommand = lib.asserts.checkAssertWarn config.assertions config.warnings systemBuilder;
+             |       ^
+           65|
+
+       … while evaluating the option `assertions':
+
+       … while evaluating definitions from `/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/nixos/modules/system/boot/systemd.nix':
+
+       … while evaluating the option `systemd.services':
+
+       … while evaluating definitions from `/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/nixos/modules/services/networking/ssh/sshd.nix':
+
+       … while evaluating the option `services.openssh.enable':
+
+       (stack trace truncated; use '--show-trace' to show the full, detailed trace)
+
+       error: A definition for option `services.openssh.enable' is not of type `boolean'. Definition values:
+       - In `/nix/store/px98q6br4inyxnz4x476vprqfr4a9jzw-source/wrongtype.nix': "yes"

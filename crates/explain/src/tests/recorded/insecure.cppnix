@@ -1,0 +1,55 @@
+error:
+       … while calling the 'derivationStrict' builtin
+         at «nix-internal»/derivation-internal.nix:37:12:
+           36|
+           37|   strict = derivationStrict drvAttrs;
+             |            ^
+           38|
+
+       … while evaluating derivation 'nixos-system-nixos-27.05.19700101.dirty'
+         whose name attribute is located at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/pkgs/stdenv/generic/make-derivation.nix:651:11
+
+       … while evaluating attribute 'buildCommand' of derivation 'nixos-system-nixos-27.05.19700101.dirty'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/nixos/modules/system/activation/top-level.nix:64:7:
+           63|       # We handle assertions here so that merely evaluating the name attribute (e.g. in `nix flake show`) doesn't trigger heavy instantiations.
+           64|       buildCommand = lib.asserts.checkAssertWarn config.assertions config.warnings systemBuilder;
+             |       ^
+           65|
+
+       (stack trace truncated; use '--show-trace' to show the full, detailed trace)
+
+       error: Refusing to evaluate package 'hello-2.12.3' in /nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/pkgs/by-name/he/hello/package.nix:58 because it is marked as insecure
+
+       Known issues:
+        - CVE-2026-0001
+
+       You can install it anyway by allowing this package, using the
+       following methods:
+
+       a) To temporarily allow all insecure packages, you can use an environment
+          variable for a single invocation of the nix tools:
+
+            $ export NIXPKGS_ALLOW_INSECURE=1
+
+          Note: When using `nix shell`, `nix build`, `nix develop`, etc with a flake,
+                then pass `--impure` in order to allow use of environment variables.
+
+       b) for `nixos-rebuild` you can add ‘hello-2.12.3’ to
+          `nixpkgs.config.permittedInsecurePackages` in the configuration.nix,
+          like so:
+
+            {
+              nixpkgs.config.permittedInsecurePackages = [
+                "hello-2.12.3"
+              ];
+            }
+
+       c) For `nix-env`, `nix-build`, `nix-shell` or any other Nix command you can add
+          ‘hello-2.12.3’ to `permittedInsecurePackages` in
+          ~/.config/nixpkgs/config.nix, like so:
+
+            {
+              permittedInsecurePackages = [
+                "hello-2.12.3"
+              ];
+            }

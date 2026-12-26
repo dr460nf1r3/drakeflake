@@ -64,6 +64,8 @@ pub struct General {
     pub log_level: LevelFilter,
     pub blur: BlurMode,
     pub auto_commit: bool,
+    /// The question marks that explain a word.
+    pub show_terms: bool,
 }
 
 impl Default for General {
@@ -73,6 +75,7 @@ impl Default for General {
             log_level: LevelFilter::Info,
             blur: BlurMode::default(),
             auto_commit: true,
+            show_terms: true,
         }
     }
 }

@@ -107,6 +107,7 @@ fn roundtrip() {
             log_level: LevelFilter::Debug,
             blur: BlurMode::Off,
             auto_commit: false,
+            show_terms: false,
         },
         targets: Targets::from(Nix {
             flake_path: "/home/user/nixos".to_owned(),

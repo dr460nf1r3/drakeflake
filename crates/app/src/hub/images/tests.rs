@@ -59,7 +59,7 @@ fn images_are_built_for_nixos_hosts_of_the_selected_flake() {
 fn only_a_missing_images_attribute_means_no_image_builder() {
     let missing = |attr: &str| FlakeError::MissingAttribute {
         attr: attr.to_owned(),
-        summary: format!("error: attribute '{attr}' missing"),
+        output: format!("error: attribute '{attr}' missing"),
     };
 
     let builder = image_list_error(missing("images"));

@@ -6,6 +6,7 @@ use drakeflake_exec::ExecError;
 use drakeflake_render::HostName;
 use drakeflake_request::RequestError;
 
+use crate::command::summarize_error;
 use crate::foreign::Misplaced;
 
 /// The oldest `flake.lock` version that is read.
@@ -47,11 +48,12 @@ pub enum FlakeError {
     Exec(ExecError),
     InvalidFlake(FlakeProblem),
     InvalidHost(HostProblem),
+    /// Holds the end of what Nix wrote, of which the message shows only the error.
     Nix(String),
     /// Missing on NixOS older than 25.05, e.g. `images`.
     MissingAttribute {
         attr: String,
-        summary: String,
+        output: String,
     },
     UnexpectedOutput {
         what: String,
@@ -102,10 +104,22 @@ impl FlakeError {
         matches!(self, Self::Exec(error) if error.is_timeout())
     }
 
+    /// What Nix wrote when it ran and failed. A cancel and a timeout have none.
+    #[must_use = "only reads the variant"]
+    pub fn output(&self) -> Option<&str> {
+        if let Self::Nix(output) | Self::MissingAttribute { attr: _, output } = self {
+            Some(output)
+        } else if let Self::ManualBuilds { forced: _, plain } = self {
+            plain.output()
+        } else {
+            None
+        }
+    }
+
     #[must_use = "only reads the variant"]
     pub fn missing_attribute(&self) -> Option<&str> {
         match self {
-            Self::MissingAttribute { attr, summary: _ } => Some(attr),
+            Self::MissingAttribute { attr, output: _ } => Some(attr),
             Self::Exec(_)
             | Self::InvalidFlake(_)
             | Self::InvalidHost(_)
@@ -193,8 +207,8 @@ impl fmt::Display for FlakeError {
             Self::Exec(err) => err.fmt(f),
             Self::InvalidFlake(problem) => problem.fmt(f),
             Self::InvalidHost(problem) => problem.fmt(f),
-            Self::Nix(summary) | Self::MissingAttribute { attr: _, summary } => {
-                f.write_str(summary)
+            Self::Nix(output) | Self::MissingAttribute { attr: _, output } => {
+                f.write_str(&summarize_error(output))
             }
             Self::UnexpectedOutput { what, source } => {
                 write!(f, "unexpected {what} output: {source}")
@@ -265,10 +279,7 @@ impl core::error::Error for FlakeError {
             Self::InvalidFlake(_)
             | Self::InvalidHost(_)
             | Self::Nix(_)
-            | Self::MissingAttribute {
-                attr: _,
-                summary: _,
-            }
+            | Self::MissingAttribute { attr: _, output: _ }
             | Self::NoOutputPath
             | Self::NoOptionsJson(_)
             | Self::NotPackageSet(_)

@@ -1,5 +1,6 @@
 mod conflicts;
 mod diff;
+mod explanation;
 mod html;
 mod item;
 mod kind;
@@ -11,12 +12,13 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 
 use conflicts::Conflicts;
+use explanation::Explanations;
 use qtbridge::{QListModel, QListModelBase as _, qobject};
 use serde::Deserialize as _;
 use serde_json::Value;
 
 pub use self::item::LogLine;
-use crate::hub::{Answer, ConsoleSession, Hub, system};
+use crate::hub::{Answer, ConsoleSession, Hub, explain, system};
 use crate::models::count_i32;
 use crate::models::vec_model::handle_all;
 
@@ -53,6 +55,7 @@ pub struct ConsoleModel {
     /// Questions shown in the answer bar. Log lines repeating them are hidden.
     asked: Vec<String>,
     conflicts: Conflicts,
+    explanations: Explanations,
 }
 
 impl QListModel for ConsoleModel {
@@ -118,6 +121,7 @@ impl ConsoleModel {
         Notify = state_changed
     );
     qproperty!("conflicts", Read = conflicts, Notify = state_changed);
+    qproperty!("explanations", Read = explanations, Notify = state_changed);
 
     pub fn line_count(&self) -> i32 {
         count_i32(self.log.len())
@@ -125,6 +129,10 @@ impl ConsoleModel {
 
     pub fn conflicts(&self) -> Value {
         self.conflicts.json()
+    }
+
+    pub fn explanations(&self) -> Value {
+        self.explanations.json()
     }
 
     pub fn prompt(&self) -> String {
@@ -191,6 +199,21 @@ impl ConsoleModel {
     #[qslot]
     pub fn retry_with_backups(&self) {
         if let Err(error) = system::retry_with_backups(&self.hub) {
+            self.hub.log_warn(error.to_string());
+        }
+    }
+
+    /// Evaluates again to name the files of the flake that the error came through.
+    #[qslot]
+    pub fn trace_error(&mut self) {
+        self.explanations.forget_trace();
+        self.explanations.request.ask((), explain::trace(&self.hub));
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn show_unit_log(&self, unit: String, of_user: bool) {
+        if let Err(error) = explain::show_unit_log(&self.hub, &unit, of_user) {
             self.hub.log_warn(error.to_string());
         }
     }

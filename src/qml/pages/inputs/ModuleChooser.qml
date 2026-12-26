@@ -29,6 +29,7 @@ ColumnLayout {
 
     SectionHeading {
         text: chooser.chosen.length > 0 ? qsTr("Modules to Import (%1 chosen)").arg(chooser.chosen.length) : qsTr("Modules to Import")
+        term: "module"
     }
 
     Controls.Label {

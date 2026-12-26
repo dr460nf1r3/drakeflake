@@ -4,9 +4,11 @@ use drakeflake_exec::testing::{Call, ScriptedRunner, failure, success};
 use drakeflake_request::RequestError;
 use flate2::Compression;
 use flate2::write::GzEncoder;
+use serde_json::json;
 use tempfile::TempDir;
 
 use super::*;
+use crate::manifest::sha256;
 
 /// The folder holds nothing but the store.
 struct Fixture {
@@ -21,7 +23,7 @@ impl Fixture {
         assert!(store.load(&Languages::default()).unwrap().is_none());
 
         store
-            .download(&upstream("First", "\"1\""), &Languages::default())
+            .download(&upstream("First", "1"), &Languages::default())
             .unwrap();
 
         Self { root, store }
@@ -69,18 +71,35 @@ fn list(name: &str) -> Vec<u8> {
     packed(text.as_bytes())
 }
 
-/// Answers like `curl` for a list with this app and version tag.
-fn upstream(name: &'static str, tag: &'static str) -> Context {
+fn manifest(list: &[u8], icons: &[u8], generated: &str) -> String {
+    let file = |bytes: &[u8]| json!({"size": bytes.len(), "sha256": sha256(bytes)});
+
+    json!({"format": 1, "revision": "cdaea04", "generated": generated, "files": {
+        source::LIST: file(list), source::ICONS: file(icons),
+    }})
+    .to_string()
+}
+
+/// Answers like `curl` for a list with this app and time.
+fn upstream(name: &str, generated: &str) -> Context {
+    let (list, icons) = (list(name), icons_archive());
+
+    serving(manifest(&list, &icons, generated), list, icons)
+}
+
+fn serving(manifest: String, list: Vec<u8>, icons: Vec<u8>) -> Context {
     let (_runner, exec) = ScriptedRunner::start(move |call: &Call| {
         let url = call.args.last().unwrap().to_str().unwrap();
+        assert!(call.has_arg("--location"));
 
-        match call.arg_after("-o") {
-            None => assert!(call.has_arg("-I")),
-            Some(file) if url.ends_with(source::LIST) => fs::write(file, list(name)).unwrap(),
-            Some(file) => fs::write(file, icons_archive()).unwrap(),
-        }
+        let Some(file) = call.arg_after("-o") else {
+            assert!(url.ends_with(source::MANIFEST));
+            return Ok(success(&format!("{manifest}\n200")));
+        };
 
-        Ok(success(&format!("200 {tag}")))
+        let is_list = url.ends_with(source::LIST);
+        fs::write(file, if is_list { &list } else { &icons }).unwrap();
+        Ok(success("200"))
     });
 
     exec
@@ -103,9 +122,9 @@ fn a_download_is_kept_and_read_again_in_another_language() {
 #[test]
 fn only_another_version_is_newer_and_replaces_the_stored_one() {
     let kept = Fixture::downloaded();
-    let second = upstream("Second", "\"2\"");
+    let second = upstream("Second", "2");
 
-    assert!(!kept.store.has_newer(&upstream("First", "\"1\"")).unwrap());
+    assert!(!kept.store.has_newer(&upstream("First", "1")).unwrap());
     assert!(kept.store.has_newer(&second).unwrap());
 
     kept.store.download(&second, &Languages::default()).unwrap();
@@ -115,35 +134,66 @@ fn only_another_version_is_newer_and_replaces_the_stored_one() {
 #[test]
 fn a_failed_download_leaves_the_stored_list() {
     let kept = Fixture::downloaded();
-
-    let refused = |reply| {
-        let (_runner, exec) = ScriptedRunner::answering(vec![Ok(reply)]);
-
-        kept.store
-            .download(&exec, &Languages::default())
-            .unwrap_err()
-    };
+    let line = "curl: (22) The requested URL returned error: 404";
+    let (_runner, exec) = ScriptedRunner::answering(vec![Ok(failure(line))]);
 
     assert!(matches!(
-        refused(failure("curl: (6) Could not resolve host")),
-        CatalogError::Request(RequestError::Failed(line)) if line == "curl: (6) Could not resolve host"
-    ));
-    assert!(matches!(
-        refused(success("404 ")),
-        CatalogError::Status(404)
+        kept.store.download(&exec, &Languages::default()),
+        Err(CatalogError::Request(RequestError::Failed(cause))) if cause == line
     ));
     assert_eq!(kept.names(&[]), ["B", "First"]);
 }
 
 #[test]
-fn a_server_without_version_tags_still_serves_the_list() {
+fn a_file_that_does_not_match_the_manifest_leaves_the_stored_list() {
     let kept = Fixture::downloaded();
-    let untagged = upstream("Second", "");
+    let (second, icons) = (list("Second"), icons_archive());
+    let published = manifest(&second, &icons, "2");
 
-    assert!(!kept.store.has_newer(&untagged).unwrap());
+    for (served, served_icons, refused) in [
+        (list("Forged"), icons, source::LIST),
+        (second, packed(b"forged"), source::ICONS),
+    ] {
+        let exec = serving(published.clone(), served, served_icons);
 
-    kept.store
-        .download(&untagged, &Languages::default())
-        .unwrap();
-    assert_eq!(kept.names(&[]), ["B", "Second"]);
+        assert!(matches!(
+            kept.store.download(&exec, &Languages::default()),
+            Err(CatalogError::Mismatch(name)) if name == refused
+        ));
+        assert_eq!(kept.names(&[]), ["B", "First"]);
+    }
+
+    assert!(!kept.store.has_newer(&upstream("First", "1")).unwrap());
+}
+
+#[test]
+fn an_unknown_format_leaves_the_stored_list() {
+    let kept = Fixture::downloaded();
+    let exec = serving(r#"{"format": 2}"#.to_owned(), Vec::new(), Vec::new());
+
+    assert!(matches!(
+        kept.store.has_newer(&exec),
+        Err(CatalogError::Format(2))
+    ));
+    assert!(matches!(
+        kept.store.download(&exec, &Languages::default()),
+        Err(CatalogError::Format(2))
+    ));
+    assert_eq!(kept.names(&[]), ["B", "First"]);
+}
+
+#[test]
+fn a_list_stored_with_a_version_tag_is_shown_and_replaced() {
+    let kept = Fixture::downloaded();
+    let dir = kept.root.path().join("apps");
+    fs::remove_file(dir.join(VERSION_FILE)).unwrap();
+    fs::write(dir.join("tag"), "\"1\"").unwrap();
+
+    let first = upstream("First", "1");
+    assert_eq!(kept.names(&[]), ["B", "First"]);
+    assert!(kept.store.has_newer(&first).unwrap());
+
+    kept.store.download(&first, &Languages::default()).unwrap();
+    assert!(!kept.store.has_newer(&first).unwrap());
+    assert!(!dir.join("tag").exists());
 }

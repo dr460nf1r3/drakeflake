@@ -2,7 +2,6 @@ use drakeflake_flake::PackageUser;
 use drakeflake_state::ManagedState;
 
 use super::*;
-use crate::hub::package_policy::{ByHand, Cause, Kind, Problem};
 use crate::models::recorded;
 
 /// What `package-meta.nix` of the flake crate asks for.
@@ -24,23 +23,6 @@ fn meta() -> serde_json::Value {
     })
 }
 
-fn problem() -> Problem {
-    Problem {
-        attr: "git".into(),
-        kind: Kind::Insecure,
-        name: "git-2.51.0".to_owned(),
-        also: vec!["steam".to_owned()],
-        vulnerabilities: vec!["CVE-2026-0001".to_owned()],
-        mergeable: true,
-        every: true,
-        by_hand: Some(ByHand {
-            cause: Cause::Defined,
-            files: vec!["own.nix".to_owned()],
-            line: "nixpkgs.config.permittedInsecurePackages = [ \"git-2.51.0\" ];".to_owned(),
-        }),
-    }
-}
-
 #[test]
 fn the_model_is_recorded() {
     let mut model = with_index();
@@ -54,16 +36,7 @@ fn the_model_is_recorded() {
         packages: vec!["git".to_owned()],
     }]));
     model.handle(PackagesMsg::Sets(vec!["python3Packages".to_owned()]));
-    model.handle(PackagesMsg::Problems(
-        Vec::new(),
-        vec![
-            problem(),
-            Problem {
-                by_hand: None,
-                ..problem()
-            },
-        ],
-    ));
+    model.handle(PackagesMsg::Problems(Vec::new(), recorded::problems()));
     model.handle(PackagesMsg::Details {
         attr: "git".into(),
         result: Ok(meta()),

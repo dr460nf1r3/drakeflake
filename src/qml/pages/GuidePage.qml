@@ -54,8 +54,8 @@ Kirigami.ScrollablePage {
         page.anchorOwed = true;
         page.snappedTop = -1;
 
-        if (page.anchor === "")
-            page.snapTo(0);
+        // A shorter page would pull the view back later, which counts as scrolling by hand and drops the anchor.
+        page.snapTo(0);
 
         // Text wraps over several layout passes after this returns.
         settleTimer.restart();

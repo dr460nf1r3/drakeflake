@@ -33,6 +33,7 @@ mod secrets;
 mod set_options;
 mod shard;
 mod staged;
+mod trace;
 mod tree;
 mod upgrade;
 mod values;
@@ -46,6 +47,7 @@ pub use customise::{
 };
 pub use definitions::{Definitions, definitions};
 pub use discover::find_system_flakes;
+pub use drakeflake_explain::{Fix, Problem};
 pub use entries::{Entries, EntryDefinition, entries};
 pub use error::{FlakeError, FlakeProblem, HostProblem, LockError};
 pub use expr::{EVAL_VERSION, UNDOCUMENTED};
@@ -85,8 +87,9 @@ pub use secrets::{DeclaredSecret, Secrets, SopsScope, secrets};
 pub use set_options::{Definition, SetOption, set_options};
 pub use shard::{OnSkip, REDUCED_MARKER, Skips};
 pub use staged::{SystemSource, dry_build, staged_system};
+pub use trace::trace;
 pub use tree::OptionSource;
-pub use upgrade::{Fix, Notice, Problem, upgrade_notices};
+pub use upgrade::{Notice, upgrade_notices};
 pub use values::{TypeCheck, check_value, eval_value, eval_values};
 
 #[cfg(test)]

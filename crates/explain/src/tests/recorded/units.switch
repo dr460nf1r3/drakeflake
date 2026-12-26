@@ -1,0 +1,9 @@
+activating the configuration...
+setting up /etc...
+reloading user units for alice...
+the following new units were started: demo.service
+warning: the following units failed: broken.service
+
+× broken.service - Demo
+     Loaded: loaded (/etc/systemd/system/broken.service; enabled; preset: ignored)
+     Active: failed (Result: exit-code)

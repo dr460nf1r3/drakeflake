@@ -83,12 +83,14 @@ ColumnLayout {
         Tag {
             visible: header.stagedState === Kinds.stagedManaged
             text: qsTr("managed")
+            term: "managed"
             tone: "positive"
         }
 
         Tag {
             visible: header.stagedState === Kinds.stagedSet
             text: qsTr("staged")
+            term: "staged"
             tone: "warning"
         }
 

@@ -110,6 +110,7 @@ pub enum ChangesMsg {
         setting: SettingName,
         input: String,
         result: Result<drakeflake_flake::TypeCheck, EvalError>,
+        explained: Option<Box<super::explain::Explained>>,
     },
     Impact(super::impact::ImpactMsg),
     /// Options another page stages together. `None` takes one out of the generated file.
@@ -210,6 +211,7 @@ pub enum ConsoleMsg {
     Prompt(Option<Question>),
     /// `None` when an operation starts, which makes the files in the way of the last one old news.
     HomeConflict(Option<super::HomeConflict>),
+    Explain(super::explain::ExplainMsg),
 }
 
 #[derive(Debug)]

@@ -165,7 +165,7 @@ fn wait_for_finish(hub: &Hub, timeout: Duration) -> Option<Finished> {
     let (ok, backup) = poll(timeout, || {
         for message in hub.mail.console.take() {
             match message {
-                ConsoleMsg::HomeConflict(_) => {}
+                ConsoleMsg::HomeConflict(_) | ConsoleMsg::Explain(_) => {}
                 ConsoleMsg::Prompt(_) => hub.answer(super::Answer::Yes),
                 ConsoleMsg::Lines(mut lines) => console.append(&mut lines),
                 ConsoleMsg::Screen {

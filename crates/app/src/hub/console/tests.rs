@@ -182,7 +182,8 @@ fn program_output_reaches_the_console_as_it_was_printed() {
                 changes: _,
             }
             | ConsoleMsg::Prompt(_)
-            | ConsoleMsg::HomeConflict(_) => None,
+            | ConsoleMsg::HomeConflict(_)
+            | ConsoleMsg::Explain(_) => None,
         })
         .collect();
 

@@ -8,7 +8,12 @@ use drakeflake_request::RequestError;
 pub enum CatalogError {
     NoFolder,
     Request(RequestError),
-    Status(u16),
+    /// The manifest is not readable.
+    Manifest(serde_json::Error),
+    /// The number of a manifest format this version does not know.
+    Format(u64),
+    /// The file with this name is not the one of the manifest.
+    Mismatch(&'static str),
     Files(PathBuf, io::Error),
     Archive(io::Error),
     Xml(quick_xml::Error),
@@ -23,8 +28,21 @@ impl fmt::Display for CatalogError {
         match self {
             Self::NoFolder => f.write_str("There is no folder for the list of apps."),
             Self::Request(RequestError::Run(error)) => error.fmt(f),
-            Self::Request(error) => write!(f, "GitHub cannot be reached: {error}"),
-            Self::Status(code) => write!(f, "GitHub answered with the error {code}."),
+            Self::Request(error) => write!(f, "GitHub did not send the list of apps: {error}"),
+            Self::Manifest(error) => {
+                write!(
+                    f,
+                    "The manifest of the list of apps cannot be read: {error}"
+                )
+            }
+            Self::Format(number) => write!(
+                f,
+                "The list of apps has the format {number}, which this version of DrakeFlake cannot read."
+            ),
+            Self::Mismatch(name) => write!(
+                f,
+                "The downloaded file {name} does not match the manifest of the list of apps. A new list may just be published, so try again later."
+            ),
             Self::Files(path, error) => write!(f, "Cannot use {}: {error}", path.display()),
             Self::Archive(error) => write!(f, "The icons cannot be unpacked: {error}"),
             Self::Xml(error) => write!(f, "The list of apps cannot be read: {error}"),
@@ -41,8 +59,10 @@ impl core::error::Error for CatalogError {
             Self::Request(error) => Some(error),
             Self::Files(_, error) | Self::Archive(error) => Some(error),
             Self::Xml(error) => Some(error),
-            Self::Json(error) => Some(error),
-            Self::NoFolder | Self::Status(_) | Self::CutOff | Self::NoApps => None,
+            Self::Manifest(error) | Self::Json(error) => Some(error),
+            Self::NoFolder | Self::Format(_) | Self::Mismatch(_) | Self::CutOff | Self::NoApps => {
+                None
+            }
         }
     }
 }

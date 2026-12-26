@@ -163,7 +163,7 @@ fn same_content(stored: &Path, local: &Path) -> bool {
     }
 }
 
-fn find_line(text: &str, option: &str) -> usize {
+pub(super) fn find_line(text: &str, option: &str) -> usize {
     let relative = option
         .strip_prefix(HOME_PREFIX)
         .and_then(|rest| rest.split_once('.'))

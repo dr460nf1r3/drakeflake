@@ -193,6 +193,17 @@ text in a tooltip:
 | The **Tree** view of **Options**           | The description of the option                       |
 | Tags (small labels on rows and in details) | The full tag text, when it is shortened             |
 
+### Read what a word means
+
+A small question mark behind a word explains the word. Hold the pointer over it,
+or click it to keep the text open. With the keyboard, press <kbd>Tab</kbd> until
+the mark has a frame, then press <kbd>Enter</kbd> or <kbd>Space</kbd>.
+<kbd>Esc</kbd> closes the text. Most texts have a link **More in the Guide**. In
+the setup assistant the link is missing, because the assistant covers the guide.
+
+All words are listed in the [glossary](glossary.md). To hide the marks, turn off
+**Explain terms** in **Settings** → **App**.
+
 ## Keyboard
 
 The menu bar holds every section under **View**, text commands under **Edit**,

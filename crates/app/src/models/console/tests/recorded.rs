@@ -1,4 +1,6 @@
+use super::explanation::{explain, traced};
 use super::*;
+use crate::hub::explain::ExplainMsg;
 use crate::models::recorded;
 
 #[test]
@@ -13,5 +15,21 @@ fn the_model_is_recorded() {
         post(&mut model, ConsoleMsg::HomeConflict(Some(conflict)));
     }
 
-    recorded::check("console", &[("conflicts", model.conflicts())]);
+    let mut examples = vec![
+        ("conflicts", model.conflicts()),
+        ("explanations", model.explanations()),
+    ];
+
+    for explained in recorded::explained() {
+        explain(
+            &mut model,
+            ExplainMsg::Run(Some(Box::new(explained.clone()))),
+        );
+        explain(&mut model, ExplainMsg::Load(None));
+        explain(&mut model, ExplainMsg::Load(Some(Box::new(explained))));
+        traced(&mut model, Some(vec![recorded::location()]));
+        examples.push(("explanations", model.explanations()));
+    }
+
+    recorded::check("console", &examples);
 }

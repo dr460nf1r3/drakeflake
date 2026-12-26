@@ -121,6 +121,14 @@ Kirigami.ScrollablePage {
                     return Helpers.richText(page.configured.values_error);
                 return busy ? qsTr("Reading every option your host sets. The first run can take several minutes. Afterwards it is cached.") : qsTr("Try another search.");
             }
+
+            LoadExplanation {
+                id: explanation
+
+                Layout.fillWidth: true
+                visible: page.configured.values_error.length > 0 && explanation.explained !== null
+                app: page.app
+            }
         }
     }
 }

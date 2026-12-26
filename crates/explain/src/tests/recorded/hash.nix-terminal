@@ -1,0 +1,10 @@
+[0m[K[K[35;1mwarning:[0m creating lock file "/home/alice/system/flake.lock": 
+• [32;1mAdded input 'nixpkgs':[0m
+    'path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?lastModified=0&narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D' (1970-01-01)[0m
+[[32;1m0[0m/2 built, [32;1m8.0[0m KiB DL] [0m[K[[34;1m1[0m/[32;1m0[0m/2 built, [32;1m8.0[0m KiB DL] building [1mdrakeflake-demo-src[0m[0m[K[K[31;1merror:[0m hash mismatch in fixed-output derivation '[35;1m/nix/store/f0dnkklb3m7ipdaz5xsggfbj1ir7i2gi-drakeflake-demo-src.drv[0m':
+         specified: [35;1msha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=[0m
+            got:    [35;1msha256-mOpuTyFvL7S2n/+bOkSELDhobKaF8/VdxIxdP7EQe+Q=[0m[0m
+[[32;1m0[0m/2 built ([31;1m1 failed[0m), [32;1m8.0[0m KiB DL] [0m[K[K[?25h[31;1merror:[0m Cannot build '[35;1m/nix/store/r1cv05vv62dpnmb25xlvf33c99ph2y9k-nixos-system-hash-1.drv[0m'.
+       Reason: [31;1m1 dependency failed[0m.
+       Output paths:
+         [35;1m/nix/store/yrq6yc5wzvr5whx8xf2sif16002j6cxn-nixos-system-hash-1[0m

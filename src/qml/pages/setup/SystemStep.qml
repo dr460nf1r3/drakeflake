@@ -55,6 +55,7 @@ GridLayout {
         Layout.columnSpan: 2
         Layout.topMargin: 0
         text: qsTr("System Flake")
+        term: "flake"
     }
 
     FieldLabel {
@@ -153,6 +154,7 @@ GridLayout {
         Layout.columnSpan: 2
         visible: step.flakeLoaded
         text: qsTr("Host")
+        term: "host"
     }
 
     Item {
@@ -211,6 +213,7 @@ GridLayout {
         Layout.columnSpan: 2
         visible: step.ready
         text: qsTr("Folder for the Generated Files")
+        term: "generated-file"
     }
 
     Controls.Label {

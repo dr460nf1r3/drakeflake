@@ -1,0 +1,24 @@
+fetching path input 'path:/home/alice/system'
+error:
+       … while calling the 'seq' builtin
+         at /nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/lib/modules.nix:408:18:
+          407|         options = checked options;
+          408|         config = checked (removeAttrs config [ "_module" ]);
+             |                  ^
+          409|         _module = checked (config._module);
+
+       … while evaluating an expression to select '_module.check' on it
+         at /nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/lib/modules.nix:311:12:
+          310|       checkUnmatched =
+          311|         if config._module.check && config._module.freeformType == null && merged.unmatchedDefns != [ ] then
+             |            ^
+          312|           let
+
+       (stack trace truncated; use '--show-trace' to show the full trace)
+
+       error: undefined variable 'pkgs'
+       at /nix/store/n7g6d0gyj3225307bll4j5a2m35qhbir-source/undefined.nix:3:34:
+            2| {
+            3|   environment.systemPackages = [ pkgs.git ];
+             |                                  ^
+            4| }

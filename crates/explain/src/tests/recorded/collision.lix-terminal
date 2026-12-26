@@ -1,0 +1,21 @@
+[Kevaluating derivation 'path:/home/alice/system#nixosConfigurations.collision.config.system.build.toplevel'[0m[?2026l[?2026h[K[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-env[0m[0m[?2026l[?2026h[K[2mdrakeflake-demo-env> [0mpkgs.buildEnv error: two given paths contain a conflicting subpath:[0m
+[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-env[0m[0m[?2026l[?2026h[K[2mdrakeflake-demo-env> [0m  `/nix/store/v6hvwxf1vcrk9cfip6xkw220q35ym2cp-x/bin/x' and[0m
+[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-env[0m[0m[?2026l[?2026h[K[2mdrakeflake-demo-env> [0m  `/nix/store/jmiwair8hpm7n0hjicjmpvc6l1p5nz3i-x/bin/x'[0m
+[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-env[0m[0m[?2026l[?2026h[K[2mdrakeflake-demo-env> [0mhint: this may be caused by two different versions of the same package in buildEnv's `paths` parameter[0m
+[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-env[0m[0m[?2026l[?2026h[K[2mdrakeflake-demo-env> [0mhint: `pkgs.nix-diff` can be used to compare derivations[0m
+[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-env[0m[0m[?2026l[?2026h[K[31;1merror:[0m Cannot build '[35;1m/nix/store/2y4cg0s5zkz270w0wlh89f6q1932wkan-drakeflake-demo-env.drv[0m'.
+       Reason: [31;1mbuilder failed with exit code 255[0m.
+       Output paths:
+         [35;1m/nix/store/0cagrl5fczswpcsvqwnsswn4scqm2qmq-drakeflake-demo-env[0m
+       Last 5 log lines:
+       > pkgs.buildEnv error: two given paths contain a conflicting subpath:
+       >   `/nix/store/v6hvwxf1vcrk9cfip6xkw220q35ym2cp-x/bin/x' and
+       >   `/nix/store/jmiwair8hpm7n0hjicjmpvc6l1p5nz3i-x/bin/x'
+       > hint: this may be caused by two different versions of the same package in buildEnv's `paths` parameter
+       > hint: `pkgs.nix-diff` can be used to compare derivations
+       For full logs, run:
+         [1mnix log /nix/store/2y4cg0s5zkz270w0wlh89f6q1932wkan-drakeflake-demo-env.drv[0m[0m
+[[32;1m0[0m/2 built ([31;1m1 failed[0m)] [0m[?2026l[?2026h[K[0 built ([31;1m1 failed[0m)] [0m[?2026l[K[31;1merror:[0m [35;1mCannot build '[35;1m/nix/store/d85isxk37jdrqcavlgfjwfmhnvg19k68-nixos-system-collision-1.drv[0m'.
+       Reason: [31;1m1 dependency failed[0m.
+       Output paths:
+         [35;1m/nix/store/jg5yxri9wz25la6vm5x2znqj38lgqnc1-nixos-system-collision-1[0m[0m[0m

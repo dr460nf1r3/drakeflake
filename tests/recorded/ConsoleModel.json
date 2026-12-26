@@ -12,10 +12,298 @@
           "/home/alice/.config/app"
         ]
       }
+    ],
+    "explanations": [
+      {
+        "load": null,
+        "run": null,
+        "trace": {
+          "error": "",
+          "places": [],
+          "running": false,
+          "state": ""
+        }
+      },
+      {
+        "load": {
+          "derivation": "",
+          "detail": "",
+          "freeBytes": 1,
+          "got": "",
+          "inPackages": false,
+          "key": "refused",
+          "lines": [
+            "CVE-2026-0001"
+          ],
+          "managed": false,
+          "name": "",
+          "names": [
+            "git-2.51.0"
+          ],
+          "ofUser": false,
+          "packages": [
+            "git"
+          ],
+          "places": [
+            {
+              "display": "own.nix",
+              "file": "/flake/own.nix",
+              "line": 3,
+              "local": true
+            }
+          ],
+          "problem": {
+            "also": [
+              "steam"
+            ],
+            "attr": "git",
+            "byHand": {
+              "cause": "defined",
+              "files": [
+                "own.nix"
+              ],
+              "line": "nixpkgs.config.permittedInsecurePackages = [ \"git-2.51.0\" ];"
+            },
+            "every": true,
+            "kind": "insecure",
+            "mergeable": true,
+            "name": "git-2.51.0",
+            "vulnerabilities": [
+              "CVE-2026-0001"
+            ]
+          },
+          "retry": "",
+          "specified": "",
+          "status": 403
+        },
+        "run": {
+          "derivation": "",
+          "detail": "",
+          "freeBytes": 1,
+          "got": "",
+          "inPackages": false,
+          "key": "refused",
+          "lines": [
+            "CVE-2026-0001"
+          ],
+          "managed": false,
+          "name": "",
+          "names": [
+            "git-2.51.0"
+          ],
+          "ofUser": false,
+          "packages": [
+            "git"
+          ],
+          "places": [
+            {
+              "display": "own.nix",
+              "file": "/flake/own.nix",
+              "line": 3,
+              "local": true
+            }
+          ],
+          "problem": {
+            "also": [
+              "steam"
+            ],
+            "attr": "git",
+            "byHand": {
+              "cause": "defined",
+              "files": [
+                "own.nix"
+              ],
+              "line": "nixpkgs.config.permittedInsecurePackages = [ \"git-2.51.0\" ];"
+            },
+            "every": true,
+            "kind": "insecure",
+            "mergeable": true,
+            "name": "git-2.51.0",
+            "vulnerabilities": [
+              "CVE-2026-0001"
+            ]
+          },
+          "retry": "",
+          "specified": "",
+          "status": 403
+        },
+        "trace": {
+          "error": "",
+          "places": [
+            {
+              "display": "own.nix",
+              "file": "/flake/own.nix",
+              "line": 3,
+              "local": true
+            }
+          ],
+          "running": false,
+          "state": "places"
+        }
+      },
+      {
+        "load": {
+          "derivation": "",
+          "detail": "",
+          "freeBytes": 1,
+          "got": "",
+          "inPackages": false,
+          "key": "refused",
+          "lines": [
+            "CVE-2026-0001"
+          ],
+          "managed": false,
+          "name": "",
+          "names": [
+            "git-2.51.0"
+          ],
+          "ofUser": false,
+          "packages": [
+            "git"
+          ],
+          "places": [
+            {
+              "display": "own.nix",
+              "file": "/flake/own.nix",
+              "line": 3,
+              "local": true
+            }
+          ],
+          "problem": {
+            "also": [
+              "steam"
+            ],
+            "attr": "git",
+            "byHand": null,
+            "every": true,
+            "kind": "insecure",
+            "mergeable": true,
+            "name": "git-2.51.0",
+            "vulnerabilities": [
+              "CVE-2026-0001"
+            ]
+          },
+          "retry": "",
+          "specified": "",
+          "status": 403
+        },
+        "run": {
+          "derivation": "",
+          "detail": "",
+          "freeBytes": 1,
+          "got": "",
+          "inPackages": false,
+          "key": "refused",
+          "lines": [
+            "CVE-2026-0001"
+          ],
+          "managed": false,
+          "name": "",
+          "names": [
+            "git-2.51.0"
+          ],
+          "ofUser": false,
+          "packages": [
+            "git"
+          ],
+          "places": [
+            {
+              "display": "own.nix",
+              "file": "/flake/own.nix",
+              "line": 3,
+              "local": true
+            }
+          ],
+          "problem": {
+            "also": [
+              "steam"
+            ],
+            "attr": "git",
+            "byHand": null,
+            "every": true,
+            "kind": "insecure",
+            "mergeable": true,
+            "name": "git-2.51.0",
+            "vulnerabilities": [
+              "CVE-2026-0001"
+            ]
+          },
+          "retry": "",
+          "specified": "",
+          "status": 403
+        },
+        "trace": {
+          "error": "",
+          "places": [
+            {
+              "display": "own.nix",
+              "file": "/flake/own.nix",
+              "line": 3,
+              "local": true
+            }
+          ],
+          "running": false,
+          "state": "places"
+        }
+      },
+      {
+        "load": {
+          "derivation": "",
+          "detail": "",
+          "freeBytes": null,
+          "got": "",
+          "inPackages": false,
+          "key": "",
+          "lines": [],
+          "managed": false,
+          "name": "",
+          "names": [],
+          "ofUser": false,
+          "packages": [],
+          "places": [],
+          "problem": null,
+          "retry": "",
+          "specified": "",
+          "status": null
+        },
+        "run": {
+          "derivation": "",
+          "detail": "",
+          "freeBytes": null,
+          "got": "",
+          "inPackages": false,
+          "key": "",
+          "lines": [],
+          "managed": false,
+          "name": "",
+          "names": [],
+          "ofUser": false,
+          "packages": [],
+          "places": [],
+          "problem": null,
+          "retry": "",
+          "specified": "",
+          "status": null
+        },
+        "trace": {
+          "error": "",
+          "places": [
+            {
+              "display": "own.nix",
+              "file": "/flake/own.nix",
+              "line": 3,
+              "local": true
+            }
+          ],
+          "running": false,
+          "state": "places"
+        }
+      }
     ]
   },
   "properties": {
     "conflicts": "json",
+    "explanations": "json",
     "line_count": "int",
     "prompt": "string",
     "prompt_core": "string",
@@ -70,6 +358,17 @@
         "columns: int",
         "rows: int"
       ]
+    },
+    "show_unit_log": {
+      "returns": "void",
+      "takes": [
+        "unit: string",
+        "of_user: bool"
+      ]
+    },
+    "trace_error": {
+      "returns": "void",
+      "takes": []
     }
   }
 }

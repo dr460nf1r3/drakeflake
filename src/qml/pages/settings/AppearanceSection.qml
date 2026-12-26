@@ -12,9 +12,7 @@ SettingsSection {
 
     required property var settingsModel
     required property bool macos
-    readonly property real labelWidth: blurLabel.implicitWidth
-
-    visible: !section.macos
+    readonly property real labelWidth: Math.max(blurLabel.implicitWidth, termsLabel.implicitWidth)
 
     SectionHeading {
         Layout.columnSpan: 2
@@ -25,10 +23,12 @@ SettingsSection {
         id: blurLabel
 
         Layout.minimumWidth: section.labelColumnWidth
+        visible: !section.macos
         text: qsTr("Blurred background:")
     }
 
     ColumnLayout {
+        visible: !section.macos
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
@@ -67,6 +67,37 @@ SettingsSection {
             id: blurError
 
             Layout.fillWidth: true
+        }
+    }
+
+    FieldLabel {
+        id: termsLabel
+
+        Layout.minimumWidth: section.labelColumnWidth
+        text: qsTr("Explanations:")
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
+
+        Controls.CheckBox {
+            id: termsBox
+
+            objectName: "showTerms"
+            text: qsTr("Explain terms")
+            checked: section.settingsModel.show_terms
+
+            onToggled: section.settingsModel.set_show_terms(termsBox.checked)
+        }
+
+        Controls.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
+            opacity: 0.75
+            textFormat: Text.PlainText
+            text: qsTr("Shows a small question mark behind some words. Point at it or click it to read what the word means.")
         }
     }
 }

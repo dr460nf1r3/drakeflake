@@ -1,0 +1,20 @@
+fetching path input 'path:/home/alice/system'
+error:
+       … while evaluating an expression to select 'drvPath' on it
+         at «internal»:1:552:
+       … while evaluating strict
+         at «internal»:1:552:
+       (stack trace truncated; use '--show-trace' to show the full trace)
+
+       error: attribute 'no-such-package' missing
+       at /nix/store/pdpv4snfrmlxpcv010czxqc6nd9x7l3c-source/pkgsmissing.nix:4:10:
+            3|   environment.systemPackages = [
+            4|     pkgs.no-such-package
+             |          ^
+            5|   ];
+
+       note: trace involved the following derivations:
+       derivation 'nixos-system-nixos-27.05.19700101.dirty'
+       derivation 'etc'
+       derivation 'dbus-1'
+       derivation 'system-path'

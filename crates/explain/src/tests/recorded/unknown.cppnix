@@ -1,0 +1,22 @@
+error:
+       … while calling the 'seq' builtin
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:408:18:
+          407|         options = checked options;
+          408|         config = checked (removeAttrs config [ "_module" ]);
+             |                  ^
+          409|         _module = checked (config._module);
+
+       … while calling the 'throw' builtin
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:380:13:
+          379|           else
+          380|             throw baseMsg
+             |             ^
+          381|         else
+
+       error: The option `services.opensh' does not exist. Definition values:
+       - In `/nix/store/pv5c1d3m35r2my6sgydk4r0xhq0541s0-source/unknown.nix':
+           {
+             enable = true;
+           }
+
+       Did you mean `services.openssh' or `services.opkssh'?

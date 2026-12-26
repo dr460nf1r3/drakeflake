@@ -1,0 +1,23 @@
+[33m![0m `--no-nom` is deprecated and will be removed in 5.0, use `--no-rom` (nh/crates/nh-core/src/util.rs:332)
+[32m>[0m Building NixOS configuration
+[[32;1m0[0m/2 built] [0m[K[[34;1m1[0m/[32;1m0[0m/2 built] [0m[K[K[31;1merror:[0m Cannot build '[35;1m/nix/store/bs0738mi2051wsv65jsn2yj131za26fp-drakeflake-demo-1.0.drv[0m'.
+       Reason: [31;1mbuilder failed with exit code 1[0m.
+       Output paths:
+         [35;1m/nix/store/g4lnl37y0p7giirrldnr5y14baf2krzx-drakeflake-demo-1.0[0m
+       Last 2 log lines:
+       > compiling
+       > main.c:3: error: expected x
+       For full logs, run:
+         [1mnix log /nix/store/bs0738mi2051wsv65jsn2yj131za26fp-drakeflake-demo-1.0.drv[0m[0m
+[[32;1m0[0m/2 built ([31;1m1 failed[0m)] [0m[K[K[?25h[31;1merror:[0m Cannot build '[35;1m/nix/store/db5xi264d3bbgyivpillj9kj1vy12krs-nixos-system-builder-1.drv[0m'.
+       Reason: [31;1m1 dependency failed[0m.
+       Output paths:
+         [35;1m/nix/store/q8x9jk9i21f8pgkds89f5m5q5f957gyw-nixos-system-builder-1[0m
+Error: [31mCommand exited with status ExitStatus(Exited(1))[0m
+
+[1mContext[0m:
+  0: Failed to build configuration
+     at crates/nh-nixos/src/nixos.rs:817:6
+
+[1mLocation[0m:
+  crates/nh-core/src/command.rs:955:7

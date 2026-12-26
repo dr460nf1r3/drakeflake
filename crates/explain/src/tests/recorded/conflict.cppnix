@@ -1,0 +1,25 @@
+error:
+       … while calling the 'derivationStrict' builtin
+         at «nix-internal»/derivation-internal.nix:37:12:
+           36|
+           37|   strict = derivationStrict drvAttrs;
+             |            ^
+           38|
+
+       … while evaluating the derivation attribute 'name'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/pkgs/stdenv/generic/make-derivation.nix:651:11:
+          650|         derivationArg = removeAttrs attrs removedOrReplacedAttrNames // {
+          651|           ${if (attrs ? name || (attrs ? pname && attrs ? version)) then "name" else null} =
+             |           ^
+          652|             let
+
+       … while evaluating the option `system.name':
+
+       … while evaluating the option `networking.hostName':
+
+       (stack trace truncated; use '--show-trace' to show the full, detailed trace)
+
+       error: The option `networking.hostName' has conflicting definition values:
+       - In `/nix/store/m79pa03q7ccdfgs6h9ilsw29kqjma0fr-source/conflict2.nix': "two"
+       - In `/nix/store/m79pa03q7ccdfgs6h9ilsw29kqjma0fr-source/conflict.nix': "one"
+       Use `lib.mkForce value` or `lib.mkDefault value` to change the priority on any of these definitions.

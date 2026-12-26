@@ -46,6 +46,7 @@ fn prompts(hub: &Hub) -> Vec<Option<Question>> {
             ConsoleMsg::Prompt(prompt) => Some(prompt),
             ConsoleMsg::Lines(_)
             | ConsoleMsg::HomeConflict(_)
+            | ConsoleMsg::Explain(_)
             | ConsoleMsg::Screen {
                 session: _,
                 changes: _,

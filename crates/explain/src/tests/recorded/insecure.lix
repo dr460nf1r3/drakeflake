@@ -1,0 +1,51 @@
+fetching path input 'path:/home/alice/system'
+error:
+       … while evaluating an expression to select 'drvPath' on it
+         at «internal»:1:552:
+       … while evaluating strict
+         at «internal»:1:552:
+       (stack trace truncated; use '--show-trace' to show the full trace)
+
+       error: Refusing to evaluate package 'hello-2.12.3' in /nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/pkgs/by-name/he/hello/package.nix:58 because it is marked as insecure
+
+       Known issues:
+        - CVE-2026-0001
+
+       You can install it anyway by allowing this package, using the
+       following methods:
+
+       a) To temporarily allow all insecure packages, you can use an environment
+          variable for a single invocation of the nix tools:
+
+            $ export NIXPKGS_ALLOW_INSECURE=1
+
+          Note: When using `nix shell`, `nix build`, `nix develop`, etc with a flake,
+                then pass `--impure` in order to allow use of environment variables.
+
+       b) for `nixos-rebuild` you can add ‘hello-2.12.3’ to
+          `nixpkgs.config.permittedInsecurePackages` in the configuration.nix,
+          like so:
+
+            {
+              nixpkgs.config.permittedInsecurePackages = [
+                "hello-2.12.3"
+              ];
+            }
+
+       c) For `nix-env`, `nix-build`, `nix-shell` or any other Nix command you can add
+          ‘hello-2.12.3’ to `permittedInsecurePackages` in
+          ~/.config/nixpkgs/config.nix, like so:
+
+            {
+              permittedInsecurePackages = [
+                "hello-2.12.3"
+              ];
+            }
+
+
+
+       note: trace involved the following derivations:
+       derivation 'nixos-system-nixos-27.05.19700101.dirty'
+       derivation 'etc'
+       derivation 'dbus-1'
+       derivation 'system-path'

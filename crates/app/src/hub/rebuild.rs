@@ -44,17 +44,28 @@ impl Exclusive {
             return Outcome::Failed;
         };
 
-        System::from(target.kind).review(self, target, mode, &dir)
+        self.note_mode(mode);
+        self.built(System::from(target.kind).review(self, target, mode, &dir))
     }
 
     pub fn rebuild(&self, target: &Target, mode: Mode) -> Outcome {
-        if mode == Mode::Vm {
-            return self.try_in_vm(target);
+        self.note_mode(mode);
+
+        self.built(if mode == Mode::Vm {
+            self.try_in_vm(target)
+        } else {
+            self.rebuild_with(target, mode, |request| {
+                request.system.rebuild(self, request)
+            })
+        })
+    }
+
+    fn built(&self, outcome: Outcome) -> Outcome {
+        if outcome.is_success() {
+            self.hub().operations().unbuilt().note_built();
         }
 
-        self.rebuild_with(target, mode, |request| {
-            request.system.rebuild(self, request)
-        })
+        outcome
     }
 
     pub(super) fn rebuild_with(

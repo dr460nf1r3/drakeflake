@@ -85,6 +85,7 @@ Item {
         secretsModel: fakeSecrets
 
         systemModel: FakeModel {
+            property bool running: false
             property bool target_ready: true
             property string target_error: ""
 

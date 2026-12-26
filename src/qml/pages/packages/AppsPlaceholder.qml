@@ -37,7 +37,7 @@ LoadingMessage {
             return Helpers.richText(placeholder.packages.error);
         if (placeholder.failed)
             return Helpers.richText(placeholder.catalog.error);
-        return placeholder.downloadable ? qsTr("nixpkgs has no such list, so it comes from the project nixos-appstream-data of Snowfall on GitHub. The download is about 12 MB and stays on this computer.") : "";
+        return placeholder.downloadable ? qsTr("nixpkgs has no such list, so it comes from the drakeflake-appstream project on GitHub, which reads the desktop and AppStream files of the packages from the binary cache. The download is about 19 MB and stays on this computer.") : "";
     }
 
     helpfulAction: Kirigami.Action {

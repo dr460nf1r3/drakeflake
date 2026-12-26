@@ -46,6 +46,11 @@ impl Lines {
     pub fn feed(&mut self, chunk: &[u8]) {
         for piece in chunk.split_inclusive(|byte| *byte == b'\n') {
             let text = piece.strip_suffix(b"\n").unwrap_or(piece);
+
+            if self.pending.len().saturating_add(text.len()) > MAX_LINE {
+                self.drop_overwritten();
+            }
+
             let room = MAX_LINE.saturating_sub(self.pending.len());
             self.pending.extend(text.iter().take(room));
 
@@ -53,6 +58,13 @@ impl Lines {
                 let line = core::mem::take(&mut self.pending);
                 self.send(&line);
             }
+        }
+    }
+
+    /// A progress line goes back to its start for each step, and an error can come after the last.
+    fn drop_overwritten(&mut self) {
+        if let Some(last) = self.pending.iter().rposition(|byte| *byte == b'\r') {
+            self.pending.drain(..=last);
         }
     }
 

@@ -9,6 +9,7 @@ mod draft_internals;
 mod filler;
 mod function_types;
 mod header_tour;
+mod known_term;
 mod missing_function;
 mod restating;
 mod semicolon;
@@ -30,7 +31,7 @@ use crate::structure;
 const EXCERPT_CHARS: usize = 50;
 
 /// Findings on one spot keep this order, since sorting by position is stable.
-const CHECKS: [Check; 17] = [
+const CHECKS: [Check; 18] = [
     artifacts::check,
     bare_component::check,
     blank_before::check,
@@ -42,6 +43,7 @@ const CHECKS: [Check; 17] = [
     filler::check,
     function_types::check,
     header_tour::check,
+    known_term::check,
     missing_function::check,
     restating::check,
     semicolon::check,

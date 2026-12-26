@@ -1,3 +1,4 @@
+use super::explain::ExplainMsg;
 use super::fleet::Reload;
 use super::{
     ChangesMsg, ConsoleMsg, FunctionsMsg, GenerationsMsg, ImagesMsg, InputsMsg, InstalledMsg,
@@ -90,7 +91,7 @@ impl Mailboxes {
             packages,
             changes,
             system: _,
-            console: _,
+            console,
             generations,
             images,
             // `SystemModel` tells it the flake, which it shows before a load ends.
@@ -118,12 +119,14 @@ impl Mailboxes {
         self.post_home(OptionsMsg::Reset);
         packages.post(PackagesMsg::Reset);
         fleet.post(fleet::FleetMsg::Reset(reload));
+        console.post(ConsoleMsg::Explain(ExplainMsg::Load(None)));
 
         if reload == Reload::SameFlake {
             changes.post(ChangesMsg::Reset(Staged::Keep));
             return;
         }
 
+        console.post(ConsoleMsg::Explain(ExplainMsg::Run(None)));
         changes.post(ChangesMsg::Reset(Staged::Drop));
         generations.post(GenerationsMsg::Reset);
         images.post(ImagesMsg::Reset);

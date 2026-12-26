@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
-use drakeflake_flake::{Nix, SystemKind, Target, same_flake};
+use drakeflake_flake::{FlakeError, Nix, SystemKind, Target, local_flake_dir, same_flake};
 use drakeflake_git::{FileState, file_state};
 
+use super::explain::{self, Surroundings};
 use super::host_list::{hosts_of, last_known};
 use super::ids::LoadGeneration;
 use super::impact::{self, ImpactMsg};
@@ -88,6 +89,7 @@ pub(super) fn resolve(
         Ok(host) => host,
         Err(error) => {
             log::error!("no usable host in {flake}: {error}");
+            explain_failed(services, nix, generation, &flake, &error);
             post_target_error(services, generation, flake, hosts, error.to_string());
             return None;
         }
@@ -128,6 +130,23 @@ fn post_target_error(
             error,
         });
     });
+}
+
+fn explain_failed(
+    services: Services<'_>,
+    nix: &Nix,
+    generation: LoadGeneration,
+    flake: &str,
+    error: &FlakeError,
+) {
+    let dir = local_flake_dir(flake);
+    let around = Surroundings::new(services.session, nix.context(), dir);
+
+    if let Some(message) = explain::of_load(error.output(), &around) {
+        services
+            .session
+            .post_if_current(generation, || services.mail.console.post(message));
+    }
 }
 
 pub fn set_managed(
@@ -215,7 +234,7 @@ fn choose_listed(
     list: &[drakeflake_flake::Host],
     preferred: Option<&str>,
     kind: Option<SystemKind>,
-) -> Result<drakeflake_flake::Host, drakeflake_flake::FlakeError> {
+) -> Result<drakeflake_flake::Host, FlakeError> {
     log::debug!("hosts {list:?}, preferred {preferred:?} {kind:?}");
     drakeflake_flake::find_host(context, list, preferred, kind)
 }
@@ -224,10 +243,10 @@ fn choose_listed(
 fn fallback_host(
     services: Services<'_>,
     flake: &str,
-    error: drakeflake_flake::FlakeError,
+    error: FlakeError,
     preferred: Option<&str>,
     kind: Option<SystemKind>,
-) -> Result<drakeflake_flake::Host, drakeflake_flake::FlakeError> {
+) -> Result<drakeflake_flake::Host, FlakeError> {
     let host = preferred.and_then(|name| last_known(services, flake, name, kind));
 
     let Some(host) = host else {

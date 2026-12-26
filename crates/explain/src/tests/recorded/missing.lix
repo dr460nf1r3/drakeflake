@@ -1,0 +1,15 @@
+fetching path input 'path:/home/alice/system'
+error:
+       … while evaluating an expression to select 'drvPath' on it
+         at «internal»:1:552:
+       … while evaluating strict
+         at «internal»:1:552:
+       (stack trace truncated; use '--show-trace' to show the full trace)
+
+       error: attribute 'hostNam' missing
+       at /nix/store/746g41b4n50f4l082jm7jsngwim6xj6r-source/missing.nix:3:43:
+            2| {
+            3|   networking.hostName = config.networking.hostNam;
+             |                                           ^
+            4| }
+       Did you mean hostName?

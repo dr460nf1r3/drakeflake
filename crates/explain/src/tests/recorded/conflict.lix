@@ -1,0 +1,12 @@
+fetching path input 'path:/home/alice/system'
+error:
+       … while evaluating an expression to select 'drvPath' on it
+         at «internal»:1:552:
+       … while evaluating strict
+         at «internal»:1:552:
+       (stack trace truncated; use '--show-trace' to show the full trace)
+
+       error: The option `networking.hostName' has conflicting definition values:
+       - In `/nix/store/brmhmhnpwx4917kqq1h52pnx0r0f7y8w-source/conflict2.nix': "two"
+       - In `/nix/store/brmhmhnpwx4917kqq1h52pnx0r0f7y8w-source/conflict.nix': "one"
+       Use `lib.mkForce value` or `lib.mkDefault value` to change the priority on any of these definitions.

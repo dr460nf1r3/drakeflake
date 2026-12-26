@@ -143,7 +143,7 @@ Item {
             const placeholder = findChild(page, "appsPlaceholder");
             verify(placeholder.visible);
             verify(!findChild(page, "appSearch").visible);
-            verify(placeholder.explanation.includes("GitHub") && placeholder.explanation.includes("12 MB"));
+            verify(placeholder.explanation.includes("GitHub") && placeholder.explanation.includes("19 MB"));
             compare(root.downloads, 0);
 
             placeholder.helpfulAction.trigger();

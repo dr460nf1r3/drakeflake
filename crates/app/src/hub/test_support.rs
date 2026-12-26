@@ -162,7 +162,8 @@ pub fn console_lines(hub: &Hub) -> Vec<String> {
                 changes: _,
             }
             | ConsoleMsg::Prompt(_)
-            | ConsoleMsg::HomeConflict(_) => Vec::new(),
+            | ConsoleMsg::HomeConflict(_)
+            | ConsoleMsg::Explain(_) => Vec::new(),
         })
         .collect()
 }

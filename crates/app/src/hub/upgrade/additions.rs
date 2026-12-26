@@ -204,7 +204,7 @@ fn packages(cache: &Cache, loaded: &[Loaded]) -> BTreeSet<String> {
 }
 
 /// The name of a derivation ends before the first dash that a digit follows, as in Nix itself.
-fn package_name(derivation: &str) -> String {
+pub(in crate::hub) fn package_name(derivation: &str) -> String {
     derivation
         .match_indices('-')
         .filter_map(|(dash, _)| derivation.split_at_checked(dash))

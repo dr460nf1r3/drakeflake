@@ -172,6 +172,7 @@ impl Loader<'_> {
             }
             (Err(error), _) | (_, Err(error)) => {
                 log_step_failure(&format!("home manager options of {user}"), &error);
+                self.explain(error.output());
                 self.post_home_for(user, vec![OptionsMsg::IndexError(error.to_string())]);
                 false
             }

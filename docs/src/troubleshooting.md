@@ -184,11 +184,14 @@ See [Hosts of the other platform](darwin.md#hosts-of-the-other-platform).
 **Cause**
 
 The build or the switch failed. The **Console** shows its output, and the last
-lines usually name the problem.
+lines usually name the problem. For the common errors, a second message above
+the output says what they mean, see
+[When something fails](applying.md#when-something-fails).
 
 **Solution**
 
-1. Read the last lines in the **Console**.
+1. Read the message above the output and use its buttons. If it only repeats the
+   error, read the last lines in the **Console**.
 2. Click **Restore Previous File** on the **Console** page to put the
    generated file back as it was before the apply.
 3. To go back further, use the **History** page, see

@@ -94,6 +94,7 @@ fn a_check_without_a_system_fails_instead_of_staying_pending() {
             setting,
             input,
             result,
+            explained: _,
         },
     ] = posted.as_slice()
     else {

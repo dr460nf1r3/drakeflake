@@ -81,10 +81,12 @@ description. It opens next to the list of packages when you open **Packages**.
 After you opened the details of a package, **Browse Apps** at the top of the
 page brings it back. It is offered for NixOS systems only.
 
-nixpkgs has no such list, so it comes from the nixos-appstream-data project of
-Snowfall on GitHub. The first time you open the page, it offers to **Download**
-the list, which is about 12 MB. The app keeps it in
-`~/.cache/drakeflake/app-catalog`.
+nixpkgs has no such list, so it comes from the
+[drakeflake-appstream](https://github.com/dr460nf1r3/drakeflake-appstream)
+project on GitHub. The project reads the desktop and AppStream files that the
+packages of nixpkgs ship from the binary cache. The first time you open the
+page, it offers to **Download** the list, which is about 19 MB with its icons.
+The app keeps it in `~/.cache/drakeflake/app-catalog`.
 
 ![Browse Apps next to the package list](images/apps.png)
 
@@ -106,6 +108,10 @@ instead. Apps whose package your nixpkgs does not have are left out.
 If the project has published a newer list, the page offers **Refresh**. The app
 never replaces the list by itself. If a download fails, the page keeps the list
 it has and shows the error.
+
+If the error says that a file does not match the manifest, its size or SHA-256
+checksum is not the published one, so the app did not use the file. This can
+happen while the project publishes a new list. Try again later.
 
 > **Note:** Packages inside of a package set, for example `kdePackages.kate`,
 > have no **installed** tag, even if your system has them.

@@ -13,6 +13,10 @@ use drakeflake_impact::{FirewallChange, Impact, Port};
 use interface::Interface;
 use serde_json::{Value, json};
 
+use crate::hub::editor::Location;
+use crate::hub::explain::Explained;
+use crate::hub::package_policy::{ByHand, Cause, Kind, Problem};
+
 const UPDATE: &str = "scripts/record-models.sh";
 
 /// Compares the model in `models/<source>.rs` with its recording, or writes it for `UPDATE`.
@@ -98,6 +102,59 @@ pub fn impact(firewall: Option<FirewallChange>) -> Impact {
         old_size: 1,
         new_size: 2,
     }
+}
+
+/// What the Console and the staged checks show. The last one lacks what may be missing.
+pub fn explained() -> Vec<Explained> {
+    problems()
+        .into_iter()
+        .map(|problem| Explained {
+            key: "refused",
+            names: vec!["git-2.51.0".to_owned()],
+            places: vec![location()],
+            lines: vec!["CVE-2026-0001".to_owned()],
+            packages: vec!["git".into()],
+            status: Some(403),
+            free_bytes: Some(1),
+            problem: Some(problem),
+            ..Explained::default()
+        })
+        .chain([Explained::default()])
+        .collect()
+}
+
+pub fn location() -> Location {
+    Location {
+        file: "/flake/own.nix".into(),
+        line: 3,
+        display: "own.nix".to_owned(),
+        local: true,
+    }
+}
+
+pub fn problems() -> Vec<Problem> {
+    let full = Problem {
+        attr: "git".into(),
+        kind: Kind::Insecure,
+        name: "git-2.51.0".to_owned(),
+        also: vec!["steam".to_owned()],
+        vulnerabilities: vec!["CVE-2026-0001".to_owned()],
+        mergeable: true,
+        every: true,
+        by_hand: Some(ByHand {
+            cause: Cause::Defined,
+            files: vec!["own.nix".to_owned()],
+            line: "nixpkgs.config.permittedInsecurePackages = [ \"git-2.51.0\" ];".to_owned(),
+        }),
+    };
+
+    vec![
+        full.clone(),
+        Problem {
+            by_hand: None,
+            ..full
+        },
+    ]
 }
 
 pub fn ports() -> FirewallChange {

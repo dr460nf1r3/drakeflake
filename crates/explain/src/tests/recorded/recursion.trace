@@ -1,0 +1,218 @@
+error:
+       … while calling the 'derivationStrict' builtin
+         at «nix-internal»/derivation-internal.nix:37:12:
+           36|
+           37|   strict = derivationStrict drvAttrs;
+             |            ^
+           38|
+
+       … while evaluating the derivation attribute 'name'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/pkgs/stdenv/generic/make-derivation.nix:651:11:
+          650|         derivationArg = removeAttrs attrs removedOrReplacedAttrNames // {
+          651|           ${if (attrs ? name || (attrs ? pname && attrs ? version)) then "name" else null} =
+             |           ^
+          652|             let
+
+       … while evaluating the `name` attribute passed to builtins.derivationStrict
+
+       … from call site
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/pkgs/stdenv/generic/make-derivation.nix:682:13:
+          681|             in
+          682|             sanitizeDerivationName (
+             |             ^
+          683|               if attrs ? name then
+
+       … while calling anonymous lambda
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/strings.nix:2966:5:
+         2965|     in
+         2966|     string:
+             |     ^
+         2967|     # First detect the common case of already valid strings, to speed those up
+
+       … while evaluating a branch condition
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/strings.nix:2968:5:
+         2967|     # First detect the common case of already valid strings, to speed those up
+         2968|     if stringLength string <= 207 && okRegex string != null then
+             |     ^
+         2969|       unsafeDiscardStringContext string
+
+       … in the left operand of the AND (&&) operator
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/strings.nix:2968:35:
+         2967|     # First detect the common case of already valid strings, to speed those up
+         2968|     if stringLength string <= 207 && okRegex string != null then
+             |                                   ^
+         2969|       unsafeDiscardStringContext string
+
+       … in the argument of the not operator
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/strings.nix:2968:28:
+         2967|     # First detect the common case of already valid strings, to speed those up
+         2968|     if stringLength string <= 207 && okRegex string != null then
+             |                            ^
+         2969|       unsafeDiscardStringContext string
+
+       … while calling the 'lessThan' builtin
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/strings.nix:2968:28:
+         2967|     # First detect the common case of already valid strings, to speed those up
+         2968|     if stringLength string <= 207 && okRegex string != null then
+             |                            ^
+         2969|       unsafeDiscardStringContext string
+
+       … while calling the 'stringLength' builtin
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/strings.nix:2968:8:
+         2967|     # First detect the common case of already valid strings, to speed those up
+         2968|     if stringLength string <= 207 && okRegex string != null then
+             |        ^
+         2969|       unsafeDiscardStringContext string
+
+       … while evaluating the attribute 'name'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/nixos/modules/system/activation/top-level.nix:60:7:
+           59|     {
+           60|       name = "nixos-system-${config.system.name}-${config.system.nixos.label}";
+             |       ^
+           61|       preferLocalBuild = true;
+
+       … from call site
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/nixos/modules/system/activation/top-level.nix:60:30:
+           59|     {
+           60|       name = "nixos-system-${config.system.name}-${config.system.nixos.label}";
+             |                              ^
+           61|       preferLocalBuild = true;
+
+       … while calling anonymous lambda
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:287:38:
+          286|             let
+          287|               recurse = mapAttrs (n: v: if v._type or null == "option" then v.value else recurse v);
+             |                                      ^
+          288|             in
+
+       … while evaluating the attribute 'value'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1254:9:
+         1253|         options = [ ];
+         1254|         value = addErrorContext "while evaluating the option `${showOption loc}':" (
+             |         ^
+         1255|           if options ? apply then options.apply res.mergedValue else res.mergedValue
+
+       … while evaluating the option `system.name':
+
+       … while evaluating the attribute 'mergedValue'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1428:5:
+         1427|     # Type-check the remaining definitions, and merge them. Or throw if no definitions.
+         1428|     mergedValue =
+             |     ^
+         1429|       if isDefined then
+
+       … while evaluating a branch condition
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1429:7:
+         1428|     mergedValue =
+         1429|       if isDefined then
+             |       ^
+         1430|         if type.merge ? v2 then
+
+       … while evaluating the attribute 'values'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1417:11:
+         1416|         {
+         1417|           values =
+             |           ^
+         1418|             # Sort mkOrder properties.
+
+       … while evaluating a branch condition
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1419:13:
+         1418|             # Sort mkOrder properties.
+         1419|             if any (def: def.value._type or "" == "order") defsFiltered.values then
+             |             ^
+         1420|               sortProperties defsFiltered.values
+
+       … while calling the 'any' builtin
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1419:16:
+         1418|             # Sort mkOrder properties.
+         1419|             if any (def: def.value._type or "" == "order") defsFiltered.values then
+             |                ^
+         1420|               sortProperties defsFiltered.values
+
+       … while calling anonymous lambda
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1419:21:
+         1418|             # Sort mkOrder properties.
+         1419|             if any (def: def.value._type or "" == "order") defsFiltered.values then
+             |                     ^
+         1420|               sortProperties defsFiltered.values
+
+       … while evaluating the attribute 'value._type'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1623:67:
+         1622|       strip =
+         1623|         def: if def.value._type or "" == "override" then def // { value = def.value.content; } else def;
+             |                                                                   ^
+         1624|     in
+
+       … while evaluating the attribute 'value.content'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1805:22:
+         1804|     _type = "override";
+         1805|     inherit priority content;
+             |                      ^
+         1806|   };
+
+       … while evaluating the attribute 'default'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/nixos/modules/system/activation/top-level.nix:309:7:
+          308|       type = types.str;
+          309|       default = if config.networking.hostName == "" then "unnamed" else config.networking.hostName;
+             |       ^
+          310|       defaultText = literalExpression ''
+
+       … while evaluating a branch condition
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/nixos/modules/system/activation/top-level.nix:309:17:
+          308|       type = types.str;
+          309|       default = if config.networking.hostName == "" then "unnamed" else config.networking.hostName;
+             |                 ^
+          310|       defaultText = literalExpression ''
+
+       … from call site
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/nixos/modules/system/activation/top-level.nix:309:20:
+          308|       type = types.str;
+          309|       default = if config.networking.hostName == "" then "unnamed" else config.networking.hostName;
+             |                    ^
+          310|       defaultText = literalExpression ''
+
+       … while calling anonymous lambda
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:287:38:
+          286|             let
+          287|               recurse = mapAttrs (n: v: if v._type or null == "option" then v.value else recurse v);
+             |                                      ^
+          288|             in
+
+       … while evaluating the attribute 'value'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1254:9:
+         1253|         options = [ ];
+         1254|         value = addErrorContext "while evaluating the option `${showOption loc}':" (
+             |         ^
+         1255|           if options ? apply then options.apply res.mergedValue else res.mergedValue
+
+       … while evaluating the option `networking.hostName':
+
+       (8 duplicate frames omitted)
+
+       … from call site
+         at /nix/store/6zm18acgnnmm90wq54yi6q4mmrpp7sch-source/recursion.nix:3:38:
+            2| {
+            3|   networking.hostName = lib.mkForce (config.networking.hostName + "x");
+             |                                      ^
+            4| }
+
+       … while calling anonymous lambda
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:287:38:
+          286|             let
+          287|               recurse = mapAttrs (n: v: if v._type or null == "option" then v.value else recurse v);
+             |                                      ^
+          288|             in
+
+       … while evaluating the attribute 'value'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1254:9:
+         1253|         options = [ ];
+         1254|         value = addErrorContext "while evaluating the option `${showOption loc}':" (
+             |         ^
+         1255|           if options ? apply then options.apply res.mergedValue else res.mergedValue
+
+       error: infinite recursion encountered
+       at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/lib/modules.nix:1254:9:
+         1253|         options = [ ];
+         1254|         value = addErrorContext "while evaluating the option `${showOption loc}':" (
+             |         ^
+         1255|           if options ? apply then options.apply res.mergedValue else res.mergedValue

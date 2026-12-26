@@ -38,6 +38,7 @@ impl ConsoleModel {
             ConsoleMsg::Prompt(question) => self.on_prompt(question),
             ConsoleMsg::HomeConflict(None) => self.conflicts = Conflicts::default(),
             ConsoleMsg::HomeConflict(Some(conflict)) => self.conflicts.add(conflict),
+            ConsoleMsg::Explain(message) => self.explanations.handle(message),
         }
     }
 

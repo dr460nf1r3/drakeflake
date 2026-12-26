@@ -16,6 +16,7 @@ Kirigami.ScrollablePage {
     required property var app
     readonly property var system: page.app.systemModel
     readonly property var consoleModel: page.app.consoleModel
+    readonly property var explanations: page.consoleModel.explanations
     readonly property bool running: page.system.running
     readonly property color textColor: page.app.consoleColors.loaded ? page.app.consoleColors.text : Kirigami.Theme.textColor
     readonly property int terminalColumns: Math.floor((list.width - scrollBar.width - Kirigami.Units.largeSpacing * 2) / metrics.advanceWidth("M")) - 1
@@ -113,6 +114,13 @@ Kirigami.ScrollablePage {
             busy: page.system.running
 
             onRetryRequested: page.consoleModel.retry_with_backups()
+        }
+
+        ErrorExplanation {
+            Layout.fillWidth: true
+            app: page.app
+            explained: page.running ? null : page.explanations.run ?? page.explanations.load
+            trace: page.explanations.trace
         }
     }
     background: Rectangle {

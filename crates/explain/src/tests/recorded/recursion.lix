@@ -1,0 +1,14 @@
+fetching path input 'path:/home/alice/system'
+error:
+       … while evaluating an expression to select 'drvPath' on it
+         at «internal»:1:552:
+       … while evaluating strict
+         at «internal»:1:552:
+       (stack trace truncated; use '--show-trace' to show the full trace)
+
+       error: infinite recursion encountered
+       at /nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/lib/modules.nix:1254:9:
+         1253|         options = [ ];
+         1254|         value = addErrorContext "while evaluating the option `${showOption loc}':" (
+             |         ^
+         1255|           if options ? apply then options.apply res.mergedValue else res.mergedValue

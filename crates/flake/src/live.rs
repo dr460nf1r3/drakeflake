@@ -1,3 +1,5 @@
+mod errors;
+
 use std::time::Instant;
 
 use drakeflake_render::{OptionName, PackageAttr, UserName};

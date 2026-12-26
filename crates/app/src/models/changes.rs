@@ -71,6 +71,7 @@ impl ChangeModel {
     qproperty!("revision", Read = revision, Notify = changed);
     qproperty!("checks_pending", Read = checks_pending, Notify = changed);
     qproperty!("checks_failed", Read = checks_failed, Notify = changed);
+    qproperty!("failed_check", Read = failed_check, Notify = changed);
     qproperty!("impact", Read = impact, Notify = changed);
 
     pub fn checks_pending(&self) -> i32 {
@@ -90,10 +91,7 @@ impl ChangeModel {
     }
 
     pub fn error(&self) -> String {
-        match &self.managed_read {
-            ManagedRead::Failed(error) => error.clone(),
-            ManagedRead::Pending | ManagedRead::Done => String::new(),
-        }
+        self.managed_read.error()
     }
 
     pub const fn ready(&self) -> bool {
@@ -102,6 +100,10 @@ impl ChangeModel {
 
     pub const fn revision(&self) -> i32 {
         self.revision
+    }
+
+    pub fn failed_check(&self) -> Value {
+        self.explained_check()
     }
 
     pub fn impact(&self) -> Value {

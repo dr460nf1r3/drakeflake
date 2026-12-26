@@ -1,0 +1,15 @@
+[K[[32;1m0[0m/2 built] [0m[?2026l[?2026h[K[[34;1m1[0m/[32;1m0[0m/2 built] [0m[?2026l[?2026h[K[2mdrakeflake-demo> [0mcompiling[0m
+[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-1.0[0m[0m[?2026l[?2026h[K[2mdrakeflake-demo> [0mmain.c:3: error: expected x[0m
+[[34;1m1[0m/[32;1m0[0m/2 built] building [1mdrakeflake-demo-1.0[0m[0m[?2026l[?2026h[K[31;1merror:[0m Cannot build '[35;1m/nix/store/bs0738mi2051wsv65jsn2yj131za26fp-drakeflake-demo-1.0.drv[0m'.
+       Reason: [31;1mbuilder failed with exit code 1[0m.
+       Output paths:
+         [35;1m/nix/store/g4lnl37y0p7giirrldnr5y14baf2krzx-drakeflake-demo-1.0[0m
+       Last 2 log lines:
+       > compiling
+       > main.c:3: error: expected x
+       For full logs, run:
+         [1mnix log /nix/store/bs0738mi2051wsv65jsn2yj131za26fp-drakeflake-demo-1.0.drv[0m[0m
+[[32;1m0[0m/2 built ([31;1m1 failed[0m)] [0m[?2026l[K[31;1merror:[0m [35;1mCannot build '[35;1m/nix/store/db5xi264d3bbgyivpillj9kj1vy12krs-nixos-system-builder-1.drv[0m'.
+       Reason: [31;1m1 dependency failed[0m.
+       Output paths:
+         [35;1m/nix/store/q8x9jk9i21f8pgkds89f5m5q5f957gyw-nixos-system-builder-1[0m[0m[0m

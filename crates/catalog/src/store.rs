@@ -4,13 +4,15 @@ use std::path::{Path, PathBuf};
 
 use drakeflake_exec::Context;
 use flate2::read::GzDecoder;
+use serde::Serialize;
 
 use crate::error::CatalogError;
 use crate::languages::Languages;
+use crate::manifest::Version;
 use crate::{Catalog, icons, source, xml};
 
 const APPS_FILE: &str = "apps.json";
-const TAG_FILE: &str = "tag";
+const VERSION_FILE: &str = "version.json";
 const ICONS_DIR: &str = "icons";
 const MAX_LIST_BYTES: u64 = 256 * 1024 * 1024;
 
@@ -69,13 +71,20 @@ impl Store {
         replaced
     }
 
-    /// Whether Snowfall published another list than the stored one.
+    /// Whether another list than the stored one is published.
     pub fn has_newer(&self, exec: &Context) -> Result<bool, CatalogError> {
-        let path = self.dir.join(TAG_FILE);
-        let known = fs::read_to_string(&path).map_err(|error| CatalogError::Files(path, error))?;
-        let newest = source::tag(exec, source::LIST)?;
+        let newest = source::manifest(exec)?;
 
-        Ok(!newest.is_empty() && newest != known)
+        Ok(self.version().as_ref() != Some(newest.version()))
+    }
+
+    /// `None` for a list that an older DrakeFlake stored.
+    fn version(&self) -> Option<Version> {
+        let text = fs::read_to_string(self.dir.join(VERSION_FILE)).ok()?;
+
+        serde_json::from_str(&text)
+            .inspect_err(|error| log::warn!("the stored list of apps has no version: {error}"))
+            .ok()
     }
 
     fn parsed(&self) -> Option<Catalog> {
@@ -115,9 +124,10 @@ fn build(dir: &Path, exec: &Context, languages: &Languages) -> Result<(), Catalo
     let icons = dir.join(ICONS_DIR);
     fs::create_dir_all(&icons).map_err(used(&icons))?;
 
-    let tag = source::download(exec, source::LIST, &dir.join(source::LIST))?;
+    let manifest = source::manifest(exec)?;
+    source::download(exec, &manifest, source::LIST, &dir.join(source::LIST))?;
     let archive = dir.join(source::ICONS);
-    source::download(exec, source::ICONS, &archive)?;
+    source::download(exec, &manifest, source::ICONS, &archive)?;
 
     let count = File::open(&archive)
         .and_then(|file| icons::unpack(BufReader::new(file), &icons))
@@ -133,7 +143,10 @@ fn build(dir: &Path, exec: &Context, languages: &Languages) -> Result<(), Catalo
 
     log::info!("downloaded {} apps and {count} icons", catalog.apps.len());
 
-    for (name, text) in [(APPS_FILE, to_json(&catalog)?), (TAG_FILE, tag)] {
+    for (name, text) in [
+        (APPS_FILE, to_json(&catalog)?),
+        (VERSION_FILE, to_json(manifest.version())?),
+    ] {
         let path = dir.join(name);
         fs::write(&path, text).map_err(used(&path))?;
     }
@@ -155,8 +168,8 @@ fn read_list(dir: &Path, languages: &Languages) -> Result<Catalog, CatalogError>
     Ok(catalog)
 }
 
-fn to_json(catalog: &Catalog) -> Result<String, CatalogError> {
-    serde_json::to_string(catalog).map_err(CatalogError::Json)
+fn to_json(value: &impl Serialize) -> Result<String, CatalogError> {
+    serde_json::to_string(value).map_err(CatalogError::Json)
 }
 
 fn remove(dir: &Path) -> Result<(), CatalogError> {

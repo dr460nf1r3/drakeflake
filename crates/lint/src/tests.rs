@@ -66,6 +66,7 @@ const fn suppressible(rule: Rule) -> bool {
         | Rule::Filler
         | Rule::FunctionTypes
         | Rule::HeaderTour
+        | Rule::KnownTerm
         | Rule::Restating
         | Rule::Semicolon
         | Rule::SeparateStatements
@@ -98,6 +99,7 @@ fn every_reported_rule_can_be_allowed_by_name() {
         Rule::Filler,
         Rule::FunctionTypes,
         Rule::HeaderTour,
+        Rule::KnownTerm,
         Rule::Restating,
         Rule::Semicolon,
         Rule::SeparateStatements,

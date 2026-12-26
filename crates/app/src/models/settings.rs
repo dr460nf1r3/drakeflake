@@ -67,6 +67,7 @@ impl SettingsModel {
     );
     qproperty!("log_level", Read = log_level, Notify = state_changed);
     qproperty!("auto_commit", Read = auto_commit, Notify = state_changed);
+    qproperty!("show_terms", Read = show_terms, Notify = state_changed);
     qproperty!(
         "tray_autostart",
         Read = tray_autostart,
@@ -133,6 +134,10 @@ impl SettingsModel {
 
     pub fn auto_commit(&self) -> bool {
         self.config.read(|config| config.general.auto_commit)
+    }
+
+    pub fn show_terms(&self) -> bool {
+        self.config.read(|config| config.general.show_terms)
     }
 
     pub const fn tray_autostart(&self) -> bool {
@@ -295,6 +300,13 @@ impl SettingsModel {
         self.hub.set_auto_commit(enabled);
         self.config
             .update(|config| config.general.auto_commit = enabled);
+        self.state_changed();
+    }
+
+    #[qslot]
+    pub fn set_show_terms(&mut self, enabled: bool) {
+        self.config
+            .update(|config| config.general.show_terms = enabled);
         self.state_changed();
     }
 

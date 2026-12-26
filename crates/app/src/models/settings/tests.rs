@@ -89,3 +89,12 @@ fn the_global_menu_probe_answers_later() {
 
     assert!(model.global_menu());
 }
+
+#[test]
+fn the_explanations_are_shown_until_they_are_turned_off() {
+    let mut model = SettingsModel::default();
+    assert!(model.show_terms());
+
+    model.set_show_terms(false);
+    assert!(!model.show_terms());
+}

@@ -9,6 +9,7 @@ mod draft_internals;
 mod filler;
 mod function_types;
 mod header_tour;
+mod known_term;
 mod missing_function;
 mod restating;
 mod semicolon;

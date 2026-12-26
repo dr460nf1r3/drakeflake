@@ -1,13 +1,26 @@
-use serde_json::json;
+use serde_json::{Value, json};
 
-use super::model_with_managed;
 use super::sources::{from_pull, pin};
+use super::{Check, check, model_with_managed, setting};
 use crate::hub::ChangesMsg;
 use crate::hub::pins::Pinned;
 use crate::models::changes::{ChangeModel, impact};
 use crate::models::recorded;
 
 const HARDWARE: &str = "lenovo/thinkpad/t480";
+
+fn failed_checks() -> impl Iterator<Item = (&'static str, Value)> {
+    recorded::explained().into_iter().map(|explained| {
+        let mut model = ChangeModel::default();
+        let failed = Check {
+            explained: Some(Box::new(explained)),
+            ..check("true")
+        };
+
+        model.checks.insert(setting("a.enable"), failed);
+        ("failed_check", model.failed_check())
+    })
+}
 
 fn model() -> ChangeModel {
     let mut model = model_with_managed();
@@ -59,6 +72,7 @@ fn the_model_is_recorded() {
         ("setting", model.setting("a.enable".to_owned(), none())),
         ("setting", model.setting("b.enable".to_owned(), none())),
         ("package_states", model.package_states("git".to_owned())),
+        ("failed_check", model.failed_check()),
         ("specialisations", model.specialisations()),
         ("managed_list", model.managed_list()),
         ("source_list", model.source_list()),
@@ -70,5 +84,6 @@ fn the_model_is_recorded() {
     ];
 
     examples.extend(impact::tests::every_form().map(|form| ("impact", form)));
+    examples.extend(failed_checks());
     recorded::check("changes", &examples);
 }

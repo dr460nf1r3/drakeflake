@@ -1,0 +1,23 @@
+fetching path input 'path:/home/alice/system'
+error:
+       … while calling the 'seq' builtin
+         at /nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/lib/modules.nix:408:18:
+          407|         options = checked options;
+          408|         config = checked (removeAttrs config [ "_module" ]);
+             |                  ^
+          409|         _module = checked (config._module);
+
+       … caused by explicit throw
+         at /nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source/lib/modules.nix:380:13:
+          379|           else
+          380|             throw baseMsg
+             |             ^
+          381|         else
+
+       error: The option `services.opensh' does not exist. Definition values:
+       - In `/nix/store/xnkbybrhyq26s97dd7p6zy4c13332w70-source/unknown.nix':
+           {
+             enable = true;
+           }
+
+       Did you mean `services.openssh' or `services.opkssh'?

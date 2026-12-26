@@ -39,6 +39,25 @@ function steps(test) {
             delay: 500
         },
         {
+            name: "a list that does not match its manifest is refused",
+            skip: () => test.offline,
+            run: () => placeholder().helpfulAction.trigger(),
+            timeout: 60000,
+            until: () => !catalog().downloading && (catalog().error !== "" || catalog().state === Kinds.appsReady),
+            then: () => {
+                test.check(catalog().error.includes("does not match the manifest"), "refusal: " + catalog().error);
+                test.check(catalog().state === Kinds.appsAbsent && page().rows.length === 0, "refused list used: " + catalog().state);
+                test.check(placeholder().visible && placeholder().helpfulAction.enabled, "no second try offered");
+            },
+            delay: 500
+        },
+        {
+            name: "screenshot a refused list of apps",
+            skip: () => test.offline,
+            run: () => test.shot("08d-apps-refused"),
+            delay: 500
+        },
+        {
             name: "download the list of apps",
             skip: () => test.offline,
             run: () => placeholder().helpfulAction.trigger(),

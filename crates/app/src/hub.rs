@@ -21,6 +21,7 @@ pub mod emulator;
 pub mod entries;
 mod error;
 mod evaluation;
+pub mod explain;
 mod facade;
 pub mod flake_search;
 pub mod fleet;

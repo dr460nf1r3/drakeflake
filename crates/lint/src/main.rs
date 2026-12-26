@@ -1,4 +1,5 @@
 mod finding;
+mod glossary;
 mod pattern;
 mod rule;
 mod rules;

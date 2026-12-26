@@ -135,7 +135,11 @@ impl ChangeModel {
                 setting,
                 input,
                 result,
-            } => self.on_checked(setting, input, result.map_err(|error| error.to_string())),
+                explained,
+            } => {
+                let result = result.map_err(|error| error.to_string());
+                self.on_checked(setting, input, result, explained);
+            }
             ChangesMsg::Impact(message) => self.impact.handle(message),
             ChangesMsg::Options(settings) => self.stage_all(settings),
         }

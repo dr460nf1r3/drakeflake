@@ -2,6 +2,7 @@
 members = [
     "crates/render",
     "crates/exec",
+    "crates/explain",
     "crates/fs",
     "crates/plan",
     "crates/hardware",
@@ -59,6 +60,7 @@ drakeflake-edit = { path = "crates/edit" }
 drakeflake-customise = { path = "crates/customise" }
 drakeflake-evaluate = { path = "crates/evaluate" }
 drakeflake-exec = { path = "crates/exec" }
+drakeflake-explain = { path = "crates/explain" }
 drakeflake-file = { path = "crates/file" }
 drakeflake-fleet = { path = "crates/fleet" }
 drakeflake-fleet-check = { path = "crates/fleet-check" }
@@ -107,6 +109,7 @@ rustix = "1"
 saphyr = { version = "0.4.1", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = { version = "0.11", default-features = false }
 syn = { version = "2", features = ["full"] }
 tar = { version = "0.4", default-features = false }
 tempfile = "3"

@@ -1,0 +1,5 @@
+error: Path 'flake.nix' in the repository "/home/alice/system" is not tracked by Git.
+
+       To make it visible to Nix, run:
+
+       git -C "/home/alice/system" add -N "flake.nix"

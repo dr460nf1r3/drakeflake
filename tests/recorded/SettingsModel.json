@@ -42,6 +42,7 @@
     "layout_mode": "string",
     "layout_rules": "string",
     "log_level": "string",
+    "show_terms": "bool",
     "tray_autostart": "bool",
     "tray_settings": "json",
     "version": "string",
@@ -112,6 +113,12 @@
       "returns": "void",
       "takes": [
         "name: string"
+      ]
+    },
+    "set_show_terms": {
+      "returns": "void",
+      "takes": [
+        "enabled: bool"
       ]
     },
     "set_tray_autostart": {

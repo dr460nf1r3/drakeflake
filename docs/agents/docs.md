@@ -13,6 +13,11 @@
   real host, and `09e-inputs-preview` compares no versions for a test host. Take
   both from a changed QML copy (`DRAKEFLAKE_QML_DIR`).
 - `darwin-settings.png` and `darwin-option-details.png` need a Mac.
+- `docs/src/glossary.md` is generated. The texts live in
+  `src/qml/main/glossary.js`. Run `scripts/glossary-docs.sh` after a change
+  there or after a heading was renamed that a term links to. A test of
+  `drakeflake-lint` compares the page, so the flake check `lint` fails when it is
+  out of date.
 - The app shows these pages in **Documentation**. The package copies `docs/src`
   at build time (`DRAKEFLAKE_DOCS_DIR`).
 - The app renders Markdown text and tables, fenced code, `images/` paths, `<img>`

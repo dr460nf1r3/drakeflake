@@ -11,6 +11,15 @@ pub(super) enum ManagedRead {
     Failed(String),
 }
 
+impl ManagedRead {
+    pub(super) fn error(&self) -> String {
+        match self {
+            Self::Failed(error) => error.clone(),
+            Self::Pending | Self::Done => String::new(),
+        }
+    }
+}
+
 impl ChangeModel {
     pub(super) fn plan(&self) -> ManagedState {
         self.changes.plan(&self.managed)

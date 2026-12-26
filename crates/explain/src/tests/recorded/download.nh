@@ -1,0 +1,31 @@
+[33m![0m `--no-nom` is deprecated and will be removed in 5.0, use `--no-rom` (nh/crates/nh-core/src/util.rs:332)
+[32m>[0m Building NixOS configuration
+[[34;1m1[0m/[32;1m0[0m/2 built] building [1mfile.tar.gz[0m: Warning: Problem : timeout. Retrying in 4 seconds. 1 retry left.[0m[K[[34;1m1[0m/[32;1m0[0m/2 built] building [1mfile.tar.gz[0m: curl: (6) Could not resolve host: no-such-host.invalid[0m[K[K[31;1merror:[0m Cannot build '[35;1m/nix/store/zynl1afsr4r5yk8fyly84h1q0h8wks7b-file.tar.gz.drv[0m'.
+       Reason: [31;1mbuilder failed with exit code 1[0m.
+       Output paths:
+         [35;1m/nix/store/vxzxbi7f6lr8wyqic4622323hk8fn54p-file.tar.gz[0m
+       Last 10 log lines:
+       >
+       > trying https://no-such-host.invalid/file.tar.gz
+       > curl: (6) Could not resolve host: no-such-host.invalid
+       > Warning: Problem : timeout. Retrying in 1 second. 3 retries left.
+       > curl: (6) Could not resolve host: no-such-host.invalid
+       > Warning: Problem : timeout. Retrying in 2 seconds. 2 retries left.
+       > curl: (6) Could not resolve host: no-such-host.invalid
+       > Warning: Problem : timeout. Retrying in 4 seconds. 1 retry left.
+       > curl: (6) Could not resolve host: no-such-host.invalid
+       > error: cannot download file.tar.gz from any mirror
+       For full logs, run:
+         [1mnix log /nix/store/zynl1afsr4r5yk8fyly84h1q0h8wks7b-file.tar.gz.drv[0m[0m
+[[32;1m0[0m/2 built ([31;1m1 failed[0m)] [0m[K[K[?25h[31;1merror:[0m Cannot build '[35;1m/nix/store/r6lsawf0vxl83mnywf9hrxag7ahs73f1-nixos-system-download-1.drv[0m'.
+       Reason: [31;1m1 dependency failed[0m.
+       Output paths:
+         [35;1m/nix/store/mzp7a1xhpqwryl588rz0slm8dan0pxji-nixos-system-download-1[0m
+Error: [31mCommand exited with status ExitStatus(Exited(1))[0m
+
+[1mContext[0m:
+  0: Failed to build configuration
+     at crates/nh-nixos/src/nixos.rs:817:6
+
+[1mLocation[0m:
+  crates/nh-core/src/command.rs:955:7

@@ -76,6 +76,7 @@ impl Exclusive {
             .ok_or(Outcome::Failed)?;
 
         let previous = reload::state_before_write(self.hub().services(), self.nix(), &path);
+        let earlier = self.session().load_managed(&path);
         let own = self.write_own(target, set)?;
 
         let written = self
@@ -87,6 +88,11 @@ impl Exclusive {
         } else {
             Prepared::default()
         };
+
+        if let Ok(earlier) = earlier {
+            let unbuilt = self.hub().operations().unbuilt();
+            unbuilt.note_saved(target, earlier);
+        }
 
         self.track_written(&written);
         self.mail().changes.post(ChangesMsg::Saved(state.clone()));

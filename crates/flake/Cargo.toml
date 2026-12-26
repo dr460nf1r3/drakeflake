@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 drakeflake-config.workspace = true
 drakeflake-exec.workspace = true
+drakeflake-explain.workspace = true
 drakeflake-fs.workspace = true
 drakeflake-git.workspace = true
 drakeflake-plan.workspace = true

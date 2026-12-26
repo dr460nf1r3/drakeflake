@@ -21,6 +21,7 @@ pub enum Rule {
     Filler,
     FunctionTypes,
     HeaderTour,
+    KnownTerm,
     MissingFunction,
     Restating,
     Semicolon,
@@ -36,7 +37,7 @@ pub enum Rule {
 
 impl Rule {
     /// The rule names an `allow` directive can suppress.
-    pub const CHECKED: [&str; 17] = [
+    pub const CHECKED: [&str; 18] = [
         Self::Placeholder.name(),
         Self::BareComponent.name(),
         Self::BlankBeforeComment.name(),
@@ -48,6 +49,7 @@ impl Rule {
         Self::Filler.name(),
         Self::FunctionTypes.name(),
         Self::HeaderTour.name(),
+        Self::KnownTerm.name(),
         Self::MissingFunction.name(),
         Self::Restating.name(),
         Self::Semicolon.name(),
@@ -74,6 +76,7 @@ impl Rule {
             Self::DraftInternals => "no-draft-internals",
             Self::FunctionTypes => "qml-function-types",
             Self::HeaderTour => "no-header-tour",
+            Self::KnownTerm => "known-term",
             Self::MissingFunction => "no-missing-function",
             Self::Restating => "no-restating-comment",
             Self::Semicolon => "no-comment-semicolon",
@@ -130,6 +133,7 @@ impl Rule {
             Self::HeaderTour => {
                 "QML structure is visible in the code. A header tour doubles the reading and goes stale on rename."
             }
+            Self::KnownTerm => "The page fails to load, or the word has no explanation.",
             Self::MissingFunction => "The page loads, and the error comes only when the line runs.",
             Self::Restating => {
                 "What-comments repeat the code, double the reading and go stale when the code changes."

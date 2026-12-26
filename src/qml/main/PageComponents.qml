@@ -154,6 +154,10 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component pageTitle: Component {
+        PageTitle {
+        }
+    }
     readonly property Component help: Component {
         HelpAction {
             app: pages.app
@@ -176,6 +180,12 @@ QtObject {
     }
 
     function addHelp(page: var, section: string): void {
+        const term = Sections.term(section);
+        if (term !== "")
+            (pages.pageTitle.createObject(page, {
+                    page: page,
+                    term: term
+                }) as PageTitle).attach();
         if (pages.app.targetsModel !== null)
             page.actions.push(pages.target.createObject(page));
         if (Sections.helpTopic(section) !== "")

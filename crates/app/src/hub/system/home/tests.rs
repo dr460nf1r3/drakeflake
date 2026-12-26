@@ -157,7 +157,8 @@ fn an_older_generation_is_tried_again_and_not_the_flake() {
                 session: _,
                 changes: _,
             }
-            | ConsoleMsg::Prompt(_) => None,
+            | ConsoleMsg::Prompt(_)
+            | ConsoleMsg::Explain(_) => None,
         })
         .collect();
 

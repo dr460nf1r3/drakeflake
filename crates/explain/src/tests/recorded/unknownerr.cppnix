@@ -1,0 +1,24 @@
+error:
+       … while calling the 'derivationStrict' builtin
+         at «nix-internal»/derivation-internal.nix:37:12:
+           36|
+           37|   strict = derivationStrict drvAttrs;
+             |            ^
+           38|
+
+       … while evaluating the derivation attribute 'name'
+         at «path:/nix/store/ylp7amg8n56i7r2f183sl0c558wgyir1-source?narHash=sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds%3D»/pkgs/stdenv/generic/make-derivation.nix:651:11:
+          650|         derivationArg = removeAttrs attrs removedOrReplacedAttrNames // {
+          651|           ${if (attrs ? name || (attrs ? pname && attrs ? version)) then "name" else null} =
+             |           ^
+          652|             let
+
+       … while evaluating the option `system.name':
+
+       … while evaluating the option `networking.hostName':
+
+       … while evaluating definitions from `/nix/store/v3g98v03h34c2kqhsf3p4ll0ivfn5572-source/unknownerr.nix':
+
+       (stack trace truncated; use '--show-trace' to show the full, detailed trace)
+
+       error: <b>boom</b> from my file

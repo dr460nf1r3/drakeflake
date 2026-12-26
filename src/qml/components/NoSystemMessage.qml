@@ -1,3 +1,4 @@
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../main/helpers.js" as Helpers
@@ -18,5 +19,10 @@ Kirigami.PlaceholderMessage {
         icon.name: "settings-configure"
 
         onTriggered: message.app.showSettings("system")
+    }
+
+    LoadExplanation {
+        Layout.fillWidth: true
+        app: message.app
     }
 }

@@ -1,9 +1,10 @@
-//! Apps with names, descriptions and icons, from the list Snowfall makes of nixpkgs.
+//! Apps with names, descriptions and icons, from the list that drakeflake-appstream makes of nixpkgs.
 
 mod category;
 mod error;
 mod icons;
 mod languages;
+mod manifest;
 mod source;
 mod store;
 mod xml;
@@ -17,7 +18,7 @@ pub use store::Store;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Catalog {
     pub languages: Languages,
-    /// When Snowfall made the list, in ISO 8601. Empty when the list does not say.
+    /// When the list was made, in ISO 8601. Empty when the list does not say.
     pub built: String,
     pub apps: Vec<App>,
 }

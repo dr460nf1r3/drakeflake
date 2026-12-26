@@ -1,3 +1,4 @@
+mod explanation;
 mod recorded;
 
 use qtbridge::QListModel as _;

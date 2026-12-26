@@ -24,6 +24,7 @@ Item {
                 links: [],
                 backups: []
             })
+        property var explanations: lines.recorded.like("explanations", {})
         property int retries: 0
 
         function retry_with_backups(): void {
@@ -188,6 +189,24 @@ Item {
             mouseDrag(bar, bar.width / 2, bar.height - 5, 0, -200);
             verify(page.flickable.contentY < -1000);
             verify(!page.flickable.following);
+        }
+
+        function test_anErrorIsExplainedUntilTheNextRun(): void {
+            const card = findChild(page, "errorExplanation");
+            verify(!card.visible);
+            lines.explanations = lines.recorded.like("explanations", {
+                run: {
+                    key: "syntax",
+                    detail: "unexpected end of file"
+                }
+            });
+            tryVerify(() => card.visible);
+            verify(findChild(card, "explanationText").text.includes("unexpected end of file"));
+            tryVerify(() => newestIsAtTheBottom());
+            fakeSystem.running = true;
+            verify(!card.visible);
+            fakeSystem.running = false;
+            lines.explanations = lines.recorded.like("explanations", {});
         }
 
         function test_filesInTheWayOfAHomeOfferBackups(): void {

@@ -1,0 +1,12 @@
+[[32;1m0[0m/2 built, [32;1m2.4[0m KiB DL] [0m[K[[34;1m1[0m/[32;1m0[0m/2 built, [32;1m2.4[0m KiB DL] building [1mdrakeflake-demo-disk-1.0[0m[0m[K[K[31;1merror:[0m Cannot build '[35;1m/nix/store/z0d0x55xbbwxd03122ifphkzyb2mim5z-drakeflake-demo-disk-1.0.drv[0m'.
+       Reason: [31;1mbuilder failed with exit code 1[0m.
+       Output paths:
+         [35;1m/nix/store/hzcxjq22lmgynrwns89bj0l6banz93sp-drakeflake-demo-disk-1.0[0m
+       Last 1 log lines:
+       > cp: error writing: No space left on device
+       For full logs, run:
+         [1mnix log /nix/store/z0d0x55xbbwxd03122ifphkzyb2mim5z-drakeflake-demo-disk-1.0.drv[0m[0m
+[[32;1m0[0m/2 built ([31;1m1 failed[0m), [32;1m2.4[0m KiB DL] [0m[K[K[?25h[31;1merror:[0m Cannot build '[35;1m/nix/store/63lrj22q5cf54zjh1n05fj0c5axamwpd-nixos-system-disk-1.drv[0m'.
+       Reason: [31;1m1 dependency failed[0m.
+       Output paths:
+         [35;1m/nix/store/xb12ydcr873qaq0zgkcnq7j21468i5i7-nixos-system-disk-1[0m

@@ -57,6 +57,12 @@ function describe(name) {
             quit: qsTr("Quit while a build log is being read?"),
             effect: qsTr("The log is cut off. Nothing changes.")
         };
+    case "unit-log":
+        return {
+            doing: qsTr("Reading the log of a unit…"),
+            quit: qsTr("Quit while the log of a unit is being read?"),
+            effect: qsTr("The log is cut off. Nothing changes.")
+        };
     case "own-files":
         return {
             doing: qsTr("Changing your files…"),

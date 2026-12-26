@@ -28,6 +28,16 @@ impl EvaluateError {
             Self::Read { path: _, source: _ } | Self::Parse(_) => false,
         }
     }
+
+    /// What Nix wrote when it ran and failed.
+    #[must_use = "only inspects the error"]
+    pub fn output(&self) -> Option<&str> {
+        match self {
+            Self::Flake(error) => error.output(),
+            Self::Fallback { build: _, eval } => eval.output(),
+            Self::Read { path: _, source: _ } | Self::Parse(_) => None,
+        }
+    }
 }
 
 impl fmt::Display for EvaluateError {
