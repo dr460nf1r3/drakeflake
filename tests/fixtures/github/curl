@@ -76,6 +76,8 @@ https://api.github.com/repos/*/pulls/605218) pull 'nixos/firefox: document profi
 https://api.github.com/repos/*/pulls/604102) pull 'kdePackages: fix tray icons' closed true ;;
 https://api.github.com/repos/*/pulls/8123) pull 'sops: support several files' closed true ;;
 https://api.github.com/repos/*/pulls/600001) pull 'hello: an idea that was dropped' closed false ;;
+https://api.github.com/repos/aristocratos/btop/pulls/1234) pull 'Fix the <b>theme</b> path' open false ;;
+https://github.com/aristocratos/btop/pull/1234.diff) printf -- '--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-# btop\n+# btop with themes\n\n200' ;;
 https://api.github.com/repos/*/pulls/429) printf '{}\n403 0 4102444800' ;;
 https://api.github.com/repos/*/pulls/*) printf '{}\n404 50 4102444800' ;;
 https://api.github.com/repos/*/compare/*) printf '{"status":"ahead"}\n200 50 4102444800' ;;

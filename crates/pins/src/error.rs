@@ -3,13 +3,13 @@ use core::fmt;
 use drakeflake_flake::FlakeError;
 use drakeflake_pulls::GithubError;
 use drakeflake_render::PackageAttr;
-use drakeflake_state::{ModulePath, Origin};
+use drakeflake_state::{BadSource, ModulePath, Origin};
 
 #[derive(Debug)]
 pub enum PinsError {
     Github(GithubError),
     Nix(FlakeError),
-    BadAnswer(serde_json::Error),
+    BadHash(BadSource),
     NoPackage(PackageAttr, Origin),
     NoModule(ModulePath),
     NoModules,
@@ -22,7 +22,7 @@ impl PinsError {
         match self {
             Self::Github(error) => error.is_cancelled(),
             Self::Nix(error) => error.is_cancelled(),
-            Self::BadAnswer(_)
+            Self::BadHash(_)
             | Self::NoPackage(_, _)
             | Self::NoModule(_)
             | Self::NoModules
@@ -36,7 +36,7 @@ impl fmt::Display for PinsError {
         match self {
             Self::Github(error) => error.fmt(f),
             Self::Nix(error) => error.fmt(f),
-            Self::BadAnswer(error) => write!(f, "The answer of Nix cannot be read: {error}"),
+            Self::BadHash(error) => write!(f, "The answer of Nix cannot be used: {error}"),
             Self::NoPackage(attr, origin) => {
                 write!(f, "There is no package “{attr}” in {}.", origin.label())
             }
@@ -54,7 +54,7 @@ impl core::error::Error for PinsError {
         match self {
             Self::Github(error) => Some(error),
             Self::Nix(error) => Some(error),
-            Self::BadAnswer(error) => Some(error),
+            Self::BadHash(error) => Some(error),
             Self::NoPackage(_, _) | Self::NoModule(_) | Self::NoModules | Self::NoPin(_) => None,
         }
     }

@@ -2,13 +2,13 @@ use std::collections::BTreeMap;
 
 use drakeflake_exec::LONG_TIMEOUT;
 use drakeflake_render::{PackageAttr, render_string};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::command::{Query, json_arg};
 use crate::error::FlakeError;
 use crate::expr::{
-    CUSTOMISE, CUSTOMISED, CUSTOMISED_REBUILDS, MISSING_ARGUMENTS, PKGS_SOURCE, fill,
+    CUSTOMISE, CUSTOMISED, CUSTOMISED_REBUILDS, CUSTOMISED_STANDING, PKGS_SOURCE, fill,
 };
 use crate::flake_target::{Target, flake_ref};
 use crate::nix::Nix;
@@ -32,6 +32,24 @@ pub struct PackageFacts {
     pub tools: Option<Vec<Option<String>>>,
     pub configures: Option<bool>,
     pub tests: Option<bool>,
+    #[serde(default)]
+    pub upstream: UpstreamFacts,
+}
+
+/// What nixpkgs says about the source of a package.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct UpstreamFacts {
+    /// Name and version, as the store path has them.
+    pub name: Option<String>,
+    pub owner: Option<String>,
+    pub repo: Option<String>,
+    /// The tag or the commit.
+    pub at: Option<String>,
+    /// `fetchFromGitHub` without any other argument gives the same source.
+    pub plain: bool,
+    /// Attributes with a second hash, which belongs to this version only.
+    pub hashed: Vec<String>,
+    pub patches: Option<Vec<Option<String>>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -76,6 +94,21 @@ pub enum GivenKind {
 pub struct Rebuilds {
     pub packages: usize,
     pub rebuilt: usize,
+}
+
+/// What was customised about a package, as far as nixpkgs can catch up with it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ChosenPackage<'a> {
+    pub arguments: Vec<&'a str>,
+    pub version: Option<&'a str>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Standing {
+    /// The arguments that the package no longer has.
+    pub missing: Vec<String>,
+    /// The version of nixpkgs, when it is not older than the chosen one.
+    pub reached: Option<String>,
 }
 
 /// `None` when `attr` is no package. A value of nixpkgs that cannot be compared fails the evaluation,
@@ -155,14 +188,33 @@ pub fn customised_file(
     ))
 }
 
-/// Those of the `wanted` arguments that the packages no longer have. `None` for a package that is gone.
-pub fn missing_arguments(
+/// Downloads the source of the customised package, which fails when its hash is wrong.
+pub fn fetch_customised(
     nix: &Nix,
     target: &Target,
-    wanted: &BTreeMap<&PackageAttr, Vec<&str>>,
-) -> Result<BTreeMap<PackageAttr, Option<Vec<String>>>, FlakeError> {
-    let apply = format!("({}) {}", fill(MISSING_ARGUMENTS, &[])?, json_arg(wanted)?);
-    evaluate(nix, target, "arguments of customised packages", &apply)
+    attr: &PackageAttr,
+    package: &str,
+) -> Result<(), FlakeError> {
+    let source = format!("({}).src", customised_file(target, attr, package)?);
+
+    // `getFlake` reads a flake that is not locked by its address.
+    let args = ["build", "--impure", "--no-link", "--expr", &source];
+    target.run_nix(nix, args, LONG_TIMEOUT).map(drop)
+}
+
+/// How the packages are doing in this nixpkgs. `None` for a package that is gone.
+pub fn customised_standing(
+    nix: &Nix,
+    target: &Target,
+    chosen: &BTreeMap<&PackageAttr, ChosenPackage<'_>>,
+) -> Result<BTreeMap<PackageAttr, Option<Standing>>, FlakeError> {
+    let apply = format!(
+        "({}) {}",
+        fill(CUSTOMISED_STANDING, &[])?,
+        json_arg(chosen)?
+    );
+
+    evaluate(nix, target, "customised packages", &apply)
 }
 
 fn customised(attr: &PackageAttr, package: &str) -> Result<String, FlakeError> {

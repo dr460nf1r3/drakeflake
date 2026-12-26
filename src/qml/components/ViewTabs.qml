@@ -11,6 +11,8 @@ RowLayout {
     // Each view has a `name`, a `title` and an `icon`.
     required property var views
     required property string current
+    // Breeze reads the parent of a button that a changed list destroys, so a view is hidden and not left out.
+    property list<string> hidden: []
 
     signal picked(string name)
 
@@ -24,6 +26,7 @@ RowLayout {
 
             required property var modelData
 
+            visible: !tabs.hidden.includes(tab.modelData.name)
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             text: tab.modelData.title

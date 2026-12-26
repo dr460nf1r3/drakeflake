@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "../main/helpers.js" as Helpers
 import "customise"
+import "pins"
 
 Kirigami.ScrollablePage {
     id: page
@@ -19,8 +20,9 @@ Kirigami.ScrollablePage {
     readonly property var customise: page.app.customiseModel
     readonly property var info: page.customise.info
     readonly property var draft: page.customise.draft
-    readonly property string view: page.info && page.info.arguments === 0 ? "build" : page.picked
+    readonly property string view: page.picked === "arguments" && page.info?.arguments === 0 ? "build" : page.picked
     readonly property alias argumentSheet: sheet
+    readonly property alias pinSheet: pins
     // What was typed for a build field and not taken. Staged without it, the change would not be what the page shows.
     property var refused: ({})
     readonly property bool complete: page.info !== null && Object.keys(page.refused).length === 0
@@ -124,6 +126,13 @@ Kirigami.ScrollablePage {
 
         onViewPicked: view => page.picked = view
         onUnwrappedRequested: page.openUnwrapped()
+        onPullRequested: number => {
+            pins.showPull({
+                number: number,
+                state: ""
+            });
+            pins.setAttr(page.attr);
+        }
     }
 
     // Deferred: `attr` is assigned while the page is still being created.
@@ -154,6 +163,21 @@ Kirigami.ScrollablePage {
         }
     }
 
+    Component {
+        id: sourceSection
+
+        Controls.Control {
+            width: ListView.view ? ListView.view.width : 0
+            padding: Kirigami.Units.largeSpacing
+
+            contentItem: SourceChanges {
+                customise: page.customise
+
+                onChannelRequested: pins.showPackage(page.attr)
+            }
+        }
+    }
+
     Connections {
         function onUnstagedChanged(): void {
             page.keepDraft();
@@ -169,13 +193,27 @@ Kirigami.ScrollablePage {
         packages: page.app.packageModel
     }
 
+    PinSheet {
+        id: pins
+
+        pins: page.app.pinsModel
+        darwin: page.app.systemModel.kind === "darwin" || (page.app.systemModel.kind === "home" && page.app.macos)
+
+        onStaged: page.app.showSection("changes")
+    }
+
     ListView {
         id: list
 
         objectName: "argumentList"
         model: page.view === "arguments" ? page.customise : null
         currentIndex: -1
-        header: page.info && page.view === "build" ? buildSection : null
+        header: {
+            if (!page.info || page.view === "arguments")
+                return null;
+
+            return page.view === "build" ? buildSection : sourceSection;
+        }
 
         delegate: ArgumentRow {
             id: row

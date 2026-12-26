@@ -91,21 +91,38 @@ fn a_package_that_fails_is_not_counted() {
 #[test]
 fn a_lost_argument_reaches_the_page_and_the_console() {
     let dir = tempfile::tempdir().unwrap();
-    let (runner, hub) = hub(dir.path(), vec![r#"{"mpv": ["withOld"]}"#]);
+    let (runner, hub) = hub(
+        dir.path(),
+        vec![
+            r#"{
+        "mpv": {"missing": ["withOld"], "reached": "0.41"},
+        "btop": {"missing": [], "reached": null},
+        "gone": null
+    }"#,
+        ],
+    );
 
     look_for_vanished(&hub, &ManagedState::default());
-    assert!(matches!(reply(&hub), CustomiseMsg::Vanished(none) if none.is_empty()));
+    assert!(matches!(reply(&hub), CustomiseMsg::Standings(none) if none.vanished.is_empty()));
     assert_eq!(runner.calls().len(), 0);
 
     look_for_vanished(
         &hub,
         &state(&json!({"arguments": {"withOld": {"switch": true}}})),
     );
-    let CustomiseMsg::Vanished(vanished) = reply(&hub) else {
+    let CustomiseMsg::Standings(found) = reply(&hub) else {
         panic!("the arguments are checked");
     };
 
-    assert_eq!(vanished["mpv"], Some(vec!["withOld".to_owned()]));
+    assert_eq!(
+        found.vanished,
+        [
+            ("gone".into(), None),
+            ("mpv".into(), Some(vec!["withOld".to_owned()]))
+        ]
+        .into()
+    );
+    assert_eq!(found.caught_up, [("mpv".into(), "0.41".to_owned())].into());
     assert!(
         console_lines(&hub)
             .iter()

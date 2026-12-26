@@ -31,12 +31,17 @@ Item {
         property string unstaged: ""
         property var patch: null
         property var vanished: ({})
+        property var versions: []
+        property int recipe: 0
+        property int revision: 0
         readonly property var emptyDraft: ({
                 everywhere: false,
                 arguments: 0,
                 patches: [],
                 extras: {},
                 skipTests: false,
+                source: null,
+                dropped: [],
                 empty: true,
                 customised: false
             })
@@ -113,6 +118,29 @@ Item {
             fakeModel.note(["unpatch", name]);
         }
 
+        function keep_patch(name: string, keep: bool): void {
+            fakeModel.note(["keep", name, keep]);
+        }
+
+        function find_versions(): void {
+            fakeModel.note(["versions"]);
+        }
+
+        function fetch_version(at: string): void {
+            fakeModel.note(["fetch", at]);
+        }
+
+        function drop_version(): void {
+            fakeModel.note(["drop version"]);
+        }
+
+        function caught_up(): var {
+            return {};
+        }
+
+        function use_nixpkgs_version(attr: string): void {
+        }
+
         function check(): void {
             fakeModel.note(["check"]);
         }
@@ -153,6 +181,8 @@ Item {
                 fakeApp.pushed = page;
             }
         }
+        pinsModel: FakePins {
+        }
         setupModel: FakeModel {
             property var picked: null
 
@@ -162,6 +192,7 @@ Item {
         }
         systemModel: FakeModel {
             property bool running: false
+            property string kind: "nixos"
             property var capabilities: like("capabilities", {
                 native: true
             })
@@ -249,8 +280,26 @@ Item {
                 ],
                 tests: true,
                 arguments: 2,
-                others: 1
+                others: 1,
+                upstream: upstream({})
             }, more);
+        }
+
+        function upstream(more: var): var {
+            return Object.assign({
+                repo: "Alexays/Waybar",
+                at: "0.12.0",
+                refusal: null,
+                patches: ["paths.patch"],
+                slow: false,
+                took: null
+            }, more);
+        }
+
+        function sourcePart(): var {
+            testCase.page.picked = "source";
+            tryVerify(() => findChild(testCase.page, "sourceChanges") !== null);
+            return findChild(testCase.page, "sourceChanges");
         }
 
         function calls(name: string): var {
@@ -281,6 +330,8 @@ Item {
             fakeModel.refusal = "";
             fakeModel.job = "";
             fakeModel.patch = null;
+            fakeModel.versions = [];
+            fakeModel.recipe = 0;
             fakeModel.checked = false;
             fakeModel.rebuilds = null;
             testCase.page = createTemporaryObject(pageComponent, root);
@@ -528,7 +579,8 @@ Item {
 
             fakeModel.patch = {
                 name: "a.patch",
-                text: "--- a\n+++ b\n"
+                text: "--- a\n+++ b\n",
+                pull: null
             };
             const sheet = findChild(testCase.page, "patchSheet");
             tryVerify(() => sheet.opened);
@@ -556,7 +608,8 @@ Item {
                 arguments: 0,
                 others: 0
             });
-            verify(!findChild(testCase.page, "customiseTabs").visible);
+            const tabs = findChild(testCase.page, "customiseTabs");
+            compare(tabs.views.map(view => view.name).filter(name => !tabs.hidden.includes(name)), ["build", "source"]);
             tryVerify(() => findChild(testCase.page, "skipTests") !== null);
             const placeholder = findChild(testCase.page, "customisePlaceholder");
             verify(!placeholder.visible);
@@ -568,6 +621,167 @@ Item {
             });
             verify(!findChild(testCase.page, "customiseScope").enabled);
             verify(findChild(testCase.page, "customiseScopeNote").visible);
+        }
+
+        function test_a_version_is_found_and_downloaded(): void {
+            const part = sourcePart();
+            verify(findChild(part, "sourcePresent").text.includes("github.com/Alexays/Waybar"));
+            findChild(part, "sourceFind").clicked();
+            compare(calls("versions").length, 1);
+
+            fakeModel.versions = [
+                {
+                    tag: "0.13.0",
+                    version: "0.13.0"
+                },
+                {
+                    tag: "0.12.0",
+                    version: "0.12.0"
+                }
+            ];
+            verify(!findChild(part, "sourceFind").visible);
+            const picker = findChild(part, "sourceVersions");
+            compare(picker.options[1].hint, "The version of nixpkgs");
+            picker.choose("0.13.0");
+            findChild(part, "sourceDownload").clicked();
+            compare(calls("fetch"), [["fetch", "0.13.0"]]);
+
+            verify(!findChild(part, "sourceBack").visible);
+            fakeModel.draft = Object.assign({}, fakeModel.emptyDraft, {
+                empty: false,
+                source: {
+                    version: "0.13.0",
+                    repo: "Alexays/Waybar",
+                    at: "0.13.0",
+                    commit: false,
+                    address: "https://github.com/a.tar.gz",
+                    hash: "sha256-AAAA",
+                    bytes: null
+                }
+            });
+            const chosen = findChild(part, "sourceChosen");
+            verify(chosen.visible && chosen.text.includes("sha256-AAAA"));
+            verify(!chosen.text.includes("Size"));
+            findChild(part, "sourceBack").clicked();
+            compare(calls("drop version").length, 1);
+        }
+
+        function test_a_refused_source_names_the_reason_data(): var {
+            return [
+                {
+                    tag: "second-hash",
+                    refusal: {
+                        kind: "second-hash",
+                        attribute: "cargoDeps"
+                    },
+                    text: "cargoDeps"
+                },
+                {
+                    tag: "not-github",
+                    refusal: {
+                        kind: "not-github"
+                    },
+                    text: "GitHub"
+                },
+                {
+                    tag: "special",
+                    refusal: {
+                        kind: "special"
+                    },
+                    text: "submodules"
+                }
+            ];
+        }
+
+        function test_a_refused_source_names_the_reason(data: var): void {
+            fakeModel.info = info({
+                upstream: upstream({
+                    refusal: data.refusal
+                })
+            });
+            const part = sourcePart();
+            verify(findChild(part, "sourceRefusal").visible);
+            verify(findChild(part, "sourceRefusal").text.includes(data.text));
+            verify(!findChild(part, "sourceVersion").visible);
+            verify(findChild(part, "sourceChannel").visible);
+        }
+
+        function test_a_patch_of_nixpkgs_is_switched_off(): void {
+            const kept = findChild(sourcePart(), "nixpkgsPatch");
+            verify(kept.checked);
+            kept.toggle();
+            kept.toggled();
+            compare(calls("keep"), [["keep", "paths.patch", false]]);
+
+            fakeModel.draft = Object.assign({}, fakeModel.emptyDraft, {
+                dropped: ["gone.patch"]
+            });
+            compare(sourcePart().patches, ["paths.patch", "gone.patch"]);
+        }
+
+        function test_a_pull_request_shows_whose_it_is(): void {
+            extraField();
+            fakeModel.patch = {
+                name: "tool-7.patch",
+                text: "+++ b\n",
+                pull: {
+                    repo: "other/Waybar",
+                    number: 7,
+                    title: "Fix <b>it</b>",
+                    state: "merged",
+                    foreign: true
+                }
+            };
+            const sheet = findChild(testCase.page, "patchSheet");
+            tryVerify(() => sheet.opened);
+            compare(findChild(sheet.contentItem, "patchPull").text, "Merged pull request other/Waybar #7: Fix <b>it</b>");
+            compare(findChild(sheet.contentItem, "patchPull").textFormat, Text.PlainText);
+            verify(findChild(sheet.contentItem, "patchForeign").visible);
+            sheet.close();
+        }
+
+        function test_a_pull_request_of_nixpkgs_leads_to_its_package(): void {
+            const action = findChild(testCase.page, "customiseError").actions[0];
+            verify(!action.visible);
+            fakeModel.error = "no patch";
+            fakeModel.recipe = 42;
+            verify(action.visible);
+            action.trigger();
+            const sheet = testCase.page.pinSheet;
+            tryVerify(() => sheet.opened);
+            compare([sheet.source, sheet.attr], ["pull:42", "waybar"]);
+            sheet.close();
+        }
+
+        function test_a_long_build_is_announced(): void {
+            const time = findChild(testCase.page, "customiseBuildTime");
+            fakeModel.info = info({
+                upstream: upstream({
+                    slow: true
+                })
+            });
+            verify(!time.visible);
+            fakeModel.draft = Object.assign({}, fakeModel.emptyDraft, {
+                empty: false
+            });
+            verify(time.visible && time.text.includes("hours"));
+            fakeModel.info = info({
+                upstream: upstream({
+                    slow: true,
+                    took: 120
+                })
+            });
+            verify(time.text.includes("2 min"));
+        }
+
+        function test_a_home_changes_only_the_package(): void {
+            fakeModel.info = info({
+                overlay: "home",
+                unwrapped: "mpv-unwrapped"
+            });
+            verify(!findChild(testCase.page, "customiseScope").enabled);
+            verify(findChild(testCase.page, "customiseScopeNote").visible);
+            verify(!findChild(testCase.page, "customiseWrapper").actions[0].visible);
         }
 
         function test_the_error_names_its_argument(): void {

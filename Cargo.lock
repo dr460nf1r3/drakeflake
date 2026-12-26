@@ -750,6 +750,7 @@ dependencies = [
  "drakeflake-exec",
  "drakeflake-file",
  "drakeflake-flake",
+ "drakeflake-pulls",
  "drakeflake-render",
  "drakeflake-request",
  "drakeflake-state",

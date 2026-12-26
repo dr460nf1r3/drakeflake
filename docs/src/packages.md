@@ -466,6 +466,62 @@ rebuild does not need the address any more. A patch can have at most 256 KiB.
 > **Warning:** A patch from the internet is code of a stranger. It runs on your
 > machine as part of the package. Read it before you click **Use Patch**.
 
+A pull request of the project works as an address too, for example
+`https://github.com/aristocratos/btop/pull/1234`. The app then shows its title
+and whether it is merged. Commits that are added to the pull request later do not
+change your patch. If the pull request belongs to another repository than the
+one nixpkgs builds the package from, the app shows a warning.
+
+A pull request of nixpkgs cannot be a patch, because it changes how packages are
+built and not the source of the program. Click **Use a Package From This…** in
+the error to take the package from the pull request instead.
+
+### Use another version
+
+If another channel or a pull request of nixpkgs has the version you want,
+[take the package from there](#take-a-package-from-another-channel). It comes
+with the build steps that belong to the version, and often with a finished
+build. **Version and Source** is for a version that nobody has packaged yet. It
+downloads the source of that version and builds it with the steps of the old
+one.
+
+1. Open the package's details, click **Customise…** and then **Version and
+   Source**.
+2. Click **Find Versions** and choose one, or enter a tag or a full commit hash
+   of 40 characters.
+3. Click **Download Source**. The app shows the address, the size and the hash
+   of the source.
+4. Click **Test Build** to see whether it compiles.
+5. Click **Stage** and [apply](applying.md) the change.
+
+Nix calculates the hash on your machine, and you cannot enter one yourself. The
+hash only proves that the source stays the same. It does not tell whether the
+source is safe.
+
+The list has the newest 100 versions, and previews such as `9.1.0-rc1` are in
+it. A tag that is written differently from the one nixpkgs uses is not listed,
+but you can enter it.
+
+**Patches From nixpkgs** lists the patches that nixpkgs adds to the package. If
+the build log says that a patch does not apply, switch it off. The new version
+often has the fix already.
+
+The page says how long the last build of the package took, if your running system
+was built with it on this machine. For browsers, compilers, kernels, Electron and
+Qt WebEngine it says that they build for hours.
+
+The version cannot be changed for these packages, and the page names the reason:
+
+- The package has a second hash for what it downloads during the build. This is
+  the case for most programs written in Go and Rust, and for many that use npm.
+- The source does not come from GitHub.
+- nixpkgs downloads the source in a special way, for example with submodules.
+
+The version stays when you update your inputs, so it can become older than the
+one of nixpkgs. Once nixpkgs has the same or a newer version, the **Changes**
+page and the details of the package say so. **Use the One of nixpkgs** stages
+the version of nixpkgs. Your other changes of the package stay.
+
 ### Only this package or everywhere
 
 - **Only this package**: your system gets the customised package. Packages that
@@ -485,7 +541,9 @@ An overlay is not possible for packages of a set, such as
 `python3Packages.numpy`, or if your flake creates its `pkgs` itself and sets
 `nixpkgs.pkgs`. The generated file is not written either while DrakeFlake
 manages `nixpkgs.overlays` with the priority **Replace**, because this would
-drop the overlay of the package.
+drop the overlay of the package. For
+[Home Manager on its own](home-manager.md#home-manager-on-its-own) there is only
+**Only this package**.
 
 ### Test the build
 

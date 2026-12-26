@@ -32,6 +32,24 @@ fn a_customised_package_is_one_row_until_it_is_unstaged() {
 }
 
 #[test]
+fn another_version_is_named_in_the_row() {
+    let mut model = model_with_managed();
+    let changes = custom(&json!({
+        "source": {
+            "version": "9.1.0",
+            "from": {"github": {"repo": "aristocratos/btop", "at": {"tag": "v9.1.0"}}},
+            "hash": "sha256-m3Rndw0rnTBLhs15KqokzIOWuYl6aoPqEu2MHWpXRCs=",
+        },
+        "dropped_patches": ["paths.patch"],
+    }));
+
+    model.handle(ChangesMsg::Customised("btop".into(), changes));
+    model.refresh();
+
+    assert_eq!(model.rows[0].note, "version 9.1.0, without paths.patch");
+}
+
+#[test]
 fn a_saved_customisation_is_listed_and_can_be_removed() {
     let mut model = model_with_managed();
     model.managed.customised.insert(

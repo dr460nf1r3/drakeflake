@@ -17,6 +17,17 @@ pub enum PullState {
     Merged(Commit),
 }
 
+impl PullState {
+    #[must_use = "only names the state"]
+    pub const fn key(&self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Closed => "closed",
+            Self::Merged(_) => "merged",
+        }
+    }
+}
+
 /// Whether `revision` had the merge commit, and since when that is known.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Answer {

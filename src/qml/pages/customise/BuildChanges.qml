@@ -55,6 +55,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: unwrapped.length > 0
         unwrapped: build.info.unwrapped || ""
+        reachable: build.info.overlay !== "home"
         text: qsTr("This package only wraps %1. Patches and flags belong there.").arg(unwrapped)
 
         onUnwrappedRequested: build.unwrappedRequested()
@@ -116,7 +117,7 @@ ColumnLayout {
 
             objectName: "patchUrl"
             Layout.fillWidth: true
-            placeholderText: qsTr("https://… to a .patch file")
+            placeholderText: qsTr("https://… to a .patch file or a pull request")
             Accessible.name: qsTr("Address of a patch")
 
             onAccepted: build.download()

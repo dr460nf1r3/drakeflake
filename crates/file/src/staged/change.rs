@@ -31,7 +31,7 @@ pub enum EntryChange {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CustomChange {
-    Set(Customisation),
+    Set(Box<Customisation>),
     /// Back to the package as nixpkgs builds it.
     Remove,
 }

@@ -1,16 +1,22 @@
 mod recorded;
+mod source;
 
 use drakeflake_customise::{Package, PatchError};
-use drakeflake_state::{Argument, Extra};
+use drakeflake_state::{Argument, Extra, Patch};
 use serde_json::json;
 
 use super::*;
-use crate::hub::Unanswered;
 use crate::hub::customise::CustomiseMsg;
+use crate::hub::{ChangesMsg, Unanswered};
 
 const SOURCE: &str = "{\n  lib,\n  openssl,\n  withTls ? true,\n  mode ? \"a\",\n}:\n{\n  buildInputs = lib.optional withTls openssl;\n}\n";
 
 fn loaded(attr: &str) -> Box<Loaded> {
+    loaded_from(attr, &json!({"plain": false, "hashed": []}))
+}
+
+/// `upstream` are the facts about the source.
+fn loaded_from(attr: &str, upstream: &Value) -> Box<Loaded> {
     let at = |line: u8| json!(["/p.nix", line, 3_u8]);
     let facts = serde_json::from_value(json!({
         "arguments": {
@@ -23,6 +29,7 @@ fn loaded(attr: &str) -> Box<Loaded> {
         "top": true, "version": "1.0", "wraps": false, "unwrapped": null,
         "sources": {"/p.nix": SOURCE},
         "attributes": true, "tools": ["cmake"], "configures": true, "tests": true,
+        "upstream": upstream,
     }))
     .unwrap();
 
@@ -38,7 +45,7 @@ fn verify(model: &mut CustomiseModel, job: Job) {
     model.handle(CustomiseMsg::Verified(reply));
 }
 
-fn fetched(model: &mut CustomiseModel, patch: Result<Patch, PatchError>) {
+fn fetched(model: &mut CustomiseModel, patch: Result<FoundPatch, PatchError>) {
     let reply = model
         .request
         .pretend(Job::Patch, patch.map_err(Unanswered::Failed));
@@ -48,12 +55,16 @@ fn fetched(model: &mut CustomiseModel, patch: Result<Patch, PatchError>) {
 
 /// As after `open`, without asking Nix.
 fn model() -> CustomiseModel {
+    opened(loaded("tool"))
+}
+
+fn opened(loaded: Box<Loaded>) -> CustomiseModel {
     let mut model = CustomiseModel {
         attr: "tool".into(),
         ..CustomiseModel::default()
     };
 
-    let reply = model.request.pretend(Job::Load, Ok(Some(loaded("tool"))));
+    let reply = model.request.pretend(Job::Load, Ok(Some(loaded)));
     model.handle(CustomiseMsg::Loaded(reply));
     model.refresh();
     model
@@ -182,7 +193,7 @@ fn unstaged_changes_come_back_with_the_package() {
     let mut model = model();
     assert_eq!(model.unstaged(), "");
     model.set_skip_tests(true);
-    fetched(&mut model, Ok(patch("fix.patch")));
+    fetched(&mut model, Ok(patch("fix.patch").into()));
 
     let kept = model.unstaged();
     let draft = model.draft.clone();
@@ -212,7 +223,7 @@ fn a_patch_is_shown_first_and_never_replaces_another() {
     let mut model = model();
 
     for _ in 0_u8..2 {
-        fetched(&mut model, Ok(patch("fix.patch")));
+        fetched(&mut model, Ok(patch("fix.patch").into()));
         assert_eq!(model.patch()["name"], "fix.patch");
         model.take_patch();
     }

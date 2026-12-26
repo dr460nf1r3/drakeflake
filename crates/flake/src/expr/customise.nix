@@ -81,6 +81,7 @@ let
   files = lib.unique (builtins.concatMap (a: lib.optional (a ? at) (builtins.head a.at)) (builtins.attrValues arguments));
   tools = map (t: guard (str (t.pname or t.name or null))) (builtins.filter builtins.isAttrs (p.nativeBuildInputs or [ ]));
   unwrapped = request.attr + "-unwrapped";
+  __PACKAGE_SOURCE__
 in
 if !isPackage p then null
 else {
@@ -89,6 +90,7 @@ else {
   sources = lib.genAttrs files (file: guard (builtins.unsafeDiscardStringContext (builtins.readFile file)));
   unwrapped = if top && pkgs ? ${unwrapped} then unwrapped else null;
   attributes = p ? overrideAttrs;
+  upstream = packageSource;
   tools = guard tools;
   configures = guard (!(p.dontConfigure or false));
   tests = guard ((p.doCheck or false) || (p.doInstallCheck or false));

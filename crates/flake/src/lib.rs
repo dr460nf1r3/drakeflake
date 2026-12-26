@@ -29,6 +29,7 @@ mod parallel;
 mod persistence;
 mod policy;
 mod pool;
+mod prefetch;
 mod recheck;
 mod secrets;
 mod set_options;
@@ -44,8 +45,9 @@ pub use caches::{HostCaches, Listed, LocalCaches, Placed, host_caches, local_cac
 pub use changed::{ChangedFlake, ChangedText, Effect};
 pub use command::{NIX_FEATURES, Query};
 pub use customise::{
-    ArgumentFacts, CUSTOMISED_BASE, Given, GivenKind, PackageFacts, Rebuilds, customised_file,
-    customised_rebuilds, evaluate_customised, missing_arguments, package_facts,
+    ArgumentFacts, CUSTOMISED_BASE, ChosenPackage, Given, GivenKind, PackageFacts, Rebuilds,
+    Standing, UpstreamFacts, customised_file, customised_rebuilds, customised_standing,
+    evaluate_customised, fetch_customised, package_facts,
 };
 pub use definitions::{Definitions, definitions};
 pub use discover::find_system_flakes;
@@ -86,6 +88,7 @@ pub use persistence::{
 };
 pub use policy::{DefinedIn, PackagePolicy, PkgsSource, Verdict, package_policy};
 pub use pool::{Priority, eval_jobs};
+pub use prefetch::{Prefetched, PrefetchedLock, prefetch, store_size};
 pub use secrets::{DeclaredSecret, Secrets, SopsScope, secrets};
 pub use set_options::{Definition, SetOption, set_options};
 pub use shard::{OnSkip, REDUCED_MARKER, Skips};

@@ -1428,7 +1428,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>This package only wraps %1. Patches and flags belong there.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1459,7 +1459,7 @@
     </message>
     <message>
         <location line="+15"/>
-        <source>https://… to a .patch file</source>
+        <source>https://… to a .patch file or a pull request</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1796,6 +1796,24 @@
     <message>
         <location line="+1"/>
         <source>Nix builds every package on this machine.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CaughtUpNotice</name>
+    <message>
+        <location filename="../src/qml/pages/customise/CaughtUpNotice.qml" line="+21"/>
+        <source>nixpkgs has %1 %2 now. Your customisation still builds version %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Use the One of nixpkgs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use %1 of nixpkgs</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2627,7 +2645,7 @@
 <context>
     <name>CustomiseButton</name>
     <message>
-        <location filename="../src/qml/pages/packages/CustomiseButton.qml" line="+17"/>
+        <location filename="../src/qml/pages/packages/CustomiseButton.qml" line="+16"/>
         <source>Customise…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2635,13 +2653,18 @@
 <context>
     <name>CustomiseHeader</name>
     <message>
-        <location filename="../src/qml/pages/customise/CustomiseHeader.qml" line="+43"/>
+        <location filename="../src/qml/pages/customise/CustomiseHeader.qml" line="+45"/>
         <source>Arguments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Patches and Flags</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Version and Source</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2681,7 +2704,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+3"/>
+        <source>In a home, only the package itself can be changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+15"/>
+        <source>The last build on this machine took %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Packages of this kind build for hours on most machines.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Search arguments…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2691,7 +2729,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>These are the arguments of the wrapper. The program itself is %1.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2701,29 +2739,44 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Reading the patch…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+2"/>
+        <source>Reading the tags…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Downloading the source…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Checking the customised package…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
         <source>%1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
+        <source>Use a Package From This…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <location line="+30"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="-15"/>
-        <source>Nix accepts this. Only a build shows whether it works. It is built on this machine, because no cache has it.</source>
+        <source>Nix accepts this. Only a build shows whether it works, and Test Build does that before you stage. It is built on this machine, because no cache has it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2740,7 +2793,7 @@
 <context>
     <name>CustomisePage</name>
     <message>
-        <location filename="../src/qml/pages/CustomisePage.qml" line="+59"/>
+        <location filename="../src/qml/pages/CustomisePage.qml" line="+61"/>
         <source>Customise %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2790,7 +2843,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+130"/>
         <source>Reading the arguments…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8730,7 +8783,7 @@
 <context>
     <name>PackageDetailsPage</name>
     <message>
-        <location filename="../src/qml/pages/PackageDetailsPage.qml" line="+67"/>
+        <location filename="../src/qml/pages/PackageDetailsPage.qml" line="+68"/>
         <source>Homepage</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8750,7 +8803,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+95"/>
         <source>Try It</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8760,12 +8813,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-82"/>
+        <location line="-87"/>
         <source>from %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+96"/>
         <source>Switch to the Normal Package</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9223,7 +9276,22 @@
 <context>
     <name>PatchSheet</name>
     <message>
-        <location filename="../src/qml/pages/customise/PatchSheet.qml" line="+26"/>
+        <location filename="../src/qml/pages/customise/PatchSheet.qml" line="+23"/>
+        <source>Merged pull request %1 #%2: %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Closed pull request %1 #%2: %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Open pull request %1 #%2: %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Use Patch</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9235,6 +9303,11 @@
     <message>
         <location line="+26"/>
         <source>This is code of a stranger. It is built and runs on this system. Read it first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>The pull request belongs to %1, and nixpkgs builds the package from another repository.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -11570,6 +11643,125 @@
     </message>
 </context>
 <context>
+    <name>SourceChanges</name>
+    <message>
+        <location filename="../src/qml/pages/customise/SourceChanges.qml" line="+31"/>
+        <source>The version cannot be changed here. The package has a second hash (%1) for what it downloads during the build, and only a build tells the new one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The version cannot be changed here. The source does not come from GitHub.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The version cannot be changed here. nixpkgs downloads the source in a special way, for example with submodules.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Newer in nixpkgs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Look here first. Another channel or a pull request of nixpkgs has the build steps that belong to the version, and often a finished build.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Take From Another Channel…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Another Version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>nixpkgs builds %1 from %2, tag or commit %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>The new source is built with the steps of the old version. This fails when the program needs something new.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+1"/>
+        <source>Tag or commit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Find Versions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose a Version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The version of nixpkgs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Download Source</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Size: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Version: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Source: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hash: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>The hash only proves that the source stays the same. It does not tell whether the source is safe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Back to the Version of nixpkgs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Patches From nixpkgs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Switch a patch off when the build log says that it does not apply. A newer version often has the fix already.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SourceSection</name>
     <message>
         <location filename="../src/qml/pages/functiondetails/SourceSection.qml" line="+28"/>
@@ -13328,7 +13520,7 @@
 <context>
     <name>VanishedNotice</name>
     <message>
-        <location filename="../src/qml/pages/customise/VanishedNotice.qml" line="+20"/>
+        <location filename="../src/qml/pages/customise/VanishedNotice.qml" line="+16"/>
         <source>The customised package %1 is no longer in nixpkgs, so the next rebuild fails.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13338,7 +13530,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+4"/>
         <source>Open %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13582,7 +13774,7 @@
 <context>
     <name>WrapperMessage</name>
     <message>
-        <location filename="../src/qml/pages/customise/WrapperMessage.qml" line="+14"/>
+        <location filename="../src/qml/pages/customise/WrapperMessage.qml" line="+16"/>
         <source>Customise %1…</source>
         <translation type="unfinished"></translation>
     </message>

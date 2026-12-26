@@ -86,7 +86,7 @@ fn a_hash_of_another_kind_is_refused() {
 
     assert!(matches!(
         fetch(&Nix::new(exec), &target(), &pull(), pin().rev),
-        Err(PinsError::BadAnswer(_))
+        Err(PinsError::BadHash(_))
     ));
 }
 

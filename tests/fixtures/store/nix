@@ -10,6 +10,19 @@ case " $* " in
 	printf '{"hash":"sha256-xjuiIqhOLyxfK163UxnnctDbedzKKRkDQzD9FY74Fig=","locked":{"lastModified":1797958500},"storePath":"%s"}' "$here/nixos-hardware"
 	exit 0
 	;;
+*" flake prefetch "*"https://github.com/aristocratos/btop/archive/refs/tags/v9.1.0.tar.gz "*)
+	printf '{"hash":"sha256-m3Rndw0rnTBLhs15KqokzIOWuYl6aoPqEu2MHWpXRCs=","locked":{"lastModified":1797958500},"storePath":"%s"}' "$here/btop-source"
+	exit 0
+	;;
+*" flake prefetch "*"https://github.com/aristocratos/btop/archive/"*)
+	echo "error: unable to download the archive: HTTP error 404" >&2
+	exit 1
+	;;
+*" path-info --size "*"/btop-source "*)
+	echo "$here/btop-source 2457600"
+	exit 0
+	;;
+*" build --impure --no-link --expr "*"v9.1.0"*) exit 0 ;;
 *" eval "*"fetchTarball"*"no-such-package"*)
 	echo '{"no-such-package":null}'
 	exit 0

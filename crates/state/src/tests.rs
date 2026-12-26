@@ -23,6 +23,8 @@ fn a_field_of_a_newer_version_is_refused_at_every_depth() {
         format!(r#"{{"sources":{{"channel:master":{{"rev":"{commit}","hash":"{hash}","date":1,"later":1}}}}}}"#),
         r#"{"customised":{"git":{"scope":"package","later":1}}}"#.to_owned(),
         r#"{"customised":{"git":{"patches":[{"name":"a.patch","text":"","later":1}]}}}"#.to_owned(),
+        format!(r#"{{"customised":{{"git":{{"source":{{"version":"1.0","from":{{"github":{{"repo":"git/git","at":{{"tag":"v1.0"}}}}}},"hash":"{hash}","later":1}}}}}}}}"#),
+        format!(r#"{{"customised":{{"git":{{"source":{{"version":"1.0","from":{{"github":{{"repo":"git/git","at":{{"tag":"v1.0"}},"later":1}}}},"hash":"{hash}"}}}}}}}}"#),
         r#"{"flake_modules":[{"input":"disko","kind":"nixosModules","name":"disko","later":1}]}"#.to_owned(),
         r#"{"specialisations":{"gaming":{"options":{"a.b":{"type":"string","input":"x","later":1}}}}}"#.to_owned(),
     ];

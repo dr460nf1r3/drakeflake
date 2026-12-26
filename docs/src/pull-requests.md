@@ -96,6 +96,9 @@ that was closed without a merge, and when your `flake.lock` has the change
 already. Packages of a pull request are usually not in a binary cache, so
 expect to build them.
 
+To use a pull request of the program itself, add it as a patch while you
+[customise the package](packages.md#add-patches-and-flags).
+
 ## Check again
 
 While the app runs, it checks the list every 60 minutes, and right away when

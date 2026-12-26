@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "customise"
 import "installed/dependencies.js" as Dependencies
 import "packages"
 import "packages/places.js" as Places
@@ -202,6 +203,11 @@ Kirigami.ScrollablePage {
 
         PackageAdvice {
             details: page
+        }
+
+        CaughtUpNotice {
+            app: page.app
+            attr: page.attr
         }
 
         Flow {

@@ -114,6 +114,7 @@ impl CustomiseModel {
             "tests": package.tests,
             "arguments": package.arguments.len(),
             "others": others,
+            "upstream": self.upstream_value(loaded),
         })
     }
 
@@ -134,6 +135,8 @@ impl CustomiseModel {
             })).collect::<Vec<_>>(),
             "extras": extras,
             "skipTests": draft.skip_tests,
+            "source": self.source_value(),
+            "dropped": draft.dropped_patches,
             "empty": draft.is_empty(),
             "customised": !self.staged.is_empty(),
         })

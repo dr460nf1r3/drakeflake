@@ -58,7 +58,7 @@ pub const CUSTOMISED: &str = include_str!("expr/customised.nix");
 
 pub const CUSTOMISED_REBUILDS: &str = include_str!("expr/customised-rebuilds.nix");
 
-pub const MISSING_ARGUMENTS: &str = include_str!("expr/missing-arguments.nix");
+pub const CUSTOMISED_STANDING: &str = include_str!("expr/customised-standing.nix");
 
 pub const PINNED_VERSIONS: &str = include_str!("expr/pinned-versions.nix");
 
@@ -104,8 +104,10 @@ const PLAIN: &str = include_str!("expr/plain.nix");
 
 const NIXPKGS_PACKAGE: &str = include_str!("expr/nixpkgs-package.nix");
 
+const PACKAGE_SOURCE: &str = include_str!("expr/package-source.nix");
+
 /// Fragments are code shipped with the app and may hold placeholders themselves.
-const FRAGMENTS: [(&str, &str); 8] = [
+const FRAGMENTS: [(&str, &str); 9] = [
     ("__SIMPLIFY__", SIMPLIFY),
     ("__WALK__", WALK),
     ("__USER_FILES__", USER_FILES),
@@ -114,6 +116,7 @@ const FRAGMENTS: [(&str, &str); 8] = [
     ("__NAME_OF__", NAME_OF),
     ("__PLAIN__", PLAIN),
     ("__NIXPKGS_PACKAGE__", NIXPKGS_PACKAGE),
+    ("__PACKAGE_SOURCE__", PACKAGE_SOURCE),
 ];
 
 const MAX_NESTING: usize = 4;

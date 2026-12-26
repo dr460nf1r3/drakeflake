@@ -1,3 +1,5 @@
+mod source;
+
 use drakeflake_config::{LayoutConfig, LayoutMode};
 use drakeflake_exec::Context;
 use drakeflake_state::{

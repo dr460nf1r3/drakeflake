@@ -22,6 +22,7 @@ SearchHeader {
 
     signal viewPicked(string view)
     signal unwrappedRequested
+    signal pullRequested(int number)
 
     clear: header.app.vibrancy
 
@@ -35,8 +36,9 @@ SearchHeader {
     ViewTabs {
         objectName: "customiseTabs"
         Layout.fillWidth: true
-        visible: header.hasArguments
+        visible: header.info !== null
         current: header.view
+        hidden: header.hasArguments ? [] : ["arguments"]
         views: [
             {
                 name: "arguments",
@@ -47,6 +49,11 @@ SearchHeader {
                 name: "build",
                 title: qsTr("Patches and Flags"),
                 icon: "run-build"
+            },
+            {
+                name: "source",
+                title: qsTr("Version and Source"),
+                icon: "package"
             }
         ]
 
@@ -99,7 +106,25 @@ SearchHeader {
             if (header.info?.overlay === "refused")
                 return qsTr("Your flake creates its packages itself, so NixOS cannot add an overlay.");
 
+            if (header.info?.overlay === "home")
+                return qsTr("In a home, only the package itself can be changed.");
+
             return "";
+        }
+    }
+
+    Controls.Label {
+        objectName: "customiseBuildTime"
+        Layout.fillWidth: true
+        visible: !header.draft.empty && text.length > 0
+        wrapMode: Text.Wrap
+        text: {
+            const upstream = header.info?.upstream;
+
+            if (upstream?.took)
+                return qsTr("The last build on this machine took %1.").arg(Helpers.duration(upstream.took));
+
+            return upstream?.slow ? qsTr("Packages of this kind build for hours on most machines.") : "";
         }
     }
 
@@ -133,6 +158,7 @@ SearchHeader {
         Layout.fillWidth: true
         visible: header.view === "arguments" && unwrapped.length > 0
         unwrapped: header.info?.unwrapped || ""
+        reachable: header.info?.overlay !== "home"
         text: qsTr("These are the arguments of the wrapper. The program itself is %1.").arg(unwrapped)
 
         onUnwrappedRequested: header.unwrappedRequested()
@@ -158,7 +184,18 @@ SearchHeader {
 
         Controls.Label {
             Layout.fillWidth: true
-            text: header.customise.job === "patch" ? qsTr("Reading the patch…") : qsTr("Checking the customised package…")
+            text: {
+                switch (header.customise.job) {
+                case "patch":
+                    return qsTr("Reading the patch…");
+                case "versions":
+                    return qsTr("Reading the tags…");
+                case "source":
+                    return qsTr("Downloading the source…");
+                default:
+                    return qsTr("Checking the customised package…");
+                }
+            }
         }
     }
 
@@ -169,6 +206,13 @@ SearchHeader {
         problem: header.customise.culprit.length > 0 ? Helpers.fill(qsTr("%1: %2"), header.customise.culprit, header.customise.error) : header.customise.error
 
         actions: [
+            Kirigami.Action {
+                text: qsTr("Use a Package From This…")
+                icon.name: "vcs-merge-request"
+                visible: header.customise.recipe > 0
+
+                onTriggered: header.pullRequested(header.customise.recipe)
+            },
             Kirigami.Action {
                 text: qsTr("Dismiss")
                 icon.name: "dialog-close"
@@ -185,7 +229,7 @@ SearchHeader {
         visible: header.customise.checked
         type: Kirigami.MessageType.Positive
         text: {
-            const checked = qsTr("Nix accepts this. Only a build shows whether it works. It is built on this machine, because no cache has it.");
+            const checked = qsTr("Nix accepts this. Only a build shows whether it works, and Test Build does that before you stage. It is built on this machine, because no cache has it.");
             const rebuilds = header.customise.rebuilds;
             return rebuilds ? checked + " " + Helpers.fill(qsTr("The overlay changes %1 of %2 installed packages."), rebuilds.rebuilt, rebuilds.packages) : checked;
         }

@@ -1,4 +1,4 @@
-# Newest commits for the pinned sources of the self-test. Everything else is the real git.
+# Newest commits for the pinned sources and the tags of a customised package. Everything else is the real git.
 case " $* " in
 *" ls-remote -- https://github.com/NixOS/nixpkgs refs/pull/605218/head "*)
 	printf '6052180000000000000000000000000000000000\trefs/pull/605218/head\n'
@@ -14,6 +14,12 @@ case " $* " in
 	;;
 *" ls-remote -- https://github.com/Mic92/sops-nix HEAD "*)
 	printf '031cadb3ecf121a36c6808fd920bc7475e4215e7\tHEAD\n'
+	exit 0
+	;;
+*" ls-remote -- https://github.com/aristocratos/btop refs/tags/"*)
+	for tag in v1.4.7 v9.0.12 v9.1.0 v9.1.0-rc1 nightly; do
+		printf '9100000000000000000000000000000000000000\trefs/tags/%s\n' "$tag"
+	done
 	exit 0
 	;;
 esac

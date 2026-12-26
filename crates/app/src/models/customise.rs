@@ -1,18 +1,21 @@
 mod draft;
 mod rows;
+mod source;
 
 use core::fmt;
+use core::time::Duration;
 use std::sync::Arc;
 
+use drakeflake_customise::{FoundPatch, TaggedVersion};
 use drakeflake_flake::Rebuilds;
 use drakeflake_render::PackageAttr;
-use drakeflake_state::{ArgumentName, CustomScope, Customisation, Patch};
+use drakeflake_state::{ArgumentName, CustomScope, Customisation};
 use qtbridge::qobject;
 use rows::ArgumentRow;
 use serde_json::{Value, json};
 
-use crate::hub::customise::{Loaded, PatchOrigin, Vanished};
-use crate::hub::{ChangesMsg, Hub, Request, Ticket, customise};
+use crate::hub::customise::{Loaded, PatchOrigin, Standings};
+use crate::hub::{Hub, Request, Ticket, customise};
 use crate::models::count_i32;
 use crate::models::vec_model::{handle_all, vec_list_model};
 
@@ -23,6 +26,8 @@ enum Job {
     /// The check that comes before staging.
     Stage,
     Patch,
+    Versions,
+    Source,
 }
 
 /// One package at a time, with changes that are not staged yet.
@@ -44,8 +49,15 @@ pub struct CustomiseModel {
     checked: bool,
     rebuilds: Option<Rebuilds>,
     /// Downloaded or read, and shown before it is taken.
-    patch: Option<Patch>,
-    vanished: Vanished,
+    patch: Option<FoundPatch>,
+    /// The pull request of nixpkgs that was refused as a patch. 0 for none.
+    recipe: u32,
+    versions: Vec<TaggedVersion>,
+    /// The size of the source that was downloaded last.
+    bytes: Option<u64>,
+    /// The time of the last build on this machine.
+    took: Option<Duration>,
+    standings: Standings,
     revision: i32,
 }
 
@@ -56,6 +68,8 @@ impl fmt::Display for Job {
             Self::Check => "check",
             Self::Stage => "stage",
             Self::Patch => "patch",
+            Self::Versions => "versions",
+            Self::Source => "source",
         })
     }
 }
@@ -72,35 +86,9 @@ impl CustomiseModel {
 
     fn start(&mut self, job: Job, ask: impl FnOnce(&Arc<Hub>) -> Ticket) {
         if !self.request.is_running() {
-            self.culprit = None;
+            self.clear_error();
             self.request.ask(job, ask(&self.hub));
         }
-    }
-
-    fn fetch(&mut self, origin: PatchOrigin) {
-        self.patch = None;
-        self.start(Job::Patch, |hub| customise::fetch_patch(hub, origin));
-        self.refresh();
-    }
-
-    fn clear_error(&mut self) {
-        self.request.clear_error();
-        self.culprit = None;
-    }
-
-    fn check_as(&mut self, job: Job) {
-        let (attr, draft) = (self.attr.clone(), self.draft.clone());
-        self.rebuilds = None;
-        self.start(job, |hub| customise::check(hub, attr, draft));
-        self.refresh();
-    }
-
-    fn stage_draft(&mut self) {
-        self.staged = self.draft.clone();
-        self.hub.mail().changes.post(ChangesMsg::Customised(
-            self.attr.clone(),
-            self.draft.clone(),
-        ));
     }
 }
 
@@ -119,6 +107,9 @@ impl CustomiseModel {
     qproperty!("unstaged", Read = unstaged, Notify = state_changed);
     qproperty!("patch", Read = patch, Notify = state_changed);
     qproperty!("vanished", Read = vanished, Notify = state_changed);
+    qproperty!("versions", Read = versions, Notify = state_changed);
+    qproperty!("recipe", Read = recipe, Notify = state_changed);
+    qproperty!("revision", Read = revision, Notify = state_changed);
 
     pub fn row_count(&self) -> i32 {
         count_i32(self.rows.len())
@@ -141,8 +132,7 @@ impl CustomiseModel {
     pub fn culprit(&self) -> String {
         self.culprit
             .as_ref()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_else(String::new, ToString::to_string)
     }
 
     pub const fn checked(&self) -> bool {
@@ -174,14 +164,23 @@ impl CustomiseModel {
     }
 
     pub fn patch(&self) -> Value {
-        self.patch.as_ref().map_or(
-            Value::Null,
-            |patch| json!({"name": patch.name, "text": patch.text}),
-        )
+        self.patch_value()
     }
 
     pub fn vanished(&self) -> Value {
-        json!(self.vanished)
+        json!(self.standings.vanished)
+    }
+
+    pub fn versions(&self) -> Value {
+        json!(self.versions)
+    }
+
+    pub const fn recipe(&self) -> i32 {
+        self.recipe.cast_signed()
+    }
+
+    pub const fn revision(&self) -> i32 {
+        self.revision
     }
 
     #[qsignal]
@@ -201,21 +200,7 @@ impl CustomiseModel {
     pub fn open(&mut self, attr: String, everywhere: bool, kept: String) {
         self.close();
         self.attr = attr.into();
-        self.staged = self
-            .hub
-            .staged_plan()
-            .customised
-            .get(&self.attr)
-            .cloned()
-            .unwrap_or_else(|| Customisation {
-                scope: if everywhere {
-                    CustomScope::Overlay
-                } else {
-                    CustomScope::Package
-                },
-                ..Customisation::default()
-            });
-
+        self.staged = self.saved(everywhere);
         self.draft = serde_json::from_str(&kept).unwrap_or_else(|_| self.staged.clone());
         let wanted = self.attr.clone();
         self.start(Job::Load, |hub| customise::load(hub, wanted));
@@ -225,10 +210,13 @@ impl CustomiseModel {
     #[qslot]
     pub fn close(&mut self) {
         self.request.reset();
-        self.culprit = None;
+        self.clear_error();
         self.attr = PackageAttr::default();
         self.loaded = None;
         self.patch = None;
+        self.versions.clear();
+        self.took = None;
+        self.bytes = None;
         self.rebuilds = None;
         self.checked = false;
         self.query.clear();
@@ -299,8 +287,8 @@ impl CustomiseModel {
 
     #[qslot]
     pub fn take_patch(&mut self) {
-        if let Some(patch) = self.patch.take() {
-            self.edit(|draft| draft::add_patch(draft, patch));
+        if let Some(found) = self.patch.take() {
+            self.edit(|draft| draft::add_patch(draft, found.patch));
         }
     }
 
@@ -313,6 +301,45 @@ impl CustomiseModel {
     #[qslot]
     pub fn remove_patch(&mut self, name: String) {
         self.edit(|draft| draft.patches.retain(|patch| patch.name.as_str() != name));
+    }
+
+    /// `name` is that of a patch nixpkgs adds.
+    #[qslot]
+    pub fn keep_patch(&mut self, name: String, keep: bool) {
+        self.edit(|draft| {
+            if keep {
+                draft.dropped_patches.remove(&name);
+            } else {
+                draft.dropped_patches.insert(name);
+            }
+        });
+    }
+
+    #[qslot]
+    pub fn find_versions(&mut self) {
+        self.ask_source(Job::Versions, String::new());
+    }
+
+    /// `at` is a tag or a full commit hash.
+    #[qslot]
+    pub fn fetch_version(&mut self, at: String) {
+        self.ask_source(Job::Source, at);
+    }
+
+    #[qslot]
+    pub fn drop_version(&mut self) {
+        self.edit(|draft| draft.source = None);
+    }
+
+    /// The packages whose version nixpkgs has by now.
+    #[qslot]
+    pub fn caught_up(&self) -> Value {
+        self.caught_up_value()
+    }
+
+    #[qslot]
+    pub fn use_nixpkgs_version(&self, attr: String) {
+        self.stage_nixpkgs_version(&attr.into());
     }
 
     #[qslot]

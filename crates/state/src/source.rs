@@ -57,6 +57,7 @@ const HASH_PREFIX: &str = "sha256-";
 /// The base64 of 32 bytes without its padding.
 const HASH_DIGITS: usize = 43;
 const MAX_NOTE: usize = 200;
+const MAX_VERSION: usize = 100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BadSource {
@@ -65,12 +66,17 @@ pub enum BadSource {
     Channel,
     Module,
     Origin,
+    Repo,
+    Tag,
+    Version,
 }
 
 checked_text!(Commit, BadSource::Commit, is_commit);
 checked_text!(SourceHash, BadSource::Hash, is_hash);
 checked_text!(Channel, BadSource::Channel, is_channel);
 checked_text!(ModulePath, BadSource::Module, is_module_path);
+checked_text!(Tag, BadSource::Tag, is_tag);
+checked_text!(Version, BadSource::Version, is_version);
 
 /// Where the newest commit of a source is found.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -206,6 +212,9 @@ impl fmt::Display for BadSource {
             Self::Channel => "This is not a channel of nixpkgs.",
             Self::Module => "This is not a path of a module.",
             Self::Origin => "This is not a source of packages.",
+            Self::Repo => "This is not the name of a GitHub repository.",
+            Self::Tag => "This is not the name of a tag or a full commit hash.",
+            Self::Version => "This is not a version.",
         })
     }
 }
@@ -239,6 +248,26 @@ fn is_channel(text: &str) -> bool {
             && text
                 .bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.')))
+}
+
+/// The tag becomes part of an address and an argument of `git`.
+fn is_tag(text: &str) -> bool {
+    text.len() <= MAX_VERSION
+        && !text.contains("..")
+        && text
+            .split('/')
+            .all(|part| part.starts_with(|ch: char| ch.is_ascii_alphanumeric()))
+        && text.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'+' | b'@' | b'/')
+        })
+}
+
+fn is_version(text: &str) -> bool {
+    text.len() <= MAX_VERSION
+        && text.starts_with(|ch: char| ch.is_ascii_digit())
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'+'))
 }
 
 fn is_module_path(text: &str) -> bool {

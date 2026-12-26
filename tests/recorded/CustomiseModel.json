@@ -20,10 +20,21 @@
       },
       null
     ],
+    "caught_up": [
+      {
+        "python3Packages.tool": {
+          "nixpkgs": "1.2",
+          "own": "1.1"
+        }
+      }
+    ],
     "draft": [
       {
         "arguments": 1,
         "customised": false,
+        "dropped": [
+          "paths.patch"
+        ],
         "empty": false,
         "everywhere": false,
         "extras": {
@@ -40,16 +51,58 @@
             "name": "fix.patch"
           }
         ],
-        "skipTests": false
+        "skipTests": false,
+        "source": {
+          "address": "https://github.com/own/tool/archive/refs/tags/v1.1.tar.gz",
+          "at": "v1.1",
+          "bytes": 4096,
+          "commit": false,
+          "hash": "sha256-m3Rndw0rnTBLhs15KqokzIOWuYl6aoPqEu2MHWpXRCs=",
+          "repo": "own/tool",
+          "version": "1.1"
+        }
       },
       {
         "arguments": 1,
         "customised": false,
+        "dropped": [],
         "empty": false,
         "everywhere": false,
         "extras": {},
         "patches": [],
-        "skipTests": false
+        "skipTests": false,
+        "source": null
+      },
+      {
+        "arguments": 1,
+        "customised": false,
+        "dropped": [],
+        "empty": false,
+        "everywhere": false,
+        "extras": {
+          "NIX_CFLAGS_COMPILE": "zlib",
+          "buildInputs": "zlib",
+          "cmakeFlags": "zlib",
+          "configureFlags": "zlib",
+          "mesonFlags": "zlib",
+          "nativeBuildInputs": "zlib"
+        },
+        "patches": [
+          {
+            "lines": 1,
+            "name": "fix.patch"
+          }
+        ],
+        "skipTests": false,
+        "source": {
+          "address": "https://github.com/own/tool/archive/refs/tags/v1.1.tar.gz",
+          "at": "v1.1",
+          "bytes": null,
+          "commit": false,
+          "hash": "sha256-m3Rndw0rnTBLhs15KqokzIOWuYl6aoPqEu2MHWpXRCs=",
+          "repo": "own/tool",
+          "version": "1.1"
+        }
       }
     ],
     "info": [
@@ -77,13 +130,144 @@
         "overlay": "works",
         "tests": true,
         "unwrapped": null,
+        "upstream": {
+          "at": null,
+          "patches": [],
+          "refusal": {
+            "kind": "not-github"
+          },
+          "repo": null,
+          "slow": false,
+          "took": 90
+        },
+        "version": "1.0"
+      },
+      {
+        "arguments": 4,
+        "extras": [
+          {
+            "name": "cmakeFlags",
+            "packages": false
+          },
+          {
+            "name": "NIX_CFLAGS_COMPILE",
+            "packages": false
+          },
+          {
+            "name": "buildInputs",
+            "packages": true
+          },
+          {
+            "name": "nativeBuildInputs",
+            "packages": true
+          }
+        ],
+        "others": 1,
+        "overlay": "works",
+        "tests": true,
+        "unwrapped": null,
+        "upstream": {
+          "at": null,
+          "patches": [],
+          "refusal": {
+            "kind": "not-github"
+          },
+          "repo": null,
+          "slow": false,
+          "took": null
+        },
+        "version": "1.0"
+      },
+      {
+        "arguments": 4,
+        "extras": [
+          {
+            "name": "cmakeFlags",
+            "packages": false
+          },
+          {
+            "name": "NIX_CFLAGS_COMPILE",
+            "packages": false
+          },
+          {
+            "name": "buildInputs",
+            "packages": true
+          },
+          {
+            "name": "nativeBuildInputs",
+            "packages": true
+          }
+        ],
+        "others": 1,
+        "overlay": "works",
+        "tests": true,
+        "unwrapped": null,
+        "upstream": {
+          "at": "v1.0",
+          "patches": [],
+          "refusal": {
+            "attribute": "cargoDeps",
+            "kind": "second-hash"
+          },
+          "repo": "own/tool",
+          "slow": false,
+          "took": null
+        },
+        "version": "1.0"
+      },
+      {
+        "arguments": 4,
+        "extras": [
+          {
+            "name": "cmakeFlags",
+            "packages": false
+          },
+          {
+            "name": "NIX_CFLAGS_COMPILE",
+            "packages": false
+          },
+          {
+            "name": "buildInputs",
+            "packages": true
+          },
+          {
+            "name": "nativeBuildInputs",
+            "packages": true
+          }
+        ],
+        "others": 1,
+        "overlay": "works",
+        "tests": true,
+        "unwrapped": null,
+        "upstream": {
+          "at": "v1.0",
+          "patches": [
+            "paths.patch"
+          ],
+          "refusal": null,
+          "repo": "own/tool",
+          "slow": false,
+          "took": null
+        },
         "version": "1.0"
       },
       null
     ],
     "patch": [
       {
+        "name": "tool-7.patch",
+        "pull": {
+          "foreign": false,
+          "number": 7,
+          "repo": "other/tool",
+          "state": "open",
+          "title": "Fix the paths"
+        },
+        "text": "+++ b/x\n"
+      },
+      {
         "name": "more.patch",
+        "pull": null,
         "text": "+++ b/x\n"
       },
       null
@@ -102,6 +286,14 @@
           "withGone"
         ]
       }
+    ],
+    "versions": [
+      [
+        {
+          "tag": "v1.1",
+          "version": "1.1"
+        }
+      ]
     ]
   },
   "properties": {
@@ -116,8 +308,11 @@
     "job": "string",
     "patch": "json",
     "rebuilds": "json",
+    "recipe": "int",
+    "revision": "int",
     "unstaged": "string",
-    "vanished": "json"
+    "vanished": "json",
+    "versions": "json"
   },
   "signals": {
     "state_changed": {
@@ -134,6 +329,10 @@
     },
     "cancel": {
       "returns": "void",
+      "takes": []
+    },
+    "caught_up": {
+      "returns": "json",
       "takes": []
     },
     "check": {
@@ -161,6 +360,27 @@
     "drop_patch": {
       "returns": "void",
       "takes": []
+    },
+    "drop_version": {
+      "returns": "void",
+      "takes": []
+    },
+    "fetch_version": {
+      "returns": "void",
+      "takes": [
+        "at: string"
+      ]
+    },
+    "find_versions": {
+      "returns": "void",
+      "takes": []
+    },
+    "keep_patch": {
+      "returns": "void",
+      "takes": [
+        "name: string",
+        "keep: bool"
+      ]
     },
     "open": {
       "returns": "void",
@@ -242,6 +462,12 @@
     "test_build": {
       "returns": "void",
       "takes": []
+    },
+    "use_nixpkgs_version": {
+      "returns": "void",
+      "takes": [
+        "attr: string"
+      ]
     }
   }
 }

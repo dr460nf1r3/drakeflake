@@ -54,3 +54,21 @@ fn a_note_stays_on_one_short_line() {
     assert!(note.starts_with("fixx"));
     assert_eq!(note.chars().count(), MAX_NOTE);
 }
+
+#[test]
+fn a_tag_and_a_version_cannot_leave_their_place() {
+    for text in ["v1.0", "release/1.0", "pkg@1.0", "1.0+git"] {
+        assert_eq!(text.parse::<Tag>().unwrap().as_str(), text);
+    }
+
+    for text in [
+        "", "-x", ".x", "/x", "x/", "a//b", "a/../b", "a..b", "${x}", "a\"b", "a b", "a\nb", "a?b",
+        "a#b", "a%2f",
+    ] {
+        assert_eq!(text.parse::<Tag>(), Err(BadSource::Tag), "{text}");
+        assert_eq!(text.parse::<Version>(), Err(BadSource::Version), "{text}");
+    }
+
+    assert_eq!("v1.0".parse::<Version>(), Err(BadSource::Version));
+    assert_eq!("1.0-rc1".parse::<Version>().unwrap().as_str(), "1.0-rc1");
+}

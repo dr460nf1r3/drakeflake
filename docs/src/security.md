@@ -306,7 +306,13 @@ network for:
   your machine
 - downloading a patch with `curl` from the `https` address you enter, only when
   you click **Download…** while you
-  [customise a package](packages.md#add-patches-and-flags)
+  [customise a package](packages.md#add-patches-and-flags). For a pull request,
+  `api.github.com` is also asked for its title and state
+- reading the tags of a program with `git ls-remote` and downloading its source
+  from `github.com`, only when you click **Find Versions** or **Download
+  Source** for [another version](packages.md#use-another-version). A source
+  that is gone from your Nix store is downloaded again when you click **Check**
+  or **Stage**
 - opening links in your browser when you click them
 - reading the status of the nodes of a colmena hive over SSH, on the
   [Fleet](fleet.md) page (see below) and, when you turn it on, by the tray

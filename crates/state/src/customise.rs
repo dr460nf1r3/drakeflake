@@ -1,11 +1,14 @@
 //! A package that is built in another way than nixpkgs builds it.
 
+mod source;
+
 use core::fmt;
 use core::str::FromStr;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use drakeflake_render::{PackageAttr, is_identifier};
 use serde::{Deserialize, Serialize};
+pub use source::{SourceChange, SourceRef, Upstream};
 
 const MAX_PATCH_NAME: usize = 100;
 
@@ -66,6 +69,11 @@ pub struct Customisation {
     pub scope: CustomScope,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub arguments: BTreeMap<ArgumentName, Argument>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<SourceChange>,
+    /// The names of patches of nixpkgs that are left out.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub dropped_patches: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub patches: Vec<Patch>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -90,7 +98,11 @@ impl Customisation {
 
     #[must_use = "only checks the changes"]
     pub fn changes_the_build(&self) -> bool {
-        !self.patches.is_empty() || !self.extras.is_empty() || self.skip_tests
+        self.source.is_some()
+            || !self.dropped_patches.is_empty()
+            || !self.patches.is_empty()
+            || !self.extras.is_empty()
+            || self.skip_tests
     }
 }
 

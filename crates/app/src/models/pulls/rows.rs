@@ -1,4 +1,4 @@
-use drakeflake_pulls::{Facts, Note, PullState, Sources, Step, Target, Tracked};
+use drakeflake_pulls::{Facts, Note, Sources, Step, Target, Tracked};
 use serde_json::{Value, json};
 
 /// The newest entry comes first.
@@ -28,11 +28,7 @@ fn row(pull: &Tracked, facts: Option<&Facts>) -> Value {
         "number": number,
         "title": pull.title,
         "url": format!("https://github.com/{repo}/pull/{number}"),
-        "state": match pull.state {
-            PullState::Open => "open",
-            PullState::Closed => "closed",
-            PullState::Merged(_) => "merged",
-        },
+        "state": pull.state.key(),
         "checked_at": pull.checked_at,
         "steps": facts.map_or_else(|| json!([]), |facts| steps(pull, facts)),
         "note": facts.map_or_else(|| json!({"kind": "no-input"}), |facts| note(pull, facts)),

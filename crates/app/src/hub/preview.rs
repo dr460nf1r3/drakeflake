@@ -96,7 +96,7 @@ pub(super) fn is_this_machine(nix: &Nix, target: &Target) -> bool {
         && drakeflake_flake::local_hostname(nix.context()).as_deref() == Some(target.host.as_str())
 }
 
-fn running(nix: &Nix, kind: SystemKind) -> Option<Closure> {
+pub(super) fn running(nix: &Nix, kind: SystemKind) -> Option<Closure> {
     let roots: Vec<_> = generations::running(kind).into_iter().collect();
 
     drakeflake_closure::read(nix.context(), &roots, None)

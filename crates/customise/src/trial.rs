@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 
 use drakeflake_file::{PatchText, customised};
 use drakeflake_flake::{
-    CUSTOMISED_BASE, FlakeError, Nix, Rebuilds, Target, customised_file, customised_rebuilds,
-    evaluate_customised, missing_arguments,
+    CUSTOMISED_BASE, ChosenPackage, FlakeError, Nix, Rebuilds, Standing, Target, customised_file,
+    customised_rebuilds, customised_standing, evaluate_customised, fetch_customised,
 };
 use drakeflake_render::PackageAttr;
 use drakeflake_state::{Argument, ArgumentName, CustomScope, Customisation, ManagedState};
@@ -13,7 +13,8 @@ use crate::error::TrialError;
 /// More evaluations take longer than looking at the arguments.
 const MAX_SUSPECTS: usize = 8;
 
-/// Evaluates the package without building it, and with an overlay also the system. Returns what the overlay changes.
+/// Evaluates the package without building it, and with an overlay also the system. A changed source is
+/// downloaded, which proves its hash. Returns what the overlay changes.
 pub fn verify(
     nix: &Nix,
     target: &Target,
@@ -22,12 +23,18 @@ pub fn verify(
 ) -> Result<Option<Rebuilds>, TrialError> {
     let package = expression(custom, PatchText::Empty)?;
     let Err(error) = evaluate_customised(nix, target, attr, &package) else {
-        return match custom.scope {
-            CustomScope::Package => Ok(None),
-            CustomScope::Overlay => customised_rebuilds(nix, target, attr, &package)
-                .map(Some)
-                .map_err(TrialError::System),
+        let rebuilds = match custom.scope {
+            CustomScope::Package => None,
+            CustomScope::Overlay => {
+                Some(customised_rebuilds(nix, target, attr, &package).map_err(TrialError::System)?)
+            }
         };
+
+        if custom.source.is_some() {
+            fetch_customised(nix, target, attr, &package).map_err(TrialError::Source)?;
+        }
+
+        return Ok(rebuilds);
     };
 
     if error.is_cancelled() || error.is_timeout() {
@@ -60,29 +67,31 @@ pub fn test_file(
     customised_file(target, attr, &package).map_err(|error| TrialError::Nix(None, error))
 }
 
-/// The arguments each package lost since it was customised, for example after an update.
+/// How the customised packages are doing in this nixpkgs, for example after an update.
 /// `None` for a package that is gone.
-pub fn vanished_arguments(
+pub fn standing(
     nix: &Nix,
     target: &Target,
     state: &ManagedState,
-) -> Result<BTreeMap<PackageAttr, Option<Vec<String>>>, FlakeError> {
-    let wanted: BTreeMap<&PackageAttr, Vec<&str>> = state
+) -> Result<BTreeMap<PackageAttr, Option<Standing>>, FlakeError> {
+    let chosen: BTreeMap<&PackageAttr, ChosenPackage<'_>> = state
         .customised
         .iter()
         .map(|(attr, custom)| {
-            let names = custom.arguments.keys().map(ArgumentName::as_str);
-            (attr, names.collect())
+            let chosen = ChosenPackage {
+                arguments: custom.arguments.keys().map(ArgumentName::as_str).collect(),
+                version: custom.source.as_ref().map(|source| source.version.as_str()),
+            };
+
+            (attr, chosen)
         })
         .collect();
 
-    if wanted.is_empty() {
+    if chosen.is_empty() {
         return Ok(BTreeMap::new());
     }
 
-    let mut missing = missing_arguments(nix, target, &wanted)?;
-    missing.retain(|_, names| names.as_ref().is_none_or(|names| !names.is_empty()));
-    Ok(missing)
+    customised_standing(nix, target, &chosen)
 }
 
 fn expression(custom: &Customisation, patches: PatchText<'_>) -> Result<String, TrialError> {

@@ -1,12 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use drakeflake_exec::LONG_TIMEOUT;
-use drakeflake_flake::{Nix, Target, pinned_versions};
+use drakeflake_flake::{Nix, Target, pinned_versions, prefetch};
 use drakeflake_pulls::{Github, GithubError, Login, Repo};
 use drakeflake_render::PackageAttr;
-use drakeflake_state::{Commit, Origin, Pin, SourceHash};
-use serde::Deserialize;
+use drakeflake_state::{Commit, Origin, Pin};
 
 use crate::error::PinsError;
 
@@ -17,20 +15,6 @@ pub struct Fetched {
     pub pin: Pin,
     /// The unpacked archive in the store.
     pub path: PathBuf,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Prefetched {
-    hash: SourceHash,
-    store_path: PathBuf,
-    locked: Locked,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Locked {
-    last_modified: i64,
 }
 
 /// The newest commit of the source. Needs no login and counts for no limit.
@@ -60,19 +44,12 @@ pub fn fetch(
     origin: &Origin,
     rev: Commit,
 ) -> Result<Fetched, PinsError> {
-    let url = origin.archive(&rev);
-    let answer = target.run_nix(
-        nix,
-        ["flake", "prefetch", "--json", "--", &url],
-        LONG_TIMEOUT,
-    )?;
-
-    let answer: Prefetched = serde_json::from_str(&answer).map_err(PinsError::BadAnswer)?;
+    let answer = prefetch(nix, target, &origin.archive(&rev))?;
 
     Ok(Fetched {
         pin: Pin {
             rev,
-            hash: answer.hash,
+            hash: answer.hash.parse().map_err(PinsError::BadHash)?,
             date: answer.locked.last_modified,
         },
         path: answer.store_path,

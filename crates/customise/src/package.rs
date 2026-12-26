@@ -7,6 +7,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::source::{Formal, Source};
+use crate::upstream::{PresentSource, SourceRefusal, refusal};
 
 /// Arguments that belong to nixpkgs itself. Another value is only possible as an expression.
 const PLUMBING: [&str; 11] = [
@@ -45,6 +46,8 @@ pub enum OverlayUse {
     PartOfSet,
     /// The flake creates `pkgs` itself and NixOS cannot add overlays to it.
     Refused,
+    /// An overlay of a home of its own would replace the ones of its flake.
+    Home,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -71,7 +74,15 @@ pub struct ArgumentInfo {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Package {
     pub attr: PackageAttr,
+    /// Name and version, as the store path has them.
+    pub name: String,
     pub version: String,
+    /// Where nixpkgs takes it from, when that is GitHub.
+    pub present: Option<PresentSource>,
+    /// Why another version cannot be built.
+    pub refusal: Option<SourceRefusal>,
+    /// The names of the patches nixpkgs adds.
+    pub patches: Vec<String>,
     pub overlay: OverlayUse,
     /// The package this one wraps, where patches and flags belong.
     pub unwrapped: Option<PackageAttr>,
@@ -98,7 +109,13 @@ impl Package {
         relate(&mut arguments, &sources);
         arguments.sort_by(|left, right| (left.kind, &left.name).cmp(&(right.kind, &right.name)));
 
+        let version = facts.version.clone().unwrap_or_default();
+        let present = PresentSource::of(&facts.upstream, &version);
+
         Self {
+            refusal: refusal(&facts.upstream, present.as_ref()),
+            present,
+            version,
             extras: extras(&facts),
             overlay: if !facts.top {
                 OverlayUse::PartOfSet
@@ -107,9 +124,16 @@ impl Package {
             } else {
                 OverlayUse::Works
             },
-            version: facts.version.unwrap_or_default(),
             tests: facts.attributes && facts.tests != Some(false),
             unwrapped: facts.unwrapped,
+            name: facts.upstream.name.unwrap_or_default(),
+            patches: facts
+                .upstream
+                .patches
+                .into_iter()
+                .flatten()
+                .flatten()
+                .collect(),
             arguments,
             attr,
         }

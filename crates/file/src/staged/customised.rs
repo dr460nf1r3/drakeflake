@@ -39,7 +39,7 @@ impl StagedChanges {
             CustomChange::Remove
         } else {
             customised("pkgs", &custom, PatchText::Empty, "").map_err(StageError::Customised)?;
-            CustomChange::Set(custom)
+            CustomChange::Set(Box::new(custom))
         };
 
         self.customised.insert(attr.clone(), change);
@@ -75,7 +75,8 @@ impl StagedChanges {
                         plan.pinned.remove(attr);
                     }
 
-                    plan.customised.insert(attr.clone(), custom.clone());
+                    plan.customised
+                        .insert(attr.clone(), Customisation::clone(custom));
                 }
                 CustomChange::Remove => {
                     plan.customised.remove(attr);
@@ -86,7 +87,7 @@ impl StagedChanges {
 
     pub(super) fn normalize_customised(&mut self, managed: &ManagedState) {
         self.customised.retain(|attr, staged| match staged {
-            CustomChange::Set(custom) => managed.customised.get(attr) != Some(custom),
+            CustomChange::Set(custom) => managed.customised.get(attr) != Some(&**custom),
             CustomChange::Remove => managed.customised.contains_key(attr),
         });
     }

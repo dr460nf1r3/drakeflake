@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use drakeflake_exec::testing::{ScriptedRunner, failure, success};
 use drakeflake_exec::{ExecError, LONG_TIMEOUT};
+use drakeflake_state::{SourceChange, SourceRef, Upstream};
 
 use super::*;
 
@@ -20,6 +21,17 @@ fn custom(arguments: &[(&str, Argument)]) -> Customisation {
             .map(|(name, argument)| (name.parse().unwrap(), argument.clone()))
             .collect(),
         ..Customisation::default()
+    }
+}
+
+fn newer() -> SourceChange {
+    SourceChange {
+        version: "8.99".parse().unwrap(),
+        from: Upstream::Github {
+            repo: "curl/curl".parse().unwrap(),
+            at: SourceRef::Tag("curl-8_99".parse().unwrap()),
+        },
+        hash: format!("sha256-{}=", "a".repeat(43)).parse().unwrap(),
     }
 }
 
@@ -146,27 +158,67 @@ fn a_wrong_expression_is_refused_without_nix() {
 }
 
 #[test]
-fn only_packages_that_lost_something_are_reported() {
-    let (_runner, exec) = ScriptedRunner::answering(vec![Ok(success(
-        r#"{"curl": [], "gone": null, "mpv": ["withOld"]}"#,
+fn nixpkgs_is_asked_about_the_arguments_and_the_version() {
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(
+        r#"{"curl": {"missing": [], "reached": "9.0"}, "gone": null}"#,
     ))]);
 
-    let mut state = ManagedState::default();
+    let changed = Customisation {
+        source: Some(newer()),
+        ..custom(&[("withOld", Argument::Switch(true))])
+    };
 
-    for attr in ["curl", "gone", "mpv"] {
-        state
-            .customised
-            .insert(attr.into(), custom(&[("withOld", Argument::Switch(true))]));
-    }
+    let state = ManagedState {
+        customised: [("curl".into(), changed), ("gone".into(), custom(&[]))].into(),
+        ..ManagedState::default()
+    };
 
-    let missing = vanished_arguments(&Nix::new(exec), &target(), &state).unwrap();
+    let found = standing(&Nix::new(exec), &target(), &state).unwrap();
+    let curl = found[&PackageAttr::from("curl")].as_ref().unwrap();
 
-    assert_eq!(missing.len(), 2);
-    assert_eq!(missing[&PackageAttr::from("gone")], None);
-    assert_eq!(
-        missing[&PackageAttr::from("mpv")],
-        Some(vec!["withOld".to_owned()])
+    assert_eq!(curl.reached.as_deref(), Some("9.0"));
+    assert_eq!(found[&PackageAttr::from("gone")], None);
+
+    let calls = runner.calls();
+    let apply = calls[0].arg_after("--apply").unwrap();
+    assert!(
+        apply.contains(r#""{\"curl\":{\"arguments\":[\"withOld\"],\"version\":\"8.99\"}"#),
+        "{apply}"
     );
+    assert!(
+        apply.contains(r#"\"gone\":{\"arguments\":[],\"version\":null}"#),
+        "{apply}"
+    );
+}
+
+#[test]
+fn a_changed_source_is_only_accepted_after_its_download() {
+    let changed = Customisation {
+        source: Some(newer()),
+        ..Customisation::default()
+    };
+
+    for (answer, accepted) in [
+        (success(""), true),
+        (
+            failure("error: hash mismatch in fixed-output derivation"),
+            false,
+        ),
+    ] {
+        let (runner, exec) =
+            ScriptedRunner::answering(vec![Ok(success("\"/nix/store/x.drv\"")), Ok(answer)]);
+
+        let checked = verify(&Nix::new(exec), &target(), &"curl".into(), &changed);
+        assert_eq!(checked.is_ok(), accepted, "{checked:?}");
+
+        if let Err(error) = checked {
+            assert!(matches!(error, TrialError::Source(_)));
+        }
+
+        let calls = runner.calls();
+        let built = calls[1].arg_after("--expr").unwrap();
+        assert!(built.contains(r#"tag = "curl-8_99""#), "{built}");
+    }
 }
 
 #[test]

@@ -1,3 +1,5 @@
+mod source;
+
 use drakeflake_plan::HEADER;
 use drakeflake_render::{
     NixValue, PackageAttr, render_attr_name, render_list, render_relative_path, render_string,
@@ -7,6 +9,7 @@ use drakeflake_state::{
     Argument, CustomScope, Customisation, Extra, ManagedState, Patch, Priority,
 };
 use drakeflake_validate::{parse_expression, parse_package};
+use source::{kept_patches, source_lines};
 
 use crate::error::{CustomisedError, FileError};
 use crate::option::{Lines, ManagedOptionExt as _, RenderedValue};
@@ -178,10 +181,15 @@ fn build_changes(
     patches: PatchText<'_>,
     indent: &str,
 ) -> Result<String, FileError> {
-    let mut lines = Vec::new();
+    let mut lines: Vec<String> = custom.source.iter().flat_map(source_lines).collect();
+    let kept = kept_patches(&custom.dropped_patches);
+
+    if custom.patches.is_empty() && !custom.dropped_patches.is_empty() {
+        lines.push(format!("patches = {kept};"));
+    }
 
     if !custom.patches.is_empty() {
-        lines.push("patches = (old.patches or [ ]) ++ [".to_owned());
+        lines.push(format!("patches = {kept} ++ ["));
         lines.extend(
             custom
                 .patches

@@ -274,7 +274,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Target: %1#%2").arg(page.system.flake).arg(page.system.host) + (page.system.managed_path.length > 0 ? "\n" + qsTr("File: %1").arg(page.system.managed_path) : "")
         }
 
-        VanishedNotice {
+        CustomisedNotices {
             Layout.fillWidth: true
             app: page.app
         }

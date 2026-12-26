@@ -70,19 +70,44 @@ fn an_attribute_that_is_no_package_has_no_facts() {
 
 #[test]
 fn arguments_and_packages_that_are_gone_are_told_apart() {
-    let answer = r#"{"curl": ["http3Support"], "gone": null, "git": []}"#;
-    let (_runner, exec) = ScriptedRunner::answering(vec![Ok(success(answer))]);
+    let answer = r#"{"curl": {"missing": ["http3Support"], "reached": null}, "gone": null, "git": {"missing": [], "reached": "2.55"}}"#;
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(answer))]);
     let (curl, gone) = (PackageAttr::from("curl"), PackageAttr::from("gone"));
 
-    let missing = missing_arguments(
+    let chosen = |arguments: Vec<&'static str>| ChosenPackage {
+        arguments,
+        version: Some("2.0"),
+    };
+
+    let standing = customised_standing(
         &Nix::new(exec),
         &target(),
-        &[(&curl, vec!["http3Support"]), (&gone, vec![])].into(),
+        &[
+            (&curl, chosen(vec!["http3Support"])),
+            (&gone, chosen(vec![])),
+        ]
+        .into(),
     )
     .unwrap();
 
-    assert_eq!(missing["curl"], Some(vec!["http3Support".to_owned()]));
-    assert_eq!(missing["gone"], None);
+    assert_eq!(standing["curl"].as_ref().unwrap().missing, ["http3Support"]);
+    assert_eq!(standing["gone"], None);
+    assert_eq!(
+        standing["git"].as_ref().unwrap().reached.as_deref(),
+        Some("2.55")
+    );
+    assert!(apply(&runner.calls()[0]).contains(r#"\"version\":\"2.0\""#));
+}
+
+#[test]
+fn a_source_is_built_alone_and_as_one_argument() {
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(""))]);
+    fetch_customised(&Nix::new(exec), &target(), &"curl".into(), "drakeflakeBase").unwrap();
+
+    let calls = runner.calls();
+    let source = calls[0].arg_after("--expr").unwrap();
+    assert!(source.starts_with("(let sys = ") && source.ends_with(").src"));
+    assert!(calls[0].has_arg("--no-link"));
 }
 
 #[test]

@@ -64,12 +64,24 @@ const fn scope(scope: CustomScope) -> &'static str {
 
 /// The names of what was changed, since the values do not fit on a line.
 fn summary(custom: &Customisation) -> String {
+    let version = custom
+        .source
+        .iter()
+        .map(|source| format!("version {}", source.version));
+
     let arguments = custom.arguments.keys().map(ToString::to_string);
+    let dropped = custom
+        .dropped_patches
+        .iter()
+        .map(|name| format!("without {name}"));
+
     let extras = custom.extras.keys().map(|extra| extra.as_str().to_owned());
     let patches = custom.patches.iter().map(|patch| patch.name.to_string());
     let tests = custom.skip_tests.then(|| "doCheck".to_owned());
 
-    arguments
+    version
+        .chain(arguments)
+        .chain(dropped)
         .chain(extras)
         .chain(patches)
         .chain(tests)
