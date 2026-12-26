@@ -137,6 +137,9 @@ ColumnLayout {
         case "setup":
             app.setupOpen = true;
             break;
+        case "tour":
+            app.tour.start();
+            break;
         }
     }
 

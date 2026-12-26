@@ -68,11 +68,13 @@ Kirigami.ScrollablePage {
             labelColumnWidth: page.labelWidth
             system: page.system
             setupModel: page.setupModel
+            tourAvailable: page.app.tour?.available === true
 
             onBrowseFlake: flakePicker.open()
             onChooseOutputFile: outputFilePicker.open()
             onChooseOutputFolder: outputFolderPicker.open()
             onSetupRequested: page.app.setupOpen = true
+            onTourRequested: page.app.tour.start()
         }
 
         TargetsSection {

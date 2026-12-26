@@ -63,6 +63,8 @@ checks the import.
 - **Rebuild Caches**: forget the cached option, value and package indexes and
   the list of hosts, and evaluate everything again.
 - **Setup Assistant…**: open the [setup assistant](setup.md).
+- **Take the Tour**: start the [tour of the app](tour.md), or go on where you
+  stopped it.
 
 ### Switch to another flake or host
 

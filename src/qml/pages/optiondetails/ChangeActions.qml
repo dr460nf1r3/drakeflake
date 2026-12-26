@@ -23,6 +23,7 @@ ColumnLayout {
     required property string checkMessage
     property bool movable: false
     property string writeRefusal: ""
+    readonly property alias stageButton: stage
 
     signal stageRequested
     signal revertRequested

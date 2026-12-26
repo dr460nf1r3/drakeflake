@@ -19,7 +19,8 @@ FakeModel {
 
     function details(name: string): var {
         return index.like("details", index.names.includes(name) ? {
-            name: name
+            name: name,
+            userFiles: []
         } : {});
     }
 

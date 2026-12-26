@@ -1,0 +1,31 @@
+{
+  "examples": {
+    "progress": [
+      {
+        "option": "",
+        "specialisation": "",
+        "staged": false,
+        "status": "new",
+        "step": "",
+        "target": ""
+      }
+    ]
+  },
+  "properties": {
+    "progress": "json"
+  },
+  "signals": {
+    "progress_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "save": {
+      "returns": "void",
+      "takes": [
+        "progress: json"
+      ]
+    }
+  }
+}

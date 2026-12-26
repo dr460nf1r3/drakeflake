@@ -13,6 +13,7 @@ SettingsSection {
 
     required property var system
     required property var setupModel
+    property bool tourAvailable: false
     readonly property string defaultFlake: section.system.capabilities.default_flake
     readonly property real labelWidth: Math.max(flakeLabel.implicitWidth, hostLabel.implicitWidth, outputLabel.implicitWidth, writesToLabel.implicitWidth)
     readonly property string startFolder: flakeField.text.trim() || section.defaultFlake
@@ -26,6 +27,7 @@ SettingsSection {
     signal chooseOutputFile
     signal chooseOutputFolder
     signal setupRequested
+    signal tourRequested
 
     function setFlake(path: string): void {
         flakeField.text = path;
@@ -269,6 +271,15 @@ SettingsSection {
             enabled: !section.system.running
 
             onClicked: section.setupRequested()
+        }
+
+        LabelButton {
+            objectName: "settingsTour"
+            text: qsTr("Take the Tour")
+            icon.name: "help-hint"
+            enabled: section.tourAvailable
+
+            onClicked: section.tourRequested()
         }
     }
 

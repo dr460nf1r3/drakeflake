@@ -14,6 +14,9 @@ Kirigami.Page {
     readonly property bool isPreview: true
     property string text: ""
     property string pendingMode: ""
+    readonly property var tourAnchors: ({
+            file: flick
+        })
 
     function refresh(): void {
         page.text = page.app.changeModel.preview();

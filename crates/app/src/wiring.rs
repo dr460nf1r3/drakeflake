@@ -2,7 +2,6 @@ use core::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use drakeflake_config::Config;
 use qtbridge::{QApp, QThreadHandle, QmlObject};
 
 use crate::hub::{BusyModels, Hub, Mailbox, Mailboxes};
@@ -34,10 +33,11 @@ use crate::models::settings::SettingsModel;
 use crate::models::setup::SetupModel;
 use crate::models::system::SystemModel;
 use crate::models::targets::TargetsModel;
+use crate::models::tour::TourModel;
 use crate::models::units::UnitsModel;
 use crate::models::upgrade::UpgradeModel;
 use crate::models::vulnerabilities::VulnerabilityModel;
-use crate::startup::{Launch, Overrides, Startup};
+use crate::startup::{Launch, Startup};
 
 /// One line per model: its field, its type and its name in `Main.qml`. The field also names its
 /// mailbox, so a mailbox without a model does not compile, nor does a model without one.
@@ -107,6 +107,7 @@ models! {
     }
     without_mailbox {
         docs: DocsModel = "docsModel",
+        tour: TourModel = "tourModel",
     }
 }
 
@@ -118,9 +119,7 @@ impl Models {
             relay.open.post(OpenNote::AtStart(request));
         }
 
-        let (config, overrides) = startup.into_parts();
-        let flake = overrides.apply(&config.targets.active().nix).flake_path;
-        let config = saved(hub, config, overrides);
+        let (config, flake) = saved_config(hub, startup);
 
         Self {
             options: shared(OptionModel::with_view(Arc::clone(hub), View::Search)),
@@ -148,6 +147,7 @@ impl Models {
             functions: shared(FunctionModel::new(Arc::clone(hub))),
             search: shared(SearchModel::new(Arc::clone(hub))),
             docs: shared(DocsModel::new()),
+            tour: shared(TourModel::new()),
             persistence: shared(PersistenceModel::new(Arc::clone(hub))),
             fleet: shared(FleetModel::new(
                 Arc::clone(hub),
@@ -201,17 +201,16 @@ impl Models {
     }
 }
 
-fn saved(hub: &Arc<Hub>, config: Config, overrides: Overrides) -> Rc<SavedConfig> {
-    Rc::new(SavedConfig::new(
-        Arc::clone(hub),
-        config,
-        overrides,
-        SaveTo::UserConfig,
-    ))
-}
-
 fn shared<T>(model: T) -> Rc<RefCell<T>> {
     Rc::new(RefCell::new(model))
+}
+
+fn saved_config(hub: &Arc<Hub>, startup: Startup) -> (Rc<SavedConfig>, String) {
+    let (config, overrides) = startup.into_parts();
+    let flake = overrides.apply(&config.targets.active().nix).flake_path;
+    let config = SavedConfig::new(Arc::clone(hub), config, overrides, SaveTo::UserConfig);
+
+    (Rc::new(config), flake)
 }
 
 /// Returns how many models were busy and get no messages.

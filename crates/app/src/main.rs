@@ -17,6 +17,7 @@ mod quiet_engine;
 mod raise;
 mod startup;
 mod stderr_log;
+mod tour_state;
 mod window_state;
 mod wiring;
 

@@ -39,6 +39,7 @@ pub mod settings;
 pub mod setup;
 pub mod system;
 pub mod targets;
+pub mod tour;
 pub mod units;
 pub mod upgrade;
 mod value_state;

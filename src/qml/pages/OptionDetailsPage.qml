@@ -70,6 +70,11 @@ Kirigami.ScrollablePage {
 
         return page.app.optionModel.details("networking.hostName");
     }
+    readonly property var tourAnchors: ({
+            value: currentValue,
+            edit: editor,
+            stage: changeActions.stageButton
+        })
     readonly property string currentHost: page.hostInfo.valueState === Kinds.valueReady && typeof page.hostInfo.valueInput === "string" ? page.hostInfo.valueInput : ""
 
     function show(name: string, specialisation: string): void {
@@ -189,6 +194,8 @@ Kirigami.ScrollablePage {
         }
 
         CurrentValueSection {
+            id: currentValue
+
             Layout.fillWidth: true
             visible: page.known
             app: page.app
@@ -242,6 +249,8 @@ Kirigami.ScrollablePage {
         }
 
         ChangeActions {
+            id: changeActions
+
             Layout.fillWidth: true
             editable: page.editable
             expressionMode: page.expressionMode

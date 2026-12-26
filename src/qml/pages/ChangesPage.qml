@@ -10,7 +10,6 @@ import "../main/helpers.js" as Helpers
 import "changes"
 import "changes/drafts.js" as Drafts
 import "changes/exceptions.js" as Exceptions
-import "packages/places.js" as Places
 import "ownfiles"
 import "customise"
 
@@ -31,6 +30,11 @@ Kirigami.ScrollablePage {
     readonly property var can: page.system.capabilities
     readonly property bool canRebuild: page.can.rebuild.includes("switch")
     property string actionError: ""
+    readonly property var tourAnchors: ({
+            preview: previewAction,
+            apply: applyAction,
+            save: saveAction
+        })
     readonly property var drafts: page.app.drafts.all.slice().sort((first, second) => first.name.localeCompare(second.name))
 
     function applyPrimary(): void {
@@ -67,6 +71,8 @@ Kirigami.ScrollablePage {
 
     actions: [
         Kirigami.Action {
+            id: previewAction
+
             text: qsTr("Preview File")
             icon.name: "document-preview"
             enabled: page.changes.ready
@@ -77,6 +83,8 @@ Kirigami.ScrollablePage {
             app: page.app
         },
         Kirigami.Action {
+            id: applyAction
+
             text: qsTr("Apply")
             icon.name: "dialog-ok-apply"
             enabled: page.canApply
@@ -106,6 +114,8 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.showPreview("boot")
         },
         Kirigami.Action {
+            id: saveAction
+
             text: qsTr("Save Only")
             icon.name: "document-save"
             enabled: page.canApply
@@ -359,40 +369,12 @@ Kirigami.ScrollablePage {
         Repeater {
             model: page.managed
 
-            delegate: RowLayout {
-                id: entry
+            delegate: ManagedRow {
+                id: managedRow
 
-                required property var modelData
+                app: page.app
 
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.largeSpacing
-
-                Kirigami.Icon {
-                    source: entry.modelData.kind === "package" ? "package" : "configure"
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                }
-
-                Controls.Label {
-                    Layout.fillWidth: true
-                    textFormat: Text.PlainText
-                    text: entry.modelData.value.length === 0 ? Exceptions.nameOf(entry.modelData.kind, entry.modelData.name) : entry.modelData.kind === "customised" ? Helpers.fill(qsTr("%1 with %2"), entry.modelData.name, entry.modelData.value) : entry.modelData.kind === "package" ? qsTr("%1 from %2").arg(entry.modelData.name).arg(entry.modelData.value) : entry.modelData.name + " = " + entry.modelData.value
-                    font.family: Kirigami.Theme.fixedWidthFont.family
-                    elide: Text.ElideRight
-                }
-
-                Tag {
-                    visible: entry.modelData.place.length > 0
-                    text: Places.tagLabel(entry.modelData.place, false)
-                    tone: "info"
-                }
-
-                ManagedActions {
-                    app: page.app
-                    setting: entry.modelData
-
-                    onRemoveRequested: page.removeManaged(entry.modelData.kind, entry.modelData.name, entry.modelData.place)
-                }
+                onRemoveRequested: page.removeManaged(managedRow.modelData.kind, managedRow.modelData.name, managedRow.modelData.place)
             }
         }
     }

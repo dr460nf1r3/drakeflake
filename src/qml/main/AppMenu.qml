@@ -14,12 +14,12 @@ Controls.MenuBar {
     readonly property bool menuOpen: Array.from(appMenu.menus).some(menu => menu.visible)
     // An open menu takes the focus, but Edit still means the field that had it.
     property var focusItem: null
-    readonly property alias aboutAction: aboutAction
+    readonly property alias aboutAction: helpMenu.aboutAction
     readonly property alias fullscreenAction: fullscreenAction
     readonly property alias findAction: findAction
     readonly property alias backAction: viewMenu.backAction
     readonly property alias saveAction: saveAction
-    readonly property alias helpAction: helpAction
+    readonly property alias helpAction: helpMenu.helpAction
     readonly property alias targetAction: targetAction
     property bool hiddenForShot: false
     readonly property bool exported: appMenu.app.settingsModel.global_menu === true
@@ -215,31 +215,9 @@ Controls.MenuBar {
         }
     }
 
-    KeyMenu {
-        title: qsTr("Help")
+    HelpMenu {
+        id: helpMenu
 
-        Controls.Action {
-            id: helpAction
-
-            text: qsTr("Help for This Page")
-            shortcut: StandardKey.HelpContents
-
-            onTriggered: appMenu.app.showHelp(appMenu.app.section)
-        }
-
-        Controls.Action {
-            text: qsTr("DrakeFlake Handbook")
-
-            onTriggered: appMenu.app.showHelp("docs")
-        }
-
-        Controls.Action {
-            id: aboutAction
-
-            objectName: "menuAboutAction"
-            text: qsTr("About DrakeFlake")
-
-            onTriggered: appMenu.app.showSection("about")
-        }
+        app: appMenu.app
     }
 }

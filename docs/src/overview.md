@@ -10,6 +10,8 @@ The top of the page shows:
 - the running generation with its NixOS or nix-darwin version,
 - the folder of your system flake.
 
+Until you took or declined it, a card offers the [tour of the app](tour.md).
+
 If a word is new to you, click the question mark behind it or look it up in the
 [glossary](glossary.md).
 

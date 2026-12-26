@@ -56,6 +56,9 @@
 - A binding that calls a model slot depends on the model's `revision` through
   `void model.revision;`. A bare `model.revision;` keeps the dependency too, but
   qmllint reports it as `confusing-expression-statement`.
+- The tour finds a control through `tourAnchors` of its page, by the keys of
+  `anchor` in `main/tour.js`. An anchor is an item or an action of the toolbar.
+  `tst_TourAnchors.qml` fails when a page loses one.
 - Bump `API_VERSION` (`models/system.rs`) and `expectedApi` (`Main.qml`) when QML
   uses new slots or properties. An older binary then shows the rebuild banner.
 - A text for a key from Rust stays in QML, as one `case` of a script. A Rust test

@@ -679,26 +679,6 @@
         <source>Toggle Full Screen</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <location line="+8"/>
-        <source>Help</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Help for This Page</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>DrakeFlake Handbook</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>About DrakeFlake</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>AppearanceSection</name>
@@ -1822,7 +1802,7 @@
 <context>
     <name>ChangeActions</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/ChangeActions.qml" line="+48"/>
+        <location filename="../src/qml/pages/optiondetails/ChangeActions.qml" line="+49"/>
         <source>Written as typed, in parentheses. The names config, lib and pkgs are in scope. It is parsed and type-checked before saving.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1906,12 +1886,12 @@
 <context>
     <name>ChangesPage</name>
     <message>
-        <location filename="../src/qml/pages/ChangesPage.qml" line="+66"/>
+        <location filename="../src/qml/pages/ChangesPage.qml" line="+70"/>
         <source>Changes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+18"/>
         <source>Apply</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1921,7 +1901,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+31"/>
         <source>Write the file and build the system without activating it</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1966,7 +1946,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-218"/>
+        <location line="-224"/>
         <source>1 change discarded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1981,12 +1961,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+26"/>
         <source>Preview File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Save the generated file and switch to the new configuration</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2001,7 +1981,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
         <source>Save Only</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2066,12 +2046,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+102"/>
-        <source>%1 with %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-99"/>
+        <location line="+3"/>
         <source>Open %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2118,11 +2093,6 @@
     <message>
         <location line="+13"/>
         <source>Dismiss</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+29"/>
-        <source>%1 from %2</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5833,6 +5803,34 @@
     </message>
 </context>
 <context>
+    <name>HelpMenu</name>
+    <message>
+        <location filename="../src/qml/main/HelpMenu.qml" line="+13"/>
+        <source>Help</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Help for This Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>DrakeFlake Handbook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Take the Tour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>About DrakeFlake</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>HighlightSection</name>
     <message>
         <location filename="../src/qml/pages/settings/HighlightSection.qml" line="+21"/>
@@ -5999,7 +5997,7 @@
 <context>
     <name>HomeManagerPage</name>
     <message>
-        <location filename="../src/qml/pages/HomeManagerPage.qml" line="+28"/>
+        <location filename="../src/qml/pages/HomeManagerPage.qml" line="+31"/>
         <source>Home Manager</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7277,7 +7275,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+168"/>
+        <location filename="../src/qml/Main.qml" line="+170"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7297,6 +7295,19 @@
     <message>
         <location line="+7"/>
         <source>Stage removal</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ManagedRow</name>
+    <message>
+        <location filename="../src/qml/pages/changes/ManagedRow.qml" line="+34"/>
+        <source>%1 with %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 from %2</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7959,7 +7970,7 @@
 <context>
     <name>OptionDetailsPage</name>
     <message>
-        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+124"/>
+        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+129"/>
         <source>Option</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7974,7 +7985,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-62"/>
+        <location line="-67"/>
         <source>Each named entry has its own value for this option. Edit Entries… sets it for one of them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7984,7 +7995,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+75"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8004,7 +8015,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+32"/>
         <source>Change</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8139,7 +8150,7 @@
 <context>
     <name>OptionsPage</name>
     <message>
-        <location filename="../src/qml/pages/OptionsPage.qml" line="+26"/>
+        <location filename="../src/qml/pages/OptionsPage.qml" line="+29"/>
         <source>Options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8298,7 +8309,7 @@
 <context>
     <name>OverviewSearch</name>
     <message>
-        <location filename="../src/qml/pages/overview/OverviewSearch.qml" line="+188"/>
+        <location filename="../src/qml/pages/overview/OverviewSearch.qml" line="+191"/>
         <source>Search options, packages, functions, Home Manager, inputs</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9417,7 +9428,7 @@
 <context>
     <name>PreviewPage</name>
     <message>
-        <location filename="../src/qml/pages/PreviewPage.qml" line="+22"/>
+        <location filename="../src/qml/pages/PreviewPage.qml" line="+25"/>
         <source>Preview</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11214,7 +11225,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+123"/>
+        <location line="+125"/>
         <source>Choose the Generated .nix File</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11617,7 +11628,7 @@
 <context>
     <name>SystemSection</name>
     <message>
-        <location filename="../src/qml/pages/settings/SystemSection.qml" line="+64"/>
+        <location filename="../src/qml/pages/settings/SystemSection.qml" line="+66"/>
         <source>System</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11718,7 +11729,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-91"/>
+        <location line="+9"/>
+        <source>Take the Tour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-100"/>
         <source>Choose the .nix file the app writes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12191,6 +12207,82 @@
     <message>
         <location filename="../src/qml/components/Term.qml" line="+148"/>
         <source>More in the Guide</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TourBar</name>
+    <message>
+        <location filename="../src/qml/main/TourBar.qml" line="+47"/>
+        <source>%1 of %2 · %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Read on:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Skip Tour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Show the Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Next</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Unstage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Keep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Finish</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TourCard</name>
+    <message>
+        <location filename="../src/qml/pages/overview/TourCard.qml" line="+27"/>
+        <source>You stopped the tour at step %1 of %2: %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>New here? A short tour changes one setting with you, from finding it to the place where you apply it. The tour itself applies nothing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Continue the Tour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Take the Tour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>No Thanks</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -13896,6 +13988,21 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+2"/>
+        <source>Take the Tour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Change one setting, step by step</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>tutorial introduction learn first start help</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+6"/>
         <source>System Flake</source>
         <translation type="unfinished"></translation>
@@ -13958,7 +14065,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-30"/>
+        <location line="-32"/>
         <source>See when a change reaches your system</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14158,7 +14265,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <location line="+0"/>
         <location line="+0"/>
         <location line="+0"/>
@@ -17236,6 +17343,184 @@
     <message>
         <location line="+0"/>
         <source>Merged. Waiting for %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>tour</name>
+    <message>
+        <location filename="../src/qml/main/tour.js" line="+10"/>
+        <source>Find an option</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Read what it does</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stage a value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Review the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Where to apply</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The end of the tour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Change one setting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Current Value shows what %1 has now. Below it, Set in: names the file that sets it. Without that line the option has its default.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>This is the file the app would write. It is not written yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pending Changes lists everything that is staged. Press Preview File to see the file the app would write.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Find an option of %1, stage a value, review the file and see where to apply it. Nothing changes before an apply, and the tour never applies.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Type a word into the search field, for example shell, and open an option in the list.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Open %1 in the list. Your configuration sets it already, which is fine for the tour.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open %1 in the list. It turns on a system monitor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Any other option works too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The change is staged. Your flake is still the same.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This option was staged before, so the tour leaves it alone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This option cannot be set here. Go back and open another one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Press Stage Change. It puts the value on a list and writes nothing to your flake.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose another value under Change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Save Only writes the file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Apply writes the file, builds your home and switches to it. It needs no password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Apply writes the file, builds the system and switches to it. macOS asks for your password in a dialog.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Apply writes the file, builds the system and switches to it. It asks for your password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Review and Apply… shows the file first. The Generations page goes back to an earlier version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Build and switch to this home as its user.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Build and switch to this host on the Mac.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Build and switch to this host on the NixOS machine.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>%1 is still staged. Keep it for your next apply, or unstage it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The tour left nothing staged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>The system could not be loaded. Look at Settings → System.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The options of %1 are still loading. The first time takes a few minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The tour waits for the running operation: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Your configuration does not import the generated file yet. The Import step of the setup assistant shows the line to add.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The window is narrow, so the action is in the menu at the end of the toolbar.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

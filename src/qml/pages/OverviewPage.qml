@@ -92,6 +92,11 @@ Kirigami.ScrollablePage {
                 }
             }
 
+            TourCard {
+                Layout.fillWidth: true
+                app: page.app
+            }
+
             BehindMessage {
                 Layout.fillWidth: true
                 app: page.app

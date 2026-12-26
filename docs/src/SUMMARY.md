@@ -6,6 +6,7 @@
 
 - [Installation and requirements](installation.md)
 - [First start: the setup assistant](setup.md)
+- [A tour of the app](tour.md)
 
 # Using the app
 

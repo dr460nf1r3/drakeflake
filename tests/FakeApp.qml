@@ -41,6 +41,8 @@ QtObject {
     property QtObject customiseModel: null
     property QtObject recipesModel: null
     property QtObject hardwareModel: null
+    property QtObject tourModel: null
+    property var tour: null
     property var pageStack: null
     // Where the pages of `createPage` go.
     property Item pageParent: null

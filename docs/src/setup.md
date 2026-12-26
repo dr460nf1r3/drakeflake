@@ -210,6 +210,7 @@ You can also click **Finish Later** and add the import afterwards. Until then:
 
 ## Related
 
+- [A tour of the app](tour.md)
 - [Overview and search](overview.md)
 - [Reviewing and applying](applying.md)
 - [Settings](settings.md)

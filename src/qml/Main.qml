@@ -45,9 +45,10 @@ Kirigami.ApplicationWindow {
     property var customiseModel: null
     property var recipesModel: null
     property var hardwareModel: null
+    property var tourModel: null
     readonly property bool hasHomeManager: root.systemModel.home_users.length > 0
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 77
+    readonly property int expectedApi: 78
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -59,6 +60,7 @@ Kirigami.ApplicationWindow {
     readonly property alias windowKeeper: windowState
     readonly property alias quitGuard: closeGuard
     readonly property alias targetGuard: switchGuard
+    readonly property alias tour: guidedTour
     readonly property bool unifiedTitlebar: root.macos && root.vibrancy
     readonly property real titlebarHeight: root.unifiedTitlebar ? 28 : 0
     readonly property string highlightTheme: root.settingsModel.highlight_theme.length > 0 ? root.settingsModel.highlight_theme : root.desktopHighlightTheme
@@ -206,15 +208,10 @@ Kirigami.ApplicationWindow {
         windowWidth: root.width
         topClearance: root.titlebarHeight
     }
-    footer: StatusBar {
-        system: root.systemModel
-        consoleShown: root.section === "log"
-        clear: root.vibrancy
-        reduceMotion: root.reduceMotion
+    footer: WindowFooter {
+        app: root
         contentX: root.contentItem.x
         windowWidth: root.width
-
-        onShowConsole: root.showSection("log")
     }
 
     onVibrancyChanged: navigation.applyVibrancy()
@@ -288,6 +285,12 @@ Kirigami.ApplicationWindow {
 
     SetupOverlay {
         id: setupOverlay
+
+        app: root
+    }
+
+    Tour {
+        id: guidedTour
 
         app: root
     }

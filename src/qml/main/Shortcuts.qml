@@ -12,6 +12,11 @@ Item {
     Shortcut {
         sequence: "Escape"
 
-        onActivated: Helpers.goBack(shortcuts.app.pageStack)
+        onActivated: {
+            if (shortcuts.app.tour?.active === true)
+                shortcuts.app.tour.skip();
+            else
+                Helpers.goBack(shortcuts.app.pageStack);
+        }
     }
 }

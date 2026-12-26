@@ -18,6 +18,9 @@ Kirigami.ScrollablePage {
     readonly property var changes: page.app.changeModel
     readonly property var system: page.app.systemModel
     readonly property int longTypeName: 40
+    readonly property var tourAnchors: ({
+            search: search
+        })
 
     function focusSearch(): void {
         search.forceActiveFocus();
