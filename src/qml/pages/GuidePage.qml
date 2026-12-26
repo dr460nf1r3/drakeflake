@@ -108,7 +108,7 @@ Kirigami.ScrollablePage {
 
     title: page.guide.title || qsTr("Documentation")
 
-    header: Kirigami.InlineMessage {
+    header: InlineMessage {
         objectName: "guideError"
         visible: page.guide.error !== ""
         position: Kirigami.InlineMessage.Position.Header

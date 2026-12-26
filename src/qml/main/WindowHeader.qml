@@ -26,7 +26,7 @@ Item {
         y: header.topClearance
         width: header.windowWidth
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             width: messages.width
             visible: header.outdated
             position: Kirigami.InlineMessage.Position.Header

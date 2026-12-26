@@ -44,7 +44,7 @@ ColumnLayout {
         details: overview.details
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: overview.details.trying
         type: Kirigami.MessageType.Information
@@ -62,7 +62,7 @@ ColumnLayout {
         ]
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         objectName: "packageSetNote"
         visible: !overview.details.appInfo.name && overview.details.attr.indexOf(".") >= 0 && overview.details.pkgState === ""
@@ -70,7 +70,7 @@ ColumnLayout {
         text: Helpers.richText(qsTr("This comes from the package set %1. Libraries from sets usually go into an environment (for example python3.withPackages) rather than directly into the system packages.").arg(overview.details.attr.split(".")[0]))
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: overview.details.stageError.length > 0
         type: Kirigami.MessageType.Error
@@ -94,7 +94,7 @@ ColumnLayout {
             },
             {
                 name: "why",
-                title: qsTr("Why here?"),
+                title: qsTr("Why Here?"),
                 icon: "drive-harddisk"
             }
         ]

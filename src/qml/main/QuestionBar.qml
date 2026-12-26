@@ -47,7 +47,7 @@ ColumnLayout {
             Qt.callLater(bar.takeFocus);
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "questionMessage"
         Layout.fillWidth: true
         position: Kirigami.InlineMessage.Position.Header

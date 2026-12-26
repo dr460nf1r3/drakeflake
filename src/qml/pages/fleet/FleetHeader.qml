@@ -46,7 +46,7 @@ ColumnLayout {
 
     spacing: Kirigami.Units.smallSpacing
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "fleetProblem"
         Layout.fillWidth: true
         visible: header.problem.length > 0
@@ -54,7 +54,7 @@ ColumnLayout {
         text: Helpers.richText(header.message)
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "fleetStatusProblem"
         Layout.fillWidth: true
         visible: header.statusMessage.length > 0
@@ -62,7 +62,7 @@ ColumnLayout {
         text: Helpers.richText(header.statusMessage)
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "fleetCompareProblem"
         Layout.fillWidth: true
         visible: header.compareMessage.length > 0
@@ -70,7 +70,7 @@ ColumnLayout {
         text: Helpers.richText(header.compareMessage)
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "fleetDeployResult"
         Layout.fillWidth: true
         visible: header.deploying || header.deployResult.length > 0
@@ -103,7 +103,7 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "fleetRollbackResult"
         Layout.fillWidth: true
         visible: header.rollbackShown
@@ -135,7 +135,7 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "fleetUpkeepResult"
         Layout.fillWidth: true
         visible: (header.upkeep.chore || "").length > 0
@@ -163,7 +163,7 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "fleetBootstrapResult"
         Layout.fillWidth: true
         visible: header.bootstrapShown

@@ -76,10 +76,10 @@ KeyMenu {
     KeyMenu {
         title: Sections.groups()[1]
 
-    SectionItem {
-        app: viewMenu.app
+        SectionItem {
+            app: viewMenu.app
             section: "actions"
-    }
+        }
 
         SectionItem {
             app: viewMenu.app
@@ -92,15 +92,15 @@ KeyMenu {
             shown: viewMenu.offers("services")
         }
 
-    SectionItem {
-        app: viewMenu.app
+        SectionItem {
+            app: viewMenu.app
             section: "installed"
-    }
+        }
 
-    SectionItem {
-        app: viewMenu.app
+        SectionItem {
+            app: viewMenu.app
             section: "vulnerabilities"
-    }
+        }
 
         SectionItem {
             app: viewMenu.app
@@ -113,20 +113,20 @@ KeyMenu {
             shown: viewMenu.offers("caches")
         }
 
-    SectionItem {
-        app: viewMenu.app
+        SectionItem {
+            app: viewMenu.app
             section: "upgrade"
-    }
+        }
 
-    SectionItem {
-        app: viewMenu.app
+        SectionItem {
+            app: viewMenu.app
             section: "checkup"
-    }
+        }
 
-    SectionItem {
-        app: viewMenu.app
+        SectionItem {
+            app: viewMenu.app
             section: "pulls"
-    }
+        }
 
         SectionItem {
             app: viewMenu.app

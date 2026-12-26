@@ -8,7 +8,7 @@ import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 import "places.js" as Places
 
-Kirigami.InlineMessage {
+InlineMessage {
     id: hint
 
     required property var details

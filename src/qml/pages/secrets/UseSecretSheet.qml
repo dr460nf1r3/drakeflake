@@ -126,7 +126,7 @@ Kirigami.Dialog {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "useNothing"
             Layout.fillWidth: true
             visible: sheet.forOption ? !sheet.secrets.reading && sheet.usable.length === 0 : sheet.choices.length === 0
@@ -140,7 +140,7 @@ Kirigami.Dialog {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "usePassword"
             Layout.fillWidth: true
             visible: sheet.password

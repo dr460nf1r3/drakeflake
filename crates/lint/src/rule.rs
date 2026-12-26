@@ -26,6 +26,7 @@ pub enum Rule {
     Restating,
     Semicolon,
     SeparateStatements,
+    UiText,
     Untranslated,
     /// From `rules/*.yml`.
     Structure {
@@ -37,7 +38,7 @@ pub enum Rule {
 
 impl Rule {
     /// The rule names an `allow` directive can suppress.
-    pub const CHECKED: [&str; 18] = [
+    pub const CHECKED: [&str; 19] = [
         Self::Placeholder.name(),
         Self::BareComponent.name(),
         Self::BlankBeforeComment.name(),
@@ -54,6 +55,7 @@ impl Rule {
         Self::Restating.name(),
         Self::Semicolon.name(),
         Self::SeparateStatements.name(),
+        Self::UiText.name(),
         Self::Untranslated.name(),
         Self::VariantLabel.name(),
     ];
@@ -82,6 +84,7 @@ impl Rule {
             Self::Semicolon => "no-comment-semicolon",
             Self::SeparateStatements => "separate-statements",
             Self::Structure { name, why: _ } => name,
+            Self::UiText => "ui-text",
             Self::Untranslated => "no-untranslated-text",
             Self::VariantLabel => "no-variant-label",
         }
@@ -121,9 +124,7 @@ impl Rule {
             Self::Divider => {
                 "Dividers and labels like \"// Helpers\" structure a file that is too big. Names and files should carry the structure."
             }
-            Self::DraftInternals => {
-                "Every reader would have to know the keys and the current target."
-            }
+            Self::DraftInternals => "Readers would need the keys and the current target.",
             Self::Filler => {
                 "Phrases like \"This method\", \"simply\", \"note that\" and \"in order to\" pad comments without adding information."
             }
@@ -143,6 +144,7 @@ impl Rule {
             }
             Self::SeparateStatements => "Cramped steps blur together and hide where one step ends.",
             Self::Structure { name: _, why } => why,
+            Self::UiText => "Equal things read the same on every page.",
             Self::Untranslated => "Literal labels are shown in one language only.",
             Self::VariantLabel => {
                 "Backticked variant names restate the match arm and go stale when the arm changes."

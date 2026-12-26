@@ -99,7 +99,7 @@ Kirigami.Dialog {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "pinUnreviewed"
             Layout.fillWidth: true
             visible: sheet.pull !== null && sheet.pull.state !== "merged"
@@ -194,7 +194,7 @@ Kirigami.Dialog {
             onAccepted: sheet.lookUp()
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "pinFork"
             Layout.fillWidth: true
             visible: otherField.visible && Sources.isRevision(otherField.text)
@@ -234,7 +234,7 @@ Kirigami.Dialog {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "pinBusy"
             Layout.fillWidth: true
             visible: !sheet.idle && !sheet.looking
@@ -248,7 +248,7 @@ Kirigami.Dialog {
             problem: sheet.pins.failed === "look-up" ? sheet.pins.error : ""
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "pinFound"
             Layout.fillWidth: true
             visible: sheet.found !== null

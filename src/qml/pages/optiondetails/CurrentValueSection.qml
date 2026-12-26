@@ -65,7 +65,7 @@ ColumnLayout {
         text: section.info.valueDisplay || ""
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: section.info.valueState === Kinds.valueError
         type: Kirigami.MessageType.Warning

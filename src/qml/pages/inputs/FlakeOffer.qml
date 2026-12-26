@@ -109,7 +109,7 @@ ColumnLayout {
     Repeater {
         model: view.offer.follows
 
-        delegate: Controls.CheckBox {
+        delegate: CheckBox {
             id: followed
 
             required property string modelData

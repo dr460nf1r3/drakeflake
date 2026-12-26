@@ -205,7 +205,7 @@ Kirigami.ScrollablePage {
         Repeater {
             model: page.warnings
 
-            delegate: Kirigami.InlineMessage {
+            delegate: InlineMessage {
                 id: warning
 
                 required property var modelData
@@ -229,7 +229,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             visible: !page.checksClear
             type: page.changes.checks_failed > 0 ? Kirigami.MessageType.Error : Kirigami.MessageType.Information
@@ -246,21 +246,21 @@ Kirigami.ScrollablePage {
             explained: page.changes.failed_check
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             visible: page.system.target_ready && !page.can.native
             type: Kirigami.MessageType.Information
             text: page.can.whole_system === false ? qsTr("This is the home of another user or for another platform. It can only be saved here. Build and switch to it as its user.") : page.system.kind === "darwin" ? qsTr("This is a nix-darwin host. On this Linux machine it can only be saved. Build and switch to it on the Mac.") : qsTr("This is a NixOS host. On this Mac it can only be saved. Build and switch to it on the NixOS machine.")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             visible: page.changes.error.length > 0
             type: Kirigami.MessageType.Error
             text: Helpers.richText(page.changes.error)
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             visible: page.system.target_error.length > 0
             type: Kirigami.MessageType.Error
@@ -290,7 +290,7 @@ Kirigami.ScrollablePage {
             app: page.app
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "draftsMessage"
             Layout.fillWidth: true
             visible: page.drafts.length > 0
@@ -360,7 +360,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Already saved in the generated file. Removing an entry hands the setting back to the rest of your configuration.")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             objectName: "managedRemoveError"
             visible: page.actionError.length > 0

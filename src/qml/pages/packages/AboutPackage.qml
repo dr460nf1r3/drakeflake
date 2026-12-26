@@ -39,7 +39,7 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: about.details.info.state === "error"
         type: Kirigami.MessageType.Warning

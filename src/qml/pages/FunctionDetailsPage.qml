@@ -138,7 +138,7 @@ Kirigami.ScrollablePage {
             opacity: 0.8
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             visible: (page.info.doc_from || "").length > 0
             type: Kirigami.MessageType.Information

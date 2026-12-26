@@ -30,7 +30,7 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.CheckBox {
+        CheckBox {
             id: commitBox
 
             text: qsTr("Commit the changes on apply")

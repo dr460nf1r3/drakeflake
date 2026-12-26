@@ -71,7 +71,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            Controls.CheckBox {
+            CheckBox {
                 objectName: "onlyHigh"
                 text: qsTr("Only high and critical")
                 checked: page.onlyHigh
@@ -79,7 +79,7 @@ Kirigami.ScrollablePage {
                 onToggled: page.onlyHigh = checked
             }
 
-            Controls.CheckBox {
+            CheckBox {
                 objectName: "withHidden"
                 text: qsTr("Show hidden (%1)").arg(page.found.hidden)
                 checked: page.withHidden
@@ -102,7 +102,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "vulnerabilityOutdated"
             Layout.fillWidth: true
             visible: page.vulnerabilities.outdated && !page.vulnerabilities.scanning
@@ -110,7 +110,7 @@ Kirigami.ScrollablePage {
             text: page.ownHome ? qsTr("Your home changed since this check.") : qsTr("The system changed since this check.")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "vulnerabilityError"
             Layout.fillWidth: true
             visible: page.vulnerabilities.error.length > 0

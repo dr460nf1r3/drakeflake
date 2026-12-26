@@ -2,7 +2,7 @@ import org.kde.kirigami as Kirigami
 
 import "../main/helpers.js" as Helpers
 
-Kirigami.InlineMessage {
+InlineMessage {
     id: message
 
     property string problem: ""

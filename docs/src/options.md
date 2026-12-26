@@ -300,7 +300,7 @@ does not need on the road.
 To set an option only in a specialisation:
 
 1. Open **Applies to:** and choose **Specialisation …**, or
-   **New Specialisation…** for the first one.
+   **New specialisation…** for the first one.
 2. For a new one, type a name such as `gaming` and click **Use Name**. A name
    starts with a letter. The rest is letters, digits, `-` and `_`.
 3. Enter the value and click **Stage Change**.
@@ -332,14 +332,14 @@ nix-darwin has no specialisations, so they are not offered there.
 
 ### Stage, revert or remove
 
-| Button                                         | What it does                                                                                                                        |
+| Button                          | What it does                                                                                                                        |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | **Stage Change**                | Puts the change into the list on the **Changes** page. Nothing is written yet.                                                      |
-| **Revert**                                     | Undoes your edits in the editor. Edits you neither stage nor revert are kept until the app closes, marked **not staged**            |
-| **Unstage**                                    | Drops the staged change                                                                                                             |
-| **Remove from DrakeFlake File**                | For an option the generated file already sets: stages its removal. The rest of your configuration then decides.                     |
-| **Move to My Files…**                          | For an option the generated file already sets: moves it to a file of yours. See [Move a setting](#move-a-setting-to-your-own-files) |
-| **Write to My File…**                          | Writes the typed value to a file of yours. Nothing is staged. See [Write a value](#write-a-value-to-your-own-file)                  |
+| **Revert**                      | Undoes your edits in the editor. Edits you neither stage nor revert are kept until the app closes, marked **not staged**            |
+| **Unstage**                     | Drops the staged change                                                                                                             |
+| **Remove from DrakeFlake File** | For an option the generated file already sets: stages its removal. The rest of your configuration then decides.                     |
+| **Move to My Files…**           | For an option the generated file already sets: moves it to a file of yours. See [Move a setting](#move-a-setting-to-your-own-files) |
+| **Write to My File…**           | Writes the typed value to a file of yours. Nothing is staged. See [Write a value](#write-a-value-to-your-own-file)                  |
 
 > **Note:** **Remove from DrakeFlake File** only stages the removal. The tag
 > **staged reset** appears. Click **Unstage** to keep the setting.

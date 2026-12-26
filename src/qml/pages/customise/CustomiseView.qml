@@ -67,7 +67,7 @@ ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
         Controls.Label {
-            text: qsTr("Use it for")
+            text: qsTr("Use it for:")
         }
 
         FilterPicker {
@@ -143,7 +143,7 @@ ColumnLayout {
             onQueryCommitted: query => view.customise.search(query)
         }
 
-        Controls.CheckBox {
+        CheckBox {
             id: showAll
 
             objectName: "argumentShowAll"
@@ -165,7 +165,7 @@ ColumnLayout {
         onUnwrappedRequested: view.session.openUnwrapped()
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: /^python3\d*$/.test(view.session.opened)
         type: Kirigami.MessageType.Information
@@ -224,7 +224,7 @@ ColumnLayout {
         ]
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "customiseChecked"
         Layout.fillWidth: true
         visible: view.customise.checked
@@ -236,7 +236,7 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "customiseTesting"
         Layout.fillWidth: true
         visible: view.session.testing

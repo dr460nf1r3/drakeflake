@@ -207,7 +207,7 @@ ColumnLayout {
         text: qsTr("Tests")
     }
 
-    Controls.CheckBox {
+    CheckBox {
         id: skipTests
 
         objectName: "skipTests"

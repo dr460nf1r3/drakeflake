@@ -94,7 +94,7 @@ Kirigami.ScrollablePage {
     header: ColumnLayout {
         spacing: 0
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header
             visible: page.system.running || page.system.last_result.length > 0
@@ -134,7 +134,7 @@ Kirigami.ScrollablePage {
             trace: page.explanations.trace
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "lateFailures"
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header

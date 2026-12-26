@@ -7,7 +7,7 @@ import "../../components"
 import "../../main/helpers.js" as Helpers
 
 // What became of the last change.
-Kirigami.InlineMessage {
+InlineMessage {
     id: message
 
     required property var outcome

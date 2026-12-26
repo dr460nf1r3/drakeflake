@@ -12,8 +12,8 @@ something you already use.
 
 | Check with         | Evaluates your configuration with                                    |
 | ------------------ | -------------------------------------------------------------------- |
-| **Current Inputs** | the revisions in `flake.lock`                                        |
-| **Newest Inputs**  | the newest revision of every input, as after **Update All**          |
+| **Current inputs** | the revisions in `flake.lock`                                        |
+| **Newest inputs**  | the newest revision of every input, as after **Update All**          |
 | **Release …**      | the next release, for example `nixos-26.05` instead of `nixos-25.11` |
 
 The last entry is only there when an input follows a release branch or channel.
@@ -49,9 +49,9 @@ Home Manager user on the host. An option is listed for one of these reasons:
 A new module is one entry with its `enable` option and the number of its other
 options. Of `home.packages` only the first 200 packages are compared.
 
-With **Newest Inputs** or **Release …** the list has what the update would add.
+With **Newest inputs** or **Release …** the list has what the update would add.
 Those options can only be copied, because your flake does not know them yet. With
-**Current Inputs** it has what the last update added, and **Show the Option**
+**Current inputs** it has what the last update added, and **Show the Option**
 opens an entry. DrakeFlake keeps the older list when it loads the flake after an
 update, so there is nothing to compare before the first one or after
 **Rebuild Caches**.
@@ -95,7 +95,7 @@ the release first, fix what is listed as removed, then update.
 
 Turn on **Settings the newest inputs rename or remove, from one check a day**
 under **Settings** → **Notifications**. Once a day the tray checks every
-[target](targets.md) with **Tray checks** on, as **Newest Inputs** does here, but
+[target](targets.md) with **Tray checks** on, as **Newest inputs** does here, but
 without the new options. The menu shows the number of settings to change, and a
 notification names the ones the last check did not have.
 

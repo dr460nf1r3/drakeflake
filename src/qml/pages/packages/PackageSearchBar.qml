@@ -67,7 +67,7 @@ ColumnLayout {
         text: Helpers.richText(qsTr("Could not index %1: %2").arg(bar.packages.package_set).arg(bar.packages.set_error))
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "commandDownload"
         Layout.fillWidth: true
         visible: bar.packages.command_mode && bar.packages.command_state === Kinds.commandMissingIndex
@@ -84,7 +84,7 @@ ColumnLayout {
         ]
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "commandError"
         Layout.fillWidth: true
         visible: bar.packages.command_mode && bar.packages.command_error.length > 0
@@ -92,7 +92,7 @@ ColumnLayout {
         text: Helpers.richText(bar.packages.command_error)
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "stageMessage"
         Layout.fillWidth: true
         visible: bar.stageError.length > 0

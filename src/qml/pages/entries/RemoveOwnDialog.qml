@@ -53,7 +53,7 @@ Kirigami.PromptDialog {
         }
     ]
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "removeOwnWarning"
         Layout.fillWidth: true
         visible: true

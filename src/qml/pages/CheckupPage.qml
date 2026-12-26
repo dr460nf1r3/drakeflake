@@ -86,7 +86,7 @@ Kirigami.ScrollablePage {
             spacing: Kirigami.Units.largeSpacing
 
             Controls.Label {
-                text: qsTr("Show")
+                text: qsTr("Show:")
             }
 
             FilterPicker {
@@ -99,19 +99,19 @@ Kirigami.ScrollablePage {
                         value: ""
                     },
                     {
-                        label: qsTr("Unused Inputs (%1)").arg(page.countOf("unused")),
+                        label: qsTr("Unused inputs (%1)").arg(page.countOf("unused")),
                         value: "unused"
                     },
                     {
-                        label: qsTr("Second Copies (%1)").arg(page.countOf("copy")),
+                        label: qsTr("Second copies (%1)").arg(page.countOf("copy")),
                         value: "copy"
                     },
                     {
-                        label: qsTr("Repeated Packages (%1)").arg(page.countOf("package")),
+                        label: qsTr("Repeated packages (%1)").arg(page.countOf("package")),
                         value: "package"
                     },
                     {
-                        label: qsTr("Dead Code (%1)").arg(page.countOf("dead")),
+                        label: qsTr("Dead code (%1)").arg(page.countOf("dead")),
                         value: "dead"
                     },
                     {
@@ -119,7 +119,7 @@ Kirigami.ScrollablePage {
                         value: "lint"
                     },
                     {
-                        label: qsTr("Settings Without Effect (%1)").arg(page.countOf("useless")),
+                        label: qsTr("Settings without effect (%1)").arg(page.countOf("useless")),
                         value: "useless"
                     }
                 ]
@@ -130,7 +130,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "checkupMissing"
             Layout.fillWidth: true
             visible: page.checkup.missing.length > 0
@@ -162,7 +162,7 @@ Kirigami.ScrollablePage {
             ]
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "checkupProblems"
             Layout.fillWidth: true
             visible: page.checkup.problems.length > 0
@@ -170,7 +170,7 @@ Kirigami.ScrollablePage {
             text: Helpers.richLines(page.checkup.problems)
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "checkupError"
             Layout.fillWidth: true
             visible: page.checkup.checked && page.checkup.error.length > 0

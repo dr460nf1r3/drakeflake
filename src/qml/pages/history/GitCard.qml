@@ -118,7 +118,7 @@ Card {
             text: card.details
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "gitWorking"
             Layout.fillWidth: true
             visible: card.working

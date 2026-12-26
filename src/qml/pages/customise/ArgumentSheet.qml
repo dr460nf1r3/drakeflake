@@ -92,7 +92,7 @@ Kirigami.Dialog {
             text: sheet.info?.computed ? qsTr("nixpkgs decides with: %1").arg(sheet.info.current) : qsTr("nixpkgs uses: %1").arg(sheet.info?.current ?? "")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             visible: (sheet.info?.related ?? "").length > 0
             type: Kirigami.MessageType.Information

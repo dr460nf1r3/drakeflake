@@ -81,7 +81,7 @@ Kirigami.Dialog {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "cacheWarning"
             Layout.fillWidth: true
             visible: true
@@ -98,8 +98,8 @@ Kirigami.Dialog {
                         hint: cache.address
                     }))
             currentValue: sheet.address
-            displayText: qsTr("Known Caches")
-            purpose: qsTr("Known Caches")
+            displayText: qsTr("Known caches")
+            purpose: qsTr("Known caches")
 
             onPicked: value => sheet.fill(value, sheet.caches.known.find(cache => cache.address === value).key)
         }

@@ -41,7 +41,7 @@ Controls.ItemDelegate {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            Controls.CheckBox {
+            CheckBox {
                 objectName: "pickFile"
                 checked: row.picked
                 Accessible.name: qsTr("Select %1").arg(row.modelData.name)

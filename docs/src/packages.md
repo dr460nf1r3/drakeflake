@@ -5,7 +5,7 @@ nixpkgs your system uses, so the versions it shows are the ones your system
 would install.
 
 The page has two views. **Apps** opens first and lists desktop apps (see
-[Browse apps](#browse-apps)). **All packages** lists every package. Each view
+[Browse apps](#browse-apps)). **All Packages** lists every package. Each view
 keeps its search while you use the other one, and the page keeps the view you
 chose until you close the app.
 
@@ -20,7 +20,7 @@ If the page shows **Could not index packages**, see
 
 ## Find a package
 
-1. Open **Packages** and click **All packages** at the top.
+1. Open **Packages** and click **All Packages** at the top.
 2. Type a name or a word from the description into the search field, for
    example `firefox` or `password manager`.
 3. Read the results. The line next to the filters shows the number of matches
@@ -91,7 +91,7 @@ nixpkgs has no such list, so it comes from the
 project on GitHub. The project reads the desktop and AppStream files that the
 packages of nixpkgs ship from the binary cache. The first time you open the
 view, it offers to **Download** the list, which is about 19 MB with its icons.
-The app keeps it in `~/.cache/drakeflake/app-catalog`. **All packages** works
+The app keeps it in `~/.cache/drakeflake/app-catalog`. **All Packages** works
 without the list.
 
 ![The apps on the Packages page](images/apps.png)
@@ -107,7 +107,7 @@ without the list.
 An app has the icon of your icon theme if the theme has one for it. Otherwise it
 has the picture from the list, or a package icon if the list has none.
 
-The tags are the same as in **All packages**. Names and descriptions are
+The tags are the same as in **All Packages**. Names and descriptions are
 shown in the language of your desktop if the list has them, otherwise in
 English.
 
@@ -142,7 +142,7 @@ happen while the project publishes a new list. Try again later.
 ### Add a package to a specialisation
 
 On NixOS the details page also has **Applies to:**. Choose a specialisation or
-**New Specialisation…**, then choose **Add to Specialisation** in the **Add**
+**New specialisation…**, then choose **Add to Specialisation** in the **Add**
 menu. The package is then only installed while that specialisation runs. See
 [Specialisations](options.md#specialisations).
 
@@ -590,10 +590,10 @@ The rest is in three tabs:
 - **About** shows the table below.
 - **Customise** changes how the package is built. See
   [Customise a package](#customise-a-package).
-- **Why here?** shows what in the running system needs the package. See
+- **Why Here?** shows what in the running system needs the package. See
   [Follow a dependency](installed.md#follow-a-dependency).
 
-If the running system does not have the package under this name, **Why here?**
+If the running system does not have the package under this name, **Why Here?**
 offers **Search in Installed**, since a package can have another name in the
 store.
 

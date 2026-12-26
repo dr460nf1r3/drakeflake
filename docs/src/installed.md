@@ -38,7 +38,7 @@ A `nixos-system-…` inside a chain is a specialisation of your system.
 
 **Show Dependencies** in an opened row answers the same question step by step:
 which package needs this one, what needs that package, and so on. The tab
-**Why here?** in the details of a [package](packages.md#read-a-packages-details)
+**Why Here?** in the details of a [package](packages.md#read-a-packages-details)
 shows the same rows.
 
 Each row is a package. Click a row to open it. A row that leads to only one
@@ -57,7 +57,7 @@ together with the package. These rows and the package itself add up to its
 
 - **shown above** marks a package that an earlier row has already. **Go to the
   First** jumps there.
-- A row lists 50 packages at first. Click **Show more (… left)** for the next 50.
+- A row lists 50 packages at first. Click **Show More (… Left)** for the next 50.
 - The search looks through the whole tree, also below closed rows. Click a match
   to see only the ways that lead to it. **Show All** brings the other rows back.
 

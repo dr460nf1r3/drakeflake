@@ -119,7 +119,7 @@ Kirigami.ScrollablePage {
             problem: page.message
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "impactOld"
             Layout.fillWidth: true
             visible: page.compared && page.impact.old
@@ -127,7 +127,7 @@ Kirigami.ScrollablePage {
             text: qsTr("This result is old. The staged changes, the flake or the system changed since the check.")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "impactStopped"
             Layout.fillWidth: true
             visible: page.impact.state === "failed" || page.impact.state === "no-room"

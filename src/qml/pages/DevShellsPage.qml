@@ -92,7 +92,7 @@ Kirigami.ScrollablePage {
 
         setupModel: page.app.setupModel
         purpose: "dev-shells"
-        title: qsTr("Choose the folder of a project")
+        title: qsTr("Choose the Folder of a Project")
 
         onPicked: path => page.message = page.devShells.add(path)
     }
@@ -204,7 +204,7 @@ Kirigami.ScrollablePage {
             onDismissRequested: page.devShells.dismiss()
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "shellNoGit"
             Layout.fillWidth: true
             visible: page.unasked

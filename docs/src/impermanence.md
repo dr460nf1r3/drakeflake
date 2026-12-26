@@ -26,9 +26,9 @@ storage location it is kept in. A folder keeps everything inside it.
 
 The second line of a row says where the entry is set:
 
-| Text                                     | Meaning                                                                                       |
+| Text                                    | Meaning                                                                                       |
 | --------------------------------------- | --------------------------------------------------------------------------------------------- |
-| "in /persist, set by DrakeFlake"         | The entry is in the generated file. You can move it.                                          |
+| "in /persist, set by DrakeFlake"        | The entry is in the generated file. You can move it.                                          |
 | "in /persist, set in hosts/base.nix. …" | Your own file sets it. To drop it, remove it there. The page cannot change your files.        |
 | "in /persist, set in your own files. …" | Your configuration sets it, but the app cannot name the file (for example inside `lib.mkIf`). |
 

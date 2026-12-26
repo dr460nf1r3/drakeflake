@@ -90,7 +90,7 @@ Kirigami.ScrollablePage {
             onQueryCommitted: query => page.query = query
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "secretsElsewhere"
             Layout.fillWidth: true
             visible: page.found.elsewhere.length > 0
@@ -109,7 +109,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "secretsUnsupported"
             Layout.fillWidth: true
             visible: page.secrets.host.known && page.secrets.host.scopes.length === 0
@@ -117,7 +117,7 @@ Kirigami.ScrollablePage {
             text: page.secrets.host.agenix ? qsTr("This host uses agenix. This page only supports sops, so it cannot show or declare the secrets of agenix.") : qsTr("This host does not load the sops-nix module, so no secret can be declared.")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "secretsUnknown"
             Layout.fillWidth: true
             visible: page.secrets.declared_error.length > 0
@@ -125,7 +125,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Which secrets the system uses is unknown: %1").arg(Helpers.richText(page.secrets.declared_error))
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "secretsError"
             Layout.fillWidth: true
             visible: page.secrets.error.length > 0

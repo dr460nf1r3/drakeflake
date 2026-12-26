@@ -40,11 +40,11 @@ Kirigami.ScrollablePage {
     readonly property var bases: {
         const bases = [
             {
-                label: qsTr("Current Inputs"),
+                label: qsTr("Current inputs"),
                 value: "current"
             },
             {
-                label: qsTr("Newest Inputs"),
+                label: qsTr("Newest inputs"),
                 value: "newest"
             }
         ];
@@ -124,7 +124,7 @@ Kirigami.ScrollablePage {
             spacing: Kirigami.Units.largeSpacing
 
             Controls.Label {
-                text: qsTr("Check with")
+                text: qsTr("Check with:")
             }
 
             FilterPicker {
@@ -154,7 +154,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "upgradeStopped"
             Layout.fillWidth: true
             visible: page.upgrade.rows.some(row => row.kind === "unknown")
@@ -162,7 +162,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Nix stops at the first unknown option. Change it and check again, there can be more.")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "upgradeError"
             Layout.fillWidth: true
             visible: page.message.length > 0

@@ -75,7 +75,7 @@ Kirigami.Dialog {
             onAccepted: sheet.submit()
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "specialisationProblem"
             Layout.fillWidth: true
             visible: sheet.problem.length > 0

@@ -78,7 +78,7 @@ Kirigami.ScrollablePage {
                 text: qsTr("Nix downloads packages from these servers instead of building them. It only accepts what is signed with one of the public keys.")
             }
 
-            Kirigami.InlineMessage {
+            InlineMessage {
                 objectName: "cachesDisabled"
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing

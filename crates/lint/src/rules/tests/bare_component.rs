@@ -5,7 +5,12 @@ const RULE: &str = "no-bare-component";
 
 #[test]
 fn a_control_with_a_wrapper_is_reported() {
-    for control in ["ComboBox", "Kirigami.SearchField", "Kirigami.FormLayout"] {
+    for control in [
+        "ComboBox",
+        "Controls.CheckBox",
+        "Kirigami.SearchField",
+        "Kirigami.FormLayout",
+    ] {
         let page = format!("Item {{\n    {control} {{}}\n}}\n");
         assert_eq!(count(Lang::Qml, RULE, &page), 1, "{control}");
     }

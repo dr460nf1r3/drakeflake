@@ -100,7 +100,7 @@ Item {
         spacing: row.cellSpacing
 
         // Disabled rather than hidden, so the names stay aligned and the row says it cannot be deployed.
-        Controls.CheckBox {
+        CheckBox {
             id: selectBox
 
             objectName: "nodeSelect"

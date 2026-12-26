@@ -53,7 +53,7 @@ with the lowest priority number first. A cache for another store than
 > apply again. What was already downloaded stays in the store.
 
 1. Click **Add Cache…**.
-2. Choose one of the **Known Caches**, or enter an address that starts with
+2. Choose one of the **Known caches**, or enter an address that starts with
    `https://`. For a cache on Cachix the name is enough, for example
    `nix-community`. **Look Up** then gets the address and the key from
    cachix.org.

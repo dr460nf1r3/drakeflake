@@ -65,7 +65,7 @@ ColumnLayout {
             }
         }
 
-        Controls.CheckBox {
+        CheckBox {
             objectName: "dependencyKept"
             height: direction.height
             visible: controls.tree.down

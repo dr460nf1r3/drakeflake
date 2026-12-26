@@ -234,7 +234,7 @@ Kirigami.ScrollablePage {
                         details: page
                     }
 
-                    Kirigami.InlineMessage {
+                    InlineMessage {
                         objectName: "customiseRefusal"
                         Layout.fillWidth: true
                         visible: page.tab === "customise" && page.customising.refusal.length > 0

@@ -166,7 +166,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "rescueWorking"
             Layout.fillWidth: true
             visible: page.working
@@ -193,7 +193,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "rescueUndone"
             Layout.fillWidth: true
             visible: page.rescue.undone && !page.system.running
@@ -220,7 +220,7 @@ Kirigami.ScrollablePage {
             ]
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "rescueNoRecord"
             Layout.fillWidth: true
             visible: !page.rescue.undone && page.saves.length === 0

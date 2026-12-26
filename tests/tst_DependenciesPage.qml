@@ -238,7 +238,7 @@ Item {
         }
 
         function test_the_last_row_says_how_many_are_left(): void {
-            compare(findChild(row(3), "dependencyRest").text, "Show more (70 left)");
+            compare(findChild(row(3), "dependencyRest").text, "Show More (70 Left)");
             mouseClick(row(3), 100, 10);
             compare(fakeModel.calls, ["toggle 3"]);
             verify(findChild(row(3), "dependencyCopy") === null);

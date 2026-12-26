@@ -7,19 +7,19 @@ const names = ["welcome", "find", "read", "stage", "review", "apply", "end"];
 function title(step) {
     switch (step) {
     case "find":
-        return qsTr("Find an option");
+        return qsTr("Find an Option");
     case "read":
-        return qsTr("Read what it does");
+        return qsTr("Read What It Does");
     case "stage":
-        return qsTr("Stage a value");
+        return qsTr("Stage a Value");
     case "review":
-        return qsTr("Review the file");
+        return qsTr("Review the File");
     case "apply":
-        return qsTr("Where to apply");
+        return qsTr("Where to Apply");
     case "end":
-        return qsTr("The end of the tour");
+        return qsTr("The End of the Tour");
     default:
-        return qsTr("Change one setting");
+        return qsTr("Change One Setting");
     }
 }
 

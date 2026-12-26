@@ -5,8 +5,25 @@ use crate::source::{Lang, Source};
 const WRAPPED: &[(&str, &str)] = &[
     ("ComboBox", "Use `FilterPicker`."),
     (
+        "Controls.CheckBox",
+        "Use `CheckBox` of the components, whose frame is visible in a dark theme.",
+    ),
+    (
+        "Controls.RadioButton",
+        "Use `RadioButton` of the components, whose frame is visible in a dark theme.",
+    ),
+    (
+        "Controls.Switch",
+        "Use `Switch` of the components, whose frame is visible in a dark theme.",
+    ),
+    ("Kirigami.AbstractCard", "Use `Card`."),
+    (
         "Kirigami.FormLayout",
         "Use a `GridLayout` with `FieldLabel`.",
+    ),
+    (
+        "Kirigami.InlineMessage",
+        "Use `InlineMessage` of the components, which keeps its buttons off the text.",
     ),
     ("Kirigami.SearchField", "Use `SearchField`."),
     ("QQC2.ComboBox", "Use `FilterPicker`."),

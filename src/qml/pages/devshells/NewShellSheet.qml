@@ -137,7 +137,7 @@ Kirigami.Dialog {
             onPicked: attr => sheet.add(attr)
         }
 
-        Controls.CheckBox {
+        CheckBox {
             id: gitBox
 
             objectName: "createRepository"
@@ -145,7 +145,7 @@ Kirigami.Dialog {
             text: qsTr("Create a git repository")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "noRepository"
             Layout.fillWidth: true
             visible: gitBox.visible && !gitBox.checked
@@ -153,7 +153,7 @@ Kirigami.Dialog {
             text: qsTr("Without git, Nix copies the whole folder to the store each time it reads the flake, with build output and any secret in it.")
         }
 
-        Controls.CheckBox {
+        CheckBox {
             id: direnvBox
 
             objectName: "allowDirenv"

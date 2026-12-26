@@ -38,7 +38,7 @@ ReviewPage {
         lines: page.adding.lines
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "planDone"
         Layout.fillWidth: true
         visible: page.adding.done
@@ -70,7 +70,7 @@ ReviewPage {
         visible: !!page.kept
         spacing: Kirigami.Units.smallSpacing
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "refusalReason"
             Layout.fillWidth: true
             visible: !!page.kept

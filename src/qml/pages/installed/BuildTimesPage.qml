@@ -101,7 +101,7 @@ Kirigami.ScrollablePage {
                 paths: page.builds ? page.builds.rows.map(row => row.path) : []
             }
 
-            Kirigami.InlineMessage {
+            InlineMessage {
                 objectName: "buildTimesError"
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.smallSpacing

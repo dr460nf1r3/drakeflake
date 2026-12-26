@@ -7,7 +7,7 @@ import "../../components"
 import "../../main/helpers.js" as Helpers
 
 // The banner that the machine started an older generation.
-Kirigami.InlineMessage {
+InlineMessage {
     id: banner
 
     required property var app

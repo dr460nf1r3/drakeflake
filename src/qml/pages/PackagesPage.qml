@@ -60,7 +60,7 @@ Kirigami.Page {
                 },
                 {
                     name: "packages",
-                    title: qsTr("All packages"),
+                    title: qsTr("All Packages"),
                     icon: "package"
                 }
             ]

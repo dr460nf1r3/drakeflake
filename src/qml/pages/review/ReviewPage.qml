@@ -79,7 +79,7 @@ Kirigami.ScrollablePage {
             spacing: Kirigami.Units.largeSpacing
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "reviewNotes"
             Layout.fillWidth: true
             visible: page.plan.length > 0 && page.notes.length > 0

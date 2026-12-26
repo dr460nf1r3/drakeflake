@@ -31,7 +31,7 @@ RowLayout {
     }
 
     IconButton {
-        text: qsTr("Stage removal")
+        text: qsTr("Stage Removal")
         icon.name: "edit-delete"
 
         onClicked: actions.removeRequested()

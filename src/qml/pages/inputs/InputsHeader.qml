@@ -26,7 +26,7 @@ ListHeader {
 
     spacing: Kirigami.Units.smallSpacing
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "inputsMessage"
         Layout.fillWidth: true
         Layout.margins: Kirigami.Units.largeSpacing
@@ -47,7 +47,7 @@ ListHeader {
         ]
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "nothingUpdated"
         Layout.fillWidth: true
         Layout.margins: Kirigami.Units.largeSpacing
@@ -67,7 +67,7 @@ ListHeader {
         ]
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         id: updatedMessage
 
         readonly property var rebuildModes: header.app.systemModel.capabilities.rebuild

@@ -30,7 +30,7 @@ FilterPicker {
                 }));
         const create = {
             value: "new:",
-            label: qsTr("New Specialisation…")
+            label: qsTr("New specialisation…")
         };
         return picker.general.concat(named, picker.specialisationsAllowed ? [create] : []);
     }

@@ -27,7 +27,7 @@ ColumnLayout {
 
     spacing: Kirigami.Units.smallSpacing
 
-    Controls.CheckBox {
+    CheckBox {
         id: nullCheck
 
         objectName: "nullCheck"
@@ -41,7 +41,7 @@ ColumnLayout {
         }
     }
 
-    Controls.CheckBox {
+    CheckBox {
         id: boolCheck
 
         objectName: "boolCheck"

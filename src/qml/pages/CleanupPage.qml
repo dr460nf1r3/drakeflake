@@ -184,7 +184,7 @@ Kirigami.ScrollablePage {
             visible: grid.wide && shellsBox.visible
         }
 
-        Controls.CheckBox {
+        CheckBox {
             id: shellsBox
 
             // Only nh removes dev shells, and it cleans the whole system.
@@ -198,7 +198,7 @@ Kirigami.ScrollablePage {
             visible: grid.wide && optimiseBox.visible
         }
 
-        Controls.CheckBox {
+        CheckBox {
             id: optimiseBox
 
             Layout.fillWidth: true

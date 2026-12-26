@@ -4,7 +4,7 @@
 <context>
     <name>AboutPackage</name>
     <message>
-        <location filename="../src/qml/pages/packages/AboutPackage.qml" line="+30"/>
+        <location filename="../src/qml/pages/packages/AboutPackage.qml" line="+37"/>
         <source>Reading package details…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -32,12 +32,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>Search and change the NixOS options, Home Manager settings and packages of your system flake, and keep its inputs up to date. Changes are checked against the option types and written to generated files your configuration imports. The files you wrote change only when you ask for it. Works with flakes that define nixosConfigurations or darwinConfigurations.</source>
+        <location line="+9"/>
+        <source>By %1. Free software under the GNU General Public License, version 3 or later.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
+        <source>Search and change the NixOS options, Home Manager settings and packages of your system flake, and keep its inputs up to date. Changes are checked against the option types and written to generated files your configuration imports. The files you wrote change only when you ask for it. Works with flakes that define nixosConfigurations, darwinConfigurations or homeConfigurations.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>License</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-25"/>
         <source>Links</source>
         <translation type="unfinished"></translation>
     </message>
@@ -193,7 +203,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/ActionsPage.qml" line="+151"/>
+        <location filename="../src/qml/pages/ActionsPage.qml" line="+164"/>
         <source>Build this system (%1) as an image: a live or installer ISO, a VM disk, an SD card image, a container or a cloud image. Building can take a while. Progress shows in the Console.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -335,7 +345,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/ActionsPage.qml" line="-255"/>
+        <location filename="../src/qml/pages/ActionsPage.qml" line="-268"/>
         <location line="+6"/>
         <source>%1: %2</source>
         <translation type="unfinished"></translation>
@@ -346,7 +356,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+75"/>
+        <location line="+88"/>
         <source>%1 (this system)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -366,7 +376,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="-59"/>
+        <source>Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Read the hardware and the generations again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+84"/>
         <source>System</source>
         <translation type="unfinished"></translation>
     </message>
@@ -484,7 +504,7 @@
     <message>
         <location line="+12"/>
         <location line="+1"/>
-        <source>Known Caches</source>
+        <source>Known caches</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -523,7 +543,7 @@
 <context>
     <name>AddInputPage</name>
     <message>
-        <location filename="../src/qml/pages/inputs/AddInputPage.qml" line="+44"/>
+        <location filename="../src/qml/pages/inputs/AddInputPage.qml" line="+46"/>
         <source>Add Input</source>
         <translation type="unfinished"></translation>
     </message>
@@ -555,7 +575,7 @@
     </message>
     <message>
         <location line="+6"/>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Address of the flake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -687,12 +707,12 @@
 <context>
     <name>AppSearchBar</name>
     <message>
-        <location filename="../src/qml/pages/packages/AppSearchBar.qml" line="+28"/>
-        <source>Search %1 apps…</source>
+        <location filename="../src/qml/pages/packages/AppSearchBar.qml" line="+36"/>
+        <source>Search %1 apps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+10"/>
         <source>All categories</source>
         <translation type="unfinished"></translation>
     </message>
@@ -767,17 +787,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+15"/>
         <source>1 app</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
+        <location line="+8"/>
         <source>%1 apps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+13"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
@@ -886,13 +907,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
         <source>List of %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Refresh</source>
+        <location line="+8"/>
+        <source>Download Newest List</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1049,7 +1070,7 @@
     </message>
     <message>
         <location line="-29"/>
-        <source>Choose…</source>
+        <source>Choose a value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1076,7 +1097,7 @@
 <context>
     <name>BehindMessage</name>
     <message>
-        <location filename="../src/qml/pages/overview/BehindMessage.qml" line="+15"/>
+        <location filename="../src/qml/pages/overview/BehindMessage.qml" line="+16"/>
         <source>%1 has 1 commit that is not in your flake yet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1094,7 +1115,7 @@
 <context>
     <name>BootstrapOptions</name>
     <message>
-        <location filename="../src/qml/pages/fleet/BootstrapOptions.qml" line="+42"/>
+        <location filename="../src/qml/pages/fleet/BootstrapOptions.qml" line="+41"/>
         <source>Phases:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1267,7 +1288,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+14"/>
+        <source>Choose the Folder Copied to the New System</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Choose the kexec Installer Image</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1306,11 +1332,6 @@
         <location line="+26"/>
         <location line="+13"/>
         <source>All files (*)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-27"/>
-        <source>Choose the folder copied to the new system</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1460,6 +1481,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>%1 (%2 line)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+4"/>
         <source>Remove %1</source>
         <translation type="unfinished"></translation>
@@ -1471,7 +1497,7 @@
     </message>
     <message>
         <location line="+15"/>
-        <source>https://… to a .patch file or a pull request</source>
+        <source>Address of a .patch file or a pull request</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1730,13 +1756,8 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
-        <source>Testing…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Test</source>
+        <location line="+17"/>
+        <source>Check Cache</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1756,17 +1777,18 @@
 <context>
     <name>CachesPage</name>
     <message>
-        <location filename="../src/qml/pages/CachesPage.qml" line="+22"/>
+        <location filename="../src/qml/pages/CachesPage.qml" line="+23"/>
         <source>Binary Caches</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
+        <location line="+112"/>
         <source>Add Cache…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-109"/>
         <source>Let Nix download packages from another cache</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1842,17 +1864,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
-        <source>not staged</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Update Staged Change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
+        <location line="+14"/>
         <source>Stage Change</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1908,7 +1920,7 @@
 <context>
     <name>ChangeRow</name>
     <message>
-        <location filename="../src/qml/pages/inputs/ChangeRow.qml" line="+41"/>
+        <location filename="../src/qml/pages/inputs/ChangeRow.qml" line="+48"/>
         <source>built here</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1921,17 +1933,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+7"/>
         <source>Apply</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Show the generated file first, then save, build and ask before switching</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+33"/>
         <source>Write the file and build the system without activating it</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1941,12 +1953,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+13"/>
         <source>Switch to the new configuration, and go back unless you confirm within two minutes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+90"/>
         <source>Checking staged values against your configuration&apos;s option types…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1961,12 +1973,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
-        <source>Settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+14"/>
+        <location line="+32"/>
         <source>Target: %1#%2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1976,7 +1983,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-224"/>
+        <location line="-235"/>
         <source>1 change discarded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1991,12 +1998,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+60"/>
         <source>Preview File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="-28"/>
         <source>Save the generated file and switch to the new configuration</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2006,12 +2013,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+85"/>
         <source>Review and Apply on Next Boot…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="-74"/>
         <source>Save Only</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2021,7 +2028,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+17"/>
         <source>Save and Test Build</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2031,27 +2038,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
-        <source>Apply Until Reboot (Test)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
+        <location line="+13"/>
         <source>Apply with a Safety Timer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+10"/>
-        <source>Apply on Next Boot</source>
+        <source>Apply Until Reboot</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+9"/>
+        <source>Apply on Next Boot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
         <source>Discard All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+40"/>
         <source>Track in Git</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2071,7 +2078,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+18"/>
+        <source>Open Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Typed but not staged, so an apply leaves it out: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2091,7 +2103,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Nothing staged</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2129,7 +2141,12 @@
 <context>
     <name>Checklist</name>
     <message>
-        <location filename="../src/qml/pages/recipes/Checklist.qml" line="+82"/>
+        <location filename="../src/qml/pages/recipes/Checklist.qml" line="+77"/>
+        <source>Tick this to be able to stage the recipe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2152,7 +2169,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Stop Searching</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2167,18 +2184,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+15"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
-        <source>Check</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <location line="+38"/>
+        <location line="+58"/>
         <source>Show</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2188,33 +2199,53 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Unused Inputs (%1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Second Copies (%1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Repeated Packages (%1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Dead Code (%1)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="+20"/>
         <source>Improvements (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="-49"/>
+        <source>Check for Leftovers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stop the check</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Read the files and the inputs of your flake again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Show:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Unused inputs (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+4"/>
-        <source>Settings Without Effect (%1)</source>
+        <source>Second copies (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Repeated packages (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Dead code (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Settings without effect (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2258,7 +2289,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+67"/>
         <source>Checking the flake…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2294,7 +2325,7 @@
     </message>
     <message>
         <location line="+4"/>
-        <source>“Find Settings Without Effect” lists settings in your files that can go without a change to the system.</source>
+        <source>Finds settings in your files that can go without a change to the system.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2316,12 +2347,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Read the store again</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+34"/>
+        <location line="+43"/>
         <source>Disk</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2377,12 +2403,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+48"/>
         <source>Keep dev shells of direnv</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+24"/>
         <source>Removes older generations, then everything nothing uses any more. Old boot menu entries disappear with the next rebuild.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2407,32 +2433,32 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+14"/>
         <source>Clean Up…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
-        <source>Show What Goes…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Remove Tried Packages (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-105"/>
+        <location line="-102"/>
         <source>Newest generations to keep:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="-107"/>
+        <source>Read the disk, the generations and the store again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+124"/>
         <source>Days of recent generations to keep:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+35"/>
         <source>Also deduplicate the store (slow, saves space)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2440,7 +2466,7 @@
 <context>
     <name>CommitFields</name>
     <message>
-        <location filename="../src/qml/pages/setup/CommitFields.qml" line="+20"/>
+        <location filename="../src/qml/pages/setup/CommitFields.qml" line="+22"/>
         <source>Commit the changes on apply</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2574,7 +2600,7 @@
     </message>
     <message>
         <location line="+20"/>
-        <source>Filter configured options</source>
+        <source>Search configured options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2599,14 +2625,19 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>Try another search.</source>
+        <source>Try fewer or different words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Clear Search</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>ConfiguredRow</name>
     <message>
-        <location filename="../src/qml/pages/configured/ConfiguredRow.qml" line="+94"/>
+        <location filename="../src/qml/pages/configured/ConfiguredRow.qml" line="+91"/>
         <source>managed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2686,6 +2717,10 @@
     </message>
     <message>
         <location line="+14"/>
+        <source>Use it for:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+7"/>
         <source>Use it for</source>
         <translation type="unfinished"></translation>
@@ -2737,7 +2772,7 @@
     </message>
     <message>
         <location line="+13"/>
-        <source>Search arguments…</source>
+        <source>Search arguments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2961,7 +2996,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Add a Service…</source>
+        <source>Add a service</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3050,7 +3085,7 @@
     </message>
     <message>
         <location line="+10"/>
-        <source>Which File?</source>
+        <source>Find the File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3146,14 +3181,6 @@
     </message>
 </context>
 <context>
-    <name>DependencyMatch</name>
-    <message>
-        <location filename="../src/qml/pages/installed/DependencyMatch.qml" line="+37"/>
-        <source>frees %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>DependencyPlaceholder</name>
     <message>
         <location filename="../src/qml/pages/installed/DependencyPlaceholder.qml" line="+19"/>
@@ -3177,16 +3204,21 @@
     </message>
     <message>
         <location line="+8"/>
-        <source>Click “Check Impact…” on the page with your changes. It builds the system without activating it.</source>
+        <source>The impact check of your changes builds the system without activating it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+10"/>
+        <source>Show Changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-8"/>
         <source>This system has no package with the name %1. It can have another name in the store.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>Search in Installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3194,7 +3226,7 @@
 <context>
     <name>DependencyRow</name>
     <message>
-        <location filename="../src/qml/pages/installed/DependencyRow.qml" line="+60"/>
+        <location filename="../src/qml/pages/installed/DependencyRow.qml" line="+61"/>
         <source>Expanded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3205,27 +3237,22 @@
     </message>
     <message>
         <location line="+30"/>
-        <source>Show 1 more</source>
+        <source>Show 1 More</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Show more (%1 left)</source>
+        <source>Show More (%1 Left)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+19"/>
+        <source>the system itself</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-6"/>
         <source>shown above</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>%1 itself</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>frees %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3250,7 +3277,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+11"/>
         <source>no limit</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3260,7 +3287,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Evaluate at once:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3275,7 +3302,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
         <source>Nodes per wave:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3516,7 +3543,7 @@
 <context>
     <name>DeploySheet</name>
     <message>
-        <location filename="../src/qml/pages/fleet/DeploySheet.qml" line="+84"/>
+        <location filename="../src/qml/pages/fleet/DeploySheet.qml" line="+86"/>
         <source>does not evaluate</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3541,7 +3568,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Deploy 1 Node</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3571,7 +3598,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+24"/>
         <source>There is 1 unsaved change. colmena deploys the flake as it is on disk, so save or discard it first.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3591,7 +3618,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+9"/>
+        <source>Offline at the last check: %1. The deploy fails on a node that is still offline.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Left out: %1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3689,7 +3721,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/DevShellsPage.qml" line="+39"/>
+        <location filename="../src/qml/pages/DevShellsPage.qml" line="+42"/>
         <source>Dev Shells</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3714,12 +3746,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Read Again</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+15"/>
         <source>Cleanup</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3729,8 +3756,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
-        <source>Choose the folder of a project</source>
+        <location line="-11"/>
+        <source>Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Read the dev shells of this folder again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>There is no flake.nix to read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Choose the Folder of a Project</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3749,7 +3791,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>The flake that is loaded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3791,41 +3833,6 @@
     <message>
         <location line="+0"/>
         <source>The flake has shells for %1 more platforms.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Reading the dev shells…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>No folder yet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>No dev shells here</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>The folder is gone</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Nix evaluates the flake of the project. Nothing is built.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Add the folder of a project to see its dev shells, or an empty one to start a project.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>“New Shell” brings the tools of a project together without installing them.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3924,7 +3931,7 @@
     </message>
     <message>
         <location line="+11"/>
-        <source>Settings…</source>
+        <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3937,11 +3944,12 @@
     </message>
     <message>
         <location line="+4"/>
+        <location line="+133"/>
         <source>Add Entry…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-127"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4032,7 +4040,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Add one to %1 with Add Entry….</source>
+        <source>Each entry has a name and settings of its own.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4082,7 +4090,7 @@
 <context>
     <name>EntryField</name>
     <message>
-        <location filename="../src/qml/pages/entries/EntryField.qml" line="+86"/>
+        <location filename="../src/qml/pages/entries/EntryField.qml" line="+84"/>
         <source>set in your configuration</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4137,7 +4145,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+39"/>
         <source>The current value could not be evaluated.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4150,7 +4158,7 @@
 <context>
     <name>EntryPage</name>
     <message>
-        <location filename="../src/qml/pages/entries/EntryPage.qml" line="+152"/>
+        <location filename="../src/qml/pages/entries/EntryPage.qml" line="+153"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4261,7 +4269,7 @@
 <context>
     <name>EphemeralList</name>
     <message>
-        <location filename="../src/qml/pages/impermanence/EphemeralList.qml" line="+23"/>
+        <location filename="../src/qml/pages/impermanence/EphemeralList.qml" line="+24"/>
         <source>%1, 1 entry not listed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4312,11 +4320,16 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Click Scan above. It needs the administrator password to read every folder.</source>
+        <source>It needs the administrator password to read every folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+4"/>
+        <source>Scan Root File System</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+46"/>
         <source>not readable</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4456,7 +4469,7 @@
     </message>
     <message>
         <location line="+38"/>
-        <source>Show the log of %1</source>
+        <source>Show Log of %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4496,12 +4509,12 @@
 <context>
     <name>FieldDetails</name>
     <message>
-        <location filename="../src/qml/pages/entries/FieldDetails.qml" line="+37"/>
+        <location filename="../src/qml/pages/entries/FieldDetails.qml" line="+42"/>
         <source>Enter as:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>Value</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4516,7 +4529,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Priority:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4609,7 +4622,7 @@
     </message>
     <message>
         <location line="+24"/>
-        <source>Why is it here?</source>
+        <source>Why Is It Here?</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4676,7 +4689,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>The comment on its line goes with it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4687,16 +4700,16 @@
     </message>
     <message>
         <location line="+12"/>
-        <source>Fix This File…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>Fix…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+4"/>
+        <source>Fixes all dead code in this file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>%1, line %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4899,12 +4912,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Evaluate the node list of the hive again with colmena</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-38"/>
+        <location line="-39"/>
         <source>Compare with Flake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4959,7 +4972,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Collapse All</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5037,7 +5050,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+15"/>
         <source>Only when asked</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5199,7 +5212,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+3"/>
+        <source>Copy the function name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Manual</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5214,7 +5232,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+30"/>
         <source>No function %1 in the index</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5267,7 +5285,7 @@
 <context>
     <name>FunctionPlaceholder</name>
     <message>
-        <location filename="../src/qml/pages/functions/FunctionPlaceholder.qml" line="+19"/>
+        <location filename="../src/qml/pages/functions/FunctionPlaceholder.qml" line="+22"/>
         <source>The function index is not installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5293,14 +5311,19 @@
     </message>
     <message>
         <location line="+4"/>
-        <source>Try another name, a word from the description or a type such as “string -&gt; list”. The filters above may hide what you look for.</source>
+        <source>Try another name, a word from the description or a type such as “string -&gt; list”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Clear Search and Filters</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>FunctionRow</name>
     <message>
-        <location filename="../src/qml/pages/functions/FunctionRow.qml" line="+54"/>
+        <location filename="../src/qml/pages/functions/FunctionRow.qml" line="+50"/>
         <source>builtin</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5308,7 +5331,7 @@
 <context>
     <name>FunctionSearchBar</name>
     <message>
-        <location filename="../src/qml/pages/functions/FunctionSearchBar.qml" line="+61"/>
+        <location filename="../src/qml/pages/functions/FunctionSearchBar.qml" line="+69"/>
         <source>All namespaces</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5318,17 +5341,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-24"/>
-        <source>Search %1 functions by name, description or type</source>
+        <location line="-21"/>
+        <source>Search functions by name, description or type</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
-        <source>Search functions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+27"/>
+        <location line="+24"/>
         <source>Namespace</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5338,7 +5356,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+10"/>
         <source>Takes: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5348,7 +5366,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+11"/>
         <source>Returns: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5358,7 +5376,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+9"/>
         <source>Clear Filters</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5427,18 +5445,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+63"/>
-        <source>Every rebuild creates a generation. Test runs one until the next reboot, Boot makes it the default from the next boot on, Switch does both now. Compare lists what differs from the running system.</source>
+        <location line="+4"/>
+        <source>Read the generations again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+60"/>
+        <source>Every switch to a changed home creates a generation. “Switch To…” goes back to an older one, “Compare” lists what differs from the home that is in use. Generations of the system are not listed here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Every switch to a changed home creates a generation. Switch To goes back to an older one, Compare lists what differs from the home that is in use. Generations of the system are not listed here.</source>
+        <source>Every rebuild creates a generation. “Test” runs one until the next reboot, “Boot” makes it the default from the next boot on, “Switch To…” does both now. “Compare” lists what differs from the running system.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+15"/>
-        <source>The running system is not one of these generations, so the next boot starts the default one instead. This happens after Test, and when a switch stops with an error before it saves the generation. Switch again to keep the running system.</source>
+        <source>The running system is not one of these generations, so the next boot starts the default one instead. This happens after “Test”, and when a switch stops with an error before it saves the generation. Switch again to keep the running system.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5477,7 +5500,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+15"/>
         <source>Switch Specialisation…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5487,7 +5510,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Boot</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5497,7 +5520,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Test</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5507,17 +5530,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Compare</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+13"/>
         <source>Delete…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+21"/>
         <source>No system generations found</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5551,7 +5574,7 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>The flake is in no git repository.</source>
+        <source>This flake is not in a git repository.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5681,7 +5704,7 @@
 <context>
     <name>GuidePage</name>
     <message>
-        <location filename="../src/qml/pages/GuidePage.qml" line="+108"/>
+        <location filename="../src/qml/pages/GuidePage.qml" line="+109"/>
         <source>Documentation</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5694,7 +5717,7 @@
 <context>
     <name>GuidedUpdatePage</name>
     <message>
-        <location filename="../src/qml/pages/inputs/GuidedUpdatePage.qml" line="+29"/>
+        <location filename="../src/qml/pages/inputs/GuidedUpdatePage.qml" line="+30"/>
         <source>Preview the update</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5928,7 +5951,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+8"/>
+        <source>another maker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>SSD</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5963,17 +5991,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/actions/findings.js" line="+8"/>
-        <source>%1 has no driver</source>
+        <location filename="../src/qml/pages/actions/findings.js" line="+9"/>
+        <source>Linux found the device, but no driver takes care of it. It may need firmware, a newer kernel or a module that is not part of Linux. The PCI or USB id finds it in a search.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Linux found the device, but no driver takes care of it. It may need firmware, a newer kernel or a module that is not part of Linux.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>The disk of %1 does not exist</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6024,22 +6047,22 @@
     </message>
     <message>
         <location line="+8"/>
-        <source>The network device %1</source>
+        <source>A network device has no driver</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The graphics chip %1</source>
+        <source>A graphics chip has no driver</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The sound device %1</source>
+        <source>A sound device has no driver</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The Bluetooth adapter %1</source>
+        <source>A Bluetooth adapter has no driver</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6232,7 +6255,7 @@
     <name>HardwareTips</name>
     <message>
         <location filename="../src/qml/pages/actions/HardwareTips.qml" line="+30"/>
-        <source>This is a %1. The nixos-hardware project has modules with fixes and settings for single models. The model is only compared on this computer.</source>
+        <source>The nixos-hardware project has modules with fixes and settings for single models. The model is only compared on this computer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6343,7 +6366,7 @@
 <context>
     <name>HistoryPage</name>
     <message>
-        <location filename="../src/qml/pages/HistoryPage.qml" line="+32"/>
+        <location filename="../src/qml/pages/HistoryPage.qml" line="+33"/>
         <source>History</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6353,12 +6376,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+4"/>
+        <source>Read the earlier settings and the git repository again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
         <source>Each save keeps the settings it replaced. Restoring writes them back (and keeps the current ones here). Rebuild afterwards to use them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6369,7 +6397,7 @@
     </message>
     <message>
         <location line="+0"/>
-        <source>Earlier Settings</source>
+        <source>Earlier settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6428,12 +6456,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-61"/>
+        <location line="-63"/>
         <source>Show which options two commits of the flake set differently</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location line="+63"/>
         <source>Reading earlier settings…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6446,7 +6474,7 @@
 <context>
     <name>HomeConflicts</name>
     <message>
-        <location filename="../src/qml/pages/log/HomeConflicts.qml" line="+21"/>
+        <location filename="../src/qml/pages/log/HomeConflicts.qml" line="+22"/>
         <source>Home Manager would have to replace links in your home, and it makes no backup of a link. Move these links away, then switch again:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6479,18 +6507,18 @@
 <context>
     <name>HomeManagerPage</name>
     <message>
-        <location filename="../src/qml/pages/HomeManagerPage.qml" line="+31"/>
+        <location filename="../src/qml/pages/HomeManagerPage.qml" line="+40"/>
         <source>Home Manager</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+15"/>
-        <source>Search %1 Home Manager options of %2</source>
+        <source>Search Home Manager options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Search Home Manager options</source>
+        <source>Search Home Manager options of %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6504,7 +6532,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+97"/>
         <source>Checking for Home Manager…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6545,22 +6573,32 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>Its settings are on the Options page.</source>
+        <source>Its settings are ordinary options.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+9"/>
+        <source>Try fewer or different words, or another area.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Show Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Clear Search and Filters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-12"/>
         <source>Import Home Manager as a system module in your flake (home-manager.nixosModules.home-manager, or darwinModules on a Mac) and set up a user under home-manager.users. Their settings then show here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Home Manager options and values of %1 are being evaluated.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Try another search.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6631,12 +6669,12 @@
     <name>ImpactAction</name>
     <message>
         <location filename="../src/qml/pages/changes/ImpactAction.qml" line="+20"/>
-        <source>Save and Check Impact…</source>
+        <source>Save and Check Impact</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Check Impact…</source>
+        <source>Check Impact</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6653,7 +6691,7 @@
 <context>
     <name>ImpactPage</name>
     <message>
-        <location filename="../src/qml/pages/changes/ImpactPage.qml" line="+38"/>
+        <location filename="../src/qml/pages/changes/ImpactPage.qml" line="+39"/>
         <source>Impact</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6679,12 +6717,12 @@
     </message>
     <message>
         <location line="+6"/>
-        <source>Save and Check Again</source>
+        <source>Save and Check Impact</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Check Again</source>
+        <source>Check Impact</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6698,7 +6736,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+26"/>
         <source>Building the new system…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6734,11 +6772,11 @@
     </message>
     <message>
         <location line="+4"/>
-        <source>Console</source>
+        <source>Show Console</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+15"/>
         <source>No check of these changes yet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6782,16 +6820,16 @@
     </message>
     <message>
         <location line="+19"/>
-        <source>Why is this new?</source>
+        <source>Show Why</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
-        <source>Why is it here?</source>
+        <location line="+2"/>
+        <source>Show why %1 is here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+10"/>
         <source>Show Fewer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6815,11 +6853,12 @@
     </message>
     <message>
         <location line="+4"/>
+        <location line="+136"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-132"/>
         <source>Evaluate the persisted folders and files of your flake again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6840,8 +6879,12 @@
     </message>
     <message>
         <location line="+8"/>
-        <location line="+11"/>
         <source>Store in:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Store in</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6862,17 +6905,12 @@
     <message>
         <location line="+3"/>
         <location line="+1"/>
-        <source>Subvolume your btrfs rollback restores, e.g. root-blank. Files in it come back after a reboot.</source>
+        <source>Subvolume your btrfs rollback restores, such as root-blank. Files in it come back after a reboot.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>Scan</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Scan Again</source>
+        <source>Scan Root File System</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6902,7 +6940,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+3"/>
+        <source>Open Inputs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7003,7 +7046,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Add this line to the call in flake.nix that creates %1, next to its modules. Outputs needs a name for all inputs, as in outputs = { nixpkgs, ... }@inputs. Then review the input again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7158,7 +7201,7 @@
 <context>
     <name>InputsPage</name>
     <message>
-        <location filename="../src/qml/pages/InputsPage.qml" line="+74"/>
+        <location filename="../src/qml/pages/InputsPage.qml" line="+82"/>
         <source>Inputs</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7173,12 +7216,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Ask each source for its newest revision</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+15"/>
         <source>Preview</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7188,22 +7231,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-12"/>
+        <location line="-22"/>
         <source>Check for Updates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
-        <source>Guided Update</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="+32"/>
         <source>Update, build, compare, apply and commit, one step after the other</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-23"/>
         <source>Update All (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7213,12 +7251,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Update every input to its newest revision (nix flake update)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+15"/>
+        <source>Guided Update…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Add Input…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7233,7 +7276,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+60"/>
         <source>Cannot read flake.lock</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7257,7 +7300,7 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>Build Times…</source>
+        <source>Build Times</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7266,7 +7309,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+7"/>
+        <source>Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Read what this machine runs again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Search the running system</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7355,7 +7408,7 @@
     </message>
     <message>
         <location line="+8"/>
-        <source>Dependencies…</source>
+        <source>Show Dependencies</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7377,7 +7430,7 @@
 <context>
     <name>InstalledRow</name>
     <message>
-        <location filename="../src/qml/pages/installed/InstalledRow.qml" line="+26"/>
+        <location filename="../src/qml/pages/installed/InstalledRow.qml" line="+25"/>
         <source>Expanded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7392,13 +7445,41 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
-        <source>frees %1</source>
+        <location line="+7"/>
+        <source>the system itself</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ItemsNote</name>
+    <message>
+        <location filename="../src/qml/pages/optiondetails/ItemsNote.qml" line="+42"/>
+        <source>Items are separated by spaces.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-8"/>
-        <source>%1 itself</source>
+        <location line="+0"/>
+        <source>One item per line.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>The field starts with the current items, because a default no longer applies once you set the option.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Already set, and would be there twice: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Already set, and kept:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>… and %1 more</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7415,22 +7496,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>Shared</source>
+        <location line="+10"/>
+        <source>shared</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>Let Cleanups Remove It</source>
+        <location line="+14"/>
+        <source>Let cleanups remove it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Keep in Every Cleanup</source>
+        <source>Keep in every cleanup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+17"/>
         <source>Remove…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7611,17 +7692,12 @@
 <context>
     <name>LogPage</name>
     <message>
-        <location filename="../src/qml/pages/LogPage.qml" line="+40"/>
+        <location filename="../src/qml/pages/LogPage.qml" line="+45"/>
         <source>Working… output appears below.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Done.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+4"/>
         <source>Cancelled. You can restore the previous file.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7706,7 +7782,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+143"/>
+        <location line="+147"/>
         <source>No output yet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7772,7 +7848,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+180"/>
+        <location filename="../src/qml/Main.qml" line="+186"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7791,7 +7867,7 @@
     </message>
     <message>
         <location line="+7"/>
-        <source>Stage removal</source>
+        <source>Stage Removal</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7844,7 +7920,7 @@
 <context>
     <name>ModuleHint</name>
     <message>
-        <location filename="../src/qml/pages/packages/ModuleHint.qml" line="+58"/>
+        <location filename="../src/qml/pages/packages/ModuleHint.qml" line="+59"/>
         <source>The module %1 is turned on for this package.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7892,7 +7968,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
         <source>Looking for the files of this host…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7915,12 +7991,12 @@
 <context>
     <name>NavigationDrawer</name>
     <message>
-        <location filename="../src/qml/main/NavigationDrawer.qml" line="+153"/>
+        <location filename="../src/qml/main/NavigationDrawer.qml" line="+174"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+110"/>
         <source>Fleet (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8110,13 +8186,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>The folder has a flake.nix already, which only you change.</source>
+        <location line="+0"/>
+        <source>Open flake.nix</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Show the files before they are written</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Show the files before they are written</source>
+        <source>Open the file in your editor to paste the lines</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8207,13 +8288,23 @@
 <context>
     <name>NoSystemMessage</name>
     <message>
-        <location filename="../src/qml/components/NoSystemMessage.qml" line="+14"/>
+        <location filename="../src/qml/components/NoSystemMessage.qml" line="+16"/>
         <source>No system selected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The system could not be loaded</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Open Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Setup Assistant…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8319,7 +8410,7 @@
 <context>
     <name>NodeDetails</name>
     <message>
-        <location filename="../src/qml/pages/fleet/NodeDetails.qml" line="+26"/>
+        <location filename="../src/qml/pages/fleet/NodeDetails.qml" line="+28"/>
         <source>builds on the node</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8518,17 +8609,17 @@
 <context>
     <name>NodeValues</name>
     <message>
-        <location filename="../src/qml/pages/fleet/NodeValues.qml" line="+32"/>
+        <location filename="../src/qml/pages/fleet/NodeValues.qml" line="+39"/>
         <source>%1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>%1:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+23"/>
         <source>Tags:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8541,7 +8632,7 @@
 <context>
     <name>OptionDetailsPage</name>
     <message>
-        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+129"/>
+        <location filename="../src/qml/pages/OptionDetailsPage.qml" line="+138"/>
         <source>Option</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8556,7 +8647,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-67"/>
+        <location line="-75"/>
         <source>Each named entry has its own value for this option. Edit Entries… sets it for one of them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8566,7 +8657,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+75"/>
+        <location line="+83"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8581,17 +8672,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+34"/>
         <source>Option not found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+41"/>
         <source>Change</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
+        <source>not staged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>This option is read-only and cannot be set.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8642,7 +8738,7 @@
 <context>
     <name>OptionHeader</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/OptionHeader.qml" line="+69"/>
+        <location filename="../src/qml/pages/optiondetails/OptionHeader.qml" line="+50"/>
         <source>read-only</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8721,27 +8817,22 @@
 <context>
     <name>OptionsPage</name>
     <message>
-        <location filename="../src/qml/pages/OptionsPage.qml" line="+29"/>
+        <location filename="../src/qml/pages/OptionsPage.qml" line="+38"/>
         <source>Options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+21"/>
-        <source>Search %1 options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>Search options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+38"/>
         <source>%1 · current values are still being evaluated</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+82"/>
         <source>set in your configuration</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8790,11 +8881,16 @@
         <source>Try fewer or different words, or another area.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location line="+3"/>
+        <source>Clear Search and Filters</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>OutcomeMessage</name>
     <message>
-        <location filename="../src/qml/pages/ownfiles/OutcomeMessage.qml" line="+41"/>
+        <location filename="../src/qml/pages/ownfiles/OutcomeMessage.qml" line="+42"/>
         <source>Writing the files…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8862,26 +8958,21 @@
 <context>
     <name>OverviewPage</name>
     <message>
-        <location filename="../src/qml/pages/OverviewPage.qml" line="+24"/>
+        <location filename="../src/qml/pages/OverviewPage.qml" line="+29"/>
         <source>Overview</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+44"/>
-        <source>No system chosen</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Generation %1</source>
+        <source>No system selected</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>OverviewSearch</name>
     <message>
-        <location filename="../src/qml/pages/overview/OverviewSearch.qml" line="+205"/>
-        <source>Search options, packages, functions, Home Manager, inputs</source>
+        <location filename="../src/qml/pages/overview/OverviewSearch.qml" line="+214"/>
+        <source>Search options, packages, recipes and more</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9005,7 +9096,7 @@
 <context>
     <name>PackageActions</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageActions.qml" line="+38"/>
+        <location filename="../src/qml/pages/packages/PackageActions.qml" line="+39"/>
         <source>Remove from My File…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9016,7 +9107,7 @@
     </message>
     <message>
         <location line="+9"/>
-        <source>Switch to the Normal Package</source>
+        <source>Use the Normal Package</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9030,12 +9121,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
         <source>Homepage</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+13"/>
         <source>Installed by your configuration</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9052,10 +9143,6 @@
     <name>PackageChoice</name>
     <message>
         <location filename="../src/qml/pages/customise/PackageChoice.qml" line="+35"/>
-        <source>Search all packages…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location line="+1"/>
         <source>Search all packages</source>
         <translation type="unfinished"></translation>
@@ -9104,13 +9191,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>Change something about the package first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+7"/>
-        <source>Check</source>
+        <source>Check Package</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Cancel</source>
+        <source>Cancel Check</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9142,18 +9234,13 @@
 <context>
     <name>PackageFacts</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageFacts.qml" line="+24"/>
+        <location filename="../src/qml/pages/packages/PackageFacts.qml" line="+25"/>
         <source>Program:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>License:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Homepage:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9162,12 +9249,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Outputs:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>Defined in:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9206,7 +9293,7 @@
     </message>
     <message>
         <location line="+4"/>
-        <source>Find the package that provides a program, e.g. rg -&gt; ripgrep</source>
+        <source>Find the package that provides a program. The program rg finds ripgrep.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9218,7 +9305,7 @@
 <context>
     <name>PackageHeader</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageHeader.qml" line="+58"/>
+        <location filename="../src/qml/pages/packages/PackageHeader.qml" line="+65"/>
         <source>from %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9333,7 +9420,7 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>Why here?</source>
+        <source>Why Here?</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9471,7 +9558,7 @@
 <context>
     <name>PackageScope</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageScope.qml" line="+29"/>
+        <location filename="../src/qml/pages/packages/PackageScope.qml" line="+31"/>
         <source>Applies to:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9499,27 +9586,32 @@
 <context>
     <name>PackageSearchBar</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageSearchBar.qml" line="+36"/>
-        <source>Which package has the program… (e.g. rg)</source>
+        <location filename="../src/qml/pages/packages/PackageSearchBar.qml" line="+37"/>
+        <source>Search a program, such as rg</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+6"/>
-        <source>Search %1…</source>
+        <source>Search %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Search packages…</source>
+        <source>Search packages</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Search %1 packages…</source>
+        <source>Search %1 packages in %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+0"/>
+        <source>Search %1 packages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>Could not index %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9529,12 +9621,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-33"/>
-        <source>Search %1 packages in %2…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+29"/>
+        <location line="-4"/>
         <source>Searching by command needs the command index (nix-index, updated weekly, about 100 MB).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9547,7 +9634,7 @@
 <context>
     <name>PackageTags</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageTags.qml" line="+33"/>
+        <location filename="../src/qml/pages/packages/PackageTags.qml" line="+30"/>
         <source>installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9585,13 +9672,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+7"/>
+        <source>Read the packages of your flake again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Apps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
-        <source>All packages</source>
+        <source>All Packages</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9649,7 +9741,7 @@
 <context>
     <name>PersistedList</name>
     <message>
-        <location filename="../src/qml/pages/impermanence/PersistedList.qml" line="+22"/>
+        <location filename="../src/qml/pages/impermanence/PersistedList.qml" line="+23"/>
         <source>Persisted (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9674,17 +9766,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
-        <source>in %1, set in %2</source>
+        <location line="+43"/>
+        <source>in %1, set in %2. Only a change of that file removes it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>in %1, set in your configuration</source>
+        <source>in %1, set in your own files. Only a change there removes it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>in %1, set by DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9710,11 +9802,6 @@
     </message>
     <message>
         <location line="-9"/>
-        <source>Set outside the generated file. Remove it in the file that sets it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>Removed from the root file system on the next reboot</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10027,7 +10114,7 @@
 <context>
     <name>PolicyNotice</name>
     <message>
-        <location filename="../src/qml/pages/packages/PolicyNotice.qml" line="+35"/>
+        <location filename="../src/qml/pages/packages/PolicyNotice.qml" line="+36"/>
         <source>%1 is unfree, and your configuration does not allow it. The build will fail.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10063,28 +10150,43 @@
 <context>
     <name>PreviewPage</name>
     <message>
-        <location filename="../src/qml/pages/PreviewPage.qml" line="+25"/>
+        <location filename="../src/qml/pages/PreviewPage.qml" line="+29"/>
         <source>Preview</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>Review and Apply…</source>
+        <location line="+6"/>
+        <source>Save and Build</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
-        <source>Save the file and rebuild, asking before it activates</source>
+        <source>Save the file and build the system, then ask before it is activated</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+3"/>
+        <source>Copy all files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+41"/>
+        <source>These files are written, and then the system is built. You are asked before it is activated.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+51"/>
+        <source>The line drakeflake-state holds the settings for the app. It is shortened here.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10189,7 +10291,7 @@
 <context>
     <name>PreviewSheet</name>
     <message>
-        <location filename="../src/qml/pages/cleanup/PreviewSheet.qml" line="+22"/>
+        <location filename="../src/qml/pages/cleanup/PreviewSheet.qml" line="+23"/>
         <source>What This Cleanup Removes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10209,13 +10311,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
-        <source>The store was not read yet, so what goes is not known.</source>
+        <location line="+19"/>
+        <source>Reading the store…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
-        <source>Removed generations cannot be restored. nh lists them again and asks before it deletes. A deduplicated store frees less than the sizes say.</source>
+        <location line="+0"/>
+        <source>The store could not be read, so what goes is not known.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Removed generations cannot be restored. nh lists them again, with the profiles of other users, and asks in the Console before it deletes. A deduplicated store frees less than the sizes say.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10227,21 +10334,20 @@
 <context>
     <name>PriorityPicker</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/PriorityPicker.qml" line="+34"/>
+        <location filename="../src/qml/pages/optiondetails/PriorityPicker.qml" line="+36"/>
         <source>Priority</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Can be changed once the current value is known</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>PullRequestsPage</name>
     <message>
-        <location filename="../src/qml/pages/PullRequestsPage.qml" line="+45"/>
-        <location line="+90"/>
-        <source>Add…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-87"/>
+        <location filename="../src/qml/pages/PullRequestsPage.qml" line="+48"/>
         <source>Track a pull request of nixpkgs or another GitHub input</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10256,7 +10362,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+5"/>
+        <location line="+90"/>
+        <source>Add Pull Request…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-82"/>
         <source>Check Pull Requests</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10351,7 +10463,7 @@
     </message>
     <message>
         <location line="+9"/>
-        <source>Switch to the Normal Package</source>
+        <source>Use the Normal Package</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10408,7 +10520,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Only when asked</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10482,7 +10594,22 @@
 <context>
     <name>RecipeNotices</name>
     <message>
-        <location filename="../src/qml/pages/recipes/RecipeNotices.qml" line="+44"/>
+        <location filename="../src/qml/pages/recipes/RecipeNotices.qml" line="+34"/>
+        <source>The recipe sets something for a user, but your configuration has none who can log in. Add a user first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>The recipe needs the flake %1 with its module %2. Add it to your inputs, apply that, and come back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Add Input…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
         <source>%1 will be turned off.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10525,7 +10652,7 @@
 <context>
     <name>RecipePage</name>
     <message>
-        <location filename="../src/qml/pages/recipes/RecipePage.qml" line="+24"/>
+        <location filename="../src/qml/pages/recipes/RecipePage.qml" line="+25"/>
         <source>Recipe</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10556,6 +10683,11 @@
     </message>
     <message>
         <location line="+42"/>
+        <source>Not ready to stage. %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Try Again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10572,12 +10704,12 @@
     </message>
     <message>
         <location line="+16"/>
-        <source>Less</source>
+        <source>Fewer Questions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>More</source>
+        <source>More Questions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10614,7 +10746,17 @@
 <context>
     <name>RecipeQuestion</name>
     <message>
-        <location filename="../src/qml/pages/recipes/RecipeQuestion.qml" line="+82"/>
+        <location filename="../src/qml/pages/recipes/RecipeQuestion.qml" line="+108"/>
+        <source>Suggestions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Enter the path of a file that holds the secret, not the secret itself. The file must not be in your flake.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>Suggested for this computer.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10622,7 +10764,7 @@
 <context>
     <name>RecipeResult</name>
     <message>
-        <location filename="../src/qml/pages/recipes/RecipeResult.qml" line="+55"/>
+        <location filename="../src/qml/pages/recipes/RecipeResult.qml" line="+52"/>
         <source>already added</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10658,16 +10800,21 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Now: %1. Then: %2.</source>
+        <source>%1  →  %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Now: %1.</source>
+        <source>Stays %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+26"/>
+        <source>Keep mine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-14"/>
         <source>Set in %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10676,17 +10823,17 @@
         <source>This list is an expression in the generated file. Add %1 to it on the page of the option.</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <location line="+7"/>
-        <source>Keep Mine</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>RecipeRow</name>
     <message>
-        <location filename="../src/qml/pages/recipes/RecipeRow.qml" line="+52"/>
+        <location filename="../src/qml/pages/recipes/RecipeRow.qml" line="+63"/>
         <source>set up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>staged</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10780,6 +10927,46 @@
     <message>
         <location filename="../src/qml/pages/recipes/texts/conflicts.js" line="+4"/>
         <source>Power management</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The docker command</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Login screens</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Desktops with the settings of GNOME</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sound servers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Boot loaders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Cleaning up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Name servers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Web servers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10877,21 +11064,5651 @@
         <source>For Windows games, open the settings of Steam and check under Compatibility that Steam Play is on for all titles.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/admin-rights.js" line="+4"/>
+        <source>Give a user admin rights</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets someone change the system with the command sudo, with or without a password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Should sudo ask for the password?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No, never</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Counts for all users with admin rights. Every program they start can then become root without anyone noticing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Other users keep their rights. To take them away, remove the group wheel from the user in your configuration, and make sure that another user with admin rights is left.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If this is the only user with admin rights, do not remove this recipe later. Nobody could change the system any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Windows of the desktop that ask for admin rights still want the password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that the user has a password. The second word in the answer has to be P. Without one, sudo refuses.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tick this if you accept that any program of a user with admin rights can take over the whole computer without a password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Log in as this user and check that it works.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/amd-graphics.js" line="+4"/>
+        <source>Set up my AMD graphics card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turns on 3D for all programs, and on request computing and control of the fans.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use the card for computing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs OpenCL, which programs such as Darktable and Blender can use. This is a large download.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Control the fans and the speed of the card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs LACT and unlocks these settings in the driver. Wrong values can crash the computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>My card is a Radeon HD 7000 or HD 8000</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses the newer driver for these cards, which can do Vulkan. Monitors on an analog port, such as VGA, stay black then.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The driver is part of Linux. Most cards need nothing more than this.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that your card is in the list of OpenCL.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the app LACT to set the fans.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/android-apps.js" line="+4"/>
+        <source>Run Android apps on Linux</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Opens apps for Android phones in windows on your desktop with Waydroid.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Include Google Play</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Google Play sends data to Google, and you have to register this Android with your Google account. Without it you can install apps from files or from F-Droid.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Waydroid needs a desktop on Wayland. Many apps are made only for the processors of phones and do not start on a PC.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With graphics from NVIDIA the window often stays black. The page about Waydroid in the NixOS Wiki shows how to draw without the graphics card, which is slow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The firewall lets everything through that comes from Android, so its apps can reach every service of this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you run nixos-generate-config later, take out the file systems of Waydroid that it adds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download Android after the restart. This takes about one gigabyte.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Download Android with Google Play after the restart. This takes more than one gigabyte.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start the service of Waydroid again, so that it finds Android.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open Android. The first start takes a while.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If Google Play says that the device is not certified, register it with your Google account. The page about Waydroid in the NixOS Wiki shows how to find its number.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/android-development.js" line="+4"/>
+        <source>Develop Android apps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Android Studio, or only the tools that talk to a phone over USB.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What do you need?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Write and test apps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Android Studio and the tools for a phone. Android Studio is not free software.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only connect to a phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs adb and fastboot.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/code-editor.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/documents.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/game-stores.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/project-tools.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/share-files.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/text-editor.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/warm-screen.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/windows-programs.js" line="+4"/>
+        <source>Who should use it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that this file exists. If not, turn on virtualisation in the firmware settings of the computer. The emulator is very slow without it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start Android Studio. It downloads the Android SDK and shows its licences. Read them there and accept them only if you agree.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn on USB debugging in the developer options of the phone, connect it and allow this computer on its screen. The phone then has to be in this list.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn USB debugging off again when you do not need it. A computer that the phone allows can read its data and install apps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/appimage.js" line="+4"/>
+        <source>Run AppImage files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets you start apps that come as a single AppImage file with a double click.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>An AppImage can do everything that you can, and nobody but its maker has checked it. Only run files from a place that you trust. Your system does not update them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Allow the downloaded file to run, then open it with a double click. Replace FILE with its name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If an app does not start, run it in a terminal to see the reason. Some need libraries that are missing here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/asian-input.js" line="+4"/>
+        <source>Type Chinese, Japanese or Korean</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs an input method, which turns what you type into characters.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What do you want to type?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+4"/>
+        <source>Japanese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Mozc turns the sounds that you type into characters.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Chinese with Pinyin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>You type the sounds with Latin letters.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Chinese with Zhuyin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>You type the sounds with Bopomofo, as in Taiwan.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Korean</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>You type Hangul, and can turn it into Hanja.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/documents.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/share-files.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/touchpad.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/warm-screen.js" line="+0"/>
+        <source>Which desktop do you use?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/share-files.js" line="+0"/>
+        <source>Plasma or another one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Fcitx 5.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/share-files.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/touchpad.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/warm-screen.js" line="+0"/>
+        <source>GNOME</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses IBus, which is built into GNOME.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If characters look like empty boxes, use the recipe for more fonts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In Plasma, open the system settings, search for Virtual Keyboard and choose Fcitx 5.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the app Fcitx 5 Configuration and add the input method to the list on the left.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Press Ctrl and Space in a text field to turn the input method on and off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the settings of GNOME, go to Keyboard and add the language to the input sources. Switch between them with Super and Space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/auto-update.js" line="+4"/>
+        <source>Update the system by itself</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fetches new versions regularly and installs them in the background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How often should it look for updates?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>At four in the morning. If the computer is off at that time, it catches up after the next start.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/free-space.js" line="+4"/>
+        <source>Every day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Every Sunday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>When should the new version be used?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>After the next restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing changes while you work.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>At once</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Services can restart while you work. A new kernel still waits for a restart.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>At once, and restart the computer if needed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only between three and six in the morning, but without asking. Good for a server. What is not saved is lost.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>An update can break something while nobody looks. You can always start the version from before in the boot menu.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>It installs what is in the folder of your flake at that time, also changes that you have not finished.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The new versions are written into the file flake.lock of your flake. If the folder is a Git repository, commit this file from time to time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Each update keeps the version from before on the disk. The recipe to free disk space by itself removes old ones.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This needs a flake in a folder of this computer, because the update writes the new versions into it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Run the update once by hand. This can take long.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Read what it did. If it does not find your system in the flake, the name of the system there is not the name of this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/backup.js" line="+4"/>
+        <source>Back up my files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Copies your folders to another place every day, encrypted and with older versions.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where should the copies go?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>It has to be another disk. A copy on the same disk is lost together with your files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To an external drive or a NAS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Anything that you can open as a folder on this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To another computer over SSH</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To storage in the cloud</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>S3 and other services that Restic knows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which folder on the drive should hold them?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect the drive and look up its path in your file manager. The folder does not have to exist yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which computer, and with which user name?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The name, then @ and the address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which folder there should hold them?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is the address of the storage?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>As the manual of Restic writes it. Do not put a password or a key into it, because everybody on this computer can read it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where will the keys for the storage be?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In a file outside of your configuration, with lines such as AWS_ACCESS_KEY_ID=NAME and AWS_SECRET_ACCESS_KEY=KEY. The checklist helps you to create it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which folders should be saved?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One per line.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What should be left out?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One name per line. It counts in every folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where will the password of the backup be?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In a file outside of your configuration, which only root can read. The checklist helps you to create it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>It runs every night, or at the next start if the computer was off. It keeps one version for each of the last 7 days, 5 weeks and 12 months, and deletes the others.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing tells you when a backup fails, for example because the drive is not connected or the computer is offline. Look at the list of versions from time to time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create the file for the password and write a long password into its first line.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Write the password down in a place outside of this computer. If the disk breaks and the password is gone, nobody can read the backup.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create the file for the keys of the storage and write them into it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The backup runs as root, so root needs an SSH key of its own. Create it, unless there is one already.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Allow this key on the other computer. It asks for your password there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create the empty backup. Do this once, with the drive or the connection ready.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Run the first backup now. The command waits until it is done, which can take hours. If it ends without an error, the backup works.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>List the versions in the backup. Do this from time to time and check that the newest one is not old.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Restore one file as a test, and open it in the folder /tmp/restored. Replace FILE with its full path. Only a backup that you can restore is one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/block-ads.js" line="+4"/>
+        <source>Block ads for all devices at home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs AdGuard Home, a name server that does not answer for ads and trackers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/media-server.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/photos.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/smart-home.js" line="+4"/>
+        <source>Let the other devices in my network use it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Opens port 53 for names and port 3000 for the web page in the firewall. Never forward port 53 in your router, since strangers would misuse it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>While this computer is off, the devices that use it find no web pages. Ads that come from the same address as the content, as on YouTube, stay.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Settings and the list of visited names stay in /var/lib/AdGuardHome when you remove this recipe. Give the router its old name server back before you do.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Give this computer a fixed address in the settings of your router. This shows the address of today.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the web page at once and create the account, since until then anyone in your network can. Enter 3000 as the port of the web page and leave 53 for the names. If port 53 is in use by virtual machines or containers, choose the network card instead of all interfaces.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that a name is answered, before you change the router.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Enter the address of this computer as the only name server in the settings of your router. A second one would let ads through.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Enter 127.0.0.1 as the name server in the network settings of this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/block-guessing.js" line="+4"/>
+        <source>Block password guessing on my server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Locks out addresses that fail to log in over SSH again and again, with Fail2ban.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which addresses are never blocked?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One per line. The suggested ones are those of home networks and VPNs. If you always log in from the same address on the internet, add it too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>After 5 failures an address is blocked for one hour. Each further time doubles this, up to two days. This can also hit you, so keep another way into the server, such as the console of your provider.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only the login over SSH is watched, and only while the SSH server and the firewall are on. Web pages with a login need settings of their own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This does not replace a login with keys only, which makes guessing passwords useless. The recipe for logging in over SSH sets that up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that Fail2ban watches the login. The command also lists the blocked addresses.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If the wrong address is blocked, free it. Replace ADDRESS with it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/bluetooth.js" line="+4"/>
+        <source>Use Bluetooth devices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turns Bluetooth on for headphones, keyboards, mice and game controllers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn Bluetooth on when the computer starts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A Bluetooth keyboard can only be used on the login screen with this.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add a window to pair devices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Blueman. Plasma, GNOME, COSMIC and Cinnamon have their own, so you do not need it there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Put the device into pairing mode and pair it in the Bluetooth settings of your desktop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Put the device into pairing mode and pair it in Blueman.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/boot-picture.js" line="+4"/>
+        <source>Show a picture instead of text while starting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hides the messages of the start behind a picture with Plymouth.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hide the list of older versions at the start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>You then have to press a key at the right moment to go back to a version that worked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If your disk is encrypted, you type its password into the picture.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Press Esc during the start if you want to see the messages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/classic-desktop.js" line="+4"/>
+        <source>Use a light or classic desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Xfce, Cinnamon, Budgie or Pantheon, which look familiar and need less than others.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which desktop do you want?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Xfce</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The lightest one, also for old computers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Cinnamon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The desktop of Linux Mint, with a menu and a panel at the bottom.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Budgie</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Modern and simple, with a panel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pantheon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The desktop of elementary OS, with a dock.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/cosmic.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/gnome.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/plasma.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/tiling.js" line="+4"/>
+        <source>Which login screen should start?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/cosmic.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/gnome.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/plasma.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/tiling.js" line="+0"/>
+        <source>Only one can run.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>LightDM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>It fits all of these desktops and replaces the login screen that you have now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/cosmic.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/gnome.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/plasma.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/tiling.js" line="+0"/>
+        <source>The one I have now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pantheon cannot lock the screen without LightDM. GNOME needs its own login screen for that.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/cosmic.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/gnome.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/plasma.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/tiling.js" line="+0"/>
+        <source>A desktop that you use now stays installed. You choose between them on the login screen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/cosmic.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/gnome.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/plasma.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/tiling.js" line="+0"/>
+        <source>No login screen is on, so there is nothing to keep. Choose the new one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/cosmic.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/gnome.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/plasma.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/tiling.js" line="+0"/>
+        <source>Make sure that you can start the version of today from the boot menu. You need it if the new desktop does not start.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose the new desktop on the login screen if it offers several.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/code-editor.js" line="+0"/>
+        <source>Write code in a modern editor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs an editor with highlighting, completion and extensions for programming.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/text-editor.js" line="+0"/>
+        <source>Which editor do you want?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>VSCodium</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The free build of Visual Studio Code, without the data collection of Microsoft. A few extensions of Microsoft are missing in its store.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Visual Studio Code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The build of Microsoft with all extensions. It is not free software and sends usage data to Microsoft, unless you turn that off in its settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Zed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A small and fast editor. It needs a graphics card with Vulkan.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check and format Nix files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs nixd and nixfmt, which the editor uses for the files of your configuration.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>You install extensions in the editor itself. Some bring programs that do not start on NixOS. The recipe for downloaded programs helps with them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Install the extension Nix IDE and turn on its setting Enable Language Server. Enter nixd as the path of the server.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Install the extension Nix in Zed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/containers.js" line="+4"/>
+        <source>Run containers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sets up Podman or Docker to run apps and services from container images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What should run the containers?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Podman</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs containers with the rights of your user, and needs no service in the background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Docker</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose it if a project needs exactly Docker.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Let the docker command use Podman</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Most instructions for Docker then work without a change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Run Docker with the rights of my user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Safer, since a container cannot become root on your computer. Some images do not work this way.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add Compose</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Starts several containers together from one file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add Distrobox</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs other Linux distributions in a terminal, with your own files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Docker writes its own firewall rules. A port that a container publishes can be reached from other computers, whatever the firewall of NixOS says.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that a container runs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start Docker for your user. It starts by itself at the next login.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/cosmic.js" line="+0"/>
+        <source>Use the COSMIC desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs the desktop that System76 makes for Pop!_OS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The one of COSMIC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>COSMIC Greeter. It replaces the login screen that you have now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/plasma.js" line="+0"/>
+        <source>GNOME and Pantheon can lock the screen only with their own login screen. Keep it if you use one of them too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Allow clipboard managers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Every program can then read what you copy, also passwords.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If your files set up greetd with another login screen, take that out first. The login screen of COSMIC uses greetd too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>COSMIC is young and changes a lot. Keep another desktop until you know that it works for you.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose COSMIC on the login screen if it offers several desktops.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/documents.js" line="+0"/>
+        <source>Write documents with spell check</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs LibreOffice with a dictionary for your language.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In which language do you write besides English?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>American English is always there. More languages are on the page Packages, below hunspellDicts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only English</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>British English</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Czech</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Danish</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Dutch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>French</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>German</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Greek</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Hungarian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Italian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Norwegian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Polish</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/language.js" line="+4"/>
+        <source>Portuguese (Brazil)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Portuguese (Portugal)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Romanian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Russian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Spanish</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Swedish</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Turkish</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Ukrainian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>GNOME or another one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/touchpad.js" line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/warm-screen.js" line="+0"/>
+        <source>Plasma</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs the version that looks like the other apps of Plasma.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If LibreOffice is open, close all its windows and start it again. Then choose the language of the text in the menu Tools, below Language.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/downloaded-programs.js" line="+4"/>
+        <source>Run programs I downloaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Starts ordinary Linux programs that were not made for NixOS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What do you want to start?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Programs for the terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Also tools that editors, npm or pip download.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Programs with windows too</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adds the libraries that most of them expect.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start downloaded games too</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs steam-run, which starts a program with the libraries of Steam. It contains parts of Steam that are not free software.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Look for the program on the page Packages first. A package from there gets updates and needs none of this.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nobody checks a program that you download yourself. Take it only from its maker.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Allow the file to run and start it, with the name of your file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If it still does not start, list the libraries that are missing. Add their packages to the option programs.nix-ld.libraries.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start a game with the libraries of Steam.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/dual-boot.js" line="+4"/>
+        <source>Choose between Windows and NixOS at start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Shows Windows in the boot menu and keeps the clock right in both systems.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where is Windows?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only systemd-boot needs to know this. GRUB and Limine find Windows on every disk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>On the same disk as NixOS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>On another disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adds a tool to the boot menu that shows the name of the disk. Come back with the name afterwards.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>On another disk, and I know its name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is the name of the partition that Windows starts from?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The name that the tool in the boot menu shows, without the colon.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which system should adapt its clock?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Without this, the time is wrong after each change between the systems.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>NixOS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing to do in Windows. The time can be wrong when summer time starts or ends.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Windows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>More reliable, but you have to run a command in Windows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add tools for the disk of Windows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets NixOS mount and check disks with the file system NTFS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This keeps the boot loader that you have. If Windows is still missing, open the boot menu of the computer itself, often with F8, F11 or F12 at start.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The boot partition that Windows made is small. If it gets full, the recipe to free disk space can limit how many versions of NixOS it holds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Anyone who can use the keyboard at start can also use this tool. It goes away when you enter the name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Restart, open EDK2 UEFI Shell in the boot menu and type map -c. Then try this command there with each name that starts with HD. The right one shows a folder Microsoft. Come back and enter its name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In Windows, open the terminal as administrator and run this. Then restart Windows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn off fast startup in the power options of Windows. With it, NixOS can only read the disk of Windows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/encrypted-dns.js" line="+4"/>
+        <source>Encrypt my DNS requests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hides from your internet provider which names you look up, and keeps others from changing the answers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Who should answer the requests?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This company sees the names instead of your internet provider.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Quad9</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A foundation in Switzerland. It blocks names that are known for malware.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Cloudflare</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A company in the USA. It blocks nothing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Another one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What are its addresses for DNS over TLS?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One per line. Write the IP address, then # and the name of the server.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>I use Wi-Fi with a login page, as in hotels and trains</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Such pages do not open with encrypted requests. This adds the app Captive Portal Browser for them, which uses Chromium.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is the name of your Wi-Fi interface?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The command ip link lists them. The one for Wi-Fi starts with wl.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Names that only your router or your company knows may stop working, and so may the name server of a VPN. If a network blocks encrypted requests, no name works there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Your internet provider still sees the addresses that you connect to. Browsers with their own setting for encrypted DNS do not use this one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Look up a name. The answer has to say that the data came over an encrypted transport.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>When a Wi-Fi asks for a login, open the app Captive Portal Browser and log in there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/fingerprint.js" line="+4"/>
+        <source>Unlock with my fingerprint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses the fingerprint reader for the lock screen and to confirm admin rights. Your password keeps working.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Also use the finger on the login screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Many login screens then wait for the finger without saying so, and take the password only after about half a minute. The login screen of GNOME takes both at any time, whatever you answer here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which driver does the reader need?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Change this only if the reader is not found. The other drivers come from the makers and are not free software.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The one that comes with Linux</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Goodix</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For readers whose USB number starts with 27c6.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Goodix 550a</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For the reader 27c6:550a, which is in some laptops from Lenovo.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Elan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For the reader 04f3:0c4b.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Broadcom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For laptops from Dell with ControlVault 3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Broadcom, newer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For laptops from Dell with ControlVault 3+.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Your password always works too. Where a program waits for the finger first, wait until it gives up, or press Ctrl and C in a terminal and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you log in with the finger, the saved passwords of your desktop stay locked, and it asks for your password later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Register a finger. The user settings of Plasma and GNOME can do this too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that the reader knows your finger.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If no reader is found, look for it in this list. Its number tells you which driver to choose here under More.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/firmware.js" line="+4"/>
+        <source>Update the firmware of my computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Gets new firmware from the makers of your computer, its disks and its devices.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This only adds the tool. No firmware is changed until you ask for it. Not every maker offers updates this way.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Going back to an older version of the system does not bring back the old firmware.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fetch the list of updates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>See what is new for your devices.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If the disk of NixOS or Windows is unlocked by the security chip, have its password or recovery key ready. The chip can refuse after a firmware update.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect the charger, then install the updates. The computer may restart, and must not be turned off until it is done.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/fonts.js" line="+4"/>
+        <source>Install more fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Shows the characters of all languages and emoji, and adds fonts for documents and the terminal.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add the fonts of Microsoft</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Documents from Word then look the same as on Windows. Arial, Calibri and Times New Roman are among them. Free fonts of the same width are installed in any case.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Do you want a font with icons for the terminal?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>JetBrains Mono</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fira Code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Close and open your apps again, so that they find the new fonts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose the new font in the settings of your terminal. Its name ends with Nerd Font.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/free-space.js" line="+0"/>
+        <source>Free disk space by itself</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Deletes old versions of the system regularly, and what nothing uses any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How long should old versions stay?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>You cannot go back to a version that was deleted. The current one always stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/snapshots.js" line="+4"/>
+        <source>One week</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Two weeks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>30 days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How often should it clean up?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Every week</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Store files that are the same only once</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Looks through all packages every day, while the computer runs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How many versions should the boot menu show?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A limit helps if the boot partition is small and gets full.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>All of them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The newest 5</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The newest 10</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The newest 20</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Folders named result and development shells keep their packages. The page Cleanup shows what still takes space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To free the space at once, start the cleanup by hand.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/game-controller.js" line="+4"/>
+        <source>Use my game controller</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sets up controllers of Xbox, PlayStation, Nintendo and others by cable, Bluetooth or wireless adapter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which controller do you have?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Xbox One or Xbox Series</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nintendo Switch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The Pro Controller or Joy-Cons.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>PlayStation, Steam Controller or another one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How do you connect it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With a cable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Over Bluetooth</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adds the driver xpadneo, for vibration and the right buttons.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With the wireless adapter of Xbox</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adds the driver xone and the firmware of Microsoft, which is not free software.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With a cable or its own USB receiver</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use two Joy-Cons as one controller</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs joycond. With it you also have to press L and R on a Pro Controller before games see it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Most controllers work without this. It gives Steam and other games full access to them and lets your programs act as a controller, keyboard or mouse.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>USB sticks for Wi-Fi with the chip MT76x2U stop working, because the adapter uses the same chip.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Restart the computer, so that the new driver replaces the old one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Press the button on the adapter and then the pairing button on the controller.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hold the pairing button of the controller until its light blinks fast, then pair it in the Bluetooth settings of your desktop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Put the controller into pairing mode and pair it in the Bluetooth settings of your desktop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If the controller is connected now, disconnect it and connect it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Press the shoulder buttons L and R of both Joy-Cons at the same time to join them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/game-stores.js" line="+0"/>
+        <source>Play games from Epic, GOG or Battle.net</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs a program that signs in to game stores other than Steam and runs their games.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where are your games from?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Epic, GOG or Amazon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Heroic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Battle.net, Ubisoft, EA or several stores</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Lutris, which has install scripts for many games. It contains parts of Steam.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>itch.io</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs the app of itch.io. It contains parts of Steam.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Games for Windows run through Wine or Proton. Some of them do not work, above all online games with a protection against cheating.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Home Manager cannot set up the graphics driver. On NixOS, turn on hardware.graphics.enable32Bit in the system. On another Linux, turn on targets.genericLinux.enable in Home Manager, or games may not find the graphics card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start Heroic, sign in to your store and install a game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start Lutris and use the plus button to search for the launcher of your store or for a game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start itch and sign in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/git.js" line="+4"/>
+        <source>Set up Git with my name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Git and puts your name and your email address on what you commit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is your name?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/nextcloud.js" line="+4"/>
+        <location filename="../src/qml/pages/recipes/texts/secure-address.js" line="+4"/>
+        <source>What is your email address?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Everyone who gets a copy of a repository can read it. GitHub and GitLab offer an address that hides your own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Who should get Git?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For the whole system only Git is installed, and your name is set with a command afterwards.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sign my commits with an SSH key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Others can then check that a commit is from you.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where is the public key?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add support for large files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Git LFS, which some projects need for pictures, videos and other large files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create an SSH key if you do not have one. Without it every commit fails.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you have a file .gitconfig in your home folder, move it away. Its settings win over the new ones.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tell Git your name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tell Git your email address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Let Git sign every commit with your key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add the public key as a signing key in your account at GitHub or GitLab. This shows it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/gnome.js" line="+0"/>
+        <source>Use the GNOME desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs GNOME with its apps and its login screen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The one of GNOME</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>GDM. It replaces the login screen that you have now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>GNOME cannot lock the screen then.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Leave out the apps of GNOME</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only the desktop and its settings are installed, without a file manager, a calendar or a text editor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose GNOME on the login screen if it offers several desktops.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/intel-graphics.js" line="+4"/>
+        <source>Set up my Intel graphics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets the graphics chip play and convert videos, which saves power.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How old is the processor?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From 2020 or newer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Core of the 11th generation and newer, Core Ultra and the Arc cards.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From 2015 to 2020</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Core of the 5th to the 10th generation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Older</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Core of the 4th generation and older.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use the chip for computing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs OpenCL, which programs such as Darktable can use.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check which kinds of video the chip can play.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/keyboard-layout.js" line="+0"/>
+        <source>Set my keyboard layout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Makes the keys type what is printed on them, also on the login screen and in the text console.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which keyboard do you have?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For a script such as Cyrillic or Greek, choose the layout with Latin letters here and add the other one below.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/language.js" line="+0"/>
+        <source>English (United States)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/language.js" line="+0"/>
+        <source>English (United Kingdom)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>German (Austria)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Swiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Belgian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>French (Canada)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Spanish (Latin America)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Portuguese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Finnish</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Icelandic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Slovak</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Croatian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Slovenian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which kind of the English layout?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>As printed on most keyboards</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With accents</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The keys for quotes and accents wait for the next letter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Dvorak</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Colemak</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which kind of the German layout?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Without waiting accents</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The keys for accents type at once.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which kind of the Swiss layout?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Switch between two layouts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which layout is the second one?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pick a suggestion or enter the short name of another one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hebrew</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Arabic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which keys switch the layout?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Super and Space</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Alt and Shift</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What should Caps Lock do?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Caps Lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The same as Ctrl</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The same as Esc</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If your disk is encrypted, you type its password with this layout from the next start on. Letters and signs can then be on other keys than before.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Plasma, GNOME and other desktops on Wayland can have their own list of layouts, which wins over this one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Make sure that you can start the version of today from the boot menu. You need it if you cannot type your password any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If the keys are still wrong after you logged in again, choose the layout in the keyboard settings of your desktop too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/language.js" line="+0"/>
+        <source>Set my language, region and time zone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Chooses the language of the menus, how dates and prices look, and the clock.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which language should menus and messages have?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pick a suggestion or enter the name of another one. Leave this empty to keep the present language.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>German (Germany)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>French (France)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Spanish (Spain)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Italian (Italy)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Dutch (Netherlands)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Polish (Poland)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Russian (Russia)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Japanese (Japan)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Chinese (China)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which region should dates, prices and paper sizes follow?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Leave this empty to keep the present formats. If you never chose any, they follow the language.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>United States</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>United Kingdom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>English words with European formats</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Germany</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>France</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Spain</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Brazil</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Japan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In which time zone are you?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Enter it as in the suggestions, with the continent and a large city. Leave this empty to keep the present one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>London</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Berlin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Paris</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>New York</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Chicago</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Los Angeles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sao Paulo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Kolkata</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Shanghai</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tokyo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sydney</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Plasma and GNOME have their own settings for language and region. What you choose there wins over this.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If your time zone is not among the suggestions, look up its exact name. NixOS does not notice a wrong one, and the clock then shows the time of London in winter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check the language and the formats after you logged in again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check the clock.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/laptop-lid.js" line="+4"/>
+        <source>Choose what happens when I close the lid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets the laptop sleep, lock the screen or keep running with a closed lid.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What should happen when you close the lid?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sleep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sleep, and turn off after a while</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Saves what is open to the disk before it turns off, so the battery does not run empty. Needs swap space on the disk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only lock the screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Works if your desktop locks the screen when the system asks for it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Shut down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is not saved is lost.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The screen is not locked either.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>And when the charger is connected?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The same</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>And with another screen connected?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>You can go on working on the other screen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Plasma has its own setting for the lid, and GNOME decides by itself in some cases. While you are logged in there, that counts instead of this.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Saving to the disk fails if the swap space is smaller than what is in use of the memory. It does not work with swap that gets a new key at every start.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A laptop that keeps running with a closed lid can get very hot in a bag.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The laptop cannot turn off and keep what is open, because your configuration has no swap space on the disk. Add some first, at least as large as the memory, or choose another answer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In Plasma, set the same in the system settings under power management.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>After the restart, save your work and check once that the laptop comes back with everything that was open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/logitech.js" line="+4"/>
+        <source>Set up my Logitech mouse or keyboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Shows the battery, pairs devices with their receiver and changes what the buttons do.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What do you have?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A wireless mouse or keyboard for work</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For example of the series MX, or with a Unifying or Bolt receiver. Uses Solaar.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A gaming mouse</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Its name often starts with G. Uses Piper to set resolution, buttons and lights.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keep Solaar running in the background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Some devices forget their settings when they are turned off. Solaar then sets them again, and shows the battery in the panel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pull the receiver out and plug it in again. Then open Solaar and pick your device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open Piper and pick your mouse. If it is not listed, Piper does not know this model.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/media-server.js" line="+0"/>
+        <source>Stream my films and music at home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs a media server for your TV, phone and browser.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What do you want to stream?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Films, series and music</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Jellyfin, which is free and needs no account elsewhere.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only music</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Navidrome, which also works with the many apps for Subsonic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Films, series and music with Plex</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Plex has apps for more TVs. It is unfree and needs an account at Plex, which learns about your server.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In which folder are the films and the music?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The server cannot read your home folder, so take one outside of it. A new folder is created and belongs to you.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Opens the ports of the server in the firewall. The connection is not encrypted, so do not forward the ports in your router.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Convert videos on the graphics chip?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Saves power when a device cannot play a video as it is.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No, on the processor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>On the chip of Intel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For processors of the fifth generation, from 2014, and newer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>On the chip of AMD</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which device is the graphics chip?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The suggested one is right with a single chip. With two chips the other one is /dev/dri/renderD129.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Your settings and what you watched stay below /var/lib when you remove this recipe. Your films and music are never changed by that.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Copy your files into the folder. Everyone has to be allowed to read them. If the folder is on another disk, the disk has to be mounted when the computer starts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the web page at once and create the first account, since until then anyone in your network can. Then add the folder as a library.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In the dashboard of Jellyfin, open Playback and choose the other video formats that your chip can convert. If Jellyfin ran before, also check that VAAPI is chosen there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/photos.js" line="+0"/>
+        <source>Open the web page at once and create the first account, since until then anyone in your network can.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the web page, sign in to your account at Plex and add the folder as a library.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>On the other devices, use the address of this computer instead of localhost. This shows it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/memory-full.js" line="+4"/>
+        <source>Stop freezes when the memory is full</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Gives the system more room when many programs are open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where should the extra room come from?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Compress what is in the memory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fast, and takes no space on the disk. Uses zram.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use a file on the disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Slower, but gives more room. Good with little memory and a fast disk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How large should the file be, in GiB?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>End programs before everything stops</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If the memory stays full for a while, the system ends the program that slows it down most. What is not saved in it is lost.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Parts of the memory are written to the disk, and with them passwords and keys. If the disk is not encrypted, someone who has it can read them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A file does not work on ZFS. On Btrfs, no snapshots can be made of the subvolume that holds /var/lib while the file is in use.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that the disk has enough free space for the file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that the extra room is there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you remove this recipe later, restart the computer and then delete the file yourself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/minecraft.js" line="+4"/>
+        <source>Play Minecraft</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs a launcher for the Java Edition of Minecraft, which also installs mods.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which launcher do you want?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Prism Launcher</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Free software that brings the right versions of Java.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Modrinth App</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Made by the mod site Modrinth. Parts of it are not free software.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Who should play?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>You need a Microsoft account that owns the Java Edition. The Bedrock Edition of Windows, consoles and phones does not run in these launchers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>On a Linux other than NixOS, turn on targets.genericLinux.enable in Home Manager, or the game may not find the graphics card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start the launcher, sign in with your Microsoft account and create an instance of the game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/nas.js" line="+4"/>
+        <source>Open the shared folders of my NAS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connects a folder of a NAS or of another computer to a folder here, as soon as you open it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How does the NAS share the folder?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Like Windows, with a name and a password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The protocol SMB, which nearly every NAS speaks.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With NFS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>There is no password. The NAS decides by the address of this computer, so you have to allow it there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is the address of the NAS?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The IP address is the surest. Set your router to always give the NAS the same one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is the shared folder called?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The name as the NAS shows it, without a slash in front.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is the path of the folder on the NAS?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The page of the NAS about NFS shows it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where will the name and the password for the NAS be?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In a file outside of your configuration, which only root can read. It has the two lines username=NAME and password=PASSWORD. The checklist helps you to create it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The folder appears here as /mnt/nas. The computer also starts while the NAS is off. Opening the folder then fails after ten seconds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To look into the NAS only now and then, enter smb:// and its address in your file manager. That needs no recipe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create the file for the login and write the two lines into it: username=NAME and password=PASSWORD, with those of your account on the NAS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Allow this computer on the page of the NAS about NFS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the folder. If that fails, the second command shows why.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/nextcloud.js" line="+0"/>
+        <source>Host my own cloud with Nextcloud</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keeps your files, calendars and contacts on this computer and syncs them to your devices.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From where do you want to reach it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/secure-address.js" line="+0"/>
+        <source>Only from my own network</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Opens port 80 in the firewall. Passwords and files are not encrypted on their way, so use it only in a network that you trust.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/secure-address.js" line="+0"/>
+        <source>From the internet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Encrypted, with a domain that you own. Everyone can then try to log in. Opens the ports 80 and 443 in the firewall.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which address does this computer have in your network?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The numbers or a name that all your devices find. Give the computer a fixed address in the settings of your router.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which domain should it have?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/secure-address.js" line="+0"/>
+        <source>It is sent to Let&apos;s Encrypt, which makes the certificate.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Files and accounts stay in /var/lib/nextcloud and /var/lib/postgresql when you remove this recipe. Back up both before a big update.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nextcloud cannot skip a big version. When NixOS drops version 35, raise the option services.nextcloud.package by one version at a time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/secure-address.js" line="+0"/>
+        <source>Read the terms of service of Let&apos;s Encrypt on its web page. If you agree, add this line to your configuration. Without it there is no certificate.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/secure-address.js" line="+0"/>
+        <source>At the provider of your domain, let the name point to the public address of your connection. In the router, forward the ports 80 and 443 to this computer. The certificate cannot be made before.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create the first account, which may change everything. The command asks for a password of at least 10 characters.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the web page and log in as admin. Calendar and Contacts are in the list of apps there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/nvidia-laptop.js" line="+4"/>
+        <source>Use both graphics chips in my NVIDIA laptop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Saves battery with the chip in the processor and uses the NVIDIA chip for games.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What matters more?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A long battery life</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The NVIDIA chip works only for the programs that you start with it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Speed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The NVIDIA chip works all the time. This works only with desktops on X11, not on Wayland.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn the NVIDIA chip off while nothing uses it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only for RTX cards and GTX 16 or newer. Turn this off again if the laptop freezes or does not wake up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The settings name the slots of both chips in this computer. Use the recipe again if you move the disk to another one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Install the driver first with the recipe for an NVIDIA graphics card. You can stage both together. Without the driver this recipe has no effect.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/nvidia.js" line="+4"/>
+        <source>Make sure that you can start the version of today from the boot menu. You need it if the screen stays black.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that a program can use the NVIDIA chip.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To play a game in Steam with it, write this into the launch options of the game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/nvidia.js" line="+0"/>
+        <source>Set up my NVIDIA graphics card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs the driver of NVIDIA instead of the free one that comes with Linux.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which card do you have?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The names are not always right. A GTX 860M exists in two generations. If the driver does not start, try another answer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>RTX, or GTX 16 and newer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>GTX 750, GTX 900 or GTX 10</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The generations Maxwell, Pascal and Volta. NVIDIA no longer adds features for them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>GTX 600 or GTX 700</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The generation Kepler. Its driver gets no updates any more, also not for security.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Save the graphics memory while the computer sleeps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn this on if windows are broken or the screen stays black after sleep.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In a laptop with a second graphics chip this sets up only the driver. The recipe for both graphics chips chooses which programs use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Read the licence of NVIDIA on its web page. If you accept it, add this line to your configuration. Without it NixOS refuses to build this old driver.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that the driver knows your card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/open-port.js" line="+4"/>
+        <source>Let other devices reach a program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Opens a port in the firewall, for a server, a game or a web page on this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which port does the program use?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The program or its manual tells the number. Many services have their own switch for the firewall, which is better because it closes the port when you turn the service off. Search the options for openFirewall.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which protocol does it use?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>TCP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Web pages and most servers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>UDP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Many games, calls and VPNs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/tailscale.js" line="+4"/>
+        <source>Both of them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From where can it be reached?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From every network</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only through one network interface</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For example only through a cable or a VPN.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is the name of the interface?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The command ip link lists them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This opens the firewall. Everybody in the same network can then use the program, also in a public Wi-Fi. Make sure that it asks for a password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From the internet this computer can usually only be reached if your router forwards the port.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start the program and check that it listens. If the local address is 127.0.0.1, it only answers this computer, and you have to change that in its own settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/password-manager.js" line="+4"/>
+        <source>Host my own password manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs Vaultwarden, a server for the apps and browser extensions of Bitwarden.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which address will it have?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The apps only accept an address with HTTPS. The recipe for a secure address makes it, also for your own network alone, with a name such as vault.home.arpa.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Let everyone who opens the page create an account</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>You need this for your own account. Turn it off as soon as everybody has one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The server itself listens only on this computer and opens nothing in the firewall.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The passwords stay below /var/lib when you remove this recipe. Every night a copy is made in /var/backup/vaultwarden, on the same disk. Let your backup save this folder elsewhere, since your passwords are gone without it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use the recipe for a secure address with the same name and the port 8222.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the address and create your account. Nobody can help you if you forget the main password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Come back here, turn off that everyone can create an account, and apply again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In the apps of Bitwarden, choose a self-hosted server before you log in, and enter the address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/phone-usb.js" line="+4"/>
+        <source>Copy files from my phone or a USB stick</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Shows phones, cameras and USB drives in the file manager.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect an iPhone or iPad</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adds the service that talks to devices from Apple over the cable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing is opened by itself. Click the drive or the phone in the file manager, and eject a drive there before you pull it out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect an Android phone with a cable, unlock it, and choose file transfer in the message about USB on the phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect and unlock the iPhone or iPad, run this and confirm on the device that you trust this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/photos.js" line="+0"/>
+        <source>Keep my photos on my own server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs Immich, which saves the photos of your phone and shows them in the browser.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where is enough space for the photos?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A new folder named immich is made there, which only the server can read. Your home folder does not work, and the folder has to belong to root, as the top folder of a disk does. Moving the photos later is hard.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Opens port 2283 in the firewall. Photos and passwords are not encrypted on their way, so do not forward the port in your router.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Recognise faces and things in the photos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs on this computer and needs some gigabytes of memory. What it has to know for that is loaded once from the internet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This is not a backup. Keep a copy of the photos elsewhere before you delete them from your phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Photos and the database in /var/lib/postgresql stay when you remove this recipe. Back up both before a big update, since the photos lose their albums and names without the database.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If the folder is on another disk, make sure that the disk is mounted when the computer starts. This shows the free space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Install the app Immich on your phone and enter the address of this computer with the port 2283. This shows the address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To reach your photos away from home, use the recipe for a secure address with the port 2283.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/plasma.js" line="+0"/>
+        <source>Use the KDE Plasma desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Plasma with its apps and its login screen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The one of Plasma</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Plasma Login Manager. It replaces the login screen that you have now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Leave out the mail and calendar apps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose Plasma on the login screen if it offers several desktops.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/printing.js" line="+4"/>
+        <source>Print and scan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Finds printers and scanners in your network or on a USB cable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location filename="../src/qml/pages/recipes/texts/share-files.js" line="+0"/>
+        <source>What do you want to do?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only print</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only scan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The device is in my network</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Finds devices by their name and opens the firewall for the search.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The device is connected by USB and was made in 2013 or later</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses the device over its cable as if it were in the network, so it needs no driver.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Does the device need a driver?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Try it without one first. Devices from 2013 and later rarely need a driver.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No driver</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>HP</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Brother laser printers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Epson</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Epson, newer models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Samsung</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lexmark</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Canon and many older printers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Gutenprint, a collection of drivers for photo and ink printers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The drivers offered here are free software. Some devices of HP, Canon, Samsung and Brother need an unfree driver, which you have to add yourself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add the printer in the settings of your desktop, or open the web page of the print server on this computer. Only an administrator can add one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that the scanner is found, then start the app Document Scanner.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/project-tools.js" line="+0"/>
+        <source>Load project tools automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Gives you the compilers and tools of a project as soon as you enter its folder in a terminal.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This uses direnv. A project needs a file named .envrc, and the file flake.nix or shell.nix with its tools. The page Dev Shells can create them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Home Manager also has to manage your shell, for example with programs.bash.enable. Otherwise the shell does not know about direnv.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If a project has a flake.nix but no .envrc, create that file in its folder. For a shell.nix, write use nix instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Read the file .envrc of a project first, because it can run any command. Then allow it in its folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/record-music.js" line="+4"/>
+        <source>Record and make music with low delay</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connects music programs and audio interfaces through JACK without a delay that you hear.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tune the whole system for sound</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses musnix, a project outside of NixOS that you add as an input. Turn this on if the sound crackles, or if music programs do not find their plugins. The processor then always runs at full speed, which uses more power.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A program of the group audio can block the computer when it asks for too much of the processor, and can hear the microphone while another user is logged in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Restart the computer, so that the tuning of the system counts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In your music program, choose JACK as the sound system. Start with a buffer of 256 samples and make it smaller until the sound crackles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect instruments, programs and speakers with lines in qpwgraph.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/secure-address.js" line="+0"/>
+        <source>Put my own services behind a secure address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Gives a service on this computer a name with HTTPS instead of an address with a port number.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From where do you want to reach the service?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Caddy with a certificate of its own, which each device has to trust once. Opens the ports 80 and 443 in the firewall.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Caddy and needs a domain that you own. Everyone can then open the service. Opens the ports 80 and 443 in the firewall.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From the internet, with Nginx</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The same with the web server that Nextcloud needs too. Only one web server can run.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which name should the service have?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Only in your own network it can be any name that ends with home.arpa, such as photos.home.arpa.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>On which port does the service run?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The number after the colon in its address now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Jellyfin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Home Assistant</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Immich</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Vaultwarden</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This is for one service. For more of them, stage this first and add the others to the option services.caddy.virtualHosts or services.nginx.virtualHosts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Some services have to know their new address, or that the requests come from this computer. Home Assistant refuses them until you allow the proxy 127.0.0.1 in its settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Read the terms of service of Let&apos;s Encrypt and ZeroSSL on their web pages. Go on only if you agree, since Caddy accepts them for you and tries the second one if the first fails.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Make sure that the service asks for a password and that all its accounts have a strong one. Attackers find new addresses within minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Let the name point to the address of this computer, in the settings of your router or in AdGuard Home.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Save this certificate as a file on your other devices and trust it there as an authority. Until then they warn about the address, and apps may refuse it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the new address, best from another device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/secure-boot.js" line="+4"/>
+        <source>Turn on Secure Boot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Signs your system with your own key, so the computer starts nothing else. Some Windows games ask for it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which boot loader should start the system?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Either one replaces the boot loader that you have now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Limine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Comes with NixOS and has its own look.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lanzaboote</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Looks like systemd-boot. Adds another project to your flake, and uses more space on the boot partition.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Do the steps in this order. Secure Boot stays off until the last ones.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If the computer does not start with Secure Boot, turn it off again in the firmware settings. Then it starts as before.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Secure Boot only protects your files together with an encrypted disk and a password for the firmware settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Limine does not show Windows by itself. The recipe to choose between Windows and NixOS at start adds it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that Secure Boot is off now. If it is on, turn it off in the firmware settings first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Have the password or recovery key of every encrypted disk ready, also the one of BitLocker in Windows. A disk that the security chip unlocks can ask for it after this change. Tick this too if you have no such disk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create your own keys. The boot loader cannot be installed without them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>After applying, restart with Secure Boot still off. Go on only if the system starts with the new boot loader.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that the boot loader is signed. Kernels in the list may be unsigned, because the boot loader checks them itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In the firmware settings, set Secure Boot to setup mode. On a ThinkPad this is Reset to Setup Mode. Never choose to clear all keys. For a Framework laptop, read the guide of Lanzaboote first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Give your keys to the computer, together with the ones of Microsoft. Never leave those out. Without them some computers do not start any more, not even into the firmware settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn on Secure Boot in the firmware settings, start the system and check that it is on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/share-files.js" line="+0"/>
+        <source>Share files between my devices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keeps folders the same on several devices with Syncthing, or connects your phone with KDE Connect.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keep folders the same on all my devices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Syncthing, which copies every change in the background.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect my phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses KDE Connect to send files, share the clipboard and see notifications.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses the extension GSConnect, which does the same as KDE Connect.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Syncthing is not a backup. A file that you delete on one device is deleted on all of them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Home Manager cannot open the firewall. If this computer has one, open the TCP port 22000 and the UDP ports 21027 and 22000 there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Home Manager cannot open the firewall. If this computer has one, open the TCP and UDP ports from 1714 to 1764 there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the web page of Syncthing on this computer. Add the other device and the folders to share there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Log out and in again, then turn on GSConnect in the app Extensions.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Install the app KDE Connect on your phone and pair both devices. They have to be in the same network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/share-folder.js" line="+4"/>
+        <source>Share a folder with Windows and other computers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Shows a folder of this computer in the network view of Windows, macOS and Linux.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which folder do you want to share?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Everything in it can be seen from the other computers. The rights of the files still count, so it has to belong to you.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Allow the other computers to change and delete files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This opens the firewall for file sharing in every network, also in a public Wi-Fi. Nobody gets in without the password, so choose a good one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The passwords of Samba are not part of your configuration. They stay on this computer when you remove the recipe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create the folder if it does not exist yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose the password for the other computers. Without this step nobody can log in, because Samba does not know the password of your user.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>On Windows open Network in the file manager and pick this computer. On macOS and Linux enter smb:// and the name or address of this computer. The folder is called share there. Log in with your user name and the password of the step before.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/shell.js" line="+4"/>
+        <source>Use a friendlier shell in the terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Gives the terminal suggestions, colours and better completion while you type.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which shell do you want?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The easiest one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fish works well without any settings. Scripts and aliases for Bash may need changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One that is close to Bash</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Zsh takes most of what you know from Bash. Suggestions and colours are added to it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where should its settings be?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In your home, Home Manager can also add prompts and other tools to the shell.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This changes the shell that starts when you log in, also over SSH. The shell of root stays the same.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you have settings for Fish already, move the file away. Home Manager does not replace it and stops with an error. You can copy your settings into the configuration later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you have settings for Zsh already, move the file away. Home Manager does not replace it and stops with an error. You can copy your settings into the configuration later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Log out and in again, then check that a new terminal names the new shell.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Home Manager cannot change the shell of your login. Choose this command as the shell in the settings of your terminal app.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/smart-home.js" line="+0"/>
+        <source>Control my smart home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs Home Assistant, which connects lights, sensors and other devices of many makers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Opens port 8123 in the firewall. Passwords are not encrypted on their way, so do not forward the port in your router.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which devices do you want to connect?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The name of one integration in each line, as in its address on the web page of Home Assistant. For example hue for Philips Hue, zha for a Zigbee stick, zwave_js for Z-Wave, or matter, mqtt, shelly and sonos. You can add more later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The makers of Home Assistant do not support this way to install it, and its add-ons are not available. NixOS has services of its own for many of them. For everything as in their guides, run Home Assistant OS in a virtual machine.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Settings and history stay in /var/lib/hass when you remove this recipe. Make a backup in Home Assistant before a big update, since an older version may not read them any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the web page at once and create the first account, since until then anyone in your network can. The first start takes some minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If a device cannot be added, look for a missing module in the log. Add the name of its integration here and apply again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/smoother-games.js" line="+4"/>
+        <source>Make my games run smoother</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets games ask for full power while they run, and adds tools to check and limit them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show frames per second and temperatures in games</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs MangoHud, which draws them over the game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Run games at a resolution of your choice</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Gamescope. It also helps with games that lose the mouse.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>GameMode does nothing for a game that is not started with it. How much a game gains depends on the computer, and with some it is nothing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that GameMode works.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In Steam, open the properties of a game and enter this as its launch options.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To see the frames per second in a game of Steam, use these launch options.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To run a game of Steam in Gamescope, use these launch options. Change the numbers to the size of your screen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/snapshots.js" line="+0"/>
+        <source>Keep earlier versions of my files on this disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Takes a snapshot of the home folders every hour, so you can undo a mistake.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which file system do your home folders use?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Btrfs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Snapper.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>ZFS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses the automatic snapshots of ZFS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How long should the versions be kept?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>There is one for each hour of the last day, then one for each day, week and month.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Needs the least space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One month</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One year</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Large files that you delete take up space for a year.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Snapshots are not a backup. They are on the same disk as your files and are lost with it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A deleted file keeps its space until the last snapshot that holds it is gone. If the disk gets full, delete old snapshots.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that the home folders are a subvolume of their own. If the command shows an error, this recipe does not work with your disk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create the place for the snapshots. Without it Snapper takes none.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Wait for the next full hour and list the snapshots.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To get a file back, open the folder with the number of a snapshot and copy the file from there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Find the name of the dataset with your home folders. It is in the first column.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn the snapshots on for this dataset. Without this step ZFS takes none. Replace DATASET with its name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Wait a quarter of an hour and list the snapshots.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To get a file back, open the folder of a snapshot and copy the file from there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/sound.js" line="+4"/>
+        <source>Make sound work</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses PipeWire for the sound of all programs, with speakers, headsets and microphones.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add a window for the volume of each program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Pavucontrol. Plasma, GNOME and COSMIC have this in their settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Play sound on AirPlay speakers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Opens the UDP ports 6001 and 6002 in the firewall and looks for speakers in the local network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Most desktops turn on PipeWire already. This then only adds what is missing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that your speakers and microphones are in the list. A star marks the ones in use.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you hear nothing, choose another output device in Pavucontrol.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/ssh-login.js" line="+4"/>
+        <source>Log in over SSH from another computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turns on the SSH server, so you can use this computer from a terminal elsewhere.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What is the public key of the other computer?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The text in the file id_ed25519.pub in the folder .ssh there. The command ssh-keygen creates it. Leave this empty if your configuration has the key already.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Allow to log in with a password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Everyone who reaches this computer can then guess passwords.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Never let root log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tools that install a configuration as root over SSH stop working. Without this, root can log in with a key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This opens port 22 in the firewall. From the internet this computer can only be reached if your router forwards the port.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nobody could log in: there is no key for this user, and passwords are not allowed. Enter a key or allow passwords.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Log in from the other computer, with the name or the address of this one. If you are connected over SSH now, keep that session open until it works.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/stream-games.js" line="+4"/>
+        <source>Stream games to another device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs a game on this computer while you play on a TV, tablet, phone or laptop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Read the picture directly from the graphics driver</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn this on if the other device shows no picture on Wayland. Sunshine and the programs that it starts then get a right that is close to being root.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This opens the firewall for Sunshine, also for its settings page. Whoever opens that page first chooses the password, so do that right after applying.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sunshine starts with your desktop and makes this computer visible in the local network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>All your programs can then act as a keyboard, a mouse or a controller. Sunshine needs this for what you press on the other device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sunshine cannot wake a screen that sleeps or is locked. If you only play games of Steam, its own Remote Play is easier to set up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Log in again, open the settings page of Sunshine at once and choose a name and a password. The browser warns about the certificate, because Sunshine made it itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If your desktop asks whether the screen may be shared, allow it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Install Moonlight on the other device and choose this computer there. Enter the number that it shows on the settings page of Sunshine, under PIN.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/tailscale.js" line="+0"/>
+        <source>Reach my devices from everywhere</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connects your devices with Tailscale, as if they were in the same network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What should this computer do?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Reach my other devices, and be reached</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Also use the internet through another device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets you choose an exit node, for example your home while you travel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Also give other devices its internet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Makes this computer an exit node, or a way into its own network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the firewall for direct connections</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Without it the traffic may take a detour over the servers of Tailscale, which is slower.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tailscale is a service of a company, and you need an account. A device has to sign in again after some months, unless you turn that off on the web page of Tailscale.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sign in. The command shows a link to open in your browser.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose the device whose internet you want to use. Replace NAME with one from the list of tailscale status.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Offer this computer as an exit node, then allow it on the web page of Tailscale.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/terminal-tools.js" line="+4"/>
+        <source>Improve my prompt and terminal tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Shows more in the prompt, jumps to folders and searches files and old commands.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Who should use them?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the folder, the Git branch and errors in the prompt</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Starship.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Jump to folders by a part of their name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses zoxide. The command z followed by a part of the name goes to a folder that you visited before.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Search files, folders and old commands while typing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses fzf. Ctrl+T finds files, Alt+C folders and Ctrl+R old commands.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keep a larger history of commands</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Uses Atuin, which also remembers when and where a command ran. It takes over Ctrl+R and the up key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Home Manager adds the tools only to a shell that it manages. If nothing changes in your terminal, use the recipe for a friendlier shell first and keep its settings in your home.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Atuin keeps your commands on this computer. It sends them to a server only after you create an account for it, and encrypts them before.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open a new terminal. If the prompt shows empty boxes, install a Nerd Font and choose it in the settings of your terminal app.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Copy the commands of your old history to Atuin.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/text-editor.js" line="+0"/>
+        <source>Set up a text editor for the terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Neovim or Helix and opens it whenever a program wants you to edit text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One with many extensions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Neovim works like Vim. You add what you need yourself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One that is complete from the start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Helix needs no extensions. Its keys differ from Vim.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use it as the standard editor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Git and other programs then open it. To leave it without saving, press Escape, type :q! and press Enter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start it with the commands vi and vim too</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Home Manager tells only a shell that it manages about the standard editor. If another editor opens, use the recipe for a friendlier shell and keep its settings in your home.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Log out and in again, then check which editor is the standard one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Learn the keys in half an hour with the built-in lesson.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/tiling.js" line="+0"/>
+        <source>Use a tiling window manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Hyprland, Niri or Sway, which arrange the windows for you, with the programs that they need.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which one do you want?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Niri</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Windows stand in a row that you scroll sideways.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hyprland</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Many animations and settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sway</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Works like i3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Ly</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A small one without graphics. It replaces the login screen that you have now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The login screen preselects Niri from then on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>With the driver of NVIDIA, Sway starts only with an extra option, and its makers give no help for it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Write down the first keys. Super and T opens a terminal, Super and D starts a program, and Super, Shift and E logs out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Write down the first keys. Super and Q opens a terminal, Super and R starts a program, and Super and M logs out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Write down the first keys. Super and Enter opens a terminal, Super and D starts a program, and Super, Shift and E logs out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose the new session on the login screen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose the Hyprland session with UWSM in its name on the login screen.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/touchpad.js" line="+0"/>
+        <source>Set up my touchpad</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Chooses tapping and the direction of scrolling.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Desktops on Wayland have their own settings for the touchpad.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Xfce, Cinnamon, i3 or another one on X11</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>COSMIC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hyprland, Niri or Sway</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tap to click</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Move the page with the fingers, as on a phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Ignore the touchpad while I type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If your desktop has settings for the touchpad, they win over these.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the system settings of Plasma, search for Touchpad and choose tapping and scrolling there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the settings of GNOME, go to Mouse and Touchpad and choose tapping and scrolling there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the settings of COSMIC, search for Touchpad and choose tapping and scrolling there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Set the touchpad in the settings file of your window manager. Look for the part named input.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/virtual-machines.js" line="+4"/>
+        <source>Run another system in a virtual machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sets up virt-manager to run Windows or another Linux in a window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>What do you want to run?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Linux, or an older Windows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Windows 11</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adds the security chip that Windows 11 asks for, made in software.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Share folders with the virtual machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adds virtiofsd, which the shared folders of virt-manager need.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use USB devices in the virtual machine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets every user of this computer hand a USB device to a virtual machine.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Let virtual machines reach every service of this computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The firewall then lets everything through that comes from the network of the virtual machines.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that this file exists. If not, turn on virtualisation in the firmware settings of the computer. Virtual machines are very slow without it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn on the network for virtual machines. Without it they have no internet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Let this network start with the computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start Virtual Machine Manager and create a virtual machine from an installation image.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If the setup of Windows finds no disk, change the type of the disk to SATA in the details of the virtual machine.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/virtualbox.js" line="+4"/>
+        <source>Use VirtualBox</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Runs virtual machines that were made with VirtualBox.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add the extension pack of Oracle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adds remote access to the screen of a machine, encrypted disks and the use of the webcam. It is not free software and has its own licence.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keep the processor free for VirtualBox</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn this on if VirtualBox says that VT-x or AMD-V is in use. Other programs for virtual machines, such as virt-manager, GNOME Boxes and the emulator for Android, then stop working or become very slow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>VirtualBox cannot run a machine while another program such as virt-manager runs one. For new machines, virt-manager is the simpler choice, because its driver is part of Linux.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>VirtualBox needs its own driver, which has to fit the version of Linux. With a very new one the update of the system can fail.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The extension pack is built again with many updates, which takes a long time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Read the licence of the extension pack on the web page of VirtualBox. It allows personal use and education for free. Other use needs a paid licence of Oracle. Tick this only if you accept it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start VirtualBox and create a machine, or open the file of one that you have.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/vpn.js" line="+4"/>
+        <source>Connect to a VPN</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sends your traffic through a VPN provider or into the network at work.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Which VPN do you use?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>One that gives me a WireGuard file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Most providers and many companies offer such a file for download. Its name ends in .conf.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Mullvad</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs the app of Mullvad. You need a paid account.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where will the WireGuard file be?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>It contains your private key, so it must stay outside of your configuration. The checklist has the command that puts it there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect when the computer starts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>While the VPN is not connected, your traffic takes the normal way without a warning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you only want to connect by hand, the network settings of Plasma and GNOME can import the file too. Then you do not need this recipe.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use only one VPN at a time. Two of them, also Tailscale with an exit node, can get in each other&apos;s way.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Put the WireGuard file in its place, so that only root can read it. Replace FILE with the file that you downloaded, and delete the download afterwards.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect. The same command with stop instead of start disconnects.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check the connection. A line with the latest handshake means that it works.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the app Mullvad VPN, enter your account number and connect. The app can also connect at every start.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Check that your traffic goes through Mullvad.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/warm-screen.js" line="+0"/>
+        <source>Make the screen warmer in the evening</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Takes blue light out of the picture after sunset with Gammastep.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hyprland, Niri, Sway, Xfce or a similar one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>It can do this without another program.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fixed times are only possible for one user.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>When should the screen get warmer?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>At fixed times</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>After sunset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>When does the evening start?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This has to be before midnight and after the time in the morning.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>When does the day start?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How warm should the screen get?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>A little</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Clearly</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Very</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>To find out where the sun sets, GeoClue sends the names of the Wi-Fi networks around you to the service BeaconDB.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This needs the service GeoClue, which Home Manager cannot install. It sends the names of the Wi-Fi networks around you to a service on the internet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not every desktop lets a program change the colors. If the screen stays as it is in the evening, look for a night light in the settings of your desktop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the system settings of Plasma, search for Night Light and turn it on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the settings of GNOME, go to Displays and turn on Night Light.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/wifi.js" line="+4"/>
+        <source>Connect to Wi-Fi</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets you pick wireless networks from your desktop or in a terminal.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add a network icon to the panel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Plasma, GNOME, COSMIC and Cinnamon have their own, so you do not need it there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Connect with iwd</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Replaces wpa_supplicant, the program that logs in to the network. It can help if connections are slow or break off, but NetworkManager calls the support for it experimental.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This also installs the firmware that most wireless chips need. Its makers allow to pass it on, but it is not free software.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The networks that you add are kept on this computer and are not part of your configuration. Networks that your configuration lists for wpa_supplicant have to be removed there first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Have the password of your wireless network ready. If another program connects this computer now, the connection breaks off and you have to enter it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pick your network in the panel of your desktop, or in this program for the terminal.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/windows-programs.js" line="+0"/>
+        <source>Run a Windows program</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Starts programs made for Windows on Linux, without Windows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How do you want to start it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>In an app with windows and buttons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Bottles, which keeps each program and its settings apart.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>From the terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Installs Wine and Winetricks.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not every program works, and a Windows program can read and change your files like any other. Only start programs that you trust. If one does not work, run Windows in a virtual machine.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottles warns that it does not run in its sandbox. It works anyway, but its developers give no help for this version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Home Manager cannot set up the graphics driver. On NixOS, turn on hardware.graphics.enable32Bit in the system. On another Linux, turn on targets.genericLinux.enable in Home Manager, or programs may not find the graphics card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Start Bottles, create a bottle and run the installer of the program in it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Go to the folder of the program and start it with Wine, with the name of your file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/recipes/texts/yubikey.js" line="+4"/>
+        <source>Confirm my login with a YubiKey</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Lets you touch a security key instead of typing your password, or asks for both.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Where do you want to use the key?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For admin rights in the terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>When you use the command sudo. Try this first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>For admin rights and to log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adds the login screen and the text consoles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Should the password still be enough?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes, the key or the password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No, ask for the key and the password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Safer, but without the key you cannot get in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Windows that ask for admin rights and the lock screen of Plasma still ask only for the password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Whoever has your key can use it without your password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Users who have not registered a key get in with their password alone, also root. If your key is lost, start an older version of the system from the boot menu, which asks only for the password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you log in without typing your password, the saved passwords of your desktop stay locked, and it asks for your password later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Plug in the key, run this as the user who will use it, and touch the key when it blinks. Skip this if you have registered a key before, because it replaces the list.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If you have a second key, plug it in and add it. It helps when the first one is lost.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Restart once and check that you can choose an older version of the system in the boot menu. It is the only way in without the key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open a terminal with admin rights and keep it open until the key works.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Test the key in a second terminal before you log out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Switch to a text console with Ctrl, Alt and F3 and log in there, before you log out of your desktop. On a login screen, press Enter first and then touch the key.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RecipesPage</name>
     <message>
-        <location filename="../src/qml/pages/RecipesPage.qml" line="+36"/>
+        <location filename="../src/qml/pages/RecipesPage.qml" line="+77"/>
         <source>Recipes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+15"/>
         <source>Search recipes, for example games or battery</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+14"/>
+        <source>All categories</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Category</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+62"/>
         <source>No recipes for nix-darwin yet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10903,6 +16720,16 @@
     <message>
         <location line="+0"/>
         <source>No matching recipe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Try fewer or different words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Clear Search and Filters</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10984,7 +16811,7 @@
 <context>
     <name>RemoveOwnDialog</name>
     <message>
-        <location filename="../src/qml/pages/entries/RemoveOwnDialog.qml" line="+32"/>
+        <location filename="../src/qml/pages/entries/RemoveOwnDialog.qml" line="+33"/>
         <source>Remove %1?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11002,7 +16829,7 @@
 <context>
     <name>RequirementsStep</name>
     <message>
-        <location filename="../src/qml/pages/setup/RequirementsStep.qml" line="+21"/>
+        <location filename="../src/qml/pages/setup/RequirementsStep.qml" line="+23"/>
         <source>DrakeFlake edits your NixOS, nix-darwin or Home Manager configuration by writing generated `.nix` files into your system flake. Before you start, you need:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11133,12 +16960,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Started: generation %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>Default: generation %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11262,7 +17089,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+40"/>
         <source>Nothing can be changed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11312,6 +17139,14 @@
     </message>
 </context>
 <context>
+    <name>RunningLabel</name>
+    <message>
+        <location filename="../src/qml/pages/overview/RunningLabel.qml" line="+12"/>
+        <source>Generation %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SafetyTimer</name>
     <message>
         <location filename="../src/qml/main/SafetyTimer.qml" line="+46"/>
@@ -11350,6 +17185,34 @@
     </message>
 </context>
 <context>
+    <name>SaveOutcome</name>
+    <message>
+        <location filename="../src/qml/pages/changes/SaveOutcome.qml" line="+23"/>
+        <source>The changes are saved. The running system stays as it is until you rebuild.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Saving was cancelled.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The changes could not be saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Show Console</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ScopePicker</name>
     <message>
         <location filename="../src/qml/components/ScopePicker.qml" line="+29"/>
@@ -11358,7 +17221,7 @@
     </message>
     <message>
         <location line="+4"/>
-        <source>New Specialisation…</source>
+        <source>New specialisation…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -11397,7 +17260,7 @@
     </message>
     <message>
         <location line="+7"/>
-        <source>Use It…</source>
+        <source>Use in an Option…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11460,26 +17323,36 @@
     </message>
     <message>
         <location line="+27"/>
-        <source>missing keys: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>not in git</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>binary</source>
+        <source>1 key missing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>keys: %1</source>
+        <source>%1 keys missing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+17"/>
+        <source>1 key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-10"/>
+        <source>not in git</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>binary</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Edit</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11515,7 +17388,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+6"/>
+        <location line="+183"/>
+        <source>New File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-180"/>
         <source>Create an encrypted file with sops</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11540,17 +17419,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
-        <source>New File</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+29"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+4"/>
+        <source>Look for encrypted files and read the secrets of the host again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Search files, keys and secrets</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11623,7 +17502,7 @@
 <context>
     <name>SectionTiles</name>
     <message>
-        <location filename="../src/qml/pages/overview/SectionTiles.qml" line="+30"/>
+        <location filename="../src/qml/pages/overview/SectionTiles.qml" line="+31"/>
         <source>Not set up on this host</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11665,12 +17544,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
-        <source>Check newest inputs</source>
+        <location line="+83"/>
+        <source>Images and test VM</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
+        <source>The hosts of your hive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+59"/>
+        <source>Not loaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-131"/>
         <source>%1 must change</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11685,32 +17574,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>Options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Recipes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Upgrade Assistant</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Pull Requests</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Documentation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+20"/>
+        <location line="+43"/>
         <source>%1 options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11720,22 +17584,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-45"/>
+        <source>Check with the newest inputs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+46"/>
         <source>%1 options, reading values…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-64"/>
-        <source>Home Manager</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location line="+4"/>
-        <source>Packages</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+64"/>
         <source>%1 installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11745,22 +17604,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-56"/>
-        <source>Functions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Generations</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Inputs</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+57"/>
+        <location line="+9"/>
         <source>1 update available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11780,12 +17624,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-48"/>
-        <source>Changes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+38"/>
+        <location line="-10"/>
         <source>Settings for a goal</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11816,11 +17655,6 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>How everything works</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
         <source>%1 staged</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11830,28 +17664,8 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-54"/>
-        <source>Actions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+56"/>
-        <source>Images, VM, recommendations</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
+        <location line="+2"/>
         <source>Recommendations</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-52"/>
-        <source>Cleanup</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+54"/>
-        <source>Free disk space</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -11864,11 +17678,16 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>Reload</source>
+        <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+3"/>
+        <source>Ask systemd for the services again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Search services and what they do</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11901,43 +17720,43 @@
 <context>
     <name>SettingEditor</name>
     <message>
-        <location filename="../src/qml/pages/optiondetails/SettingEditor.qml" line="+39"/>
+        <location filename="../src/qml/pages/optiondetails/SettingEditor.qml" line="+47"/>
         <source>Enter as:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
         <source>Value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+36"/>
+        <location line="+38"/>
         <source>Nix expression</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-32"/>
+        <location line="-34"/>
         <source>Enter as</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Value:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Nix expression with config, lib and pkgs, e.g. config.networking.hostName + &quot;-vm&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+34"/>
         <source>Priority:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Applies to:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12059,7 +17878,7 @@
     </message>
     <message>
         <location line="+5"/>
-        <source>Services</source>
+        <source>Integrations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12068,7 +17887,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+125"/>
+        <location line="+127"/>
         <source>Choose the Generated .nix File</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12086,12 +17905,12 @@
 <context>
     <name>SetupFooter</name>
     <message>
-        <location filename="../src/qml/pages/setup/SetupFooter.qml" line="+40"/>
+        <location filename="../src/qml/pages/setup/SetupFooter.qml" line="+48"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+21"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12101,17 +17920,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Use This Flake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+16"/>
         <source>Next</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+16"/>
         <source>Finish</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12119,12 +17938,42 @@
 <context>
     <name>SetupPage</name>
     <message>
-        <location filename="../src/qml/pages/SetupPage.qml" line="+109"/>
+        <location filename="../src/qml/pages/SetupPage.qml" line="+47"/>
+        <source>Check the import first, or finish later.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Choose a folder with a flake.nix.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reading the hosts of the flake…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Choose a host.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Create the folder for the generated files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Choose a folder inside the flake for the generated files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+66"/>
         <source>Set Up DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+48"/>
         <source>Requirements</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12154,7 +18003,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+73"/>
         <source>Choose Your System Flake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12167,7 +18016,7 @@
 <context>
     <name>ShellOutcome</name>
     <message>
-        <location filename="../src/qml/pages/devshells/ShellOutcome.qml" line="+18"/>
+        <location filename="../src/qml/pages/devshells/ShellOutcome.qml" line="+19"/>
         <source>direnv was not allowed to load the folder: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12254,10 +18103,83 @@
     </message>
 </context>
 <context>
+    <name>ShellsPlaceholder</name>
+    <message>
+        <location filename="../src/qml/pages/devshells/ShellsPlaceholder.qml" line="+24"/>
+        <source>Reading the dev shells…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>No folder yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>No dev shells here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The folder is gone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Nix evaluates the flake of the project. Nothing is built.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Add the folder of a project to see its dev shells, or an empty one to start a project.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A dev shell brings the tools of a project together without installing them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>It was moved, renamed or deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Add Folder…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>New Shell…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Remove From the List</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ShowMoreFooter</name>
     <message>
         <location filename="../src/qml/components/ShowMoreFooter.qml" line="+21"/>
         <source>Show More (%1 Left)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SizeColumns</name>
+    <message>
+        <location filename="../src/qml/pages/installed/SizeColumns.qml" line="+27"/>
+        <location line="+16"/>
+        <source>%1 itself</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-9"/>
+        <location line="+19"/>
+        <source>frees %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -12326,7 +18248,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Choose a Version</source>
+        <source>Choose a version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12422,7 +18344,7 @@
     </message>
     <message>
         <location line="+8"/>
-        <source>gaming</source>
+        <source>For example gaming</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12482,7 +18404,7 @@
 <context>
     <name>StagedRow</name>
     <message>
-        <location filename="../src/qml/pages/changes/StagedRow.qml" line="+29"/>
+        <location filename="../src/qml/pages/changes/StagedRow.qml" line="+30"/>
         <source>for user %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12502,7 +18424,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+49"/>
         <source>Write it the way the nixpkgs of your flake reads it</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12577,7 +18499,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Add %1 (was %2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Add %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>%1  →  %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12595,12 +18527,17 @@
 <context>
     <name>StatusBar</name>
     <message>
-        <location filename="../src/qml/main/StatusBar.qml" line="+77"/>
+        <location filename="../src/qml/main/StatusBar.qml" line="+27"/>
+        <source>No system loaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+67"/>
         <source>Show Console</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12632,7 +18569,7 @@
     <name>SwitchSheet</name>
     <message>
         <location filename="../src/qml/pages/generations/SwitchSheet.qml" line="+31"/>
-        <source>Switch to Generation %1</source>
+        <source>Switch to Generation %1?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12679,12 +18616,7 @@
 <context>
     <name>SystemSection</name>
     <message>
-        <location filename="../src/qml/pages/settings/SystemSection.qml" line="+66"/>
-        <source>System</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+7"/>
+        <location filename="../src/qml/pages/settings/SystemSection.qml" line="+73"/>
         <source>System flake:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12720,7 +18652,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-50"/>
+        <location line="-71"/>
+        <source>Flake and Host</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
         <source>System flake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12755,7 +18692,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+4"/>
+        <source>Choose a folder. The app writes default.nix in it, or drakeflake.nix with a single file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Use Default</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12790,12 +18732,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>Choose a folder. The app writes default.nix inside it (drakeflake.nix with a single-file layout)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+14"/>
+        <location line="+27"/>
         <source>Write drakeflake.nix next to flake.nix</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12829,40 +18766,45 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
-        <location line="+121"/>
+        <location line="+43"/>
+        <location line="+123"/>
         <source>Folder:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-109"/>
+        <location line="-112"/>
+        <source>For example %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>System flake</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+122"/>
+        <location line="+124"/>
         <source>Browse…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-109"/>
+        <location line="-111"/>
         <source>There is no flake.nix in this folder or above it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>Host</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-33"/>
+        <location line="-34"/>
         <source>Reading the hosts of the flake…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>Name:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12877,7 +18819,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Folder for the generated files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12907,7 +18849,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-178"/>
+        <location line="-179"/>
         <source>Choose…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12927,7 +18869,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>The folder must be inside the flake (%1).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12986,7 +18928,7 @@
 <context>
     <name>TargetButton</name>
     <message>
-        <location filename="../src/qml/main/TargetButton.qml" line="+35"/>
+        <location filename="../src/qml/main/TargetButton.qml" line="+38"/>
         <source>Target: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12997,14 +18939,14 @@
     </message>
     <message>
         <location line="+48"/>
-        <source>Configure Targets…</source>
+        <source>Configure Targets</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>TargetGuard</name>
     <message>
-        <location filename="../src/qml/main/TargetGuard.qml" line="+56"/>
+        <location filename="../src/qml/main/TargetGuard.qml" line="+57"/>
         <source>The target cannot change now. %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13014,7 +18956,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-145"/>
+        <location line="-146"/>
         <source>%1 has 1 change that is not saved. A draft waits until you switch back.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13039,7 +18981,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>The loaded target has no page %1.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13067,8 +19009,13 @@
 <context>
     <name>TargetRow</name>
     <message>
-        <location filename="../src/qml/pages/settings/TargetRow.qml" line="+45"/>
-        <source>Loaded</source>
+        <location filename="../src/qml/pages/settings/TargetRow.qml" line="+47"/>
+        <source>loaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>selected, not loaded</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13083,32 +19030,32 @@
     </message>
     <message>
         <location line="+7"/>
-        <source>Switch to %1</source>
+        <source>Load %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+9"/>
-        <source>Edit</source>
+        <source>Edit…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+8"/>
-        <source>Move Up</source>
+        <source>Move up</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+9"/>
-        <source>Move Down</source>
+        <source>Move down</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+9"/>
-        <source>The loaded target cannot be removed</source>
+        <source>The selected target cannot be removed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Remove</source>
+        <source>Remove…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -13201,7 +19148,7 @@
     </message>
     <message>
         <location line="+13"/>
-        <source>This target is loaded. Change its flake, host and output file under System.</source>
+        <source>This target is loaded. Change its flake, host and output file under Flake and Host.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13213,7 +19160,7 @@
 <context>
     <name>TargetsSection</name>
     <message>
-        <location filename="../src/qml/pages/settings/TargetsSection.qml" line="+26"/>
+        <location filename="../src/qml/pages/settings/TargetsSection.qml" line="+33"/>
         <source>Targets</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13223,7 +19170,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Add Target…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13264,7 +19211,7 @@
 <context>
     <name>TourBar</name>
     <message>
-        <location filename="../src/qml/main/TourBar.qml" line="+47"/>
+        <location filename="../src/qml/main/TourBar.qml" line="+53"/>
         <source>%1 of %2 · %3</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13274,7 +19221,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+26"/>
         <source>Skip Tour</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13289,7 +19236,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
         <source>Next</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13299,7 +19246,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
         <source>Keep</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13421,12 +19368,12 @@
     </message>
     <message>
         <location line="+4"/>
-        <source>New vulnerabilities, from one scan a day</source>
+        <source>New vulnerabilities, from one check a day</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Settings the newest inputs rename or remove, from one check a day</source>
+        <source>Renamed or removed options, from one check a day</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13498,7 +19445,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>System options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13508,7 +19455,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+15"/>
         <source>Collapse All</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13518,7 +19465,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+153"/>
+        <location line="+55"/>
+        <source>Current values are still being evaluated. Defaults are shown meanwhile.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>No matching options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Try another area.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+112"/>
         <source>1 option</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13528,22 +19490,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-184"/>
+        <location line="-222"/>
         <source>Options to show</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
-        <source>Current values are still being evaluated — defaults are shown meanwhile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+19"/>
+        <location line="+87"/>
         <source>Building the tree…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+113"/>
         <source>%1 options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13551,7 +19508,7 @@
 <context>
     <name>TreeSearchResults</name>
     <message>
-        <location filename="../src/qml/pages/tree/TreeSearchResults.qml" line="+82"/>
+        <location filename="../src/qml/pages/tree/TreeSearchResults.qml" line="+79"/>
         <source>No matching options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13635,18 +19592,18 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+12"/>
         <source>Set in %1, line %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
-        <source>On</source>
+        <location line="+39"/>
+        <source>on</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Off</source>
+        <source>off</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13655,7 +19612,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+9"/>
         <source>Change the unit itself: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13674,12 +19631,12 @@
     </message>
     <message>
         <location line="+49"/>
-        <source>Since the last switch</source>
+        <source>since the last switch</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>Your user</source>
+        <source>your user</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -13747,12 +19704,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-11"/>
-        <source>Current Inputs</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-16"/>
+        <location line="-27"/>
         <source>New options are listed after the next update of the inputs.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13767,12 +19719,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
-        <source>Newest Inputs</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+37"/>
+        <location line="+53"/>
         <source>Upgrade Assistant</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13782,23 +19729,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
-        <source>Check</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Rename All in My Files…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+10"/>
+        <location line="+26"/>
         <source>Check with</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13808,22 +19749,52 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+127"/>
         <source>Finds options in your configuration that were renamed or removed, and new options for what you use. The check does not change your flake.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-117"/>
+        <location line="-118"/>
         <source>Nix stops at the first unknown option. Change it and check again, there can be more.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="-119"/>
+        <source>Current inputs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Newest inputs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+52"/>
+        <source>Check for Changed Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stop the check</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Evaluate your system and look for renamed, removed and new options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Check with:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+91"/>
         <source>New Options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+45"/>
         <source>Evaluating your system…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14053,12 +20024,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Choose a Secret…</source>
+        <source>Choose a secret</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Choose an Option…</source>
+        <source>Choose an option</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -14085,7 +20056,7 @@
 <context>
     <name>ValueEditor</name>
     <message>
-        <location filename="../src/qml/components/ValueEditor.qml" line="+33"/>
+        <location filename="../src/qml/components/ValueEditor.qml" line="+35"/>
         <source>Unset (null)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14095,12 +20066,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>Choose…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+17"/>
         <source>Whole number</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14128,6 +20099,11 @@
     <message>
         <location line="+8"/>
         <source>One item per line</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Items separated by spaces</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -14162,12 +20138,17 @@
 <context>
     <name>ViewMenu</name>
     <message>
-        <location filename="../src/qml/main/ViewMenu.qml" line="+16"/>
+        <location filename="../src/qml/main/ViewMenu.qml" line="+20"/>
         <source>View</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+168"/>
+        <location line="+13"/>
+        <source>Option Views</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+163"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14219,11 +20200,12 @@
     </message>
     <message>
         <location line="+0"/>
-        <source>Scan Now</source>
+        <location line="+152"/>
+        <source>Check for Vulnerabilities</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="-132"/>
         <source>Search packages and CVE numbers</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14238,63 +20220,83 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
-        <source>Scanned %1 · packages: %2 · vulnerabilities: %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>The system changed since this scan.</source>
+        <location line="+15"/>
+        <source>1 package</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Your home changed since this scan.</source>
+        <source>%1 packages</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+1"/>
+        <source>1 vulnerability</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 vulnerabilities</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Checked %1 · %2 · %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Your home changed since this check.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The system changed since this check.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Checking your home…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Checking the running system…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The check failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not checked yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>vulnix compares the packages of your home with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first check can take several minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>vulnix compares the packages of the running system with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first check can take several minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-69"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+55"/>
-        <source>Scanning the running system…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Scanning your home…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+58"/>
         <source>No matches</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Nothing found</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>The scan failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Not scanned yet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>vulnix compares the packages of the running system with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first scan can take several minutes.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>vulnix compares the packages of your home with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first scan can take several minutes.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -14319,7 +20321,7 @@
 <context>
     <name>WatchFields</name>
     <message>
-        <location filename="../src/qml/pages/setup/WatchFields.qml" line="+20"/>
+        <location filename="../src/qml/pages/setup/WatchFields.qml" line="+22"/>
         <source>Evaluate when the flake changes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14337,13 +20339,8 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>Asking…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Who Has It?</source>
+        <location line="+12"/>
+        <source>Check Binary Caches</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -14390,7 +20387,7 @@
 <context>
     <name>WindowHeader</name>
     <message>
-        <location filename="../src/qml/main/WindowHeader.qml" line="+32"/>
+        <location filename="../src/qml/main/WindowHeader.qml" line="+34"/>
         <source>This program is older than its interface files, so some pages will not work. Rebuild it (cargo build) or start the matching version.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14398,7 +20395,7 @@
 <context>
     <name>WrapperMessage</name>
     <message>
-        <location filename="../src/qml/pages/customise/WrapperMessage.qml" line="+16"/>
+        <location filename="../src/qml/pages/customise/WrapperMessage.qml" line="+18"/>
         <source>Customise %1…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14623,12 +20620,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+13"/>
         <source>local only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>live</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15056,6 +21053,21 @@
     <message>
         <location line="+0"/>
         <source>Setup Assistant</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Apply Known Fixes for My Laptop Model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Find Modules under Your Hardware on the Actions page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>nixos-hardware computer thinkpad framework dell asus module quirks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -16274,7 +22286,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+112"/>
+        <location line="+117"/>
         <source>%1 (today)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16316,6 +22328,26 @@
     <message>
         <location line="+0"/>
         <source>%1 matching options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>1 node needs a look</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 nodes need a look</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>%1, 1 template hidden</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1, %2 templates hidden</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -16784,6 +22816,74 @@
     </message>
 </context>
 <context>
+    <name>notes</name>
+    <message>
+        <location filename="../src/qml/pages/overview/notes.js" line="+7"/>
+        <source>Free disk space</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>What runs and what failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>What the system is made of</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Known security problems</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Leftovers in your flake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Tools for one project</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Files encrypted with sops</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>What survives a reboot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Earlier saved settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Output of what the app runs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Flake, app and notifications</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>How everything works</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Version, license and links</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>operations</name>
     <message>
         <location filename="../src/qml/main/operations.js" line="+8"/>
@@ -16798,6 +22898,21 @@
     <message>
         <location line="+1"/>
         <source>The build stops. The files stay as they were saved. A switch that already started can leave some services on the old version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Saving changes…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Quit while changes are being saved?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The files keep what is already written. The running system stays as it is.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17258,7 +23373,7 @@
 <context>
     <name>own</name>
     <message>
-        <location filename="../src/qml/pages/entries/own.js" line="+45"/>
+        <location filename="../src/qml/pages/entries/own.js" line="+44"/>
         <source>nix-darwin deletes the account only if users.knownUsers has its name. The home folder stays.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17442,12 +23557,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
-        <source>Show all</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="+16"/>
         <source>Inputs</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17482,12 +23592,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+26"/>
         <source>Recipes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+17"/>
         <source>nix-darwin Options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17497,17 +23607,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-28"/>
+        <location line="-41"/>
         <source>History</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="-26"/>
+        <source>Show All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+52"/>
+        <source>Show All %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>Home Manager Options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>Pages</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17544,6 +23664,76 @@
     <message>
         <location line="+0"/>
         <source>All %1 in Home Manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/log/results.js" line="+8"/>
+        <source>Your changes are saved. Every step you chose worked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The rebuild finished.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The generation was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The earlier settings are back in your files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The cleanup finished.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The inputs were updated.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The image is built.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The VM was turned off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The new commits were fetched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The new commits were pulled.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The deploy finished.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The node was rolled back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>NixOS is installed on the node.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The last operation finished.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -17847,47 +24037,47 @@
     <name>states</name>
     <message>
         <location filename="../src/qml/pages/services/states.js" line="+10"/>
-        <source>Keeps crashing</source>
+        <source>keeps crashing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Running</source>
+        <source>running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Waiting</source>
+        <source>waiting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Active</source>
+        <source>active</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Reloading</source>
+        <source>reloading</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Failed</source>
+        <source>failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Starting</source>
+        <source>starting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Stopping</source>
+        <source>stopping</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Not running</source>
+        <source>not running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17963,6 +24153,11 @@
     <message>
         <location line="+2"/>
         <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Restart…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -18415,7 +24610,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+23"/>
         <source>does not evaluate</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18498,7 +24693,22 @@
 <context>
     <name>tasks</name>
     <message>
-        <location filename="../src/qml/pages/overview/tasks.js" line="+28"/>
+        <location filename="../src/qml/pages/overview/tasks.js" line="+23"/>
+        <source>Home Manager</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>nix-darwin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>NixOS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>By Task</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18507,37 +24717,37 @@
     <name>tour</name>
     <message>
         <location filename="../src/qml/main/tour.js" line="+10"/>
-        <source>Find an option</source>
+        <source>Find an Option</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Read what it does</source>
+        <source>Read What It Does</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Stage a value</source>
+        <source>Stage a Value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Review the file</source>
+        <source>Review the File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Where to apply</source>
+        <source>Where to Apply</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>The end of the tour</source>
+        <source>The End of the Tour</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Change one setting</source>
+        <source>Change One Setting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -18561,7 +24771,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+14"/>
         <source>Type a word into the search field, for example shell, and open an option in the list.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18657,7 +24867,7 @@
     </message>
     <message>
         <location line="+6"/>
-        <source>The system could not be loaded. Look at Settings → System.</source>
+        <source>The system could not be loaded. Look at the system settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -18728,12 +24938,82 @@
     </message>
     <message>
         <location line="+2"/>
+        <source>Audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Backup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Development</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Devices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Gaming</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
+        <source>Graphics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Laptop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Networking</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Printing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Security</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>System</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Virtualisation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -18753,16 +25033,206 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>The name of the battery is only known on the computer that this configuration is for.</source>
+        <source>This computer is not a laptop.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
+        <source>This computer has no lid.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This computer has no Bluetooth.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This computer has no Wi-Fi.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This computer does not start with UEFI.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The processor of this computer is not from AMD.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The processor cannot run virtual machines, or that is turned off in the firmware settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This computer has no graphics chip from Intel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This computer has no graphics chip from AMD.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This computer has no graphics chip from NVIDIA.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This computer does not have a graphics chip from NVIDIA next to one from Intel or AMD.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The home folders are not on a Btrfs file system.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The home folders are not on a ZFS file system.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The home folders are not on a file system with snapshots, such as Btrfs or ZFS.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The name of the battery is only known on the computer that this configuration is for.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-20"/>
         <source>The processor of this computer is not from Intel.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+22"/>
+        <source>The addresses of the graphics chips are only known on the computer that this configuration is for.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Answer all questions first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Add the missing input first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Choose a user first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The present values are still being read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Change the answers first. The message below says why.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Turn off what does not work together with this recipe first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Allow %1 first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A list has to be changed by hand first. See the result below.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Tick the required step below first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Fill this in to continue.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This has to be a single line.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This is not a whole number.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This number is too small or too large.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Enter a full path, which starts with a slash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This is not a public SSH key. A key starts with its type, for example ssh-ed25519.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This is a private key, which must stay secret. Enter the text of the file that ends in .pub.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This is not a domain name. Enter only the name, without https:// in front of it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This is not an email address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Use only letters from A to Z, digits, hyphens and underscores.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Enter a time with hours and minutes, for example 02:00.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Everyone who uses this computer could read this file. Choose one outside of your flake and of the Nix store.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Your configuration has no such secret.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>The secret %1 of sops-nix</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Only %1, through Home Manager</source>
         <translation type="unfinished"></translation>
     </message>

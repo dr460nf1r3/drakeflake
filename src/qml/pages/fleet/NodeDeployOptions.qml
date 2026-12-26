@@ -155,7 +155,7 @@ ColumnLayout {
                     Repeater {
                         model: Goals.nodeFlags()
 
-                        delegate: Controls.CheckBox {
+                        delegate: CheckBox {
                             id: flag
 
                             required property var modelData

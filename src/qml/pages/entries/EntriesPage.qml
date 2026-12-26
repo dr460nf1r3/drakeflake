@@ -148,7 +148,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "entriesError"
             Layout.fillWidth: true
             visible: page.evaluated.error.length > 0 && !page.loading

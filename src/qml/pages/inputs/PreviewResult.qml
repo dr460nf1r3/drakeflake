@@ -53,7 +53,7 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "previewError"
         Layout.fillWidth: true
         visible: result.failed

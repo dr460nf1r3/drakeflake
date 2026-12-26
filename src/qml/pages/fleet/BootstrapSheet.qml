@@ -123,7 +123,7 @@ Kirigami.Dialog {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "bootstrapUnsaved"
             Layout.fillWidth: true
             visible: sheet.unsaved > 0
@@ -141,7 +141,7 @@ Kirigami.Dialog {
         }
 
         // Always shown, so the warning never waits for the plan or a show animation.
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "bootstrapWipes"
             Layout.fillWidth: true
             visible: true

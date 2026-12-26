@@ -30,7 +30,7 @@ ColumnLayout {
         text: qsTr("- **A system flake**: a folder with a `flake.nix` that defines `nixosConfigurations`, `darwinConfigurations` for nix-darwin or `homeConfigurations` for Home Manager on its own.\n- **A host already set up in it**: the configuration of this machine, e.g. `nixosConfigurations.<hostname>`, or your home, e.g. `homeConfigurations.\"<user>@<hostname>\"`.\n- **For Home Manager settings on such a host**: Home Manager imported as a system module (`home-manager.nixosModules.home-manager` or `home-manager.darwinModules.home-manager`) with your user set up in `home-manager.users.<name>`.")
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: true
         type: Kirigami.MessageType.Information
@@ -52,7 +52,7 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: !step.scanning && !step.foundFlake
         type: Kirigami.MessageType.Warning

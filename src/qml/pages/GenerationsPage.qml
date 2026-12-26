@@ -141,7 +141,7 @@ Kirigami.ScrollablePage {
                 owner: page
             }
 
-            Kirigami.InlineMessage {
+            InlineMessage {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.smallSpacing
                 visible: page.generations.length > 0 && !page.generations.some(generation => generation.running)

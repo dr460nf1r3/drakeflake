@@ -301,7 +301,7 @@ Item {
             compare(States.text({
                 active: "activating",
                 sub: "auto-restart"
-            }), "Keeps crashing");
+            }), "keeps crashing");
             compare(States.tone({
                 active: "failed",
                 sub: "failed"

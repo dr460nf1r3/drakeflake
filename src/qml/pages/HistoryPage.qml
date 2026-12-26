@@ -132,7 +132,7 @@ Kirigami.ScrollablePage {
                     Controls.Label {
                         font.bold: true
                         textFormat: Text.PlainText
-                        text: row.modelData.saved ? qsTr("Replaced %1").arg(Helpers.formatDate(row.modelData.saved)) : qsTr("Earlier Settings")
+                        text: row.modelData.saved ? qsTr("Replaced %1").arg(Helpers.formatDate(row.modelData.saved)) : qsTr("Earlier settings")
                     }
 
                     Controls.Label {

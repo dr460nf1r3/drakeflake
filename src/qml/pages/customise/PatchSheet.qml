@@ -62,7 +62,7 @@ Kirigami.Dialog {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "patchStranger"
             Layout.fillWidth: true
             visible: sheet.downloaded
@@ -70,7 +70,7 @@ Kirigami.Dialog {
             text: qsTr("This is code of a stranger. It is built and runs on this system. Read it first.")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "patchForeign"
             Layout.fillWidth: true
             visible: sheet.pull?.foreign === true

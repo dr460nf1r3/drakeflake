@@ -92,7 +92,7 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "pinsMessage"
         Layout.fillWidth: true
         Layout.margins: Kirigami.Units.largeSpacing

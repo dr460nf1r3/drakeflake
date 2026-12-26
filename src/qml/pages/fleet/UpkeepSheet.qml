@@ -122,7 +122,7 @@ Kirigami.Dialog {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "upkeepTesting"
             Layout.fillWidth: true
             visible: sheet.restarting && sheet.testing.length > 0

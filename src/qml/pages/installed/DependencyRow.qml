@@ -88,7 +88,7 @@ Controls.ItemDelegate {
                 objectName: "dependencyRest"
                 Layout.fillWidth: true
                 visible: row.isRest
-                text: row.next === 1 ? qsTr("Show 1 more") : qsTr("Show more (%1 left)").arg(Helpers.count(row.next))
+                text: row.next === 1 ? qsTr("Show 1 More") : qsTr("Show More (%1 Left)").arg(Helpers.count(row.next))
             }
 
             DependencyName {

@@ -82,7 +82,7 @@ Kirigami.Dialog {
             text: qsTr("An unfree package has a license that limits what you may do with it. nixpkgs builds one only when the configuration allows it. Some packages contain further unfree packages. The build then names the next one to allow.")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "policyWarning"
             Layout.fillWidth: true
             visible: dialog.insecure

@@ -164,7 +164,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Build this system (%1) as an image: a live or installer ISO, a VM disk, an SD card image, a container or a cloud image. Building can take a while. Progress shows in the Console.").arg(page.shownHost)
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             visible: page.canImage && page.imagesModel.error.length > 0
             type: Kirigami.MessageType.Warning
@@ -224,7 +224,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             visible: page.canImage && page.imagesModel.file.length > 0
             type: Kirigami.MessageType.Positive
@@ -275,7 +275,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Recommendations")
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             objectName: "recommendationError"
             visible: page.followError.length > 0

@@ -71,7 +71,7 @@ Kirigami.ScrollablePage {
             onQueryCommitted: query => page.query = query
         }
 
-        Controls.CheckBox {
+        CheckBox {
             objectName: "allUnits"
             text: qsTr("Also show units that are not in your configuration, mounts and other kinds")
             checked: page.showAll
@@ -79,7 +79,7 @@ Kirigami.ScrollablePage {
             onToggled: page.showAll = checked
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "unitsElsewhere"
             Layout.fillWidth: true
             visible: !page.units.here
@@ -93,7 +93,7 @@ Kirigami.ScrollablePage {
             problem: page.units.error
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "definitionsError"
             Layout.fillWidth: true
             visible: page.units.definitions_error.length > 0

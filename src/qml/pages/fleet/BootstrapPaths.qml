@@ -276,7 +276,7 @@ GridLayout {
 
         setupModel: form.setupModel
         purpose: "bootstrap-extra-files"
-        title: qsTr("Choose the folder copied to the new system")
+        title: qsTr("Choose the Folder Copied to the New System")
         startFolder: form.flake
 
         onPicked: path => form.set("extra_files", path)

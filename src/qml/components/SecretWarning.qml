@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 
 import "../main/helpers.js" as Helpers
 
-Kirigami.InlineMessage {
+InlineMessage {
     id: warning
 
     // The option that reads the secret from a file. Empty when there is none, null when nothing is secret.

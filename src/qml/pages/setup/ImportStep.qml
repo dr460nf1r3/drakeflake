@@ -74,7 +74,7 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "importedMessage"
         Layout.fillWidth: true
         visible: step.setupModel.import_status === Kinds.importImported
@@ -82,14 +82,14 @@ ColumnLayout {
         text: Helpers.richText(qsTr("%1 imports the generated file. You are all set.").arg(step.host))
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: step.setupModel.import_status === Kinds.importMissing
         type: Kirigami.MessageType.Warning
         text: Helpers.richText(qsTr("%1 does not import the generated file yet. Add the line above, save the file and check again.").arg(step.host))
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: step.setupModel.import_status === Kinds.importFailed
         type: Kirigami.MessageType.Error

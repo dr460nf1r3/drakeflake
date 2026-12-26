@@ -92,7 +92,7 @@ TestCase {
             verify(!findChild(test.rowAt(section, at), "keeperKeep").visible);
         }
         compare(findChild(test.rowAt(section, 0), "keeperTitle").text, "System Generations");
-        compare(findChild(test.rowAt(section, 1), "keeperSize").text, "Shared");
+        compare(findChild(test.rowAt(section, 1), "keeperSize").text, "shared");
     }
 
     function test_markup_in_a_folder_name_is_shown_as_text() {

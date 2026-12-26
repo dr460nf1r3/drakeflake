@@ -81,7 +81,7 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.CheckBox {
+        CheckBox {
             id: termsBox
 
             objectName: "showTerms"

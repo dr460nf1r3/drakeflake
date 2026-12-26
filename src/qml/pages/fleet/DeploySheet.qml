@@ -162,7 +162,7 @@ Kirigami.Dialog {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "deployUnsaved"
             Layout.fillWidth: true
             visible: sheet.unsaved > 0
@@ -262,7 +262,7 @@ Kirigami.Dialog {
             text: sheet.waves.length > 1 ? qsTr("Runs colmena %1 times, once for each wave and set of node options. When a run fails, the later runs do not start.").arg(sheet.runs) : qsTr("Runs colmena %1 times, once for each set of node options. When a run fails, the later runs do not start.").arg(sheet.runs)
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "deployRebootWarning"
             Layout.fillWidth: true
             visible: sheet.rebooting.length > 0
@@ -287,7 +287,7 @@ Kirigami.Dialog {
             Accessible.name: qsTr("Command that runs")
         }
 
-        Controls.CheckBox {
+        CheckBox {
             id: unitsBox
 
             objectName: "deployReviewUnits"

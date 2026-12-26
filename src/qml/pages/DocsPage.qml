@@ -75,7 +75,7 @@ Kirigami.ScrollablePage {
                 onAccepted: page.query = search.text
             }
 
-            Kirigami.InlineMessage {
+            InlineMessage {
                 objectName: "docsError"
                 visible: page.contents.error !== ""
                 Layout.fillWidth: true

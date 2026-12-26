@@ -5,12 +5,12 @@ generated files, committing, the tray, highlighting, appearance and logging.
 Each section below matches a section of the page. The sections are split into
 four tabs:
 
-| Tab               | Sections                                                                                                |
+| Tab               | Sections                                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
 | **System**        | [Flake and Host](#flake-and-host), [Targets](#targets), [Generated files](#generated-files), [Applying](#applying) |
-| **Notifications** | [Update notifications](#update-notifications)                                                           |
+| **Notifications** | [Update notifications](#update-notifications)                                                                      |
 | **Integrations**  | [Fleet](#fleet), [Pull requests](#pull-requests), [KRunner](#krunner)                                              |
-| **App**           | [Code highlighting](#code-highlighting), [Appearance](#appearance), [Troubleshooting](#troubleshooting) |
+| **App**           | [Code highlighting](#code-highlighting), [Appearance](#appearance), [Troubleshooting](#troubleshooting)            |
 
 ## Before you start
 

@@ -87,7 +87,7 @@ ColumnLayout {
         text: review.running ? qsTr("Building the nodes to review the changes…") : qsTr("Changes of this deploy")
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "deployReviewStale"
         Layout.fillWidth: true
         visible: review.stale

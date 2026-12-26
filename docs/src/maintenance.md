@@ -217,13 +217,13 @@ Differences by setup:
 Nix never deletes a store path that something still needs. **What Keeps Space in
 Use** lists what that is, the largest first: generations, dev shells, build
 results, running programs and other links. The size is what only that entry
-keeps. **Shared** means that something else needs all of it too. The list is read
+keeps. **shared** means that something else needs all of it too. The list is read
 when the page opens, which takes a few seconds on a large store.
 
 | Button                     | What it does                                                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Keep in Every Cleanup**  | The app links the store paths itself, so no cleanup removes them, even when the `result` link or the shell is gone |
-| **Let Cleanups Remove It** | Remove the link of the app                                                                                         |
+| **Keep in every cleanup**  | The app links the store paths itself, so no cleanup removes them, even when the `result` link or the shell is gone |
+| **Let cleanups remove it** | Remove the link of the app                                                                                         |
 | **Remove…**                | Remove the links of a dev shell or a `result` link. The next cleanup frees the space, your files stay              |
 
 A dev shell you keep stays as it is now. When its flake changes, direnv makes a

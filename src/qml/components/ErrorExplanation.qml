@@ -55,7 +55,7 @@ ColumnLayout {
     visible: card.explained !== null
     spacing: 0
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "explanationText"
         Layout.fillWidth: true
         visible: card.explained !== null

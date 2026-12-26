@@ -63,7 +63,7 @@ Flow {
         implicitWidth: userBox.implicitWidth
         implicitHeight: areaPicker.implicitHeight
 
-        Controls.CheckBox {
+        CheckBox {
             id: userBox
 
             objectName: "userBox"
@@ -83,7 +83,7 @@ Flow {
         implicitWidth: templateBox.implicitWidth
         implicitHeight: areaPicker.implicitHeight
 
-        Controls.CheckBox {
+        CheckBox {
             id: templateBox
 
             objectName: "templateBox"

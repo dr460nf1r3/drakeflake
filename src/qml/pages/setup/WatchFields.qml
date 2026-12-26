@@ -16,7 +16,7 @@ ColumnLayout {
 
     spacing: Kirigami.Units.smallSpacing
 
-    Controls.CheckBox {
+    CheckBox {
         id: watchBox
 
         text: qsTr("Evaluate when the flake changes")

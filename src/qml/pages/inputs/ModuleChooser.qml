@@ -57,7 +57,7 @@ ColumnLayout {
     Repeater {
         model: chooser.found.slice(0, chooser.limit)
 
-        delegate: Controls.CheckBox {
+        delegate: CheckBox {
             id: choice
 
             required property var modelData

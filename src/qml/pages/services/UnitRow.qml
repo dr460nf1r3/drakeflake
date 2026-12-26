@@ -77,14 +77,14 @@ Controls.ItemDelegate {
             Tag {
                 objectName: "unitFresh"
                 visible: row.fresh
-                text: qsTr("Since the last switch")
+                text: qsTr("since the last switch")
                 tone: "warning"
             }
 
             Tag {
                 objectName: "unitOfUser"
                 visible: row.of_user
-                text: qsTr("Your user")
+                text: qsTr("your user")
             }
 
             Tag {

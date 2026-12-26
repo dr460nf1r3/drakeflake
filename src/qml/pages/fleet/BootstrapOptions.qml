@@ -65,7 +65,7 @@ GridLayout {
                 }
             ]
 
-            delegate: Controls.CheckBox {
+            delegate: CheckBox {
                 id: phase
 
                 required property var modelData
@@ -179,7 +179,7 @@ GridLayout {
                 }
             ]
 
-            delegate: Controls.CheckBox {
+            delegate: CheckBox {
                 id: flag
 
                 required property var modelData

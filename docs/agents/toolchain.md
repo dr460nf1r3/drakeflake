@@ -56,6 +56,10 @@
 - Rust structure: ast-grep rules in `crates/lint/rules/`. `architecture.yml`
   guards the decisions on who may do what, `code.yml` guards patterns.
 - Comments, QML and JavaScript: Rust code in `crates/lint/src/rules/`.
+- `ui-text` keeps the wording of the UI: buttons and actions in Title Case, check
+  boxes and switches in sentence case, `…` instead of three dots, no `(s)`, no
+  `…` at the end of a placeholder, and "Refresh" for reading again. The lists of
+  names it lets pass are at the top of `rules/ui_text.rs`.
 - In a YAML rule, `message` says what to do instead, `note` gives the reason, and
   `ignores` lists the files that may break it.
 - Each YAML rule needs valid and invalid code in `crates/lint/src/structure/tests/`.

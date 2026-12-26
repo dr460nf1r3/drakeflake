@@ -90,7 +90,7 @@ GridLayout {
         Repeater {
             model: step.candidates
 
-            delegate: Controls.RadioButton {
+            delegate: RadioButton {
                 id: candidate
 
                 required property string modelData
@@ -144,7 +144,7 @@ GridLayout {
     Item {
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: step.flakePath.length > 0 && step.flakeRoot.length === 0
         type: Kirigami.MessageType.Warning
@@ -180,7 +180,7 @@ GridLayout {
         visible: step.flakeLoaded && step.targetError.length > 0
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: step.flakeLoaded && step.targetError.length > 0
         type: Kirigami.MessageType.Error
@@ -277,7 +277,7 @@ GridLayout {
         visible: folderMessage.visible
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         id: folderMessage
 
         Layout.fillWidth: true
@@ -329,7 +329,7 @@ GridLayout {
                 Layout.fillWidth: true
                 spacing: 0
 
-                Controls.RadioButton {
+                RadioButton {
                     text: layoutChoice.modelData.text
                     checked: step.layoutMode === layoutChoice.modelData.value
 

@@ -78,7 +78,7 @@ ColumnLayout {
         text: Helpers.fill(qsTr("nixpkgs builds %1 from %2, tag or commit %3."), part.customise.info?.version ?? "", "github.com/" + part.upstream.repo, part.upstream.at ?? "")
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         objectName: "sourceRefusal"
         Layout.fillWidth: true
         visible: !!part.upstream.refusal
@@ -124,7 +124,7 @@ ColumnLayout {
             objectName: "sourceVersions"
             visible: part.customise.versions.length > 0
             purpose: qsTr("Version")
-            displayText: currentLabel || qsTr("Choose a Version")
+            displayText: currentLabel || qsTr("Choose a version")
             options: part.customise.versions.map(found => ({
                         label: found.version,
                         value: found.tag,
@@ -197,7 +197,7 @@ ColumnLayout {
         // Only the count, because new rows after each switch would take the focus away.
         model: part.patches.length
 
-        delegate: Controls.CheckBox {
+        delegate: CheckBox {
             id: kept
 
             required property int index

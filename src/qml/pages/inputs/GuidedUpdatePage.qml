@@ -167,7 +167,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "guidedStopped"
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.smallSpacing
@@ -199,7 +199,7 @@ Kirigami.ScrollablePage {
             ]
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "guidedDone"
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.smallSpacing

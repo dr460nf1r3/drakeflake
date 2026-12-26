@@ -109,7 +109,7 @@ Kirigami.Page {
                             label: storage
                         }))
                 currentValue: page.model.storage
-                purpose: qsTr("Store in:")
+                purpose: qsTr("Store in")
 
                 onPicked: value => page.model.set_storage(value)
             }
@@ -211,7 +211,7 @@ Kirigami.Page {
         visible: page.model.available
         spacing: Kirigami.Units.smallSpacing
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             objectName: "impermanenceNotice"
             visible: page.notice.length > 0

@@ -146,7 +146,7 @@ GridLayout {
         Repeater {
             model: form.nodeNames
 
-            delegate: Controls.CheckBox {
+            delegate: CheckBox {
                 id: first
 
                 required property string modelData
@@ -276,7 +276,7 @@ GridLayout {
                 }
             ]
 
-            delegate: Controls.CheckBox {
+            delegate: CheckBox {
                 id: flag
 
                 required property var modelData

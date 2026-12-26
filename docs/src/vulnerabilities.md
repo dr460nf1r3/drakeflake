@@ -43,7 +43,7 @@ and version numbers, so:
 
 An empty list is therefore no proof that nothing is vulnerable.
 
-To get a fix, [update nixpkgs](inputs.md) and rebuild. **Why is it here?** opens
+To get a fix, [update nixpkgs](inputs.md) and rebuild. **Why Is It Here?** opens
 the [Installed](installed.md) page, which shows what brings the package in.
 
 ## Hide an entry

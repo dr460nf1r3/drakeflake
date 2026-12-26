@@ -52,7 +52,7 @@ SettingsSection {
 
     onLoadedTargetChanged: section.showTarget()
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         Layout.columnSpan: section.columns
         visible: section.system.target_error.length > 0

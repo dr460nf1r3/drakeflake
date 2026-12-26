@@ -52,7 +52,7 @@ Kirigami.ScrollablePage {
             text: qsTr("%1 packages match, the first %2 are listed.").arg(page.found.matches).arg(page.found.rows.length)
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "packageHistoryError"
             Layout.fillWidth: true
             visible: page.generations.timeline_error.length > 0

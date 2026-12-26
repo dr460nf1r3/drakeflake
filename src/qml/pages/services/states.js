@@ -7,21 +7,21 @@ function isRetrying(unit) {
 // systemd's own words are for people who know it. An unknown one is shown as it is.
 function text(unit) {
     if (isRetrying(unit))
-        return qsTr("Keeps crashing");
+        return qsTr("keeps crashing");
 
     switch (unit.active) {
     case "active":
-        return unit.sub === "running" ? qsTr("Running") : unit.sub === "waiting" ? qsTr("Waiting") : qsTr("Active");
+        return unit.sub === "running" ? qsTr("running") : unit.sub === "waiting" ? qsTr("waiting") : qsTr("active");
     case "reloading":
-        return qsTr("Reloading");
+        return qsTr("reloading");
     case "failed":
-        return qsTr("Failed");
+        return qsTr("failed");
     case "activating":
-        return qsTr("Starting");
+        return qsTr("starting");
     case "deactivating":
-        return qsTr("Stopping");
+        return qsTr("stopping");
     case "inactive":
-        return qsTr("Not running");
+        return qsTr("not running");
     default:
         return unit.active;
     }

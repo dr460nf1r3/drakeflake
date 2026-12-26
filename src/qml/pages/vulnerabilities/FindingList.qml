@@ -81,7 +81,7 @@ ColumnLayout {
 
     LabelButton {
         objectName: "vulnerableReasons"
-        text: qsTr("Why is it here?")
+        text: qsTr("Why Is It Here?")
         icon.name: "drive-harddisk"
 
         onClicked: details.reasonsRequested()

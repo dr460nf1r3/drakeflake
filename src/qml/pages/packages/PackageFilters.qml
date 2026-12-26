@@ -57,7 +57,7 @@ Flow {
         }
     }
 
-    Controls.CheckBox {
+    CheckBox {
         id: installedOnly
 
         height: filters.rowHeight
@@ -67,7 +67,7 @@ Flow {
         onToggled: filters.onlyInstalledToggled(installedOnly.checked)
     }
 
-    Controls.CheckBox {
+    CheckBox {
         id: commandMode
 
         height: filters.rowHeight

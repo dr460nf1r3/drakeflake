@@ -25,7 +25,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: Kirigami.Units.smallSpacing
 
-    Controls.CheckBox {
+    CheckBox {
         id: loadedBox
 
         objectName: "fleetTrayChecks"

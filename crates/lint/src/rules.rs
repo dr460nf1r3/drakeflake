@@ -16,6 +16,7 @@ mod semicolon;
 mod separate;
 #[cfg(test)]
 mod tests;
+mod ui_text;
 mod untranslated;
 mod variant_label;
 
@@ -31,7 +32,7 @@ use crate::structure;
 const EXCERPT_CHARS: usize = 50;
 
 /// Findings on one spot keep this order, since sorting by position is stable.
-const CHECKS: [Check; 18] = [
+const CHECKS: [Check; 19] = [
     artifacts::check,
     bare_component::check,
     blank_before::check,
@@ -48,6 +49,7 @@ const CHECKS: [Check; 18] = [
     restating::check,
     semicolon::check,
     separate::check,
+    ui_text::check,
     untranslated::check,
     variant_label::check,
 ];

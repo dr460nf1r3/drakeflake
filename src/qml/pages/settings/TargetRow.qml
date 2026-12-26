@@ -58,7 +58,7 @@ RowLayout {
         }
     }
 
-    Controls.CheckBox {
+    CheckBox {
         id: trayBox
 
         objectName: "targetTray"
@@ -88,7 +88,7 @@ RowLayout {
 
     IconButton {
         objectName: "targetUp"
-        text: qsTr("Move Up")
+        text: qsTr("Move up")
         icon.name: "go-up"
         enabled: row.index > 0
 
@@ -97,7 +97,7 @@ RowLayout {
 
     IconButton {
         objectName: "targetDown"
-        text: qsTr("Move Down")
+        text: qsTr("Move down")
         icon.name: "go-down"
         enabled: row.index < row.count - 1
 

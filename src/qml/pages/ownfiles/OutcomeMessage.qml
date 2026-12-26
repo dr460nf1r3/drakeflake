@@ -6,7 +6,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 
-Kirigami.InlineMessage {
+InlineMessage {
     id: message
 
     required property var app

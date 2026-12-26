@@ -88,7 +88,7 @@ ColumnLayout {
 
                 objectName: "unitSettingOn"
                 visible: setting.modelData.on !== null
-                text: setting.modelData.on === true ? qsTr("On") : qsTr("Off")
+                text: setting.modelData.on === true ? qsTr("on") : qsTr("off")
                 tone: setting.modelData.on === true ? "positive" : "neutral"
             }
         }

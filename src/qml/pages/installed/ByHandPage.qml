@@ -47,7 +47,7 @@ Kirigami.ScrollablePage {
                 text: qsTr("These packages are in your user profile (nix profile or nix-env). An update of the configuration does not update them. Add a package to the configuration and apply, then remove the copy in the profile.")
             }
 
-            Kirigami.InlineMessage {
+            InlineMessage {
                 objectName: "byHandError"
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.smallSpacing

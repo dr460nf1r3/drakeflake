@@ -246,7 +246,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             Layout.fillWidth: true
             visible: page.known && !page.editable
             type: Kirigami.MessageType.Information

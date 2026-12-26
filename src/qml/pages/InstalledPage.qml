@@ -112,7 +112,7 @@ Kirigami.ScrollablePage {
                 onPicked: value => page.order = value
             }
 
-            Controls.CheckBox {
+            CheckBox {
                 objectName: "installedSeveral"
                 height: orderBox.height
                 text: qsTr("Only with several versions")
@@ -122,7 +122,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "installedByHand"
             Layout.fillWidth: true
             visible: page.installed.by_hand.length > 0

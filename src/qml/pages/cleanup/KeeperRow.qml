@@ -79,7 +79,7 @@ Controls.Control {
             horizontalAlignment: Text.AlignRight
             textFormat: Text.PlainText
             opacity: row.modelData.freed > 0 ? 1 : 0.75
-            text: row.modelData.freed > 0 ? Helpers.size(row.modelData.freed) : qsTr("Shared")
+            text: row.modelData.freed > 0 ? Helpers.size(row.modelData.freed) : qsTr("shared")
         }
 
         // The slots stay without their button, so the sizes line up.

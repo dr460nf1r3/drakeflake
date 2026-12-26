@@ -70,6 +70,7 @@ const fn suppressible(rule: Rule) -> bool {
         | Rule::Restating
         | Rule::Semicolon
         | Rule::SeparateStatements
+        | Rule::UiText
         | Rule::Untranslated
         | Rule::VariantLabel => true,
     }

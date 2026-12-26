@@ -15,6 +15,7 @@ mod restating;
 mod semicolon;
 mod separate;
 mod suppression;
+mod ui_text;
 mod untranslated;
 mod variant_label;
 

@@ -142,7 +142,7 @@ Kirigami.ScrollablePage {
     ColumnLayout {
         spacing: 0
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "pullsLimit"
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing
@@ -152,7 +152,7 @@ Kirigami.ScrollablePage {
             text: qsTr("GitHub's request limit is reached. It answers again on %1. The list shows what was known before.").arg(Helpers.formatDate(page.pullsModel.limited_until))
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "pullsProblem"
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing
@@ -173,7 +173,7 @@ Kirigami.ScrollablePage {
             ]
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "pullsMessage"
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing

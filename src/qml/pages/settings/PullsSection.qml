@@ -94,7 +94,7 @@ SettingsSection {
             text: qsTr("Nothing is sent to GitHub while no pull request is tracked.")
         }
 
-        Controls.CheckBox {
+        CheckBox {
             id: loginBox
 
             objectName: "pullsLogin"

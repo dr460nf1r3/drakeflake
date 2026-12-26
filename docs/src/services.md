@@ -14,12 +14,12 @@ mounts, sockets and the units of systemd itself.
 
 | State              | Meaning                                                         |
 | ------------------ | --------------------------------------------------------------- |
-| **Running**        | The program runs                                                |
-| **Active**         | It did its work and has no running program, or it is mounted    |
-| **Waiting**        | A timer that waits for its next time                            |
-| **Not running**    | Stopped, or not started since the computer was switched on      |
-| **Keeps crashing** | The program ended with an error and systemd will start it again |
-| **Failed**         | The program ended with an error and systemd does not try again  |
+| **running**        | The program runs                                                |
+| **active**         | It did its work and has no running program, or it is mounted    |
+| **waiting**        | A timer that waits for its next time                            |
+| **not running**    | Stopped, or not started since the computer was switched on      |
+| **keeps crashing** | The program ended with an error and systemd will start it again |
+| **failed**         | The program ended with an error and systemd does not try again  |
 
 The tag **your user** marks a unit that belongs to your login session and not to
 the whole system.
@@ -76,9 +76,9 @@ end your session or cut the network, for example `display-manager.service` or
 
 ## After a switch
 
-DrakeFlake compares the failed services from before a switch with those after it,
-and looks again ten seconds later. A service that failed before the switch is not
-counted. If new ones failed, the **Console** says so, and **Show Services** opens
-this page with the first one. They are marked **Since the last switch**. If one
-fails later than that, the tray reports it under **Failed services**, see
-[Flake inputs](inputs.md).
+DrakeFlake compares the failed services from before a switch with those after
+it, and looks again ten seconds later. A service that failed before the switch
+is not counted. If new ones failed, the **Console** says so, and
+**Show Services** opens this page with the first one. They are marked
+**since the last switch**. If one fails later than that, the tray reports it
+under **Failed services**, see [Flake inputs](inputs.md).

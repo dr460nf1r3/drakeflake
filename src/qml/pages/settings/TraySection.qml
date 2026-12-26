@@ -43,7 +43,7 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.CheckBox {
+        CheckBox {
             id: trayBox
 
             text: qsTr("Start at login")
@@ -78,7 +78,7 @@ SettingsSection {
     RowLayout {
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.CheckBox {
+        CheckBox {
             id: updatesBox
 
             objectName: "trayUpdates"
@@ -121,7 +121,7 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.CheckBox {
+        CheckBox {
             id: remoteBox
 
             objectName: "trayRemote"
@@ -147,7 +147,7 @@ SettingsSection {
         text: qsTr("Flake changes:")
     }
 
-    Controls.CheckBox {
+    CheckBox {
         id: watchBox
 
         text: qsTr("Evaluate the flake in the background when its files change")
@@ -208,7 +208,7 @@ SettingsSection {
                 }
             ]
 
-            delegate: Controls.CheckBox {
+            delegate: CheckBox {
                 id: reportBox
 
                 required property var modelData

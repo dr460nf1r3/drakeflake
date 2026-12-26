@@ -133,7 +133,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Newly set: %1 · changed: %2 · no longer set: %3").arg(page.countOf("set")).arg(page.countOf("changed")).arg(page.countOf("unset"))
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "compareUnread"
             Layout.fillWidth: true
             visible: page.compared && page.comparison.unread.length > 0
@@ -141,7 +141,7 @@ Kirigami.ScrollablePage {
             text: page.compared ? Helpers.richText(qsTr("Left out, because the Home Manager settings do not evaluate on one side: %1").arg(page.comparison.unread.join(", "))) : ""
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "compareSkipped"
             Layout.fillWidth: true
             visible: page.compared && page.comparison.skipped > 0
@@ -149,7 +149,7 @@ Kirigami.ScrollablePage {
             text: page.compared && page.comparison.skipped === 1 ? qsTr("1 option is left out, because it does not evaluate on one side.") : qsTr("%1 options are left out, because they do not evaluate on one side.").arg(page.compared ? page.comparison.skipped : 0)
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "compareError"
             Layout.fillWidth: true
             visible: page.generations.comparison_error.length > 0 && !page.repicked

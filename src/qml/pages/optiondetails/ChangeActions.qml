@@ -133,7 +133,7 @@ ColumnLayout {
         text: changeActions.writeRefusal
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         objectName: "checkMessage"
         visible: changeActions.checkStatus.length > 0
