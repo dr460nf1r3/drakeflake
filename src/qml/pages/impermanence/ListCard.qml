@@ -6,7 +6,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 
-Rectangle {
+CardBackground {
     id: card
 
     property alias model: list.model
@@ -15,6 +15,7 @@ Rectangle {
     readonly property alias count: list.count
     property alias hint: placeholder.text
     property alias hintExplanation: placeholder.explanation
+    property alias hintAction: placeholder.helpfulAction
     property bool hintShown: list.count === 0
 
     // A new array starts at the top without a current row, so a changed list takes both over.
@@ -28,11 +29,6 @@ Rectangle {
         list.contentY = list.originY + top;
         list.returnToBounds();
     }
-
-    radius: Kirigami.Units.cornerRadius
-    color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.6)
-    border.width: 1
-    border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
 
     Controls.ScrollView {
         anchors.fill: parent

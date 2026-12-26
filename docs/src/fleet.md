@@ -73,10 +73,10 @@ shows as many columns as fit at their full width and hides the rest, in this
 order of importance: Node, Online, State, In Sync, Failed Units, Reboot, Test
 Live, Target, Last Deploy, Tags, Commit, Kernel, Uptime, nixpkgs, Disk, Last
 Checked. The first column in this order that does not fit hides every column
-after it, even a narrow one. The box, Node, Online, State and the buttons always show. A wider
+after it, even a narrow one. The box, Node, Online and the buttons always show. A wider
 window, or a closed sidebar, brings hidden columns back. The
-[row details](#row-details) list the value of every column, so a hidden column
-loses nothing.
+[row details](#row-details) list the values of the hidden columns, so nothing is
+lost.
 
 A cell with a dimmed dash has no value, for example before the first check
 or while the node is offline. "no" means the node answered and the answer is
@@ -87,8 +87,9 @@ A node with `targetHost = null` says "local only". colmena can only deploy it
 with `colmena apply-local` on the node itself.
 
 A node whose deployment options do not evaluate, for example because a value
-throws or has no definition, keeps its row. Its State cell shows Nix's error
-message, and the other nodes still list. Fix the node in the hive, then click
+throws or has no definition, keeps its row. Its State cell says "does not
+evaluate", the [row details](#row-details) show Nix's error message, and the
+other nodes still list. Fix the node in the hive, then click
 **Refresh**. The app reads the error messages of at most eight such nodes.
 
 Some errors, for example a missing attribute, stop the evaluation of the whole
@@ -461,7 +462,8 @@ To deploy, check the box at the start of each node row you want, then click
 
 The sheet shows:
 
-- the nodes it deploys, and below them each node it leaves out with the
+- the nodes it deploys, a warning with the ones that were offline at the last
+  check, and each node it leaves out with the
   reason,
 - the [deploy options](#deploy-options) of the whole deploy,
 - each node with the options that apply to it, see

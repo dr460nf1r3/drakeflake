@@ -28,18 +28,25 @@ LoadingMessage {
         case "waiting":
             return Helpers.richText(message.tree.installed.error);
         case "unchecked":
-            return qsTr("Click “Check Impact…” on the page with your changes. It builds the system without activating it.");
+            return qsTr("The impact check of your changes builds the system without activating it.");
         default:
             return Helpers.fill(qsTr("This system has no package with the name %1. It can have another name in the store."), Helpers.richText(message.dependencies.wanted));
         }
     }
 
     helpfulAction: Kirigami.Action {
-        enabled: message.dependencies.status === "missing" && !message.dependencies.of_staged
-        text: qsTr("Search in Installed")
-        icon.name: "search"
+        readonly property bool unchecked: message.dependencies.status === "unchecked"
+
+        enabled: unchecked || (message.dependencies.status === "missing" && !message.dependencies.of_staged)
+        text: unchecked ? qsTr("Show Changes") : qsTr("Search in Installed")
+        icon.name: unchecked ? "go-next" : "search"
 
         onTriggered: {
+            if (unchecked) {
+                message.tree.app.showSection("changes");
+                return;
+            }
+
             const name = message.dependencies.wanted;
             message.tree.app.showSection("installed");
             message.tree.app.sectionPages.installed.searchFor(name);

@@ -33,9 +33,9 @@ Row {
         elide: Text.ElideRight
         text: Status.brokenText(cell.modelData)
         color: Kirigami.Theme.negativeTextColor
-        Controls.ToolTip.visible: brokenHover.hovered && broken.truncated
+        Controls.ToolTip.visible: brokenHover.hovered && (cell.modelData.error || "").length > 0
         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-        Controls.ToolTip.text: Helpers.richText(broken.text)
+        Controls.ToolTip.text: Helpers.richText(cell.modelData.error || "")
 
         HoverHandler {
             id: brokenHover

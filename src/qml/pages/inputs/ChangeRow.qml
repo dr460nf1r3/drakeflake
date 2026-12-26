@@ -19,7 +19,14 @@ RowLayout {
     spacing: Kirigami.Units.largeSpacing
 
     Controls.Label {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+        id: nameLabel
+
+        readonly property real wanted: Math.max(Kirigami.Units.gridUnit * 14, Math.ceil(nameLabel.implicitWidth))
+
+        Layout.fillWidth: true
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 8
+        Layout.preferredWidth: nameLabel.wanted
+        Layout.maximumWidth: nameLabel.wanted
         textFormat: Text.PlainText
         text: row.name
         elide: Text.ElideRight

@@ -72,7 +72,7 @@ in other Mac apps:
 - With "Reduce transparency" turned on in the Accessibility settings, macOS
   draws the window solid instead.
 - The sidebar and the toolbars have no separating lines, like native Mac
-  windows. The status bar shows one only while a task runs.
+  windows. Only the status bar at the bottom has one.
 
 ## Dock and notifications
 

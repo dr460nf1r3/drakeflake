@@ -9,7 +9,7 @@ a diff before a file is changed.
 ![The Check-Up page with the diff of two fixes](images/checkup.png)
 
 The check runs when you open the page. After an edit in another program, click
-**Check**. With **Show** you choose one kind of entry.
+**Check for Leftovers**. With **Show** you choose one kind of entry.
 
 | Label                | Meaning                                                                           | Found by                                        |
 | -------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -30,8 +30,8 @@ write them again. Files that git ignores are left out.
 ## Fix an entry
 
 1. Click **Fix…** on an entry, or **Fix All…** for everything in the list that
-   can be fixed. deadnix only fixes whole files, so its button is
-   **Fix This File…**.
+   can be fixed. deadnix only fixes whole files, so **Fix…** on dead code fixes
+   all dead code of that file.
 2. Read the diff of every file on the **Review Fixes** page.
 3. Click **Change 1 File**, or **Change … Files**.
 
@@ -84,7 +84,7 @@ to open the place in your editor.
 
 Click **Find Settings Without Effect** to look for settings in your files that can
 go. This evaluates the selected host several times and takes from a few seconds to
-some minutes, so it does not run with **Check**. Once you have searched, every
+some minutes, so it does not run with **Check for Leftovers**. Once you have searched, every
 later check searches again.
 
 | Text                                                  | Meaning                                                                  |

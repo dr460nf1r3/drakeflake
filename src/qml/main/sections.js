@@ -171,7 +171,7 @@ function all() {
             name: "checkup",
             group: 1,
             title: qsTr("Check-Up"),
-            icon: "tools-check-spelling",
+            icon: "view-calendar-tasks",
             tooltip: qsTr("Unused inputs, second copies, dead code and improvements in your flake"),
             help: "checkup.md"
         },
@@ -214,7 +214,7 @@ function all() {
             name: "impermanence",
             group: 1,
             title: qsTr("Impermanence"),
-            icon: "edit-clear-history",
+            icon: "window-pin",
             tooltip: qsTr("What survives a reboot and what is removed"),
             help: "impermanence.md",
             term: "impermanence",
@@ -301,6 +301,11 @@ function offered(name, macos, wholeSystem) {
     if (section === null)
         return true;
     return (section.linuxOnly !== true || !macos) && (section.wholeSystem !== true || wholeSystem !== false);
+}
+
+// The entries of the sidebar on this system, `on` says what it has.
+function sidebar(on) {
+    return all().filter(entry => entry.viewOf === undefined && offered(entry.name, on.macos, on.wholeSystem) && (entry.needsGenerations !== true || on.generations) && (entry.needsHive !== true || on.hive));
 }
 
 // The entry that is highlighted for a page without its own.

@@ -43,7 +43,7 @@ Kirigami.ScrollablePage {
             id: configuredSearch
 
             Layout.fillWidth: true
-            placeholderText: qsTr("Filter configured options")
+            placeholderText: qsTr("Search configured options")
             text: page.app.configuredQuery
 
             onQueryEdited: query => page.app.configuredQuery = query
@@ -100,14 +100,14 @@ Kirigami.ScrollablePage {
 
         NoSystemMessage {
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             app: page.app
         }
 
         LoadingMessage {
             objectName: "configuredPlaceholder"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0 && page.system.target_error.length === 0
             busy: !page.configured.values_ready && page.configured.values_error.length === 0
             icon.name: busy ? "" : page.configured.values_error.length > 0 ? "data-error" : "view-list-details"
@@ -119,7 +119,15 @@ Kirigami.ScrollablePage {
             explanation: {
                 if (page.configured.values_error.length > 0)
                     return Helpers.richText(page.configured.values_error);
-                return busy ? qsTr("Reading every option your host sets. The first run can take several minutes. Afterwards it is cached.") : qsTr("Try another search.");
+                return busy ? qsTr("Reading every option your host sets. The first run can take several minutes. Afterwards it is cached.") : qsTr("Try fewer or different words.");
+            }
+
+            helpfulAction: Kirigami.Action {
+                enabled: page.configured.values_ready && page.app.configuredQuery.length > 0
+                text: qsTr("Clear Search")
+                icon.name: "edit-clear"
+
+                onTriggered: configuredSearch.clearSearch()
             }
 
             LoadExplanation {

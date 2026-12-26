@@ -85,7 +85,10 @@ fn find_causes(hub: &Hub, nix: &Nix, names: &BTreeMap<String, String>) {
 
     match build_causes(nix, &target, names) {
         Ok(causes) => hub.mail.installed.post(InstalledMsg::Causes(causes)),
-        Err(error) => log::warn!("cannot tell why packages were built: {error}"),
+        Err(error) => log::log!(
+            error.log_level(),
+            "cannot tell why packages were built: {error}"
+        ),
     }
 }
 

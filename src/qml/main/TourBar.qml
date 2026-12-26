@@ -21,6 +21,12 @@ Rectangle {
     implicitHeight: content.implicitHeight + Kirigami.Units.largeSpacing * 2
     color: Kirigami.Theme.backgroundColor
 
+    // The focus of the vanished Next would go to Unstage, which then looks like a second default.
+    onAtEndChanged: {
+        if (bar.atEnd && nextButton.activeFocus)
+            Qt.callLater(finishButton.forceActiveFocus);
+    }
+
     Kirigami.Separator {
         anchors {
             left: parent.left
@@ -98,6 +104,7 @@ Rectangle {
 
             LabelButton {
                 objectName: "tourSkip"
+                visible: !bar.atEnd
                 text: qsTr("Skip Tour")
                 icon.name: "dialog-cancel"
 
@@ -123,6 +130,8 @@ Rectangle {
             }
 
             LabelButton {
+                id: nextButton
+
                 objectName: "tourNext"
                 visible: !bar.atEnd
                 text: qsTr("Next")
@@ -143,6 +152,8 @@ Rectangle {
             }
 
             LabelButton {
+                id: finishButton
+
                 objectName: "tourFinish"
                 visible: bar.atEnd
                 text: bar.tour.staged ? qsTr("Keep") : qsTr("Finish")

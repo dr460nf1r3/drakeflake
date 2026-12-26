@@ -12,7 +12,7 @@ mod value;
 pub use drakeflake_render::wrap_expression;
 pub use error::{ExpressionError, InputError, Position};
 pub use expression::parse_expression;
-pub use input::{parse_input, parse_package};
+pub use input::{items_of, parse_input, parse_package};
 pub use option_type::{Editor, OptionType, ValueShape, value_shape};
 pub use paths::{has_relative_path, paths_from, relative_path};
 pub use search::{HitKind, SourceHit, search_source};

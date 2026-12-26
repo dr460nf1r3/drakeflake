@@ -62,6 +62,8 @@ Kirigami.ScrollablePage {
 
         LoadingMessage {
             Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+            Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Kirigami.Units.gridUnit * 4
             visible: page.own.targets.length === 0
             busy: page.own.listing

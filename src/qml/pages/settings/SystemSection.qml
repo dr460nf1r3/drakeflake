@@ -54,16 +54,16 @@ SettingsSection {
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         visible: section.system.target_error.length > 0
         type: Kirigami.MessageType.Error
         text: Helpers.richText(section.system.target_error)
     }
 
     SectionHeading {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.topMargin: 0
-        text: qsTr("System")
+        text: qsTr("Flake and Host")
     }
 
     FieldLabel {
@@ -188,7 +188,7 @@ SettingsSection {
             display: Controls.AbstractButton.IconOnly
             Controls.ToolTip.visible: chooseFolderButton.hovered || chooseFolderButton.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-            Controls.ToolTip.text: qsTr("Choose a folder. The app writes default.nix inside it (drakeflake.nix with a single-file layout)")
+            Controls.ToolTip.text: qsTr("Choose a folder. The app writes default.nix in it, or drakeflake.nix with a single file.")
 
             onClicked: section.chooseOutputFolder()
         }

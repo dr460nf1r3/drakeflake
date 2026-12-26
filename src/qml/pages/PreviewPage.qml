@@ -2,50 +2,53 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
 
-Kirigami.Page {
+Kirigami.ScrollablePage {
     id: page
 
     required property var app
     readonly property bool isPreview: true
-    property string text: ""
+    property var preview: ({
+            files: [],
+            error: ""
+        })
     property string pendingMode: ""
     readonly property var tourAnchors: ({
-            file: flick
+            file: files
         })
 
     function refresh(): void {
-        page.text = page.app.changeModel.preview();
+        page.preview = page.app.changeModel.preview_files();
     }
 
     title: qsTr("Preview")
-    padding: 0
 
     actions: [
+        // Another text than the button that opened the page, and deaf to the second half of a double click on it.
         Kirigami.Action {
-            text: qsTr("Review and Apply…")
-            icon.name: "document-preview-archive"
             objectName: "previewApply"
+            text: qsTr("Save and Build")
+            icon.name: "run-build"
+            displayHint: Kirigami.DisplayHint.KeepVisible
             enabled: Helpers.canApply(page.app)
             visible: page.pendingMode !== ""
-            tooltip: qsTr("Save the file and rebuild, asking before it activates")
+            tooltip: qsTr("Save the file and build the system, then ask before it is activated")
 
-            onTriggered: page.app.reviewApply(page.pendingMode)
+            onTriggered: if (!opening.running)
+                page.app.reviewApply(page.pendingMode)
         },
         Kirigami.Action {
             text: qsTr("Copy")
             icon.name: "edit-copy"
             displayHint: Kirigami.DisplayHint.IconOnly
+            tooltip: qsTr("Copy all files")
 
-            onTriggered: {
-                edit.selectAll();
-                edit.copy();
-                edit.deselect();
-            }
+            onTriggered: clipboard.copyText(page.app.changeModel.preview())
         },
         Kirigami.Action {
             text: qsTr("Close")
@@ -56,7 +59,11 @@ Kirigami.Page {
         }
     ]
 
-    Component.onCompleted: page.refresh()
+    onPendingModeChanged: opening.restart()
+    Component.onCompleted: {
+        page.refresh();
+        opening.restart();
+    }
 
     Connections {
 
@@ -68,53 +75,75 @@ Kirigami.Page {
         target: page.app.changeModel
     }
 
-    Rectangle {
-        id: background
+    Timer {
+        id: opening
 
-        anchors.fill: parent
-        Kirigami.Theme.colorSet: Kirigami.Theme.View
-        Kirigami.Theme.inherit: false
-        color: highlighter.hasColors ? highlighter.backgroundColor : Kirigami.Theme.backgroundColor
+        interval: Application.styleHints.mouseDoubleClickInterval
+    }
 
-        Flickable {
-            id: flick
+    ColumnLayout {
+        spacing: Kirigami.Units.largeSpacing
 
-            anchors.fill: parent
-            clip: true
-            contentWidth: Math.max(width, edit.implicitWidth)
-            contentHeight: Math.max(height, edit.implicitHeight)
-            boundsBehavior: Flickable.StopAtBounds
+        Clipboard {
+            id: clipboard
+        }
 
-            Controls.ScrollBar.vertical: Controls.ScrollBar {
-            }
-            Controls.ScrollBar.horizontal: Controls.ScrollBar {
-            }
+        Controls.Label {
+            Layout.fillWidth: true
+            visible: page.pendingMode !== "" && page.preview.error.length === 0
+            wrapMode: Text.Wrap
+            text: qsTr("These files are written, and then the system is built. You are asked before it is activated.")
+        }
 
-            TextEdit {
-                id: edit
+        ErrorMessage {
+            objectName: "previewError"
+            Layout.fillWidth: true
+            problems: page.preview.error.length > 0 ? page.preview.error.split("\n") : []
+        }
 
-                width: flick.contentWidth
-                height: flick.contentHeight
-                padding: Kirigami.Units.largeSpacing
-                readOnly: true
-                selectByMouse: true
-                textFormat: TextEdit.PlainText
-                wrapMode: TextEdit.NoWrap
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                color: highlighter.hasColors ? highlighter.textColor : Kirigami.Theme.textColor
-                selectionColor: Kirigami.Theme.highlightColor
-                selectedTextColor: Kirigami.Theme.highlightedTextColor
-                text: page.text
+        ColumnLayout {
+            id: files
 
-                // "### path" headers are Nix comments, so the whole preview highlights.
-                NixHighlighter {
-                    id: highlighter
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
 
-                    textEdit: edit
-                    themeName: page.app.highlightTheme
-                    dark: Kirigami.ColorUtils.brightnessForColor(background.Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
+            Repeater {
+                model: page.preview.files
+
+                delegate: ColumnLayout {
+                    id: file
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Controls.Label {
+                        objectName: "previewFile"
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WrapAnywhere
+                        font.family: Kirigami.Theme.fixedWidthFont.family
+                        font.bold: true
+                        text: file.modelData.file
+                    }
+
+                    CodeBlock {
+                        Layout.fillWidth: true
+                        themeName: page.app.highlightTheme
+                        text: file.modelData.text
+                    }
                 }
             }
+        }
+
+        Controls.Label {
+            Layout.fillWidth: true
+            visible: page.preview.files.length > 0
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
+            opacity: 0.75
+            text: qsTr("The line drakeflake-state holds the settings for the app. It is shortened here.")
         }
     }
 }

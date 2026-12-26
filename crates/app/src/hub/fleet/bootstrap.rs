@@ -158,7 +158,7 @@ impl Exclusive {
             }
             Err(FleetProblem::InputBuild(error)) => {
                 let why = format!(
-                    "The nixos-anywhere input of the flake does not build: {error} In Settings → Services, set nixos-anywhere to the one in PATH."
+                    "The nixos-anywhere input of the flake does not build: {error} In Settings → Integrations, set nixos-anywhere to the one in PATH."
                 );
 
                 return self.not_started(job.asked, &why, report);

@@ -157,7 +157,12 @@ function steps(test) {
                 test.check(count("shell") === 0, "a dev shell to keep would go");
                 test.check(nh ? page.preview.freed < all : page.preview.freed === all, "keeping the shells frees " + page.preview.freed + " of " + all);
                 test.findChild(page, "cleanupKeepShells").checked = false;
-                page.previewSheet.open();
+
+                // Only the plain suite replaces nh.
+                if (test.isPlain)
+                    test.findChild(page, "cleanupStart").clicked();
+                else
+                    page.previewSheet.open();
             },
             until: () => test.app.pageStack.items[0].previewSheet.opened,
             delay: 600

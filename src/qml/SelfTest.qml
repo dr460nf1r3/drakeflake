@@ -30,6 +30,8 @@ import "selftest/hardware.js" as Hardware
 import "selftest/maintenance.js" as Maintenance
 import "selftest/settings.js" as Settings
 import "selftest/menu.js" as Menu
+import "selftest/merging.js" as Merging
+import "selftest/narrow.js" as Narrow
 import "selftest/window.js" as WindowState
 import "selftest/choices.js" as Choices
 import "selftest/edge.js" as Edge
@@ -51,6 +53,7 @@ import "selftest/entries.js" as Entries
 import "selftest/explain.js" as Explain
 import "selftest/packageplaces.js" as PackagePlaces
 import "selftest/recipes.js" as Recipes
+import "selftest/recipesmore.js" as RecipesMore
 import "selftest/standalone.js" as Standalone
 import "selftest/ownfiles.js" as OwnFiles
 import "selftest/ownvalues.js" as OwnValues
@@ -86,7 +89,7 @@ Item {
     readonly property bool isMissing: test.app ? test.app.systemModel.selftest("suite") === "missing" : false
     readonly property bool isHive: test.app ? test.app.systemModel.selftest("suite") === "hive" : false
     readonly property bool isStandalone: test.app ? test.app.systemModel.selftest("suite") === "standalone" : false
-    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isStandalone ? Standalone.steps(test) : test.isHive ? [].concat(Fleet.steps(test), FleetNodes.steps(test), FleetDeploy.steps(test), FleetUpkeep.steps(test), GitSync.steps(test), FleetBootstrap.steps(test)) : test.isDarwin ? [].concat(Darwin.steps(test), Targets.darwin(test), Overview.flakeSource(test), DevShells.darwin(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), Tour.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), test.isPlain ? Rescue.notNow(test) : [], Packages.search(test), Overview.steps(test), Intent.steps(test), FleetNodes.hidden(test), Overview.flakeSource(test), Functions.steps(test), Dependencies.unchecked(test), Changes.review(test), Dependencies.newSystem(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Apps.steps(test), Details.steps(test), Upgrade.beforeUpdate(test), Inputs.steps(test), Pulls.steps(test), Pins.steps(test), Hardware.steps(test), Customise.steps(test), CustomiseSource.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Maintenance.steps(test), Installed.steps(test), Dependencies.installed(test), Services.steps(test), Vulnerabilities.steps(test), Upgrade.steps(test), OwnFiles.rename(test), Checkup.steps(test), DevShells.steps(test), OwnFiles.change(test), OwnValues.steps(test), OwnPlaces.write(test), OwnEntries.steps(test), OwnLists.steps(test), OwnUseless.steps(test), AddInput.steps(test), Caches.steps(test), Secrets.steps(test), Settings.steps(test), Krunner.steps(test), Menu.steps(test), Docs.steps(test), Glossary.steps(test), Tour.steps(test), WindowState.steps(test), Choices.steps(test), PackagePlaces.steps(test), Recipes.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), test.applyMode === "" ? [] : [].concat(Compare.steps(test), OwnFiles.move(test), OwnPlaces.adopt(test)), test.isPlain ? Targets.steps(test) : [], Setup.fromScratch(test), test.isPlain ? Explain.steps(test) : [], Entries.steps(test)), [
+    readonly property var steps: [].concat(test.isMissing ? Missing.steps(test) : test.isStandalone ? Standalone.steps(test) : test.isHive ? [].concat(Fleet.steps(test), FleetNodes.steps(test), FleetDeploy.steps(test), FleetUpkeep.steps(test), GitSync.steps(test), FleetBootstrap.steps(test), Narrow.steps(test)) : test.isDarwin ? [].concat(Darwin.steps(test), Targets.darwin(test), Overview.flakeSource(test), DevShells.darwin(test), Edge.darwin(test), Menu.steps(test), Docs.steps(test), Tour.steps(test), WindowState.steps(test), Setup.steps(test), Setup.fromScratch(test)) : [].concat(Options.basics(test), test.isPlain ? Rescue.notNow(test) : [], Packages.search(test), Overview.steps(test), Intent.steps(test), FleetNodes.hidden(test), Overview.flakeSource(test), Functions.steps(test), Dependencies.unchecked(test), test.isPlain ? Merging.list(test) : [], Changes.review(test), Dependencies.newSystem(test), Home.steps(test), Impermanence.steps(test), Packages.sets(test), Apps.steps(test), Details.steps(test), Upgrade.beforeUpdate(test), Inputs.steps(test), Pulls.steps(test), Pins.steps(test), Hardware.steps(test), Customise.steps(test), CustomiseSource.steps(test), Inputs.quit(test), Options.values(test), Options.tree(test), Merging.tree(test), Maintenance.steps(test), Installed.steps(test), Dependencies.installed(test), Services.steps(test), Vulnerabilities.steps(test), Upgrade.steps(test), OwnFiles.rename(test), Checkup.steps(test), DevShells.steps(test), OwnFiles.change(test), OwnValues.steps(test), OwnPlaces.write(test), OwnEntries.steps(test), OwnLists.steps(test), OwnUseless.steps(test), AddInput.steps(test), Caches.steps(test), Secrets.steps(test), Settings.steps(test), Krunner.steps(test), Narrow.steps(test), Menu.steps(test), Docs.steps(test), Glossary.steps(test), Tour.steps(test), WindowState.steps(test), Choices.steps(test), PackagePlaces.steps(test), Recipes.steps(test), RecipesMore.steps(test), Edge.steps(test), Setup.steps(test), Options.stress(test), Changes.apply(test), Output.steps(test), test.applyMode === "" ? [] : [].concat(Compare.steps(test), OwnFiles.move(test), OwnPlaces.adopt(test)), test.isPlain ? Targets.steps(test) : [], Setup.fromScratch(test), test.isPlain ? Explain.steps(test) : [], Entries.steps(test)), [
         {
             name: "done",
             run: () => {
@@ -129,7 +132,11 @@ Item {
             top = top.parent;
 
         const bar = test.app.menuBar;
-        bar.hiddenForShot = test.app.systemModel.selftest("theme") !== "" && !name.includes("menu");
+        const themed = test.app.systemModel.selftest("theme") !== "";
+        bar.hiddenForShot = themed && !name.includes("menu");
+        const overview = test.app.sectionPages.overview;
+        if (overview)
+            overview.versionHiddenForShot = themed;
 
         // One image pixel per point, so a Retina display gives the same size as any other.
         top.grabToImage(result => {

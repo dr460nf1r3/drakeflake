@@ -60,9 +60,13 @@ function steps(test) {
             delay: 1000
         },
         {
+            name: "tour: the suggested row",
+            run: () => shot("find"),
+            delay: 500
+        },
+        {
             name: "tour: open an option",
             run: () => {
-                shot("find");
                 const found = tour().suggestion;
                 const model = found?.section === "home" ? test.app.homeModel : test.app.optionModel;
                 test.check(!found || model.total > 0, "the suggested search finds nothing");
@@ -109,8 +113,11 @@ function steps(test) {
         {
             name: "tour: go on from the settings",
             run: () => test.findChild(test.app.sectionPages.settings, "settingsTour").clicked(),
-            until: () => tour().step === "stage" && top().optionName === before.option && tour().frame.visible,
-            then: () => test.check(tour().staged, "the tour forgot what was staged")
+            until: () => tour().step === "stage" && top().optionName === before.option,
+            then: () => {
+                test.check(tour().staged, "the tour forgot what was staged");
+                test.check(!tour().astray, "the tour looks for a button that is off");
+            }
         },
         {
             name: "tour: review",
@@ -146,7 +153,7 @@ function steps(test) {
                 test.app.width = test.app.minimumWidth;
                 test.app.height = test.app.minimumHeight;
             },
-            until: () => test.app.width === test.app.minimumWidth && tour().overflowed,
+            until: () => test.app.width === test.app.minimumWidth && tour().frame.visible && !tour().overflowed && button("tourNext").mapToItem(null, 0, 0).y < test.app.minimumHeight,
             then: () => {
                 for (const name of ["tourText", "tourSkip", "tourNext"]) {
                     const item = button(name);
@@ -158,9 +165,13 @@ function steps(test) {
             delay: 800
         },
         {
+            name: "tour: the smallest window, settled",
+            run: () => shot("narrow"),
+            delay: 500
+        },
+        {
             name: "tour: the end",
             run: () => {
-                shot("narrow");
                 test.restoreWindowSize();
                 press("tourNext");
             },
@@ -168,9 +179,14 @@ function steps(test) {
             delay: 800
         },
         {
+            name: "tour: the last step",
+            run: () => shot("end"),
+            delay: 500
+        },
+        {
             name: "tour: nothing is left",
             run: () => {
-                shot("end");
+                test.check(!button("tourSkip").visible, "the last step still offers to skip");
                 press("tourUnstage");
                 test.check(!tour().active && !tour().offered, "the tour did not end");
                 test.check(test.app.changeModel.count === before.count, "the tour left " + test.app.changeModel.count + " changes, there were " + before.count);

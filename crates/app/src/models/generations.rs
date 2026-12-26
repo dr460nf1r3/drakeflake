@@ -366,9 +366,11 @@ impl GenerationsModel {
     #[qslot]
     pub fn remove_tried(&self) {
         let count = hub::cleanup::remove_tried();
-        self.hub.log(format!(
-            "Removed {count} tried package(s). The next clean-up frees their space."
-        ));
+        self.hub.log(if count == 1 {
+            "Removed 1 tried package. The next cleanup frees its space.".to_owned()
+        } else {
+            format!("Removed {count} tried packages. The next cleanup frees their space.")
+        });
     }
 }
 

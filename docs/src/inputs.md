@@ -95,7 +95,7 @@ the page is empty and **Preview** starts a new one.
 
 ## Update step by step
 
-**Guided Update** at the top takes you from the preview to the new system. It
+**Guided Update…** at the top takes you from the preview to the new system. It
 stops at the first problem, and nothing touches the running system before you
 click **Apply**.
 
@@ -104,7 +104,7 @@ click **Apply**.
 1. The page previews the update, as **Preview** does.
 2. Click **Update and Build**. This updates `flake.lock`, builds the new system
    and shows what it changes compared with the running one, as
-   [Check Impact…](applying.md#check-the-impact) does.
+   [Check Impact](applying.md#check-the-impact) does.
 3. Click **Apply**. The new system starts with the
    [safety timer](applying.md#apply-with-a-safety-timer). If you do not keep it, the previous
    system comes back.
@@ -135,7 +135,7 @@ Switching to another host starts the guided update over, because the system was
 built for the host before. **Undo the Update** is kept for another host of the
 same flake.
 
-You can leave the page while it works. **Guided Update** shows the current step
+You can leave the page while it works. **Guided Update…** shows the current step
 again. Closing the app stops the update.
 
 ## Update your inputs
@@ -488,7 +488,7 @@ Open **Settings** → **Notifications** to decide what the tray does:
 | **Also report:** **An older generation than the default one was started**              | The report about an older generation.                                              |
 | **Also report:** **The system was changed outside DrakeFlake**                         | The report about a new system.                                                     |
 | **Also report:** **Many old generations to clean up**                                  | The old generations report.                                                        |
-| **Also report:** **New vulnerabilities, from one scan a day**                          | The vulnerability scan (off by default).                                           |
+| **Also report:** **New vulnerabilities, from one check a day**                         | The vulnerability scan (off by default).                                           |
 | **Also report:** **Settings the newest inputs rename or remove, from one check a day** | The upgrade check (off by default).                                                |
 | **Check this machine at this interval:**                                               | How often the tray checks this machine, in minutes (1 to 60, default 1).           |
 

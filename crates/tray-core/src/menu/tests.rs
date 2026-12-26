@@ -177,7 +177,7 @@ fn single_findings_open_their_page() {
             "Servers: 1 new commit on origin/main -> history of Servers",
             "nixpkgs -> inputs",
             "Servers: 2 settings to change for the newest inputs -> upgrade of Servers",
-            "Vulnerabilities: scan once in DrakeFlake to start -> vulnerabilities",
+            "Vulnerabilities: check once in DrakeFlake to start -> vulnerabilities",
             "---",
         ]
     );

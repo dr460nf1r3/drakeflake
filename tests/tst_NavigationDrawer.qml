@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls as Controls
 import QtTest
 import org.kde.kirigami as Kirigami
 
@@ -16,6 +17,8 @@ Item {
         id: fakeSystem
 
         property var capabilities: ({})
+        property string flake: "/etc/nixos"
+        property string host: "alpha"
 
         of: "SystemModel"
     }
@@ -33,7 +36,6 @@ Item {
             property string section: "overview"
             property int clicks: 0
             property string target: ""
-            property var systemModel: fakeSystem
 
             width: 1200
             height: 600
@@ -52,6 +54,7 @@ Item {
                 toolBarHeight: 40
                 vibrancy: false
                 targets: fakeTargets
+                system: fakeSystem
 
                 onTargetChosen: name => window.target = name
                 onSectionChosen: name => {
@@ -112,6 +115,7 @@ Item {
             wait(50);
 
             for (const section of ["docs", "about", "docs"]) {
+                mouseMove(entry(window, section));
                 mouseClick(entry(window, section));
                 compare(window.section, section);
                 compare(list.contentY, end, section + " before the next frame");
@@ -148,6 +152,12 @@ Item {
             const about = entry(window, "about");
             tryVerify(() => about.mapToItem(list, 0, 0).y + about.height <= list.height + 1);
             window.section = "overview";
+            tryCompare(list, "contentY", 0);
+            const fade = findChild(list.parent, "moreBelow");
+            const row = entry(window, "checkup");
+            window.section = "checkup";
+            tryVerify(() => row.mapToItem(list, 0, 0).y + row.height <= list.height - fade.height + 1, 1000, "the chosen entry is under the fade");
+            window.section = "overview";
             tryVerify(() => entry(window, "overview").mapToItem(list, 0, 0).y >= 0);
         }
 
@@ -156,6 +166,49 @@ Item {
             mouseClick(entry(window, "overview"));
             compare(window.clicks, 1);
             verify(entry(window, "overview").children.some(child => child.checked === true));
+        }
+
+        function test_aClickHidesTheTooltipUntilThePointerLeaves_data(): var {
+            return [
+                {
+                    tag: "wide",
+                    windowWidth: 1200
+                },
+                {
+                    tag: "collapsed",
+                    windowWidth: 400
+                }
+            ];
+        }
+
+        function test_aClickHidesTheTooltipUntilThePointerLeaves(data: var): void {
+            const window = opened(600);
+            window.globalDrawer.windowWidth = data.windowWidth;
+            wait(400);
+            const row = entry(window, "recipes").children[0];
+            const tip = Array.from(row.data).find(child => child instanceof Controls.ToolTip);
+            mouseMove(row, 5, 5);
+            tryVerify(() => tip.visible, 3000);
+            mouseClick(row, 5, 5);
+            tryVerify(() => !tip.visible);
+            mouseMove(row, 8, 8);
+            wait(Kirigami.Units.toolTipDelay + 200);
+            verify(!tip.visible, "the tooltip came back over the page");
+            mouseMove(entry(window, "packages").children[0], 5, 5);
+            mouseMove(row, 5, 5);
+            tryVerify(() => tip.visible, 3000, "the tooltip never comes back");
+        }
+
+        function test_aListThatGoesOnSaysSo(): void {
+            const window = opened(600);
+            const list = window.globalDrawer.scroller;
+            const hint = findChild(list.parent, "moreBelow");
+            verify(hint.visible);
+            mouseClick(hint);
+            compare(window.section, "overview");
+            verify(list.contentY > 0, "a click on the arrow does not scroll");
+            list.contentY = list.contentHeight - list.height;
+            verify(!hint.visible);
         }
 
         function test_aHeadingStartsAtTheIconsBelowIt(): void {

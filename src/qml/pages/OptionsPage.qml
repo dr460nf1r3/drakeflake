@@ -18,12 +18,21 @@ Kirigami.ScrollablePage {
     readonly property var changes: page.app.changeModel
     readonly property var system: page.app.systemModel
     readonly property int longTypeName: 40
+    readonly property bool filtered: page.app.optionQuery.trim().length > 0 || page.app.optionNamespace.length > 0 || page.app.optionOnlyUser
     readonly property var tourAnchors: ({
             search: search
         })
 
     function focusSearch(): void {
         search.forceActiveFocus();
+    }
+
+    function clearSearch(): void {
+        page.app.optionNamespace = "";
+        page.options.set_namespace("");
+        page.app.optionOnlyUser = false;
+        page.options.set_only_user(false);
+        search.clearSearch();
     }
 
     title: qsTr("Options")
@@ -47,7 +56,7 @@ Kirigami.ScrollablePage {
 
             Layout.fillWidth: true
             menuObjectName: "optionsFieldMenu"
-            placeholderText: page.options.size > 0 ? qsTr("Search %1 options").arg(Helpers.count(page.options.size)) : qsTr("Search options")
+            placeholderText: qsTr("Search options")
             text: page.app.optionQuery
 
             onQueryEdited: query => page.app.optionQuery = query
@@ -82,7 +91,11 @@ Kirigami.ScrollablePage {
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: page.options.values_ready ? Helpers.matchingOptions(page.options.total, page.options.any_word) : qsTr("%1 · current values are still being evaluated").arg(Helpers.matchingOptions(page.options.total, page.options.any_word))
+            wrapMode: Text.Wrap
+            text: {
+                const count = Helpers.countedOptions(page.options, page.filtered || page.app.optionShowTemplated);
+                return page.options.values_ready ? count : qsTr("%1 · current values are still being evaluated").arg(count);
+            }
         }
     }
 
@@ -128,13 +141,9 @@ Kirigami.ScrollablePage {
                     Layout.fillWidth: true
                     spacing: 0
 
-                    Controls.Label {
+                    NameLabel {
                         Layout.fillWidth: true
-                        textFormat: Text.PlainText
-                        text: row.name
-                        font.family: Kirigami.Theme.fixedWidthFont.family
-                        font.bold: true
-                        wrapMode: Text.WrapAnywhere
+                        name: row.name
                     }
 
                     Controls.Label {
@@ -240,13 +249,13 @@ Kirigami.ScrollablePage {
 
         NoSystemMessage {
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             app: page.app
         }
 
         OptionIndexMessage {
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             app: page.app
             options: page.options
         }
@@ -254,11 +263,18 @@ Kirigami.ScrollablePage {
         Kirigami.PlaceholderMessage {
             objectName: "optionsPlaceholder"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0 && page.options.size > 0 && page.system.target_error.length === 0
             icon.name: "edit-none"
             text: qsTr("No matching options")
             explanation: page.app.optionOnlyUser && !page.options.values_ready ? qsTr("Waiting for current values to be evaluated.") : qsTr("Try fewer or different words, or another area.")
+
+            helpfulAction: Kirigami.Action {
+                text: qsTr("Clear Search and Filters")
+                icon.name: "edit-clear"
+
+                onTriggered: page.clearSearch()
+            }
         }
     }
 }

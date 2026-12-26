@@ -1,7 +1,10 @@
 use drakeflake_file::ChangeKey;
+use drakeflake_render::OptionName;
 use drakeflake_state::ManagedState;
 
 use super::ChangeModel;
+use super::check::CheckState;
+use super::json::editor_text;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(super) enum ManagedRead {
@@ -21,6 +24,19 @@ impl ManagedRead {
 }
 
 impl ChangeModel {
+    pub(super) fn check_text(&self, name: String, text: fn(&CheckState) -> String) -> String {
+        self.check_of(&OptionName::from(name).into())
+            .map(text)
+            .unwrap_or_default()
+    }
+
+    pub(super) fn input_of(&self, name: String) -> String {
+        self.changes
+            .current_option(&name.into(), &self.managed)
+            .map(editor_text)
+            .unwrap_or_default()
+    }
+
     pub(super) fn plan(&self) -> ManagedState {
         self.changes.plan(&self.managed)
     }

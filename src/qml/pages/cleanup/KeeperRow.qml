@@ -75,29 +75,46 @@ Controls.Control {
 
         Controls.Label {
             objectName: "keeperSize"
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 4
+            horizontalAlignment: Text.AlignRight
             textFormat: Text.PlainText
             opacity: row.modelData.freed > 0 ? 1 : 0.75
             text: row.modelData.freed > 0 ? Helpers.size(row.modelData.freed) : qsTr("Shared")
         }
 
-        IconButton {
-            objectName: "keeperKeep"
-            visible: row.canKeep || row.modelData.kind === "pin"
-            enabled: !row.busy
-            text: row.modelData.kept ? qsTr("Let Cleanups Remove It") : qsTr("Keep in Every Cleanup")
-            icon.name: row.modelData.kept ? "window-unpin" : "window-pin"
+        // The slots stay without their button, so the sizes line up.
+        Item {
+            implicitWidth: keepButton.implicitWidth
+            implicitHeight: keepButton.implicitHeight
 
-            onClicked: row.actionRequested(row.modelData.kept ? "release" : "keep")
+            IconButton {
+                id: keepButton
+
+                objectName: "keeperKeep"
+                visible: row.canKeep || row.modelData.kind === "pin"
+                enabled: !row.busy
+                text: row.modelData.kept ? qsTr("Let cleanups remove it") : qsTr("Keep in every cleanup")
+                icon.name: row.modelData.kept ? "window-unpin" : "window-pin"
+
+                onClicked: row.actionRequested(row.modelData.kept ? "release" : "keep")
+            }
         }
 
-        IconButton {
-            objectName: "keeperRemove"
-            visible: row.modelData.removable
-            enabled: !row.busy
-            text: qsTr("Remove…")
-            icon.name: "edit-delete"
+        Item {
+            implicitWidth: removeButton.implicitWidth
+            implicitHeight: removeButton.implicitHeight
 
-            onClicked: row.actionRequested("remove")
+            IconButton {
+                id: removeButton
+
+                objectName: "keeperRemove"
+                visible: row.modelData.removable
+                enabled: !row.busy
+                text: qsTr("Remove…")
+                icon.name: "edit-delete"
+
+                onClicked: row.actionRequested("remove")
+            }
         }
     }
 }

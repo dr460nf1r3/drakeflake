@@ -52,6 +52,15 @@ pub trait ManagedOptionExt {
     #[must_use = "only returns the priority"]
     fn effective_priority(&self) -> Priority;
 
+    /// Whether the value joins the other definitions, and hides none of them.
+    #[must_use = "only reads the priority"]
+    fn adds(&self) -> bool {
+        matches!(
+            self.effective_priority(),
+            Priority::Merge | Priority::Before | Priority::After
+        )
+    }
+
     /// Drop a chosen priority equal to the implicit one, so the same setting is always stored the same way.
     #[must_use = "the value is consumed and only the result holds the change"]
     fn normalized(self) -> Self;

@@ -6,18 +6,18 @@ this machine, also when another host is selected.
 
 ![The Vulnerabilities page with an expanded package](images/vulnerabilities.png)
 
-## Scan the system
+## Check the system
 
-Select **Scan Now**. DrakeFlake runs
+Select **Check for Vulnerabilities**. DrakeFlake runs
 [vulnix](https://github.com/nix-community/vulnix). If it is not installed, it is
 built from the nixpkgs of your flake first.
 
 vulnix downloads the CVEs of the current and the five previous years from
-`nvd.nist.gov`. Later scans only fetch what changed. Nothing about your system
+`nvd.nist.gov`. Later checks only fetch what changed. Nothing about your system
 is sent. The download starts by itself only if you turn on the
 [checks from the tray](#checks-from-the-tray).
 
-The result stays until the next scan. **The system changed since this scan**
+The result stays until the next check. **The system changed since this check.**
 appears after a rebuild.
 
 ## Read the result
@@ -53,12 +53,12 @@ hidden** lists the hidden entries again, and the same button brings one back.
 
 ## Checks from the tray
 
-Turn on **New vulnerabilities, from one scan a day** under **Settings** →
+Turn on **New vulnerabilities, from one check a day** under **Settings** →
 **Notifications**. The tray then scans the running system when the last
 scan is a day old. It reports only entries that this page has not shown yet and
 that are not hidden. Opening the page clears the line in the tray menu.
 
 The tray does not build vulnix. As long as it finds none, its menu says
-"Vulnerabilities: scan once in DrakeFlake to start". After a failed scan it tries
+"Vulnerabilities: check once in DrakeFlake to start". After a failed scan it tries
 again a day later, and the reason is in the
 [log of the tray](troubleshooting.md#the-log-file).

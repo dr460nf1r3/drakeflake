@@ -14,6 +14,7 @@ RowLayout {
     required property var modelData
     required property int index
     required property int count
+    required property bool loaded
 
     signal openRequested
     signal editRequested
@@ -30,19 +31,20 @@ RowLayout {
         RowLayout {
             Controls.Label {
                 objectName: "targetRowName"
-                Layout.fillWidth: !loadedTag.visible
+                Layout.fillWidth: !stateTag.visible
                 Layout.maximumWidth: row.width / 2
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                font.bold: row.modelData.active
+                font.bold: row.loaded
                 text: row.modelData.name
             }
 
             Tag {
-                id: loadedTag
+                id: stateTag
 
+                objectName: "targetState"
                 visible: row.modelData.active
-                text: qsTr("Loaded")
+                text: row.loaded ? qsTr("loaded") : qsTr("selected, not loaded")
             }
         }
 
@@ -69,7 +71,7 @@ RowLayout {
 
     IconButton {
         objectName: "targetOpen"
-        text: qsTr("Switch to %1").arg(row.modelData.name)
+        text: qsTr("Load %1").arg(row.modelData.name)
         icon.name: "folder-open"
         enabled: !row.modelData.active
 
@@ -78,7 +80,7 @@ RowLayout {
 
     IconButton {
         objectName: "targetEdit"
-        text: qsTr("Edit")
+        text: qsTr("Edit…")
         icon.name: "document-edit"
 
         onClicked: row.editRequested()
@@ -104,7 +106,7 @@ RowLayout {
 
     IconButton {
         objectName: "targetRemove"
-        text: row.modelData.active ? qsTr("The loaded target cannot be removed") : qsTr("Remove")
+        text: row.modelData.active ? qsTr("The selected target cannot be removed") : qsTr("Remove…")
         icon.name: "edit-delete"
         enabled: !row.modelData.active
 

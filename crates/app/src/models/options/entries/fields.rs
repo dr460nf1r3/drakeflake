@@ -11,7 +11,7 @@ use crate::hub::entries::Entry;
 use crate::models::one_line;
 use crate::models::options::OptionModel;
 
-const SUMMARY_WIDTH: usize = 160;
+const SUMMARY_WIDTH: usize = 600;
 const USUAL_FIELDS: usize = 8;
 
 /// Where the documentation alone gives a poor order.

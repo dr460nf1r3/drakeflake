@@ -42,8 +42,8 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             objectName: "scanAction"
-            text: page.vulnerabilities.scanning ? qsTr("Cancel") : qsTr("Scan Now")
-            icon.name: page.vulnerabilities.scanning ? "process-stop" : "view-refresh"
+            text: page.vulnerabilities.scanning ? qsTr("Cancel") : qsTr("Check for Vulnerabilities")
+            icon.name: page.vulnerabilities.scanning ? "process-stop" : "tools-report-bug"
 
             onTriggered: {
                 if (page.vulnerabilities.scanning)
@@ -95,7 +95,11 @@ Kirigami.ScrollablePage {
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            text: qsTr("Scanned %1 · packages: %2 · vulnerabilities: %3").arg(Helpers.formatDate(page.vulnerabilities.scanned_at)).arg(page.found.rows.length).arg(page.found.findings)
+            text: {
+                const packages = page.found.rows.length === 1 ? qsTr("1 package") : qsTr("%1 packages").arg(Helpers.count(page.found.rows.length));
+                const findings = page.found.findings === 1 ? qsTr("1 vulnerability") : qsTr("%1 vulnerabilities").arg(Helpers.count(page.found.findings));
+                return qsTr("Checked %1 · %2 · %3").arg(Helpers.formatDate(page.vulnerabilities.scanned_at)).arg(packages).arg(findings);
+            }
         }
 
         Kirigami.InlineMessage {
@@ -103,7 +107,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.vulnerabilities.outdated && !page.vulnerabilities.scanning
             type: Kirigami.MessageType.Information
-            text: page.ownHome ? qsTr("Your home changed since this scan.") : qsTr("The system changed since this scan.")
+            text: page.ownHome ? qsTr("Your home changed since this check.") : qsTr("The system changed since this check.")
         }
 
         Kirigami.InlineMessage {
@@ -165,18 +169,18 @@ Kirigami.ScrollablePage {
         LoadingMessage {
             objectName: "vulnerabilityPlaceholder"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0
             busy: page.vulnerabilities.scanning
             icon.name: page.vulnerabilities.scanning ? "" : !page.scanned && page.vulnerabilities.error.length > 0 ? "data-error" : "tools-report-bug"
             text: {
                 if (page.vulnerabilities.scanning)
-                    return page.ownHome ? qsTr("Scanning your home…") : qsTr("Scanning the running system…");
+                    return page.ownHome ? qsTr("Checking your home…") : qsTr("Checking the running system…");
 
                 if (page.scanned)
                     return page.query.length > 0 || page.onlyHigh ? qsTr("No matches") : qsTr("Nothing found");
 
-                return page.vulnerabilities.error.length > 0 ? qsTr("The scan failed") : qsTr("Not scanned yet");
+                return page.vulnerabilities.error.length > 0 ? qsTr("The check failed") : qsTr("Not checked yet");
             }
             explanation: {
                 if (page.scanned)
@@ -185,7 +189,15 @@ Kirigami.ScrollablePage {
                 if (page.vulnerabilities.error.length > 0)
                     return Helpers.richText(page.vulnerabilities.error);
 
-                return page.ownHome ? qsTr("vulnix compares the packages of your home with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first scan can take several minutes.") : qsTr("vulnix compares the packages of the running system with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first scan can take several minutes.");
+                return page.ownHome ? qsTr("vulnix compares the packages of your home with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first check can take several minutes.") : qsTr("vulnix compares the packages of the running system with the public list of known vulnerabilities (CVEs). The list is downloaded from nvd.nist.gov, so the first check can take several minutes.");
+            }
+
+            helpfulAction: Kirigami.Action {
+                enabled: !page.scanned && !page.vulnerabilities.scanning
+                text: qsTr("Check for Vulnerabilities")
+                icon.name: "tools-report-bug"
+
+                onTriggered: page.vulnerabilities.scan()
             }
         }
     }

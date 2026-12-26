@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 import "lists.js" as Lists
 import "places.js" as Places
 
@@ -53,7 +54,7 @@ Flow {
     LabelButton {
         objectName: "normalPackage"
         visible: actions.details.source.length > 0 && actions.details.pkgState === "managed"
-        text: qsTr("Switch to the Normal Package")
+        text: qsTr("Use the Normal Package")
         icon.name: "edit-undo"
 
         onClicked: actions.details.stage(true)
@@ -74,10 +75,15 @@ Flow {
     }
 
     LabelButton {
+        id: homepageButton
+
         objectName: "packageHomepage"
         visible: actions.details.homepage.length > 0
         text: qsTr("Homepage")
         icon.name: "internet-services"
+        Controls.ToolTip.visible: homepageButton.hovered || homepageButton.visualFocus
+        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+        Controls.ToolTip.text: Helpers.richText(actions.details.homepage)
 
         onClicked: actions.details.app.openExternal(actions.details.homepage)
     }

@@ -36,7 +36,7 @@ ColumnLayout {
             return [];
         return own.drafts.map(draft => ({
                     draft: draft,
-                    refusal: own.changes.own_refusal(Own.typed(draft, own.options.details(draft.name), own.place, own.target))
+                    refusal: own.changes.own_refusal(Own.typed(draft, own.place, own.target))
                 }));
     }
     readonly property var writable: own.typed.filter(each => each.refusal.length === 0).map(each => each.draft)

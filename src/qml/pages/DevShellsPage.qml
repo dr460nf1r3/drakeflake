@@ -24,7 +24,10 @@ Kirigami.ScrollablePage {
     readonly property bool hasFlake: page.view.contents === "flake"
     readonly property bool usable: page.hasFolder && page.view.contents !== "missing"
     readonly property bool idle: !page.app.systemModel.running && !page.view.planning
+    readonly property bool canStart: page.usable && page.idle && !page.view.reading
+    readonly property bool canForget: page.view.folders.some(folder => folder.path === page.view.folder && !folder.loaded)
     readonly property bool unread: page.hasFlake && !page.view.read && !page.view.reading
+    readonly property bool unasked: page.unread && page.view.error.length === 0
     property string message: ""
 
     function review(): void {
@@ -43,7 +46,7 @@ Kirigami.ScrollablePage {
             objectName: "newShell"
             text: qsTr("New Shell…")
             icon.name: "list-add"
-            enabled: page.usable && page.idle && !page.view.reading
+            enabled: page.canStart
             tooltip: qsTr("Start a project in this folder, or get the lines for a flake.nix that exists")
 
             onTriggered: newSheet.show()
@@ -58,10 +61,11 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             objectName: "readShells"
-            text: qsTr("Read Again")
+            text: qsTr("Refresh")
             icon.name: "view-refresh"
-            visible: page.view.read
-            enabled: !page.view.reading
+            enabled: page.hasFlake && !page.view.reading && !page.unasked
+            displayHint: Kirigami.DisplayHint.IconOnly
+            tooltip: page.hasFlake ? qsTr("Read the dev shells of this folder again") : qsTr("There is no flake.nix to read")
 
             onTriggered: page.devShells.read()
         },
@@ -151,6 +155,7 @@ Kirigami.ScrollablePage {
             FilterPicker {
                 objectName: "shellFolder"
                 Layout.fillWidth: true
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 30
                 options: page.view.folders.map(folder => ({
                             label: folder.path,
                             value: folder.path,
@@ -165,7 +170,7 @@ Kirigami.ScrollablePage {
 
             IconButton {
                 objectName: "forgetFolder"
-                visible: page.view.folders.some(folder => folder.path === page.view.folder && !folder.loaded)
+                visible: page.canForget
                 text: qsTr("Take the folder out of this list. Its files stay.")
                 icon.name: "list-remove"
 
@@ -202,7 +207,7 @@ Kirigami.ScrollablePage {
         Kirigami.InlineMessage {
             objectName: "shellNoGit"
             Layout.fillWidth: true
-            visible: page.unread && page.view.error.length === 0
+            visible: page.unasked
             type: Kirigami.MessageType.Warning
             text: qsTr("This folder is not in a git repository. Nix copies all of it to the store when it reads the shells, with build output and any secret in it. Every user of this computer can read the store.")
 
@@ -248,30 +253,28 @@ Kirigami.ScrollablePage {
             text: page.view.otherPlatforms === 1 ? qsTr("The flake has shells for one more platform.") : qsTr("The flake has shells for %1 more platforms.").arg(page.view.otherPlatforms)
         }
 
-        LoadingMessage {
-            objectName: "shellsPlaceholder"
+        Item {
+            id: emptyArea
+
             Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.gridUnit * 4
             visible: page.view.shells.length === 0 && !page.unread && page.view.error.length === 0
-            busy: page.view.reading
-            icon.name: busy ? "" : "code-context"
-            text: {
-                if (page.view.reading)
-                    return qsTr("Reading the dev shells…");
+            implicitHeight: Math.max(placeholder.implicitHeight, page.flickable.height - page.topPadding - page.bottomPadding - emptyArea.y)
 
-                if (!page.hasFolder)
-                    return qsTr("No folder yet");
+            ShellsPlaceholder {
+                id: placeholder
 
-                return page.usable ? qsTr("No dev shells here") : qsTr("The folder is gone");
-            }
-            explanation: {
-                if (page.view.reading)
-                    return qsTr("Nix evaluates the flake of the project. Nothing is built.");
+                objectName: "shellsPlaceholder"
+                anchors.centerIn: parent
+                width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
+                reading: page.view.reading
+                hasFolder: page.hasFolder
+                usable: page.usable
+                canStart: page.canStart
+                canForget: page.canForget
 
-                if (!page.hasFolder)
-                    return qsTr("Add the folder of a project to see its dev shells, or an empty one to start a project.");
-
-                return page.usable ? qsTr("“New Shell” brings the tools of a project together without installing them.") : "";
+                onAddRequested: picker.open()
+                onNewRequested: newSheet.show()
+                onForgetRequested: page.devShells.forget(page.view.folder)
             }
         }
     }

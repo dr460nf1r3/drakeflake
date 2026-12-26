@@ -19,6 +19,7 @@ Controls.ItemDelegate {
     required property string output
     required property real size
     required property real freed
+    required property bool system
     required property int depth
     required property bool open
     required property int next
@@ -35,7 +36,7 @@ Controls.ItemDelegate {
     readonly property bool isRest: row.path.length === 0
     readonly property bool current: ListView.isCurrentItem
 
-    signal toggled
+    signal openToggled
     signal startRequested
     signal firstRequested
     signal evidenceRequested
@@ -50,7 +51,7 @@ Controls.ItemDelegate {
         event.accepted = !row.isRest && row.next > 0 && row.open !== open;
 
         if (event.accepted)
-            row.toggled();
+            row.openToggled();
     }
 
     width: ListView.view ? ListView.view.width : implicitWidth
@@ -102,18 +103,20 @@ Controls.ItemDelegate {
                     visible: row.again
                     text: qsTr("shown above")
                 }
+
+                Tag {
+                    objectName: "systemTag"
+                    visible: row.system
+                    text: qsTr("the system itself")
+                }
             }
 
-            Controls.Label {
-                visible: !row.isRest && row.freed !== row.size
-                text: qsTr("%1 itself").arg(Helpers.size(row.size))
-                font: Kirigami.Theme.smallFont
-                opacity: 0.75
-            }
-
-            Controls.Label {
+            SizeColumns {
                 visible: !row.isRest
-                text: qsTr("frees %1").arg(Helpers.size(row.freed))
+                size: row.size
+                freed: row.freed
+                system: row.system
+                wide: row.width > Kirigami.Units.gridUnit * 32
             }
         }
 
@@ -152,19 +155,19 @@ Controls.ItemDelegate {
         }
     }
 
-    onClicked: row.toggled()
+    onClicked: row.openToggled()
     // Enter on a button inside the row arrives here too.
     Keys.onReturnPressed: event => {
         event.accepted = row.activeFocus;
 
         if (event.accepted)
-            row.toggled();
+            row.openToggled();
     }
     Keys.onEnterPressed: event => {
         event.accepted = row.activeFocus;
 
         if (event.accepted)
-            row.toggled();
+            row.openToggled();
     }
     Keys.onLeftPressed: event => row.setOpen(false, event)
     Keys.onRightPressed: event => row.setOpen(true, event)

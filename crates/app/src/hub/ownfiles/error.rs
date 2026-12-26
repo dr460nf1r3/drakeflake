@@ -28,6 +28,7 @@ pub enum OwnFileError {
     Other(Box<dyn Error + Send + Sync>),
     Managed,
     TakesOneValue(String),
+    NotJoined,
     AlsoSetIn(String),
     NotImportedYet(String),
     At { place: String, error: Box<Self> },
@@ -88,6 +89,9 @@ impl fmt::Display for OwnFileError {
                 f,
                 "{file} already sets this option, and it takes one value only. Change it there."
             ),
+            Self::NotJoined => f.write_str(
+                "The file already sets this option, and nothing can be added to its value here. Use “Change in This File…” on the page of the option.",
+            ),
             Self::AlsoSetIn(files) => write!(
                 f,
                 "More than one file of yours sets this option: {files}"
@@ -121,6 +125,7 @@ impl Error for OwnFileError {
             | Self::Nothing(_)
             | Self::Managed
             | Self::TakesOneValue(_)
+            | Self::NotJoined
             | Self::AlsoSetIn(_)
             | Self::NotImportedYet(_)
             | Self::UnknownPackage(_)

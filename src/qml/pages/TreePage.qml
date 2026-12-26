@@ -80,12 +80,13 @@ Kirigami.Page {
             onQueryCommitted: query => page.query = query
         }
 
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
+            visible: page.hasHome || page.query === ""
             spacing: Kirigami.Units.smallSpacing
 
             FilterPicker {
-                Layout.fillWidth: true
+                objectName: "treeScope"
                 visible: page.hasHome
                 options: [
                     {
@@ -106,7 +107,9 @@ Kirigami.Page {
                 }
             }
 
-            IconButton {
+            LabelButton {
+                objectName: "treeFold"
+                visible: page.query === ""
                 text: page.allOpen ? qsTr("Collapse All") : qsTr("Expand All")
                 icon.name: page.allOpen ? "go-up" : "go-down"
 
@@ -119,13 +122,50 @@ Kirigami.Page {
             }
         }
 
+        Repeater {
+            model: [
+                {
+                    scope: "system",
+                    tree: page.app.treeModel
+                },
+                {
+                    scope: "home",
+                    tree: page.app.homeTreeModel
+                }
+            ]
+
+            delegate: OptionFilters {
+                id: filters
+
+                required property var modelData
+
+                objectName: "treeFilters_" + filters.modelData.scope
+                Layout.fillWidth: true
+                visible: page.query === "" && page.shownScope === filters.modelData.scope
+                options: filters.modelData.tree
+
+                onAreaPicked: area => {
+                    filters.area = area;
+                    filters.options.set_namespace(area);
+                }
+                onOnlyUserToggled: onlyUser => {
+                    filters.onlyUser = onlyUser;
+                    filters.options.set_only_user(onlyUser);
+                }
+                onShowTemplatedToggled: showTemplated => {
+                    filters.showTemplated = showTemplated;
+                    filters.options.set_show_templated(showTemplated);
+                }
+            }
+        }
+
         Controls.Label {
             Layout.fillWidth: true
             visible: page.options.size > 0 && !page.options.values_ready
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: qsTr("Current values are still being evaluated — defaults are shown meanwhile")
+            text: qsTr("Current values are still being evaluated. Defaults are shown meanwhile.")
         }
     }
 
@@ -134,7 +174,7 @@ Kirigami.Page {
 
     OptionIndexMessage {
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         app: page.app
         options: page.options
     }
@@ -142,9 +182,12 @@ Kirigami.Page {
     LoadingMessage {
         objectName: "treeWaiting"
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: page.options.size > 0 && page.treeModel.tree_building && tree.count === 0 && page.system.target_error.length === 0
-        text: qsTr("Building the tree…")
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
+        visible: page.options.size > 0 && page.query === "" && tree.count === 0 && page.system.target_error.length === 0
+        busy: page.treeModel.tree_building
+        icon.name: busy ? "" : "edit-none"
+        text: busy ? qsTr("Building the tree…") : qsTr("No matching options")
+        explanation: busy ? "" : qsTr("Try another area.")
     }
 
     Connections {
@@ -247,13 +290,9 @@ Kirigami.Page {
                         Layout.fillWidth: true
                         spacing: 0
 
-                        Controls.Label {
+                        NameLabel {
                             Layout.fillWidth: true
-                            textFormat: Text.PlainText
-                            text: node.label
-                            font.family: Kirigami.Theme.fixedWidthFont.family
-                            font.bold: true
-                            wrapMode: Text.WrapAnywhere
+                            name: node.label
                         }
 
                         Controls.Label {
@@ -342,7 +381,7 @@ Kirigami.Page {
 
     NoSystemMessage {
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         app: page.app
     }
 }

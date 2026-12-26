@@ -16,6 +16,7 @@ ColumnLayout {
     required property bool onlyInstalled
     required property var setList
     required property string stageError
+    property bool listed: true
 
     signal queryEdited(string text)
     signal onlyInstalledToggled(bool checked)
@@ -33,15 +34,15 @@ ColumnLayout {
         Layout.fillWidth: true
         placeholderText: {
             if (bar.packages.command_mode)
-                return qsTr("Which package has the program… (e.g. rg)");
+                return qsTr("Search a program, such as rg");
 
             const count = Helpers.count(bar.packages.size);
             const set = bar.packages.package_set;
 
             if (bar.packages.size === 0)
-                return set.length > 0 ? qsTr("Search %1…").arg(set) : qsTr("Search packages…");
+                return set.length > 0 ? qsTr("Search %1").arg(set) : qsTr("Search packages");
 
-            return set.length > 0 ? qsTr("Search %1 packages in %2…").arg(count).arg(set) : qsTr("Search %1 packages…").arg(count);
+            return set.length > 0 ? qsTr("Search %1 packages in %2").arg(count).arg(set) : qsTr("Search %1 packages").arg(count);
         }
         text: bar.query
 
@@ -58,9 +59,10 @@ ColumnLayout {
         onOnlyInstalledToggled: checked => bar.onlyInstalledToggled(checked)
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
+        objectName: "setError"
         Layout.fillWidth: true
-        visible: bar.packages.set_error.length > 0
+        visible: bar.listed && bar.packages.set_error.length > 0
         type: Kirigami.MessageType.Warning
         text: Helpers.richText(qsTr("Could not index %1: %2").arg(bar.packages.package_set).arg(bar.packages.set_error))
     }

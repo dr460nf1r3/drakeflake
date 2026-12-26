@@ -38,6 +38,18 @@ FakeModel {
         });
     }
 
+    // An option with the text `false` has one item that another file sets.
+    function field_start(name: string, specialisation: string, about: var): var {
+        const adds = about.type.startsWith("list") && about.priority !== "force";
+        const input = fake.values[specialisation];
+        return fake.like("field_start", {
+            text: adds ? "" : input ?? about.current,
+            adds: adds,
+            others: adds || about.priority === "force" ? ["wheel"] : [],
+            byWords: false
+        });
+    }
+
     function stage_setting(name: string, type: string, input: string, settings: var): string {
         fake.calls = fake.calls.concat([[name, input, settings.specialisation, settings.priority]]);
         return "";

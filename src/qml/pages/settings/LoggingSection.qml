@@ -14,7 +14,7 @@ SettingsSection {
     readonly property real labelWidth: logLabel.implicitWidth
 
     SectionHeading {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         text: qsTr("Troubleshooting")
     }
 

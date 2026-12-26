@@ -16,7 +16,7 @@ SettingsSection {
     property string error: ""
 
     SectionHeading {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         text: qsTr("Pull Requests")
     }
 
@@ -32,12 +32,15 @@ SettingsSection {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        RowLayout {
+        Flow {
+            Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
             FilterPicker {
+                id: checkPicker
+
                 objectName: "pullsCheck"
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+                width: Math.max(checkPicker.implicitWidth, Kirigami.Units.gridUnit * 14)
                 options: [
                     {
                         value: "off",

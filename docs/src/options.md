@@ -10,12 +10,12 @@ of the page switch between three views:
 | **Tree**       | Every option, including defaults, by its place in the tree |
 | **Configured** | Only the options that your configuration sets              |
 
-The **View** menu opens the last two directly.
+**View → Option Views** in the menu opens the last two directly.
 
 ## Before you start
 
 - Select a system. Without one, the page shows **No system selected** and an
-  **Open Settings** button. See [Settings](settings.md#system).
+  **Open Settings** button. See [Settings](settings.md#flake-and-host).
 - On the first start, the app builds an option index from your system flake.
   This can take a minute. Afterwards the index is cached and only rebuilt when
   your flake changes. While it builds, the page shows
@@ -32,7 +32,8 @@ If the page shows **Could not load the options**, see
 2. Type into the search field, for example `openssh`. The list shows the options
    that have each word in their name or description.
 3. Read the results. The best matches come first. The line under the filters
-   shows how many options match, for example "12 matching options".
+   shows how many options match, for example "12 matching options". Without a
+   search it also says how many templates are hidden, see [Filters](#filters).
 4. If the list ends with **Show More (… Left)**, click it for more results.
 
 If no option has every word, the app searches again for options with at least one
@@ -90,7 +91,7 @@ For keys that work in the filter pickers, see
 [Keyboard](introduction.md#keyboard).
 
 If nothing matches, the page shows **No matching options**. Try fewer or
-different words, or another area.
+different words, or click **Clear Search and Filters**.
 
 ## Browse all options as a tree
 
@@ -100,7 +101,9 @@ tree.
 - The tree is built the first time you open the view, in the background.
   Until it is ready the page says **Building the tree…**. After that it
   updates by itself when the options or their values change.
-- All folders start open. Click a folder to collapse it in place.
+- All folders start closed. Click a folder to open it in place.
+- The [filters](#filters) work as in the list. A tree limited to an area or to
+  your configuration starts open.
 - **Collapse All** and **Expand All** close or open every folder at once.
 - Click an option to open its details.
 - Each row shows the current value once it is evaluated, else the declared
@@ -251,6 +254,17 @@ If you do not choose one, the app picks:
 
 The hint next to the field explains the chosen priority.
 
+With the three **Add** choices the field holds only what DrakeFlake adds. The
+items that your configuration already sets are listed below the field and stay.
+To drop one of them, choose **Replace**: the field then starts with all current
+items. If you change the priority after you typed, your items stay in the field.
+
+Enter one item per line. A list of names, such as packages, is separated by
+spaces. The line below the field says which one applies.
+
+If nothing but the default of the option is set, the field starts with the
+default. A default no longer applies as soon as you set the option.
+
 `nixpkgs.config` can only be added to your configuration. Another choice would
 also drop the exceptions for
 [unfree packages](packages.md#where-the-exceptions-go).
@@ -319,8 +333,8 @@ nix-darwin has no specialisations, so they are not offered there.
 ### Stage, revert or remove
 
 | Button                                         | What it does                                                                                                                        |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Stage Change** (or **Update Staged Change**) | Puts the change into the list on the **Changes** page. Nothing is written yet.                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Stage Change**                | Puts the change into the list on the **Changes** page. Nothing is written yet.                                                      |
 | **Revert**                                     | Undoes your edits in the editor. Edits you neither stage nor revert are kept until the app closes, marked **not staged**            |
 | **Unstage**                                    | Drops the staged change                                                                                                             |
 | **Remove from DrakeFlake File**                | For an option the generated file already sets: stages its removal. The rest of your configuration then decides.                     |
@@ -642,9 +656,10 @@ is not committed.
 
 - If one of your files already sets the option and it takes a single value, the
   other files are disabled.
-- If other files or modules add to a list, the editor holds the whole list. No file is
-  offered then, since the file would repeat what the others add. Choose **Replace** as
-  the priority, or use **Change in This File…** in the file that sets it.
+- With one of the **Add** priorities the items you typed are added to those that the
+  file already sets. To take items out of a file, use **Change in This File…** there.
+- An attribute set that the file already sets is refused with **Add**. Use
+  **Change in This File…** for it.
 - **Default**, **Force**, **Add first** and **Add last** are written as in a move. If
   you did not choose a priority, a `lib.mkForce` or `lib.mkDefault` in the file stays.
   Choose **Normal** to remove it.
@@ -702,7 +717,7 @@ The **Configured** view lists every option your host's own configuration files
 define, with its current value and the file it is set in. A count line says how
 many options your configuration sets on this host.
 
-- Type into **Filter configured option** to narrow the list.
+- Type into **Search configured options** to narrow the list.
 - Click an option to open its details.
 - Tags show **managed** for options the generated file sets, **staged** for
   options with a pending change and **read-only** for options you cannot set.

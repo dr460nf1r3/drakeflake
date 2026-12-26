@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use drakeflake_checkup::FLAKE_FILE;
 use drakeflake_edit::{EditError, Module};
 use drakeflake_render::OptionName;
-use drakeflake_validate::{OptionType, value_to_input};
+use drakeflake_validate::{OptionType, items_of, value_to_input};
 
 use super::super::changeset::json;
 use super::OwnOption;
@@ -41,6 +41,28 @@ pub fn input_in(
     Ok(json(&value)
         .and_then(|value| value_to_input(&OptionType::from(type_name), &value))
         .unwrap_or_default())
+}
+
+/// What the file holds with the typed items behind it, since the editor of a list starts without the
+/// ones that are set.
+pub fn joined_in(
+    module: Module<'_>,
+    option: &OptionName,
+    option_type: (&str, &str),
+) -> Result<String, OwnFileError> {
+    let (type_name, typed) = option_type;
+    let ty = OptionType::from(type_name);
+
+    let own = json(&module.current(option)?)
+        .and_then(|value| value_to_input(&ty, &value))
+        .filter(|_| ty.merges())
+        .ok_or(OwnFileError::NotJoined)?;
+
+    Ok(items_of(&ty, &own)
+        .into_iter()
+        .chain(items_of(&ty, typed))
+        .collect::<Vec<_>>()
+        .join(ty.separator()))
 }
 
 pub fn place(files: &Files, option: &OwnOption, file: PathBuf) -> Place {

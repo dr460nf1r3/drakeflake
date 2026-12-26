@@ -25,8 +25,20 @@ Item {
 
         signal changed
 
-        function preview(): string {
-            return "{ }";
+        function preview_files(): var {
+            return fakeChanges.like("preview_files", {
+                files: [
+                    {
+                        file: "/flake/drakeflake.nix",
+                        text: "{ }"
+                    },
+                    {
+                        file: "/flake/drakeflake/networking.nix",
+                        text: "{ }"
+                    }
+                ],
+                error: ""
+            });
         }
 
         of: "ChangeModel"
@@ -43,6 +55,12 @@ Item {
 
     FakeApp {
         id: fakeApp
+
+        property var applied: []
+
+        function reviewApply(mode: string): void {
+            fakeApp.applied = fakeApp.applied.concat([mode]);
+        }
 
         changeModel: fakeChanges
         systemModel: fakeSystem
@@ -64,6 +82,29 @@ Item {
             fakeChanges.checks_pending = 0;
             fakeChanges.checks_failed = 0;
             fakeSystem.running = false;
+            fakeApp.applied = [];
+        }
+
+        function test_theSecondHalfOfADoubleClickDoesNotApply(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            const apply = page.actions.find(action => action.objectName === "previewApply");
+            apply.trigger();
+            compare(fakeApp.applied, []);
+            wait(Application.styleHints.mouseDoubleClickInterval + 50);
+            apply.trigger();
+            compare(fakeApp.applied, ["switch"]);
+        }
+
+        function test_everyFileHasItsHeading(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            const headings = [];
+            const collect = item => {
+                if (item.objectName === "previewFile")
+                    headings.push(item.text);
+                Array.from(item.children).forEach(collect);
+            };
+            collect(page.contentItem);
+            compare(headings, ["/flake/drakeflake.nix", "/flake/drakeflake/networking.nix"]);
         }
 
         function test_applyNeedsWhatTheChangesPageNeeds(): void {

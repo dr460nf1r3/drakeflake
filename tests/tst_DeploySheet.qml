@@ -57,6 +57,33 @@ Item {
             compare(confirm(sheet).text, "Deploy 1 Node");
         }
 
+        function test_anOfflineNodeIsNamedBeforeTheDeploy(): void {
+            fakeFleet.nodes = [
+                {
+                    name: "alpha",
+                    reach: "online"
+                },
+                {
+                    name: "beta",
+                    reach: "offline"
+                }
+            ];
+            const sheet = opened([]);
+            const warning = findChild(sheet.contentItem, "deployOffline");
+            verify(warning.visible);
+            verify(warning.text.includes("beta"));
+            verify(!warning.text.includes("alpha"));
+
+            findChild(sheet.contentItem, "deployGoal").picked("build");
+            verify(!warning.visible, "a build needs no node");
+            fakeFleet.nodes = [];
+        }
+
+        function test_theDeployIsTheMarkedButton(): void {
+            const sheet = opened([]);
+            verify(sheet.customFooterButton(confirm(sheet)).highlighted);
+        }
+
         function test_aChangedOptionShowsInTheCommand(): void {
             const sheet = opened([]);
 

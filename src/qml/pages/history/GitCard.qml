@@ -8,7 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 
-Kirigami.AbstractCard {
+Card {
     id: card
 
     required property var generations
@@ -23,7 +23,7 @@ Kirigami.AbstractCard {
         case "remote":
             return qsTr("The flake is not in a local folder, so there is nothing to fetch.");
         case "none":
-            return qsTr("The flake is in no git repository.");
+            return qsTr("This flake is not in a git repository.");
         case "error":
             return status.error;
         case "detached":

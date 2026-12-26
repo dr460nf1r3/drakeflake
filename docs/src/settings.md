@@ -6,10 +6,10 @@ Each section below matches a section of the page. The sections are split into
 four tabs:
 
 | Tab               | Sections                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------- |
-| **System**        | [System](#system), [Targets](#targets), [Generated files](#generated-files), [Applying](#applying)      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **System**        | [Flake and Host](#flake-and-host), [Targets](#targets), [Generated files](#generated-files), [Applying](#applying) |
 | **Notifications** | [Update notifications](#update-notifications)                                                           |
-| **Services**      | [Fleet](#fleet), [Pull requests](#pull-requests), [KRunner](#krunner)                                   |
+| **Integrations**  | [Fleet](#fleet), [Pull requests](#pull-requests), [KRunner](#krunner)                                              |
 | **App**           | [Code highlighting](#code-highlighting), [Appearance](#appearance), [Troubleshooting](#troubleshooting) |
 
 ## Before you start
@@ -28,7 +28,7 @@ checks the import.
 
 ![The System tab of the Settings page](images/settings.png)
 
-## System
+## Flake and Host
 
 - **System flake:** the folder that holds your `flake.nix`, for example
   `/etc/nixos` or `~/nixos-config`. When empty, the field shows the default
@@ -78,7 +78,7 @@ checks the import.
 
 The app then loads the new system. The status bar shows what it is doing, for
 example "Reading hosts from the flake…". When loading fails, an error message
-appears at the top of the System section. See
+appears at the top of the Flake and Host section. See
 [Troubleshooting](troubleshooting.md).
 
 > **Note:** Changing the output file does not move or delete the files the app

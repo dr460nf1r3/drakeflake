@@ -198,7 +198,7 @@ Kirigami.Dialog {
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.75
-            text: qsTr("This target is loaded. Change its flake, host and output file under System.")
+            text: qsTr("This target is loaded. Change its flake, host and output file under Flake and Host.")
         }
 
         ErrorMessage {

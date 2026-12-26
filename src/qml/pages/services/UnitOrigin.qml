@@ -44,14 +44,11 @@ ColumnLayout {
     Repeater {
         model: origin.found?.places ?? []
 
-        delegate: Kirigami.LinkButton {
+        delegate: UnitLink {
             required property var modelData
 
             objectName: "unitPlace"
             Layout.fillWidth: true
-            horizontalAlignment: Text.AlignLeft
-            elide: Text.ElideMiddle
-            textFormat: Text.PlainText
             text: qsTr("Set in %1, line %2").arg(modelData.display).arg(modelData.line)
 
             onClicked: origin.fileRequested(modelData.file, modelData.line)
@@ -78,11 +75,9 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            Kirigami.LinkButton {
+            UnitLink {
                 objectName: "unitSetting"
                 Layout.maximumWidth: origin.width - onTag.width - Kirigami.Units.largeSpacing
-                elide: Text.ElideMiddle
-                textFormat: Text.PlainText
                 text: setting.modelData.name
 
                 onClicked: origin.optionRequested(setting.modelData.name)
@@ -108,19 +103,16 @@ ColumnLayout {
         wrapMode: Text.Wrap
     }
 
-    Kirigami.LinkButton {
+    UnitLink {
         objectName: "unitDefinition"
         Layout.fillWidth: true
         visible: (origin.found?.option ?? "").length > 0
-        horizontalAlignment: Text.AlignLeft
-        elide: Text.ElideMiddle
-        textFormat: Text.PlainText
         text: qsTr("Change the unit itself: %1").arg(origin.found?.option ?? "")
 
         onClicked: origin.definitionRequested(origin.found.option, origin.found.parent)
     }
 
-    Kirigami.LinkButton {
+    UnitLink {
         objectName: "unitPackages"
         visible: origin.found?.source === "package" && !origin.ofUser
 

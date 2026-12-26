@@ -6,10 +6,6 @@ use crate::models::value_state::ValueState;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the flags are separate keys of the JSON that QML reads"
-)]
 pub(super) struct OptionDetails<'a> {
     pub name: &'a OptionName,
     pub description: &'a str,
@@ -17,7 +13,6 @@ pub(super) struct OptionDetails<'a> {
     pub type_name: &'a str,
     pub kind: &'static str,
     pub nullable: bool,
-    pub merges: bool,
     pub choices: Vec<String>,
     pub min: Option<i64>,
     pub max: Option<i64>,

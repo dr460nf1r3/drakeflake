@@ -60,7 +60,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             objectName: "newSecretFile"
-            text: qsTr("New File")
+            text: qsTr("New File…")
             icon.name: "document-new"
             enabled: page.secrets.has_rules
             tooltip: page.secrets.has_rules ? qsTr("Create an encrypted file with sops") : qsTr("sops needs a .sops.yaml that says who can decrypt")
@@ -72,6 +72,7 @@ Kirigami.ScrollablePage {
             icon.name: "view-refresh"
             enabled: !page.secrets.reading
             displayHint: Kirigami.DisplayHint.IconOnly
+            tooltip: qsTr("Look for encrypted files and read the secrets of the host again")
 
             onTriggered: page.secrets.load()
         }
@@ -219,14 +220,14 @@ Kirigami.ScrollablePage {
         LoadingMessage {
             objectName: "secretsLoading"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: !page.secrets.ready && page.app.systemModel.target_error.length === 0
             text: qsTr("Looking for encrypted files…")
         }
 
         NoSystemMessage {
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: !page.secrets.ready && page.app.systemModel.target_error.length > 0
             app: page.app
         }
@@ -234,11 +235,19 @@ Kirigami.ScrollablePage {
         Kirigami.PlaceholderMessage {
             objectName: "secretsPlaceholder"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0 && page.secrets.ready
             icon.name: "lock"
             text: page.query.length > 0 ? qsTr("No matches") : qsTr("No encrypted files")
             explanation: page.query.length > 0 ? "" : qsTr("Files of this flake that are encrypted with sops appear here. The secrets are never decrypted by DrakeFlake.")
+
+            helpfulAction: Kirigami.Action {
+                enabled: page.query.length === 0 && page.secrets.has_rules
+                text: qsTr("New File…")
+                icon.name: "document-new"
+
+                onTriggered: newSheet.show()
+            }
         }
     }
 }

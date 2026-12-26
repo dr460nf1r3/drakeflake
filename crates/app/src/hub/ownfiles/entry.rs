@@ -1,13 +1,16 @@
 //! The named entries that the files of the user hold, such as the users of `users.users`.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use drakeflake_edit::{EditError, comments};
+use drakeflake_file::ManagedOptionExt as _;
 use drakeflake_flake::Nix;
 use drakeflake_render::{NixValue, OptionName, render_value};
-use drakeflake_validate::{OptionType, parse_input};
+use drakeflake_state::ManagedOption;
+use drakeflake_validate::{OptionType, ValueShape, parse_input, value_shape};
 use serde::Deserialize;
 
 use super::super::Hub;
@@ -16,7 +19,7 @@ use super::super::changeset::{
 };
 use super::error::OwnFileError;
 use super::files::{Files, Imported};
-use super::place::input_in;
+use super::place::{input_in, joined_in};
 use super::placing::check_unmanaged;
 use super::planning::{Edited, Planning};
 use super::{OwnFilesMsg, OwnOption, OwnPlan};
@@ -204,7 +207,7 @@ fn plan_values(hub: &Hub, nix: &Nix, own: &OwnEntry) -> Result<OwnPlan, OwnFileE
             .map_err(|error| OwnFileError::at(&option.name, error))?;
     }
 
-    let changes = edited(&planning, own, &values)?;
+    let changes = edited(&planning, own)?;
     let mut notes = Vec::new();
     let mut checks = Vec::new();
 
@@ -215,8 +218,13 @@ fn plan_values(hub: &Hub, nix: &Nix, own: &OwnEntry) -> Result<OwnPlan, OwnFileE
 
         notes.extend(note.map(|note| format!("{}: {note}", option.name)));
         checks.push(Check {
+            // A set that is added to has the names of the other definitions too.
+            expected: if value_shape(&option.type_name) == ValueShape::Attrs {
+                Expected::AnyValue
+            } else {
+                expected
+            },
             option: option.name,
-            expected,
         });
     }
 
@@ -235,27 +243,46 @@ fn value_of(field: &EntryField) -> Result<(OwnOption, NixValue), OwnFileError> {
         .map_err(|error| OwnFileError::at(&field.name, OwnFileError::other(error)))
 }
 
-fn edited(
-    planning: &Planning<'_>,
-    own: &OwnEntry,
-    values: &[(OwnOption, NixValue)],
-) -> Result<Vec<FileChange>, OwnFileError> {
+/// The field with what the file already holds, when the typed value only adds to it.
+fn beside<'a>(field: &'a EntryField, held: &Imported) -> Result<Cow<'a, EntryField>, OwnFileError> {
+    let adds = ManagedOption::typed(field.type_name.as_str(), field.input.as_str()).adds();
+
+    if !adds || !held.may_set(&field.name) {
+        return Ok(Cow::Borrowed(field));
+    }
+
+    let module = held.file.module();
+
+    joined_in(module, &field.name, (&field.type_name, &field.input))
+        .map(|input| {
+            Cow::Owned(EntryField {
+                input,
+                ..field.clone()
+            })
+        })
+        .map_err(|error| OwnFileError::at(&field.name, error))
+}
+
+fn edited(planning: &Planning<'_>, own: &OwnEntry) -> Result<Vec<FileChange>, OwnFileError> {
     let holding = read_all(&planning.files, own);
     let mut by_file: BTreeMap<&str, Edits<'_>> = BTreeMap::new();
 
-    for (option, value) in values {
+    for field in &own.fields {
+        let option = OwnOption::from(field);
         let held = holder(&holding, &option.name)
             .map_err(|error| OwnFileError::at(&option.name, error))?
             .or_else(|| holding.first().map(|first| &first.own))
             .ok_or(EditError::NotFound)?;
 
         held.file.module().check_sets(&own.entry)?;
+        let joined = beside(field, held)?;
+        let (_, value) = value_of(&joined)?;
 
         by_file
             .entry(&held.file.name)
             .or_insert_with(|| (held, Vec::new()))
             .1
-            .push((option.name.clone(), render_value(value)));
+            .push((option.name.clone(), render_value(&value)));
     }
 
     let mut changes = Vec::new();

@@ -1,3 +1,4 @@
+use drakeflake_edit::EditError;
 use drakeflake_state::{InputMode, ManagedOption, Priority};
 use drakeflake_validate::has_relative_path;
 
@@ -34,7 +35,6 @@ fn placement(name: &str, option: ManagedOption) -> Placement {
         name: name.into(),
         option,
         files: Vec::new(),
-        merged: None,
     }
 }
 
@@ -72,7 +72,7 @@ fn a_file_without_the_option_takes_it_as_well() {
 
     assert_eq!(
         fixture.placed(&wanted, "own.nix"),
-        "{\n  a.names = [ \"y\" ];\n}\n"
+        "{\n  a.names = [ \"x\" \"y\" ];\n}\n"
     );
     assert_eq!(
         fixture.placed(&wanted, "hosts/alpha.nix"),
@@ -147,13 +147,13 @@ fn a_module_of_home_manager_takes_what_it_sets_itself() {
     wanted.option.host = Some("alpha".into());
     assert_eq!(
         fixture.offered(&wanted)[0].1,
-        drakeflake_edit::EditError::OtherConfig.to_string()
+        EditError::OtherConfig.to_string()
     );
 
     wanted.name = "home-manager.users.alice.programs.b".into();
     assert_eq!(
         fixture.offered(&wanted)[0].1,
-        drakeflake_edit::EditError::NotFound.to_string()
+        EditError::NotFound.to_string()
     );
 }
 
@@ -229,34 +229,63 @@ fn a_file_of_the_system_keeps_its_option_when_it_sets_the_one_of_the_user_too() 
 
     assert_eq!(
         fixture.offered(&wanted)[0],
-        (
-            "own.nix".to_owned(),
-            drakeflake_edit::EditError::NotFound.to_string()
-        )
+        ("own.nix".to_owned(), EditError::NotFound.to_string())
     );
 }
 
 #[test]
-fn what_other_files_add_is_not_repeated() {
+fn a_list_keeps_the_items_of_the_file_unless_it_is_replaced() {
     let fixture = Fixture::with_hosts();
-    fixture.write("own.nix", "{\n  a.names = [ \"x\" ];\n}\n");
-    let mut wanted = placement("a.names", ManagedOption::typed(NAMES, "m\nx\ny"));
-    wanted.merged = Some("m\nx".to_owned());
+    let own = "{ lib, ... }:\n{\n  a.names = [ \"x\" ];\n}\n";
+    fixture.write("own.nix", own);
+    let mut wanted = placement("a.names", ManagedOption::typed(NAMES, "y"));
 
-    let refusals = |asked: &Placement| -> Vec<bool> {
-        let offered = fixture.offered(asked);
-        offered
-            .iter()
-            .map(|(_, refusal)| *refusal == placing::MERGED)
-            .collect()
-    };
-
-    assert_eq!(refusals(&wanted), [true, true]);
+    wanted.option.priority = Some(Priority::After);
+    let after = fixture.placed(&wanted, "own.nix");
+    assert!(after.contains("lib.mkAfter ["), "{after}");
+    assert!(
+        after.contains("\"x\"") && after.contains("\"y\""),
+        "{after}"
+    );
 
     wanted.option.priority = Some(Priority::Replace);
-    assert_eq!(refusals(&wanted), [false, false]);
+    let replaced = fixture.placed(&wanted, "own.nix");
+    assert!(!replaced.contains("\"x\""), "{replaced}");
+}
 
-    wanted.option.priority = None;
-    wanted.merged = Some("x".to_owned());
-    assert_eq!(refusals(&wanted), [false, true]);
+#[test]
+fn a_value_that_cannot_be_read_is_not_lost() {
+    let fixture = Fixture::with_hosts();
+    fixture.write("hosts/alpha.nix", "{ pkgs, ... }: { }\n");
+    let unreadable = || OwnFileError::from(EditError::Expression);
+
+    for (own, option, refusal) in [
+        (
+            "{ pkgs, ... }: { a.b = [ pkgs.git ]; }",
+            ManagedOption::typed("list of package", "vim"),
+            unreadable(),
+        ),
+        (
+            "{ a.b = { x = 1; }; }",
+            ManagedOption::typed("attribute set of signed integer", "{ y = 2; }"),
+            unreadable(),
+        ),
+        (
+            "{ a.b = [ \"x\" ]; }",
+            ManagedOption {
+                mode: InputMode::Expression,
+                ..ManagedOption::typed(NAMES, "[ \"y\" ]")
+            },
+            OwnFileError::NotJoined,
+        ),
+    ] {
+        fixture.write("own.nix", own);
+        let offered = fixture.offered(&placement("a.b", option));
+        assert_eq!(
+            offered[0],
+            ("own.nix".to_owned(), refusal.to_string()),
+            "{own}"
+        );
+        assert_eq!(offered[1].1, "", "{own}");
+    }
 }

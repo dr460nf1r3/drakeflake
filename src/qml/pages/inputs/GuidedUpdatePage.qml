@@ -14,6 +14,7 @@ Kirigami.ScrollablePage {
     id: page
 
     required property var app
+    readonly property bool cancelsOperation: page.running
     readonly property var inputsModel: page.app.inputsModel
     readonly property var guided: page.inputsModel.guided
     readonly property bool busy: page.app.systemModel.running

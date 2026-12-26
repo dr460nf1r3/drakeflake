@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/kinds.js" as Kinds
 import "../optiondetails"
 
 ColumnLayout {
@@ -22,6 +23,7 @@ ColumnLayout {
     readonly property var priorities: details.changes.priority_choices(details.info.type, details.text, details.mode, details.specialisation)
 
     signal edited(var change)
+    signal priorityPicked(string priority)
 
     objectName: "fieldDetails"
     spacing: Kirigami.Units.smallSpacing
@@ -34,11 +36,17 @@ ColumnLayout {
         rowSpacing: Kirigami.Units.smallSpacing
 
         FieldLabel {
+            id: modeLabel
+
+            Layout.topMargin: Math.round((modeBox.implicitHeight - modeLabel.implicitHeight) / 2)
             text: qsTr("Enter as:")
         }
 
         FilterPicker {
+            id: modeBox
+
             objectName: "fieldMode"
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 12
             options: [
                 {
                     value: "typed",
@@ -58,6 +66,7 @@ ColumnLayout {
         }
 
         FieldLabel {
+            Layout.topMargin: modeLabel.Layout.topMargin
             visible: priorityPicker.visible
             text: qsTr("Priority:")
         }
@@ -70,10 +79,9 @@ ColumnLayout {
             choices: details.priorities.choices
             implicitChoice: details.priorities.implicit
             shownPriority: details.priority || details.priorities.implicit
+            reading: details.info.valueState === Kinds.valueLoading
 
-            onPicked: priority => details.edited({
-                    priority: priority
-                })
+            onPicked: priority => details.priorityPicked(priority)
         }
     }
 

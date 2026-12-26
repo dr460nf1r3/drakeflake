@@ -55,6 +55,8 @@ Kirigami.ScrollablePage {
         LoadingMessage {
             objectName: "reviewPlaceholder"
             Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+            Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Kirigami.Units.gridUnit * 4
             visible: page.busy || page.refused
             busy: page.busy

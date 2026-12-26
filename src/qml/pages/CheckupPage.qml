@@ -46,6 +46,8 @@ Kirigami.ScrollablePage {
             onTriggered: page.reviewFixes(page.fixable)
         },
         Kirigami.Action {
+            id: uselessAction
+
             objectName: "checkupUseless"
             text: page.searching ? qsTr("Stop Searching") : qsTr("Find Settings Without Effect")
             icon.name: page.searching ? "process-stop" : "search"
@@ -60,9 +62,13 @@ Kirigami.ScrollablePage {
             }
         },
         Kirigami.Action {
+            id: checkAction
+
             objectName: "checkupCheck"
-            text: page.checkup.checking ? qsTr("Cancel") : qsTr("Check")
+            displayHint: Kirigami.DisplayHint.KeepVisible
+            text: page.checkup.checking ? qsTr("Cancel") : qsTr("Check for Leftovers")
             icon.name: page.checkup.checking ? "process-stop" : "view-refresh"
+            tooltip: page.checkup.checking ? qsTr("Stop the check") : qsTr("Read the files and the inputs of your flake again")
 
             onTriggered: {
                 if (page.checkup.checking)
@@ -247,6 +253,15 @@ Kirigami.ScrollablePage {
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count === 0
             busy: page.checkup.checking || searchesHere && page.searching
+            helpfulAction: {
+                if (busy)
+                    return null;
+
+                if (searchesHere && !page.checkup.useless.searched)
+                    return uselessAction;
+
+                return page.checkup.checked ? null : checkAction;
+            }
             icon.name: {
                 if (busy)
                     return "";
@@ -257,7 +272,7 @@ Kirigami.ScrollablePage {
                 if (page.checkup.checked)
                     return "dialog-ok-apply";
 
-                return page.checkup.error.length > 0 ? "data-error" : "tools-check-spelling";
+                return page.checkup.error.length > 0 ? "data-error" : "view-calendar-tasks";
             }
             text: {
                 if (page.checkup.checking)
@@ -276,7 +291,7 @@ Kirigami.ScrollablePage {
             }
             explanation: {
                 if (searchesHere && !busy && !page.checkup.useless.searched)
-                    return qsTr("“Find Settings Without Effect” lists settings in your files that can go without a change to the system.");
+                    return qsTr("Finds settings in your files that can go without a change to the system.");
 
                 if (page.checkup.checking || page.checkup.checked)
                     return "";

@@ -7,6 +7,7 @@ Item {
     id: root
 
     property var choices: []
+    property var edited: []
 
     width: 1000
     height: 900
@@ -20,6 +21,13 @@ Item {
 
         devShellsModel: fakeModel
 
+        optionModel: FakeModel {
+            function open_in_editor(file: string, line: int): void {
+                root.edited = root.edited.concat([file]);
+            }
+
+            of: "OptionModel"
+        }
         packageModel: FakeTop {
             of: "PackageModel"
         }
@@ -39,6 +47,7 @@ Item {
         function init(): void {
             fakeModel.given = {};
             root.choices = [];
+            root.edited = [];
         }
 
         function opened(given: var): var {
@@ -111,7 +120,11 @@ Item {
             verify(part(sheet, "shellLines").visible);
             compare(part(sheet, "shellLines").lines, "go:jq");
             verify(!part(sheet, "createRepository").visible);
-            verify(!sheet.customFooterActions[0].enabled);
+            const open = sheet.customFooterActions[0];
+            compare(open.text, "Open flake.nix");
+            open.trigger();
+            compare(root.edited, [fakeModel.view.folder + "/flake.nix"]);
+            compare(root.choices, []);
         }
 
         name: "NewShellSheet"

@@ -167,8 +167,8 @@ Item {
 
         function test_eachViewOpensTheDetails(): void {
             const page = makePage(true);
-            tryVerify(() => findChild(page, "appList").itemAtIndex(0) !== null);
-            findChild(page, "appList").itemAtIndex(0).clicked();
+            tryVerify(() => findChild(page, "appGrid").itemAtIndex(0) !== null);
+            findChild(page, "appGrid").itemAtIndex(0).clicked();
             fakeApp.packageView = "packages";
             tryVerify(() => findChild(page, "packageList").itemAtIndex(0) !== null);
             findChild(page, "packageList").itemAtIndex(0).clicked();
@@ -179,7 +179,7 @@ Item {
             const page = makePage(true);
             const full = page.header.height;
             fakeCatalog.state = "absent";
-            tryVerify(() => page.header.height < full / 2);
+            tryVerify(() => page.header.height < full);
             verify(findChild(page, "appsPlaceholder").visible);
             findChild(page, "packageViews").picked("packages");
             verify(!findChild(page, "appsPlaceholder").visible);

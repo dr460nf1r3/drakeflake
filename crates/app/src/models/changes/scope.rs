@@ -91,6 +91,17 @@ impl ChangeModel {
         self.refresh();
     }
 
+    pub(super) fn allow_unfree(&mut self, name: String, mergeable: bool) {
+        self.allow(if name == drakeflake_state::EVERY_UNFREE {
+            Allowance::EveryUnfree
+        } else {
+            Allowance::Unfree {
+                pname: name,
+                mergeable,
+            }
+        });
+    }
+
     pub(super) fn package_in(&mut self, attr: &str, add: bool, place: &str) -> String {
         let change = if add {
             EntryChange::Add

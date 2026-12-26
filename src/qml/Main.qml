@@ -51,7 +51,7 @@ Kirigami.ApplicationWindow {
     property var hardwareModel: null
     readonly property bool hasHomeManager: root.systemModel.home_users.length > 0
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 83
+    readonly property int expectedApi: 84
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"
@@ -132,6 +132,10 @@ Kirigami.ApplicationWindow {
         navigation.showOption(name, source, specialisation);
     }
 
+    function revealOption(section: string, name: string, source: var, query: string): void {
+        navigation.revealOption(section, name, source, query);
+    }
+
     function showPackage(attr: string): void {
         navigation.showApp(attr, "", "about");
     }
@@ -174,7 +178,9 @@ Kirigami.ApplicationWindow {
 
     function startApply(mode: string): void {
         root.systemModel.apply(mode);
-        root.showSection("log");
+
+        if (mode !== "save")
+            root.showSection("log");
     }
 
     title: root.programOutdated || root.systemModel.host.length === 0 ? qsTr("DrakeFlake") : qsTr("%1 — DrakeFlake").arg(root.systemModel.host)
@@ -206,6 +212,7 @@ Kirigami.ApplicationWindow {
         toolBarHeight: root.pageStack.globalToolBar.preferredHeight - root.titlebarHeight
         vibrancy: root.vibrancy
         targets: root.targetsModel
+        system: root.systemModel
 
         onSectionChosen: name => root.showSection(name)
         onTargetsRequested: root.showSettings("system")
@@ -224,7 +231,6 @@ Kirigami.ApplicationWindow {
         windowWidth: root.width
     }
 
-    onVibrancyChanged: navigation.applyVibrancy()
     onDirtyChanged: {
         if (!root.programOutdated)
             root.systemModel.set_window_dirty(root.dirty);
@@ -251,7 +257,8 @@ Kirigami.ApplicationWindow {
     Binding {
         target: root
         property: "color"
-        value: root.vibrancy ? (root.macos ? "transparent" : Qt.alpha(root.palette.window, 0.7)) : root.palette.window
+        // Breeze draws the frame of an unchecked box a quarter of the way to the text colour, which a thinner tint hides.
+        value: root.vibrancy ? (root.macos ? "transparent" : Qt.alpha(root.palette.window, 0.9)) : root.palette.window
     }
 
     Navigation {
@@ -290,6 +297,10 @@ Kirigami.ApplicationWindow {
     }
 
     Shortcuts {
+        app: root
+    }
+
+    TypeAhead {
         app: root
     }
 

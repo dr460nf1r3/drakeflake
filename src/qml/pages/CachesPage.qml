@@ -16,6 +16,7 @@ Kirigami.ScrollablePage {
     readonly property var inputsModel: page.app.inputsModel
     readonly property var caches: page.inputsModel.caches
     readonly property bool targetReady: page.system.target_ready
+    readonly property bool canAdd: page.caches.loaded && page.caches.enabled && page.caches.error.length === 0
     readonly property alias cacheSheet: sheet
     readonly property list<string> problems: [page.caches.error, page.caches.local_error].filter(text => text.length > 0)
 
@@ -26,7 +27,7 @@ Kirigami.ScrollablePage {
             objectName: "addCache"
             text: qsTr("Add Cache…")
             icon.name: "list-add"
-            enabled: page.caches.loaded && page.caches.enabled && page.caches.error.length === 0
+            enabled: page.canAdd
             tooltip: qsTr("Let Nix download packages from another cache")
 
             onTriggered: sheet.openFor("", "")
@@ -127,12 +128,20 @@ Kirigami.ScrollablePage {
 
         LoadingMessage {
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0
             busy: !page.caches.loaded
             icon.name: page.caches.loaded ? "internet-services" : ""
             text: page.caches.loaded ? qsTr("No binary cache") : qsTr("Reading the binary caches…")
             explanation: page.caches.loaded ? qsTr("Nix builds every package on this machine.") : ""
+
+            helpfulAction: Kirigami.Action {
+                enabled: page.canAdd
+                text: qsTr("Add Cache…")
+                icon.name: "list-add"
+
+                onTriggered: sheet.openFor("", "")
+            }
         }
     }
 }

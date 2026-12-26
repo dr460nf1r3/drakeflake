@@ -55,12 +55,12 @@ Item {
 
         function test_prefixIsStripped(): void {
             const row = rowWith("home-manager.users.alice.programs.git.enable", "home-manager.users.alice.", "");
-            compare(findNamed(row, "configuredName").text, "programs.git.enable");
+            compare(findNamed(row, "configuredName").name, "programs.git.enable");
         }
 
         function test_withoutPrefixTheFullNameShows(): void {
             const row = rowWith("services.openssh.enable", "", "");
-            compare(findNamed(row, "configuredName").text, "services.openssh.enable");
+            compare(findNamed(row, "configuredName").name, "services.openssh.enable");
         }
 
         function test_stagedStateComesFromTheChanges(): void {

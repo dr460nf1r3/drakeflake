@@ -311,9 +311,7 @@ function nodeState(row) {
 }
 
 function brokenText(row) {
-    if (row.broken !== true)
-        return "";
-    return (row.error || "").length > 0 ? row.error : qsTr("does not evaluate");
+    return row.broken === true ? qsTr("does not evaluate") : "";
 }
 
 // Every text the State cell shows, in its order.

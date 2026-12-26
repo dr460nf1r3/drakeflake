@@ -27,8 +27,12 @@ function steps(test) {
             delay: 500
         },
         {
+            name: "screenshot vulnerabilities before a scan",
+            run: () => test.shot("09n-vulnerabilities-empty")
+        },
+        {
             name: "scan with a recorded vulnix answer",
-            run: () => model(test).scan(),
+            run: () => test.findChild(page(test), "vulnerabilityPlaceholder").helpfulAction.trigger(),
             timeout: 60000,
             until: () => !model(test).scanning,
             then: () => {

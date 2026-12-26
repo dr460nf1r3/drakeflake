@@ -13,6 +13,9 @@ SettingsSection {
     required property var targets
     required property var setupModel
     required property string defaultFlake
+    // DRAKEFLAKE_FLAKE can load another flake than the selected target.
+    required property string loadedFlake
+    required property string loadedHost
     readonly property real labelWidth: savedLabel.implicitWidth
     readonly property alias sheet: targetSheet
     readonly property alias removeDialog: removeDialog
@@ -21,8 +24,12 @@ SettingsSection {
 
     signal switchRequested(string name)
 
+    function isLoaded(target: var): bool {
+        return target.active && target.flake === section.loadedFlake && (target.host === "" || target.host === section.loadedHost);
+    }
+
     SectionHeading {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         text: qsTr("Targets")
     }
 
@@ -49,6 +56,7 @@ SettingsSection {
                 objectName: "targetRow"
                 Layout.fillWidth: true
                 count: rows.count
+                loaded: section.isLoaded(targetRow.modelData)
 
                 onOpenRequested: section.switchRequested(targetRow.modelData.name)
                 onEditRequested: targetSheet.showTarget(targetRow.modelData)

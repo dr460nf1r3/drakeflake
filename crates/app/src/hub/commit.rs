@@ -232,7 +232,7 @@ fn commit_logged(
     body: &str,
     paths: &[OsString],
 ) -> Result<(), Logged> {
-    let summary =
+    let commit =
         commit_staged(run.nix().context(), dir, COMMIT_SUBJECT, body, paths).map_err(|error| {
             run.console()
                 .warn(format!("Automatic commit failed: {error}"));
@@ -240,8 +240,8 @@ fn commit_logged(
         })?;
 
     run.console()
-        .log(format!("Committed the changes ({summary})"));
-    run.record_commit(summary);
+        .log(format!("Committed the changes as {commit}."));
+    run.record_commit(commit);
     Ok(())
 }
 

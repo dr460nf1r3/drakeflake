@@ -83,6 +83,7 @@ ReviewPage {
             visible: specialArgs.visible
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            // drakeflake-lint: allow(ui-text) The dots are Nix code.
             text: page.kept ? qsTr("Add this line to the call in flake.nix that creates %1, next to its modules. Outputs needs a name for all inputs, as in outputs = { nixpkgs, ... }@inputs. Then review the input again.").arg(page.kept.host) : ""
         }
 

@@ -39,6 +39,7 @@ Item {
         id: fakeSystem
 
         property bool running: false
+        property string operation: ""
         property string last_result: ""
         property bool lock_updated: false
         property bool can_restore: false
@@ -203,6 +204,15 @@ Item {
             verify(page.resultText().startsWith("Failed."));
             fakeSystem.last_result = "cancelled";
             compare(page.resultText(), "Cancelled.");
+            fakeSystem.last_result = "";
+        }
+
+        function test_theResultNamesWhatEnded(): void {
+            fakeSystem.last_result = "ok";
+            compare(page.resultText(), "The last operation finished.");
+            fakeSystem.operation = "cleanup";
+            fakeSystem.operation = "";
+            compare(page.resultText(), "The cleanup finished.");
             fakeSystem.last_result = "";
         }
 

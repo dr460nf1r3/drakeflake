@@ -7,7 +7,7 @@ result in the DrakeFlake window. If no window is open, DrakeFlake starts.
 ## Before you start
 
 - DrakeFlake must be installed in your system or user packages. With `nix run`
-  KRunner does not find the plugin. **Settings** → **Services** → **KRunner**
+  KRunner does not find the plugin. **Settings** → **Integrations** → **KRunner**
   says whether it is installed.
 - After the installation, log out and log in again.
 - The plugin is on by default. To turn it off, open **System Settings** →
@@ -50,7 +50,7 @@ ignores the request.
 
 ## No results from DrakeFlake
 
-1. Check **Settings** → **Services** → **KRunner**. If it says "Not installed",
+1. Check **Settings** → **Integrations** → **KRunner**. If it says "Not installed",
    add the package as described in
    [Installation](installation.md#install-it-system-wide).
 2. Check that DrakeFlake is turned on under **Plasma Search**.

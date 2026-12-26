@@ -40,6 +40,10 @@ Kirigami.Page {
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.View
 
+    actions: ReloadAction {
+        system: page.app.systemModel
+        tooltip: qsTr("Read the packages of your flake again")
+    }
     header: SearchHeader {
         clear: page.app.vibrancy
 
@@ -69,8 +73,8 @@ Kirigami.Page {
 
             Layout.fillWidth: true
 
-            // A layout keeps its height when the last of its rows hides.
-            visible: page.showsApps && page.hasSystem && (appsView.ready || page.app.catalogModel.error.length > 0)
+            // Without a list the page itself shows the error.
+            visible: page.showsApps && page.hasSystem && appsView.ready
             apps: appsView
         }
 
@@ -84,6 +88,8 @@ Kirigami.Page {
             onlyInstalled: page.app.packageOnlyInstalled
             setList: page.setList
             stageError: page.stageError
+            // Without rows the page itself shows the error.
+            listed: list.count > 0
 
             onQueryEdited: text => page.app.packageQuery = text
             onOnlyInstalledToggled: checked => {
@@ -159,7 +165,7 @@ Kirigami.Page {
     PackagePlaceholder {
         objectName: "packagePlaceholder"
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         visible: !page.showsApps && list.count === 0 && page.hasSystem
         packages: page.packages
         query: page.app.packageQuery
@@ -168,7 +174,7 @@ Kirigami.Page {
 
     NoSystemMessage {
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         app: page.app
     }
 }

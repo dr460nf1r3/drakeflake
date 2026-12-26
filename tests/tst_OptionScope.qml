@@ -33,7 +33,7 @@ Item {
                 choices: [],
                 userFiles: [],
                 valueState: "ready",
-                valueInput: "false"
+                valueInput: name === "a.names" ? "wheel" : "false"
             } : {});
         }
 
@@ -89,6 +89,10 @@ Item {
             fakeApp.drafts.target = "/flake#alpha";
             fakeChanges.calls = [];
             fakeChanges.scoped = {};
+            fakeChanges.values = {
+                "": "false",
+                gaming: "true"
+            };
         }
 
         function opened(): var {
@@ -209,6 +213,26 @@ Item {
             compare(page.editText, "general");
             page.chooseScope("gaming", "");
             compare(page.editText, "inner");
+        }
+
+        function test_aListStartsWithWhatItsPriorityKeeps(): void {
+            fakeChanges.values = {};
+            const page = opened();
+            page.show("a.names", "");
+            compare(page.editText, "");
+            compare(findChild(page, "otherItems").text, "wheel");
+
+            page.changeSettings("typed", "force");
+            compare(page.editText, "wheel");
+            verify(!findChild(page, "otherItems").visible);
+            page.changeSettings("typed", "");
+            compare(page.editText, "");
+
+            page.edit("audio");
+            page.changeSettings("typed", "force");
+            compare(page.editText, "wheel\naudio");
+            page.stage();
+            compare(fakeChanges.calls, [["a.names", "wheel\naudio", "", "force"]]);
         }
 
         function test_aListKeepsItsPriority(): void {

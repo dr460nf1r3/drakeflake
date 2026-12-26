@@ -31,7 +31,7 @@ The new values reach the system with the next rebuild.
 
 ## Create a file
 
-Select **New File** and enter a path inside the flake, for example
+Select **New File…** and enter a path inside the flake, for example
 `secrets/wifi.yaml`. The extension decides the format: `.yaml`, `.json`, `.env`
 and `.ini`. Any other file is encrypted as a whole.
 
@@ -105,8 +105,8 @@ wrote. Secrets of your own configuration have to be removed there.
 
 ## Use a secret
 
-**Use It…** next to a secret sets an option to its path. The list has the options
-of the host named `passwordFile`, `environmentFile`, `tokenFile`,
+**Use in an Option…** next to a secret sets an option to its path. The list has
+the options of the host named `passwordFile`, `environmentFile`, `tokenFile`,
 `credentialsFile` and `hashedPasswordFile`. The other way around, the page of
 such an option has **Use a Secret…**.
 
@@ -127,7 +127,7 @@ group and mode it has set, because sops-nix refuses them for such a secret. If
 the owner is set in your own configuration, remove it there first.
 
 Secrets of a Home Manager user cannot be used for options of the system. For a
-home on its own, **Use It…** and **Use a Secret…** do not appear.
+home on its own, **Use in an Option…** and **Use a Secret…** do not appear.
 
 ## agenix
 

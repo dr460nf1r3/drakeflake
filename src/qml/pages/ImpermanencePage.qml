@@ -132,15 +132,15 @@ Kirigami.Page {
                 Accessible.name: qsTr("Blank snapshot (btrfs)")
                 Controls.ToolTip.visible: snapshotField.hovered || snapshotField.activeFocus
                 Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-                Controls.ToolTip.text: qsTr("Subvolume your btrfs rollback restores, e.g. root-blank. Files in it come back after a reboot.")
-                Accessible.description: qsTr("Subvolume your btrfs rollback restores, e.g. root-blank. Files in it come back after a reboot.")
+                Controls.ToolTip.text: qsTr("Subvolume your btrfs rollback restores, such as root-blank. Files in it come back after a reboot.")
+                Accessible.description: qsTr("Subvolume your btrfs rollback restores, such as root-blank. Files in it come back after a reboot.")
             }
 
             Controls.Button {
                 id: scanButton
 
                 objectName: "impermanenceScan"
-                text: page.model.scanned ? qsTr("Scan Again") : qsTr("Scan")
+                text: qsTr("Scan Root File System")
                 icon.name: "search"
                 enabled: !page.model.scanning
                 Controls.ToolTip.visible: scanButton.hovered || scanButton.visualFocus
@@ -172,14 +172,14 @@ Kirigami.Page {
 
     LoadingMessage {
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         visible: !page.model.loaded && page.system.target_error.length === 0
         text: qsTr("Reading the persisted folders and files…")
     }
 
     NoSystemMessage {
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         visible: !page.model.available && page.system.target_error.length > 0
         app: page.app
     }
@@ -187,11 +187,23 @@ Kirigami.Page {
     Kirigami.PlaceholderMessage {
         objectName: "impermanenceMissing"
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         visible: page.model.loaded && !page.model.available && page.system.target_error.length === 0
         icon.name: "edit-clear-history"
         text: page.model.error.length > 0 ? qsTr("The persisted folders could not be read") : qsTr("This host does not use impermanence")
         explanation: page.model.error.length > 0 ? Helpers.richText(page.model.error) : qsTr("Import the impermanence module (nixosModules.impermanence) in your flake. This page then lists what your host keeps and what a reboot removes.")
+
+        helpfulAction: Kirigami.Action {
+            text: page.model.error.length > 0 ? qsTr("Refresh") : qsTr("Open Inputs")
+            icon.name: page.model.error.length > 0 ? "view-refresh" : "go-next"
+
+            onTriggered: {
+                if (page.model.error.length > 0)
+                    page.model.load();
+                else
+                    page.app.showSection("inputs");
+            }
+        }
     }
 
     ColumnLayout {
@@ -241,6 +253,7 @@ Kirigami.Page {
                 Layout.preferredWidth: 1
                 model: page.model
 
+                onScanRequested: page.scan()
                 onPersist: (path, kind) => page.stage(page.model.persist(path, kind))
             }
         }

@@ -13,6 +13,7 @@ ColumnLayout {
     id: header
 
     required property var app
+    required property Kirigami.Page owner
     required property var options
     required property string optionName
     required property var info
@@ -24,36 +25,16 @@ ColumnLayout {
         return header.options.entry_parent(header.optionName);
     }
 
-    function copyName(): void {
-        nameField.selectAll();
-        nameField.copy();
-        nameField.deselect();
-    }
-
     spacing: Kirigami.Units.largeSpacing
 
     SettingText {
         id: settingText
     }
 
-    TextEdit {
-        id: nameField
-
+    PageName {
+        objectName: "fullName"
         Layout.fillWidth: true
-        text: header.optionName
-        readOnly: true
-        selectByMouse: true
-        wrapMode: TextEdit.WrapAnywhere
-        textFormat: TextEdit.PlainText
-        color: Kirigami.Theme.textColor
-        selectionColor: Kirigami.Theme.highlightColor
-        selectedTextColor: Kirigami.Theme.highlightedTextColor
-
-        font {
-            family: Kirigami.Theme.fixedWidthFont.family
-            bold: true
-            pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
-        }
+        owner: header.owner
     }
 
     Flow {

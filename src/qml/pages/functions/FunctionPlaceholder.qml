@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
@@ -10,6 +11,8 @@ LoadingMessage {
     id: placeholder
 
     required property var functions
+
+    signal cleared
 
     busy: ![Kinds.functionsMissing, Kinds.functionsError, Kinds.functionsReady].includes(placeholder.functions.state)
     icon.name: placeholder.busy ? "" : placeholder.functions.state === Kinds.functionsMissing || placeholder.functions.state === Kinds.functionsError ? "data-error" : "search"
@@ -32,9 +35,17 @@ LoadingMessage {
         case Kinds.functionsError:
             return Helpers.richText(placeholder.functions.error);
         case Kinds.functionsReady:
-            return qsTr("Try another name, a word from the description or a type such as “string -> list”. The filters above may hide what you look for.");
+            return qsTr("Try another name, a word from the description or a type such as “string -> list”.");
         default:
             return "";
         }
+    }
+
+    helpfulAction: Kirigami.Action {
+        enabled: placeholder.functions.state === Kinds.functionsReady
+        text: qsTr("Clear Search and Filters")
+        icon.name: "edit-clear"
+
+        onTriggered: placeholder.cleared()
     }
 }

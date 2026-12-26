@@ -22,12 +22,12 @@ ColumnLayout {
     spacing: Kirigami.Units.largeSpacing
 
     Controls.Label {
-        objectName: "hardwareName"
+        objectName: "hardwareModules"
         Layout.fillWidth: true
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         opacity: 0.75
-        text: tips.hardware ? qsTr("This is a %1. The nixos-hardware project has modules with fixes and settings for single models. The model is only compared on this computer.").arg(tips.hardware.name) : ""
+        text: qsTr("The nixos-hardware project has modules with fixes and settings for single models. The model is only compared on this computer.")
     }
 
     RowLayout {

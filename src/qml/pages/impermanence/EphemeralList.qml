@@ -14,6 +14,7 @@ ColumnLayout {
     readonly property var total: list.model.ephemeral_total
     readonly property var rows: list.model.ephemeral
 
+    signal scanRequested
     signal persist(string path, string kind)
 
     function withHidden(text: string, hidden: int): string {
@@ -62,8 +63,15 @@ ColumnLayout {
         listName: "ephemeralList"
         hintShown: card.count === 0 && !list.model.scanning && list.total.files === 0
         hint: list.model.scanned ? qsTr("Nothing is removed on reboot") : qsTr("Scan to see what a reboot removes")
-        hintExplanation: list.model.scanned ? "" : qsTr("Click Scan above. It needs the administrator password to read every folder.")
+        hintExplanation: list.model.scanned ? "" : qsTr("It needs the administrator password to read every folder.")
 
+        hintAction: Kirigami.Action {
+            enabled: !list.model.scanned
+            text: qsTr("Scan Root File System")
+            icon.name: "search"
+
+            onTriggered: list.scanRequested()
+        }
         delegate: Controls.ItemDelegate {
             id: row
 

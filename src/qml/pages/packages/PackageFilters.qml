@@ -75,7 +75,7 @@ Flow {
         checked: filters.packages.command_mode
         Controls.ToolTip.visible: commandMode.hovered || commandMode.visualFocus
         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-        Controls.ToolTip.text: qsTr("Find the package that provides a program, e.g. rg -> ripgrep")
+        Controls.ToolTip.text: qsTr("Find the package that provides a program. The program rg finds ripgrep.")
 
         onToggled: filters.packages.set_command_mode(commandMode.checked)
     }

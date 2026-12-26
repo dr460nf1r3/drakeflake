@@ -69,7 +69,7 @@ Kirigami.Dialog {
 
             objectName: "specialisationField"
             Layout.fillWidth: true
-            placeholderText: qsTr("gaming")
+            placeholderText: qsTr("For example gaming")
             Accessible.name: qsTr("Name of the specialisation")
 
             onAccepted: sheet.submit()

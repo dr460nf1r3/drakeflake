@@ -68,7 +68,7 @@ working:
 - "… is not tracked by git, so the flake cannot see it": click
   **Track in Git**.
 - The generated file is outside the flake, or the flake is not a local folder.
-  When the selected system has a problem, the message has a **Settings**
+  When the selected system has a problem, the message has an **Open Settings**
   button that opens the settings.
 - "… staged value(s) do not match their option type. Fix or unstage them to
   apply." You cannot apply until you do.
@@ -78,14 +78,15 @@ Each of these has an entry in [Troubleshooting](troubleshooting.md).
 ## Preview the generated files
 
 To see the files exactly as they would be written, click **Preview File**. The
-preview has syntax highlighting. With a split layout, each file starts with a
-`### path` line. **Copy** copies the whole preview.
+preview has syntax highlighting. With a split layout, each file has its path as a
+heading. The line `drakeflake-state`, which holds the settings for the app, is
+shortened. **Copy** copies the files in full.
 
 ![Preview of the generated files next to the Changes list](images/preview.png)
 
 ## Check the impact
 
-**Check Impact…** builds the system with your staged changes and compares it
+**Check Impact** builds the system with your staged changes and compares it
 with the one that runs. The staged changes are not saved, and nothing is
 activated. The button only exists for the host of this machine.
 
@@ -99,7 +100,7 @@ The page lists, from top to bottom:
   and removed users.
 - **Units (Estimate)**: what stops, restarts, reloads or starts.
 - **Packages**: new, removed and changed versions, and how much the system
-  grows. The question mark at a new or changed package opens its
+  grows. **Show Why** at a new or changed package opens its
   [dependencies](installed.md#follow-a-dependency) in the new system.
 - **Settings**: each staged option with its value before and after. An option
   that keeps its value says so, for example because another definition wins.
@@ -112,9 +113,9 @@ much room they need. What your machine builds itself has no known size, so the
 build can still run out of space.
 
 If you change the staged changes, save or reload the flake afterwards, the page
-says that the result is old. Click **Check Again** then.
+says that the result is old. Click **Check Impact** then.
 
-> **Note:** The button is **Save and Check Impact…** when a staged expression
+> **Note:** The button is **Save and Check Impact** when a staged expression
 > holds a relative path such as `./secrets.yaml`, when you added a module of
 > nixos-hardware, or when a customised package has a patch. These only work
 > inside of the flake, so the files are written before the build.
@@ -128,8 +129,9 @@ On a nix-darwin system the page shows packages, sizes and settings only.
 ## Applying
 
 To apply your changes, click **Apply** in the toolbar. The toolbar holds
-**Preview File**, **Check Impact…**, **Apply** and **Review and Apply…**. The
-menu (⋮) at the end of the toolbar holds the others.
+**Apply**, **Review and Apply…**, **Preview File** and **Check Impact**. The menu
+(⋮) at the end of the toolbar holds the others. In a narrow window everything but
+**Apply** moves there.
 
 > **Warning:** **Apply** changes the running system and asks for your password.
 > To go back, switch to an earlier generation on the
@@ -140,10 +142,10 @@ menu (⋮) at the end of the toolbar holds the others.
 | **Apply**                          | Save the files, build the system and switch to it now. It also becomes the default at boot.               |
 | **Review and Apply…**              | Save the files, then let nh build, show what changes (packages, versions, size) and ask before switching. |
 | **Review and Apply on Next Boot…** | Like the above, but the new system becomes the default from the next boot on.                             |
-| **Save Only**                      | Write the files without rebuilding.                                                                       |
+| **Save Only**                      | Write the files without rebuilding. The page stays open and says when it is done.                         |
 | **Save and Test Build**            | Write the files and build the system without activating it.                                               |
 | **Save and Try in a VM**           | Write the files, build the system and start it in a virtual machine.                                      |
-| **Apply Until Reboot (Test)**      | Build and activate the new system now, without making it the default at boot.                             |
+| **Apply Until Reboot**             | Build and activate the new system now, without making it the default at boot.                             |
 | **Apply with a Safety Timer**      | Like **Apply**, but the previous system comes back unless you confirm within two minutes.                 |
 | **Apply on Next Boot**             | Build the system and make it the default from the next boot on.                                           |
 | **Discard All**                    | Drop every staged change.                                                                                 |
@@ -237,7 +239,7 @@ administrator rights)…" before the dialog opens and then only reports how it
 ended. A failed activation shows what it wrote.
 
 - When it worked, the output ends with "Finished successfully." and the banner
-  says **Done.**
+  says **Your changes are saved. Every step you chose worked.**
 - When it failed, the banner says **Failed. Check the output below.** If the
   generated file can be put back, it adds "You can restore the previous file."
   and the console shows **Restore Previous File**.
@@ -253,7 +255,7 @@ needs nh.
 
 1. Click **Review and Apply…** in the toolbar.
 2. The app opens the **Preview** with the generated file. Read it, then click
-   **Apply…** to save and rebuild.
+   **Save and Build**.
 3. The app saves the files, builds the system and prints the package
    differences in the **Console**.
 4. A bar with the question appears at the top of the window. Click **Yes** to switch
@@ -504,7 +506,7 @@ two commits:
 
 1. Click **Compare…** on an entry. **From** is then the last commit before that
    state was replaced. **Compare Commits…** in the toolbar starts with the
-   commit before the newest one instead.
+   commit before the newest one instead. Both need a flake in a git repository.
 2. Choose the commits under **From** and **To**. **Now** is the flake with your
    uncommitted changes.
 3. Click **Compare**.

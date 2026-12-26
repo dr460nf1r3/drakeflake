@@ -134,6 +134,35 @@ Item {
             verify(!page.specialisationSheet.visible);
         }
 
+        function test_deleteIsTheLastButtonOfOneLine_data(): var {
+            return [
+                {
+                    tag: "wide",
+                    width: 1000
+                },
+                {
+                    tag: "narrow",
+                    width: 440
+                }
+            ];
+        }
+
+        function test_deleteIsTheLastButtonOfOneLine(data: var): void {
+            root.width = data.width;
+            const page = createTemporaryObject(pageComponent, root);
+            fakeGenerations.finish(false);
+            fakeGenerations.generations = [Object.assign({}, fakeGenerations.generations[0], {
+                    current: false,
+                    booted: false
+                })];
+            tryVerify(() => !!findChild(page, "deleteGeneration"));
+            const remove = findChild(page, "deleteGeneration");
+            const others = remove.parent.visibleChildren.filter(button => button !== remove);
+            compare(others.length, 4);
+            tryVerify(() => others.every(button => button.y === remove.y && button.x < remove.x));
+            root.width = 1000;
+        }
+
         function shownTexts(item: var): var {
             const own = item.visible && item.text !== undefined ? [item.text] : [];
             return Array.from(item.children ?? []).reduce((all, child) => all.concat(shownTexts(child)), own);

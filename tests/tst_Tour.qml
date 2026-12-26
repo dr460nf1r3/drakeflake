@@ -256,6 +256,8 @@ Item {
 
             fakeChanges.stage(["a.port"]);
             tryCompare(tour, "staged", true);
+            compare(tour.anchorKey, "", "the disabled button is marked");
+            verify(!tour.astray);
             tour.next();
             compare([tour.step, fakeApp.section], ["review", "changes"]);
             verify(!tour.canContinue, "the preview was not opened");
@@ -330,6 +332,8 @@ Item {
             fakeHome.load(["home-manager.users.alice.programs.btop.enable"]);
             tour.next();
             compare([fakeApp.section, fakeApp.homeQuery, fakeHome.searched], ["home", "btop", "btop"]);
+            const text = Steps.text("find", tour.view);
+            verify(text.includes("Open programs.btop.enable in the list"), text);
         }
 
         function test_anInterruptedTourGoesOnWhereItStopped(): void {

@@ -194,6 +194,7 @@ Kirigami.Page {
             objectName: "fleetReload"
             text: qsTr("Refresh")
             icon.name: "view-refresh"
+            displayHint: Kirigami.DisplayHint.IconOnly
             enabled: page.fleet.available && !page.fleet.loading
             tooltip: qsTr("Evaluate the node list of the hive again with colmena")
 

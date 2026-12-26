@@ -5,6 +5,8 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
+
 Item {
     id: row
 
@@ -32,7 +34,8 @@ Item {
         id: headingComponent
 
         Rectangle {
-            implicitHeight: headingRow.implicitHeight + Kirigami.Units.smallSpacing * 2
+            objectName: "heading"
+            implicitHeight: Math.max(headingRow.implicitHeight, moreButton.implicitHeight) + Kirigami.Units.smallSpacing * 2
             color: Kirigami.Theme.alternateBackgroundColor
 
             RowLayout {
@@ -58,10 +61,13 @@ Item {
                 }
 
                 Controls.Button {
+                    id: moreButton
+
                     objectName: "moreButton"
                     highlighted: row.current
                     visible: row.group !== null && row.group.more.length > 0
-                    text: row.group ? row.group.more : ""
+                    // An empty button is lower.
+                    text: row.group?.more || " "
                     flat: true
                     focusPolicy: Qt.NoFocus
 
@@ -86,6 +92,14 @@ Item {
             }
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing
+
+                Kirigami.Icon {
+                    objectName: "hitIcon"
+                    visible: source !== ""
+                    source: row.item?.icon ?? ""
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                }
 
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -124,13 +138,19 @@ Item {
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     opacity: trailing.flag ? 1 : 0.75
-                    color: trailing.text === "true" ? Kirigami.Theme.positiveTextColor : trailing.text === "false" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                    color: trailing.text === "true" ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
 
                     font {
                         family: row.item && row.item.mono ? Kirigami.Theme.fixedWidthFont.family : Kirigami.Theme.defaultFont.family
                         weight: trailing.flag ? Font.DemiBold : Font.Normal
                         pointSize: Kirigami.Theme.smallFont.pointSize
                     }
+                }
+
+                Tag {
+                    objectName: "hitTag"
+                    visible: text.length > 0
+                    text: row.item?.tag ?? ""
                 }
 
                 Item {

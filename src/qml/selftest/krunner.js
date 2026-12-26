@@ -11,7 +11,7 @@ function steps(test) {
     return [
         {
             name: "krunner: the settings say whether the plugin is installed",
-            run: () => test.app.showSettings("services"),
+            run: () => test.app.showSettings("integrations"),
             timeout: 10000,
             until: () => test.findChild(test.app.sectionPages.settings, "krunnerState") !== null,
             then: () => {

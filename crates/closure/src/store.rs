@@ -196,7 +196,12 @@ impl Settings {
         // Nix before 2.20 has only the second.
         ask(&["config", "show"])
             .or_else(|_| ask(&["show-config"]))
-            .inspect_err(|error| log::warn!("cannot read the settings of Nix: {error}"))
+            .inspect_err(|error| {
+                log::log!(
+                    error.log_level(),
+                    "cannot read the settings of Nix: {error}"
+                );
+            })
             .map_or_else(|_| Self::parse(""), |answer| Self::parse(answer.stdout()))
     }
 

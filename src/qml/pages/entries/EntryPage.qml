@@ -67,7 +67,8 @@ Kirigami.ScrollablePage {
     }
 
     function shownOf(name: string): var {
-        return page.app.drafts.of(name, page.specialisation) ?? page.app.drafts.saved(name, page.specialisation, Form.unsetText(page.options.details(name)));
+        const info = page.options.details(name);
+        return page.app.drafts.of(name, page.specialisation) ?? page.app.drafts.saved(name, page.specialisation, info, Form.unsetText(info));
     }
 
     // Fields move only while nothing is typed, so none jumps away from the cursor.
@@ -305,7 +306,7 @@ Kirigami.ScrollablePage {
 
         Kirigami.PlaceholderMessage {
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0
             text: page.query.length > 0 ? qsTr("No matching options") : qsTr("This entry has no options")
         }

@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 
+import "../components"
+
 // What concerns the whole window, above every page.
 Item {
     id: header

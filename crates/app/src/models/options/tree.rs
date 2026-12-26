@@ -28,6 +28,8 @@ pub(super) struct TreeState {
     /// Visible tree rows by option name, rebuilt whenever folders open or close.
     pub(super) shown_rows: HashMap<OptionName, usize>,
     pub(super) collapsed: HashSet<String>,
+    /// Whether the shown tree is only a part, which opens at once. A whole one starts folded.
+    pub(super) narrow: Option<bool>,
     pub(super) build: TreeBuild,
     pub(super) generation: TreeNumber,
     pub(super) changed_values: Vec<OptionName>,
@@ -64,6 +66,18 @@ impl OptionModel {
         self.tree.build = TreeBuild::Shown;
         self.tree.nodes = nodes.into_iter().map(OptionRow::from).collect();
         self.tree.positions = positions;
+
+        let narrow = self.filter().is_narrow();
+
+        if self.tree.narrow != Some(narrow) {
+            self.tree.narrow = Some(narrow);
+            self.tree.collapsed = if narrow {
+                HashSet::new()
+            } else {
+                self.top_folders().collect()
+            };
+        }
+
         self.tree.changed_values = self.evaluated.keys().cloned().collect();
         self.show_tree();
         self.update_tree_values();

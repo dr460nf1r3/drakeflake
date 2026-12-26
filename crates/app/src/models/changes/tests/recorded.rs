@@ -1,10 +1,13 @@
+use std::path::Path;
+
+use drakeflake_file::Rendered;
 use serde_json::{Value, json};
 
 use super::sources::{from_pull, pin};
 use super::{Check, check, model_with_managed, setting};
 use crate::hub::ChangesMsg;
 use crate::hub::pins::Pinned;
-use crate::models::changes::{ChangeModel, impact};
+use crate::models::changes::{ChangeModel, impact, preview};
 use crate::models::recorded;
 
 const HARDWARE: &str = "lenovo/thinkpad/t480";
@@ -67,6 +70,24 @@ fn the_model_is_recorded() {
                 none(),
                 "typed".to_owned(),
                 none(),
+            ),
+        ),
+        (
+            "field_start",
+            model.field_start(
+                "b.names".to_owned(),
+                none(),
+                json!({ "type": "list of string", "current": "x", "defined": true }),
+            ),
+        ),
+        (
+            "preview_files",
+            preview::files_value(
+                Path::new("/flake/drakeflake.nix"),
+                &Rendered {
+                    entry: "{ }".to_owned(),
+                    parts: Vec::new(),
+                },
             ),
         ),
         ("setting", model.setting("a.enable".to_owned(), none())),

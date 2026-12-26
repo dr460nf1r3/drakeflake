@@ -16,6 +16,7 @@ Kirigami.Action {
     visible: targetAction.targets.targets.length > 1
 
     displayComponent: TargetButton {
+        system: targetAction.app.systemModel
         targets: targetAction.targets
 
         onChosen: name => targetAction.app.targetGuard.request(name)

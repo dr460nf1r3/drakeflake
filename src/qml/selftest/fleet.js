@@ -54,8 +54,8 @@ function syncChecks(test) {
     test.check(sync(fleet, "beta") === "unknown", "offline beta sync " + sync(fleet, "beta"));
     test.check(text(test, "beta", "nodeSync") === "", "offline beta shows a sync value");
     test.check(sync(fleet, "gamma") === "unknown", "unchecked gamma sync " + sync(fleet, "gamma"));
-    test.check(text(test, "delta", "nodeSync") === "does not evaluate", "delta sync " + text(test, "delta", "nodeSync"));
-    test.check(text(test, "delta", "nodeSyncError") === "delta has no system yet", "delta sync error " + text(test, "delta", "nodeSyncError"));
+    test.check(text(test, "delta", "nodeSync") === "", "delta says twice that it does not evaluate");
+    test.check(!visible(test, "delta", "nodeSyncError"), "delta shows two errors");
 }
 
 function statusChecks(test) {

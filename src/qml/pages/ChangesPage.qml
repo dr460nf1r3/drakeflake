@@ -69,19 +69,8 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Changes")
 
+    // The toolbar moves the last ones into its menu first.
     actions: [
-        Kirigami.Action {
-            id: previewAction
-
-            text: qsTr("Preview File")
-            icon.name: "document-preview"
-            enabled: page.changes.ready
-
-            onTriggered: page.app.showPreview("")
-        },
-        ImpactAction {
-            app: page.app
-        },
         Kirigami.Action {
             id: applyAction
 
@@ -89,6 +78,7 @@ Kirigami.ScrollablePage {
             icon.name: "dialog-ok-apply"
             enabled: page.canApply
             visible: page.can.apply.includes("switch")
+            displayHint: Kirigami.DisplayHint.KeepVisible
             tooltip: qsTr("Save the generated file and switch to the new configuration")
 
             onTriggered: page.app.startApply("switch")
@@ -104,25 +94,27 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.showPreview("switch")
         },
         Kirigami.Action {
-            objectName: "reviewBootAction"
-            text: qsTr("Review and Apply on Next Boot…")
-            icon.name: "system-reboot"
-            enabled: page.canApply
-            visible: page.can.review.includes("boot")
-            displayHint: Kirigami.DisplayHint.AlwaysHide
-
-            onTriggered: page.app.showPreview("boot")
-        },
-        Kirigami.Action {
             id: saveAction
 
             text: qsTr("Save Only")
             icon.name: "document-save"
             enabled: page.canApply
-            displayHint: page.can.native ? Kirigami.DisplayHint.AlwaysHide : Kirigami.DisplayHint.NoPreference
+            displayHint: page.can.native ? Kirigami.DisplayHint.AlwaysHide : Kirigami.DisplayHint.KeepVisible
             tooltip: qsTr("Write the generated file without rebuilding")
 
             onTriggered: page.app.startApply("save")
+        },
+        Kirigami.Action {
+            id: previewAction
+
+            text: qsTr("Preview File")
+            icon.name: "document-preview"
+            enabled: page.changes.ready
+
+            onTriggered: page.app.showPreview("")
+        },
+        ImpactAction {
+            app: page.app
         },
         Kirigami.Action {
             text: qsTr("Save and Test Build")
@@ -145,14 +137,7 @@ Kirigami.ScrollablePage {
 
             onTriggered: page.app.startApply("vm")
         },
-        Kirigami.Action {
-            text: qsTr("Apply Until Reboot (Test)")
-            icon.name: "media-playback-start"
-            enabled: page.canApply
-            visible: page.can.apply.includes("test")
-            displayHint: Kirigami.DisplayHint.AlwaysHide
-
-            onTriggered: page.app.startApply("test")
+        MenuLine {
         },
         Kirigami.Action {
             objectName: "guardAction"
@@ -166,6 +151,15 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.startApply("guard")
         },
         Kirigami.Action {
+            text: qsTr("Apply Until Reboot")
+            icon.name: "media-playback-start"
+            enabled: page.canApply
+            visible: page.can.apply.includes("test")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+
+            onTriggered: page.app.startApply("test")
+        },
+        Kirigami.Action {
             text: qsTr("Apply on Next Boot")
             icon.name: "system-reboot"
             enabled: page.canApply
@@ -173,6 +167,18 @@ Kirigami.ScrollablePage {
             displayHint: Kirigami.DisplayHint.AlwaysHide
 
             onTriggered: page.app.startApply("boot")
+        },
+        Kirigami.Action {
+            objectName: "reviewBootAction"
+            text: qsTr("Review and Apply on Next Boot…")
+            icon.name: "system-reboot"
+            enabled: page.canApply
+            visible: page.can.review.includes("boot")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+
+            onTriggered: page.app.showPreview("boot")
+        },
+        MenuLine {
         },
         Kirigami.Action {
             text: qsTr("Discard All")
@@ -188,6 +194,11 @@ Kirigami.ScrollablePage {
         spacing: Kirigami.Units.largeSpacing
 
         OutcomeMessage {
+            app: page.app
+        }
+
+        SaveOutcome {
+            Layout.fillWidth: true
             app: page.app
         }
 
@@ -257,7 +268,7 @@ Kirigami.ScrollablePage {
 
             actions: [
                 Kirigami.Action {
-                    text: qsTr("Settings")
+                    text: qsTr("Open Settings")
                     icon.name: "settings-configure"
 
                     onTriggered: page.app.showSettings("system")
@@ -300,6 +311,8 @@ Kirigami.ScrollablePage {
 
         Kirigami.PlaceholderMessage {
             Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+            Layout.alignment: Qt.AlignHCenter
             visible: page.changes.count === 0
             icon.name: "dialog-ok-apply"
             text: qsTr("Nothing staged")
@@ -377,5 +390,11 @@ Kirigami.ScrollablePage {
                 onRemoveRequested: page.removeManaged(managedRow.modelData.kind, managedRow.modelData.name, managedRow.modelData.place)
             }
         }
+    }
+
+    component MenuLine: Kirigami.Action {
+        separator: true
+        visible: page.can.native
+        displayHint: Kirigami.DisplayHint.AlwaysHide
     }
 }

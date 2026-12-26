@@ -71,7 +71,7 @@ Controls.ItemDelegate {
             Tag {
                 objectName: "missingTag"
                 visible: row.modelData.missing > 0
-                text: qsTr("missing keys: %1").arg(row.modelData.missing)
+                text: row.modelData.missing === 1 ? qsTr("1 key missing") : qsTr("%1 keys missing").arg(row.modelData.missing)
                 tone: "negative"
             }
 
@@ -84,7 +84,12 @@ Controls.ItemDelegate {
 
             Controls.Label {
                 textFormat: Text.PlainText
-                text: row.modelData.format === "binary" ? qsTr("binary") : qsTr("keys: %1").arg(row.modelData.keys.length)
+                text: {
+                    if (row.modelData.format === "binary")
+                        return qsTr("binary");
+
+                    return row.modelData.keys.length === 1 ? qsTr("1 key") : qsTr("%1 keys").arg(row.modelData.keys.length);
+                }
                 opacity: 0.75
             }
 

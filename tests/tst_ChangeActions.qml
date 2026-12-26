@@ -69,17 +69,21 @@ Item {
             verify(!write.visible);
         }
 
-        function test_theTagIsCentredOnTheButtons(): void {
+        function test_theButtonsStayWhereTheyAre(): void {
             const actions = createTemporaryObject(actionsComponent, root, {
-                dirty: true
+                stagedState: "set",
+                expressionMode: false
             });
-            const tag = findChild(actions, "notStaged");
             const stage = findChild(actions, "stageChange");
-            const middle = item => item.mapToItem(actions, 0, item.height / 2).y;
+            waitForRendering(actions);
+            const [x, width] = [stage.x, stage.width];
 
-            tryVerify(() => stage.x > tag.width);
-            verify(tag.height < stage.height);
-            fuzzyCompare(middle(tag), middle(stage), 1);
+            actions.dirty = true;
+            waitForRendering(actions);
+            compare([stage.x, stage.width], [x, width]);
+            actions.stagedState = "";
+            waitForRendering(actions);
+            compare([stage.x, stage.width], [x, width]);
         }
 
         name: "ChangeActions"

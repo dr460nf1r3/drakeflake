@@ -174,7 +174,7 @@ Item {
 
         function test_theFactsAreListedAndUnknownOnesLeftOut(): void {
             const check = open();
-            compare(texts(check, "hardwareFact"), ["LENOVO ThinkPad T480", "Intel", "16 GiB", "NVIDIA 10de:1d10 (0000:01:00.0)", "nvme0n1 (SSD, trim)", "UEFI, Secure Boot is off", "version 2", "Wi-Fi", "BAT0"]);
+            compare(texts(check, "hardwareFact"), ["LENOVO ThinkPad T480", "Intel", "16 GiB", "NVIDIA", "nvme0n1 (SSD, trim)", "UEFI, Secure Boot is off", "version 2", "Wi-Fi", "BAT0"]);
 
             fakeHardware.facts = facts({
                 name: "",
@@ -188,6 +188,25 @@ Item {
                 batteries: []
             });
             compare(texts(check, "hardwareFact"), []);
+        }
+
+        function test_twoChipsShowTheBusIdsOfTheOption(): void {
+            const check = open();
+            fakeHardware.facts = facts({
+                graphics: [
+                    {
+                        vendor: "intel",
+                        id: "8086:5917",
+                        address: "0000:00:02.0"
+                    },
+                    {
+                        vendor: "nvidia",
+                        id: "10de:1d10",
+                        address: "0001:1f:00.0"
+                    }
+                ]
+            });
+            verify(texts(check, "hardwareFact").includes("Intel (PCI:0:2:0), NVIDIA (PCI:31@1:0:0)"));
         }
 
         function test_aVirtualMachineIsNamedAsOne(): void {
@@ -344,7 +363,9 @@ Item {
             compare(title.textFormat, Text.PlainText);
             compare(findChild(finding, "cardCode").text, "/dev/disk/by-uuid/%1");
             verify(!finding.button.visible);
-            compare(findChild(findChild(check, "finding-no-driver"), "cardTitle").text, "The network device 14c3:0616 has no driver");
+            const driver = findChild(check, "finding-no-driver");
+            compare(findChild(driver, "cardTitle").text, "A network device has no driver");
+            compare(findChild(driver, "cardCode").text, "14c3:0616");
         }
 
         function test_aComparisonThatFailedKeepsTheFacts(): void {

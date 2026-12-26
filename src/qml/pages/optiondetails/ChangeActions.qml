@@ -53,39 +53,16 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
-        Layout.fillWidth: true
-        visible: changeActions.editable && (changeActions.validation.length > 0 || changeActions.stageError.length > 0)
-        type: Kirigami.MessageType.Error
-        text: Helpers.richText(changeActions.stageError.length > 0 ? changeActions.stageError : changeActions.validation)
-    }
-
     Flow {
         Layout.fillWidth: true
         visible: changeActions.editable
         spacing: Kirigami.Units.smallSpacing
 
-        // A Flow puts its items at the top of the line, and a tag is lower than a button.
-        Item {
-            visible: changeActions.dirty
-            width: Math.min(notStaged.implicitWidth, parent.width)
-            height: stage.height
-
-            Tag {
-                id: notStaged
-
-                objectName: "notStaged"
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("not staged")
-                tone: "warning"
-            }
-        }
-
         LabelButton {
             id: stage
 
             objectName: "stageChange"
-            text: changeActions.stagedState === Kinds.stagedSet ? qsTr("Update Staged Change") : qsTr("Stage Change")
+            text: qsTr("Stage Change")
             icon.name: "dialog-ok-apply"
             highlighted: true
             enabled: changeActions.dirty && changeActions.validation.length === 0
@@ -135,6 +112,14 @@ ColumnLayout {
 
             onClicked: changeActions.moveRequested()
         }
+    }
+
+    // Below the buttons, which would move while a value is typed.
+    InlineMessage {
+        Layout.fillWidth: true
+        visible: changeActions.editable && (changeActions.validation.length > 0 || changeActions.stageError.length > 0)
+        type: Kirigami.MessageType.Error
+        text: Helpers.richText(changeActions.stageError.length > 0 ? changeActions.stageError : changeActions.validation)
     }
 
     Controls.Label {

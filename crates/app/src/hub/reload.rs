@@ -43,6 +43,11 @@ impl Loader<'_> {
     }
 
     fn reload_changed(&self, cache: &Cache, names: BTreeSet<OptionName>) -> bool {
+        if names.is_empty() {
+            log::info!("the write changed no option");
+            return true;
+        }
+
         let (system, homes) = split_names(names);
         log::info!(
             "re-evaluating {} changed options ({} of Home Manager users)",

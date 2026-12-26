@@ -11,6 +11,7 @@ Kirigami.ScrollablePage {
     id: page
 
     required property var app
+    readonly property bool cancelsOperation: page.running
     readonly property var changes: page.app.changeModel
     readonly property var system: page.app.systemModel
     readonly property var impact: page.changes.impact
@@ -60,8 +61,8 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             objectName: "impactAgain"
-            text: page.impact.saves_first ? qsTr("Save and Check Again") : qsTr("Check Again")
-            icon.name: "view-refresh"
+            text: page.impact.saves_first ? qsTr("Save and Check Impact") : qsTr("Check Impact")
+            icon.name: "vcs-diff"
             enabled: page.canApply
             visible: !page.running
 
@@ -95,6 +96,8 @@ Kirigami.ScrollablePage {
         LoadingMessage {
             objectName: "impactLoading"
             Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+            Layout.alignment: Qt.AlignHCenter
             Layout.margins: Kirigami.Units.gridUnit * 2
             visible: page.running
             text: {
@@ -133,7 +136,7 @@ Kirigami.ScrollablePage {
 
             actions: [
                 Kirigami.Action {
-                    text: qsTr("Console")
+                    text: qsTr("Show Console")
                     icon.name: "dialog-scripts"
 
                     onTriggered: page.app.showSection("log")
@@ -143,6 +146,8 @@ Kirigami.ScrollablePage {
 
         Kirigami.PlaceholderMessage {
             Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+            Layout.alignment: Qt.AlignHCenter
             Layout.margins: Kirigami.Units.gridUnit * 2
             visible: page.impact.state === "none" && page.message.length === 0
             icon.name: "vcs-diff"

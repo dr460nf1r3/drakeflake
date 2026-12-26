@@ -239,7 +239,7 @@ Kirigami.Dialog {
                     objectName: "declareUnit"
                     Layout.fillWidth: true
                     purpose: qsTr("Restart when it changes")
-                    displayText: qsTr("Add a Service…")
+                    displayText: qsTr("Add a service")
                     options: sheet.host.units.filter(unit => !sheet.units.includes(unit)).map(unit => ({
                                 value: unit,
                                 label: unit

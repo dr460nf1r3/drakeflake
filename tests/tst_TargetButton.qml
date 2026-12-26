@@ -13,11 +13,21 @@ Item {
         id: fakeTargets
     }
 
+    FakeModel {
+        id: fakeSystem
+
+        property string flake: "/etc/nixos"
+        property string host: "alpha"
+
+        of: "SystemModel"
+    }
+
     Component {
         id: buttonComponent
 
         TargetButton {
             targets: fakeTargets
+            system: fakeSystem
             shortcuts: true
         }
     }
@@ -54,8 +64,20 @@ Item {
 
         function test_theTargetsComeFirstAndTheLoadedOneIsMarked(): void {
             const items = opened(shown());
-            compare(items.map(item => item.text ?? ""), ["Personal", "Servers", "", "Configure Targets…"]);
+            compare(items.map(item => item.text ?? ""), ["Personal", "Servers", "", "Configure Targets"]);
             compare(items.slice(0, 2).map(item => item.checked), [true, false]);
+        }
+
+        function test_aFlakeFromTheEnvironmentIsNoSavedTarget(): void {
+            fakeSystem.flake = "/other/";
+            fakeSystem.host = "beta";
+            const button = shown();
+            compare(button.text, "beta");
+            compare(opened(button).slice(0, 2).map(item => item.checked), [false, false]);
+            fakeSystem.flake = "/etc/nixos/";
+            fakeSystem.host = "alpha";
+            compare(button.text, "Personal");
+            fakeSystem.flake = "/etc/nixos";
         }
 
         function test_aRefusedChoiceDoesNotKeepTheMark(): void {
@@ -72,6 +94,8 @@ Item {
                 targets: [
                     {
                         name: "A name that is longer than any menu is wide by default",
+                        flake: "/etc/nixos",
+                        host: "alpha",
                         active: true
                     }
                 ],

@@ -1,5 +1,6 @@
 import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
 
 // Home Manager never replaces a file it did not write itself.

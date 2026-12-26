@@ -15,7 +15,7 @@ function steps(test) {
             then: () => {
                 const facts = find("packageFacts");
                 test.check(page().tab === "about" && find("definedIn").visible, "the details start with " + page().tab);
-                test.check(facts.text.includes("GPL-2.0") && test.shownAsPlainText(facts), "the line below the name: " + facts.text);
+                test.check(/^\d+\./.test(facts.text) && test.shownAsPlainText(facts), "the line below the name: " + facts.text);
                 test.check(!find("addPackage").here.enabled && find("addPackage").otherChannel.enabled, "an installed package can be added again");
             },
             delay: 600

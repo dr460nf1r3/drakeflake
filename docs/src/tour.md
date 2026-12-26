@@ -59,7 +59,7 @@ where to build it.
 
 ## Stop and continue
 
-**Skip Tour** or <kbd>Esc</kbd> ends the tour at any step. Start it again to go on
+**Skip Tour** or <kbd>Esc</kbd> ends the tour before the last step. Start it again to go on
 at the same step.
 
 If you quit the app during the tour, the card on the Overview offers
@@ -67,7 +67,7 @@ If you quit the app during the tour, the card on the Overview offers
 another flake or host is loaded, or when the option no longer exists.
 
 A value you staged stays staged when the tour stops. The last step offers
-**Unstage** and **Keep** for it. Changes you staged before the tour are not
+**Unstage** and **Keep** for it, and has no **Skip Tour**. Changes you staged before the tour are not
 touched.
 
 ## Related

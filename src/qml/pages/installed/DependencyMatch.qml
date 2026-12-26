@@ -33,8 +33,9 @@ Controls.ItemDelegate {
             output: match.modelData.output
         }
 
-        Controls.Label {
-            text: qsTr("frees %1").arg(Helpers.size(match.modelData.freed))
+        SizeColumns {
+            freed: match.modelData.freed
+            system: match.modelData.system
         }
     }
 

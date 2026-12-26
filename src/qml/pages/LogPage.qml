@@ -9,15 +9,20 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "../main/kinds.js" as Kinds
 import "log"
+import "log/results.js" as Results
 
 Kirigami.ScrollablePage {
     id: page
 
     required property var app
+    readonly property bool cancelsOperation: page.system.running
     readonly property var system: page.app.systemModel
     readonly property var consoleModel: page.app.consoleModel
     readonly property var explanations: page.consoleModel.explanations
     readonly property bool running: page.system.running
+    readonly property string operation: page.system.operation
+    // The model forgets the operation when it ends.
+    property string lastOperation: ""
     // The card already names those that failed during the run.
     readonly property var lateFailures: {
         const run = page.explanations.run;
@@ -39,7 +44,7 @@ Kirigami.ScrollablePage {
         if (page.system.running)
             return qsTr("Working… output appears below.");
         if (page.system.last_result === Kinds.outcomeOk)
-            return qsTr("Done.");
+            return Results.finished(page.lastOperation);
         if (page.system.last_result === Kinds.outcomeCancelled)
             return page.system.can_restore ? qsTr("Cancelled. You can restore the previous file.") : qsTr("Cancelled.");
         return page.system.can_restore ? qsTr("Failed. Check the output below. You can restore the previous file.") : qsTr("Failed. Check the output below.");
@@ -163,6 +168,10 @@ Kirigami.ScrollablePage {
         color: page.app.consoleColors.loaded ? page.app.consoleColors.background : Kirigami.Theme.backgroundColor
     }
 
+    onOperationChanged: {
+        if (page.operation.length > 0)
+            page.lastOperation = page.operation;
+    }
     onRunningChanged: {
         if (page.running) {
             list.following = true;

@@ -71,6 +71,7 @@ Kirigami.ScrollablePage {
             icon.name: "view-refresh"
             displayHint: Kirigami.DisplayHint.IconOnly
             enabled: !page.generationsModel.generations_loading
+            tooltip: qsTr("Read the generations again")
 
             onTriggered: page.reload()
         }
@@ -130,7 +131,7 @@ Kirigami.ScrollablePage {
                 padding: Kirigami.Units.largeSpacing
                 wrapMode: Text.Wrap
                 opacity: 0.75
-                text: !page.wholeSystem ? qsTr("Every switch to a changed home creates a generation. Switch To goes back to an older one, Compare lists what differs from the home that is in use. Generations of the system are not listed here.") : qsTr("Every rebuild creates a generation. Test runs one until the next reboot, Boot makes it the default from the next boot on, Switch does both now. Compare lists what differs from the running system.")
+                text: !page.wholeSystem ? qsTr("Every switch to a changed home creates a generation. “Switch To…” goes back to an older one, “Compare” lists what differs from the home that is in use. Generations of the system are not listed here.") : qsTr("Every rebuild creates a generation. “Test” runs one until the next reboot, “Boot” makes it the default from the next boot on, “Switch To…” does both now. “Compare” lists what differs from the running system.")
             }
 
             RescueMessage {
@@ -145,7 +146,7 @@ Kirigami.ScrollablePage {
                 Layout.margins: Kirigami.Units.smallSpacing
                 visible: page.generations.length > 0 && !page.generations.some(generation => generation.running)
                 type: Kirigami.MessageType.Information
-                text: qsTr("The running system is not one of these generations, so the next boot starts the default one instead. This happens after Test, and when a switch stops with an error before it saves the generation. Switch again to keep the running system.")
+                text: qsTr("The running system is not one of these generations, so the next boot starts the default one instead. This happens after “Test”, and when a switch stops with an error before it saves the generation. Switch again to keep the running system.")
             }
         }
         delegate: Controls.Control {
@@ -223,10 +224,13 @@ Kirigami.ScrollablePage {
                 }
 
                 Flow {
+                    id: buttons
+
+                    readonly property real oneLine: buttons.visibleChildren.reduce((sum, button) => sum + button.implicitWidth + buttons.spacing, 0)
+
                     Layout.fillWidth: !row.wide
-                    Layout.maximumWidth: row.wide ? Kirigami.Units.gridUnit * 30 : Number.POSITIVE_INFINITY
+                    Layout.preferredWidth: row.wide ? Math.ceil(buttons.oneLine) : -1
                     spacing: Kirigami.Units.smallSpacing
-                    layoutDirection: row.wide ? Qt.RightToLeft : Qt.LeftToRight
 
                     LabelButton {
                         objectName: "switchSpecialisation"
@@ -238,9 +242,10 @@ Kirigami.ScrollablePage {
                         onClicked: variantSheet.show(row.modelData, row.modelData.running_specialisation || "")
                     }
 
-                    LabelButton {
+                    RowButton {
                         objectName: "switchTo"
                         text: qsTr("Switch To…")
+                        tight: !row.wide
                         icon.name: "system-switch-user"
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running && page.modes.includes("switch")
@@ -248,13 +253,14 @@ Kirigami.ScrollablePage {
                         onClicked: switchSheet.show(row.modelData)
                     }
 
-                    LabelButton {
+                    RowButton {
                         id: bootButton
 
                         text: qsTr("Boot")
                         Controls.ToolTip.visible: bootButton.hovered || bootButton.visualFocus
                         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         Controls.ToolTip.text: qsTr("Make it the default from the next boot on")
+                        tight: !row.wide
                         icon.name: "system-reboot"
                         enabled: !page.system.running && !row.modelData.current
                         visible: !row.modelData.current && page.modes.includes("boot")
@@ -262,13 +268,14 @@ Kirigami.ScrollablePage {
                         onClicked: page.act(row.modelData.id, "boot")
                     }
 
-                    LabelButton {
+                    RowButton {
                         id: testButton
 
                         text: qsTr("Test")
                         Controls.ToolTip.visible: testButton.hovered || testButton.visualFocus
                         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         Controls.ToolTip.text: qsTr("Run it now, until the next reboot")
+                        tight: !row.wide
                         icon.name: "media-playback-start"
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running && page.modes.includes("test")
@@ -276,8 +283,9 @@ Kirigami.ScrollablePage {
                         onClicked: page.act(row.modelData.id, "test")
                     }
 
-                    LabelButton {
+                    RowButton {
                         text: qsTr("Compare")
+                        tight: !row.wide
                         icon.name: "vcs-diff"
                         enabled: !page.system.running && !row.modelData.running
                         visible: !row.modelData.running
@@ -286,8 +294,14 @@ Kirigami.ScrollablePage {
                     }
 
                     LabelButton {
+                        id: deleteButton
+
                         objectName: "deleteGeneration"
                         text: qsTr("Delete…")
+                        display: Controls.AbstractButton.IconOnly
+                        Controls.ToolTip.visible: deleteButton.hovered || deleteButton.visualFocus
+                        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        Controls.ToolTip.text: deleteButton.text
                         icon.name: "edit-delete"
                         enabled: !page.system.running
                         visible: !row.modelData.running && !row.modelData.booted && !row.modelData.current

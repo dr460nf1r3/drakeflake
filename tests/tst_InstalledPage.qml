@@ -21,7 +21,7 @@ Item {
         property int loads: 0
         property var by_hand: []
         property string removed: ""
-        readonly property var rows: [row("firefox", "146.0", 1073741824), row("glibc", "2.42", 52428800)]
+        readonly property var rows: [row("firefox", "146.0", 1073741824), row("glibc", "2.42", 52428800), row("nixos-system-alpha", "26.05", 5368709120)]
 
         function row(name: string, version: string, freed: var): var {
             return {
@@ -31,6 +31,7 @@ Item {
                 output: "",
                 size: 52428800,
                 freed: freed,
+                system: name.startsWith("nixos-system-"),
                 users: 1,
                 several: false
             };
@@ -119,7 +120,7 @@ Item {
         }
 
         function test_aClickShowsAndHidesTheReasons(): void {
-            tryCompare(list(), "count", 2);
+            tryCompare(list(), "count", 3);
             tryVerify(() => list().itemAtIndex(0) !== null);
             const row = list().itemAtIndex(0);
             verify(findChild(row, "chainText") === null);
@@ -133,6 +134,38 @@ Item {
             compare(fakeApp.shownOf("option"), ["environment.systemPackages"]);
             mouseClick(row, 40, 10);
             tryVerify(() => findChild(row, "chainText") === null);
+        }
+
+        function test_theSizesStandBelowEachOther(): void {
+            tryCompare(list(), "count", 3);
+            tryVerify(() => list().itemAtIndex(2) !== null);
+            const rows = [0, 1, 2].map(index => list().itemAtIndex(index));
+            waitForRendering(rows[0]);
+            compare(rows.map(row => findChild(row, "itselfSize").visible), [true, true, true]);
+
+            for (const name of ["itselfSize", "freedSize"]) {
+                const edges = rows.map(row => {
+                    const label = findChild(row, name);
+                    return label.mapToItem(row, label.width, 0).x;
+                });
+                compare(new Set(edges).size, 1, name + " ends at " + edges.join());
+            }
+        }
+
+        function test_theSystemItselfFreesNothing(): void {
+            tryVerify(() => list().itemAtIndex(2) !== null);
+            const system = list().itemAtIndex(2);
+            verify(system.modelData.system);
+            verify(findChild(system, "systemTag").visible);
+            compare(findChild(system, "freedSize").text, "");
+            verify(!findChild(list().itemAtIndex(0), "systemTag").visible);
+            verify(findChild(list().itemAtIndex(0), "freedSize").text.startsWith("frees "));
+        }
+
+        function test_refreshReadsAgain(): void {
+            const before = fakeModel.loads;
+            page.actions.find(action => action.objectName === "refreshInstalled").trigger();
+            compare(fakeModel.loads, before + 1);
         }
 
         function test_aPackageOfAListCanBeRemoved(): void {
@@ -183,7 +216,7 @@ Item {
         }
 
         function test_theKeyboardWalksAndOpensTheRows(): void {
-            tryCompare(list(), "count", 2);
+            tryCompare(list(), "count", 3);
             list().forceActiveFocus(Qt.TabFocusReason);
             keyClick(Qt.Key_Down);
             compare(list().currentIndex, 0);
@@ -195,7 +228,7 @@ Item {
         }
 
         function test_enterOnAButtonKeepsTheRowOpen(): void {
-            tryCompare(list(), "count", 2);
+            tryCompare(list(), "count", 3);
             list().forceActiveFocus();
             list().currentIndex = 0;
             keyClick(Qt.Key_Return);
@@ -208,7 +241,7 @@ Item {
         }
 
         function test_newRowsAreNotMarkedByThemselves(): void {
-            tryCompare(list(), "count", 2);
+            tryCompare(list(), "count", 3);
             list().forceActiveFocus();
             page.searchFor("glibc");
             tryCompare(list(), "count", 1);

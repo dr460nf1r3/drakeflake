@@ -22,7 +22,7 @@ DrakeFlake does not search your home folder for projects.
 
 If the folder is in a git repository, Nix only sees files that git knows. If the
 shells cannot be read because `flake.nix` is not tracked, run
-`git add flake.nix` in the folder and click **Read Again**.
+`git add flake.nix` in the folder and click **Refresh**.
 
 If the folder is not in a git repository, Nix copies all of it to the store when
 it reads the shells, with build output and any secret in it. Every user of the
@@ -79,7 +79,8 @@ written. It is on for an empty folder. Nothing is committed.
 
 If the folder has a `flake.nix` already, DrakeFlake does not add a shell to it.
 **New Shell…** then shows the lines to paste into the `outputs` of the file.
-They need `nixpkgs` in the arguments of `outputs`.
+They need `nixpkgs` in the arguments of `outputs`. **Copy** takes them to the
+clipboard, and **Open flake.nix** opens the file in your editor.
 
 ## Change the packages of a shell
 

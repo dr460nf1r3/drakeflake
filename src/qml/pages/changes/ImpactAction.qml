@@ -17,7 +17,7 @@ Kirigami.Action {
     }
 
     objectName: "checkImpact"
-    text: action.impact.saves_first ? qsTr("Save and Check Impact…") : qsTr("Check Impact…")
+    text: action.impact.saves_first ? qsTr("Save and Check Impact") : qsTr("Check Impact")
     icon.name: "vcs-diff"
     visible: action.impact.available
     enabled: action.impact.state === "running" || Helpers.canApply(action.app)

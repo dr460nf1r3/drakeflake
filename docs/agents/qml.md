@@ -5,7 +5,8 @@
   (`textEdited`, `activated`) for write-back.
 - Every fixed choice is a `FilterPicker`, never a `ComboBox`. Free text with
   suggestions is a `TextField` with a `FilterPicker` next to it.
-- No page takes the keyboard focus by itself. A `ListView` with selectable rows
+- No page takes the keyboard focus by itself. A page with a `typeIn(text)` gets
+  what is typed while nothing else wants it (`main/TypeAhead.qml`). A `ListView` with selectable rows
   holds a `ClearSelection`, or Qt frames the first row of every new model.
 - No `Kirigami.FormLayout`: it centres itself and scrolls to focus. Use a
   left-aligned `GridLayout` with `FieldLabel`.
@@ -29,8 +30,15 @@
   or `Tag`, or with `term` in `main/sections.js` for the title of a page. The
   texts are in `main/glossary.js`. Mark a word once per page, and never in the
   rows of a list, since each mark is one more stop for Tab.
+- On a translucent window a page has no background. A card is a `Card`, and the
+  rows of a list have a `SelectionBackground`, since the background of the style
+  is solid.
+- A page whose toolbar cancels the running operation says so with
+  `cancelsOperation`. The status bar then leaves its own Cancel out.
+- An option that was found elsewhere opens through `app.revealOption`, which also
+  marks its row in the list.
 - A new section gets one entry in `main/sections.js`, one component of the same
-  name in `main/PageComponents.qml`, one item in `main/AppMenu.qml` and one variant of
+  name in `main/PageComponents.qml`, one item in `main/ViewMenu.qml`, one text in `pages/overview/notes.js` and one variant of
   `Section` in `crates/open`. `main/Navigation.qml` opens it, and `Main.qml` stays as it is.
 - A model calls the functions of the hub modules, `pins::check(&self.hub)`. `Hub`
   itself answers only for the state it hides. A function that only the hub may
@@ -51,6 +59,10 @@
   nowhere else. A page shows `drafts.of(…) ?? drafts.saved(…)` and forwards each
   input to `drafts.edit`. It keeps no copy of the text. A test uses the real
   `Drafts` with a stand-in for the change model.
+- What a field starts with depends on the priority, and `field_start` of the
+  change model answers it. With an adding priority it leaves out the items that
+  other files set, since they would be written twice. `Drafts.prioritised` keeps
+  typed items through a change of the priority.
 - Drafts stay in QML. A slot returns a new object on every call, so a key press
   would reach all fields of a form. `tst_DraftTyping.qml` counts that.
 - A binding that calls a model slot depends on the model's `revision` through

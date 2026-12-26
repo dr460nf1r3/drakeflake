@@ -35,7 +35,7 @@ Flow {
         objectName: "dependencyWhichFile"
         visible: actions.owner.depth > 0
         enabled: actions.owner.evidence !== "asking"
-        text: qsTr("Which File?")
+        text: qsTr("Find the File")
         icon.name: "search"
 
         onClicked: actions.owner.evidenceRequested()

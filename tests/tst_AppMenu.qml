@@ -146,14 +146,29 @@ Item {
 
         function viewTitles(): var {
             const menu = createTemporaryObject(menuComponent, root);
+            return titlesIn(menu.menus.find(entry => entry.title === "View"));
+        }
+
+        function titlesIn(menu: var): var {
+            return Array.from({
+                length: menu.count
+            }, (_, index) => menu.itemAt(index)).reduce((titles, item) => titles.concat(item.subMenu ? titlesIn(item.subMenu) : item.section !== undefined && item.shown ? [item.action.text] : []), []);
+        }
+
+        function test_theViewMenuIsShortEnoughToScan(): void {
+            const menu = createTemporaryObject(menuComponent, root);
             const view = menu.menus.find(entry => entry.title === "View");
-            const titles = [];
-            for (let i = 0; i < view.count; i++) {
-                const item = view.itemAt(i);
-                if (item.section !== undefined && item.shown)
-                    titles.push(item.action.text);
-            }
-            return titles;
+            const entries = Array.from({
+                length: view.count
+            }, (_, index) => view.itemAt(index)).filter(item => item.text !== undefined);
+            verify(entries.length <= 16, entries.length + " entries");
+        }
+
+        function test_aKeyWorksInAClosedSubmenu(): void {
+            createTemporaryObject(menuComponent, root);
+            keySequence(Sections.shortcut("inputs"));
+            compare(fakeApp.section, "inputs");
+            fakeApp.section = "options";
         }
 
         function test_theViewMenuFollowsTheSidebar(): void {

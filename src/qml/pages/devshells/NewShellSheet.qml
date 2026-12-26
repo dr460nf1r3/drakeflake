@@ -60,12 +60,11 @@ Kirigami.Dialog {
     customFooterActions: [
         Kirigami.Action {
             objectName: "reviewShell"
-            text: qsTr("Review…")
-            icon.name: "document-preview"
-            enabled: !sheet.pastes
-            tooltip: sheet.pastes ? qsTr("The folder has a flake.nix already, which only you change.") : qsTr("Show the files before they are written")
+            text: sheet.pastes ? qsTr("Open flake.nix") : qsTr("Review…")
+            icon.name: sheet.pastes ? "document-edit" : "document-preview"
+            tooltip: sheet.pastes ? qsTr("Open the file in your editor to paste the lines") : qsTr("Show the files before they are written")
 
-            onTriggered: sheet.review()
+            onTriggered: sheet.pastes ? sheet.app.optionModel.open_in_editor(Helpers.trimSlash(sheet.view.folder) + "/flake.nix", 1) : sheet.review()
         },
         Kirigami.Action {
             text: qsTr("Close")

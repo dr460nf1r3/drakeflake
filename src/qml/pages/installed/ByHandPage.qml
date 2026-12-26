@@ -69,7 +69,7 @@ Kirigami.ScrollablePage {
         LoadingMessage {
             objectName: "byHandPlaceholder"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0
             icon.name: "package"
             text: qsTr("Nothing is installed by hand")

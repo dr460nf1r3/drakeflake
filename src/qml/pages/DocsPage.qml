@@ -143,11 +143,21 @@ Kirigami.ScrollablePage {
             }
 
             Controls.ItemDelegate {
+                id: chapter
+
+                // The keyboard moves the mark away from the open chapter.
+                readonly property bool marked: list.activeFocus && list.currentIndex >= 0 ? row.ListView.isCurrentItem : row.modelData.file === page.currentFile
+
                 width: row.width
                 leftPadding: page.textInset
                 text: row.modelData.title
-                // The keyboard moves the mark away from the open chapter.
-                highlighted: list.activeFocus && list.currentIndex >= 0 ? row.ListView.isCurrentItem : row.modelData.file === page.currentFile
+                highlighted: false
+
+                // The background of the style is solid, also on a translucent page.
+                background: SelectionBackground {
+                    selected: chapter.marked
+                    hovered: chapter.hovered
+                }
 
                 onClicked: {
                     list.currentIndex = row.index;

@@ -50,10 +50,20 @@ Kirigami.ScrollablePage {
                 }
 
                 Controls.Label {
+                    objectName: "aboutLicense"
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
+                    opacity: 0.75
                     textFormat: Text.PlainText
-                    text: qsTr("Search and change the NixOS options, Home Manager settings and packages of your system flake, and keep its inputs up to date. Changes are checked against the option types and written to generated files your configuration imports. The files you wrote change only when you ask for it. Works with flakes that define nixosConfigurations or darwinConfigurations.")
+                    text: qsTr("By %1. Free software under the GNU General Public License, version 3 or later.").arg("dr460nf1r3")
+                }
+
+                Controls.Label {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 45
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                    text: qsTr("Search and change the NixOS options, Home Manager settings and packages of your system flake, and keep its inputs up to date. Changes are checked against the option types and written to generated files your configuration imports. The files you wrote change only when you ask for it. Works with flakes that define nixosConfigurations, darwinConfigurations or homeConfigurations.")
                 }
             }
         }
@@ -82,6 +92,11 @@ Kirigami.ScrollablePage {
                         text: qsTr("Issues"),
                         icon: "dialog-messages",
                         url: "https://github.com/dr460nf1r3/drakeflake/issues"
+                    },
+                    {
+                        text: qsTr("License"),
+                        icon: "documentinfo",
+                        url: "https://github.com/dr460nf1r3/drakeflake/blob/main/LICENSE"
                     }
                 ]
 

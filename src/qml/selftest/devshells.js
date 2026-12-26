@@ -85,7 +85,7 @@ function broken(test) {
             until: () => page(test).newSheet.opened,
             then: () => {
                 test.check(lines().visible && lines().lines.includes("pkgs.mkShell"), "lines: " + lines().lines);
-                test.check(!page(test).newSheet.customFooterActions[0].enabled, "a flake.nix that exists would be written");
+                test.check(page(test).newSheet.customFooterActions[0].text === "Open flake.nix", "a flake.nix that exists would be written");
             },
             delay: 500
         },
@@ -110,7 +110,15 @@ function created(test) {
             name: "an empty folder for a new project",
             run: () => page(test).picker.picked(test.dir + "/../project"),
             until: () => model(test).view.contents === "empty",
-            then: () => trigger(page(test), "newShell")
+            delay: 500
+        },
+        {
+            name: "screenshot empty folder",
+            run: () => test.shot("09x-devshells-empty")
+        },
+        {
+            name: "the empty page starts a new project",
+            run: () => test.findChild(page(test), "shellsPlaceholder").helpfulAction.trigger()
         },
         {
             name: "a package is added to the empty template",

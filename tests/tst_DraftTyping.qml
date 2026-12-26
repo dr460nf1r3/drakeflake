@@ -53,6 +53,11 @@ Item {
             return fake.changeModel.setting(name, specialisation);
         }
 
+        function field_start(name: string, specialisation: string, about: var): var {
+            counting.note("field_start");
+            return fake.changeModel.field_start(name, specialisation, about);
+        }
+
         function validate(type: string, input: string, mode: string): string {
             counting.note("validate");
             return "";
@@ -135,6 +140,7 @@ Item {
             console.info(data.tag + ": " + spent / 100 + " ms per key, asked " + JSON.stringify(counting.asked));
             verify(counting.asked.validate < 2 * 100, "every field is checked again");
             verify((counting.asked.setting ?? 0) < 2 * 100, "every field is read again");
+            verify((counting.asked.field_start ?? 0) < 4 * 100, "every field looks for its start again");
             compare(input.text, "a" + "b".repeat(100) + "d");
             compare(input.cursorPosition, 101);
             verify(input.activeFocus);

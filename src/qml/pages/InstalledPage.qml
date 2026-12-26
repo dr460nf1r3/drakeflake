@@ -53,12 +53,22 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             objectName: "buildTimes"
-            text: qsTr("Build Times…")
+            text: qsTr("Build Times")
             icon.name: "chronometer"
             tooltip: qsTr("What this machine compiled itself")
             enabled: page.installed.count > 0
 
             onTriggered: Helpers.push(page.app.pageStack, page.app.createPage(buildTimesPage, {}))
+        },
+        Kirigami.Action {
+            objectName: "refreshInstalled"
+            text: qsTr("Refresh")
+            icon.name: "view-refresh"
+            enabled: !page.installed.loading
+            displayHint: Kirigami.DisplayHint.IconOnly
+            tooltip: qsTr("Read what this machine runs again")
+
+            onTriggered: page.load()
         }
     ]
     header: SearchHeader {
@@ -209,7 +219,7 @@ Kirigami.ScrollablePage {
         LoadingMessage {
             objectName: "installedPlaceholder"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0
             busy: page.installed.count === 0 && page.installed.error.length === 0
             icon.name: page.installed.error.length > 0 ? "data-error" : page.installed.count > 0 ? "drive-harddisk" : ""

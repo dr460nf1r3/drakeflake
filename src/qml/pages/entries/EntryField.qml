@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
+import "../optiondetails"
 import "form.js" as Form
 import "own.js" as Own
 
@@ -38,10 +39,11 @@ ColumnLayout {
         return field.changes.setting(field.name, field.specialisation);
     }
     readonly property var draft: field.app.drafts.of(field.name, field.specialisation)
-    readonly property var shown: field.draft ?? field.app.drafts.saved(field.name, field.specialisation, Form.unsetText(field.info))
+    readonly property var shown: field.draft ?? field.app.drafts.saved(field.name, field.specialisation, field.info, Form.unsetText(field.info))
     readonly property string text: field.shown.text
     readonly property string mode: field.shown.mode
     readonly property string priority: field.shown.priority
+    readonly property var start: field.app.drafts.start(field.name, field.specialisation, field.info, Form.unsetText(field.info), field.priority)
     readonly property bool expression: field.mode === "expression"
     readonly property string validation: field.draft ? field.changes.validate(field.info.type, field.text, field.mode) : ""
 
@@ -71,13 +73,9 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.Label {
+        NameLabel {
             Layout.fillWidth: true
-            textFormat: Text.PlainText
-            text: field.modelData.path
-            font.family: Kirigami.Theme.fixedWidthFont.family
-            font.bold: true
-            wrapMode: Text.WrapAnywhere
+            name: field.modelData.path
         }
 
         Tag {
@@ -155,10 +153,20 @@ ColumnLayout {
             kind: Kinds.editorRaw
         } : field.info
         text: field.text
+        byWords: field.start.byWords
 
         onEdited: text => field.edited({
                 text: text
             })
+    }
+
+    ItemsNote {
+        Layout.fillWidth: true
+        visible: !field.modelData.entries && field.info.kind === Kinds.editorList
+        info: field.info
+        start: field.start
+        text: field.text
+        typed: !field.expression
     }
 
     EntryHint {
@@ -206,6 +214,7 @@ ColumnLayout {
             settable: !field.modelData.entries
 
             onEdited: change => field.edited(change)
+            onPriorityPicked: priority => field.edited(field.app.drafts.prioritised(field.shown, field.info, Form.unsetText(field.info), priority))
         }
     }
 }

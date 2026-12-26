@@ -73,7 +73,7 @@ ColumnLayout {
             LabelButton {
                 objectName: "useSecretIn"
                 visible: secret.modelData.user === null && details.wholeSystem
-                text: qsTr("Use It…")
+                text: qsTr("Use in an Option…")
                 icon.name: "lock"
                 Accessible.name: qsTr("Use %1").arg(secret.modelData.name)
 

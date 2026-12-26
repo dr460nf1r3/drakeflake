@@ -27,8 +27,6 @@ pub struct Typed {
     pub priority: String,
     pub host: String,
     pub specialisation: String,
-    /// The value of all files together, for an option that merges them.
-    pub merged: Option<String>,
     /// What a file of the user holds for the option.
     pub own: Option<OwnInput>,
     /// Why the chosen file takes no new option.
@@ -38,7 +36,6 @@ pub struct Typed {
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct OwnInput {
-    pub input: String,
     pub refusal: String,
 }
 
@@ -49,7 +46,6 @@ pub enum Refusal {
     Staged,
     Held,
     NotPlain,
-    Merged,
     File(String),
 }
 
@@ -81,10 +77,6 @@ impl Typed {
         let own = self.own.as_ref();
 
         own.and_then(|own| file(&own.refusal))
-            .or_else(|| {
-                repeats_others(self.merged.as_deref(), own.map(|own| own.input.as_str()))
-                    .then_some(Refusal::Merged)
-            })
             .or_else(|| own.is_none().then(|| file(&self.closed)).flatten())
     }
 }
@@ -103,15 +95,9 @@ impl fmt::Display for Refusal {
                 "DrakeFlake manages this option or has a staged change for it. Remove that first."
             }
             Self::NotPlain => "A Nix expression or a priority goes to the DrakeFlake file only.",
-            Self::Merged => "Other files add to this value. Change it on the page of the option.",
             Self::File(reason) => reason,
         })
     }
-}
-
-/// The editor starts with the merged value. A file must not get what other files add to it.
-pub fn repeats_others(merged: Option<&str>, own: Option<&str>) -> bool {
-    merged.is_some_and(|merged| merged != own.unwrap_or_default())
 }
 
 #[cfg(test)]

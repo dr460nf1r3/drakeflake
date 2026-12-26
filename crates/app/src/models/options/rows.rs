@@ -12,8 +12,8 @@ use crate::hub::{EvalError, NIX_STORE};
 use crate::models::vec_model::match_rows;
 use crate::models::{PAGE_SIZE, TopResult, count_i32, one_line, replace_rows};
 
-const VALUE_WIDTH: usize = 60;
-const SUMMARY_WIDTH: usize = 160;
+const VALUE_WIDTH: usize = 300;
+const SUMMARY_WIDTH: usize = 600;
 const HOME_AREA_PART: usize = 3;
 
 #[expect(
@@ -286,11 +286,9 @@ impl OptionModel {
         concrete
             .retain(|info| self.namespace.is_empty() || view.namespace_of(info) == self.namespace);
 
-        let (matches, any_word) = self.matches_of(&self.query, &concrete, |info| {
-            (self.show_templated || !info.templated)
-                && (self.namespace.is_empty() || view.namespace_of(info) == self.namespace)
-                && (!self.only_user || values.is_user_set(&info.name))
-        });
+        let filter = self.filter();
+        let (matches, any_word) =
+            self.matches_of(&self.query, &concrete, |info| filter.keeps(info, &values));
 
         self.concrete = concrete;
         self.matches = matches;

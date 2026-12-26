@@ -197,6 +197,14 @@ FakeApp {
             });
         }
 
+        function field_start(name: string, specialisation: string, about: var): var {
+            return fakeChanges.like("field_start", {
+                text: about.current,
+                adds: false,
+                others: []
+            });
+        }
+
         function stage_setting(name: string, type: string, input: string, settings: var): string {
             fake.calls.push(["stage", name, input, settings.specialisation, settings.host].join(" "));
             fakeChanges.staged[settings.specialisation + name] = input;

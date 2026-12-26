@@ -21,5 +21,10 @@ if [ "$1 $2" = "os build" ]; then
 	done
 	exit 0
 fi
+# A cleanup would delete the generations and links of the real machine.
+if [ "$1" = clean ]; then
+	echo "nh clean is not part of the self-test" >&2
+	exit 1
+fi
 [ -n "$real" ] || exit 127
 exec "$real" "$@"

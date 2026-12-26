@@ -57,7 +57,8 @@ Click **Next**.
 
 In this step you choose the flake, the host, where the generated files go and
 how they are split. **Next** stays disabled until the hosts of the flake are
-read and the folder for the generated files exists inside the flake.
+read and the folder for the generated files exists inside the flake. The text
+next to the buttons says what is missing.
 
 ### Choose the system flake
 
@@ -73,7 +74,8 @@ If reading the hosts fails, the error is shown below the flake. Fix the flake
 and click **Use This Flake** again.
 
 If you choose another flake after the first one was read, the host and folder
-settings are hidden and **Next** stays disabled until you click **Use This Flake** again.
+settings are hidden and **Use This Flake** stands in the place of **Next** until
+you click it.
 
 ![Choosing the system flake](images/setup-flake.png)
 

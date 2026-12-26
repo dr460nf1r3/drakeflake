@@ -13,17 +13,25 @@ Item {
 
     required property var system
     required property bool consoleShown
+    // A page with its own Cancel, since two of them look like two operations.
+    property bool pageCancels: false
     required property real contentX
     required property real windowWidth
     property bool clear: false
     property bool reduceMotion: false
     // Kirigami turns the instant animation speed of Plasma into durations of at most 1 ms.
     readonly property bool animationsOff: Kirigami.Units.longDuration <= 1
+    readonly property bool working: bar.system.busy || bar.system.running
+    readonly property string idleText: {
+        if (bar.system.target_error.length > 0)
+            return qsTr("No system loaded");
+        return [bar.system.host, bar.system.flake].filter(part => part.length > 0).join("  ·  ");
+    }
 
     signal showConsole
 
-    visible: bar.system.busy || bar.system.running
-    height: visible ? statusRow.implicitHeight + Kirigami.Units.smallSpacing * 2 : 0
+    // Always there and equally high, so no page moves when something starts or ends.
+    height: Math.max(statusRow.implicitHeight, cancelButton.implicitHeight) + Kirigami.Units.smallSpacing
 
     Rectangle {
         x: bar.contentX
@@ -51,6 +59,10 @@ Item {
             }
 
             Kirigami.Icon {
+                id: spinner
+
+                objectName: "statusSpinner"
+                visible: bar.working
                 source: "view-refresh"
                 Layout.preferredWidth: Kirigami.Units.iconSizes.small
                 Layout.preferredHeight: Kirigami.Units.iconSizes.small
@@ -60,7 +72,7 @@ Item {
                     to: 360
                     duration: 1500
                     loops: Animation.Infinite
-                    running: statusRow.visible && !bar.reduceMotion && !bar.animationsOff
+                    running: spinner.visible && !bar.reduceMotion && !bar.animationsOff
                 }
             }
 
@@ -69,7 +81,12 @@ Item {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                text: bar.system.running ? Operations.describe(bar.system.operation).doing : bar.system.activity.split("\n").join("  ·  ")
+                opacity: bar.working ? 1 : 0.75
+                text: {
+                    if (bar.system.running)
+                        return Operations.describe(bar.system.operation).doing;
+                    return bar.system.busy ? bar.system.activity.split("\n").join("  ·  ") : bar.idleText;
+                }
             }
 
             LabelButton {
@@ -82,8 +99,10 @@ Item {
             }
 
             LabelButton {
+                id: cancelButton
+
                 objectName: "cancelOperation"
-                visible: bar.system.running
+                visible: bar.system.running && !bar.pageCancels
                 text: qsTr("Cancel")
                 icon.name: "process-stop"
                 flat: true

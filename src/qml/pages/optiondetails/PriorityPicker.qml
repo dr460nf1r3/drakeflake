@@ -13,6 +13,7 @@ RowLayout {
     required property var choices
     required property string implicitChoice
     required property string shownPriority
+    property bool reading: false
 
     signal picked(string priority)
 
@@ -30,6 +31,7 @@ RowLayout {
                     label: settingText.priorityLabel(priority),
                     hint: settingText.priorityHint(priority)
                 }))
+        enabled: !picker.reading
         currentValue: picker.shownPriority
         purpose: qsTr("Priority")
 
@@ -38,7 +40,7 @@ RowLayout {
 
     Controls.Label {
         Layout.fillWidth: true
-        text: settingText.priorityHint(picker.shownPriority)
+        text: picker.reading ? qsTr("Can be changed once the current value is known") : settingText.priorityHint(picker.shownPriority)
         wrapMode: Text.Wrap
         font: Kirigami.Theme.smallFont
         opacity: 0.75

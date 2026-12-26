@@ -88,7 +88,7 @@ The generated settings are ordinary NixOS module code. You can:
    choose how to apply:
    - switch now (**Apply**),
    - on the next boot (**Apply on Next Boot**),
-   - until the next reboot (**Apply Until Reboot (Test)**),
+   - until the next reboot (**Apply Until Reboot**),
    - only save (**Save Only**) or build (**Save and Test Build**).
 
    Which of these the page offers depends on the host, for example on a host of
@@ -132,10 +132,11 @@ and **App** divide them into groups.
 | **Console**           | Output of the programs the app runs                                   |
 | **Settings**          | Flake, host, layout, tray and logging                                 |
 | **Documentation**     | This handbook, inside the app                                         |
-| **About**             | Version, a short description and links                                |
+| **About**             | Version, license, a short description and links                       |
 
 While changes are staged, the sidebar entry shows their number, for example
-**Changes (3)**. While a program runs, it shows **Console (running)**.
+**Changes (3)**. The number at **Pull Requests** counts those that an update brings
+in, and the one at **Fleet** the nodes that need a look. While a program runs, it shows **Console (running)**.
 
 On narrow windows the sidebar collapses to icons. **About** links to this
 documentation at
@@ -144,7 +145,7 @@ source code and the issue tracker.
 
 The app opens on the **Overview**. It shows which system you manage, one search
 over everything (options, packages, Home Manager, inputs, generations, settings
-and actions) and tiles for the main sections. See
+and actions) and a tile for each section. See
 [Overview and search](overview.md).
 
 Details of an option or a package open in a second column next to the list. On
@@ -160,11 +161,12 @@ Transparency** keeps the window solid instead of blurred, and **Reduce Motion**
 stops the spinning icon in the status bar. On Linux the window follows the
 desktop theme.
 
-While the app evaluates your configuration or runs a command, a status bar at
-the bottom of the window shows what it is doing, for example **Updating the
-inputs…**. Click **Show Console** in the status bar to follow the output. The
+The status bar at the bottom of the window names the loaded host and its flake.
+While the app evaluates your configuration or runs a command, it shows what the
+app is doing instead, for example **Updating the inputs…**. Click **Show Console** in the status bar to follow the output. The
 button is hidden while the **Console** is already open. **Cancel** stops the
-command.
+command. A page with its own **Cancel** for it, such as the Console, has the
+only one.
 
 ### Read the documentation in the app
 
@@ -230,7 +232,7 @@ Linux and <kbd>⌘</kbd> on a Mac:
 | <kbd>Ctrl+M</kbd>                                                            | Minimize the window                                                                                                                    |
 | <kbd>Ctrl</kbd>+<kbd>⌘</kbd>+<kbd>F</kbd> on a Mac, <kbd>F11</kbd> elsewhere | **Toggle Full Screen**                                                                                                                 |
 | <kbd>Ctrl+Q</kbd>                                                            | Quit DrakeFlake                                                                                                                        |
-| <kbd>Ctrl+,</kbd>                                                            | Open **Settings…**                                                                                                                     |
+| <kbd>Ctrl+,</kbd>                                                            | Open **Settings**                                                                                                                      |
 | <kbd>F1</kbd> (<kbd>⌘+?</kbd> on a Mac)                                      | **Help for This Page**: the part of this handbook about the open page                                                                  |
 
 **Copy**, **Cut**, **Paste**, **Undo**, **Redo** and **Select All** under

@@ -28,7 +28,7 @@ function review(test) {
         },
         {
             name: "preview page",
-            run: () => test.app.showPreview(),
+            run: () => test.app.showPreview(""),
             delay: 800
         },
         {
@@ -152,10 +152,26 @@ function apply(test) {
             skip: () => test.applyMode === "",
             run: () => {
                 test.log("applying with mode " + test.applyMode);
+                test.app.showSection("changes");
                 test.app.startApply(test.applyMode);
             },
             timeout: 1800000,
             until: () => !test.app.systemModel.running && test.app.systemModel.last_result !== "" && test.app.systemModel.target_ready
+        },
+        {
+            name: "a save stays on its page",
+            skip: () => test.applyMode !== "save",
+            run: () => {
+                test.check(test.app.section === "changes", "a save opened " + test.app.section);
+                test.check(test.findChild(test.app.sectionPages.changes, "saveOutcome").visible, "the page does not say how the save ended");
+                test.shot("12b-saved");
+            }
+        },
+        {
+            name: "the console has the output",
+            skip: () => test.applyMode === "",
+            run: () => test.app.showSection("log"),
+            delay: 600
         },
         {
             name: "split layout written",

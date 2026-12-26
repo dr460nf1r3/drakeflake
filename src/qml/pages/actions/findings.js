@@ -5,8 +5,9 @@ function describe(finding) {
     switch (finding.key) {
     case "no-driver":
         return {
-            title: qsTranslate("HardwareCheck", "%1 has no driver").arg(deviceName(finding.kind, finding.id)),
-            text: qsTranslate("HardwareCheck", "Linux found the device, but no driver takes care of it. It may need firmware, a newer kernel or a module that is not part of Linux.")
+            title: withoutDriver(finding.kind),
+            text: qsTranslate("HardwareCheck", "Linux found the device, but no driver takes care of it. It may need firmware, a newer kernel or a module that is not part of Linux. The PCI or USB id finds it in a search."),
+            code: finding.id
         };
     case "missing-disk":
         return {
@@ -41,12 +42,12 @@ function describe(finding) {
     }
 }
 
-function deviceName(kind, id) {
-    const names = {
-        network: qsTranslate("HardwareCheck", "The network device %1"),
-        graphics: qsTranslate("HardwareCheck", "The graphics chip %1"),
-        sound: qsTranslate("HardwareCheck", "The sound device %1"),
-        bluetooth: qsTranslate("HardwareCheck", "The Bluetooth adapter %1")
+function withoutDriver(kind) {
+    const titles = {
+        network: qsTranslate("HardwareCheck", "A network device has no driver"),
+        graphics: qsTranslate("HardwareCheck", "A graphics chip has no driver"),
+        sound: qsTranslate("HardwareCheck", "A sound device has no driver"),
+        bluetooth: qsTranslate("HardwareCheck", "A Bluetooth adapter has no driver")
     };
-    return names[kind].arg(id);
+    return titles[kind];
 }

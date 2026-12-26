@@ -96,6 +96,16 @@ impl ExecError {
         matches!(self, Self::Cancelled(_))
     }
 
+    /// Whoever cancels a program knows that it has no answer.
+    #[must_use = "only checks the variant"]
+    pub const fn log_level(&self) -> log::Level {
+        if self.is_cancelled() {
+            log::Level::Debug
+        } else {
+            log::Level::Warn
+        }
+    }
+
     #[must_use = "only checks the variant"]
     pub const fn is_timeout(&self) -> bool {
         matches!(

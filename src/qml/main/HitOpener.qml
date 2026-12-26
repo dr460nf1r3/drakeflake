@@ -72,7 +72,7 @@ Item {
         if (opener.section === "packages")
             opener.app.showPackage(name);
         else
-            opener.app.showOption(name, opener.model);
+            opener.app.revealOption(opener.section, name, opener.model, name);
     }
 
     function search(): void {

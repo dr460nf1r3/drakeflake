@@ -101,8 +101,29 @@ pub fn parse_package(text: &str) -> Result<String, InputError> {
     }
 }
 
-fn parse_list(element: &Editor, text: &str) -> Result<NixValue, InputError> {
-    let items: Vec<&str> = if element.splits_on_whitespace() {
+/// What the editor of a list, or of a text that merges by lines, holds. Empty for any other type.
+#[must_use = "the text is only split"]
+pub fn items_of<'a>(ty: &OptionType, text: &'a str) -> Vec<&'a str> {
+    if ty.nullable && text.trim() == "null" {
+        return Vec::new();
+    }
+
+    match &ty.editor {
+        Editor::List(element) => list_items(element, text),
+        Editor::Lines => text.lines().collect(),
+        Editor::Bool
+        | Editor::Int { min: _, max: _ }
+        | Editor::Float
+        | Editor::Str
+        | Editor::Path
+        | Editor::Enum(_)
+        | Editor::Package
+        | Editor::Raw => Vec::new(),
+    }
+}
+
+fn list_items<'a>(element: &Editor, text: &'a str) -> Vec<&'a str> {
+    if element.splits_on_whitespace() {
         text.split(|ch: char| ch == ',' || ch.is_whitespace())
             .filter(|item| !item.is_empty())
             .collect()
@@ -110,9 +131,11 @@ fn parse_list(element: &Editor, text: &str) -> Result<NixValue, InputError> {
         text.lines()
             .filter(|line| !line.trim().is_empty())
             .collect()
-    };
+    }
+}
 
-    items
+fn parse_list(element: &Editor, text: &str) -> Result<NixValue, InputError> {
+    list_items(element, text)
         .into_iter()
         .enumerate()
         .map(|(index, item)| {

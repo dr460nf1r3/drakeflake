@@ -22,10 +22,6 @@ Item {
         return page;
     }
 
-    function applyVibrancy(): void {
-        pageVibrancy.applyAll();
-    }
-
     function topPage(): var {
         return navigation.pageStack.items[navigation.pageStack.depth - 1];
     }
@@ -94,6 +90,36 @@ Item {
         }
     }
 
+    // Opens an option that was found elsewhere, with the list on `query` and its row marked.
+    function revealOption(section: string, name: string, source: var, query: string): void {
+        const app = navigation.app;
+
+        if (section === "home") {
+            app.homeQuery = query;
+            app.homeNamespace = "";
+            app.homeOnlyUser = false;
+        } else if (section === "configured") {
+            app.configuredQuery = query;
+        } else {
+            app.optionQuery = query;
+            app.optionNamespace = "";
+            app.optionOnlyUser = false;
+        }
+
+        if (section !== "configured") {
+            source.set_namespace("");
+            source.set_only_user(false);
+        }
+
+        source.search(query);
+
+        if (app.section !== section)
+            navigation.showSection(section);
+
+        rowMarker.mark(navigation.sectionPages[section]?.flickable, name);
+        navigation.showOption(name, source, "");
+    }
+
     function showApp(attr: string, id: string, tab: string): void {
         const details = navigation.pageStack.items[1];
 
@@ -130,6 +156,10 @@ Item {
                 pendingMode: resolved
             }));
         }
+    }
+
+    RowMarker {
+        id: rowMarker
     }
 
     PageComponents {

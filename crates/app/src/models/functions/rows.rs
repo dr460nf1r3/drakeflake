@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::FunctionModel;
 use crate::models::one_line;
 
-const SUMMARY_WIDTH: usize = 200;
+const SUMMARY_WIDTH: usize = 600;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, QModelItem, serde::Serialize)]
 pub struct FunctionRow {

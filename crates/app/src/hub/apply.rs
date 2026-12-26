@@ -216,7 +216,13 @@ impl Exclusive {
 
 pub fn start(hub: &Arc<Hub>, plan: ManagedState, mode: Mode) -> Result<(), HubError> {
     log::info!("apply started ({})", mode.verb());
-    hub.spawn_exclusive(Operation::Apply, move |run| {
+    let operation = if mode == Mode::Save {
+        Operation::Save
+    } else {
+        Operation::Apply
+    };
+
+    hub.spawn_exclusive(operation, move |run| {
         run.save_and_rebuild(&plan, mode, |run, target| {
             if mode == Mode::Save {
                 Outcome::Succeeded

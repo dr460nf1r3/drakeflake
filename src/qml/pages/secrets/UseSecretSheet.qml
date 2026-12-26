@@ -109,7 +109,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             visible: sheet.forOption ? sheet.usable.length > 0 : sheet.choices.length > 0
             purpose: sheet.forOption ? qsTr("Secret") : qsTr("Option")
-            displayText: sheet.forOption ? sheet.secret || qsTr("Choose a Secret…") : sheet.option?.name ?? qsTr("Choose an Option…")
+            displayText: sheet.forOption ? sheet.secret || qsTr("Choose a secret") : sheet.option?.name ?? qsTr("Choose an option")
             options: (sheet.forOption ? sheet.usable : sheet.choices.map(option => option.name)).map(name => ({
                         value: name,
                         label: name

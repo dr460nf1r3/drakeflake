@@ -118,7 +118,7 @@ Controls.Control {
 
             objectName: "pullSwitch"
             visible: row.packages.length > 0 && row.inLock
-            text: qsTr("Switch to the Normal Package")
+            text: qsTr("Use the Normal Package")
             icon.name: "edit-undo"
             Controls.ToolTip.visible: switchButton.hovered || switchButton.visualFocus
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay

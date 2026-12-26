@@ -39,6 +39,8 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             text: qsTr("Copy Name")
             icon.name: "edit-copy"
+            displayHint: Kirigami.DisplayHint.IconOnly
+            tooltip: qsTr("Copy the function name")
 
             onTriggered: clipboard.copyText(page.path)
         },
@@ -68,32 +70,17 @@ Kirigami.ScrollablePage {
             id: clipboard
         }
 
-        RowLayout {
+        PageName {
+            objectName: "fullName"
             Layout.fillWidth: true
-            spacing: Kirigami.Units.largeSpacing
-
-            Kirigami.Icon {
-                source: "code-function"
-                Layout.preferredWidth: Kirigami.Units.iconSizes.large
-                Layout.preferredHeight: Kirigami.Units.iconSizes.large
-            }
-
-            Controls.Label {
-                Layout.fillWidth: true
-                text: page.path
-                textFormat: Text.PlainText
-                wrapMode: Text.WrapAnywhere
-
-                font {
-                    family: Kirigami.Theme.fixedWidthFont.family
-                    bold: true
-                    pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
-                }
-            }
+            owner: page
+            taken: Kirigami.Units.gridUnit * 14
         }
 
         Kirigami.PlaceholderMessage {
             Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+            Layout.alignment: Qt.AlignHCenter
             visible: page.info.known !== true
             icon.name: "search"
             text: qsTr("No function %1 in the index").arg(page.path)

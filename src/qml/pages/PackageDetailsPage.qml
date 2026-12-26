@@ -130,14 +130,14 @@ Kirigami.ScrollablePage {
             text: qsTr("Stage")
             icon.name: "list-add"
             enabled: page.customising.complete && page.customising.idle && page.customising.changed
-            tooltip: qsTr("Check the package and add it to the changes")
+            tooltip: page.customising.changed ? qsTr("Check the package and add it to the changes") : qsTr("Change something about the package first")
 
             onTriggered: page.customising.customise.stage()
         },
         Kirigami.Action {
             objectName: "customiseCheck"
             visible: page.customises
-            text: page.customising.idle ? qsTr("Check") : qsTr("Cancel")
+            text: page.customising.idle ? qsTr("Check Package") : qsTr("Cancel Check")
             icon.name: page.customising.idle ? "dialog-ok" : "process-stop"
             enabled: page.customising.info !== null && (!page.customising.idle || page.customising.canCheck)
             tooltip: qsTr("Let Nix evaluate the package without building it")

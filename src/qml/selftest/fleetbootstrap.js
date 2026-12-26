@@ -167,7 +167,7 @@ function traySteps(test) {
     return [
         {
             name: "fleet tray checks switch",
-            run: () => test.app.showSettings("services"),
+            run: () => test.app.showSettings("integrations"),
             timeout: 10000,
             until: () => box() !== null && box().height > 0,
             then: () => {

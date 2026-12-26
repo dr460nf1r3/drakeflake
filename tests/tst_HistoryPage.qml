@@ -66,6 +66,19 @@ Item {
     }
 
     TestCase {
+        function test_onlyAGitRepositoryHasCommitsToCompare(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            const compareAction = page.actions.find(action => action.objectName === "compareCommits");
+            const status = fakeGenerations.git_status;
+            verify(compareAction.visible);
+
+            fakeGenerations.git_status = {
+                state: "none"
+            };
+            verify(!compareAction.visible);
+            fakeGenerations.git_status = status;
+        }
+
         function test_theEmptyMessageStaysBelowTheCommits(): void {
             fakeGenerations.history = [];
             const page = createTemporaryObject(pageComponent, root);

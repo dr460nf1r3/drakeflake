@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
 
 // What became of the last change.

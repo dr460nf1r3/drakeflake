@@ -9,6 +9,7 @@
             "name": "app",
             "output": "",
             "path": "/s/c-app-1.0",
+            "system": false,
             "version": "1.0"
           }
         ]

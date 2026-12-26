@@ -66,10 +66,13 @@ fn staging_and_committing_round_trip() {
             .join("\n");
     }
 
-    let summary =
+    let commit =
         commit_staged(&Context::system(), path, COMMIT_SUBJECT, &body, &[arg(".")]).unwrap();
 
-    assert!(summary.contains("drakeflake: update config"), "{summary}");
+    assert_eq!(
+        git(path, &["rev-parse", "HEAD"]).get(..7),
+        Some(commit.as_str())
+    );
 
     let log = git(path, &["log", "-1", "--format=%s%n%b"]);
 
@@ -296,7 +299,7 @@ fn vm_git_roundtrip() {
         "{staged:?}"
     );
 
-    let summary = commit_staged(
+    let commit = commit_staged(
         &Context::system(),
         &dir,
         "integration test",
@@ -305,7 +308,10 @@ fn vm_git_roundtrip() {
     )
     .unwrap();
 
-    assert!(!summary.is_empty(), "empty commit summary");
+    assert_eq!(
+        git(&dir, &["rev-parse", "HEAD"]).get(..7),
+        Some(commit.as_str())
+    );
 
     let locked = head_lock(&Context::system(), &dir).expect("no lock at HEAD after the commit");
 

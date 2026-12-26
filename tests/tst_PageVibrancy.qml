@@ -43,11 +43,9 @@ Item {
 
             for (let round = 0; round < 2; round++) {
                 root.vibrant = true;
-                vibrancy.applyAll();
                 compare(page.background, null);
 
                 root.vibrant = false;
-                vibrancy.applyAll();
                 compare(page.background, original);
             }
         }
@@ -63,7 +61,6 @@ Item {
             compare(page.background, null);
 
             root.vibrant = false;
-            vibrancy.applyAll();
             compare(page.background, original);
         }
 

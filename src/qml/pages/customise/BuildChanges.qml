@@ -88,7 +88,7 @@ ColumnLayout {
                 textFormat: Text.PlainText
                 elide: Text.ElideMiddle
                 font.family: Kirigami.Theme.fixedWidthFont.family
-                text: qsTr("%1 (%2 lines)").arg(patchRow.modelData.name).arg(patchRow.modelData.lines)
+                text: (patchRow.modelData.lines === 1 ? qsTr("%1 (%2 line)") : qsTr("%1 (%2 lines)")).arg(patchRow.modelData.name).arg(patchRow.modelData.lines)
             }
 
             IconButton {
@@ -117,7 +117,7 @@ ColumnLayout {
 
             objectName: "patchUrl"
             Layout.fillWidth: true
-            placeholderText: qsTr("https://… to a .patch file or a pull request")
+            placeholderText: qsTr("Address of a .patch file or a pull request")
             Accessible.name: qsTr("Address of a patch")
 
             onAccepted: build.download()

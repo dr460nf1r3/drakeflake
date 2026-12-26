@@ -102,6 +102,16 @@ Item {
             fakePackages.command_error = "";
         }
 
+        function test_theErrorOfASetIsLeftToAnEmptyPage(): void {
+            const bar = barWith(fakePackages, "");
+            const error = findChild(bar, "setError");
+            fakePackages.set_error = "no set";
+            verify(error.visible);
+            bar.listed = false;
+            verify(!error.visible);
+            fakePackages.set_error = "";
+        }
+
         function test_noMessageWithoutError(): void {
             let bar = barWith(fakePackages, "");
             verify(!findChild(bar, "stageMessage").visible);

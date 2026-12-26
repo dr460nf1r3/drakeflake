@@ -26,6 +26,8 @@ ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
         FieldLabel {
+            Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
+            Layout.topMargin: 0
             text: qsTr("Applies to:")
         }
 

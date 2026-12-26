@@ -40,6 +40,25 @@ fn only_what_nothing_else_needs_counts_as_freed() {
 }
 
 #[test]
+fn only_the_first_root_is_the_system() {
+    let (_, exec) = ScriptedRunner::answering(vec![Ok(success(ANSWER))]);
+    let roots = [
+        "/nix/store/a-nixos-system-alpha".into(),
+        "/nix/store/e-data".into(),
+    ];
+
+    let closure = read(&exec, &roots, None).unwrap();
+
+    let systems: Vec<&str> = closure
+        .packages()
+        .filter(|package| package.system)
+        .map(|package| package.path.as_str())
+        .collect();
+
+    assert_eq!(systems, ["/nix/store/a-nixos-system-alpha"]);
+}
+
+#[test]
 fn each_direct_user_gives_a_chain_and_a_known_origin_comes_first() {
     let closure = closure();
     let reasons = closure.reasons("/nix/store/f-lib-2.0", 5).unwrap();

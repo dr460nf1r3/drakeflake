@@ -44,7 +44,7 @@ Kirigami.ScrollablePage {
         icon.name: "view-refresh"
         enabled: !page.generationsModel.keepers_loading
         displayHint: Kirigami.DisplayHint.IconOnly
-        tooltip: qsTr("Read the store again")
+        tooltip: qsTr("Read the disk, the generations and the store again")
 
         onTriggered: {
             page.generationsModel.load_cleanup_info();
@@ -65,18 +65,23 @@ Kirigami.ScrollablePage {
 
         preview: page.preview
         nh: page.generationsModel.keepers?.nh ?? false
+        reading: page.generationsModel.keepers_loading
         busy: page.system.running
 
         onConfirmed: page.cleanUp()
     }
 
     GridLayout {
-        columns: 2
+        id: grid
+
+        readonly property bool wide: grid.width >= Kirigami.Units.gridUnit * 34
+
+        columns: grid.wide ? 2 : 1
         columnSpacing: Kirigami.Units.largeSpacing
         rowSpacing: Kirigami.Units.smallSpacing
 
         SectionHeading {
-            Layout.columnSpan: 2
+            Layout.columnSpan: grid.columns
             Layout.topMargin: 0
             text: qsTr("Disk")
         }
@@ -137,13 +142,15 @@ Kirigami.ScrollablePage {
         }
 
         SectionHeading {
-            Layout.columnSpan: 2
+            Layout.columnSpan: grid.columns
             text: qsTr("Clean Up")
         }
 
         FieldLabel {
             id: keepLabel
 
+            Layout.fillWidth: !grid.wide
+            wrapMode: Text.Wrap
             text: qsTr("Newest generations to keep:")
         }
 
@@ -159,6 +166,8 @@ Kirigami.ScrollablePage {
         FieldLabel {
             id: daysLabel
 
+            Layout.fillWidth: !grid.wide
+            wrapMode: Text.Wrap
             text: qsTr("Days of recent generations to keep:")
         }
 
@@ -172,30 +181,33 @@ Kirigami.ScrollablePage {
         }
 
         Item {
-            visible: shellsBox.visible
+            visible: grid.wide && shellsBox.visible
         }
 
         Controls.CheckBox {
             id: shellsBox
 
             // Only nh removes dev shells, and it cleans the whole system.
+            Layout.fillWidth: true
             visible: page.wholeSystem
             objectName: "cleanupKeepShells"
             text: qsTr("Keep dev shells of direnv")
         }
 
         Item {
-            visible: optimiseBox.visible
+            visible: grid.wide && optimiseBox.visible
         }
 
         Controls.CheckBox {
             id: optimiseBox
 
+            Layout.fillWidth: true
             visible: page.wholeSystem
             text: qsTr("Also deduplicate the store (slow, saves space)")
         }
 
         Item {
+            visible: grid.wide
         }
 
         Controls.Label {
@@ -222,6 +234,7 @@ Kirigami.ScrollablePage {
         }
 
         Item {
+            visible: grid.wide
         }
 
         Flow {
@@ -229,20 +242,11 @@ Kirigami.ScrollablePage {
             spacing: Kirigami.Units.smallSpacing
 
             LabelButton {
+                objectName: "cleanupStart"
                 text: qsTr("Clean Up…")
                 icon.name: "edit-clear-all"
                 highlighted: true
                 enabled: !page.system.running
-
-                // Without nh nothing asks before it deletes.
-                onClicked: page.generationsModel.keepers?.nh ? page.cleanUp() : previewSheet.open()
-            }
-
-            LabelButton {
-                objectName: "cleanupShowPreview"
-                text: qsTr("Show What Goes…")
-                icon.name: "document-preview"
-                enabled: !!page.preview
 
                 onClicked: previewSheet.open()
             }
@@ -264,7 +268,7 @@ Kirigami.ScrollablePage {
         KeepersSection {
             id: keepersSection
 
-            Layout.columnSpan: 2
+            Layout.columnSpan: grid.columns
             Layout.fillWidth: true
             generationsModel: page.generationsModel
         }

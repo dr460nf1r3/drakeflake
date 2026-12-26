@@ -104,11 +104,12 @@ ColumnLayout {
             from: ""
             to: Impact.packageText(modelData)
 
-            IconButton {
+            LabelButton {
                 objectName: "impactWhy"
                 visible: report.app !== null && changed.modelData.new.length > 0
-                text: changed.modelData.old.length === 0 ? qsTr("Why is this new?") : qsTr("Why is it here?")
-                icon.name: "question"
+                text: qsTr("Show Why")
+                icon.name: "view-list-tree"
+                Accessible.name: qsTr("Show why %1 is here").arg(changed.modelData.name)
 
                 onClicked: Dependencies.showStaged(report.app, changed.modelData)
             }

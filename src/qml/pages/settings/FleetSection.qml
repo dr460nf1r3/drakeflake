@@ -29,7 +29,7 @@ SettingsSection {
     }
 
     SectionHeading {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.topMargin: 0
         text: qsTr("Fleet")
     }
@@ -41,12 +41,15 @@ SettingsSection {
         text: qsTr("Status checks:")
     }
 
-    RowLayout {
+    Flow {
+        Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
 
         FilterPicker {
+            id: checkPicker
+
             objectName: "fleetRefresh"
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+            width: Math.max(checkPicker.implicitWidth, Kirigami.Units.gridUnit * 14)
             options: [
                 {
                     value: "off",
@@ -229,7 +232,7 @@ SettingsSection {
     }
 
     FieldLabel {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.topMargin: Kirigami.Units.largeSpacing
         text: qsTr("Deploy defaults. The deploy sheet starts with these and can change them for one run.")
         wrapMode: Text.Wrap
@@ -241,7 +244,7 @@ SettingsSection {
 
         objectName: "fleetDeployDefaults"
         fleet: section.fleetModel
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.fillWidth: true
         labelWidth: section.labelColumnWidth
         value: section.fleet.deploy || {}
@@ -251,7 +254,7 @@ SettingsSection {
 
     ErrorMessage {
         objectName: "fleetDeployError"
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.fillWidth: true
         problem: section.deployError
     }
@@ -285,7 +288,7 @@ SettingsSection {
     }
 
     FieldLabel {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.fillWidth: true
         text: qsTr("Install defaults. The install sheet starts with these, and each node of a flake remembers its own.")
         wrapMode: Text.Wrap
@@ -295,7 +298,7 @@ SettingsSection {
         id: bootstrapOptions
 
         objectName: "fleetBootstrapDefaults"
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.fillWidth: true
         labelWidth: section.labelColumnWidth
         value: section.fleet.bootstrap || {}
@@ -305,7 +308,7 @@ SettingsSection {
 
     ErrorMessage {
         objectName: "fleetBootstrapError"
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.fillWidth: true
         problem: section.bootstrapError
     }

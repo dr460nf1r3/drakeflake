@@ -115,6 +115,7 @@ GridLayout {
     }
 
     FieldLabel {
+        centered: true
         text: qsTr("Folder:")
     }
 
@@ -126,7 +127,7 @@ GridLayout {
 
             Layout.fillWidth: true
             text: step.flakePath
-            placeholderText: step.defaultFlake
+            placeholderText: qsTr("For example %1").arg(step.defaultFlake)
             Accessible.name: qsTr("System flake")
 
             onTextEdited: step.flakePathChosen(flakeField.text.trim())
@@ -188,6 +189,7 @@ GridLayout {
 
     FieldLabel {
         visible: step.flakeLoaded && step.hostList.length > 0
+        centered: true
         text: qsTr("Name:")
     }
 
@@ -236,6 +238,7 @@ GridLayout {
 
     FieldLabel {
         visible: step.ready
+        centered: true
         text: qsTr("Folder:")
     }
 
@@ -339,7 +342,7 @@ GridLayout {
                 Controls.Label {
                     Layout.fillWidth: true
                     Layout.leftMargin: Kirigami.Units.gridUnit * 2
-                    wrapMode: Text.WrapAnywhere
+                    wrapMode: Text.Wrap
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     font.pointSize: Kirigami.Theme.smallFont.pointSize
                     opacity: 0.75

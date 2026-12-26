@@ -78,6 +78,11 @@ function steps(test) {
             delay: 300
         },
         {
+            name: "screenshot impermanence before a scan",
+            skip: noModule,
+            run: () => test.shot("12-impermanence-unscanned")
+        },
+        {
             name: "impermanence scan",
             skip: noModule,
             run: () => model(test).scan(""),

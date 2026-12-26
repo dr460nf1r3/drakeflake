@@ -25,7 +25,8 @@ has changed.
 ## Switch
 
 - The arrow next to the name DrakeFlake, at the top of the sidebar, opens
-  a menu with the targets. The loaded one is marked. In a narrow window the sidebar only
+  a menu with the targets. The loaded one is marked. None is marked while the
+  environment (`DRAKEFLAKE_FLAKE` or `DRAKEFLAKE_HOST`) loads another flake or host. In a narrow window the sidebar only
   shows icons and has no room for the arrow, so use the shortcut.
 - With more than one target, each page shows the loaded one in its toolbar.
   Click it for the same menu.

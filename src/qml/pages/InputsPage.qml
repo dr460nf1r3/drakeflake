@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 
+import "../components"
 import "caches"
 import "inputs"
 import "pins"
@@ -13,6 +14,7 @@ Kirigami.ScrollablePage {
     id: page
 
     required property var app
+    readonly property bool cancelsOperation: page.updating
     readonly property var system: page.app.systemModel
     readonly property var inputsModel: page.app.inputsModel
     readonly property var inputs: page.inputsModel.inputs
@@ -43,11 +45,17 @@ Kirigami.ScrollablePage {
             page.app.showSection("log");
     }
 
-    function openBeside(component: Component): void {
+    function add(reference: string): void {
+        page.openBeside(addPage, {
+            reference: reference
+        });
+    }
+
+    function openBeside(component: Component, properties: var): void {
         const stack = page.app.pageStack;
 
         Helpers.popTo(stack, page);
-        Helpers.push(stack, page.app.createPage(component));
+        Helpers.push(stack, page.app.createPage(component, properties));
     }
 
     function showPreview(): void {
@@ -85,10 +93,20 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             text: qsTr("Check for Updates")
             icon.name: "view-refresh"
+            displayHint: Kirigami.DisplayHint.KeepVisible
             enabled: !page.inputsModel.checking && !page.system.running
             tooltip: qsTr("Ask each source for its newest revision")
 
             onTriggered: page.inputsModel.load(true)
+        },
+        Kirigami.Action {
+            text: page.updatable.length > 0 ? qsTr("Update All (%1)").arg(page.updatable.length) : qsTr("Update All")
+            icon.name: "system-upgrade"
+            displayHint: Kirigami.DisplayHint.KeepVisible
+            enabled: !page.system.running && page.inputs.length > 0
+            tooltip: qsTr("Update every input to its newest revision (nix flake update)")
+
+            onTriggered: page.update([])
         },
         Kirigami.Action {
             objectName: "previewAction"
@@ -101,21 +119,13 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             objectName: "guidedAction"
-            text: qsTr("Guided Update")
+            text: qsTr("Guided Update…")
             icon.name: "tools-wizard"
             visible: page.system.capabilities.rebuild.includes("switch")
             enabled: page.inputs.length > 0
             tooltip: qsTr("Update, build, compare, apply and commit, one step after the other")
 
             onTriggered: page.showGuided()
-        },
-        Kirigami.Action {
-            text: page.updatable.length > 0 ? qsTr("Update All (%1)").arg(page.updatable.length) : qsTr("Update All")
-            icon.name: "system-upgrade"
-            enabled: !page.system.running && page.inputs.length > 0
-            tooltip: qsTr("Update every input to its newest revision (nix flake update)")
-
-            onTriggered: page.update([])
         },
         Kirigami.Action {
             objectName: "addInputAction"
@@ -240,10 +250,19 @@ Kirigami.ScrollablePage {
             onRemoveRequested: page.remove(row.modelData.name)
         }
 
-        Kirigami.PlaceholderMessage {
+        NoSystemMessage {
+            id: noSystem
+
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
+            app: page.app
+        }
+
+        Kirigami.PlaceholderMessage {
+            objectName: "inputsPlaceholder"
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: list.count === 0 && !noSystem.visible
             icon.name: page.inputsModel.error.length > 0 ? "data-error" : "package"
             text: page.inputsModel.error.length > 0 ? qsTr("Cannot read flake.lock") : qsTr("No flake inputs")
             explanation: page.inputsModel.error.length > 0 ? Helpers.richText(page.inputsModel.error) : qsTr("This flake has no inputs, or no lock file yet.")

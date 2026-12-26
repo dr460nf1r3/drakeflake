@@ -60,8 +60,12 @@ impl Exclusive {
             format!(", removed {} no longer used", plan.remove.len())
         };
 
-        self.console()
-            .log(format!("Saved {} file(s){how}{removed}", plan.write.len()));
+        let saved = match plan.write.len() {
+            1 => "1 file".to_owned(),
+            count => format!("{count} files"),
+        };
+
+        self.console().log(format!("Saved {saved}{how}{removed}."));
 
         if superseded.is_some() {
             self.tell_new_import(path);

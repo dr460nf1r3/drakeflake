@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 
+import "../../components"
+
 // One action for each package.
 Kirigami.InlineMessage {
     id: notice

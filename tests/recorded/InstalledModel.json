@@ -76,6 +76,7 @@
             "path": "/nix/store/d-app-1.0",
             "several": false,
             "size": 8,
+            "system": false,
             "users": 1,
             "version": "1.0"
           }

@@ -64,48 +64,45 @@ GridLayout {
         text: qsTr("Nodes at once:")
     }
 
-    RowLayout {
-        spacing: Kirigami.Units.largeSpacing
+    Controls.SpinBox {
+        id: parallelBox
 
-        Controls.SpinBox {
-            id: parallelBox
-
-            objectName: "deployParallel"
-            from: 0
-            to: 999
-            value: form.value.parallel ?? 10
-            editable: true
-            textFromValue: (count, locale) => count === 0 ? qsTr("no limit") : String(count)
-            valueFromText: (text, locale) => {
-                const digits = text.match(/\d+/);
-                return digits ? parseInt(digits[0], 10) : 0;
-            }
-            Accessible.name: qsTr("Nodes deployed at once")
-
-            onValueModified: form.set("parallel", parallelBox.value)
+        objectName: "deployParallel"
+        from: 0
+        to: 999
+        value: form.value.parallel ?? 10
+        editable: true
+        textFromValue: (count, locale) => count === 0 ? qsTr("no limit") : String(count)
+        valueFromText: (text, locale) => {
+            const digits = text.match(/\d+/);
+            return digits ? parseInt(digits[0], 10) : 0;
         }
+        Accessible.name: qsTr("Nodes deployed at once")
 
-        FieldLabel {
-            text: qsTr("Evaluate at once:")
+        onValueModified: form.set("parallel", parallelBox.value)
+    }
+
+    FieldLabel {
+        Layout.minimumWidth: form.labelColumnWidth
+        text: qsTr("Evaluate at once:")
+    }
+
+    Controls.SpinBox {
+        id: evalBox
+
+        objectName: "deployEvalLimit"
+        from: 0
+        to: 999
+        value: form.value.eval_node_limit ?? 0
+        editable: true
+        textFromValue: (count, locale) => count === 0 ? qsTr("automatic") : String(count)
+        valueFromText: (text, locale) => {
+            const digits = text.match(/\d+/);
+            return digits ? parseInt(digits[0], 10) : 0;
         }
+        Accessible.name: qsTr("Nodes evaluated at once")
 
-        Controls.SpinBox {
-            id: evalBox
-
-            objectName: "deployEvalLimit"
-            from: 0
-            to: 999
-            value: form.value.eval_node_limit ?? 0
-            editable: true
-            textFromValue: (count, locale) => count === 0 ? qsTr("automatic") : String(count)
-            valueFromText: (text, locale) => {
-                const digits = text.match(/\d+/);
-                return digits ? parseInt(digits[0], 10) : 0;
-            }
-            Accessible.name: qsTr("Nodes evaluated at once")
-
-            onValueModified: form.set("eval_node_limit", evalBox.value)
-        }
+        onValueModified: form.set("eval_node_limit", evalBox.value)
     }
 
     FieldLabel {

@@ -130,7 +130,7 @@ packages and settings of your home, and not the distribution itself. See
 
 No. Without nh the app builds with `nixos-rebuild`, switches generations through
 its own helper and cleans up with `nix-collect-garbage`. That cleanup does not
-deduplicate the store and skips the **Yes**/**No** question that nh asks.
+deduplicate the store and skips the second question that nh asks in the Console.
 
 **Review and Apply…** needs nh. Without it the files are saved and the
 Console says to use **Apply** instead. The **Actions** page recommends

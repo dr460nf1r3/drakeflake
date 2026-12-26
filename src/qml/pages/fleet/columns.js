@@ -105,13 +105,13 @@ function columns() {
 }
 
 // Highest first. The action cell sits between In Sync and Failed Units in the owner's order, and
-// like the first three it always shows, so its width is reserved before any column is fitted.
+// like the first two it always shows, so its width is reserved before any column is fitted.
 function priority() {
     return ["node", "online", "state", "sync", "failed", "reboot", "test_live", "target", "deployed", "tags", "commit", "kernel", "uptime", "nixpkgs", "disk", "checked"];
 }
 
 function alwaysShown(column) {
-    return column === "node" || column === "online" || column === "state";
+    return column === "node" || column === "online";
 }
 
 // The columns that fit `available` at their full width, in the order of columns(). The first
@@ -235,13 +235,16 @@ function cell(column, row) {
     const online = row.reach === "online";
     switch (column) {
     case "target":
-        return row.target.length > 0 ? plain(row.target) : tagged(qsTr("local only"), "");
+        if (row.target.length > 0 || row.broken === true)
+            return plain(row.target);
+        return tagged(qsTr("local only"), "");
     case "failed":
         if (!online)
             return unknown();
         return tagged(String((row.failed_units || []).length), (row.failed_units || []).length > 0 ? "negative" : "neutral");
     case "sync":
-        return syncCell(row.in_sync || "");
+        // The State cell already says that a broken node does not evaluate.
+        return row.broken === true ? unknown() : syncCell(row.in_sync || "");
     case "test_live":
         return online ? yesNo(row.test_live, qsTr("live"), "warning") : unknown();
     case "reboot":

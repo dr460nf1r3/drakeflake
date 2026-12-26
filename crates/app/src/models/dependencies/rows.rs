@@ -23,6 +23,8 @@ pub struct DependencyRow {
     pub output: String,
     pub size: i64,
     pub freed: i64,
+    /// The system itself, which nothing can free.
+    pub system: bool,
     pub depth: i32,
     pub open: bool,
     /// How many packages come after it, or are not listed yet.
@@ -170,6 +172,7 @@ impl<'a> Builder<'a> {
             output: package.name.output.clone(),
             size: bytes(package.size),
             freed: bytes(package.freed),
+            system: package.system,
             origin: origin.map(origin_kind).unwrap_or_default().to_owned(),
             unit: match origin {
                 Some(Origin::Unit(unit)) => unit.clone(),
@@ -200,6 +203,7 @@ fn found_json(package: &Package) -> Value {
         "version": package.name.version,
         "output": package.name.output,
         "freed": package.freed,
+        "system": package.system,
     })
 }
 

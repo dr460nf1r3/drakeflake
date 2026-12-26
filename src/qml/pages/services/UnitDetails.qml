@@ -63,7 +63,7 @@ ColumnLayout {
 
                 LabelButton {
                     objectName: "unitAction_" + offer.modelData
-                    text: States.actionText(offer.modelData)
+                    text: States.actionText(offer.modelData, details.unit)
                     icon.name: States.actionIcon(offer.modelData)
                     enabled: !details.app.systemModel.running
 

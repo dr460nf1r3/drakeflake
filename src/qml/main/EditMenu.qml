@@ -91,7 +91,7 @@ KeyMenu {
     }
 
     Controls.Action {
-        text: qsTr("Settings…")
+        text: qsTr("Settings")
         shortcut: StandardKey.Preferences
 
         onTriggered: editMenu.app.showSection("settings")

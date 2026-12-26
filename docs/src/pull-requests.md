@@ -6,7 +6,7 @@ channel, in your `flake.lock` and in the running system.
 
 ## Track a pull request
 
-1. Click **Add…**.
+1. Click **Add Pull Request…**.
 2. Enter the number of a nixpkgs pull request, for example `605218`. For
    another input, paste the address, for example
    `https://github.com/nix-community/home-manager/pull/8123`. The short form
@@ -87,7 +87,7 @@ The package stays at this commit, also when the pull request gets new commits.
 [Inputs](inputs.md#packages-pinned-by-drakeflake) lists it with **Update** and
 **Remove**. The row of the pull request shows "used for …".
 
-As soon as your `flake.lock` has the change, the row offers **Switch to the Normal Package**.
+As soon as your `flake.lock` has the change, the row offers **Use the Normal Package**.
 It stages the package from your nixpkgs and removes the pinned
 one. This does not happen by itself.
 
@@ -103,7 +103,7 @@ To use a pull request of the program itself, add it as a patch while you
 
 While the app runs, it checks the list every 60 minutes, and right away when
 `flake.lock` or the running system changed. To ask GitHub at any other time,
-click **Check Pull Requests**. **Settings** → **Services** changes this:
+click **Check Pull Requests**. **Settings** → **Integrations** changes this:
 
 | Setting                             | What it controls                                                                               |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------- |

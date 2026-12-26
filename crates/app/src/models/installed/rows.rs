@@ -40,6 +40,7 @@ fn row(package: &Package) -> Value {
         "output": package.name.output,
         "size": package.size,
         "freed": package.freed,
+        "system": package.system,
         "users": package.users,
         "several": package.several,
     })

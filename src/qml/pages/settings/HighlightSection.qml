@@ -16,7 +16,7 @@ SettingsSection {
     readonly property real labelWidth: Math.max(themeLabel.implicitWidth, previewLabel.implicitWidth)
 
     SectionHeading {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.topMargin: 0
         text: qsTr("Code Highlighting")
     }

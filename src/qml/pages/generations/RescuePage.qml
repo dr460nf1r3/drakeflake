@@ -56,7 +56,7 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             objectName: "rescueKeep"
             text: qsTr("Keep Using %1").arg(page.generation)
-            icon.name: "system-reboot"
+            icon.name: "dialog-ok-apply"
             tooltip: qsTr("Make generation %1 the default from the next boot on").arg(page.generation)
             visible: page.active
             enabled: !page.system.running
@@ -140,6 +140,7 @@ Kirigami.ScrollablePage {
             columnSpacing: Kirigami.Units.largeSpacing
 
             Controls.Label {
+                Layout.alignment: Qt.AlignTop
                 text: qsTr("Started: generation %1").arg(page.generation)
                 font.bold: true
             }
@@ -152,6 +153,7 @@ Kirigami.ScrollablePage {
             }
 
             Controls.Label {
+                Layout.alignment: Qt.AlignTop
                 text: qsTr("Default: generation %1").arg(page.defaultGeneration)
                 font.bold: true
             }

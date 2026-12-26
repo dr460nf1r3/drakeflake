@@ -72,6 +72,11 @@ function openExternal(url) {
         console.warn("not opening a link that is not http(s):", unescapeHtml(url));
 }
 
+// A long name breaks behind a dot, and inside of a word only when that is not enough.
+function breakable(name) {
+    return name.replace(/\./g, ".\u200b");
+}
+
 function escapeHtml(text) {
     return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -260,6 +265,26 @@ function matchingOptions(n, isAnyWord) {
         return n === 1 ? qsTr("Nothing matches every word. 1 option matches some of them") : qsTr("Nothing matches every word. %1 options match some of them").arg(count(n));
 
     return n === 1 ? qsTr("1 matching option") : qsTr("%1 matching options").arg(count(n));
+}
+
+function nodesToCheck(n) {
+    return n === 1 ? qsTr("1 node needs a look") : qsTr("%1 nodes need a look").arg(count(n));
+}
+
+// The environment can load another flake than the target that is chosen in the settings.
+function isLoadedTarget(target, system) {
+    return target.active && trimSlash(target.flake) === trimSlash(system.flake) && (target.host === "" || target.host === system.host);
+}
+
+// Why a list without a search is shorter than the number of options.
+function countedOptions(options, filtered) {
+    const matching = matchingOptions(options.total, options.any_word);
+    const hidden = options.size - options.total;
+
+    if (filtered || hidden <= 0)
+        return matching;
+
+    return hidden === 1 ? qsTr("%1, 1 template hidden").arg(matching) : qsTr("%1, %2 templates hidden").arg(matching).arg(count(hidden));
 }
 
 function size(bytes) {

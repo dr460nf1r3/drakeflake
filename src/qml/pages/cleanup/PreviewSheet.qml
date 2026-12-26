@@ -13,6 +13,7 @@ Kirigami.Dialog {
 
     required property var preview
     required property bool nh
+    property bool reading: false
     property bool busy: false
     readonly property var parts: sheet.preview?.parts ?? []
 
@@ -30,7 +31,7 @@ Kirigami.Dialog {
             objectName: "cleanupConfirm"
             text: sheet.nh ? qsTr("Clean Up…") : qsTr("Clean Up")
             icon.name: "edit-clear-all"
-            enabled: !sheet.busy
+            enabled: !sheet.busy && !sheet.reading
 
             onTriggered: {
                 sheet.close();
@@ -55,7 +56,11 @@ Kirigami.Dialog {
             Layout.bottomMargin: Kirigami.Units.smallSpacing
             wrapMode: Text.Wrap
             font.bold: true
-            text: sheet.preview ? Keepers.summary(sheet.preview, Helpers.size(sheet.preview.freed)) : qsTr("The store was not read yet, so what goes is not known.")
+            text: {
+                if (sheet.preview)
+                    return Keepers.summary(sheet.preview, Helpers.size(sheet.preview.freed));
+                return sheet.reading ? qsTr("Reading the store…") : qsTr("The store could not be read, so what goes is not known.");
+            }
         }
 
         Repeater {
@@ -79,7 +84,7 @@ Kirigami.Dialog {
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.75
-            text: sheet.nh ? qsTr("Removed generations cannot be restored. nh lists them again and asks before it deletes. A deduplicated store frees less than the sizes say.") : qsTr("Removed generations cannot be restored. Without nh there is no further question. A deduplicated store frees less than the sizes say.")
+            text: sheet.nh ? qsTr("Removed generations cannot be restored. nh lists them again, with the profiles of other users, and asks in the Console before it deletes. A deduplicated store frees less than the sizes say.") : qsTr("Removed generations cannot be restored. Without nh there is no further question. A deduplicated store frees less than the sizes say.")
         }
     }
 }

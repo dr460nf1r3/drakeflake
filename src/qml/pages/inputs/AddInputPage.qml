@@ -12,6 +12,8 @@ Kirigami.ScrollablePage {
     id: page
 
     required property var app
+    // Filled in for the user, who still decides whether to read it.
+    property string reference: ""
     readonly property var inputsModel: page.app.inputsModel
     readonly property var adding: page.inputsModel.adding
     // The model sends an equal copy with every change, which would reset the choices below.
@@ -111,6 +113,7 @@ Kirigami.ScrollablePage {
                 objectName: "flakeReference"
                 Layout.fillWidth: true
                 enabled: !page.adding.running
+                text: page.reference
                 placeholderText: qsTr("github:owner/repo or the address of its page")
                 Accessible.name: qsTr("Address of the flake")
 

@@ -20,6 +20,8 @@ pub struct Package {
     pub size: u64,
     /// What the store could free without it: its own size and that of everything only it needs.
     pub freed: u64,
+    /// The system itself, which nothing can free.
+    pub system: bool,
     /// How many others refer to it directly.
     pub users: usize,
     /// Another version of it is there too.
@@ -77,6 +79,10 @@ impl Closure {
             graph,
             ids,
         };
+
+        if let Some(system) = closure.system {
+            closure.graph[system].system = true;
+        }
 
         closure.count_users();
         closure.mark_several_versions();
@@ -214,6 +220,7 @@ impl Package {
             name: StoreName::of(path),
             size: info.nar_size,
             freed: info.nar_size,
+            system: false,
             users: 0,
             several: false,
             built_by: info.deriver.clone(),

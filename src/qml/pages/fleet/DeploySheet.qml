@@ -36,6 +36,8 @@ Kirigami.Dialog {
     readonly property var waves: sheet.plan.waves || []
     readonly property var guarded: sheet.plan.guarded || []
     readonly property int unsaved: sheet.plan.unsaved || 0
+    // A build never contacts the nodes.
+    readonly property var offline: sheet.draft.goal === "build" ? [] : sheet.nodes.filter(name => sheet.fleet.nodes.some(node => node.name === name && node.reach === "offline"))
     readonly property var rebooting: sheet.nodeEntries.filter(entry => entry.reboots).map(entry => entry.name)
     readonly property string problem: sheet.refusal.length > 0 ? sheet.refusal : sheet.plan.error || ""
     readonly property bool reviewing: (sheet.fleet.review || {}).running === true
@@ -120,6 +122,8 @@ Kirigami.Dialog {
     // No button is the default, so Enter in a field never starts a deploy.
     customFooterActions: [
         Kirigami.Action {
+            id: confirmAction
+
             objectName: "deployConfirm"
             text: sheet.nodes.length === 1 ? qsTr("Deploy 1 Node") : qsTr("Deploy %1 Nodes").arg(sheet.nodes.length)
             icon.name: "system-run"
@@ -146,6 +150,7 @@ Kirigami.Dialog {
         }
     ]
 
+    onOpened: (sheet.customFooterButton(confirmAction) as Controls.Button).highlighted = true
     onAboutToHide: {
         // A review belongs to the sheet that asked for it.
         sheet.fleet.cancel_review();
@@ -172,6 +177,14 @@ Kirigami.Dialog {
             wrapMode: Text.Wrap
             text: sheet.nodes.length > 0 ? qsTr("Deploys to: %1").arg(sheet.nodes.join(", ")) : qsTr("No selected node can be deployed.")
             font.bold: true
+        }
+
+        InlineMessage {
+            objectName: "deployOffline"
+            Layout.fillWidth: true
+            visible: sheet.offline.length > 0
+            type: Kirigami.MessageType.Warning
+            text: Helpers.richText(qsTr("Offline at the last check: %1. The deploy fails on a node that is still offline.").arg(sheet.offline.join(", ")))
         }
 
         Repeater {

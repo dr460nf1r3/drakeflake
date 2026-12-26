@@ -45,7 +45,13 @@ pub(super) fn find(
 /// The activation script asks for the user and the folder itself, so an unread owner may go on.
 fn known(target: &Target, owner: Result<HomeOwner, FlakeError>) -> Option<HomeOwner> {
     owner
-        .inspect_err(|error| log::warn!("cannot tell whose home {} is: {error}", target.host))
+        .inspect_err(|error| {
+            log::log!(
+                error.log_level(),
+                "cannot tell whose home {} is: {error}",
+                target.host
+            );
+        })
         .ok()
 }
 

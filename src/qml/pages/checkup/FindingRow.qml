@@ -88,7 +88,8 @@ Controls.Control {
                     case "useless":
                         return row.uselessText();
                     default:
-                        return row.modelData.text;
+                        // deadnix and statix write code in backticks.
+                        return row.modelData.text.replace(/`([^`]+)`/g, "“$1”");
                     }
                 }
             }
@@ -120,8 +121,11 @@ Controls.Control {
                 objectName: "findingFix"
                 visible: row.modelData.fixable || row.refusal.length > 0
                 enabled: row.canFix && row.modelData.fixable
-                text: row.modelData.kind === "dead" ? qsTr("Fix This File…") : qsTr("Fix…")
+                text: qsTr("Fix…")
                 icon.name: "tools-wizard"
+                Controls.ToolTip.visible: hovered && row.modelData.kind === "dead"
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                Controls.ToolTip.text: qsTr("Fixes all dead code in this file")
 
                 onClicked: row.fixRequested()
             }

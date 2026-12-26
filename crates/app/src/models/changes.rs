@@ -12,6 +12,7 @@ mod recipe;
 mod rows;
 mod scope;
 mod sources;
+mod starts;
 mod state;
 #[cfg(test)]
 mod tests;
@@ -22,7 +23,7 @@ use std::sync::Arc;
 
 use check::{Check, CheckState};
 use drakeflake_file::{Allowance, SettingName, StagedChanges};
-use drakeflake_render::{OptionName, SpecialisationName};
+use drakeflake_render::SpecialisationName;
 use drakeflake_state::{Customisation, ManagedOption, ManagedState};
 pub(super) use entries::risk_of;
 use qtbridge::qobject;
@@ -189,14 +190,7 @@ impl ChangeModel {
     /// Lets nixpkgs build an unfree package, by its name or `*` for all of them.
     #[qslot]
     pub fn stage_unfree(&mut self, name: String, mergeable: bool) {
-        self.allow(if name == drakeflake_state::EVERY_UNFREE {
-            Allowance::EveryUnfree
-        } else {
-            Allowance::Unfree {
-                pname: name,
-                mergeable,
-            }
-        });
+        self.allow_unfree(name, mergeable);
     }
 
     #[qslot]
@@ -231,16 +225,12 @@ impl ChangeModel {
 
     #[qslot]
     pub fn check_status(&self, name: String) -> String {
-        self.check_of(&OptionName::from(name).into())
-            .map(ToString::to_string)
-            .unwrap_or_default()
+        self.check_text(name, ToString::to_string)
     }
 
     #[qslot]
     pub fn check_message(&self, name: String) -> String {
-        self.check_of(&OptionName::from(name).into())
-            .map(CheckState::message)
-            .unwrap_or_default()
+        self.check_text(name, CheckState::message)
     }
 
     #[qslot]
@@ -253,10 +243,7 @@ impl ChangeModel {
 
     #[qslot]
     pub fn staged_input(&self, name: String) -> String {
-        self.changes
-            .current_option(&name.into(), &self.managed)
-            .map(json::editor_text)
-            .unwrap_or_default()
+        self.input_of(name)
     }
 
     #[qslot]
@@ -276,6 +263,12 @@ impl ChangeModel {
         specialisation: String,
     ) -> Value {
         json::priority_choices_value(&type_name, &input, &mode, &specialisation)
+    }
+
+    /// What the field of an option starts with under one priority, and what others already set.
+    #[qslot]
+    pub fn field_start(&self, name: String, specialisation: String, about: Value) -> Value {
+        self.start_of(&name.into(), &specialisation, about)
     }
 
     #[qslot]
@@ -396,5 +389,10 @@ impl ChangeModel {
     #[qslot]
     pub fn preview(&self) -> String {
         preview::render(&self.hub, &self.plan())
+    }
+
+    #[qslot]
+    pub fn preview_files(&self) -> Value {
+        preview::files(&self.hub, &self.plan())
     }
 }

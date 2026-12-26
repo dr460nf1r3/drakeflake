@@ -41,8 +41,8 @@ Kirigami.ScrollablePage {
                     icon: "notifications"
                 },
                 {
-                    name: "services",
-                    title: qsTr("Services"),
+                    name: "integrations",
+                    title: qsTr("Integrations"),
                     icon: "network-connect"
                 },
                 {
@@ -85,6 +85,8 @@ Kirigami.ScrollablePage {
             targets: page.app.targetsModel
             setupModel: page.setupModel
             defaultFlake: page.system.capabilities.default_flake
+            loadedFlake: page.system.flake
+            loadedHost: page.system.host
 
             onSwitchRequested: name => page.app.targetGuard.request(name)
         }
@@ -117,7 +119,7 @@ Kirigami.ScrollablePage {
         FleetSection {
             id: fleetSection
 
-            visible: page.tab === "services"
+            visible: page.tab === "integrations"
             labelColumnWidth: page.labelWidth
             fleetModel: page.app.fleetModel
         }
@@ -125,7 +127,7 @@ Kirigami.ScrollablePage {
         PullsSection {
             id: pullsSection
 
-            visible: page.tab === "services"
+            visible: page.tab === "integrations"
             labelColumnWidth: page.labelWidth
             pullsModel: page.app.pullsModel
         }
@@ -133,7 +135,7 @@ Kirigami.ScrollablePage {
         KrunnerSection {
             id: krunnerSection
 
-            visible: page.tab === "services" && !page.macos
+            visible: page.tab === "integrations" && !page.macos
             labelColumnWidth: page.labelWidth
             settingsModel: page.settingsModel
         }

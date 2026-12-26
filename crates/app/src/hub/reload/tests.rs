@@ -217,6 +217,19 @@ fn only_a_home_manager_change_drops_the_cached_user_list() {
 }
 
 #[test]
+fn a_write_without_a_changed_option_evaluates_nothing() {
+    let (dir, cache) = temp_cache();
+    let (runner, exec) = ScriptedRunner::start(|_| Ok(success("[]")));
+    let hub = Hub::with_context(exec);
+    let nix = hub.nix();
+    let target = local_target(dir.path());
+    let loader = Loader::new(hub.services(), &nix, LoadGeneration::default(), &target);
+
+    assert!(loader.reload_changed(&cache, names(&[])));
+    assert!(runner.calls().is_empty());
+}
+
+#[test]
 fn an_older_reload_posts_nothing_once_a_newer_one_began() {
     let hub = Hub::default();
     let nix = hub.nix();

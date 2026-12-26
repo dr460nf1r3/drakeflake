@@ -92,6 +92,19 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Actions")
 
+    actions: Kirigami.Action {
+        text: qsTr("Refresh")
+        icon.name: "view-refresh"
+        displayHint: Kirigami.DisplayHint.IconOnly
+        enabled: page.system.target_ready && !page.app.hardwareModel.loading
+        tooltip: qsTr("Read the hardware and the generations again")
+
+        onTriggered: {
+            page.app.hardwareModel.load();
+            page.generationsModel.load_generations();
+        }
+    }
+
     onRecommendationsChanged: {
         if (JSON.stringify(page.recommendations) !== JSON.stringify(page.shownRecommendations))
             page.shownRecommendations = page.recommendations;

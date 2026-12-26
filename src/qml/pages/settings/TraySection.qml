@@ -27,7 +27,7 @@ SettingsSection {
     }
 
     SectionHeading {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.topMargin: 0
         text: qsTr("Update Notifications")
     }
@@ -200,11 +200,11 @@ SettingsSection {
                 },
                 {
                     name: "vulnerabilities",
-                    label: qsTr("New vulnerabilities, from one scan a day")
+                    label: qsTr("New vulnerabilities, from one check a day")
                 },
                 {
                     name: "upgrade",
-                    label: qsTr("Settings the newest inputs rename or remove, from one check a day")
+                    label: qsTr("Renamed or removed options, from one check a day")
                 }
             ]
 

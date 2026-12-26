@@ -1,6 +1,8 @@
 import org.kde.kirigami as Kirigami
 
-Kirigami.InlineMessage {
+import "../../components"
+
+InlineMessage {
     id: message
 
     required property string unwrapped

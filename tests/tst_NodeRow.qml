@@ -131,10 +131,11 @@ Item {
 
             const state = findChild(row, "nodeBroken");
             verify(state.visible);
-            compare(state.text, "<b>delta</b> has no address yet");
-            compare(state.textFormat, Text.PlainText);
-            compare(state.elide, Text.ElideRight);
+            compare(state.text, "does not evaluate");
+            compare(findChild(row, "nodeSync").text, "");
+            verify(!findChild(row, "nodeSyncError").visible);
             verify(findChild(row, "nodeError").visible);
+            compare(findChild(row, "nodeError").text, "<b>delta</b> has no address yet");
             compare(findChild(row, "nodeError").textFormat, Text.PlainText);
         }
 
@@ -204,12 +205,29 @@ Item {
         // The labelled values share lines on a wide row.
         function test_theValuesFlowIntoColumns(): void {
             const row = rowWith(online(), true);
+            row.shown = ["online", "state"];
             const values = findChild(row, "nodeValues");
             waitForRendering(row);
 
             verify(values.columns > 1, "columns " + values.columns);
             compare(findChild(row, "nodeValue_node").y, findChild(row, "nodeValue_target").y);
             verify(values.height < 16 * findChild(row, "nodeValue_kernel").height, "height " + values.height);
+        }
+
+        function test_theDetailsLeaveOutWhatTheRowShows(): void {
+            const row = rowWith(online({
+                commit: "differs",
+                revision: "0123456789abcdef"
+            }), true);
+            const listed = name => findChild(row, "nodeValue_" + name).visible;
+
+            verify(!listed("kernel"));
+            verify(!listed("tags"));
+            verify(listed("commit"), "a commit that differs is only a colour in the cell");
+            row.shown = ["node", "online", "state"];
+            verify(listed("kernel"));
+            verify(listed("tags"));
+            verify(!listed("state"));
         }
 
         // "no" is a tag, a value the node did not report is a dimmed dash.

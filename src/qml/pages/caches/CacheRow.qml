@@ -124,11 +124,18 @@ Controls.Control {
             }
         }
 
+        Controls.BusyIndicator {
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            visible: row.modelData.testable && running
+            running: row.test?.running === true
+        }
+
         LabelButton {
             objectName: "testCache"
             visible: row.modelData.testable
-            enabled: !row.test || !row.test.running
-            text: row.test && row.test.running ? qsTr("Testing…") : qsTr("Test")
+            enabled: row.test?.running !== true
+            text: qsTr("Check Cache")
             icon.name: "network-connect"
 
             onClicked: row.testRequested()

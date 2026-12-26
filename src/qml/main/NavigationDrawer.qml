@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "helpers.js" as Helpers
 import "sections.js" as Sections
 
 Kirigami.GlobalDrawer {
@@ -23,11 +24,15 @@ Kirigami.GlobalDrawer {
     required property real toolBarHeight
     required property bool vibrancy
     required property var targets
-    readonly property var window: drawer.Controls.ApplicationWindow.window
-    readonly property bool wholeSystem: drawer.window?.systemModel?.capabilities.whole_system !== false
+    required property var system
+    readonly property bool wholeSystem: drawer.system?.capabilities.whole_system !== false
     readonly property Flickable scroller: ((drawer.contentItem as Kirigami.HeaderFooterLayout)?.contentItem as Controls.ScrollView)?.contentItem as Flickable
     property real settledY: 0
     property bool switching: false
+    // The entry that shows no tooltip until the pointer leaves it.
+    property Controls.ItemDelegate hushed: null
+    property var hushedTip: null
+    property Item fade: null
 
     signal sectionChosen(string name)
     signal targetsRequested
@@ -68,6 +73,17 @@ Kirigami.GlobalDrawer {
         return Array.from(item.children).reduce((found, child) => found.concat(drawer.iconsIn(child)), []);
     }
 
+    // The tooltip of a clicked entry would cover the page that the click opened.
+    function hush(action: var): void {
+        const entry = drawer.rowOf(drawer.scroller.contentItem, action)?.children[0] as Controls.ItemDelegate;
+
+        if (!entry?.hovered)
+            return;
+
+        drawer.hushed = entry;
+        drawer.hushedTip = Array.from(entry.data).find(child => child instanceof Controls.ToolTip) ?? null;
+    }
+
     // Kirigami keeps room for the icon of a heading, also when it has none.
     function alignHeadings(): void {
         for (const action of drawer.actions) {
@@ -105,7 +121,12 @@ Kirigami.GlobalDrawer {
 
         const row = drawer.rowOf(drawer.scroller.contentItem, drawer.leaf(Sections.sidebarEntry(drawer.section)));
         const top = row === null ? drawer.settledY : row.mapToItem(drawer.scroller.contentItem, 0, 0).y;
-        const bottom = row === null ? 0 : top + row.height - drawer.scroller.height;
+        const end = Math.max(0, drawer.scroller.contentHeight - drawer.scroller.height);
+        const needed = row === null ? 0 : top + row.height - drawer.scroller.height;
+
+        // An entry that was clicked under the fade stays under the pointer.
+        const clicked = (row?.children[0] as Controls.ItemDelegate)?.hovered === true;
+        const bottom = clicked ? needed : Math.min(end, needed + drawer.fade.height);
 
         drawer.scroller.contentY = Math.min(top, Math.max(bottom, drawer.settledY));
         drawer.settledY = drawer.scroller.contentY;
@@ -172,6 +193,7 @@ Kirigami.GlobalDrawer {
 
                 sourceComponent: TargetButton {
                     targets: drawer.targets
+                    system: drawer.system
                     shortcuts: true
                     display: Controls.AbstractButton.IconOnly
                     activeFocusOnTab: !drawer.collapsed
@@ -203,6 +225,9 @@ Kirigami.GlobalDrawer {
         }
         drawer.actions = built;
         Qt.callLater(drawer.alignHeadings);
+        drawer.fade = moreBelow.createObject(drawer.scroller.parent, {
+            list: drawer.scroller
+        });
 
         if (drawer.macos)
             // A visual parent: the drawer itself is a popup, not an item.
@@ -219,6 +244,22 @@ Kirigami.GlobalDrawer {
         }
 
         target: drawer.scroller
+    }
+
+    Connections {
+        function onHoveredChanged(): void {
+            drawer.hushedTip = null;
+            drawer.hushed = null;
+        }
+
+        target: drawer.hushed
+    }
+
+    Binding {
+        when: drawer.hushedTip !== null
+        target: drawer.hushedTip
+        property: "visible"
+        value: false
     }
 
     Component {
@@ -244,13 +285,19 @@ Kirigami.GlobalDrawer {
                 return leafAction.section === "log" && drawer.running ? qsTr("Console (running)") : leafAction.entry.title;
             }
             icon.name: leafAction.entry.icon
-            visible: Sections.offered(leafAction.section, drawer.macos, drawer.wholeSystem) && (leafAction.entry.needsGenerations !== true || drawer.generations) && (leafAction.entry.needsHive !== true || drawer.hive)
+            visible: Sections.sidebar({
+                macos: drawer.macos,
+                wholeSystem: drawer.wholeSystem,
+                generations: drawer.generations,
+                hive: drawer.hive
+            }).some(entry => entry.name === leafAction.section)
             checkable: true
             checked: leafAction.current
-            tooltip: leafAction.entry.tooltip
+            tooltip: leafAction.fleetCounted ? Helpers.nodesToCheck(drawer.fleetCount) : leafAction.entry.tooltip
 
             onCheckedChanged: drawer.holdPosition()
             onTriggered: {
+                drawer.hush(leafAction);
                 drawer.sectionChosen(leafAction.section);
 
                 // A click toggles the mark, also on the entry that is already open.
@@ -279,6 +326,13 @@ Kirigami.GlobalDrawer {
             Kirigami.Action {
                 visible: false
             }
+        }
+    }
+
+    Component {
+        id: moreBelow
+
+        MoreBelow {
         }
     }
 

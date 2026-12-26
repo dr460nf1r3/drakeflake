@@ -115,6 +115,8 @@ Item {
             compare(findChild(page, "shellsPlaceholder").text, "No dev shells here");
             verify(!findChild(page, "shellNoGit").visible);
             verify(newShell(page).enabled);
+            findChild(page, "shellsPlaceholder").helpfulAction.trigger();
+            tryCompare(page.newSheet, "opened", true);
         }
 
         function test_aFolderThatIsGoneOffersNothing(): void {
@@ -124,7 +126,8 @@ Item {
             compare(findChild(page, "shellsPlaceholder").text, "The folder is gone");
             verify(!newShell(page).enabled);
             findChild(page, "forgetFolder").clicked();
-            compare(fakeModel.calls, [["forget", "/work/tool"]]);
+            findChild(page, "shellsPlaceholder").helpfulAction.trigger();
+            compare(fakeModel.calls, [["forget", "/work/tool"], ["forget", "/work/tool"]]);
         }
 
         function test_theLoadedFlakeStaysInTheList(): void {
@@ -137,6 +140,10 @@ Item {
                 ]
             });
             verify(!findChild(page, "forgetFolder").visible);
+            page.devShells.given = Object.assign({}, page.devShells.given, {
+                contents: "missing"
+            });
+            verify(!findChild(page, "shellsPlaceholder").helpfulAction.enabled);
         }
 
         function test_aFlakeWithoutGitIsReadAfterAQuestion(): void {
@@ -146,6 +153,18 @@ Item {
             const question = findChild(page, "shellNoGit");
             verify(question.visible);
             question.actions[0].trigger();
+            compare(fakeModel.calls, [["read"]]);
+        }
+
+        function test_aFailedReadCanBeRepeated(): void {
+            const page = opened({
+                contents: "flake",
+                error: "flake.nix is not tracked by git"
+            });
+            verify(!findChild(page, "shellNoGit").visible);
+            const refresh = page.actions.find(action => action.objectName === "readShells");
+            verify(refresh.enabled);
+            refresh.trigger();
             compare(fakeModel.calls, [["read"]]);
         }
 

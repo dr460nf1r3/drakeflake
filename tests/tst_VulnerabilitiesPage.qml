@@ -122,10 +122,12 @@ Item {
             verify(placeholder().explanation.includes("nvd.nist.gov"));
             compare(fakeModel.scans, 0);
             page.actions[0].trigger();
-            compare(fakeModel.scans, 1);
+            placeholder().helpfulAction.trigger();
+            compare(fakeModel.scans, 2);
             fakeModel.scanning = true;
+            verify(!placeholder().helpfulAction.enabled);
             page.actions[0].trigger();
-            compare(fakeModel.scans, 1);
+            compare(fakeModel.scans, 2);
             compare(fakeModel.cancels, 1);
         }
 
@@ -138,6 +140,14 @@ Item {
             fakeApp.systemModel.capabilities = {
                 whole_system: true
             };
+        }
+
+        function test_theSummaryCountsInWords(): void {
+            fakeModel.scanned_at = 7;
+            const summary = findChild(page, "vulnerabilitySummary");
+            verify(summary.text.includes("2 packages"), summary.text);
+            page.query = "openssl";
+            verify(summary.text.includes("1 package ·"), summary.text);
         }
 
         function test_aFailedFirstScanShowsItsReason(): void {

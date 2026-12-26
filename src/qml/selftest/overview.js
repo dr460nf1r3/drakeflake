@@ -1,6 +1,12 @@
 .pragma library
 .import "../pages/overview/results.js" as Results
 
+let hit = null;
+
+function list(test) {
+    return test.app.sectionPages.options.flickable;
+}
+
 function hits(groups, key) {
     const found = groups.find(group => group.key === key);
     return found ? found.items.length : 0;
@@ -59,6 +65,31 @@ function steps(test) {
         {
             name: "overview search cleared",
             run: () => test.app.pageStack.items[0].search.searchFor("")
+        },
+        {
+            name: "a hit is marked in its list",
+            run: () => {
+                const search = test.app.pageStack.items[0].search;
+                search.searchFor("openssh enable");
+                hit = search.groups.find(group => group.key === "options").items[1].open;
+                search.open(hit);
+            },
+            until: () => test.app.pageStack.depth === 2 && list(test).currentIndex >= 0,
+            then: () => {
+                test.check(list(test).currentItem.name === hit.name, "the list marks " + list(test).currentItem.name + " for " + hit.name);
+                test.check(test.app.pageStack.items[1].optionName === hit.name, "the details show another option");
+                test.shot("01e-overview-hit");
+            },
+            delay: 800
+        },
+        {
+            name: "the list is whole again",
+            run: () => {
+                test.app.optionQuery = "";
+                test.app.optionModel.search("");
+                test.app.showSection("overview");
+            },
+            delay: 300
         }
     ];
 }

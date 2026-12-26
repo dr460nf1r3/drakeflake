@@ -24,15 +24,54 @@ QtObject {
         return drafts.all.filter(draft => draft.name === entry || draft.name.startsWith(entry + "."));
     }
 
-    // What a field shows before anything is typed. `unset` is its text while neither a staged change nor the generated file has one.
-    function saved(name: string, specialisation: string, unset: string): var {
+    // What the field starts with under one priority, and what others set. `current` is the evaluated value as text.
+    function start(name: string, specialisation: string, info: var, current: string, priority: string): var {
+        void drafts.changes.revision;
+
+        return drafts.changes.field_start(name, specialisation, {
+            type: info.type ?? "",
+            priority: priority,
+            current: current,
+            default: info.default ?? null,
+            defined: (info.userFiles ?? []).length > 0
+        });
+    }
+
+    // Text that nobody typed follows the priority. Typed items stay, with the ones already set beside them once they replace those.
+    function prioritised(shown: var, info: var, current: string, priority: string): var {
+        const [from, to] = [shown.priority, priority].map(each => drafts.start(shown.name, shown.specialisation, info, current, each));
+        const change = {
+            priority: priority
+        };
+
+        if (shown.mode !== "typed")
+            return change;
+
+        if (shown.text === from.text)
+            change.text = to.text;
+        else if (from.adds !== to.adds && to.others.length > 0)
+            change.text = drafts.withOthers(shown.text, to);
+
+        return change;
+    }
+
+    function withOthers(text: string, start: var): string {
+        const separator = start.byWords ? " " : "\n";
+        const items = text.split(separator).filter(item => item.trim().length > 0);
+        const own = items.filter(item => !start.others.includes(item));
+
+        return (start.adds ? own : [...start.others, ...own]).join(separator);
+    }
+
+    // What a field shows before anything is typed.
+    function saved(name: string, specialisation: string, info: var, current: string): var {
         void drafts.changes.revision;
         const setting = drafts.changes.setting(name, specialisation);
 
         return {
             name: name,
             specialisation: specialisation,
-            text: setting.state === "set" || setting.state === "managed" ? setting.input : unset,
+            text: setting.state === "set" || setting.state === "managed" ? setting.input : drafts.start(name, specialisation, info, current, "").text,
             mode: setting.settings.mode || "typed",
             priority: setting.settings.priority || "",
             host: setting.settings.host || ""

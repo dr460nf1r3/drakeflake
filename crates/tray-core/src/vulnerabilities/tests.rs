@@ -86,7 +86,7 @@ fn without_vulnix_the_line_asks_for_a_first_scan() {
     .unwrap();
 
     assert!(!checked.tried);
-    assert!(checked.state.note().unwrap().contains("scan once"));
+    assert!(checked.state.note().unwrap().contains("check once"));
 }
 
 #[test]

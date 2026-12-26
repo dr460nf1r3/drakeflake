@@ -26,9 +26,9 @@ function title(step) {
 function text(step, view) {
     switch (step) {
     case "find":
-        return findText(view.suggestion);
+        return findText(view);
     case "read":
-        return Helpers.fill(qsTr("Current Value shows what %1 has now. Below it, Set in: names the file that sets it. Without that line the option has its default."), view.option);
+        return Helpers.fill(qsTr("Current Value shows what %1 has now. Below it, Set in: names the file that sets it. Without that line the option has its default."), shownName(view));
     case "stage":
         return stageText(view);
     case "review":
@@ -42,12 +42,20 @@ function text(step, view) {
     }
 }
 
-function findText(suggestion) {
+// The list of the Home Manager page leaves out the user, so the tour names what is on screen.
+function shownName(view, name = view.option) {
+    const prefix = "home-manager.users." + view.system.home_user + ".";
+    return name.startsWith(prefix) ? name.slice(prefix.length) : name;
+}
+
+function findText(view) {
+    const suggestion = view.suggestion;
+
     if (suggestion === null)
         return qsTr("Type a word into the search field, for example shell, and open an option in the list.");
 
     const open = suggestion.set ? qsTr("Open %1 in the list. Your configuration sets it already, which is fine for the tour.") : qsTr("Open %1 in the list. It turns on a system monitor.");
-    return [Helpers.fill(open, suggestion.name), qsTr("Any other option works too.")].join(" ");
+    return [Helpers.fill(open, shownName(view, suggestion.name)), qsTr("Any other option works too.")].join(" ");
 }
 
 function stageText(view) {
@@ -75,13 +83,13 @@ function saveOnlyText(system) {
 }
 
 function endText(view) {
-    return view.staged ? Helpers.fill(qsTr("%1 is still staged. Keep it for your next apply, or unstage it."), view.option) : qsTr("The tour left nothing staged.");
+    return view.staged ? Helpers.fill(qsTr("%1 is still staged. Keep it for your next apply, or unstage it."), shownName(view)) : qsTr("The tour left nothing staged.");
 }
 
 // Why the tour cannot go on, or an empty text.
 function waiting(system, loaded) {
     if (system.target_error.length > 0)
-        return qsTr("The system could not be loaded. Look at Settings → System.");
+        return qsTr("The system could not be loaded. Look at the system settings.");
     if (!loaded)
         return Helpers.fill(qsTr("The options of %1 are still loading. The first time takes a few minutes."), system.host);
     return system.running ? Helpers.fill(qsTr("The tour waits for the running operation: %1"), Operations.describe(system.operation).doing) : "";
@@ -103,7 +111,8 @@ function anchor(step, view) {
     case "read":
         return "value";
     case "stage":
-        return view.typed || view.staged ? "stage" : "edit";
+        // Once it is staged, only the bar of the tour has something to press.
+        return view.staged ? "" : view.typed ? "stage" : "edit";
     case "review":
         return view.previewed ? "file" : "preview";
     case "apply":

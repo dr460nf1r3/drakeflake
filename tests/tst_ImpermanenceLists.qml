@@ -22,6 +22,8 @@ Item {
             hidden: 0
         })
         property string toggled: ""
+        property string scope: "system"
+        property var persisted: [entry("/etc/ssh", true, "hosts/base.nix"), entry("/var/lib", true, ""), entry("/root", false, "")]
         readonly property var first: fakeModel.start[0]
         property var ephemeral: fakeModel.start
         readonly property var start: ["/etc", "/root"].map(path => ({
@@ -37,12 +39,27 @@ Item {
                     hidden: 0
                 }))
 
+        function entry(path: string, locked: bool, source: string): var {
+            return {
+                path: path,
+                kind: "dir",
+                storage: "/persist",
+                source: source,
+                state: "",
+                scope: "system",
+                user: "",
+                locked: locked,
+                option: "environment.persistence",
+                entry: path
+            };
+        }
+
         function toggle(path: string): void {
             fakeModel.toggled = path;
         }
 
         of: "PersistenceModel"
-        helpers: ["toggled", "first", "start"]
+        helpers: ["toggled", "first", "start", "entry"]
     }
 
     Component {
@@ -53,6 +70,22 @@ Item {
             height: root.height
             model: fakeModel
         }
+    }
+
+    Component {
+        id: persistedComponent
+
+        PersistedList {
+            width: root.width
+            height: root.height
+            model: fakeModel
+        }
+    }
+
+    SignalSpy {
+        id: scanSpy
+
+        signalName: "scanRequested"
     }
 
     TestCase {
@@ -102,6 +135,32 @@ Item {
             wait(300);
             compare(list.currentIndex, 100);
             fuzzyCompare(list.contentY, before, 1);
+        }
+
+        function test_aLockedEntrySaysWhyItStays(): void {
+            const page = createTemporaryObject(persistedComponent, root);
+            const list = findChild(page, "persistedList");
+            tryCompare(list, "count", 3);
+            tryVerify(() => list.itemAtIndex(2) !== null);
+            const origin = index => findChild(list.itemAtIndex(index), "persistedOrigin");
+            verify(origin(0).text.includes("hosts/base.nix. Only a change of that file"));
+            verify(origin(1).text.includes("Only a change there"));
+            verify(!origin(0).truncated);
+            verify(!origin(2).text.includes("Only"));
+            verify(!findChild(list.itemAtIndex(0), "unpersist").enabled);
+            verify(findChild(list.itemAtIndex(2), "unpersist").enabled);
+        }
+
+        function test_theEmptyListOffersTheScan(): void {
+            const page = createTemporaryObject(listComponent, root);
+            scanSpy.target = page;
+            fakeModel.scanned = false;
+            fakeModel.ephemeral = [];
+            const card = findChild(page, "ephemeralList").parent.parent;
+            card.hintAction.trigger();
+            compare(scanSpy.count, 1);
+            fakeModel.scanned = true;
+            verify(!card.hintAction.enabled);
         }
 
         function test_entriesTheScanLeftOutAreNamed(): void {

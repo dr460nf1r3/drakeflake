@@ -20,6 +20,7 @@ GridLayout {
     rowSpacing: Kirigami.Units.smallSpacing
 
     FieldLabel {
+        Layout.topMargin: 0
         visible: program.visible
         text: qsTr("Program:")
     }
@@ -36,6 +37,7 @@ GridLayout {
     }
 
     FieldLabel {
+        Layout.topMargin: 0
         visible: license.visible
         text: qsTr("License:")
     }
@@ -51,22 +53,7 @@ GridLayout {
     }
 
     FieldLabel {
-        visible: homepage.visible
-        text: qsTr("Homepage:")
-    }
-
-    LinkLabel {
-        id: homepage
-
-        Layout.fillWidth: true
-        visible: !!facts.meta.homepage
-        url: facts.meta.homepage || ""
-        text: Helpers.link(homepage.url, homepage.url)
-
-        onLinkActivated: link => facts.app.openExternal(link)
-    }
-
-    FieldLabel {
+        Layout.topMargin: 0
         visible: maintainers.visible
         text: qsTr("Maintainers:")
     }
@@ -82,6 +69,7 @@ GridLayout {
     }
 
     FieldLabel {
+        Layout.topMargin: 0
         visible: outputs.visible
         text: qsTr("Outputs:")
     }
@@ -98,6 +86,7 @@ GridLayout {
     }
 
     FieldLabel {
+        Layout.topMargin: 0
         visible: definedIn.visible
         text: qsTr("Defined in:")
     }

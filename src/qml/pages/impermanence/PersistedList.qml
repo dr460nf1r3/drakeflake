@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/helpers.js" as Helpers
 
 ColumnLayout {
     id: list
@@ -73,14 +74,16 @@ ColumnLayout {
                     }
 
                     Controls.Label {
+                        objectName: "persistedOrigin"
                         Layout.fillWidth: true
-                        elide: Text.ElideRight
+                        wrapMode: Text.Wrap
                         opacity: 0.75
                         font: Kirigami.Theme.smallFont
                         textFormat: Text.PlainText
                         text: {
                             if (row.modelData.locked)
-                                return row.modelData.source.length > 0 ? qsTr("in %1, set in %2").arg(row.modelData.storage).arg(row.modelData.source) : qsTr("in %1, set in your configuration").arg(row.modelData.storage);
+                                return row.modelData.source.length > 0 ? Helpers.fill(qsTr("in %1, set in %2. Only a change of that file removes it."), row.modelData.storage, row.modelData.source) : qsTr("in %1, set in your own files. Only a change there removes it.").arg(row.modelData.storage);
+
                             return qsTr("in %1, set by DrakeFlake").arg(row.modelData.storage);
                         }
                     }
@@ -98,7 +101,7 @@ ColumnLayout {
                     enabled: !row.modelData.locked
                     icon.name: "list-remove"
                     text: qsTr("Do Not Keep")
-                    hint: row.modelData.locked ? qsTr("Set outside the generated file. Remove it in the file that sets it.") : qsTr("Removed from the root file system on the next reboot")
+                    hint: qsTr("Removed from the root file system on the next reboot")
 
                     onClicked: list.unpersist(row.modelData.option, row.modelData.entry)
                 }

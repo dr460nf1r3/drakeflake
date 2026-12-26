@@ -34,6 +34,16 @@ function steps(test) {
             delay: 500
         },
         {
+            name: "the system itself frees nothing",
+            skip: isMissing,
+            run: () => {
+                const system = page(test).found.rows.filter(entry => entry.system);
+                test.check(system.length === 1 && system[0].name.startsWith("nixos-system-"), "the system is " + JSON.stringify(system));
+                test.shot("09m-installed-list");
+            },
+            delay: 300
+        },
+        {
             name: "a package names what brings it in",
             skip: isMissing,
             run: () => {

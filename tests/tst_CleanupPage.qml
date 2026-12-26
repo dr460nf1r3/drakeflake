@@ -54,11 +54,17 @@ Item {
 
         systemModel: FakeModel {
             property bool running: false
+            property var cleanups: []
             property var capabilities: like("capabilities", {
                 whole_system: true
             })
 
+            function clean_up(keep: int, days: int, shells: bool, optimise: bool): void {
+                cleanups = cleanups.concat([[keep, days, shells, optimise]]);
+            }
+
             of: "SystemModel"
+            helpers: ["cleanups"]
         }
     }
 
@@ -79,6 +85,48 @@ Item {
             page = createTemporaryObject(pageComponent, root);
             verify(page !== null);
             fakeGenerations.calls = [];
+            fakeApp.systemModel.cleanups = [];
+        }
+
+        function test_nothingRunsBeforeTheDialogIsConfirmed_data(): var {
+            return [
+                {
+                    tag: "with nh",
+                    nh: true
+                },
+                {
+                    tag: "without nh",
+                    nh: false
+                }
+            ];
+        }
+
+        function test_nothingRunsBeforeTheDialogIsConfirmed(data: var): void {
+            const button = name => page.previewSheet.customFooterActions.find(action => action.objectName === name);
+            const keepers = fakeGenerations.keepers;
+            fakeGenerations.keepers = Object.assign({}, keepers, {
+                nh: data.nh
+            });
+
+            mouseClick(findChild(page, "cleanupStart"));
+            tryCompare(page.previewSheet, "opened", true);
+            compare(fakeApp.systemModel.cleanups, []);
+
+            keyClick(Qt.Key_Return);
+            compare(fakeApp.systemModel.cleanups, []);
+
+            button("cleanupCancel").trigger();
+            tryCompare(page.previewSheet, "visible", false);
+            compare(fakeApp.systemModel.cleanups, []);
+
+            mouseClick(findChild(page, "cleanupStart"));
+            tryCompare(page.previewSheet, "opened", true);
+            fakeGenerations.keepers_loading = true;
+            verify(!button("cleanupConfirm").enabled);
+            fakeGenerations.keepers_loading = false;
+            button("cleanupConfirm").trigger();
+            compare(fakeApp.systemModel.cleanups, [[5, 7, false, false]]);
+            fakeGenerations.keepers = keepers;
         }
 
         function test_aVisitReadsWhatWasTriedMeanwhile(): void {

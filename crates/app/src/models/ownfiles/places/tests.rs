@@ -13,7 +13,6 @@ fn a_typed_value_keeps_its_settings() {
         "priority": "force",
         "host": "alpha",
         "files": ["/flake/a.nix"],
-        "merged": "5\n6",
     });
 
     let placement = placement_of(&setting).unwrap();
@@ -22,8 +21,6 @@ fn a_typed_value_keeps_its_settings() {
     assert_eq!(placement.option.priority, Some(Priority::Force));
     assert_eq!(placement.option.host, Some("alpha".into()));
     assert_eq!(placement.files, [std::path::PathBuf::from("/flake/a.nix")]);
-
-    assert_eq!(placement.merged.as_deref(), Some("5\n6"));
 
     setting["priority"] = json!("before");
     let mut model = OwnFilesModel::default();

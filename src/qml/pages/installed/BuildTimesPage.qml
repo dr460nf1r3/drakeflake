@@ -122,7 +122,7 @@ Kirigami.ScrollablePage {
         LoadingMessage {
             objectName: "buildTimesPlaceholder"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0
             busy: page.builds === null
             icon.name: page.builds ? "run-build" : ""

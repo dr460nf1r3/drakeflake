@@ -12,9 +12,16 @@ GridLayout {
     id: values
 
     required property var modelData
+    property var shown: []
     readonly property real cellWidth: Kirigami.Units.gridUnit * 16
+    readonly property bool any: Columns.columns().some(column => values.isListed(column.id))
 
     signal tagChosen(string tag)
+
+    // The cell shows a revision that differs only by its colour, so the details name it in words.
+    function isListed(column: string): bool {
+        return !values.shown.includes(column) || values.modelData.reach === "online" && values.modelData[column] === "differs";
+    }
 
     columns: Math.max(1, Math.floor((values.width + values.columnSpacing) / (values.cellWidth + values.columnSpacing)))
     columnSpacing: Kirigami.Units.largeSpacing
@@ -32,6 +39,7 @@ GridLayout {
             readonly property string text: qsTr("%1: %2").arg(entry.modelData.title).arg(entry.value)
 
             objectName: "nodeValue_" + entry.modelData.id
+            visible: values.isListed(entry.modelData.id)
             Layout.preferredWidth: values.cellWidth
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
@@ -55,6 +63,7 @@ GridLayout {
 
     Flow {
         objectName: "nodeValue_tags"
+        visible: values.isListed("tags")
         Layout.preferredWidth: values.cellWidth
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop

@@ -23,11 +23,6 @@ function move(app, option) {
     });
 }
 
-// The value of all files together. Nothing when only a default is there.
-function mergedInput(info) {
-    return info.merges && info.locations?.length > 0 && typeof info.valueInput === "string" ? info.valueInput : null;
-}
-
 function write(app, info, draft) {
     app.ownFilesModel.list_places({
         name: info.name,
@@ -36,8 +31,7 @@ function write(app, info, draft) {
         mode: draft.mode,
         priority: draft.priority,
         host: draft.host,
-        files: (info.locations || []).filter(location => location.local).map(location => location.file),
-        merged: mergedInput(info)
+        files: (info.locations || []).filter(location => location.local).map(location => location.file)
     });
     Pages.push(app, "../ownfiles/MovePage.qml", {
         app: app,

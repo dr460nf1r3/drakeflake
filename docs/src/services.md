@@ -21,8 +21,8 @@ mounts, sockets and the units of systemd itself.
 | **Keeps crashing** | The program ended with an error and systemd will start it again |
 | **Failed**         | The program ended with an error and systemd does not try again  |
 
-**Your user** marks a unit that belongs to your login session and not to the
-whole system.
+The tag **your user** marks a unit that belongs to your login session and not to
+the whole system.
 
 The states are read every three seconds while the page is open. If another host
 of the flake is selected, the page lists its services without a state, because
@@ -66,11 +66,13 @@ asks for an administrator password through polkit. If polkit is turned off
 (`security.polkit.enable = false`), the command runs with `sudo`. A service of
 your user needs no password.
 
-> **Note:** **Stop** lasts until the next start of the computer or the next
-> switch. To turn a service off for good, change its option.
+> **Note:** **Stop…** asks first. A stop lasts until the next start of the
+> computer or the next switch. To turn a service off for good, change its
+> option.
 
-DrakeFlake asks before it restarts a service that can end your session or cut
-the network, for example `display-manager.service` or `NetworkManager.service`.
+For **Restart…** DrakeFlake asks first. That is the case for a service that can
+end your session or cut the network, for example `display-manager.service` or
+`NetworkManager.service`.
 
 ## After a switch
 

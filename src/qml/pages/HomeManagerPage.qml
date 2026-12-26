@@ -19,6 +19,7 @@ Kirigami.ScrollablePage {
     readonly property string prefix: "home-manager.users." + page.system.home_user + "."
     readonly property var changes: page.app.changeModel
     readonly property var system: page.app.systemModel
+    readonly property bool filtered: page.app.homeQuery.trim().length > 0 || page.app.homeNamespace.length > 0 || page.app.homeOnlyUser
     readonly property string homeState: page.system.home_state
     readonly property var tourAnchors: ({
             search: configuredSearch
@@ -26,6 +27,14 @@ Kirigami.ScrollablePage {
 
     function focusSearch(): void {
         configuredSearch.forceActiveFocus();
+    }
+
+    function clearSearch(): void {
+        page.app.homeNamespace = "";
+        page.configured.set_namespace("");
+        page.app.homeOnlyUser = false;
+        page.configured.set_only_user(false);
+        configuredSearch.clearSearch();
     }
 
     title: qsTr("Home Manager")
@@ -43,7 +52,7 @@ Kirigami.ScrollablePage {
             id: configuredSearch
 
             Layout.fillWidth: true
-            placeholderText: page.configured.size > 0 ? qsTr("Search %1 Home Manager options of %2").arg(Helpers.count(page.configured.size)).arg(page.system.home_user) : qsTr("Search Home Manager options")
+            placeholderText: page.system.home_user.length > 0 ? qsTr("Search Home Manager options of %1").arg(page.system.home_user) : qsTr("Search Home Manager options")
             text: page.app.homeQuery
 
             onQueryEdited: query => page.app.homeQuery = query
@@ -96,7 +105,8 @@ Kirigami.ScrollablePage {
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: Helpers.matchingOptions(page.configured.total, page.configured.any_word)
+            wrapMode: Text.Wrap
+            text: Helpers.countedOptions(page.configured, page.filtered || page.app.homeShowTemplated)
         }
     }
 
@@ -140,7 +150,7 @@ Kirigami.ScrollablePage {
 
         NoSystemMessage {
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             app: page.app
         }
 
@@ -153,7 +163,7 @@ Kirigami.ScrollablePage {
 
             objectName: "homePlaceholder"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0 && page.system.target_error.length === 0
             busy: page.homeState === "unknown" || page.homeState !== "none" && !placeholder.failed && !page.configured.values_ready
             icon.name: placeholder.busy ? "" : page.homeState === "none" ? "user" : placeholder.failed ? "data-error" : "view-list-details"
@@ -176,7 +186,7 @@ Kirigami.ScrollablePage {
                 if (page.homeState === "unknown")
                     return qsTr("The host's configuration is being read.");
                 if (placeholder.ownHome)
-                    return qsTr("Its settings are on the Options page.");
+                    return qsTr("Its settings are ordinary options.");
                 if (page.homeState === "none")
                     return qsTr("Import Home Manager as a system module in your flake (home-manager.nixosModules.home-manager, or darwinModules on a Mac) and set up a user under home-manager.users. Their settings then show here.");
                 if (page.homeState === "error")
@@ -185,7 +195,15 @@ Kirigami.ScrollablePage {
                     return Helpers.richText(placeholder.problem);
                 if (!page.configured.values_ready)
                     return Helpers.richText(qsTr("Home Manager options and values of %1 are being evaluated.").arg(page.system.home_user));
-                return qsTr("Try another search.");
+                return qsTr("Try fewer or different words, or another area.");
+            }
+
+            helpfulAction: Kirigami.Action {
+                enabled: placeholder.ownHome || page.homeState === "available" && page.configured.values_ready && !placeholder.failed
+                text: placeholder.ownHome ? qsTr("Show Options") : qsTr("Clear Search and Filters")
+                icon.name: placeholder.ownHome ? "configure" : "edit-clear"
+
+                onTriggered: placeholder.ownHome ? page.app.showSection("options") : page.clearSearch()
             }
         }
     }

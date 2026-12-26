@@ -183,11 +183,12 @@ system generations you have (**Generations:**).
    above. It has to be downloaded or built again when you enter the folder.
 4. To also deduplicate the store, turn on **Also deduplicate the store (slow,
    saves space)**.
-5. Read **Preview:**. It counts what goes and follows the numbers above. **Show
-   What Goes…** lists every generation, dev shell and build result.
-6. Click **Clean Up…**. The window switches to the **Console**.
-7. nh lists what it will delete and asks first. Click **Yes** to delete or
-   **No** to stop.
+5. Read **Preview:**. It counts what goes and follows the numbers above.
+6. Click **Clean Up…**. A dialog lists every generation, dev shell and build
+   result that goes. Nothing is deleted yet.
+7. Click **Clean Up…** in the dialog. The window switches to the **Console**.
+8. nh lists what it will delete, with the profiles of other users, and asks once
+   more. Click **Yes** to delete or **No** to stop.
 
 This runs `nh clean all`. It removes older generations of every profile, `result`
 links of `nix build` and dev shells, then everything in the store that nothing
@@ -204,8 +205,8 @@ Differences by setup:
 - Without nh, the app runs `nix-env --delete-generations` for the system profile
   as root and for your own profiles (Home Manager and `nix profile`) as you. It
   then runs `nix-collect-garbage`. Dev shells, `result` links and the profiles of
-  other users stay, and the store is not deduplicated. **Clean Up…** opens the
-  preview, and its **Clean Up** button is the only question.
+  other users stay, and the store is not deduplicated. The **Clean Up** button of
+  the dialog is the only question.
 - Without nh and without a way to get root (`pkexec`, `run0` or `sudo`),
   cleanup cannot run and the console says so.
 - On a Mac, nh cannot ask its question in the console. The macOS administrator
@@ -427,8 +428,9 @@ checked, because those names can hold serial numbers. Disks with the `nofail` or
 
 #### NVIDIA graphics
 
-The app names the chip but does not stage a driver, because the right settings
-depend on the chip:
+The app names the chip but does not know its generation, and the right settings
+depend on that. The recipe **Set up my NVIDIA graphics card** asks for it, see
+[Recipes](recipes.md#graphics-cards-from-nvidia). These are the settings:
 
 - `services.xserver.videoDrivers = [ "nvidia" ];` turns on the driver of NVIDIA,
   also on Wayland.
@@ -437,8 +439,8 @@ depend on the chip:
   `false`.
 - An old chip needs an older driver, which `hardware.nvidia.package` selects.
 - In a laptop with a second chip, `hardware.nvidia.prime` needs the bus ID of
-  both. The app shows them behind the chips under **Graphics:**. The address
-  `0000:01:00.0` is `PCI:1:0:0` there, with decimal numbers.
+  both. With two chips, the app shows them under **Graphics:** as the option
+  takes them, for example `PCI:1:0:0`.
 
 The driver is not free software, so nixpkgs only builds it when unfree packages
 are allowed. See the

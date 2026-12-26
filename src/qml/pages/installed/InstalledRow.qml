@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
-import "../../main/helpers.js" as Helpers
 
 Controls.ItemDelegate {
     id: row
@@ -79,20 +78,19 @@ Controls.ItemDelegate {
                     text: qsTr("several versions")
                     tone: "warning"
                 }
+
+                Tag {
+                    objectName: "systemTag"
+                    visible: row.modelData.system
+                    text: qsTr("the system itself")
+                }
             }
 
-            Controls.Label {
-                visible: row.modelData.freed !== row.modelData.size
-                textFormat: Text.PlainText
-                text: qsTr("%1 itself").arg(Helpers.size(row.modelData.size))
-                font: Kirigami.Theme.smallFont
-                opacity: 0.75
-            }
-
-            Controls.Label {
-                objectName: "installedFreed"
-                textFormat: Text.PlainText
-                text: qsTr("frees %1").arg(Helpers.size(row.modelData.freed))
+            SizeColumns {
+                size: row.modelData.size
+                freed: row.modelData.freed
+                system: row.modelData.system
+                wide: row.width > Kirigami.Units.gridUnit * 32
             }
         }
 

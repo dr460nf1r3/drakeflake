@@ -54,6 +54,33 @@ Item {
             }), "useFlake"));
         }
 
+        function test_nextTakesThePlaceOfUseThisFlake(): void {
+            const footer = footerAt(1, {
+                canUseFlake: true,
+                canCancel: true
+            });
+            verify(waitForRendering(footer));
+            const cancel = findChild(footer, "setupCancel");
+            const next = findChild(footer, "setupNext");
+            const before = cancel.mapToItem(footer, 0, 0).x;
+            verify(!next.visible);
+
+            spy.target = footer;
+            spy.signalName = "next";
+            spy.clear();
+            findChild(footer, "setupUseFlake").clicked();
+            footer.canUseFlake = false;
+            footer.canContinue = true;
+            verify(next.visible);
+            wait(50);
+            compare(cancel.mapToItem(footer, 0, 0).x, before);
+            next.clicked();
+            compare(spy.count, 0, "a double click went on to the next step");
+            wait(Application.styleHints.mouseDoubleClickInterval);
+            next.clicked();
+            compare(spy.count, 1);
+        }
+
         function test_nothingToPressWhileBlocked(): void {
             const footer = footerAt(1);
             compare(footer.activate(), false);

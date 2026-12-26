@@ -26,6 +26,7 @@ Controls.ItemDelegate {
     required property string note
     required property string specialisation
     required property string user
+    required property bool adds
     readonly property string settings: [row.user.length > 0 ? qsTr("for user %1").arg(row.user) : "", settingText.summary(row.priority, row.mode, row.host, row.specialisation)].filter(part => part.length > 0).join(" · ")
 
     signal unstageRequested
@@ -73,13 +74,9 @@ Controls.ItemDelegate {
             Layout.fillWidth: true
             spacing: 0
 
-            Controls.Label {
+            NameLabel {
                 Layout.fillWidth: true
-                textFormat: Text.PlainText
-                text: Exceptions.nameOf(row.kind, row.name)
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                font.bold: true
-                wrapMode: Text.WrapAnywhere
+                name: Exceptions.nameOf(row.kind, row.name)
             }
 
             Controls.Label {
@@ -118,7 +115,9 @@ Controls.ItemDelegate {
                     case "reset":
                         return qsTr("Remove from DrakeFlake file (was %1)").arg(row.before);
                     default:
-                        return row.before.length > 0 ? Helpers.fill(qsTr("%1  →  %2"), row.before, row.after) : qsTr("Set to %1").arg(row.after);
+                        if (row.adds)
+                            return row.before.length > 0 ? Helpers.fill(qsTr("Add %1 (was %2)"), row.after, row.before) : Helpers.fill(qsTr("Add %1"), row.after);
+                        return row.before.length > 0 ? Helpers.fill(qsTr("%1  →  %2"), row.before, row.after) : Helpers.fill(qsTr("Set to %1"), row.after);
                     }
                 }
             }

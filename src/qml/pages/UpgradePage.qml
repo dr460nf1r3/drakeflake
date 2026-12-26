@@ -92,9 +92,13 @@ Kirigami.ScrollablePage {
             onTriggered: page.app.showSection("changes")
         },
         Kirigami.Action {
+            id: checkAction
+
             objectName: "upgradeCheck"
-            text: page.upgrade.checking ? qsTr("Cancel") : qsTr("Check")
+            displayHint: Kirigami.DisplayHint.KeepVisible
+            text: page.upgrade.checking ? qsTr("Cancel") : qsTr("Check for Changed Options")
             icon.name: page.upgrade.checking ? "process-stop" : "view-refresh"
+            tooltip: page.upgrade.checking ? qsTr("Stop the check") : qsTr("Evaluate your system and look for renamed, removed and new options")
 
             onTriggered: {
                 if (page.upgrade.checking)
@@ -252,6 +256,7 @@ Kirigami.ScrollablePage {
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: list.count + page.newCount === 0
             busy: page.upgrade.checking
+            helpfulAction: page.upgrade.checking || page.checked ? null : checkAction
             icon.name: page.upgrade.checking ? "" : page.upgrade.error.length > 0 ? "data-error" : page.checked ? "dialog-ok-apply" : "arrow-up-double"
             text: {
                 if (page.upgrade.checking)

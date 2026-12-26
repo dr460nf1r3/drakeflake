@@ -79,14 +79,14 @@ function details(unit) {
     return lines.filter(line => line.length > 0).join(" ");
 }
 
-function actionText(action) {
+function actionText(action, unit) {
     switch (action) {
     case "start":
         return qsTr("Start");
     case "stop":
         return qsTr("Stop…");
     case "restart":
-        return qsTr("Restart");
+        return asksFirst(action, unit) ? qsTr("Restart…") : qsTr("Restart");
     case "reload":
         return qsTr("Reload Its Settings");
     default:

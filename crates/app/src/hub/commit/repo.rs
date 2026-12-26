@@ -16,6 +16,8 @@ use crate::hub::argv::arg;
 
 const GIT_TIMEOUT: Duration = Duration::from_secs(20);
 
+const SHORT_HASH: usize = 7;
+
 const FALLBACK_NAME: &str = "DrakeFlake";
 
 #[derive(Debug)]
@@ -198,6 +200,7 @@ fn run_git_within(
     }
 }
 
+/// The short hash of the new commit. Git's own summary names the branch and changes with its language.
 pub fn commit_staged(
     exec: &Context,
     dir: &Path,
@@ -211,9 +214,14 @@ pub fn commit_staged(
     args.extend(paths.iter().cloned());
 
     // Hooks may build the flake, and signing may ask for a passphrase.
-    let stdout = run_git_within(exec, &args, LONG_TIMEOUT)?.into_stdout();
+    run_git_within(exec, &args, LONG_TIMEOUT)?;
 
-    Ok(stdout.lines().next().unwrap_or_default().trim().to_owned())
+    let mut commit = drakeflake_git::Repository::at(exec, dir)
+        .commit("HEAD")
+        .unwrap_or_else(|| "HEAD".to_owned());
+
+    commit.truncate(SHORT_HASH);
+    Ok(commit)
 }
 
 fn git_paths(dir: &Path, rest: &[&str], paths: &[OsString]) -> Vec<OsString> {

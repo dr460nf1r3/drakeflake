@@ -299,7 +299,7 @@ fn lines_carry_their_kind() {
             "error: attribute missing",
             "build failed with error: x",
             "Failed to save",
-            "Saved 2 file(s)",
+            "Saved 2 files.",
             "Finished successfully",
             "building the system",
         ],

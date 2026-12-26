@@ -44,11 +44,15 @@ pub struct OptionTree {
 }
 
 impl OptionTree {
-    /// Every option that is not templated, depth first, with its folders.
-    pub fn build(index: &OptionIndex, text: impl Fn(&OptionDecl) -> OptionText) -> Self {
+    /// The options that `keep` accepts, depth first, with their folders.
+    pub fn build(
+        index: &OptionIndex,
+        keep: impl Fn(&OptionDecl) -> bool,
+        text: impl Fn(&OptionDecl) -> OptionText,
+    ) -> Self {
         let names: Vec<&str> = index
             .iter()
-            .filter(|info| !info.templated)
+            .filter(|info| keep(info))
             .map(|info| info.name.as_str())
             .collect();
 

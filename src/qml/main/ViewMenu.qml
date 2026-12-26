@@ -13,6 +13,10 @@ KeyMenu {
     required property bool generations
     readonly property alias backAction: backAction
 
+    function offers(section: string): bool {
+        return Sections.offered(section, viewMenu.app.macos, viewMenu.app.systemModel.capabilities.whole_system);
+    }
+
     title: qsTr("View")
 
     SectionItem {
@@ -25,20 +29,24 @@ KeyMenu {
         section: "options"
     }
 
-    SectionItem {
-        app: viewMenu.app
-        section: "tree"
-    }
+    KeyMenu {
+        title: qsTr("Option Views")
 
-    SectionItem {
-        app: viewMenu.app
-        section: "configured"
+        SectionItem {
+            app: viewMenu.app
+            section: "tree"
+        }
+
+        SectionItem {
+            app: viewMenu.app
+            section: "configured"
+        }
     }
 
     SectionItem {
         app: viewMenu.app
         section: "home"
-        shown: Sections.offered("home", viewMenu.app.macos, viewMenu.app.systemModel.capabilities.whole_system)
+        shown: viewMenu.offers("home")
     }
 
     SectionItem {
@@ -65,83 +73,87 @@ KeyMenu {
     Controls.MenuSeparator {
     }
 
+    KeyMenu {
+        title: Sections.groups()[1]
+
     SectionItem {
         app: viewMenu.app
-        section: "actions"
+            section: "actions"
+    }
+
+        SectionItem {
+            app: viewMenu.app
+            section: "cleanup"
+        }
+
+        SectionItem {
+            app: viewMenu.app
+            section: "services"
+            shown: viewMenu.offers("services")
+        }
+
+    SectionItem {
+        app: viewMenu.app
+            section: "installed"
     }
 
     SectionItem {
         app: viewMenu.app
-        section: "cleanup"
+            section: "vulnerabilities"
+    }
+
+        SectionItem {
+            app: viewMenu.app
+            section: "inputs"
+        }
+
+        SectionItem {
+            app: viewMenu.app
+            section: "caches"
+            shown: viewMenu.offers("caches")
+        }
+
+    SectionItem {
+        app: viewMenu.app
+            section: "upgrade"
     }
 
     SectionItem {
         app: viewMenu.app
-        section: "services"
-        shown: Sections.offered("services", viewMenu.app.macos, viewMenu.app.systemModel.capabilities.whole_system)
+            section: "checkup"
     }
 
     SectionItem {
         app: viewMenu.app
-        section: "installed"
+            section: "pulls"
     }
 
-    SectionItem {
-        app: viewMenu.app
-        section: "vulnerabilities"
-    }
+        SectionItem {
+            app: viewMenu.app
+            section: "devshells"
+        }
 
-    SectionItem {
-        app: viewMenu.app
-        section: "inputs"
-    }
+        SectionItem {
+            app: viewMenu.app
+            section: "fleet"
+            shown: viewMenu.app.fleetModel?.available === true
+        }
 
-    SectionItem {
-        app: viewMenu.app
-        section: "caches"
-        shown: Sections.offered("caches", viewMenu.app.macos, viewMenu.app.systemModel.capabilities.whole_system)
-    }
+        SectionItem {
+            app: viewMenu.app
+            section: "secrets"
+        }
 
-    SectionItem {
-        app: viewMenu.app
-        section: "upgrade"
-    }
+        SectionItem {
+            app: viewMenu.app
+            section: "impermanence"
+            shown: viewMenu.offers("impermanence")
+        }
 
-    SectionItem {
-        app: viewMenu.app
-        section: "checkup"
-    }
-
-    SectionItem {
-        app: viewMenu.app
-        section: "pulls"
-    }
-
-    SectionItem {
-        app: viewMenu.app
-        section: "devshells"
-    }
-
-    SectionItem {
-        app: viewMenu.app
-        section: "fleet"
-        shown: viewMenu.app.fleetModel?.available === true
-    }
-
-    SectionItem {
-        app: viewMenu.app
-        section: "secrets"
-    }
-
-    SectionItem {
-        app: viewMenu.app
-        section: "impermanence"
-        shown: Sections.offered("impermanence", viewMenu.app.macos, viewMenu.app.systemModel.capabilities.whole_system)
-    }
-
-    SectionItem {
-        app: viewMenu.app
-        section: "history"
+        SectionItem {
+            app: viewMenu.app
+            section: "history"
+        }
     }
 
     Controls.MenuSeparator {

@@ -42,7 +42,7 @@ Kirigami.ScrollablePage {
 
     actions: [
         Kirigami.Action {
-            text: qsTr("Add…")
+            text: qsTr("Add Pull Request…")
             icon.name: "list-add"
             enabled: page.usable
             tooltip: qsTr("Track a pull request of nixpkgs or another GitHub input")
@@ -132,7 +132,7 @@ Kirigami.ScrollablePage {
         explanation: page.pullsModel.error.length > 0 ? Helpers.richText(page.pullsModel.error) : page.usable ? qsTr("Add one to see when it reaches your channel, your flake.lock and your system.") : qsTr("This flake has no input from GitHub, so there is nothing to track.")
 
         helpfulAction: Kirigami.Action {
-            text: page.usable ? qsTr("Add…") : qsTr("Open Inputs")
+            text: page.usable ? qsTr("Add Pull Request…") : qsTr("Open Inputs")
             icon.name: page.usable ? "list-add" : "download"
 
             onTriggered: page.usable ? addSheet.show() : page.app.showSection("inputs")

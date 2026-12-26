@@ -7,7 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 
-Kirigami.AbstractCard {
+Card {
     id: card
 
     required property string title

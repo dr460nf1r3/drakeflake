@@ -321,7 +321,7 @@ blank snapshot name does not exist on the btrfs file system.
 
 **Solution**
 
-1. Click **Scan Again** and enter your password in the polkit dialog.
+1. Click **Scan Root File System** and enter your password in the polkit dialog.
 2. Check the name in **Blank snapshot (btrfs):**. It is the subvolume path
    below the top level of the file system, for example `root-blank`. Leave it
    empty on `tmpfs`.
@@ -427,7 +427,7 @@ the output of `colmena`. The message is one of these:
 - "colmena is not installed. Add pkgs.colmena to your packages, or set
   DRAKEFLAKE_COLMENA to its path."
 - "DrakeFlake needs colmena 0.6.0 or newer, found …"
-- "… isn't compatible with this version of Colmena. In Settings → Services, set
+- "… isn't compatible with this version of Colmena. In Settings → Integrations, set
   colmena to the flake input, or run a colmena of the version that the hive's
   makeHive comes from."
 - "The colmena input of the flake does not build: …"
@@ -450,7 +450,7 @@ way it fails in `colmena eval`.
   start the app with `DRAKEFLAKE_COLMENA` set to its path.
 - If the versions do not match, run the colmena from the same input as
   `makeHive`. If the hive uses `colmena.lib.makeHive` from a `colmena` flake
-  input, set **colmena:** in **Settings → Services** to **The colmena input of
+  input, set **colmena:** in **Settings → Integrations** to **The colmena input of
   the flake**. Otherwise set `DRAKEFLAKE_COLMENA` to a matching colmena.
 - If the colmena input does not build, the flake has no `colmena` input with a
   `packages.<system>.colmena` output. Set **colmena:** back to **The colmena
@@ -493,7 +493,7 @@ changed host key and a `sudo` that wants a password all end the check.
 2. For **Connection timed out**, check that the node is up and that
    `deployment.targetHost` and `deployment.targetPort` are right. A node that
    answers slowly may need a longer **Wait per node:** in
-   **Settings → Services**.
+   **Settings → Integrations**.
 3. For **Permission denied**, add your key to the SSH agent (`ssh-add`) before
    you start the app, or name the key for the host in `~/.ssh/config`.
 4. For **Host key verification failed.**, the node's host key changed since

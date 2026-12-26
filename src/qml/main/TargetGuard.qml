@@ -26,6 +26,7 @@ Item {
         return guard.changes.checks_pending > 0 ? qsTr("The changes can be saved once their option types are checked.") : "";
     }
     readonly property string question: guard.unsaved === 1 ? qsTr("%1 has 1 change that is not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "") : qsTr("%1 has %2 changes that are not saved. A draft waits until you switch back.").arg(guard.app.targetsModel?.active ?? "").arg(guard.unsaved)
+    readonly property bool overridden: guard.app.targetsModel?.targets.some(target => target.active && !Helpers.isLoadedTarget(target, guard.system)) === true
     property bool switched: false
     property bool settling: false
     readonly property bool pageMissing: guard.settling && guard.system.target_ready && !guard.system.busy && (guard.app.section === "fleet" ? !guard.app.fleetModel.available : !guard.offers(guard.app.section))
@@ -44,7 +45,7 @@ Item {
         if (guard.saving || guard.app.setupOpen)
             return;
 
-        if (name === "" || name === guard.app.targetsModel.active) {
+        if (name === "" || (name === guard.app.targetsModel.active && !guard.overridden)) {
             if (section !== "" && !guard.offers(section))
                 guard.app.showPassiveNotification(qsTr("The loaded target has no page %1.").arg(Sections.title(section)));
             else if (section !== "")

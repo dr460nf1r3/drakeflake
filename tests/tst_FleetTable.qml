@@ -245,6 +245,10 @@ Item {
             root.width = 2200;
         }
 
+        function test_theTableFitsTheSmallestWindow(): void {
+            checkFits(440);
+        }
+
         function test_theTableFitsSevenHundredPixels(): void {
             checkFits(700);
         }
@@ -269,7 +273,7 @@ Item {
             const widths = {};
             for (const column of Columns.priority())
                 widths[column] = 100;
-            compare(Columns.fitting(widths, 0, 10), ["node", "online", "state"]);
+            compare(Columns.fitting(widths, 0, 10), ["node", "online"]);
             compare(Columns.fitting(widths, 550, 10), ["node", "online", "state", "failed", "sync"]);
             widths.failed = 1000;
             compare(Columns.fitting(widths, 1000, 10), ["node", "online", "state", "sync"], "a column showed below a hidden one");

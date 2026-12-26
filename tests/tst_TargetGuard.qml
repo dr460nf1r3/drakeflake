@@ -18,6 +18,8 @@ Item {
         property bool refuses: false
         property string operation: ""
         property string last_result: ""
+        property string flake: "/etc/nixos"
+        property string host: "alpha"
         property var applied: []
         property var capabilities: fakeSystem.like("capabilities", {
             specialisations: true

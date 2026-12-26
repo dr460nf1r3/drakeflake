@@ -103,6 +103,12 @@ QtObject {
         root.show(["option", name, root.nameOf(source)]);
     }
 
+    function revealOption(section: string, name: string, source: var, query: string): void {
+        if (root.section !== section)
+            root.showSection(section);
+        root.showOption(name, source, "");
+    }
+
     function showPackage(attr: string): void {
         root.show(["package", attr]);
     }

@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 
 import "../src/qml/pages"
+import "../src/qml/pages/packages"
 
 Item {
     id: root
@@ -117,6 +118,23 @@ Item {
         }
     }
 
+    Component {
+        id: aboutComponent
+
+        AboutPackage {
+            details: ({
+                    app: fakeApp,
+                    appInfo: {
+                        summary: "Text editor"
+                    },
+                    info: {
+                        state: "loading"
+                    },
+                    meta: {}
+                })
+        }
+    }
+
     TestCase {
         function test_anAppShowsItsOwnTextsPlain(): void {
             const page = createTemporaryObject(pageComponent, root, {
@@ -124,23 +142,27 @@ Item {
             });
             const description = findChild(page, "appDescription");
             compare(page.title, "Kate");
-            compare(findChild(page, "appHeading").text, "Kate");
             compare(description.text, "For <i>programmers");
             compare(description.textFormat, Text.PlainText);
             compare(page.homepage, "https://example.org");
             verify(findChild(page, "appThemeIcon").visible);
             verify(!findChild(page, "appFallback").visible);
             verify(!findChild(page, "packageSetNote").visible);
-            compare(findChild(page, "packageFacts").text, "kdePackages.kate · 25.12.0 · GPL-2.0-or-later, MIT");
+            compare(findChild(page, "packageFacts").text, "kdePackages.kate · 25.12.0");
             compare(findChild(page, "packageSummary").text, "Text <b>editor");
             compare(findChild(page, "packageSummary").textFormat, Text.PlainText);
+        }
+
+        function test_aRepeatedSummaryIsShownOnce(): void {
+            const about = createTemporaryObject(aboutComponent, root);
+            compare(about.added("Text editor."), "");
+            compare(about.added("Text editor with tabs."), "Text editor with tabs.");
         }
 
         function test_aPackageOutsideOfTheListStaysAsItWas(): void {
             const page = createTemporaryObject(pageComponent, root);
             compare(page.title, "kdePackages.kate");
-            compare(findChild(page, "appHeading").text, "kdePackages.kate");
-            compare(findChild(page, "packageFacts").text, "25.12.0 · GPL-2.0-or-later, MIT");
+            compare(findChild(page, "packageFacts").text, "25.12.0");
             verify(!findChild(page, "appDescription").visible);
             verify(findChild(page, "packageSetNote").visible);
         }

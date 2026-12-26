@@ -201,6 +201,7 @@ Item {
 
         NodeStateCell {
             anchors.verticalCenter: parent.verticalCenter
+            visible: row.shown.includes("state")
             width: row.widths.state || 0
             height: row.cellHeight
             modelData: row.modelData
@@ -252,6 +253,7 @@ Item {
         modelData: row.modelData
         log: row.log
         refusal: row.refusal
+        shown: row.shown
 
         onHelpRequested: anchor => row.helpRequested(anchor)
         onTagChosen: tag => row.tagChosen(tag)

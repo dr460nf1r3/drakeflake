@@ -42,7 +42,7 @@ Item {
 
     TestCase {
         function marked(list: var): var {
-            return [0, 1, 2].filter(at => list.itemAtIndex(at).children.some(child => child instanceof Controls.ItemDelegate && child.highlighted));
+            return [0, 1, 2].filter(at => list.itemAtIndex(at).children.some(child => child instanceof Controls.ItemDelegate && child.marked));
         }
 
         function test_theKeyboardMarksTheChapterItOpens(): void {

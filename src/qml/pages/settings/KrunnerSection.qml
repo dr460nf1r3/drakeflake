@@ -14,7 +14,7 @@ SettingsSection {
     readonly property bool installed: section.settingsModel.krunner_installed()
 
     SectionHeading {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         text: qsTr("KRunner")
     }
 

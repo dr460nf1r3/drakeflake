@@ -42,6 +42,19 @@ Kirigami.ScrollablePage {
     readonly property bool flakeCurrent: page.loadedFlake.length > 0 && page.flakeRoot === page.loadedFlake
     readonly property bool canUseFlake: page.flakeRoot.length > 0 && (page.flakeRoot !== page.loadedFlake || page.system.target_error.length > 0)
     readonly property bool canContinue: page.system.target_ready && page.flakeCurrent && page.folderInFlake && page.folderExists
+    readonly property string missing: {
+        if (page.step === Steps.importing)
+            return page.setupModel.import_status === Kinds.importImported ? "" : qsTr("Check the import first, or finish later.");
+        if (page.step === Steps.requirements || page.canContinue || page.canUseFlake)
+            return "";
+        if (page.flakeRoot.length === 0)
+            return qsTr("Choose a folder with a flake.nix.");
+        if (page.loading)
+            return qsTr("Reading the hosts of the flake…");
+        if (!page.system.target_ready)
+            return qsTr("Choose a host.");
+        return page.folderInFlake ? qsTr("Create the folder for the generated files.") : qsTr("Choose a folder inside the flake for the generated files.");
+    }
     property string folderError: ""
     property string layoutMode: page.settingsModel.layout_mode
     property bool autoCommit: page.settingsModel.auto_commit
@@ -115,6 +128,7 @@ Kirigami.ScrollablePage {
         step: page.step
         canContinue: page.canContinue
         canUseFlake: page.canUseFlake
+        reason: page.missing
         canCancel: !page.setupModel.needs_setup
         imported: page.setupModel.import_status === Kinds.importImported
 
@@ -177,6 +191,7 @@ Kirigami.ScrollablePage {
 
         StackLayout {
             Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 45
             currentIndex: page.step
 
             RequirementsStep {

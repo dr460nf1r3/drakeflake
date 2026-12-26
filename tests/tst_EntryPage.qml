@@ -4,7 +4,6 @@ import QtTest
 
 import "../src/qml/pages/entries"
 import "../src/qml/pages/entries/form.js" as Form
-import "../src/qml/pages/ownfiles/open.js" as OwnFiles
 
 Item {
     id: root
@@ -191,26 +190,6 @@ Item {
             verify(findChild(page, "writeEntry").enabled);
             const asked = fakeApp.changeModel.asked;
             compare([asked.name, asked.on, asked.mode, asked.priority], ["users.users.alice.password", "form", "typed", "force"]);
-        }
-
-        function test_theMergedValueComesFromTheFiles(): void {
-            const info = {
-                merges: true,
-                valueInput: "wheel",
-                locations: [
-                    {
-                        file: "/nix/store/x.nix",
-                        local: false
-                    }
-                ]
-            };
-            compare(OwnFiles.mergedInput(info), "wheel");
-            compare(OwnFiles.mergedInput(Object.assign({}, info, {
-                merges: false
-            })), null);
-            compare(OwnFiles.mergedInput(Object.assign({}, info, {
-                locations: []
-            })), null);
         }
 
         function test_theFormClosesWhenItsEntryIsGone(): void {

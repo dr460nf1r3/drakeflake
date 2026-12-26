@@ -34,7 +34,7 @@ Kirigami.ScrollablePage {
     readonly property string stagedState: page.setting.state
     readonly property string checkStatus: page.stagedState === "set" ? page.setting.check : ""
     readonly property var draft: page.app.drafts.of(page.optionName, page.specialisation)
-    readonly property var shown: page.draft ?? page.app.drafts.saved(page.optionName, page.specialisation, page.info.valueInput ?? "")
+    readonly property var shown: page.draft ?? page.app.drafts.saved(page.optionName, page.specialisation, page.info, page.info.valueInput ?? "")
     readonly property string editText: page.shown.text
     readonly property bool dirty: page.draft !== null
     property string stageError: ""
@@ -62,6 +62,7 @@ Kirigami.ScrollablePage {
             };
         return page.changes.priority_choices(page.info.type, page.editText, page.inputMode, page.specialisation);
     }
+    readonly property var start: page.app.drafts.start(page.optionName, page.specialisation, page.info, page.info.valueInput ?? "", page.priority)
     readonly property string shownPriority: page.priority.length > 0 ? page.priority : page.priorityInfo.implicit
     readonly property string templateHint: page.options.entry_parent(page.optionName).length > 0 ? qsTr("Each named entry has its own value for this option. Edit Entries… sets it for one of them.") : qsTr("Each named entry has its own value for this option, so it cannot be set here.")
     readonly property bool hostScopeAllowed: page.known && page.changes.host_scope_allowed(page.optionName)
@@ -85,6 +86,14 @@ Kirigami.ScrollablePage {
 
     function change(change: var): void {
         page.app.drafts.edit(page.shown, change);
+    }
+
+    function changeSettings(mode: string, priority: string): void {
+        const change = priority === page.priority ? {} : page.app.drafts.prioritised(page.shown, page.info, page.info.valueInput ?? "", priority);
+
+        page.change(Object.assign(change, {
+            mode: mode
+        }));
     }
 
     function revert(): void {
@@ -135,7 +144,7 @@ Kirigami.ScrollablePage {
             displayHint: Kirigami.DisplayHint.IconOnly
             tooltip: qsTr("Copy the option name")
 
-            onTriggered: header.copyName()
+            onTriggered: clipboard.copyText(page.optionName)
         },
         Kirigami.Action {
             text: qsTr("Refresh")
@@ -170,8 +179,14 @@ Kirigami.ScrollablePage {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
+        Clipboard {
+            id: clipboard
+        }
+
         Kirigami.PlaceholderMessage {
             Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+            Layout.alignment: Qt.AlignHCenter
             objectName: "optionMissing"
             visible: !page.known
             icon.name: "dialog-question"
@@ -185,6 +200,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.known
             app: page.app
+            owner: page
             options: page.options
             optionName: page.optionName
             info: page.info
@@ -205,9 +221,29 @@ Kirigami.ScrollablePage {
             onOpenLocation: (file, line) => page.app.optionModel.open_in_editor(file, line)
         }
 
-        SectionHeading {
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.ceil(Math.max(changeHeading.implicitHeight, notStaged.implicitHeight)) + Kirigami.Units.largeSpacing
             visible: page.known
-            text: qsTr("Change")
+            spacing: Kirigami.Units.largeSpacing
+
+            SectionHeading {
+                id: changeHeading
+
+                Layout.fillWidth: false
+                text: qsTr("Change")
+            }
+
+            // Next to the heading, so the buttons below stay where they are.
+            Tag {
+                id: notStaged
+
+                objectName: "notStaged"
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                visible: page.dirty
+                text: qsTr("not staged")
+                tone: "warning"
+            }
         }
 
         Kirigami.InlineMessage {
@@ -231,6 +267,7 @@ Kirigami.ScrollablePage {
             priority: page.priority
             priorityInfo: page.priorityInfo
             shownPriority: page.shownPriority
+            start: page.start
             changes: page.changes
             specialisation: page.specialisation
             specialisationsAllowed: page.app.systemModel.capabilities.specialisations
@@ -241,10 +278,7 @@ Kirigami.ScrollablePage {
             hostState: page.hostInfo.valueState || ""
 
             onEdited: text => page.edit(text)
-            onSettingsEdited: (mode, priority) => page.change({
-                    mode: mode,
-                    priority: priority
-                })
+            onSettingsEdited: (mode, priority) => page.changeSettings(mode, priority)
             onScopePicked: (specialisation, host) => page.chooseScope(specialisation, host)
         }
 

@@ -32,6 +32,7 @@ Item {
         width: footer.width
         system: footer.app.systemModel
         consoleShown: footer.app.section === "log"
+        pageCancels: Array.from(footer.app.pageStack.items).some(page => page.cancelsOperation === true)
         clear: footer.app.vibrancy
         reduceMotion: footer.app.reduceMotion
         contentX: footer.contentX

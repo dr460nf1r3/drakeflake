@@ -197,7 +197,7 @@ Item {
             verify(findChild(page, "impactUnits").text.includes("nginx.service"));
             verify(findChild(page, "impactPackage").to.startsWith("2.1 → 2.2, +"));
             verify(findChild(page, "impactWhy").visible);
-            compare(findChild(page, "impactWhy").text, "Why is it here?");
+            compare(findChild(page, "impactWhy").text, "Show Why");
         }
 
         function test_a_long_list_of_packages_is_cut(): void {
@@ -308,13 +308,13 @@ Item {
         function test_the_action_says_when_it_saves(): void {
             fakeApp.changeModel.impact = root.stateOf("none");
             const button = createTemporaryObject(actionComponent, root);
-            compare(button.text, "Check Impact…");
+            compare(button.text, "Check Impact");
             verify(button.enabled);
 
             const saves = root.stateOf("none");
             saves.saves_first = true;
             fakeApp.changeModel.impact = saves;
-            compare(button.text, "Save and Check Impact…");
+            compare(button.text, "Save and Check Impact");
 
             const other = root.stateOf("none");
             other.available = false;

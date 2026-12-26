@@ -208,7 +208,6 @@ impl OptionModel {
             type_name: &info.type_name,
             kind: ty.kind(),
             nullable: ty.nullable,
-            merges: ty.merges(),
             choices: ty.choices(),
             min,
             max,

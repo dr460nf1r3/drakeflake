@@ -121,7 +121,7 @@ pub fn run_logged(invocation: Invocation<'_>, cancel: &CancelToken) -> Result<Ca
             "{line}\nfailed after {seconds:.1}s:\n{}",
             summarize(&captured.stderr)
         ),
-        Err(error) => log::warn!(target: "command", "{line}\n{error}"),
+        Err(error) => log::log!(target: "command", error.log_level(), "{line}\n{error}"),
     }
 
     result

@@ -50,8 +50,10 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             objectName: "reloadUnits"
-            text: qsTr("Reload")
+            text: qsTr("Refresh")
             icon.name: "view-refresh"
+            displayHint: Kirigami.DisplayHint.IconOnly
+            tooltip: qsTr("Ask systemd for the services again")
 
             onTriggered: page.units.load()
         }
@@ -154,8 +156,8 @@ Kirigami.ScrollablePage {
         LoadingMessage {
             objectName: "unitsPlaceholder"
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: list.count === 0
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
+            visible: list.count === 0 && (page.units.loading || page.units.error.length === 0)
             busy: page.units.loading
             icon.name: page.units.loading ? "" : "view-process-system"
             text: page.units.loading ? qsTr("Asking systemd…") : qsTr("No matches")

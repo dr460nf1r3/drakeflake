@@ -56,9 +56,16 @@ ColumnLayout {
             text: qsTr("Asks your binary caches and the known ones for these packages. The servers see the hashes of the packages.")
         }
 
+        Controls.BusyIndicator {
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            visible: running
+            running: view.asked && view.caches.asking
+        }
+
         LabelButton {
             objectName: "whoHasIt"
-            text: view.asked && view.caches.asking ? qsTr("Asking…") : qsTr("Who Has It?")
+            text: qsTr("Check Binary Caches")
             icon.name: "internet-services"
             enabled: !view.caches.asking
 

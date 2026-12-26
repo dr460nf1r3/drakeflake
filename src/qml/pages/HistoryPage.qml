@@ -17,6 +17,7 @@ Kirigami.ScrollablePage {
     readonly property var generationsModel: page.app.generationsModel
     readonly property var entries: page.generationsModel.history
     readonly property int shownChanges: 8
+    readonly property bool hasCommits: !["none", "remote"].includes(page.generationsModel.git_status.state)
 
     function reload(): void {
         page.generationsModel.load_history();
@@ -36,6 +37,7 @@ Kirigami.ScrollablePage {
             objectName: "compareCommits"
             text: qsTr("Compare Commits…")
             icon.name: "vcs-diff"
+            visible: page.hasCommits
             tooltip: qsTr("Show which options two commits of the flake set differently")
 
             onTriggered: page.compare(0)
@@ -45,6 +47,7 @@ Kirigami.ScrollablePage {
             icon.name: "view-refresh"
             displayHint: Kirigami.DisplayHint.IconOnly
             enabled: !page.generationsModel.history_loading
+            tooltip: qsTr("Read the earlier settings and the git repository again")
 
             onTriggered: page.reload()
         }
@@ -83,6 +86,7 @@ Kirigami.ScrollablePage {
 
             Controls.Label {
                 Layout.fillWidth: true
+                visible: list.count > 0
                 padding: Kirigami.Units.largeSpacing
                 wrapMode: Text.Wrap
                 opacity: 0.75
@@ -172,7 +176,7 @@ Kirigami.ScrollablePage {
 
                 LabelButton {
                     objectName: "compareEntry"
-                    visible: row.modelData.saved > 0
+                    visible: page.hasCommits && row.modelData.saved > 0
                     text: qsTr("Compare…")
                     icon.name: "vcs-diff"
                     Controls.ToolTip.visible: hovered

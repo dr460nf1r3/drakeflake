@@ -75,9 +75,11 @@ Kirigami.ScrollablePage {
 
         FunctionPlaceholder {
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0 && (page.functions.state !== "ready" || page.functions.browsing)
             functions: page.functions
+
+            onCleared: searchBar.clearAll()
         }
     }
 }

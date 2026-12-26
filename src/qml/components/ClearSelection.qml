@@ -6,7 +6,7 @@ import QtQuick
 QtObject {
     id: selection
 
-    required property ListView view
+    required property ItemView view
     // What holds the rows. A DelegateModel has no signals about them.
     property var rows: selection.view.model
     // Names an entry. A search replaces rows in place, which only shows in this role.

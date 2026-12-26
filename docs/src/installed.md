@@ -25,6 +25,10 @@ The text above it names where the chain begins:
 | **Through your user profile (nix profile or nix-env)** | It was installed by hand, outside of the configuration.                                                    |
 | **Through the system itself, set by a module**         | Another part of the system refers to it, such as a file in `/etc`.                                         |
 
+Next to each row is its size and how much the store gets free without it. The
+system itself has the tag **the system itself** and frees nothing. To read the
+running system again, click **Refresh**.
+
 If many packages need the same one, eight chains are shown and the last line
 counts the others. A library such as glibc is needed by hundreds.
 
@@ -32,8 +36,8 @@ A `nixos-system-…` inside a chain is a specialisation of your system.
 
 ## Follow a dependency
 
-**Dependencies…** in an opened row answers the same question step by step: which
-package needs this one, what needs that package, and so on. The tab
+**Show Dependencies** in an opened row answers the same question step by step:
+which package needs this one, what needs that package, and so on. The tab
 **Why here?** in the details of a [package](packages.md#read-a-packages-details)
 shows the same rows.
 
@@ -62,14 +66,14 @@ The row you clicked has these buttons, as far as they apply:
 | Button                   | What it does                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
 | **Start Here**           | Makes the package the first row.                                                            |
-| **Which File?**          | Asks Nix for the file that makes one of the two packages need the other.                    |
+| **Find the File**        | Asks Nix for the file that makes one of the two packages need the other.                    |
 | **Show …**               | Opens the option that lists the packages.                                                   |
 | **Remove from My File…** | See [Remove a package from your files](#remove-a-package-from-your-files).                  |
 | **Package Details**      | Opens the [package](packages.md) with the same name in nixpkgs.                             |
 | **Build Log**            | Prints the log in the **Console**, if this machine built the package and has the log still. |
 | **Copy Path**            | Copies the store path.                                                                      |
 
-**Which File?** reads the whole package, which takes a while for a large one.
+**Find the File** reads the whole package, which takes a while for a large one.
 **Cancel** stops it. With **Only what nothing else needs**, the answer can name
 packages between the two rows.
 
@@ -114,7 +118,7 @@ before you add it.
 
 ## Find out what your machine compiles
 
-**Build Times…** lists the packages of the running system that this machine
+**Build Times** lists the packages of the running system that this machine
 built itself because no binary cache had them, the longest build first. The sum
 of all builds is at the top. Builds that run at the same time are all counted in
 full, so the sum can be longer than the rebuild was.
@@ -131,8 +135,8 @@ If the cause is certain, the row names it:
 - **Its license is unfree, and the public cache of NixOS has no unfree
   packages.** Another binary cache may have it.
 
-**Who Has It?** asks your binary caches and a few known ones which of these
-packages they have. See
+**Check Binary Caches** asks your binary caches and a few known ones which of
+these packages they have. See
 [Find a cache for what you build](binary-caches.md#find-a-cache-for-what-you-build).
 
 The causes appear a few seconds after the list. They need the configuration of

@@ -300,31 +300,33 @@ network for:
   computer is compared on your machine
 - reading a flake from the address you entered, when you click **Read** in
   [Add Input…](inputs.md#add-an-input)
-- testing a binary cache when you click **Test**, and reading the address and the
-  key of a cache from `cachix.org` when you click **Look Up** in **Add Cache…**
+- checking a binary cache when you click **Check Cache**, and reading the
+  address and the key of a cache from `cachix.org` when you click **Look Up** in
+  **Add Cache…**
 - asking your binary caches and the known ones for packages when you click
-  [Who Has It?](binary-caches.md#find-a-cache-for-what-you-build). They see the
-  hashes of the packages and your internet address
+  [Check Binary Caches](binary-caches.md#find-a-cache-for-what-you-build). They
+  see the hashes of the packages and your internet address
 - downloading the nix-index command database from GitHub, only when you click
   **Download** on the Packages page
 - downloading the list of apps from `github.com`, which redirects to
   `release-assets.githubusercontent.com`, only when you click **Download** or
-  **Refresh** in the **Apps** view of the [Packages](packages.md#browse-apps)
-  page. Once you have the list, opening the **Apps** view downloads its
-  small manifest from there to look for a newer list, once per start of the app
+  **Download Newest List** in the **Apps** view of the
+  [Packages](packages.md#browse-apps) page. Once you have the list, opening the
+  **Apps** view downloads its small manifest from there to look for a newer
+  list, once per start of the app
 - downloading the list of known vulnerabilities from `nvd.nist.gov`, only when
-  you select **Scan Now** on the [Vulnerabilities](vulnerabilities.md) page or
-  turn on the daily scan of the tray. The packages of your system are compared on
-  your machine
+  you select **Check for Vulnerabilities** on the
+  [Vulnerabilities](vulnerabilities.md) page or turn on the daily scan of the
+  tray. The packages of your system are compared on your machine
 - downloading a patch with `curl` from the `https` address you enter, only when
   you click **Download…** while you
   [customise a package](packages.md#add-patches-and-flags). For a pull request,
   `api.github.com` is also asked for its title and state
 - reading the tags of a program with `git ls-remote` and downloading its source
-  from `github.com`, only when you click **Find Versions** or **Download
-  Source** for [another version](packages.md#use-another-version). A source
-  that is gone from your Nix store is downloaded again when you click **Check**
-  or **Stage**
+  from `github.com`, only when you click **Find Versions** or
+  **Download Source** for [another version](packages.md#use-another-version). A
+  source that is gone from your Nix store is downloaded again when you click
+  **Check Package** or **Stage**
 - opening links in your browser when you click them
 - reading the status of the nodes of a colmena hive over SSH, on the
   [Fleet](fleet.md) page (see below) and, when you turn it on, by the tray
@@ -363,7 +365,7 @@ On the [Fleet](fleet.md) page, the app runs `colmena exec` with a fixed,
 read-only script that reads facts such as the kernel, the failed units and the
 free space. It never sends anything else to the nodes and writes nothing on
 them. The checks run as your user with your SSH keys, in the background, as
-often as **Settings → Services** says.
+often as **Settings → Integrations** says.
 
 - colmena runs `ssh` with `StrictHostKeyChecking=accept-new`. The first check of
   a node trusts its host key without asking and stores it in

@@ -11,7 +11,7 @@ chose until you close the app.
 
 ## Before you start
 
-- Select a system in **Settings** (see [Settings](settings.md#system)).
+- Select a system in **Settings** (see [Settings](settings.md#flake-and-host)).
 - The first search builds an index, which takes a few seconds. The page shows
   **Indexing packages…** while it indexes.
 
@@ -81,10 +81,10 @@ download fails, the page shows the error and offers **Download** again.
 
 ## Browse apps
 
-The **Apps** view lists desktop apps with their icon, name and a short
-description. It is the first view of the **Packages** page. The list only names
-packages for Linux, so for a macOS system the page has no switch and shows all
-packages.
+The **Apps** view shows desktop apps as cards with their icon, name and a short
+description. The number of columns follows the width of the window. It is the
+first view of the **Packages** page. The list only names packages for Linux, so
+for a macOS system the page has no switch and shows all packages.
 
 nixpkgs has no such list, so it comes from the
 [drakeflake-appstream](https://github.com/dr460nf1r3/drakeflake-appstream)
@@ -100,9 +100,9 @@ without the list.
 2. If the view asks for it, click **Download**.
 3. Type into the search field, or choose a category instead of
    **All categories**.
-4. Click an app. The details of its package open next to the list, with the
-   name, the icon and the description of the app. Add it or try it like any
-   other package.
+4. Click an app, or choose it with the arrow keys and press **Return**. The
+   details of its package open next to the cards, with the name, the icon and the
+   description of the app. Add it or try it like any other package.
 
 An app has the icon of your icon theme if the theme has one for it. Otherwise it
 has the picture from the list, or a package icon if the list has none.
@@ -111,10 +111,11 @@ The tags are the same as in **All packages**. Names and descriptions are
 shown in the language of your desktop if the list has them, otherwise in
 English.
 
-The line below the list shows the date of the list. **Refresh** downloads it
-again. Apps that were added to nixpkgs after that date are missing, and the line
-says so when the list is older than 14 days. Search for them in **All packages**
-instead. Apps whose package your nixpkgs does not have are left out.
+The line below the cards shows the date of the list. **Download Newest List**
+gets it again. Apps that were added to nixpkgs after that date are missing, and
+the line says so when the list is older than 14 days. Search for them in
+**All Packages** instead. Apps whose package your nixpkgs does not have are left
+out.
 
 The line also says if the project has published a newer list. The app never
 replaces the list by itself. If a download fails, the view keeps the list it has
@@ -406,7 +407,7 @@ move the package. Update it on the
 > enter a revision you know.
 
 The details page shows the tag "from …" for such a package. To go back, click
-**Switch to the Normal Package**.
+**Use the Normal Package**.
 
 ## Customise a package
 
@@ -426,8 +427,8 @@ A package from another channel or a pull request cannot be customised, and
 neither can a package while a specialisation or a user is chosen under
 **Applies to:**. The tab then shows the reason.
 
-**Stage**, **Check** and **Test Build** are at the top of the details page while
-the tab is open.
+**Stage**, **Check Package** and **Test Build** are at the top of the details
+page while the tab is open.
 
 ### Change an argument
 
@@ -561,8 +562,8 @@ drop the overlay of the package. For
 
 ### Test the build
 
-**Check** only evaluates the package, so it does not show whether it compiles.
-**Test Build** builds this one package and shows the progress in the
+**Check Package** only evaluates the package, so it does not show whether it
+compiles. **Test Build** builds this one package and shows the progress in the
 [Console](applying.md#the-console). Your system and your flake do not change.
 
 ### Go back
@@ -581,9 +582,10 @@ apply. The package stays installed as nixpkgs builds it.
 
 ## Read a package's details
 
-Click a package to see its details. The top shows its name with its tags, then its
-version and license, and for an app also the name of the package. **Add**,
-**Try It** and **Homepage** are below. The rest is in three tabs:
+Click a package to see its details. The top shows what it is, its version and
+license with its tags, and for an app also the name of the package. **Add**,
+**Try It** and **Homepage**, which opens the website of the project, are below.
+The rest is in three tabs:
 
 - **About** shows the table below.
 - **Customise** changes how the package is built. See
@@ -600,7 +602,6 @@ store.
 | description      | What the package is                                                                   |
 | **Program:**     | The program it runs                                                                   |
 | **License:**     | Its license                                                                           |
-| **Homepage:**    | The project's website                                                                 |
 | **Maintainers:** | The nixpkgs maintainers                                                               |
 | **Outputs:**     | The package's outputs                                                                 |
 | **Defined in:**  | The file that defines it, with a link to GitHub unless the file is outside of nixpkgs |

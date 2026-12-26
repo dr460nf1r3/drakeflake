@@ -7,6 +7,7 @@ FakeModel {
 
     property bool deploying: false
     property bool loading: false
+    property var nodes: []
     property int unsaved: 0
     property string refusal: ""
     property var calls: []

@@ -73,7 +73,7 @@ tooltip "Re-evaluate options and values".
 - It reloads the whole host, the same as **Refresh** on the **Options** page.
 - It checks again whether Home Manager is set up, then re-evaluates options and
   values.
-- It does the same as **Refresh** in [Settings](settings.md#system). It
+- It does the same as **Refresh** in [Settings](settings.md#flake-and-host). It
   keeps the cached indexes. To evaluate everything from scratch, use
   **Rebuild Caches** there.
 - It is disabled while the app is busy.

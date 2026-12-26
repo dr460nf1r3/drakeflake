@@ -27,7 +27,7 @@ impl Vulnerabilities {
     #[must_use = "this only builds the line"]
     pub fn note(&self) -> Option<String> {
         if self.needs_first_scan {
-            return Some("Vulnerabilities: scan once in DrakeFlake to start".to_owned());
+            return Some("Vulnerabilities: check once in DrakeFlake to start".to_owned());
         }
 
         match self.unseen.len() {

@@ -6,7 +6,7 @@ Otherwise this machine builds the package itself.
 
 The **Binary Caches** page lists the caches of your host and of this machine. To
 open it, click **Binary Caches** on the [Inputs](inputs.md) page or in
-**Build Times…** on the [Installed](installed.md) page, or search for it on the
+**Build Times** on the [Installed](installed.md) page, or search for it on the
 [Overview](overview.md).
 
 ## Read the list
@@ -36,14 +36,14 @@ another name gets this message although it works.
 
 **Public Keys** below the caches lists every key with the same tags.
 
-## Test a cache
+## Check a cache
 
-**Test** asks the server for its description and shows how long the answer took,
-the store the cache is for and its priority. Nix asks the cache with the lowest
-priority number first. A cache for another store than `/nix/store` does not work
-for this machine.
+**Check Cache** asks the server for its description and shows how long the
+answer took, the store the cache is for and its priority. Nix asks the cache
+with the lowest priority number first. A cache for another store than
+`/nix/store` does not work for this machine.
 
-**Test** is only there for addresses that start with `https://`.
+**Check Cache** is only there for addresses that start with `https://`.
 
 ## Add a cache
 
@@ -80,10 +80,10 @@ setup with Determinate Nix on a Mac. Use the option
 
 ## Find a cache for what you build
 
-**Who Has It?** asks which caches have the packages this machine builds. The
-button is in two places:
+**Check Binary Caches** asks which caches have the packages this machine builds.
+The button is in two places:
 
-- In **Build Times…**, for the packages of the running system.
+- In **Build Times**, for the packages of the running system.
 - In the [preview of an update](inputs.md#preview-an-update), for the packages
   the update would build.
 

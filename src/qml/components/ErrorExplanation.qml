@@ -234,7 +234,7 @@ ColumnLayout {
             elide: Text.ElideMiddle
             textFormat: Text.PlainText
             enabled: !card.running
-            text: qsTr("Show the log of %1").arg(modelData)
+            text: qsTr("Show Log of %1").arg(modelData)
 
             onClicked: card.app.consoleModel.show_unit_log(modelData, card.explained.ofUser)
         }

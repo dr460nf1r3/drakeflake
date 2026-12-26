@@ -16,6 +16,8 @@ Item {
     property var log: ({})
     property string refusal: ""
     property real indent: Kirigami.Units.gridUnit * 2
+    // The columns of the table above, which the details leave out.
+    property var shown: []
     readonly property bool online: details.modelData.reach === "online"
     readonly property var keys: details.modelData.keys || []
     readonly property var disks: details.modelData.disks || []
@@ -96,7 +98,7 @@ Item {
         Controls.Label {
             objectName: "nodeSyncError"
             Layout.fillWidth: true
-            visible: details.modelData.in_sync === "not_evaluated"
+            visible: details.modelData.in_sync === "not_evaluated" && details.modelData.broken !== true
             textFormat: Text.PlainText
             text: (details.modelData.expected_error || "").length > 0 ? details.modelData.expected_error : qsTr("colmena cannot evaluate the system of this node.")
             color: Kirigami.Theme.negativeTextColor
@@ -198,12 +200,17 @@ Item {
 
         Kirigami.Separator {
             Layout.fillWidth: true
+            visible: nodeValues.visible
         }
 
         NodeValues {
+            id: nodeValues
+
             objectName: "nodeValues"
             Layout.fillWidth: true
+            visible: nodeValues.any
             modelData: details.modelData
+            shown: details.shown
 
             onTagChosen: tag => details.tagChosen(tag)
         }

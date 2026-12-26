@@ -9,6 +9,12 @@ function describe(name) {
             quit: qsTr("Quit while changes are being applied?"),
             effect: qsTr("The build stops. The files stay as they were saved. A switch that already started can leave some services on the old version.")
         };
+    case "save":
+        return {
+            doing: qsTr("Saving changes…"),
+            quit: qsTr("Quit while changes are being saved?"),
+            effect: qsTr("The files keep what is already written. The running system stays as it is.")
+        };
     case "rebuild":
         return {
             doing: qsTr("Rebuilding the system…"),

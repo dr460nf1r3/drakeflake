@@ -200,6 +200,7 @@ Item {
             findChild(rowAt(1), "trackFile").clicked();
             compare(fakeSecrets.tracked, "/flake/b.yaml");
             verify(findChild(rowAt(1), "missingKey").visible);
+            compare(findChild(rowAt(1), "missingTag").text, "1 key missing");
         }
 
         function test_anotherTargetLoadsAgain(): void {

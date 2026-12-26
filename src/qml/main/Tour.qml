@@ -105,7 +105,7 @@ Item {
     }
 
     function skip(): void {
-        tour.leave("skipped");
+        tour.leave(tour.step === "end" ? "done" : "skipped");
     }
 
     function finish(): void {
@@ -260,7 +260,8 @@ Item {
         const spot = tour.spot;
         const isAction = spot !== null && typeof spot.anchor.mapToItem !== "function";
         const button = isAction ? Steps.buttonOf(spot.page.globalToolBarItem, spot.anchor) : null;
-        const item = isAction ? button ?? spot.page.globalToolBarItem : spot?.anchor ?? null;
+        const row = tour.step === "find" && spot !== null ? tour.suggestedRow(spot.page) : null;
+        const item = row ?? (isAction ? button ?? spot.page.globalToolBarItem : spot?.anchor ?? null);
         tour.overflowed = isAction && button === null;
 
         if (item !== null && !tour.revealed && item.height > 0) {
@@ -269,6 +270,21 @@ Item {
         }
 
         outline.area = item ? Steps.shownPart(item, tour) : null;
+    }
+
+    function suggestedRow(page: var): Item {
+        const list = page.flickable as ListView;
+
+        for (let index = 0; tour.suggestion !== null && index < (list?.count ?? 0); index++) {
+            const row = list.itemAtIndex(index);
+
+            // qmllint disable missing-property
+            if (row?.["name"] === tour.suggestion.name)
+                // qmllint enable missing-property
+                return row;
+        }
+
+        return null;
     }
 
     function reveal(page: var, item: var): void {

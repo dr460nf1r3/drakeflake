@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
-use drakeflake_file::{ChangeKey, EntryChange, OptionChange, PackageChange, SettingName};
+use drakeflake_file::{
+    ChangeKey, EntryChange, ManagedOptionExt, OptionChange, PackageChange, SettingName,
+};
 use drakeflake_render::{OptionName, PackageAttr, SpecialisationName};
 use drakeflake_state::ManagedState;
 use qtbridge::QModelItem;
@@ -14,7 +16,7 @@ use crate::hub::persistence::PersistenceMsg;
 use crate::hub::recipes::RecipesMsg;
 use crate::models::{one_line, replace_rows};
 
-const VALUE_WIDTH: usize = 80;
+const VALUE_WIDTH: usize = 300;
 
 #[derive(Serialize)]
 pub(super) struct ManagedRow<'a> {
@@ -42,6 +44,8 @@ pub struct ChangeRow {
     pub note: String,
     pub specialisation: String,
     pub user: String,
+    /// The value joins what others set.
+    pub adds: bool,
 }
 
 impl ChangeModel {
@@ -202,6 +206,7 @@ impl ChangeModel {
             note: String::new(),
             specialisation: scope.map(ToString::to_string).unwrap_or_default(),
             user: String::new(),
+            adds: option.is_some_and(ManagedOptionExt::adds),
         }
     }
 

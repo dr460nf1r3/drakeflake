@@ -8,7 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/tour.js" as Steps
 
-Kirigami.AbstractCard {
+Card {
     id: card
 
     required property var app

@@ -1,5 +1,6 @@
 import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
 
 Kirigami.InlineMessage {

@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../../components"
+import "../../main/kinds.js" as Kinds
 
 GridLayout {
     id: editor
@@ -17,6 +18,8 @@ GridLayout {
     required property string priority
     required property var priorityInfo
     required property string shownPriority
+    // What `field_start` answers for the shown priority.
+    required property var start
     required property var changes
     required property string specialisation
     required property bool specialisationsAllowed
@@ -26,6 +29,8 @@ GridLayout {
     required property string currentHost
     required property string hostState
     readonly property bool expressionMode: editor.inputMode === "expression"
+    // Puts a label on the middle of the first line next to it.
+    readonly property real labelMargin: Math.round((modeBox.implicitHeight - modeLabel.implicitHeight) / 2)
 
     signal edited(string text)
     signal settingsEdited(string mode, string priority)
@@ -36,10 +41,15 @@ GridLayout {
     rowSpacing: Kirigami.Units.smallSpacing
 
     FieldLabel {
+        id: modeLabel
+
+        Layout.topMargin: editor.labelMargin
         text: qsTr("Enter as:")
     }
 
     FilterPicker {
+        id: modeBox
+
         objectName: "inputModeBox"
         Layout.minimumWidth: Kirigami.Units.gridUnit * 12
         options: [
@@ -59,6 +69,7 @@ GridLayout {
     }
 
     FieldLabel {
+        Layout.topMargin: editor.labelMargin
         text: qsTr("Value:")
     }
 
@@ -76,6 +87,7 @@ GridLayout {
                 Layout.fillWidth: true
                 info: editor.info
                 text: editor.editText
+                byWords: editor.start.byWords
 
                 onEdited: text => editor.edited(text)
             }
@@ -103,6 +115,15 @@ GridLayout {
                     editor.edited(text);
             }
         }
+
+        ItemsNote {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            info: editor.info
+            start: editor.start
+            text: editor.editText
+            typed: !editor.expressionMode
+        }
     }
 
     SecretWarning {
@@ -113,6 +134,7 @@ GridLayout {
 
     FieldLabel {
         visible: editor.priorityInfo.choices.length > 0
+        Layout.topMargin: editor.labelMargin
         text: qsTr("Priority:")
         term: "priority"
     }
@@ -123,12 +145,15 @@ GridLayout {
         choices: editor.priorityInfo.choices
         implicitChoice: editor.priorityInfo.implicit
         shownPriority: editor.shownPriority
+        // The text of the field follows the priority, and needs the current items for that.
+        reading: editor.info.valueState === Kinds.valueLoading
 
         onPicked: priority => editor.settingsEdited(editor.inputMode, priority)
     }
 
     FieldLabel {
         visible: editor.hostScopeAllowed
+        Layout.topMargin: editor.labelMargin
         text: qsTr("Applies to:")
         term: "host"
     }

@@ -19,19 +19,19 @@ function steps(test) {
                 const page = test.app.sectionPages.settings;
                 test.app.showSettings("system");
                 page.flickable.contentY = 50;
-                tabs.picked("services");
-                test.check(page.tab === "services" && page.flickable.contentY <= 0, "the next tab does not start at the top");
+                tabs.picked("integrations");
+                test.check(page.tab === "integrations" && page.flickable.contentY <= 0, "the next tab does not start at the top");
             },
             then: () => {
                 const fleet = test.findChild(test.app.sectionPages.settings, "pullsMinutes");
                 const host = test.findChild(test.app.sectionPages.settings, "settingsHost");
-                test.check(fleet !== null && fleet.visible && host !== null && !host.visible, "the services tab shows the wrong sections");
+                test.check(fleet !== null && fleet.visible && host !== null && !host.visible, "the integrations tab shows the wrong sections");
             },
             delay: 500
         },
         {
-            name: "screenshot settings services",
-            run: () => test.shot("10-settings-services")
+            name: "screenshot settings integrations",
+            run: () => test.shot("10-settings-integrations")
         },
         {
             name: "settings opened for a flake show the system tab",

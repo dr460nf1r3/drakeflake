@@ -258,7 +258,12 @@ impl Exclusive {
 
         source
             .values(self.nix(), names)
-            .inspect_err(|error| log::warn!("no values for the impact of the changes: {error}"))
+            .inspect_err(|error| {
+                log::log!(
+                    error.log_level(),
+                    "no values for the impact of the changes: {error}"
+                );
+            })
             .unwrap_or_default()
     }
 

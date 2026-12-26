@@ -81,7 +81,6 @@ fn details_keep_the_keys_qml_reads() {
             "kind",
             "locations",
             "max",
-            "merges",
             "min",
             "name",
             "nullable",

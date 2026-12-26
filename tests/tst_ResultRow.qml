@@ -45,6 +45,10 @@ Item {
             return row;
         }
 
+        function test_headingsAreEquallyHigh(): void {
+            compare(findChild(headerRow(), "heading").implicitHeight, findChild(headerRow(""), "heading").implicitHeight);
+        }
+
         function hitRow(): var {
             let row = createTemporaryObject(resultRowComponent, root, {
                 modelData: {

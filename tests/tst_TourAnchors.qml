@@ -96,8 +96,16 @@ Item {
             return [];
         }
 
-        function preview(): string {
-            return "{ }";
+        function preview_files(): var {
+            return changes.recorded.like("preview_files", {
+                files: [
+                    {
+                        file: "drakeflake.nix",
+                        text: "{ }"
+                    }
+                ],
+                error: ""
+            });
         }
     }
 
@@ -346,7 +354,7 @@ Item {
 
         function test_anActionInTheMenuHasNoButton(): void {
             const page = opened(changesPage, changes);
-            const anchor = page.tourAnchors.apply;
+            const anchor = page.tourAnchors.preview;
             tryVerify(() => Steps.buttonOf(page.globalToolBarItem, anchor) !== null);
             root.width = 200;
             tryVerify(() => Steps.buttonOf(page.globalToolBarItem, anchor) === null);

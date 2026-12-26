@@ -258,12 +258,12 @@ function tree(test) {
             timeout: 600000,
             until: () => {
                 const list = test.findChild(test.app.pageStack.items[0], "optionTree");
-                return test.app.optionModel.size > 0 && list !== null && list.count > 1000;
+                return test.app.optionModel.size > 0 && list !== null && list.count > 0;
             },
             then: () => {
                 const list = test.findChild(test.app.pageStack.items[0], "optionTree");
                 test.log("tree rows: " + list.count);
-                test.check(test.app.treeModel.all_open, "tree does not start open");
+                test.check(!test.app.treeModel.all_open && list.count < 200, "the tree starts open with " + list.count + " rows");
                 test.check(test.app.homeTreeModel.rowCount() === 0, "opening the system tree also built the Home Manager tree");
                 test.check(!test.findChild(test.app.pageStack.items[0], "treeWaiting").visible, "the loading placeholder stays over the tree");
             },
@@ -273,14 +273,16 @@ function tree(test) {
             name: "tree collapse and expand",
             run: () => {
                 const list = test.findChild(test.app.pageStack.items[0], "optionTree");
-                const full = list.count;
                 const started = Date.now();
+                test.app.treeModel.expand_all();
+                const full = list.count;
                 test.app.treeModel.collapse_all();
                 const collapsed = list.count;
                 test.app.treeModel.toggle_folder("services");
                 const servicesOpen = list.count;
                 test.app.treeModel.expand_all();
                 test.log("tree: " + full + " rows, collapsed " + collapsed + ", services open " + servicesOpen + ", " + (Date.now() - started) + " ms");
+                test.check(full > 1000, "expand all shows only " + full + " rows");
                 test.check(collapsed > 0 && collapsed < 200, "collapse all left " + collapsed + " rows");
                 test.check(servicesOpen > collapsed, "opening services added no rows");
                 test.check(list.count === full && test.app.treeModel.all_open, "expand all did not restore the tree");
@@ -305,9 +307,7 @@ function tree(test) {
         },
         {
             name: "tree back to the top",
-            run: () => {
-                test.findChild(test.app.pageStack.items[0], "optionTree").positionViewAtBeginning();
-            },
+            run: () => test.app.treeModel.collapse_all(),
             delay: 300
         },
         {

@@ -16,6 +16,17 @@ pub enum ClosureError {
     Pin(std::io::Error),
 }
 
+impl ClosureError {
+    #[must_use = "only checks the variant"]
+    pub const fn log_level(&self) -> log::Level {
+        if let Self::Run(error) = self {
+            error.log_level()
+        } else {
+            log::Level::Warn
+        }
+    }
+}
+
 impl fmt::Display for ClosureError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

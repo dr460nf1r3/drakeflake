@@ -10,6 +10,9 @@ Controls.ToolButton {
     id: button
 
     required property var targets
+    required property var system
+    readonly property bool overridden: button.targets.targets.some(target => target.active && !Helpers.isLoadedTarget(target, button.system))
+    readonly property string shownName: button.overridden ? button.system.host || button.system.flake : button.targets.active
     // Only one of the buttons may own the keys, or Qt calls them ambiguous.
     property bool shortcuts: false
     readonly property alias menu: targetMenu
@@ -31,12 +34,12 @@ Controls.ToolButton {
     // The arrow follows the name, as in the other dropdowns.
     LayoutMirroring.enabled: true
     LayoutMirroring.childrenInherit: false
-    text: button.literal(button.targets.active)
-    Accessible.name: qsTr("Target: %1").arg(button.targets.active)
+    text: button.literal(button.shownName)
+    Accessible.name: qsTr("Target: %1").arg(button.shownName)
     Accessible.role: Accessible.ButtonMenu
     Controls.ToolTip.visible: (button.hovered || button.visualFocus) && !targetMenu.visible
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-    Controls.ToolTip.text: Helpers.richText(qsTr("Target: %1 (%2)").arg(button.targets.active).arg(Helpers.targetPickerShortcut()))
+    Controls.ToolTip.text: Helpers.richText(qsTr("Target: %1 (%2)").arg(button.shownName).arg(Helpers.targetPickerShortcut()))
 
     onClicked: button.open()
 
@@ -47,7 +50,7 @@ Controls.ToolButton {
         onAboutToShow: {
             for (let index = 0; index < entries.count; index++) {
                 const entry = entries.objectAt(index) as Controls.MenuItem;
-                entry.checked = button.targets.targets[index].active;
+                entry.checked = Helpers.isLoadedTarget(button.targets.targets[index], button.system);
             }
         }
 
@@ -68,7 +71,7 @@ Controls.ToolButton {
                 action: Controls.Action {
                     text: button.literal(entry.modelData.name)
                     checkable: true
-                    checked: entry.modelData.active
+                    checked: Helpers.isLoadedTarget(entry.modelData, button.system)
                     shortcut: button.shortcuts ? Helpers.targetShortcut(entry.index) : ""
 
                     onTriggered: button.chosen(entry.modelData.name)
@@ -84,7 +87,7 @@ Controls.ToolButton {
 
         Controls.MenuItem {
             objectName: "targetConfigure"
-            text: qsTr("Configure Targets…")
+            text: qsTr("Configure Targets")
             icon.name: "configure"
 
             onTriggered: button.manageRequested()

@@ -24,7 +24,7 @@ function steps(test) {
         {
             name: "every page of the flake offers the settings",
             run: () => {
-                for (const name of ["tree", "configured", "home", "packages"]) {
+                for (const name of ["tree", "configured", "home", "packages", "inputs"]) {
                     test.app.showSection(name);
                     const hint = test.findChild(test.app.pageStack.items[0], "noSystem");
                     test.check(hint !== null && hint.visible, name + " does not say that no system is loaded");
@@ -35,6 +35,23 @@ function steps(test) {
             },
             then: () => test.shot("no-system-packages"),
             delay: 800
+        },
+        {
+            name: "the overview says that nothing is loaded",
+            run: () => {
+                test.app.showSection("overview");
+                const hint = test.findChild(test.app.sectionPages.overview, "noSystem");
+                test.check(hint !== null && hint.visible && hint.explanation.indexOf("no-such-flake") >= 0, "the Overview does not name the missing folder");
+                test.shot("no-system-overview");
+            },
+            delay: 800
+        },
+        {
+            name: "the hint opens the assistant",
+            run: () => test.findChild(test.app.sectionPages.overview, "noSystemSetup").clicked(),
+            until: () => test.app.setupOpen && test.app.setupItem !== null,
+            then: () => test.app.setupItem.cancelled(),
+            delay: 300
         },
         {
             name: "sections still open",

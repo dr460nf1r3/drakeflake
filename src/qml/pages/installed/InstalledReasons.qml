@@ -64,7 +64,7 @@ ColumnLayout {
 
     LabelButton {
         objectName: "showDependencies"
-        text: qsTr("Dependencies…")
+        text: qsTr("Show Dependencies")
         icon.name: "view-list-tree"
 
         onClicked: details.dependenciesRequested()

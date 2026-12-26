@@ -23,6 +23,7 @@ fn tree() -> OptionModel {
     model.refresh();
     model.open_tree();
     finish_build(&mut model);
+    model.expand_all();
     model
 }
 
@@ -73,6 +74,8 @@ fn the_tree_waits_for_its_page() {
     model.open_tree();
     assert!(model.tree_building());
     finish_build(&mut model);
+    assert_eq!(labels(&model), ["boot"]);
+    model.expand_all();
     assert_eq!(labels(&model), ["boot", "enable"]);
 }
 
@@ -111,6 +114,7 @@ fn values_evaluated_during_a_build_are_kept() {
     });
     model.refresh_values();
     finish_build(&mut model);
+    model.expand_all();
 
     assert_eq!(
         shown(&model).get(1),
@@ -210,4 +214,28 @@ fn values_arriving_later_update_nodes_in_place() {
         shown(&model).get(1),
         Some(&("boot.enable".to_owned(), "true".to_owned()))
     );
+}
+
+#[test]
+fn a_filtered_tree_opens_and_the_whole_one_folds_again() {
+    let mut model = tree();
+
+    model.set_only_user(true);
+    finish_build(&mut model);
+    assert_eq!(labels(&model), ["services", "ssh", "port"]);
+
+    model.collapse_all();
+    model.set_namespace("services".to_owned());
+    finish_build(&mut model);
+    assert_eq!(labels(&model), ["services"]);
+
+    model.set_only_user(false);
+    model.set_namespace(String::new());
+    finish_build(&mut model);
+    assert_eq!(labels(&model), ["boot", "services"]);
+
+    model.set_show_templated(true);
+    model.expand_all();
+    finish_build(&mut model);
+    assert!(labels(&model).contains(&"<name>"));
 }

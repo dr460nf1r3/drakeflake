@@ -14,6 +14,7 @@ Item {
             output: "",
             size: 1024,
             freed: 2048,
+            system: false,
             depth: depth,
             open: false,
             next: 2,
@@ -87,7 +88,8 @@ Item {
                     name: "app",
                     version: "1.0",
                     output: "",
-                    freed: 2048
+                    freed: 2048,
+                    system: false
                 }
             ] : [];
             return fakeModel.recorded.like("search", {

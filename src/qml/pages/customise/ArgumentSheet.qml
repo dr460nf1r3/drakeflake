@@ -134,7 +134,7 @@ Kirigami.Dialog {
                         value: choice
                     }))
             currentValue: sheet.input
-            displayText: sheet.input.length > 0 ? sheet.input : qsTr("Choose…")
+            displayText: sheet.input.length > 0 ? sheet.input : qsTr("Choose a value")
             purpose: sheet.info?.name ?? ""
 
             onPicked: value => sheet.input = value

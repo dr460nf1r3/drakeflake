@@ -20,7 +20,7 @@ DependencyRow {
     }
     busy: row.tree.app.systemModel.running
 
-    onToggled: {
+    onOpenToggled: {
         row.tree.view.currentIndex = row.index;
         row.tree.dependencies.toggle(row.index);
     }

@@ -135,6 +135,17 @@
         "status": null
       }
     ],
+    "field_start": [
+      {
+        "adds": true,
+        "byWords": false,
+        "fromDefault": false,
+        "others": [
+          "x"
+        ],
+        "text": ""
+      }
+    ],
     "impact": [
       {
         "available": true,
@@ -474,6 +485,17 @@
         }
       ]
     ],
+    "preview_files": [
+      {
+        "error": "",
+        "files": [
+          {
+            "file": "/flake/drakeflake.nix",
+            "text": "{ }"
+          }
+        ]
+      }
+    ],
     "priority_choices": [
       {
         "choices": [
@@ -623,6 +645,14 @@
         "specialisation: string"
       ]
     },
+    "field_start": {
+      "returns": "json",
+      "takes": [
+        "name: string",
+        "specialisation: string",
+        "about: json"
+      ]
+    },
     "host_scope_allowed": {
       "returns": "bool",
       "takes": [
@@ -659,6 +689,10 @@
     },
     "preview": {
       "returns": "string",
+      "takes": []
+    },
+    "preview_files": {
+      "returns": "json",
       "takes": []
     },
     "priority_choices": {

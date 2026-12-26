@@ -7,7 +7,7 @@ function localFiles(locations) {
 }
 
 // A draft of the form as `own_refusal` reads it.
-function typed(draft, info, place, target) {
+function typed(draft, place, target) {
     return {
         name: draft.name,
         on: "form",
@@ -15,7 +15,6 @@ function typed(draft, info, place, target) {
         priority: draft.priority,
         host: draft.host,
         specialisation: draft.specialisation,
-        merged: OwnFiles.mergedInput(info),
         own: place.fields[draft.name] ?? null,
         closed: target.refusal
     };

@@ -32,7 +32,7 @@ ColumnLayout {
         id: searchField
 
         Layout.fillWidth: true
-        placeholderText: qsTr("Search all packages…")
+        placeholderText: qsTr("Search all packages")
         Accessible.name: qsTr("Search all packages")
 
         onQueryCommitted: query => choice.query = query.trim()

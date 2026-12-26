@@ -78,7 +78,7 @@ Item {
             let button = createTemporaryObject(iconButtonComponent, root);
             verify(!!button, "Component exists");
             button.enabled = false;
-            compare(button.contentItem.opacity, 0.4);
+            compare(button.contentItem.opacity, 0.55);
         }
 
         function test_hoverHighlightsIcon(): void {

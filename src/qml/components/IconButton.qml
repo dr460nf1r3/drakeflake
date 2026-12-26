@@ -25,6 +25,6 @@ Controls.AbstractButton {
         implicitWidth: button.icon.width
         implicitHeight: button.icon.height
         source: button.icon.name || button.icon.source
-        opacity: !button.enabled ? 0.4 : button.hovered || button.activeFocus ? 1.0 : 0.85
+        opacity: !button.enabled ? 0.55 : button.hovered || button.activeFocus ? 1.0 : 0.85
     }
 }

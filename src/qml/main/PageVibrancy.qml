@@ -61,4 +61,6 @@ QtObject {
         for (const child of item.children)
             vibrancy.clearFills(child, fills);
     }
+
+    onActiveChanged: vibrancy.applyAll()
 }

@@ -40,13 +40,9 @@ Controls.ItemDelegate {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
-                Controls.Label {
+                NameLabel {
                     Layout.fillWidth: true
-                    text: row.path
-                    textFormat: Text.PlainText
-                    font.bold: true
-                    font.family: Kirigami.Theme.fixedWidthFont.family
-                    wrapMode: Text.WrapAnywhere
+                    name: row.path
                 }
 
                 Tag {
@@ -62,7 +58,6 @@ Controls.ItemDelegate {
                 text: row.signature
                 textFormat: Text.PlainText
                 font.family: Kirigami.Theme.fixedWidthFont.family
-                font.pointSize: Kirigami.Theme.smallFont.pointSize
                 color: Kirigami.Theme.linkColor
                 elide: Text.ElideRight
             }
@@ -79,6 +74,13 @@ Controls.ItemDelegate {
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
             }
+        }
+
+        Kirigami.Icon {
+            source: "go-next"
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            opacity: 0.5
         }
     }
 }

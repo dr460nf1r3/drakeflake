@@ -12,6 +12,8 @@ ColumnLayout {
 
     property var info: ({})
     property string text: ""
+    // A list of numbers or packages, whose items stand on one line.
+    property bool byWords: false
     readonly property string kind: editor.info.kind || Kinds.editorRaw
     readonly property bool nullable: editor.info.nullable === true
     // A longer word can start with "null", so typing it does not lock the field before the field is left.
@@ -75,6 +77,7 @@ ColumnLayout {
         id: enumCombo
 
         objectName: "enumCombo"
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 12
         visible: editor.kind === Kinds.editorEnum
         enabled: !editor.isNull
         options: (editor.info.choices || []).map(choice => ({
@@ -83,7 +86,6 @@ ColumnLayout {
                 }))
         currentValue: editor.text
         displayText: enumCombo.currentLabel || qsTr("Choose…")
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 10
 
         onPicked: value => editor.edited(value)
     }
@@ -138,7 +140,7 @@ ColumnLayout {
         placeholderText: {
             switch (editor.kind) {
             case Kinds.editorList:
-                return qsTr("One item per line");
+                return editor.byWords ? qsTr("Items separated by spaces") : qsTr("One item per line");
             case Kinds.editorRaw:
                 return /package/.test(editor.info.type || "") ? qsTr("Nix expression, e.g. pkgs.fish") : qsTr("Nix expression, e.g. { foo = \"bar\"; }");
             default:

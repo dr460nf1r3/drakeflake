@@ -28,6 +28,7 @@ macro_rules! operations {
 
 operations! {
     Apply => "apply", Shown;
+    Save => "save", Shown;
     ReviewApply => "review-apply", Shown;
     Rebuild => "rebuild", Shown;
     Generation => "generation", Shown;
@@ -66,6 +67,7 @@ impl Operation {
         matches!(
             self,
             Self::Apply
+                | Self::Save
                 | Self::ReviewApply
                 | Self::Rebuild
                 | Self::Generation

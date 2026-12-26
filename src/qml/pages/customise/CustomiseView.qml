@@ -138,7 +138,7 @@ ColumnLayout {
             id: searchField
 
             Layout.fillWidth: true
-            placeholderText: qsTr("Search arguments…")
+            placeholderText: qsTr("Search arguments")
 
             onQueryCommitted: query => view.customise.search(query)
         }

@@ -203,11 +203,19 @@ Kirigami.ScrollablePage {
 
         LoadingMessage {
             anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
+            width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
             visible: list.count === 0
             busy: page.loading
             text: page.loading ? qsTr("Reading the entries…") : page.query.length > 0 ? qsTr("No matching entries") : qsTr("No entries yet")
-            explanation: page.loading || page.query.length > 0 ? "" : Helpers.richText(qsTr("Add one to %1 with Add Entry….").arg(page.parentName))
+            explanation: page.loading || page.query.length > 0 ? "" : qsTr("Each entry has a name and settings of its own.")
+
+            helpfulAction: Kirigami.Action {
+                enabled: !page.loading && page.query.length === 0
+                text: qsTr("Add Entry…")
+                icon.name: "list-add"
+
+                onTriggered: newEntry.show()
+            }
         }
     }
 

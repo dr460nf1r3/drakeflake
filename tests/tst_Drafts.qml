@@ -18,6 +18,17 @@ Item {
             return fakeChanges.like("setting", fakeChanges.saved[specialisation + name] ?? {});
         }
 
+        // Rust answers with the items that others set. Here they are always `wheel`.
+        function field_start(name: string, specialisation: string, about: var): var {
+            const adds = about.priority !== "force";
+            return fakeChanges.like("field_start", {
+                text: adds ? "" : about.current,
+                adds: adds,
+                others: about.current.length > 0 ? ["wheel"] : [],
+                byWords: false
+            });
+        }
+
         function validate(type: string, input: string, mode: string): string {
             return type === "int" && isNaN(input) ? "not a number" : "";
         }
@@ -66,7 +77,7 @@ Item {
         }
 
         function type(name: string, specialisation: string, text: string): var {
-            const shown = testCase.drafts.of(name, specialisation) ?? testCase.drafts.saved(name, specialisation, "");
+            const shown = testCase.drafts.of(name, specialisation) ?? testCase.drafts.saved(name, specialisation, {}, "");
             testCase.drafts.edit(shown, {
                 text: text
             });
@@ -78,10 +89,10 @@ Item {
         }
 
         function test_aFieldStartsFromWhatIsSaved(): void {
-            compare(testCase.drafts.saved("a.b", "", "evaluated"), {
+            compare(testCase.drafts.saved("a.b", "", {}, "wheel"), {
                 name: "a.b",
                 specialisation: "",
-                text: "evaluated",
+                text: "",
                 mode: "typed",
                 priority: "",
                 host: ""
@@ -102,15 +113,68 @@ Item {
             compare([typed.text, typed.mode, typed.priority, typed.host], ["y", "expression", "force", "beta"]);
         }
 
-        function test_aResetShowsTheEvaluatedValue(): void {
+        function test_aResetStartsAsIfNothingWasSaved(): void {
             fakeChanges.saved = {
                 "a.b": {
                     state: "reset",
-                    input: "",
+                    input: "gone",
                     settings: {}
                 }
             };
-            compare(testCase.drafts.saved("a.b", "", "evaluated").text, "evaluated");
+            compare(testCase.drafts.saved("a.b", "", {}, "wheel").text, "");
+        }
+
+        function test_aNewPriorityKeepsTypedItems_data(): var {
+            return [
+                {
+                    tag: "nothing typed, replacing",
+                    text: "",
+                    from: "",
+                    to: "force",
+                    then: "wheel"
+                },
+                {
+                    tag: "nothing typed, adding",
+                    text: "wheel",
+                    from: "force",
+                    to: "",
+                    then: ""
+                },
+                {
+                    tag: "typed, replacing",
+                    text: "audio\nvideo",
+                    from: "",
+                    to: "force",
+                    then: "wheel\naudio\nvideo"
+                },
+                {
+                    tag: "typed, adding",
+                    text: "wheel\naudio",
+                    from: "force",
+                    to: "",
+                    then: "audio"
+                },
+                {
+                    tag: "typed, still adding",
+                    text: "audio",
+                    from: "",
+                    to: "before",
+                    then: undefined
+                }
+            ];
+        }
+
+        function test_aNewPriorityKeepsTypedItems(data: var): void {
+            const shown = Object.assign(testCase.drafts.saved("a.b", "", {}, "wheel"), {
+                text: data.text,
+                priority: data.from
+            });
+            const change = testCase.drafts.prioritised(shown, {}, "wheel", data.to);
+            compare(change.priority, data.to);
+            compare(change.text, data.then);
+
+            shown.mode = "expression";
+            compare(testCase.drafts.prioritised(shown, {}, "wheel", data.to).text, undefined);
         }
 
         function test_theSavedTextTypedAgainIsStillADraft(): void {

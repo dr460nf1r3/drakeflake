@@ -44,23 +44,20 @@ ListView {
         contentItem: ColumnLayout {
             spacing: 0
 
-            Controls.Label {
+            NameLabel {
                 Layout.fillWidth: true
-                textFormat: Text.PlainText
-                text: results.showName(hit.name)
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                font.bold: true
-                wrapMode: Text.WrapAnywhere
+                name: results.showName(hit.name)
             }
 
-            Controls.Label {
+            Flow {
                 Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
                 visible: hit.value.length > 0
-                textFormat: Text.PlainText
-                text: "= " + hit.value
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                color: Kirigami.Theme.linkColor
-                elide: Text.ElideRight
+
+                Tag {
+                    text: "= " + hit.value
+                    tone: "info"
+                }
             }
         }
 
@@ -76,7 +73,7 @@ ListView {
 
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         visible: results.count === 0
         icon.name: "search"
         text: qsTr("No matching options")

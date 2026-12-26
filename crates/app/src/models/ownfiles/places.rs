@@ -39,10 +39,6 @@ pub fn placement_of(setting: &Value) -> Result<Placement, StageError> {
         option: SettingsInput::try_from(setting)?.apply(name.as_str(), option)?,
         name,
         files,
-        merged: setting
-            .get("merged")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
     })
 }
 

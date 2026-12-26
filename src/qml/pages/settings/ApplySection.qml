@@ -14,7 +14,7 @@ SettingsSection {
     readonly property real labelWidth: commitLabel.implicitWidth
 
     SectionHeading {
-        Layout.columnSpan: 2
+        Layout.columnSpan: section.columns
         Layout.topMargin: 0
         text: qsTr("Applying")
     }

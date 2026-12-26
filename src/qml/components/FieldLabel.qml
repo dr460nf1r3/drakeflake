@@ -11,9 +11,11 @@ Controls.Label {
 
     // A word of `glossary.js` to explain behind the text.
     property string term: ""
+    // Next to a control of one line. The default fits controls that go on below their first line.
+    property bool centered: false
 
-    Layout.alignment: Qt.AlignLeft | Qt.AlignTop
-    Layout.topMargin: Kirigami.Units.smallSpacing
+    Layout.alignment: Qt.AlignLeft | (field.centered ? Qt.AlignVCenter : Qt.AlignTop)
+    Layout.topMargin: field.centered ? 0 : Kirigami.Units.smallSpacing
     opacity: 0.75
     rightPadding: mark.room
 

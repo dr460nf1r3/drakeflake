@@ -1,5 +1,6 @@
 //! A value that was typed for an option, written to a file of the user.
 
+use std::borrow::Cow;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -7,7 +8,7 @@ use drakeflake_edit::{Around, Module};
 use drakeflake_file::ManagedOptionExt as _;
 use drakeflake_flake::Nix;
 use drakeflake_render::OptionName;
-use drakeflake_state::{InputMode, ManagedOption, ManagedState, Priority};
+use drakeflake_state::{InputMode, ManagedOption, ManagedState};
 use drakeflake_validate::{OptionType, parse_input};
 
 use super::super::changeset::{Expected, FileError, load};
@@ -16,12 +17,9 @@ use super::super::{Hub, Ticket};
 use super::error::OwnFileError;
 use super::files::{Files, Imported, OwnFile};
 use super::moving::{Fit, MoveTarget, chosen, is_single, listed, value_for};
-use super::place::input_in;
+use super::place::joined_in;
 use super::planning::{Edited, Planning};
-use super::typed::repeats_others;
 use super::{OwnFilesMsg, OwnPlan};
-
-pub const MERGED: &str = "Other files add to this value, and the whole value would repeat them. Use “Change in This File…” in a file that sets it.";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Placement {
@@ -29,8 +27,6 @@ pub struct Placement {
     pub option: ManagedOption,
     /// Where the option is set, with the modules of Home Manager that the system does not list.
     pub files: Vec<PathBuf>,
-    /// The value of all files together, for an option that merges them.
-    pub merged: Option<String>,
 }
 
 impl Placement {
@@ -60,8 +56,9 @@ impl Placement {
             .filter(|_| is_single(&self.option))
             .map(|each| each.file.name.clone());
 
-        let value =
-            |file: &OwnFile| value_for((&self.name, &self.option), &entry, files.dir(), &file.name);
+        let value = |option: &ManagedOption, file: &OwnFile| {
+            value_for((&self.name, option), &entry, files.dir(), &file.name)
+        };
 
         let edited = |each: &Imported, edit: &dyn Fn(&OwnFile) -> Result<String, OwnFileError>| {
             let edited = each.own().and_then(|file| {
@@ -76,8 +73,8 @@ impl Placement {
 
         let replaced = setting.iter().map(|each| {
             edited(each, &|file| {
-                self.check_merged(Some(file.module()))?;
-                self.replaced(file.module(), &value(file)?)
+                let option = self.beside(file.module())?;
+                self.replaced(file.module(), &value(&option, file)?)
             })
         });
 
@@ -87,33 +84,35 @@ impl Placement {
                     return Err(OwnFileError::TakesOneValue(other.clone()));
                 }
 
-                self.check_merged(None)?;
-                Ok(file.module().insert(&self.name, &value(file)?)?)
+                Ok(file
+                    .module()
+                    .insert(&self.name, &value(&self.option, file)?)?)
             })
         });
 
         Ok(replaced.chain(added).collect())
     }
 
-    fn check_merged(&self, module: Option<Module<'_>>) -> Result<(), OwnFileError> {
-        let hides_others = matches!(
-            self.option.priority,
-            Some(Priority::Force | Priority::Replace | Priority::Override)
-        );
-
-        if hides_others || self.option.mode == InputMode::Expression {
-            return Ok(());
+    /// The option with what the file already holds, when the typed value only adds to it.
+    fn beside(&self, module: Module<'_>) -> Result<Cow<'_, ManagedOption>, OwnFileError> {
+        if !self.option.adds() {
+            return Ok(Cow::Borrowed(&self.option));
         }
 
-        let own = module
-            .map(|module| input_in(module, &self.name, &self.option.type_name))
-            .transpose()?;
-
-        if repeats_others(self.merged.as_deref(), own.as_deref()) {
-            Err(OwnFileError::other(MERGED))
-        } else {
-            Ok(())
+        if self.option.mode == InputMode::Expression {
+            return Err(OwnFileError::NotJoined);
         }
+
+        let input = joined_in(
+            module,
+            &self.name,
+            (&self.option.type_name, &self.option.input),
+        )?;
+
+        Ok(Cow::Owned(ManagedOption {
+            input,
+            ..self.option.clone()
+        }))
     }
 
     fn replaced(&self, module: Module<'_>, value: &str) -> Result<String, OwnFileError> {
@@ -128,6 +127,11 @@ impl Placement {
 
     fn expected(&self) -> Result<Expected, OwnFileError> {
         let ty = OptionType::from(self.option.type_name.as_str());
+
+        // A set that is added to has the names of the other definitions too.
+        if self.option.adds() && !ty.merges() {
+            return Ok(Expected::AnyValue);
+        }
 
         Ok(match self.option.mode {
             InputMode::Typed => Expected::written(

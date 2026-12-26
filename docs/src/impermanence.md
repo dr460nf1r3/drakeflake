@@ -27,10 +27,10 @@ storage location it is kept in. A folder keeps everything inside it.
 The second line of a row says where the entry is set:
 
 | Text                                     | Meaning                                                                                       |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| --------------------------------------- | --------------------------------------------------------------------------------------------- |
 | "in /persist, set by DrakeFlake"         | The entry is in the generated file. You can move it.                                          |
-| "in /persist, set in hosts/base.nix"     | Your own file sets it. To drop it, remove it there. The page cannot change your files.        |
-| "in /persist, set in your configuration" | Your configuration sets it, but the app cannot name the file (for example inside `lib.mkIf`). |
+| "in /persist, set in hosts/base.nix. …" | Your own file sets it. To drop it, remove it there. The page cannot change your files.        |
+| "in /persist, set in your own files. …" | Your configuration sets it, but the app cannot name the file (for example inside `lib.mkIf`). |
 
 To read the configuration again, for example after you edited your own files,
 click **Refresh**.
@@ -40,8 +40,8 @@ once after the first read. A changed configuration is read again.
 
 ## See what a reboot removes
 
-1. Click **Scan**. The polkit dialog says "Authentication is required to list
-   the files a reboot removes from the root file system".
+1. Click **Scan Root File System**. The polkit dialog says "Authentication is
+   required to list the files a reboot removes from the root file system".
 2. The right list, **Removed on Reboot**, shows the folders and files on the
    root file system with their size. Click a folder to open it.
 
@@ -59,8 +59,9 @@ folder are not listed one by one. The size of the folder then says how many are
 missing, for example "300 entries not listed". They still count in the size of their
 folder, and you can move the folder as a whole.
 
-To list the root file system again, click **Scan Again**. If the scan fails,
-see [The scan of the root file system fails](troubleshooting.md#the-scan-of-the-root-file-system-fails).
+To list the root file system again, click **Scan Root File System**. If the scan
+fails, see
+[The scan of the root file system fails](troubleshooting.md#the-scan-of-the-root-file-system-fails).
 
 ### tmpfs and btrfs
 
@@ -71,9 +72,9 @@ The header of the list names the file system of `/`:
 - `btrfs` with a rollback: the boot restores a blank snapshot. Files in that
   snapshot come back. The **Blank snapshot (btrfs):** field appears only on a
   btrfs root. Type the name of the snapshot subvolume into
-  **Blank snapshot (btrfs):**, for example `root-blank`, and click **Scan**.
-  The list then leaves out what the snapshot holds and says "compared with the
-  blank snapshot".
+  **Blank snapshot (btrfs):**, for example `root-blank`, and click
+  **Scan Root File System**. The list then leaves out what the snapshot holds
+  and says "compared with the blank snapshot".
 
 To read the snapshot, the helper mounts the top level of the btrfs file system
 read-only in a mount namespace of its own. No other program sees that mount,
@@ -81,7 +82,7 @@ and it is gone when the scan ends.
 
 ## Keep a folder or file
 
-1. Click **Scan** if the right list is empty.
+1. Click **Scan Root File System** if the right list is empty.
 2. To choose where the entry is stored, pick a location in **Store in:**, for
    example `/persist`.
 3. In **Removed on Reboot**, find the folder or file, for example

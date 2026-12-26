@@ -126,7 +126,7 @@ Kirigami.Page {
             Kirigami.PlaceholderMessage {
                 objectName: "dependencyNoMatch"
                 anchors.centerIn: parent
-                width: parent.width - Kirigami.Units.gridUnit * 4
+                width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
                 visible: matches.count === 0
                 text: qsTr("No matches")
                 explanation: trace.down ? qsTr("Nothing below this package has such a name.") : qsTr("Nothing that needs this package has such a name.")
@@ -136,7 +136,7 @@ Kirigami.Page {
 
     DependencyPlaceholder {
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
         tree: trace
     }
 }

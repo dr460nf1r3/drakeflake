@@ -48,23 +48,12 @@ fn an_option_of_the_generated_file_stays_there() {
 }
 
 #[test]
-fn a_merged_list_is_not_written_twice() {
-    let own = |input: &str| json!({ "merged": "wheel\naudio", "own": { "input": input } });
-    assert_eq!(untouched("form", &own("wheel")), Some(Refusal::Merged));
-    assert_eq!(untouched("form", &own("wheel\naudio")), None);
-
-    let elsewhere = json!({ "merged": "wheel", "closed": "It is full." });
-    assert_eq!(untouched("form", &elsewhere), Some(Refusal::Merged));
-    assert_eq!(untouched("form", &json!({ "merged": null })), None);
-}
-
-#[test]
 fn the_reason_of_the_file_is_passed_on() {
     let full = Some(Refusal::File("It is full.".to_owned()));
-    let computed = json!({ "merged": "x", "own": { "input": "", "refusal": "It is full." } });
+    let computed = json!({ "own": { "refusal": "It is full." } });
     assert_eq!(untouched("form", &computed), full);
     assert_eq!(untouched("form", &json!({ "closed": "It is full." })), full);
 
-    let set = json!({ "closed": "It is full.", "own": { "input": "1" } });
+    let set = json!({ "closed": "It is full.", "own": { "refusal": "" } });
     assert_eq!(untouched("form", &set), None);
 }

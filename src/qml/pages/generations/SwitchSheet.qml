@@ -28,7 +28,7 @@ Kirigami.Dialog {
     }
 
     objectName: "switchSheet"
-    title: qsTr("Switch to Generation %1").arg(sheet.generation.id || "")
+    title: qsTr("Switch to Generation %1?").arg(sheet.generation.id || "")
     preferredWidth: Kirigami.Units.gridUnit * 28
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.NoButton

@@ -18,6 +18,8 @@ Item {
 
         property var asked: []
 
+        loadedFlake: fakeTargets.targets.find(target => target.active).flake
+        loadedHost: fakeTargets.targets.find(target => target.active).host
         width: 900
         labelColumnWidth: 120
         targets: fakeTargets
@@ -80,6 +82,18 @@ Item {
             verify(findChild(loaded, "targetDown").enabled);
             mouseClick(findChild(other, "targetOpen"));
             compare(section.asked, ["Servers"]);
+        }
+
+        function test_aSelectedTargetIsLoadedOnlyWithItsFlake(): void {
+            const [selected, other] = rows();
+            compare(findChild(selected, "targetState").text, "loaded");
+            verify(!findChild(other, "targetState").visible);
+
+            const flake = section.loadedFlake;
+            section.loadedFlake = "/somewhere/else";
+            compare(findChild(selected, "targetState").text, "selected, not loaded");
+            section.loadedFlake = flake;
+            compare(findChild(selected, "targetState").text, "loaded");
         }
 
         function test_theOrderAndTheTrayAreStored(): void {

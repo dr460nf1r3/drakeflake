@@ -30,9 +30,9 @@ Controls.ItemDelegate {
 
     width: ListView.view ? ListView.view.width : implicitWidth
     highlighted: false
-    Controls.ToolTip.visible: row.hovered && (valueLabel.truncated || row.summary.length > 0)
+    Controls.ToolTip.visible: row.hovered && row.summary.length > 0
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-    Controls.ToolTip.text: (row.summary.length > 0 ? Helpers.richText(row.summary) + "<br>" : "") + Helpers.richText(valueLabel.text)
+    Controls.ToolTip.text: Helpers.richText(row.summary)
 
     background: SelectionBackground {
         selected: row.ListView.isCurrentItem
@@ -45,26 +45,23 @@ Controls.ItemDelegate {
             Layout.fillWidth: true
             spacing: 0
 
-            Controls.Label {
+            NameLabel {
                 objectName: "configuredName"
                 Layout.fillWidth: true
-                textFormat: Text.PlainText
-                text: row.prefix.length > 0 && row.name.startsWith(row.prefix) ? row.name.slice(row.prefix.length) : row.name
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                font.bold: true
-                wrapMode: Text.WrapAnywhere
+                name: row.prefix.length > 0 && row.name.startsWith(row.prefix) ? row.name.slice(row.prefix.length) : row.name
             }
 
-            Controls.Label {
-                id: valueLabel
-
+            Flow {
                 Layout.fillWidth: true
-                visible: text.length > 0
-                textFormat: Text.PlainText
-                text: row.value.length > 0 ? "= " + row.value : ""
-                font.family: Kirigami.Theme.fixedWidthFont.family
-                color: Kirigami.Theme.linkColor
-                elide: Text.ElideRight
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
+                visible: row.value.length > 0
+
+                Tag {
+                    objectName: "configuredValue"
+                    text: "= " + row.value
+                    tone: "info"
+                }
             }
 
             RowLayout {
@@ -73,7 +70,7 @@ Controls.ItemDelegate {
 
                 Kirigami.Icon {
                     visible: row.defined_in.length > 0
-                    source: "document-open-folder"
+                    source: "text-x-generic"
                     Layout.preferredWidth: Kirigami.Units.iconSizes.small
                     Layout.preferredHeight: Kirigami.Units.iconSizes.small
                     opacity: 0.6

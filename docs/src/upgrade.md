@@ -8,7 +8,7 @@ something you already use.
 ![Renamed options with their new names and files](images/upgrade.png)
 
 1. Under **Check with**, choose the inputs to evaluate your configuration with.
-2. Select **Check**.
+2. Select **Check for Changed Options**.
 
 | Check with         | Evaluates your configuration with                                    |
 | ------------------ | -------------------------------------------------------------------- |
@@ -99,5 +99,5 @@ under **Settings** → **Notifications**. Once a day the tray checks every
 without the new options. The menu shows the number of settings to change, and a
 notification names the ones the last check did not have.
 
-The line stays until the next check. Select **Check** with **Newest Inputs** on
+The line stays until the next check. Select **Check for Changed Options** with **Newest inputs** on
 this page to update it right away.

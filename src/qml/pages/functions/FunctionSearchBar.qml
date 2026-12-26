@@ -25,6 +25,17 @@ Controls.Control {
         field.forceActiveFocus();
     }
 
+    function clearFilters(): void {
+        bar.functions.set_namespace("");
+        bar.functions.set_takes("");
+        bar.functions.set_returns("");
+    }
+
+    function clearAll(): void {
+        bar.clearFilters();
+        field.clearSearch();
+    }
+
     padding: Kirigami.Units.largeSpacing
 
     background: SearchHeaderBackground {
@@ -38,23 +49,20 @@ Controls.Control {
 
             objectName: "functionSearch"
             Layout.fillWidth: true
-            placeholderText: bar.functions.size > 0 ? qsTr("Search %1 functions by name, description or type").arg(Helpers.count(bar.functions.size)) : qsTr("Search functions")
+            placeholderText: qsTr("Search functions by name, description or type")
             text: bar.query
 
             onQueryEdited: query => bar.queryEdited(query)
             onQueryCommitted: query => bar.functions.search(query)
         }
 
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
             visible: bar.functions.state === Kinds.functionsReady
 
             FilterPicker {
                 objectName: "functionNamespaceBox"
-                Layout.fillWidth: true
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 4
-                Layout.preferredWidth: 1
                 options: [
                     {
                         value: "",
@@ -75,9 +83,6 @@ Controls.Control {
                 id: takesBox
 
                 objectName: "functionTakesBox"
-                Layout.fillWidth: true
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 4
-                Layout.preferredWidth: 1
                 options: bar.kindOptions
                 displayText: qsTr("Takes: %1").arg(takesBox.currentLabel)
                 Controls.ToolTip.visible: takesBox.hovered && !takesBox.popupOpen
@@ -92,9 +97,6 @@ Controls.Control {
                 id: returnsBox
 
                 objectName: "functionReturnsBox"
-                Layout.fillWidth: true
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 4
-                Layout.preferredWidth: 1
                 options: bar.kindOptions
                 displayText: qsTr("Returns: %1").arg(returnsBox.currentLabel)
                 Controls.ToolTip.visible: returnsBox.hovered && !returnsBox.popupOpen
@@ -105,28 +107,13 @@ Controls.Control {
                 onPicked: value => bar.functions.set_returns(value)
             }
 
-            Controls.ToolButton {
-                id: clearFilters
-
+            IconButton {
+                objectName: "clearFilters"
                 visible: bar.filtered
-                display: Controls.AbstractButton.IconOnly
                 text: qsTr("Clear Filters")
-                Accessible.name: clearFilters.text
-                Controls.ToolTip.visible: clearFilters.hovered || clearFilters.visualFocus
-                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-                Controls.ToolTip.text: clearFilters.text
+                icon.name: "edit-clear-all"
 
-                onClicked: {
-                    bar.functions.set_namespace("");
-                    bar.functions.set_takes("");
-                    bar.functions.set_returns("");
-                }
-
-                icon {
-                    name: "edit-clear-all"
-                    width: Kirigami.Units.iconSizes.sizeForLabels
-                    height: Kirigami.Units.iconSizes.sizeForLabels
-                }
+                onClicked: bar.clearFilters()
             }
         }
 

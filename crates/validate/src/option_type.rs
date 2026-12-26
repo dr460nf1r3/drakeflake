@@ -120,6 +120,24 @@ impl OptionType {
     pub const fn merges(&self) -> bool {
         matches!(self.editor, Editor::List(_) | Editor::Lines)
     }
+
+    /// What stands between two items of `items_of`.
+    #[must_use = "the separator is only returned"]
+    pub const fn separator(&self) -> &'static str {
+        match &self.editor {
+            Editor::List(element) if element.splits_on_whitespace() => " ",
+            Editor::Bool
+            | Editor::Int { min: _, max: _ }
+            | Editor::Float
+            | Editor::Str
+            | Editor::Lines
+            | Editor::Path
+            | Editor::Enum(_)
+            | Editor::List(_)
+            | Editor::Package
+            | Editor::Raw => "\n",
+        }
+    }
 }
 
 #[must_use = "classifying the type has no other effect"]

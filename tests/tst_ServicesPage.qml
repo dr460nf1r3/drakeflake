@@ -227,13 +227,27 @@ Item {
             tryVerify(() => !dialog.opened);
         }
 
-        function test_a_disruptive_restart_asks(): void {
-            verify(States.asksFirst("restart", {
-                disruptive: true
-            }));
-            verify(!States.asksFirst("restart", {
-                disruptive: false
-            }));
+        function test_a_disruptive_restart_asks_and_says_so_before(): void {
+            for (const [disruptive, text] of [[true, "Restart…"], [false, "Restart"]]) {
+                fakeUnits.done = [];
+                fakeUnits.show({
+                    actions: ["restart"],
+                    disruptive: disruptive
+                });
+                tryVerify(() => findChild(row(0), "unitAction_restart")?.text === text);
+                findChild(row(0), "unitAction_restart").clicked();
+                compare(fakeUnits.done, disruptive ? [] : ["restart"]);
+                page.actionDialog.close();
+                tryVerify(() => !page.actionDialog.visible);
+            }
+        }
+
+        function test_an_error_is_not_shown_as_an_empty_search(): void {
+            fakeUnits.clear();
+            tryVerify(() => findChild(page, "unitsPlaceholder").visible);
+            fakeUnits.error = "systemd does not answer";
+            verify(!findChild(page, "unitsPlaceholder").visible);
+            fakeUnits.error = "";
         }
 
         function test_a_log_without_access_names_the_group(): void {
