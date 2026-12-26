@@ -205,9 +205,6 @@ Item {
                     missing: null
                 }
             ]);
-            search.searchFor("games");
-            compare(search.groups.find(group => group.key === "recipes").items.length, 1);
-
             fakeApp.optionModel.hits_by_intent = [
                 {
                     kind: "recipe",
@@ -218,12 +215,31 @@ Item {
                 }
             ];
             search.searchFor("games");
-            compare(search.rows[0].group.key, "tasks");
-            compare(search.groups.find(group => group.key === "recipes").items.length, 0);
+            compare(search.rows.map(row => row.header ? row.group.key : row.item.title).slice(0, 2), ["recipes", "Play my Steam games"]);
+            compare(search.rows.filter(row => row.item?.title === "Play my Steam games").length, 1);
             keyClick(Qt.Key_Return);
             compare(fakeApp.section, "recipes");
             compare(recipesPage.opened, ["steam"]);
             compare(fakeApp.shownOf("option"), []);
+        }
+
+        function test_theOtherRecipesUnfoldUntilTheQueryChanges(): void {
+            fakeApp.recipesModel.list = fakeApp.recipesModel.like("list", [1, 2, 3, 4, 5].map(number => ({
+                        id: "game" + number,
+                        category: "gaming",
+                        title: "Play game " + number,
+                        keywords: "games",
+                        missing: null
+                    })));
+            const shown = () => search.groups.find(group => group.key === "recipes").items.length;
+            search.searchFor("play");
+            compare(shown(), 3);
+            keyClick(Qt.Key_Up);
+            keyClick(Qt.Key_Return);
+            compare(shown(), 5);
+            verify(search.popup.visible);
+            search.searchFor("game");
+            compare(shown(), 3);
         }
 
         name: "OverviewSearchField"

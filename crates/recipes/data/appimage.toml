@@ -1,0 +1,27 @@
+id = "appimage"
+category = "apps"
+title = "Run AppImage files"
+summary = "Lets you start apps that come as a single AppImage file with a double click."
+keywords = "appimage portable app download run file"
+kinds = ["nixos"]
+
+[[set]]
+options = ["programs.appimage.enable"]
+input = "true"
+
+[[set]]
+options = ["programs.appimage.binfmt"]
+input = "true"
+
+[[note]]
+text = "An AppImage can do everything that you can, and nobody but its maker has checked it. Only run files from a place that you trust. Your system does not update them."
+
+[[step]]
+id = "allow"
+text = "Allow the downloaded file to run, then open it with a double click. Replace FILE with its name."
+command = "chmod +x FILE"
+
+[[step]]
+id = "error"
+text = "If an app does not start, run it in a terminal to see the reason. Some need libraries that are missing here."
+command = "appimage-run FILE"

@@ -1,0 +1,41 @@
+id = "boot-picture"
+category = "desktop"
+title = "Show a picture instead of text while starting"
+summary = "Hides the messages of the start behind a picture with Plymouth."
+keywords = "boot splash plymouth picture logo silent quiet startup"
+kinds = ["nixos"]
+effect = "reboot"
+
+[[question]]
+id = "no-menu"
+kind = "switch"
+rare = true
+text = "Hide the list of older versions at the start"
+help = "You then have to press a key at the right moment to go back to a version that worked."
+
+[[set]]
+options = ["boot.plymouth.enable"]
+input = "true"
+
+[[set]]
+options = ["boot.consoleLogLevel"]
+input = "3"
+
+[[set]]
+options = ["boot.kernelParams"]
+input = """
+quiet
+udev.log_level=3
+systemd.show_status=auto"""
+
+[[set]]
+options = ["boot.loader.timeout"]
+input = "0"
+when = { no-menu = "yes" }
+
+[[note]]
+text = "If your disk is encrypted, you type its password into the picture."
+
+[[step]]
+id = "messages"
+text = "Press Esc during the start if you want to see the messages."

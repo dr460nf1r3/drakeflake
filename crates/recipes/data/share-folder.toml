@@ -1,0 +1,69 @@
+id = "share-folder"
+category = "networking"
+title = "Share a folder with Windows and other computers"
+summary = "Shows a folder of this computer in the network view of Windows, macOS and Linux."
+keywords = "samba smb windows share folder network server file"
+kinds = ["nixos"]
+
+[[question]]
+id = "folder"
+kind = "text"
+check = "path"
+default = "{home}/Public"
+example = "/home/alice/Public"
+text = "Which folder do you want to share?"
+help = "Everything in it can be seen from the other computers. The rights of the files still count, so it has to belong to you."
+
+[[question]]
+id = "write"
+kind = "switch"
+default = "yes"
+text = "Allow the other computers to change and delete files"
+
+[[set]]
+options = ["services.samba.enable"]
+input = "true"
+
+[[set]]
+options = ["services.samba.openFirewall"]
+input = "true"
+
+[[set]]
+options = ["services.samba.settings.share"]
+nix = '{ path = {answer.folder}; "valid users" = {user}; "read only" = "no"; }'
+when = { write = "yes" }
+
+[[set]]
+options = ["services.samba.settings.share"]
+nix = '{ path = {answer.folder}; "valid users" = {user}; "read only" = "yes"; }'
+when = { write = "no" }
+
+# Windows finds computers only through this.
+[[set]]
+options = ["services.samba-wsdd.enable"]
+input = "true"
+
+[[set]]
+options = ["services.samba-wsdd.openFirewall"]
+input = "true"
+
+[[note]]
+text = "This opens the firewall for file sharing in every network, also in a public Wi-Fi. Nobody gets in without the password, so choose a good one."
+
+[[note]]
+text = "The passwords of Samba are not part of your configuration. They stay on this computer when you remove the recipe."
+
+[[step]]
+id = "folder"
+before = true
+text = "Create the folder if it does not exist yet."
+command = "mkdir -p {answer.folder}"
+
+[[step]]
+id = "password"
+text = "Choose the password for the other computers. Without this step nobody can log in, because Samba does not know the password of your user."
+command = "sudo smbpasswd -a {user}"
+
+[[step]]
+id = "open"
+text = "On Windows open Network in the file manager and pick this computer. On macOS and Linux enter smb:// and the name or address of this computer. The folder is called share there. Log in with your user name and the password of the step before."

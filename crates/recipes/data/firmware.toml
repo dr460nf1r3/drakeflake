@@ -1,0 +1,35 @@
+id = "firmware"
+category = "system"
+title = "Update the firmware of my computer"
+summary = "Gets new firmware from the makers of your computer, its disks and its devices."
+keywords = "firmware bios uefi update fwupd vendor dock ssd"
+kinds = ["nixos"]
+
+[[set]]
+options = ["services.fwupd.enable"]
+input = "true"
+
+[[note]]
+text = "This only adds the tool. No firmware is changed until you ask for it. Not every maker offers updates this way."
+
+[[note]]
+text = "Going back to an older version of the system does not bring back the old firmware."
+
+[[step]]
+id = "refresh"
+text = "Fetch the list of updates."
+command = "fwupdmgr refresh"
+
+[[step]]
+id = "look"
+text = "See what is new for your devices."
+command = "fwupdmgr get-updates"
+
+[[step]]
+id = "recovery"
+text = "If the disk of NixOS or Windows is unlocked by the security chip, have its password or recovery key ready. The chip can refuse after a firmware update."
+
+[[step]]
+id = "update"
+text = "Connect the charger, then install the updates. The computer may restart, and must not be turned off until it is done."
+command = "fwupdmgr update"

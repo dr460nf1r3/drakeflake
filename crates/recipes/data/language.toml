@@ -1,0 +1,219 @@
+id = "language"
+category = "language"
+title = "Set my language, region and time zone"
+summary = "Chooses the language of the menus, how dates and prices look, and the clock."
+keywords = "language locale region timezone clock date format translation"
+kinds = ["nixos"]
+effect = "login"
+
+[[question]]
+id = "language"
+kind = "text"
+optional = true
+example = "de_DE.UTF-8"
+text = "Which language should menus and messages have?"
+help = "Pick a suggestion or enter the name of another one. Leave this empty to keep the present language."
+
+[[question.choice]]
+value = "en_US.UTF-8"
+text = "English (United States)"
+
+[[question.choice]]
+value = "en_GB.UTF-8"
+text = "English (United Kingdom)"
+
+[[question.choice]]
+value = "de_DE.UTF-8"
+text = "German (Germany)"
+
+[[question.choice]]
+value = "fr_FR.UTF-8"
+text = "French (France)"
+
+[[question.choice]]
+value = "es_ES.UTF-8"
+text = "Spanish (Spain)"
+
+[[question.choice]]
+value = "it_IT.UTF-8"
+text = "Italian (Italy)"
+
+[[question.choice]]
+value = "nl_NL.UTF-8"
+text = "Dutch (Netherlands)"
+
+[[question.choice]]
+value = "pl_PL.UTF-8"
+text = "Polish (Poland)"
+
+[[question.choice]]
+value = "pt_BR.UTF-8"
+text = "Portuguese (Brazil)"
+
+[[question.choice]]
+value = "ru_RU.UTF-8"
+text = "Russian (Russia)"
+
+[[question.choice]]
+value = "ja_JP.UTF-8"
+text = "Japanese (Japan)"
+
+[[question.choice]]
+value = "zh_CN.UTF-8"
+text = "Chinese (China)"
+
+[[question]]
+id = "region"
+kind = "text"
+optional = true
+example = "de_DE.UTF-8"
+text = "Which region should dates, prices and paper sizes follow?"
+help = "Leave this empty to keep the present formats. If you never chose any, they follow the language."
+
+[[question.choice]]
+value = "en_US.UTF-8"
+text = "United States"
+
+[[question.choice]]
+value = "en_GB.UTF-8"
+text = "United Kingdom"
+
+[[question.choice]]
+value = "en_DK.UTF-8"
+text = "English words with European formats"
+
+[[question.choice]]
+value = "de_DE.UTF-8"
+text = "Germany"
+
+[[question.choice]]
+value = "fr_FR.UTF-8"
+text = "France"
+
+[[question.choice]]
+value = "es_ES.UTF-8"
+text = "Spain"
+
+[[question.choice]]
+value = "pt_BR.UTF-8"
+text = "Brazil"
+
+[[question.choice]]
+value = "ja_JP.UTF-8"
+text = "Japan"
+
+[[question]]
+id = "zone"
+kind = "text"
+optional = true
+example = "Europe/Berlin"
+text = "In which time zone are you?"
+help = "Enter it as in the suggestions, with the continent and a large city. Leave this empty to keep the present one."
+
+[[question.choice]]
+value = "Europe/London"
+text = "London"
+
+[[question.choice]]
+value = "Europe/Berlin"
+text = "Berlin"
+
+[[question.choice]]
+value = "Europe/Paris"
+text = "Paris"
+
+[[question.choice]]
+value = "America/New_York"
+text = "New York"
+
+[[question.choice]]
+value = "America/Chicago"
+text = "Chicago"
+
+[[question.choice]]
+value = "America/Los_Angeles"
+text = "Los Angeles"
+
+[[question.choice]]
+value = "America/Sao_Paulo"
+text = "Sao Paulo"
+
+[[question.choice]]
+value = "Asia/Kolkata"
+text = "Kolkata"
+
+[[question.choice]]
+value = "Asia/Shanghai"
+text = "Shanghai"
+
+[[question.choice]]
+value = "Asia/Tokyo"
+text = "Tokyo"
+
+[[question.choice]]
+value = "Australia/Sydney"
+text = "Sydney"
+
+[[set]]
+options = ["i18n.defaultLocale"]
+input = "{answer.language}"
+
+# The same ones as the installer of NixOS sets, so that none of them keeps the old region.
+[[set]]
+options = ["i18n.extraLocaleSettings.LC_ADDRESS"]
+input = "{answer.region}"
+
+[[set]]
+options = ["i18n.extraLocaleSettings.LC_IDENTIFICATION"]
+input = "{answer.region}"
+
+[[set]]
+options = ["i18n.extraLocaleSettings.LC_MEASUREMENT"]
+input = "{answer.region}"
+
+[[set]]
+options = ["i18n.extraLocaleSettings.LC_MONETARY"]
+input = "{answer.region}"
+
+[[set]]
+options = ["i18n.extraLocaleSettings.LC_NAME"]
+input = "{answer.region}"
+
+[[set]]
+options = ["i18n.extraLocaleSettings.LC_NUMERIC"]
+input = "{answer.region}"
+
+[[set]]
+options = ["i18n.extraLocaleSettings.LC_PAPER"]
+input = "{answer.region}"
+
+[[set]]
+options = ["i18n.extraLocaleSettings.LC_TELEPHONE"]
+input = "{answer.region}"
+
+[[set]]
+options = ["i18n.extraLocaleSettings.LC_TIME"]
+input = "{answer.region}"
+
+[[set]]
+options = ["time.timeZone"]
+input = "{answer.zone}"
+
+[[note]]
+text = "Plasma and GNOME have their own settings for language and region. What you choose there wins over this."
+
+[[step]]
+id = "zones"
+before = true
+text = "If your time zone is not among the suggestions, look up its exact name. NixOS does not notice a wrong one, and the clock then shows the time of London in winter."
+command = "timedatectl list-timezones"
+
+[[step]]
+id = "check"
+text = "Check the language and the formats after you logged in again."
+command = "locale"
+
+[[step]]
+id = "clock"
+text = "Check the clock."
+command = "date"

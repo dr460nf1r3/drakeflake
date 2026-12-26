@@ -1,0 +1,73 @@
+id = "amd-graphics"
+category = "graphics"
+title = "Set up my AMD graphics card"
+summary = "Turns on 3D for all programs, and on request computing and control of the fans."
+keywords = "amd radeon graphics card gpu driver opencl rocm vulkan fan"
+kinds = ["nixos"]
+needs = "amd-graphics"
+effect = "reboot"
+
+[[question]]
+id = "compute"
+kind = "switch"
+text = "Use the card for computing"
+help = "Installs OpenCL, which programs such as Darktable and Blender can use. This is a large download."
+
+[[question]]
+id = "control"
+kind = "switch"
+text = "Control the fans and the speed of the card"
+help = "Installs LACT and unlocks these settings in the driver. Wrong values can crash the computer."
+
+[[question]]
+id = "legacy"
+kind = "switch"
+rare = true
+text = "My card is a Radeon HD 7000 or HD 8000"
+help = "Uses the newer driver for these cards, which can do Vulkan. Monitors on an analog port, such as VGA, stay black then."
+
+[[set]]
+options = ["hardware.graphics.enable"]
+input = "true"
+
+[[set]]
+options = ["hardware.graphics.enable32Bit"]
+input = "true"
+
+[[set]]
+options = ["hardware.amdgpu.opencl.enable"]
+input = "true"
+when = { compute = "yes" }
+
+[[package]]
+attr = "clinfo"
+when = { compute = "yes" }
+
+[[set]]
+options = ["services.lact.enable"]
+input = "true"
+when = { control = "yes" }
+
+[[set]]
+options = ["hardware.amdgpu.overdrive.enable"]
+input = "true"
+when = { control = "yes" }
+
+[[set]]
+options = ["hardware.amdgpu.legacySupport.enable"]
+input = "true"
+when = { legacy = "yes" }
+
+[[note]]
+text = "The driver is part of Linux. Most cards need nothing more than this."
+
+[[step]]
+id = "compute"
+text = "Check that your card is in the list of OpenCL."
+command = "clinfo -l"
+when = { compute = "yes" }
+
+[[step]]
+id = "control"
+text = "Open the app LACT to set the fans."
+when = { control = "yes" }

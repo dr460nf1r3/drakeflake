@@ -1,5 +1,5 @@
 use drakeflake_recipes::{
-    Asked, Choices, Form, Memory, Missing, Outcome, Record, RowState, World, recipes,
+    Asked, Choices, Form, Memory, Missing, Outcome, Record, RowState, Todo, World, recipes,
 };
 use drakeflake_render::UserName;
 use drakeflake_state::ManagedState;
@@ -39,13 +39,16 @@ impl Shown<'_> {
             "users": self.loaded.names,
             "user": form.user,
             "home": self.home,
+            "needs_user": form.needs_user,
             "groups": form.groups.iter().map(|(name, root)| json!({ "name": name, "root": root })).collect::<Value>(),
             "known": self.outcome.is_some(),
             "conflicts": self.outcome.map(|outcome| &outcome.conflicts),
             "problems": problems,
             "rows": self.outcome.map(|outcome| &outcome.rows),
+            "refusals": self.outcome.map(|outcome| &outcome.refusals),
+            "inputs": form.inputs.iter().map(|input| json!({ "id": input.id, "flake": input.flake, "module": input.module })).collect::<Value>(),
             "notes": form.notes,
-            "effect": recipe.effect,
+            "effect": form.effect,
             "steps": self.steps(),
             "stageable": ready.is_some_and(|outcome| !outcome.bundle.is_empty()),
             "done": ready.is_some_and(|outcome| outcome.bundle.is_empty()),
@@ -57,13 +60,23 @@ impl Shown<'_> {
         self.seen
             .into_iter()
             .flat_map(|seen| &seen.problems)
-            .filter(|problem| !problem.is_solved(self.plan))
+            .filter(|problem| {
+                !problem.is_solved(self.plan) && self.form.unfree.contains(&&problem.attr)
+            })
             .collect()
     }
 
     fn is_ready(&self, outcome: &Outcome, problems: &[&Problem]) -> bool {
         self.form.off.is_none()
             && !self.form.lacks_user()
+            && self.form.is_answered()
+            && self.form.inputs.is_empty()
+            && self
+                .form
+                .steps
+                .iter()
+                .all(|todo| !todo.step.must || self.is_ticked(todo))
+            && outcome.refusals.is_empty()
             // What only the user can allow is said, but does not hold the recipe back.
             && problems.iter().all(|problem| problem.by_hand.is_some())
             && outcome.conflicts.iter().all(|conflict| conflict.off)
@@ -77,20 +90,35 @@ impl Shown<'_> {
         self.form
             .steps
             .iter()
-            .map(|step| {
+            .map(|todo| {
                 json!({
-                    "id": step.id,
-                    "text": step.text,
-                    "command": step.command,
-                    "before": step.before,
-                    "ticked": self.record.is_some_and(|record| record.ticked.contains(&step.id)),
+                    "id": todo.step.id,
+                    "text": todo.step.text,
+                    "command": todo.command,
+                    "line": todo.line,
+                    "before": todo.step.before,
+                    "must": todo.step.must,
+                    "ticked": self.is_ticked(todo),
                 })
             })
             .collect()
     }
+
+    fn is_ticked(&self, todo: &Todo<'_>) -> bool {
+        self.record
+            .is_some_and(|record| record.ticked.contains(&todo.step.id))
+    }
 }
 
-pub fn list(world: &World<'_>, memory: &Memory, plan: &ManagedState) -> Value {
+/// `plan` is what the generated file holds once everything staged is saved, and `saved` what it holds now.
+pub fn list(
+    world: &World<'_>,
+    memory: &Memory,
+    plan: &ManagedState,
+    saved: &ManagedState,
+) -> Value {
+    let holds = |state, id| !Outcome::removal(id, state, memory).is_empty();
+
     recipes()
         .iter()
         .filter(|recipe| recipe.kinds.contains(&world.kind))
@@ -102,7 +130,8 @@ pub fn list(world: &World<'_>, memory: &Memory, plan: &ManagedState) -> Value {
                 "summary": recipe.summary,
                 "keywords": recipe.keywords,
                 "missing": missing(Form::new(recipe, world, &Choices::default()).off.as_ref()),
-                "used": !Outcome::removal(&recipe.id, plan, memory).is_empty(),
+                "used": holds(plan, &recipe.id),
+                "saved": holds(saved, &recipe.id),
             })
         })
         .collect()
@@ -129,6 +158,9 @@ fn question(asked: &Asked<'_>) -> Value {
         "kind": question.kind,
         "text": question.text,
         "help": question.help,
+        "example": question.example,
+        "optional": question.optional,
+        "problem": asked.problem,
         "rare": question.rare,
         "answer": asked.answer,
         "detected": asked.detected,
@@ -141,9 +173,10 @@ fn missing(missing: Option<&Missing>) -> Value {
         None => return Value::Null,
         Some(Missing::Option(name)) => ("option", name.as_str()),
         Some(Missing::Package(attr)) => ("package", attr.as_str()),
-        Some(Missing::NoBattery) => ("no-battery", ""),
-        Some(Missing::UnknownBattery) => ("unknown-battery", ""),
-        Some(Missing::NotIntel) => ("not-intel", ""),
+        Some(Missing::Hardware(need)) => return json!({ "kind": format!("no-{need}"), "name": "" }),
+        Some(Missing::Unknown(need)) => {
+            return json!({ "kind": format!("unknown-{need}"), "name": "" });
+        }
     };
 
     json!({ "kind": kind, "name": name })

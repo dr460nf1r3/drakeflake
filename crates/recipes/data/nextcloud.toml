@@ -1,0 +1,163 @@
+id = "nextcloud"
+category = "server"
+title = "Host my own cloud with Nextcloud"
+summary = "Keeps your files, calendars and contacts on this computer and syncs them to your devices."
+keywords = "nextcloud cloud files calendar contacts sync drive server"
+kinds = ["nixos"]
+
+[[question]]
+id = "reach"
+kind = "choice"
+default = "home"
+text = "From where do you want to reach it?"
+
+[[question.choice]]
+value = "home"
+text = "Only from my own network"
+hint = "Opens port 80 in the firewall. Passwords and files are not encrypted on their way, so use it only in a network that you trust."
+
+[[question.choice]]
+value = "internet"
+text = "From the internet"
+hint = "Encrypted, with a domain that you own. Everyone can then try to log in. Opens the ports 80 and 443 in the firewall."
+
+[[question]]
+id = "address"
+kind = "text"
+check = "domain"
+example = "192.168.1.10"
+text = "Which address does this computer have in your network?"
+help = "The numbers or a name that all your devices find. Give the computer a fixed address in the settings of your router."
+when = { reach = "home" }
+
+[[question]]
+id = "domain"
+kind = "text"
+check = "domain"
+example = "cloud.example.org"
+text = "Which domain should it have?"
+when = { reach = "internet" }
+
+[[question]]
+id = "email"
+kind = "text"
+check = "email"
+example = "alice@example.org"
+text = "What is your email address?"
+help = "It is sent to Let's Encrypt, which makes the certificate."
+when = { reach = "internet" }
+
+[[set]]
+options = ["services.nextcloud.enable"]
+input = "true"
+
+# The one that the module picks for a system from before 2026 is no longer in nixpkgs. Only raise it by one.
+[[set]]
+options = ["services.nextcloud.package"]
+nix = "pkgs.nextcloud35"
+
+[[set]]
+options = ["services.nextcloud.hostName"]
+input = "{answer.address}"
+when = { reach = "home" }
+
+[[set]]
+options = ["services.nextcloud.hostName"]
+input = "{answer.domain}"
+when = { reach = "internet" }
+
+[[set]]
+options = ["services.nextcloud.config.dbtype"]
+input = "pgsql"
+
+[[set]]
+options = ["services.nextcloud.database.createLocally"]
+input = "true"
+
+# NixOS 26.11 has neither of these two any more and never creates an account. The second names keep the
+# recipe on there, and null is what they are anyway.
+[[set]]
+options = [
+    "services.nextcloud.config.adminuser",
+    "services.nextcloud.cli.memoryLimit",
+]
+nix = "null"
+
+[[set]]
+options = [
+    "services.nextcloud.config.adminpassFile",
+    "services.nextcloud.config.dbpassFile",
+]
+nix = "null"
+
+# Nextcloud brings it. Named here, so that another web server is noticed.
+[[set]]
+options = ["services.nginx.enable"]
+input = "true"
+
+[[set]]
+options = ["services.nextcloud.https"]
+input = "true"
+when = { reach = "internet" }
+
+[[set]]
+options = ["services.nginx.virtualHosts.{answer.domain}.enableACME"]
+input = "true"
+when = { reach = "internet" }
+
+[[set]]
+options = ["services.nginx.virtualHosts.{answer.domain}.forceSSL"]
+input = "true"
+when = { reach = "internet" }
+
+[[set]]
+options = ["security.acme.defaults.email"]
+input = "{answer.email}"
+when = { reach = "internet" }
+
+[[set]]
+options = ["networking.firewall.allowedTCPPorts"]
+input = "80"
+when = { reach = "home" }
+
+[[set]]
+options = ["networking.firewall.allowedTCPPorts"]
+input = "80 443"
+when = { reach = "internet" }
+
+[[note]]
+text = "Files and accounts stay in /var/lib/nextcloud and /var/lib/postgresql when you remove this recipe. Back up both before a big update."
+
+[[note]]
+text = "Nextcloud cannot skip a big version. When NixOS drops version 35, raise the option services.nextcloud.package by one version at a time."
+
+[[step]]
+id = "terms"
+before = true
+must = true
+text = "Read the terms of service of Let's Encrypt on its web page. If you agree, add this line to your configuration. Without it there is no certificate."
+line = "security.acme.acceptTerms = true;"
+when = { reach = "internet" }
+
+[[step]]
+id = "public-name"
+before = true
+text = "At the provider of your domain, let the name point to the public address of your connection. In the router, forward the ports 80 and 443 to this computer. The certificate cannot be made before."
+when = { reach = "internet" }
+
+[[step]]
+id = "account"
+text = "Create the first account, which may change everything. The command asks for a password of at least 10 characters."
+command = "sudo nextcloud-occ user:add --group admin admin"
+
+[[step]]
+id = "open-home"
+text = "Open the web page and log in as admin. Calendar and Contacts are in the list of apps there."
+command = "xdg-open http://{answer.address}"
+when = { reach = "home" }
+
+[[step]]
+id = "open-internet"
+text = "Open the web page and log in as admin. Calendar and Contacts are in the list of apps there."
+command = "xdg-open https://{answer.domain}"
+when = { reach = "internet" }

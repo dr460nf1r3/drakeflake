@@ -8,6 +8,7 @@ function steps(test) {
     const options = () => test.app.optionModel;
     const group = key => overview().groups.find(group => group.key === key);
     const tasks = () => group("tasks");
+    const recipes = () => group("recipes")?.items ?? [];
     const hit = () => test.findChild(page(), "relatedHit");
     const count = () => test.findChild(page().header, "optionsCount").text;
     const noHome = () => test.app.systemModel.home_users.length === 0;
@@ -25,12 +26,12 @@ function steps(test) {
             },
             until: () => overview().rows.length > 0,
             then: () => {
-                test.check(overview().rows[0].group.key === "tasks", "the first group is " + overview().rows[0].group.key);
+                test.check(overview().rows[0].group.key === "recipes", "the first group is " + overview().rows[0].group.key);
+                test.check(recipes()[0]?.open.id === "battery", "the first recipe is " + JSON.stringify(recipes()));
                 test.check(tasks().items[0].title === "services.power-profiles-daemon.enable", "the first hit is " + tasks().items[0].title);
                 test.check(tasks().items[0].subtitle.includes("battery, last, longer"), "the hit gives no reason: " + tasks().items[0].subtitle);
                 test.check(tasks().items.length <= 3, tasks().items.length + " hits by task");
-                test.check(tasks().items.some(item => item.open.hit.kind === "recipe" && item.open.hit.target === "battery"), "no recipe by task: " + JSON.stringify(tasks().items));
-                test.check(group("recipes").items.length === 0, "the recipe is listed twice");
+                test.check(!tasks().items.some(item => item.open.hit.kind === "recipe"), "a recipe is listed twice");
             },
             delay: 800
         },
@@ -44,6 +45,25 @@ function steps(test) {
             run: () => overview().open(tasks().items[0].open),
             until: () => test.app.pageStack.currentItem.optionName === "services.power-profiles-daemon.enable",
             then: () => test.check(test.app.changeModel.option_state("services.power-profiles-daemon.enable") === "", "a hit staged its option"),
+            delay: 500
+        },
+        {
+            name: "intent: parts of words find a recipe on the overview",
+            run: () => {
+                test.app.showSection("overview");
+                overview().searchFor("gam stea");
+            },
+            until: () => recipes().length > 0,
+            then: () => test.check(recipes()[0].open.id === "steam" && recipes()[0].title === "Play my Steam games", "found " + JSON.stringify(recipes())),
+            delay: 800
+        },
+        {
+            name: "intent: the recipe of the overview opens",
+            run: () => {
+                test.shot("01f-overview-recipe");
+                overview().open(recipes()[0].open);
+            },
+            until: () => test.app.section === "recipes" && test.app.pageStack.currentItem.recipe === "steam" && test.app.recipesModel.current?.id === "steam",
             delay: 500
         },
         {

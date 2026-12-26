@@ -1,6 +1,10 @@
+mod parts;
+
 use drakeflake_hardware::Cpu;
+use drakeflake_render::OptionName;
 
 use super::*;
+use crate::recipe::Need;
 use crate::tests::{Fixture, choices, made, settings, shipped};
 
 fn answer_of<'a>(form: &'a Form<'_>, id: &str) -> &'a str {
@@ -114,11 +118,14 @@ fn without_a_known_battery_there_is_no_limit() {
     let other_host = Fixture::nixos().form(battery, &tlp);
     assert_eq!(
         missing(&other_host, "limit", "yes"),
-        Some(Missing::UnknownBattery)
+        Some(Missing::Unknown(Need::Battery))
     );
 
     let desktop = Fixture::nixos().on(Some(Cpu::Amd), &[]).form(battery, &tlp);
-    assert_eq!(missing(&desktop, "limit", "yes"), Some(Missing::NoBattery));
+    assert_eq!(
+        missing(&desktop, "limit", "yes"),
+        Some(Missing::Hardware(Need::Battery))
+    );
     assert_eq!(settings(&desktop).len(), 1);
 }
 
@@ -135,7 +142,10 @@ fn the_processor_suggests_an_answer() {
     assert_eq!(answer_of(&intel, "thermald"), "yes");
 
     let amd = Fixture::nixos().on(Some(Cpu::Amd), &[]).form(battery, &[]);
-    assert_eq!(missing(&amd, "thermald", "yes"), Some(Missing::NotIntel));
+    assert_eq!(
+        missing(&amd, "thermald", "yes"),
+        Some(Missing::Hardware(Need::Intel))
+    );
 
     let unknown = Fixture::nixos().form(battery, &[]);
     assert_eq!(answer_of(&unknown, "thermald"), "no");

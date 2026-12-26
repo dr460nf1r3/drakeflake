@@ -1,0 +1,176 @@
+id = "printing"
+category = "printing"
+title = "Print and scan"
+summary = "Finds printers and scanners in your network or on a USB cable."
+keywords = "printer printing scanner scan cups sane driver paper document airprint"
+kinds = ["nixos"]
+
+[[question]]
+id = "what"
+kind = "choice"
+default = "both"
+text = "What do you want to do?"
+
+[[question.choice]]
+value = "both"
+text = "Print and scan"
+
+[[question.choice]]
+value = "print"
+text = "Only print"
+
+[[question.choice]]
+value = "scan"
+text = "Only scan"
+
+[[question]]
+id = "network"
+kind = "switch"
+default = "yes"
+text = "The device is in my network"
+help = "Finds devices by their name and opens the firewall for the search."
+
+[[question]]
+id = "usb"
+kind = "switch"
+text = "The device is connected by USB and was made in 2013 or later"
+help = "Uses the device over its cable as if it were in the network, so it needs no driver."
+
+[[question]]
+id = "brand"
+kind = "choice"
+default = "none"
+text = "Does the device need a driver?"
+help = "Try it without one first. Devices from 2013 and later rarely need a driver."
+
+[[question.choice]]
+value = "none"
+text = "No driver"
+
+[[question.choice]]
+value = "hplip"
+text = "HP"
+
+[[question.choice]]
+value = "brlaser"
+text = "Brother laser printers"
+
+[[question.choice]]
+value = "epson-escpr"
+text = "Epson"
+
+[[question.choice]]
+value = "epson-escpr2"
+text = "Epson, newer models"
+
+[[question.choice]]
+value = "splix"
+text = "Samsung"
+
+[[question.choice]]
+value = "postscript-lexmark"
+text = "Lexmark"
+
+[[question.choice]]
+value = "gutenprint"
+text = "Canon and many older printers"
+hint = "Gutenprint, a collection of drivers for photo and ink printers."
+
+[[set]]
+options = ["services.printing.enable"]
+input = "true"
+when = { what = ["both", "print"] }
+
+[[set]]
+options = ["services.printing.drivers"]
+nix = "[ pkgs.{answer.brand} ]"
+when = { what = [
+    "both",
+    "print",
+], brand = [
+    "hplip",
+    "brlaser",
+    "epson-escpr",
+    "epson-escpr2",
+    "splix",
+    "postscript-lexmark",
+    "gutenprint",
+] }
+
+[[set]]
+options = ["services.avahi.enable"]
+input = "true"
+when = { network = "yes" }
+
+[[set]]
+options = ["services.avahi.nssmdns4"]
+input = "true"
+when = { network = "yes" }
+
+[[set]]
+options = ["services.avahi.openFirewall"]
+input = "true"
+when = { network = "yes" }
+
+[[set]]
+options = ["services.ipp-usb.enable"]
+input = "true"
+when = { usb = "yes" }
+
+[[set]]
+options = ["hardware.sane.enable"]
+input = "true"
+when = { what = ["both", "scan"] }
+
+[[set]]
+options = ["hardware.sane.extraBackends"]
+nix = "[ pkgs.hplip pkgs.sane-airscan ]"
+when = { what = ["both", "scan"], network = "yes", brand = "hplip" }
+
+[[set]]
+options = ["hardware.sane.extraBackends"]
+nix = "[ pkgs.hplip ]"
+when = { what = ["both", "scan"], network = "no", brand = "hplip" }
+
+[[set]]
+options = ["hardware.sane.extraBackends"]
+nix = "[ pkgs.sane-airscan ]"
+when = { what = [
+    "both",
+    "scan",
+], network = "yes", brand = [
+    "none",
+    "brlaser",
+    "epson-escpr",
+    "epson-escpr2",
+    "splix",
+    "postscript-lexmark",
+    "gutenprint",
+] }
+
+[[package]]
+attr = "simple-scan"
+when = { what = ["both", "scan"] }
+
+[[group]]
+name = "scanner"
+when = { what = ["both", "scan"] }
+
+[[group]]
+name = "lp"
+when = { what = ["both", "scan"] }
+
+[[note]]
+text = "The drivers offered here are free software. Some devices of HP, Canon, Samsung and Brother need an unfree driver, which you have to add yourself."
+
+[[step]]
+id = "add"
+text = "Add the printer in the settings of your desktop, or open the web page of the print server on this computer. Only an administrator can add one."
+command = "xdg-open http://localhost:631"
+when = { what = ["both", "print"] }
+
+[[step]]
+id = "test-scan"
+text = "Check that the scanner is found, then start the app Document Scanner."
+command = "scanimage -L"
+when = { what = ["both", "scan"] }

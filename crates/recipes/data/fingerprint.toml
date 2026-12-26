@@ -1,0 +1,139 @@
+id = "fingerprint"
+category = "security"
+title = "Unlock with my fingerprint"
+summary = "Uses the fingerprint reader for the lock screen and to confirm admin rights. Your password keeps working."
+keywords = "fingerprint finger reader sensor fprintd login unlock biometric"
+kinds = ["nixos"]
+
+[[question]]
+id = "login"
+kind = "switch"
+text = "Also use the finger on the login screen"
+help = "Many login screens then wait for the finger without saying so, and take the password only after about half a minute. The login screen of GNOME takes both at any time, whatever you answer here."
+
+[[question]]
+id = "driver"
+kind = "choice"
+default = "standard"
+rare = true
+text = "Which driver does the reader need?"
+help = "Change this only if the reader is not found. The other drivers come from the makers and are not free software."
+
+[[question.choice]]
+value = "standard"
+text = "The one that comes with Linux"
+
+[[question.choice]]
+value = "goodix"
+text = "Goodix"
+hint = "For readers whose USB number starts with 27c6."
+
+[[question.choice]]
+value = "goodix-550a"
+text = "Goodix 550a"
+hint = "For the reader 27c6:550a, which is in some laptops from Lenovo."
+
+[[question.choice]]
+value = "elan"
+text = "Elan"
+hint = "For the reader 04f3:0c4b."
+
+[[question.choice]]
+value = "broadcom"
+text = "Broadcom"
+hint = "For laptops from Dell with ControlVault 3."
+
+[[question.choice]]
+value = "broadcom-cv3plus"
+text = "Broadcom, newer"
+hint = "For laptops from Dell with ControlVault 3+."
+
+[[unfree]]
+attr = "libfprint-2-tod1-goodix"
+when = { driver = "goodix" }
+
+[[unfree]]
+attr = "libfprint-2-tod1-goodix-550a"
+when = { driver = "goodix-550a" }
+
+[[unfree]]
+attr = "libfprint-2-tod1-elan"
+when = { driver = "elan" }
+
+[[unfree]]
+attr = "libfprint-2-tod1-broadcom"
+when = { driver = "broadcom" }
+
+[[unfree]]
+attr = "libfprint-2-tod1-broadcom-cv3plus"
+when = { driver = "broadcom-cv3plus" }
+
+[[set]]
+options = ["services.fprintd.enable"]
+input = "true"
+
+# SDDM, Plasma Login Manager, LightDM, greetd and ly ask this service too.
+# Yes sets nothing, since the module of GDM insists on false.
+[[set]]
+options = ["security.pam.services.login.fprintAuth"]
+input = "false"
+when = { login = "no" }
+
+[[set]]
+options = ["security.pam.services.cosmic-greeter.fprintAuth"]
+input = "false"
+on = "services.displayManager.cosmic-greeter.enable"
+when = { login = "no" }
+
+[[set]]
+options = ["services.fprintd.tod.enable"]
+input = "true"
+when = { driver = ["goodix", "goodix-550a", "elan", "broadcom", "broadcom-cv3plus"] }
+
+[[set]]
+options = ["services.fprintd.tod.driver"]
+input = "libfprint-2-tod1-goodix"
+when = { driver = "goodix" }
+
+[[set]]
+options = ["services.fprintd.tod.driver"]
+input = "libfprint-2-tod1-goodix-550a"
+when = { driver = "goodix-550a" }
+
+[[set]]
+options = ["services.fprintd.tod.driver"]
+input = "libfprint-2-tod1-elan"
+when = { driver = "elan" }
+
+[[set]]
+options = ["services.fprintd.tod.driver"]
+input = "libfprint-2-tod1-broadcom"
+when = { driver = "broadcom" }
+
+[[set]]
+options = ["services.fprintd.tod.driver"]
+input = "libfprint-2-tod1-broadcom-cv3plus"
+when = { driver = "broadcom-cv3plus" }
+
+[[note]]
+text = "Your password always works too. Where a program waits for the finger first, wait until it gives up, or press Ctrl and C in a terminal and try again."
+
+[[note]]
+text = "If you log in with the finger, the saved passwords of your desktop stay locked, and it asks for your password later."
+when = { login = "yes" }
+
+[[step]]
+id = "enrol"
+text = "Register a finger. The user settings of Plasma and GNOME can do this too."
+command = "fprintd-enroll"
+
+[[step]]
+id = "verify"
+text = "Check that the reader knows your finger."
+command = "fprintd-verify"
+
+[[step]]
+id = "find"
+text = "If no reader is found, look for it in this list. Its number tells you which driver to choose here under More."
+command = "nix shell nixpkgs#usbutils --command lsusb"
+when = { driver = "standard" }

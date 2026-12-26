@@ -1,0 +1,87 @@
+id = "windows-programs"
+category = "apps"
+title = "Run a Windows program"
+summary = "Starts programs made for Windows on Linux, without Windows."
+keywords = "wine bottles windows exe msi program winetricks"
+kinds = ["nixos", "home"]
+
+[[question]]
+id = "tool"
+kind = "choice"
+default = "bottles"
+text = "How do you want to start it?"
+
+[[question.choice]]
+value = "bottles"
+text = "In an app with windows and buttons"
+hint = "Installs Bottles, which keeps each program and its settings apart."
+
+[[question.choice]]
+value = "wine"
+text = "From the terminal"
+hint = "Installs Wine and Winetricks."
+
+[[question]]
+id = "who"
+kind = "who"
+text = "Who should use it?"
+
+[[package]]
+attr = "bottles"
+when = { tool = "bottles", who = "system" }
+
+[[package]]
+attr = "bottles"
+home = true
+when = { tool = "bottles", who = "home" }
+
+[[package]]
+attr = "wineWow64Packages.stable"
+when = { tool = "wine", who = "system" }
+
+[[package]]
+attr = "winetricks"
+when = { tool = "wine", who = "system" }
+
+[[package]]
+attr = "wineWow64Packages.stable"
+home = true
+when = { tool = "wine", who = "home" }
+
+[[package]]
+attr = "winetricks"
+home = true
+when = { tool = "wine", who = "home" }
+
+[[set]]
+options = ["hardware.graphics.enable"]
+input = "true"
+when = { kind = "nixos" }
+
+# The runners of Bottles start 32-bit programs with the 32-bit driver.
+[[set]]
+options = ["hardware.graphics.enable32Bit"]
+input = "true"
+when = { tool = "bottles", kind = "nixos" }
+
+[[note]]
+text = "Not every program works, and a Windows program can read and change your files like any other. Only start programs that you trust. If one does not work, run Windows in a virtual machine."
+
+[[note]]
+text = "Bottles warns that it does not run in its sandbox. It works anyway, but its developers give no help for this version."
+when = { tool = "bottles" }
+
+[[note]]
+text = "Home Manager cannot set up the graphics driver. On NixOS, turn on hardware.graphics.enable32Bit in the system. On another Linux, turn on targets.genericLinux.enable in Home Manager, or programs may not find the graphics card."
+when = { kind = "home" }
+
+[[step]]
+id = "bottle"
+text = "Start Bottles, create a bottle and run the installer of the program in it."
+when = { tool = "bottles" }
+
+[[step]]
+id = "start"
+text = "Go to the folder of the program and start it with Wine, with the name of your file."
+command = "wine setup.exe"
+when = { tool = "wine" }

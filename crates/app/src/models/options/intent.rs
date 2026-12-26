@@ -97,3 +97,6 @@ fn recipes() -> Vec<Entry> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,9 +1,9 @@
 .pragma library
 .import "../../main/helpers.js" as Helpers
-.import "../../main/recipes.js" as Recipes
 .import "../../main/sections.js" as Sections
 .import "../recipes/words.js" as Words
 .import "entries.js" as Entries
+.import "recipehits.js" as RecipeHits
 .import "tasks.js" as Tasks
 
 const PER_GROUP = 3;
@@ -168,7 +168,7 @@ function listGroup(key, title, rows, query, haystack, item) {
 
     return group(key, title, found.map(row => Object.assign(item(row), {
             open: section
-        })), found.length, qsTr("Show all"), section);
+        })), found.length, qsTr("Show All"), section);
 }
 
 function inputGroup(app, query) {
@@ -202,22 +202,35 @@ function historyGroup(app, query) {
             }));
 }
 
-// `listed` holds the recipes that another group shows already.
-function recipeGroup(app, query, listed = []) {
-    const recipes = Recipes.usable(app).filter(recipe => !listed.includes(recipe.id));
-
-    return entryGroup("recipes", qsTr("Recipes"), recipes.map(recipe => ({
+function recipeGroup(app, query, isUnfolded = false) {
+    const found = RecipeHits.find(app, query);
+    const items = found.map(recipe => ({
                 title: Words.translate(recipe.title),
-                subtitle: Words.translate(recipe.summary),
-                keywords: recipe.keywords,
+                subtitle: recipe.missing ? Words.reason(recipe.missing) : Words.translate(recipe.summary),
+                trailing: "",
+                icon: Sections.find("recipes").icon,
+                mono: false,
                 open: {
                     kind: "recipe",
                     id: recipe.id
                 }
-            })), query);
+            }));
+
+    return {
+        key: "recipes",
+        title: qsTr("Recipes"),
+        total: items.length,
+        more: isUnfolded || items.length <= PER_GROUP ? "" : qsTr("Show All %1").arg(Helpers.count(items.length)),
+        moreOpen: {
+            kind: "unfold",
+            group: "recipes"
+        },
+        items: isUnfolded ? items : items.slice(0, PER_GROUP)
+    };
 }
 
-function groups(app, query, isUnfolded) {
+// `unfolded` holds the keys of the groups that show all of their hits.
+function groups(app, query, unfolded = []) {
     const can = app.systemModel.capabilities;
     const offered = entry => Sections.offered(entry.open.section, app.macos, can.whole_system) && (can.generations || entry.open.section !== "generations") && (can.images || !entry.open.images) && (entry.open.kind !== "rebuild" || can.rebuild.includes(entry.open.mode));
     const pages = Entries.pages().filter(offered);
@@ -225,8 +238,7 @@ function groups(app, query, isUnfolded) {
     const systemTitle = app.systemModel.kind === "darwin" ? qsTr("nix-darwin Options") : qsTr("NixOS Options");
     const optionsTitle = can.whole_system === false ? qsTr("Home Manager Options") : systemTitle;
     const homePrefix = name => name.split(".").slice(3).join(".");
-    const tasks = Tasks.group(app, query, isUnfolded);
-    const all = [tasks, entryGroup("pages", qsTr("Pages"), pages, query), entryGroup("actions", qsTr("Actions"), actions, query), recipeGroup(app, query, Tasks.recipesOf(tasks)), entryGroup("settings", qsTr("Settings"), Entries.settings(), query), optionGroup("options", optionsTitle, qsTr("All %1 in Options"), app.optionModel, query, "option", name => name), optionGroup("configured", qsTr("Set in Your Flake"), qsTr("All %1 in Configured"), app.configuredModel, query, "configured", name => name)];
+    const all = [recipeGroup(app, query, unfolded.includes("recipes")), Tasks.group(app, query, unfolded.includes("tasks")), entryGroup("pages", qsTr("Pages"), pages, query), entryGroup("actions", qsTr("Actions"), actions, query), entryGroup("settings", qsTr("Settings"), Entries.settings(), query), optionGroup("options", optionsTitle, qsTr("All %1 in Options"), app.optionModel, query, "option", name => name), optionGroup("configured", qsTr("Set in Your Flake"), qsTr("All %1 in Configured"), app.configuredModel, query, "configured", name => name)];
     const source = sourceGroup(app, query);
 
     if (source)

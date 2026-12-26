@@ -1,0 +1,128 @@
+id = "asian-input"
+category = "language"
+title = "Type Chinese, Japanese or Korean"
+summary = "Installs an input method, which turns what you type into characters."
+keywords = "chinese japanese korean input ime fcitx ibus mozc pinyin hangul"
+kinds = ["nixos"]
+effect = "login"
+
+[[question]]
+id = "language"
+kind = "choice"
+default = "japanese"
+text = "What do you want to type?"
+
+[[question.choice]]
+value = "japanese"
+text = "Japanese"
+hint = "Mozc turns the sounds that you type into characters."
+
+[[question.choice]]
+value = "pinyin"
+text = "Chinese with Pinyin"
+hint = "You type the sounds with Latin letters."
+
+[[question.choice]]
+value = "zhuyin"
+text = "Chinese with Zhuyin"
+hint = "You type the sounds with Bopomofo, as in Taiwan."
+
+[[question.choice]]
+value = "korean"
+text = "Korean"
+hint = "You type Hangul, and can turn it into Hanja."
+
+[[question]]
+id = "tool"
+kind = "choice"
+default = "fcitx5"
+text = "Which desktop do you use?"
+
+[[question.choice]]
+value = "fcitx5"
+text = "Plasma or another one"
+hint = "Uses Fcitx 5."
+
+[[question.choice]]
+value = "ibus"
+text = "GNOME"
+hint = "Uses IBus, which is built into GNOME."
+on = "services.desktopManager.gnome.enable"
+
+[[set]]
+options = ["i18n.inputMethod.enable"]
+input = "true"
+
+[[set]]
+options = ["i18n.inputMethod.type"]
+input = "{answer.tool}"
+
+[[set]]
+options = ["i18n.inputMethod.fcitx5.addons"]
+input = "fcitx5-mozc fcitx5-gtk"
+when = { tool = "fcitx5", language = "japanese" }
+
+[[set]]
+options = ["i18n.inputMethod.fcitx5.addons"]
+input = "qt6Packages.fcitx5-chinese-addons fcitx5-gtk"
+when = { tool = "fcitx5", language = "pinyin" }
+
+[[set]]
+options = ["i18n.inputMethod.fcitx5.addons"]
+input = "fcitx5-chewing fcitx5-gtk"
+when = { tool = "fcitx5", language = "zhuyin" }
+
+[[set]]
+options = ["i18n.inputMethod.fcitx5.addons"]
+input = "fcitx5-hangul fcitx5-gtk"
+when = { tool = "fcitx5", language = "korean" }
+
+# Plasma starts Fcitx 5 by itself and warns about the variables for other desktops.
+[[set]]
+options = ["i18n.inputMethod.fcitx5.waylandFrontend"]
+input = "true"
+on = "services.desktopManager.plasma6.enable"
+when = { tool = "fcitx5" }
+
+[[set]]
+options = ["i18n.inputMethod.ibus.engines"]
+nix = "[ pkgs.ibus-engines.mozc ]"
+when = { tool = "ibus", language = "japanese" }
+
+[[set]]
+options = ["i18n.inputMethod.ibus.engines"]
+nix = "[ pkgs.ibus-engines.libpinyin ]"
+when = { tool = "ibus", language = "pinyin" }
+
+[[set]]
+options = ["i18n.inputMethod.ibus.engines"]
+nix = "[ pkgs.ibus-engines.chewing ]"
+when = { tool = "ibus", language = "zhuyin" }
+
+[[set]]
+options = ["i18n.inputMethod.ibus.engines"]
+nix = "[ pkgs.ibus-engines.hangul ]"
+when = { tool = "ibus", language = "korean" }
+
+[[note]]
+text = "If characters look like empty boxes, use the recipe for more fonts."
+
+[[step]]
+id = "plasma"
+text = "In Plasma, open the system settings, search for Virtual Keyboard and choose Fcitx 5."
+when = { tool = "fcitx5" }
+
+[[step]]
+id = "fcitx5"
+text = "Open the app Fcitx 5 Configuration and add the input method to the list on the left."
+when = { tool = "fcitx5" }
+
+[[step]]
+id = "switch"
+text = "Press Ctrl and Space in a text field to turn the input method on and off."
+when = { tool = "fcitx5" }
+
+[[step]]
+id = "ibus"
+text = "Open the settings of GNOME, go to Keyboard and add the language to the input sources. Switch between them with Super and Space."
+when = { tool = "ibus" }

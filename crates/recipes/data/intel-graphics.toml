@@ -1,0 +1,73 @@
+id = "intel-graphics"
+category = "graphics"
+title = "Set up my Intel graphics"
+summary = "Lets the graphics chip play and convert videos, which saves power."
+keywords = "intel graphics gpu driver video vaapi quicksync arc iris opencl"
+kinds = ["nixos"]
+needs = "intel-graphics"
+effect = "login"
+
+[[question]]
+id = "age"
+kind = "choice"
+default = "new"
+text = "How old is the processor?"
+
+[[question.choice]]
+value = "new"
+text = "From 2020 or newer"
+hint = "Core of the 11th generation and newer, Core Ultra and the Arc cards."
+
+[[question.choice]]
+value = "middle"
+text = "From 2015 to 2020"
+hint = "Core of the 5th to the 10th generation."
+
+[[question.choice]]
+value = "old"
+text = "Older"
+hint = "Core of the 4th generation and older."
+
+[[question]]
+id = "compute"
+kind = "switch"
+text = "Use the chip for computing"
+help = "Installs OpenCL, which programs such as Darktable can use."
+when = { age = ["new", "middle"] }
+
+[[set]]
+options = ["hardware.graphics.enable"]
+input = "true"
+
+[[set]]
+options = ["hardware.graphics.extraPackages"]
+input = "intel-media-driver vpl-gpu-rt"
+when = { age = "new" }
+
+[[set]]
+options = ["hardware.graphics.extraPackages"]
+input = "intel-media-driver"
+when = { age = "middle" }
+
+[[set]]
+options = ["hardware.graphics.extraPackages"]
+input = "intel-vaapi-driver"
+when = { age = "old" }
+
+[[set]]
+options = ["hardware.graphics.extraPackages"]
+input = "intel-compute-runtime"
+when = { age = "new", compute = "yes" }
+
+[[set]]
+options = ["hardware.graphics.extraPackages"]
+input = "intel-compute-runtime-legacy1"
+when = { age = "middle", compute = "yes" }
+
+[[package]]
+attr = "libva-utils"
+
+[[step]]
+id = "check"
+text = "Check which kinds of video the chip can play."
+command = "vainfo"

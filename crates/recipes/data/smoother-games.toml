@@ -1,0 +1,60 @@
+id = "smoother-games"
+category = "gaming"
+title = "Make my games run smoother"
+summary = "Lets games ask for full power while they run, and adds tools to check and limit them."
+keywords = "gamemode performance games fps gamescope mangohud faster"
+kinds = ["nixos"]
+
+[[question]]
+id = "overlay"
+kind = "switch"
+text = "Show frames per second and temperatures in games"
+help = "Installs MangoHud, which draws them over the game."
+
+[[question]]
+id = "gamescope"
+kind = "switch"
+text = "Run games at a resolution of your choice"
+help = "Installs Gamescope. It also helps with games that lose the mouse."
+
+[[set]]
+options = ["programs.gamemode.enable"]
+input = "true"
+
+[[set]]
+options = ["programs.gamescope.enable"]
+input = "true"
+when = { gamescope = "yes" }
+
+[[package]]
+attr = "mangohud"
+when = { overlay = "yes" }
+
+# Without it GameMode may not change the speed of the processor.
+[[group]]
+name = "gamemode"
+
+[[note]]
+text = "GameMode does nothing for a game that is not started with it. How much a game gains depends on the computer, and with some it is nothing."
+
+[[step]]
+id = "test"
+text = "Check that GameMode works."
+command = "gamemoded -t"
+
+[[step]]
+id = "steam"
+text = "In Steam, open the properties of a game and enter this as its launch options."
+command = "gamemoderun %command%"
+
+[[step]]
+id = "overlay"
+text = "To see the frames per second in a game of Steam, use these launch options."
+command = "gamemoderun mangohud %command%"
+when = { overlay = "yes" }
+
+[[step]]
+id = "gamescope"
+text = "To run a game of Steam in Gamescope, use these launch options. Change the numbers to the size of your screen."
+command = "gamescope -W 1920 -H 1080 -f -- gamemoderun %command%"
+when = { gamescope = "yes" }

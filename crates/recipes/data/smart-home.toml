@@ -1,0 +1,61 @@
+id = "smart-home"
+category = "server"
+title = "Control my smart home"
+summary = "Runs Home Assistant, which connects lights, sensors and other devices of many makers."
+keywords = "homeassistant smart home automation zigbee lights sensors hue matter server"
+kinds = ["nixos"]
+
+[[question]]
+id = "network"
+kind = "switch"
+default = "yes"
+text = "Let the other devices in my network use it"
+help = "Opens port 8123 in the firewall. Passwords are not encrypted on their way, so do not forward the port in your router."
+
+[[question]]
+id = "devices"
+kind = "list"
+check = "word"
+optional = true
+example = "hue\nzha"
+text = "Which devices do you want to connect?"
+help = "The name of one integration in each line, as in its address on the web page of Home Assistant. For example hue for Philips Hue, zha for a Zigbee stick, zwave_js for Z-Wave, or matter, mqtt, shelly and sonos. You can add more later."
+
+[[set]]
+options = ["services.home-assistant.enable"]
+input = "true"
+
+# Home Assistant then writes its own files, so that its web page can change everything.
+[[set]]
+options = ["services.home-assistant.config"]
+nix = "null"
+
+# What the first start needs. It replaces the list of the module.
+[[set]]
+options = ["services.home-assistant.extraComponents"]
+input = "default_config\nesphome\ngoogle_translate\nisal\nmet\nradio_browser\nshopping_list"
+
+[[set]]
+options = ["services.home-assistant.extraComponents"]
+input = "{answer.devices}"
+
+[[set]]
+options = ["networking.firewall.allowedTCPPorts"]
+input = "8123"
+when = { network = "yes" }
+
+[[note]]
+text = "The makers of Home Assistant do not support this way to install it, and its add-ons are not available. NixOS has services of its own for many of them. For everything as in their guides, run Home Assistant OS in a virtual machine."
+
+[[note]]
+text = "Settings and history stay in /var/lib/hass when you remove this recipe. Make a backup in Home Assistant before a big update, since an older version may not read them any more."
+
+[[step]]
+id = "account"
+text = "Open the web page at once and create the first account, since until then anyone in your network can. The first start takes some minutes."
+command = "xdg-open http://localhost:8123"
+
+[[step]]
+id = "missing"
+text = "If a device cannot be added, look for a missing module in the log. Add the name of its integration here and apply again."
+command = "journalctl -u home-assistant -g ModuleNotFoundError"

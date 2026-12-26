@@ -1,0 +1,61 @@
+id = "logitech"
+category = "devices"
+title = "Set up my Logitech mouse or keyboard"
+summary = "Shows the battery, pairs devices with their receiver and changes what the buttons do."
+keywords = "logitech mouse keyboard solaar unifying bolt receiver mx master buttons piper"
+kinds = ["nixos"]
+
+[[question]]
+id = "device"
+kind = "choice"
+default = "wireless"
+text = "What do you have?"
+
+[[question.choice]]
+value = "wireless"
+text = "A wireless mouse or keyboard for work"
+hint = "For example of the series MX, or with a Unifying or Bolt receiver. Uses Solaar."
+
+[[question.choice]]
+value = "gaming"
+text = "A gaming mouse"
+hint = "Its name often starts with G. Uses Piper to set resolution, buttons and lights."
+
+[[question]]
+id = "background"
+kind = "switch"
+default = "yes"
+text = "Keep Solaar running in the background"
+help = "Some devices forget their settings when they are turned off. Solaar then sets them again, and shows the battery in the panel."
+when = { device = "wireless" }
+
+[[set]]
+options = ["programs.solaar.enable"]
+input = "true"
+when = { device = "wireless" }
+
+[[set]]
+options = ["programs.solaar.userService.enable"]
+input = "true"
+when = { background = "yes" }
+
+[[set]]
+options = ["services.ratbagd.enable"]
+input = "true"
+when = { device = "gaming" }
+
+[[package]]
+attr = "piper"
+when = { device = "gaming" }
+
+[[step]]
+id = "receiver"
+text = "Pull the receiver out and plug it in again. Then open Solaar and pick your device."
+command = "solaar"
+when = { device = "wireless" }
+
+[[step]]
+id = "piper"
+text = "Open Piper and pick your mouse. If it is not listed, Piper does not know this model."
+command = "piper"
+when = { device = "gaming" }

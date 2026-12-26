@@ -1,0 +1,140 @@
+id = "share-files"
+category = "networking"
+title = "Share files between my devices"
+summary = "Keeps folders the same on several devices with Syncthing, or connects your phone with KDE Connect."
+keywords = "syncthing kdeconnect gsconnect sync folders phone android files share transfer"
+kinds = ["nixos", "home"]
+
+[[question]]
+id = "tool"
+kind = "choice"
+default = "syncthing"
+text = "What do you want to do?"
+
+[[question.choice]]
+value = "syncthing"
+text = "Keep folders the same on all my devices"
+hint = "Uses Syncthing, which copies every change in the background."
+
+[[question.choice]]
+value = "kdeconnect"
+text = "Connect my phone"
+hint = "Uses KDE Connect to send files, share the clipboard and see notifications."
+
+[[question]]
+id = "who"
+kind = "who"
+text = "Who should use it?"
+
+[[question]]
+id = "desktop"
+kind = "choice"
+default = "other"
+text = "Which desktop do you use?"
+when = { tool = "kdeconnect", who = "system" }
+
+[[question.choice]]
+value = "other"
+text = "Plasma or another one"
+
+[[question.choice]]
+value = "gnome"
+text = "GNOME"
+hint = "Uses the extension GSConnect, which does the same as KDE Connect."
+on = "services.desktopManager.gnome.enable"
+
+[[set]]
+options = ["services.syncthing.enable"]
+input = "true"
+when = { tool = "syncthing", who = "system" }
+
+# Its own user could not read the home folders.
+[[set]]
+options = ["services.syncthing.user"]
+input = "{user}"
+when = { tool = "syncthing", who = "system" }
+
+[[set]]
+options = ["services.syncthing.group"]
+input = "users"
+when = { tool = "syncthing", who = "system" }
+
+[[set]]
+options = ["services.syncthing.dataDir"]
+input = "{home}"
+when = { tool = "syncthing", who = "system" }
+
+[[set]]
+options = ["services.syncthing.openDefaultPorts"]
+input = "true"
+when = { tool = "syncthing", who = "system" }
+
+[[set]]
+options = ["services.syncthing.enable"]
+input = "true"
+home = true
+when = { tool = "syncthing", who = "home" }
+
+[[set]]
+options = ["networking.firewall.allowedTCPPorts"]
+input = "22000"
+when = { tool = "syncthing", who = "home", kind = "nixos" }
+
+[[set]]
+options = ["networking.firewall.allowedUDPPorts"]
+input = "21027 22000"
+when = { tool = "syncthing", who = "home", kind = "nixos" }
+
+[[set]]
+options = ["programs.kdeconnect.enable"]
+input = "true"
+when = { tool = "kdeconnect", who = "system" }
+
+[[set]]
+options = ["programs.kdeconnect.package"]
+input = "gnomeExtensions.gsconnect"
+when = { desktop = "gnome" }
+
+[[set]]
+options = ["services.kdeconnect.enable"]
+input = "true"
+home = true
+when = { tool = "kdeconnect", who = "home" }
+
+[[set]]
+options = ["networking.firewall.allowedTCPPortRanges"]
+nix = "[ { from = 1714; to = 1764; } ]"
+when = { tool = "kdeconnect", who = "home", kind = "nixos" }
+
+[[set]]
+options = ["networking.firewall.allowedUDPPortRanges"]
+nix = "[ { from = 1714; to = 1764; } ]"
+when = { tool = "kdeconnect", who = "home", kind = "nixos" }
+
+[[note]]
+text = "Syncthing is not a backup. A file that you delete on one device is deleted on all of them."
+when = { tool = "syncthing" }
+
+[[note]]
+text = "Home Manager cannot open the firewall. If this computer has one, open the TCP port 22000 and the UDP ports 21027 and 22000 there."
+when = { tool = "syncthing", kind = "home" }
+
+[[note]]
+text = "Home Manager cannot open the firewall. If this computer has one, open the TCP and UDP ports from 1714 to 1764 there."
+when = { tool = "kdeconnect", kind = "home" }
+
+[[step]]
+id = "folders"
+text = "Open the web page of Syncthing on this computer. Add the other device and the folders to share there."
+command = "xdg-open http://127.0.0.1:8384"
+when = { tool = "syncthing" }
+
+[[step]]
+id = "extension"
+text = "Log out and in again, then turn on GSConnect in the app Extensions."
+when = { desktop = "gnome" }
+
+[[step]]
+id = "phone"
+text = "Install the app KDE Connect on your phone and pair both devices. They have to be in the same network."
+when = { tool = "kdeconnect" }

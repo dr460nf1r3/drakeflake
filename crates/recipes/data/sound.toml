@@ -1,0 +1,74 @@
+id = "sound"
+category = "audio"
+title = "Make sound work"
+summary = "Uses PipeWire for the sound of all programs, with speakers, headsets and microphones."
+keywords = "sound audio pipewire pulseaudio speakers microphone headset airplay volume"
+kinds = ["nixos"]
+effect = "login"
+
+[[question]]
+id = "mixer"
+kind = "switch"
+text = "Add a window for the volume of each program"
+help = "Installs Pavucontrol. Plasma, GNOME and COSMIC have this in their settings."
+
+[[question]]
+id = "airplay"
+kind = "switch"
+rare = true
+text = "Play sound on AirPlay speakers"
+help = "Opens the UDP ports 6001 and 6002 in the firewall and looks for speakers in the local network."
+
+[[set]]
+options = ["services.pipewire.enable"]
+input = "true"
+
+[[set]]
+options = ["services.pipewire.alsa.enable"]
+input = "true"
+
+[[set]]
+options = ["services.pipewire.alsa.support32Bit"]
+input = "true"
+
+[[set]]
+options = ["services.pipewire.pulse.enable"]
+input = "true"
+
+# Without it the sound can stutter while the computer is busy.
+[[set]]
+options = ["security.rtkit.enable"]
+input = "true"
+
+[[set]]
+options = ["services.pipewire.raopOpenFirewall"]
+input = "true"
+when = { airplay = "yes" }
+
+[[set]]
+options = ["services.avahi.enable"]
+input = "true"
+when = { airplay = "yes" }
+
+[[set]]
+options = ["services.pipewire.extraConfig.pipewire.airplay"]
+nix = '{ "context.modules" = [ { name = "libpipewire-module-raop-discover"; } ]; }'
+when = { airplay = "yes" }
+
+[[package]]
+attr = "pavucontrol"
+when = { mixer = "yes" }
+
+[[note]]
+text = "Most desktops turn on PipeWire already. This then only adds what is missing."
+
+[[step]]
+id = "check"
+text = "Check that your speakers and microphones are in the list. A star marks the ones in use."
+command = "wpctl status"
+
+[[step]]
+id = "mixer"
+text = "If you hear nothing, choose another output device in Pavucontrol."
+command = "pavucontrol"
+when = { mixer = "yes" }

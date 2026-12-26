@@ -1,0 +1,115 @@
+id = "touchpad"
+category = "laptop"
+title = "Set up my touchpad"
+summary = "Chooses tapping and the direction of scrolling."
+keywords = "touchpad trackpad tap click scroll natural libinput"
+kinds = ["nixos"]
+effect = "login"
+
+[[question]]
+id = "desktop"
+kind = "choice"
+default = "x11"
+text = "Which desktop do you use?"
+help = "Desktops on Wayland have their own settings for the touchpad."
+
+[[question.choice]]
+value = "x11"
+text = "Xfce, Cinnamon, i3 or another one on X11"
+
+[[question.choice]]
+value = "plasma"
+text = "Plasma"
+on = "services.desktopManager.plasma6.enable"
+
+[[question.choice]]
+value = "gnome"
+text = "GNOME"
+on = "services.desktopManager.gnome.enable"
+
+[[question.choice]]
+value = "cosmic"
+text = "COSMIC"
+on = "services.desktopManager.cosmic.enable"
+
+[[question.choice]]
+value = "tiling"
+text = "Hyprland, Niri or Sway"
+
+[[question]]
+id = "tap"
+kind = "switch"
+default = "yes"
+text = "Tap to click"
+when = { desktop = "x11" }
+
+[[question]]
+id = "natural"
+kind = "switch"
+text = "Move the page with the fingers, as on a phone"
+when = { desktop = "x11" }
+
+[[question]]
+id = "typing"
+kind = "switch"
+default = "yes"
+text = "Ignore the touchpad while I type"
+when = { desktop = "x11" }
+
+[[set]]
+options = ["services.libinput.enable"]
+input = "true"
+
+[[set]]
+options = ["services.libinput.touchpad.tapping"]
+input = "true"
+when = { tap = "yes" }
+
+[[set]]
+options = ["services.libinput.touchpad.tapping"]
+input = "false"
+when = { tap = "no" }
+
+[[set]]
+options = ["services.libinput.touchpad.naturalScrolling"]
+input = "true"
+when = { natural = "yes" }
+
+[[set]]
+options = ["services.libinput.touchpad.naturalScrolling"]
+input = "false"
+when = { natural = "no" }
+
+[[set]]
+options = ["services.libinput.touchpad.disableWhileTyping"]
+input = "true"
+when = { typing = "yes" }
+
+[[set]]
+options = ["services.libinput.touchpad.disableWhileTyping"]
+input = "false"
+when = { typing = "no" }
+
+[[note]]
+text = "If your desktop has settings for the touchpad, they win over these."
+when = { desktop = "x11" }
+
+[[step]]
+id = "plasma"
+text = "Open the system settings of Plasma, search for Touchpad and choose tapping and scrolling there."
+when = { desktop = "plasma" }
+
+[[step]]
+id = "gnome"
+text = "Open the settings of GNOME, go to Mouse and Touchpad and choose tapping and scrolling there."
+when = { desktop = "gnome" }
+
+[[step]]
+id = "cosmic"
+text = "Open the settings of COSMIC, search for Touchpad and choose tapping and scrolling there."
+when = { desktop = "cosmic" }
+
+[[step]]
+id = "tiling"
+text = "Set the touchpad in the settings file of your window manager. Look for the part named input."
+when = { desktop = "tiling" }

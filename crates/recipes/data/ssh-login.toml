@@ -1,0 +1,72 @@
+id = "ssh-login"
+category = "networking"
+title = "Log in over SSH from another computer"
+summary = "Turns on the SSH server, so you can use this computer from a terminal elsewhere."
+keywords = "ssh sshd openssh server remote login terminal key"
+kinds = ["nixos"]
+
+[[question]]
+id = "key"
+kind = "text"
+check = "ssh-key"
+optional = true
+example = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl alice@laptop"
+text = "What is the public key of the other computer?"
+help = "The text in the file id_ed25519.pub in the folder .ssh there. The command ssh-keygen creates it. Leave this empty if your configuration has the key already."
+
+[[question]]
+id = "passwords"
+kind = "switch"
+text = "Allow to log in with a password"
+help = "Everyone who reaches this computer can then guess passwords."
+
+[[question]]
+id = "no-root"
+kind = "switch"
+rare = true
+text = "Never let root log in"
+help = "Tools that install a configuration as root over SSH stop working. Without this, root can log in with a key."
+
+[[set]]
+options = ["services.openssh.enable"]
+input = "true"
+
+[[set]]
+options = ["services.openssh.settings.PasswordAuthentication"]
+input = "false"
+when = { passwords = "no" }
+
+[[set]]
+options = ["services.openssh.settings.PasswordAuthentication"]
+input = "true"
+when = { passwords = "yes" }
+
+[[set]]
+options = ["services.openssh.settings.KbdInteractiveAuthentication"]
+input = "false"
+when = { passwords = "no" }
+
+[[set]]
+options = ["services.openssh.settings.PermitRootLogin"]
+input = "no"
+when = { no-root = "yes" }
+
+[[set]]
+options = ["users.users.{user}.openssh.authorizedKeys.keys"]
+input = "{answer.key}"
+
+[[refuse]]
+text = "Nobody could log in: there is no key for this user, and passwords are not allowed. Enter a key or allow passwords."
+unless = [
+    "users.users.{user}.openssh.authorizedKeys.keys",
+    "users.users.{user}.openssh.authorizedKeys.keyFiles",
+]
+when = { passwords = "no" }
+
+[[note]]
+text = "This opens port 22 in the firewall. From the internet this computer can only be reached if your router forwards the port."
+
+[[step]]
+id = "try"
+text = "Log in from the other computer, with the name or the address of this one. If you are connected over SSH now, keep that session open until it works."
+command = "ssh {user}@address"

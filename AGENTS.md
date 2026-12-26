@@ -16,6 +16,7 @@ Read the matching note in `docs/agents/` before changing its area:
 | [logging.md](docs/agents/logging.md)     | a `log` call or a Console message                                                   |
 | [toolchain.md](docs/agents/toolchain.md) | `Cargo.toml`, lints, flake checks, CI, the dev loop                                 |
 | [selftest.md](docs/agents/selftest.md)   | running or extending the self-test                                                  |
+| [recipes.md](docs/agents/recipes.md)     | writing or changing a recipe in `crates/recipes/data`                               |
 | [docs.md](docs/agents/docs.md)           | the user guide in `docs/src/`, its screenshots and `SUMMARY.md`                     |
 
 ## Layout
@@ -68,6 +69,9 @@ Read the matching note in `docs/agents/` before changing its area:
   listed twice, dead code, lints), each with the text of the fixed file.
 - `crates/catalog`: names, descriptions and icons of apps, from the list
   Snowfall makes of nixpkgs.
+- `crates/recipes`: the questions and settings of the Recipes page, one file per
+  recipe in `data`. It runs nothing, except in the ignored test behind
+  `scripts/recipe-check.sh`.
 - `crates/vulnix`: runs vulnix and keeps its last report and what the user has
   hidden.
 - `crates/sops`: names and recipients of a sops file. Nothing in it decrypts.

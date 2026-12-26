@@ -4,7 +4,9 @@ title = "Play my Steam games"
 summary = "Installs Steam with what it needs for games made for Linux and for Windows."
 keywords = "steam proton games gaming valve"
 kinds = ["nixos"]
-unfree = ["steam"]
+
+[[unfree]]
+attr = "steam"
 
 [[question]]
 id = "remote-play"

@@ -1,0 +1,147 @@
+id = "classic-desktop"
+category = "desktop"
+title = "Use a light or classic desktop"
+summary = "Installs Xfce, Cinnamon, Budgie or Pantheon, which look familiar and need less than others."
+keywords = "xfce cinnamon budgie pantheon desktop light classic mint elementary lightdm"
+kinds = ["nixos"]
+effect = "reboot"
+
+[[question]]
+id = "desktop"
+kind = "choice"
+default = "xfce"
+text = "Which desktop do you want?"
+
+[[question.choice]]
+value = "xfce"
+text = "Xfce"
+hint = "The lightest one, also for old computers."
+
+[[question.choice]]
+value = "cinnamon"
+text = "Cinnamon"
+hint = "The desktop of Linux Mint, with a menu and a panel at the bottom."
+
+[[question.choice]]
+value = "budgie"
+text = "Budgie"
+hint = "Modern and simple, with a panel."
+
+[[question.choice]]
+value = "pantheon"
+text = "Pantheon"
+hint = "The desktop of elementary OS, with a dock."
+
+[[question]]
+id = "login"
+kind = "choice"
+default = "new"
+text = "Which login screen should start?"
+help = "Only one can run."
+
+[[question.choice]]
+value = "new"
+text = "LightDM"
+hint = "It fits all of these desktops and replaces the login screen that you have now."
+
+[[question.choice]]
+value = "keep"
+text = "The one I have now"
+hint = "Pantheon cannot lock the screen without LightDM. GNOME needs its own login screen for that."
+
+[[set]]
+options = ["services.xserver.enable"]
+input = "true"
+
+[[set]]
+options = ["services.xserver.desktopManager.xfce.enable"]
+input = "true"
+when = { desktop = "xfce" }
+
+[[set]]
+options = ["services.desktopManager.cinnamon.enable", "services.xserver.desktopManager.cinnamon.enable"]
+input = "true"
+when = { desktop = "cinnamon" }
+
+[[set]]
+options = ["services.desktopManager.budgie.enable"]
+input = "true"
+when = { desktop = "budgie" }
+
+[[set]]
+options = ["services.desktopManager.pantheon.enable"]
+input = "true"
+when = { desktop = "pantheon" }
+
+[[set]]
+options = ["services.xserver.displayManager.lightdm.enable"]
+input = "true"
+when = { login = "new" }
+
+# Plasma and Niri name another session, and NixOS takes two names for a conflict.
+[[set]]
+options = ["services.displayManager.defaultSession"]
+nix = '"pantheon-wayland"'
+when = { desktop = "pantheon" }
+
+# Plasma names another program for it.
+[[set]]
+options = ["programs.gnupg.agent.pinentryPackage"]
+input = "pinentry-qt"
+on = "services.desktopManager.plasma6.enable"
+when = { desktop = "xfce" }
+
+# Budgie needs it, and Xfce turns it off.
+[[set]]
+options = ["programs.labwc.enable"]
+input = "true"
+on = "services.desktopManager.budgie.enable"
+when = { desktop = "xfce" }
+
+[[set]]
+options = ["programs.labwc.enable"]
+input = "true"
+on = "services.xserver.desktopManager.xfce.enable"
+when = { desktop = "budgie" }
+
+# The desktop turns it on, and NixOS refuses both.
+[[set]]
+options = ["services.power-profiles-daemon.enable"]
+input = "false"
+on = "services.tlp.enable"
+when = { desktop = ["cinnamon", "pantheon"] }
+
+[[set]]
+options = ["services.power-profiles-daemon.enable"]
+input = "false"
+on = "services.auto-cpufreq.enable"
+when = { desktop = ["cinnamon", "pantheon"] }
+
+[[exclude]]
+option = "services.greetd.enable"
+when = { login = "new" }
+
+[[refuse]]
+text = "No login screen is on, so there is nothing to keep. Choose the new one."
+unless = [
+    "services.displayManager.sddm.enable",
+    "services.displayManager.gdm.enable",
+    "services.displayManager.ly.enable",
+    "services.displayManager.cosmic-greeter.enable",
+    "services.displayManager.plasma-login-manager.enable",
+    "services.xserver.displayManager.lightdm.enable",
+    "services.greetd.enable",
+]
+when = { login = "keep" }
+
+[[note]]
+text = "A desktop that you use now stays installed. You choose between them on the login screen."
+
+[[step]]
+id = "fallback"
+before = true
+text = "Make sure that you can start the version of today from the boot menu. You need it if the new desktop does not start."
+
+[[step]]
+id = "session"
+text = "Choose the new desktop on the login screen if it offers several."

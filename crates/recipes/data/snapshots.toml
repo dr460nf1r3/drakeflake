@@ -1,0 +1,169 @@
+id = "snapshots"
+category = "backup"
+title = "Keep earlier versions of my files on this disk"
+summary = "Takes a snapshot of the home folders every hour, so you can undo a mistake."
+keywords = "snapshot btrfs zfs snapper undo history versions restore"
+kinds = ["nixos"]
+needs = "snapshots"
+
+[[question]]
+id = "system"
+kind = "choice"
+default = "btrfs"
+text = "Which file system do your home folders use?"
+
+[[question.choice]]
+value = "btrfs"
+text = "Btrfs"
+hint = "Uses Snapper."
+needs = "btrfs"
+
+[[question.choice]]
+value = "zfs"
+text = "ZFS"
+hint = "Uses the automatic snapshots of ZFS."
+needs = "zfs"
+
+[[question]]
+id = "keep"
+kind = "choice"
+default = "month"
+text = "How long should the versions be kept?"
+help = "There is one for each hour of the last day, then one for each day, week and month."
+
+[[question.choice]]
+value = "week"
+text = "One week"
+hint = "Needs the least space."
+
+[[question.choice]]
+value = "month"
+text = "One month"
+
+[[question.choice]]
+value = "year"
+text = "One year"
+hint = "Large files that you delete take up space for a year."
+
+[[set]]
+options = ["services.snapper.configs.home.SUBVOLUME"]
+input = "/home"
+when = { system = "btrfs" }
+
+[[set]]
+options = ["services.snapper.configs.home.TIMELINE_CREATE"]
+input = "true"
+when = { system = "btrfs" }
+
+[[set]]
+options = ["services.snapper.configs.home.TIMELINE_CLEANUP"]
+input = "true"
+when = { system = "btrfs" }
+
+[[set]]
+options = ["services.snapper.configs.home.TIMELINE_LIMIT_HOURLY"]
+input = "24"
+when = { system = "btrfs" }
+
+[[set]]
+options = ["services.snapper.configs.home.TIMELINE_LIMIT_DAILY"]
+input = "7"
+when = { system = "btrfs" }
+
+[[set]]
+options = ["services.snapper.configs.home.TIMELINE_LIMIT_WEEKLY"]
+input = "0"
+when = { system = "btrfs", keep = "week" }
+
+[[set]]
+options = ["services.snapper.configs.home.TIMELINE_LIMIT_WEEKLY"]
+input = "4"
+when = { system = "btrfs", keep = ["month", "year"] }
+
+[[set]]
+options = ["services.snapper.configs.home.TIMELINE_LIMIT_MONTHLY"]
+input = "0"
+when = { system = "btrfs", keep = ["week", "month"] }
+
+[[set]]
+options = ["services.snapper.configs.home.TIMELINE_LIMIT_MONTHLY"]
+input = "12"
+when = { system = "btrfs", keep = "year" }
+
+# Snapper keeps ten of them by default.
+[[set]]
+options = ["services.snapper.configs.home.TIMELINE_LIMIT_YEARLY"]
+input = "0"
+when = { system = "btrfs" }
+
+[[set]]
+options = ["services.zfs.autoSnapshot.enable"]
+input = "true"
+when = { system = "zfs" }
+
+[[set]]
+options = ["services.zfs.autoSnapshot.weekly"]
+input = "0"
+when = { system = "zfs", keep = "week" }
+
+[[set]]
+options = ["services.zfs.autoSnapshot.monthly"]
+input = "0"
+when = { system = "zfs", keep = ["week", "month"] }
+
+[[note]]
+text = "Snapshots are not a backup. They are on the same disk as your files and are lost with it."
+
+[[note]]
+text = "A deleted file keeps its space until the last snapshot that holds it is gone. If the disk gets full, delete old snapshots."
+
+[[step]]
+id = "subvolume"
+before = true
+must = true
+text = "Check that the home folders are a subvolume of their own. If the command shows an error, this recipe does not work with your disk."
+command = "sudo btrfs subvolume show /home"
+when = { system = "btrfs" }
+
+[[step]]
+id = "place"
+before = true
+text = "Create the place for the snapshots. Without it Snapper takes none."
+command = "sudo btrfs subvolume create /home/.snapshots"
+when = { system = "btrfs" }
+
+[[step]]
+id = "list"
+text = "Wait for the next full hour and list the snapshots."
+command = "sudo snapper -c home list"
+when = { system = "btrfs" }
+
+[[step]]
+id = "restore"
+text = "To get a file back, open the folder with the number of a snapshot and copy the file from there."
+command = "ls /home/.snapshots"
+when = { system = "btrfs" }
+
+[[step]]
+id = "dataset"
+text = "Find the name of the dataset with your home folders. It is in the first column."
+command = "zfs list /home"
+when = { system = "zfs" }
+
+[[step]]
+id = "allow"
+text = "Turn the snapshots on for this dataset. Without this step ZFS takes none. Replace DATASET with its name."
+command = "sudo zfs set com.sun:auto-snapshot=true DATASET"
+when = { system = "zfs" }
+
+[[step]]
+id = "list-zfs"
+text = "Wait a quarter of an hour and list the snapshots."
+command = "zfs list -t snapshot"
+when = { system = "zfs" }
+
+[[step]]
+id = "restore-zfs"
+text = "To get a file back, open the folder of a snapshot and copy the file from there."
+command = "ls /home/.zfs/snapshot"
+when = { system = "zfs" }

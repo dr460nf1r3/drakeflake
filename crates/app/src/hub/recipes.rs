@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use drakeflake_flake::PackageUser;
+use drakeflake_flake::{FlakeError, Nix, PackageUser, SystemKind, Target};
 use drakeflake_hardware::Facts;
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::{OptionName, PackageAttr};
@@ -43,6 +43,8 @@ pub struct Seen {
     pub files: BTreeMap<OptionName, Vec<String>>,
     /// `None` when the configuration is not the one of this computer.
     pub facts: Option<Box<Facts>>,
+    /// The names of the secrets that sops-nix puts on the system.
+    pub secrets: Vec<String>,
     pub problems: Vec<Problem>,
 }
 
@@ -51,6 +53,8 @@ pub struct Seen {
 pub struct Wanted {
     pub options: Vec<OptionName>,
     pub unfree: Vec<PackageAttr>,
+    /// A question asks for a secret.
+    pub secrets: bool,
     pub snapshots: Vec<Arc<ValueSnapshot>>,
 }
 
@@ -121,6 +125,11 @@ pub fn look(hub: &Arc<Hub>, wanted: Wanted) -> Ticket {
             }
 
             Ok(Seen {
+                secrets: if wanted.secrets {
+                    secrets(&job.nix, target)?
+                } else {
+                    Vec::new()
+                },
                 values,
                 files: files(job, target.local_dir().as_deref(), &wanted),
                 facts: hardware::root(target, &job.nix).map(|root| Box::new(Facts::read(&root))),
@@ -129,6 +138,18 @@ pub fn look(hub: &Arc<Hub>, wanted: Wanted) -> Ticket {
         },
         |mail, reply| mail.recipes.post(RecipesMsg::Seen(reply)),
     )
+}
+
+/// Of the configuration itself, since a home has a `config` of its own.
+fn secrets(nix: &Nix, target: &Target) -> Result<Vec<String>, FlakeError> {
+    let found = drakeflake_flake::secrets(nix, target)?;
+
+    Ok(found
+        .secrets
+        .into_iter()
+        .filter(|secret| secret.user.is_none() || target.kind == SystemKind::Home)
+        .map(|secret| secret.name)
+        .collect())
 }
 
 /// Names as the user knows them, without the generated files.

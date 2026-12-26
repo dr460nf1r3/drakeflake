@@ -1,4 +1,7 @@
+mod answers;
 mod recorded;
+
+use std::path::Path;
 
 use drakeflake_store::OptionDecl;
 use serde_json::json;
@@ -6,6 +9,7 @@ use serde_json::json;
 use super::*;
 use crate::hub::EvalError;
 use crate::hub::package_policy::{Kind, Problem};
+use crate::hub::test_support::{cancelling_hub, local_target, set_target};
 
 const PROFILES: &str = "services.power-profiles-daemon.enable";
 
@@ -24,16 +28,32 @@ fn index(names: &[&str]) -> Arc<drakeflake_store::OptionIndex> {
 
 /// The options of the recipes for Steam and the battery, without the ones that a test leaves out.
 fn model() -> RecipesModel {
-    let mut model = RecipesModel::default();
-
-    model.handle(RecipesMsg::Index(index(&[
+    model_of(&[
         "programs.steam.enable",
         PROFILES,
         "services.tlp.enable",
         "services.thermald.enable",
-    ])));
+    ])
+}
+
+fn model_of(options: &[&str]) -> RecipesModel {
+    let mut model = RecipesModel::new(cancelling_hub());
+
+    model.handle(RecipesMsg::Index(index(options)));
+
+    // Only now, or the model would remember the recipes in the state folder of the user.
+    set_target(&model.hub, Some(local_target(Path::new("/etc/nixos"))));
     model.refresh();
     model
+}
+
+fn listed(model: &RecipesModel, id: &str) -> Value {
+    let list = model.list();
+    let all = list.as_array().unwrap();
+    all.iter()
+        .find(|recipe| recipe["id"] == id)
+        .unwrap()
+        .clone()
 }
 
 /// Opens a recipe as if the configuration had just been read for it.
@@ -79,15 +99,10 @@ fn nothing_is_listed_without_options() {
 #[test]
 fn a_missing_option_is_named() {
     let model = model();
-    let list = model.list();
-    let flathub = list
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|recipe| recipe["id"] == "flathub")
-        .unwrap();
-
-    assert_eq!(flathub["missing"]["name"], "services.flatpak.enable");
+    assert_eq!(
+        listed(&model, "flathub")["missing"]["name"],
+        "services.flatpak.enable"
+    );
 }
 
 #[test]
@@ -125,6 +140,41 @@ fn a_recipe_is_remembered_once_it_is_staged() {
     model.remove();
     model.handle(RecipesMsg::Staged(Ok(())));
     assert!(model.memory.get("steam").is_none());
+}
+
+#[test]
+fn the_list_tells_a_staged_recipe_from_a_saved_one() {
+    let mut model = model();
+    open(&mut model, "steam", Seen::default());
+
+    let marks = |recipes: &RecipesModel| {
+        let list = recipes.list();
+        let steam = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|recipe| recipe["id"] == "steam")
+            .unwrap();
+
+        (steam["used"] == true, steam["saved"] == true)
+    };
+
+    assert_eq!(marks(&model), (false, false));
+
+    model.stage();
+    model.handle(RecipesMsg::Staged(Ok(())));
+    let mut plan = drakeflake_state::ManagedState::default();
+    plan.options.insert(
+        "programs.steam.enable".into(),
+        drakeflake_state::ManagedOption::typed("boolean", "true"),
+    );
+    model.hub.set_staged_plan(plan.clone());
+    model.refresh();
+    assert_eq!(marks(&model), (true, false));
+
+    model.handle(RecipesMsg::Changed(Box::new(plan)));
+    model.refresh();
+    assert_eq!(marks(&model), (true, true));
 }
 
 #[test]

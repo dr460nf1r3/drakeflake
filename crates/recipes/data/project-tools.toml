@@ -1,0 +1,40 @@
+id = "project-tools"
+category = "development"
+title = "Load project tools automatically"
+summary = "Gives you the compilers and tools of a project as soon as you enter its folder in a terminal."
+keywords = "direnv envrc shell project tools compiler develop environment"
+kinds = ["nixos", "darwin", "home"]
+effect = "login"
+
+[[question]]
+id = "who"
+kind = "who"
+text = "Who should use it?"
+
+[[set]]
+options = ["programs.direnv.enable"]
+input = "true"
+when = { who = "system" }
+
+[[set]]
+options = ["programs.direnv.enable"]
+input = "true"
+home = true
+when = { who = "home" }
+
+[[note]]
+text = "This uses direnv. A project needs a file named .envrc, and the file flake.nix or shell.nix with its tools. The page Dev Shells can create them."
+
+[[note]]
+text = "Home Manager also has to manage your shell, for example with programs.bash.enable. Otherwise the shell does not know about direnv."
+when = { who = "home" }
+
+[[step]]
+id = "write"
+text = "If a project has a flake.nix but no .envrc, create that file in its folder. For a shell.nix, write use nix instead."
+command = "echo 'use flake' > .envrc"
+
+[[step]]
+id = "allow"
+text = "Read the file .envrc of a project first, because it can run any command. Then allow it in its folder."
+command = "direnv allow"

@@ -1,0 +1,122 @@
+id = "terminal-tools"
+category = "terminal"
+title = "Improve my prompt and terminal tools"
+summary = "Shows more in the prompt, jumps to folders and searches files and old commands."
+keywords = "prompt starship zoxide fzf atuin terminal history search jump tools"
+kinds = ["nixos", "home"]
+
+[[question]]
+id = "who"
+kind = "who"
+default = "home"
+text = "Who should use them?"
+
+[[question]]
+id = "prompt"
+kind = "switch"
+default = "yes"
+text = "Show the folder, the Git branch and errors in the prompt"
+help = "Uses Starship."
+
+[[question]]
+id = "jump"
+kind = "switch"
+default = "yes"
+text = "Jump to folders by a part of their name"
+help = "Uses zoxide. The command z followed by a part of the name goes to a folder that you visited before."
+
+[[question]]
+id = "search"
+kind = "switch"
+default = "yes"
+text = "Search files, folders and old commands while typing"
+help = "Uses fzf. Ctrl+T finds files, Alt+C folders and Ctrl+R old commands."
+
+[[question]]
+id = "history"
+kind = "switch"
+text = "Keep a larger history of commands"
+help = "Uses Atuin, which also remembers when and where a command ran. It takes over Ctrl+R and the up key."
+
+[[set]]
+options = ["programs.starship.enable"]
+input = "true"
+when = { prompt = "yes", who = "system" }
+
+[[set]]
+options = ["programs.zoxide.enable"]
+input = "true"
+when = { jump = "yes", who = "system" }
+
+[[set]]
+options = ["programs.fzf.keybindings"]
+input = "true"
+when = { search = "yes", who = "system" }
+
+[[set]]
+options = ["programs.fzf.fuzzyCompletion"]
+input = "true"
+when = { search = "yes", who = "system" }
+
+[[set]]
+options = ["programs.atuin.enable"]
+input = "true"
+when = { history = "yes", who = "system" }
+
+# An empty command leaves Ctrl+R to Atuin.
+[[set]]
+options = ["environment.variables.FZF_CTRL_R_COMMAND"]
+nix = '""'
+when = { search = "yes", history = "yes", who = "system" }
+
+[[set]]
+options = ["programs.starship.enable"]
+input = "true"
+home = true
+when = { prompt = "yes", who = "home" }
+
+[[set]]
+options = ["programs.zoxide.enable"]
+input = "true"
+home = true
+when = { jump = "yes", who = "home" }
+
+[[set]]
+options = ["programs.fzf.enable"]
+input = "true"
+home = true
+when = { search = "yes", who = "home" }
+
+[[set]]
+options = ["programs.atuin.enable"]
+input = "true"
+home = true
+when = { history = "yes", who = "home" }
+
+[[set]]
+options = [
+    "programs.fzf.historyWidget.command",
+    "home.sessionVariables.FZF_CTRL_R_COMMAND",
+]
+nix = '""'
+home = true
+when = { search = "yes", history = "yes", who = "home" }
+
+[[note]]
+text = "Home Manager adds the tools only to a shell that it manages. If nothing changes in your terminal, use the recipe for a friendlier shell first and keep its settings in your home."
+when = { who = "home" }
+
+[[note]]
+text = "Atuin keeps your commands on this computer. It sends them to a server only after you create an account for it, and encrypts them before."
+when = { history = "yes" }
+
+[[step]]
+id = "font"
+text = "Open a new terminal. If the prompt shows empty boxes, install a Nerd Font and choose it in the settings of your terminal app."
+when = { prompt = "yes" }
+
+[[step]]
+id = "import"
+text = "Copy the commands of your old history to Atuin."
+command = "atuin import auto"
+when = { history = "yes" }

@@ -1,22 +1,25 @@
 //! What staging the answers would change, compared with the loaded configuration and the plan.
 
-mod items;
+mod bundle;
 mod now;
 mod release;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
-use drakeflake_render::{OptionName, PackageAttr, UserName};
-use drakeflake_state::{ManagedOption, ManagedState};
-use items::{is_expression, items, separator};
-use now::{Now, now};
+use bundle::packages;
+pub use bundle::{Bundle, PackageMove};
+use drakeflake_render::{OptionName, PackageAttr};
+use drakeflake_state::{InputMode, ManagedOption, ManagedState};
+use drakeflake_validate::{ValueShape, value_shape};
+use now::{Now, has_value, now};
 use release::{packages_of, release};
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::form::{Form, Wanted, WantedPackage};
+use crate::items::{join, separator};
 use crate::memory::{Memory, Record, Used, UsedPackage};
 use crate::recipe::Choices;
 
@@ -52,7 +55,7 @@ pub enum RowState {
     Set,
     /// The user keeps the present value.
     Kept,
-    /// The app holds a list as an expression, which cannot take another item.
+    /// The app holds the list in a way that cannot take what the recipe adds.
     Expression,
 }
 
@@ -78,66 +81,14 @@ pub struct Conflict {
     pub off: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PackageMove {
-    pub attr: PackageAttr,
-    pub home: Option<UserName>,
-    pub add: bool,
-}
-
-/// What the changes list stages as a whole or not at all.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Bundle {
-    /// `None` takes the option out of the generated file.
-    pub options: Vec<(OptionName, Option<ManagedOption>)>,
-    pub packages: Vec<PackageMove>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Outcome {
     pub rows: Vec<Row>,
     pub conflicts: Vec<Conflict>,
+    /// Why the answers would do harm.
+    pub refusals: Vec<String>,
     pub bundle: Bundle,
     pub record: Record,
-}
-
-impl Bundle {
-    #[must_use = "only looks at the bundle"]
-    pub const fn is_empty(&self) -> bool {
-        self.options.is_empty() && self.packages.is_empty()
-    }
-
-    fn between(plan: &ManagedState, then: &ManagedState) -> Self {
-        let set = then
-            .options
-            .iter()
-            .filter(|(name, option)| plan.options.get(*name) != Some(*option))
-            .map(|(name, option)| (name.clone(), Some(option.clone())));
-
-        let unset = plan
-            .options
-            .keys()
-            .filter(|name| !then.options.contains_key(*name))
-            .map(|name| (name.clone(), None));
-
-        let (before, after) = (packages(plan), packages(then));
-
-        let packages = after
-            .difference(&before)
-            .map(|package| (package, true))
-            .chain(before.difference(&after).map(|package| (package, false)))
-            .map(|((home, attr), add)| PackageMove {
-                attr: (*attr).clone(),
-                home: home.cloned(),
-                add,
-            })
-            .collect();
-
-        Self {
-            options: set.chain(unset).collect(),
-            packages,
-        }
-    }
 }
 
 impl Outcome {
@@ -154,7 +105,7 @@ impl Outcome {
         let mut outcome = Self {
             conflicts: conflicts(form, choices, config),
             record: Record {
-                choices: choices.clone(),
+                choices: worth_keeping(form, choices),
                 ticked: old.map(|old| old.ticked.clone()).unwrap_or_default(),
                 ..Record::default()
             },
@@ -170,6 +121,7 @@ impl Outcome {
                 let wanted = Wanted {
                     known: rival.known.clone(),
                     input: "false".to_owned(),
+                    mode: InputMode::Typed,
                 };
 
                 outcome.set(&wanted, config, old, &mut then);
@@ -179,6 +131,18 @@ impl Outcome {
         for package in &form.packages {
             outcome.add(package, config, old, &mut then);
         }
+
+        outcome.refusals = form
+            .refusals
+            .iter()
+            .filter(|refusal| {
+                !refusal
+                    .unless
+                    .iter()
+                    .any(|known| has_value(known, config, &then))
+            })
+            .map(|refusal| refusal.text.to_owned())
+            .collect();
 
         outcome.bundle = Bundle::between(config.plan, &then);
         outcome
@@ -214,8 +178,17 @@ impl Outcome {
         } = now(wanted, config);
 
         let kept = replaces && self.record.choices.kept.contains(name);
-        let in_expression =
-            separator(&wanted.known.type_name).is_some() && planned.is_some_and(is_expression);
+
+        // What the recipe itself put there is already out.
+        let in_expression = is_list(wanted)
+            && then.options.get(name).is_some_and(|other| {
+                let is_same = other.mode == wanted.mode && other.input == wanted.input;
+                let takes_items = other.mode == InputMode::Typed
+                    && wanted.mode == InputMode::Typed
+                    && separator(&wanted.known.type_name).is_some();
+
+                !is_same && !takes_items
+            });
 
         let state = match (fits, kept, in_expression) {
             (true, _, _) => RowState::Fits,
@@ -257,6 +230,7 @@ impl Outcome {
             name.clone(),
             Used {
                 input: if staged { adds } else { wanted.input.clone() },
+                mode: wanted.mode,
                 staged,
             },
         );
@@ -318,32 +292,51 @@ impl Outcome {
     }
 }
 
+/// A typed answer that is wrong stays out of the file, since it can be a private key.
+fn worth_keeping(form: &Form<'_>, choices: &Choices) -> Choices {
+    let mut kept = choices.clone();
+
+    let typed = form
+        .recipe
+        .questions
+        .iter()
+        .filter(|question| question.kind.is_typed());
+
+    for question in typed {
+        let is_right = form
+            .questions
+            .iter()
+            .any(|asked| asked.question == question && asked.problem.is_none());
+
+        if !is_right {
+            kept.answers.remove(&question.id);
+        }
+    }
+
+    kept
+}
+
 /// Keeps the priority and the host that the user gave the option.
 fn put(then: &mut ManagedState, wanted: &Wanted, planned: Option<&ManagedOption>, adds: &str) {
     let type_name = &wanted.known.type_name;
     let released = then.options.get(&wanted.known.option);
 
-    let input = match (separator(type_name), released) {
-        (Some(separator), Some(released)) => {
-            let mut all = items(&released.input, separator);
-
-            for item in items(adds, separator) {
-                if !all.contains(&item) {
-                    all.push(item);
-                }
-            }
-
-            all.join(&separator.to_string())
+    let input = match (wanted.mode, separator(type_name), released) {
+        (InputMode::Typed, Some(separator), Some(released)) => {
+            join(&released.input, adds, separator)
         }
-        (None, _) | (_, None) => adds.to_owned(),
+        (InputMode::Expression, _, _) | (_, None, _) | (_, _, None) => adds.to_owned(),
     };
 
     let option = match planned {
-        Some(planned) if !is_expression(planned) => ManagedOption {
+        Some(planned) if planned.mode == wanted.mode => ManagedOption {
             input,
             ..planned.clone()
         },
-        Some(_) | None => ManagedOption::typed(type_name, input),
+        Some(_) | None => ManagedOption {
+            mode: wanted.mode,
+            ..ManagedOption::typed(type_name, input)
+        },
     };
 
     then.options.insert(wanted.known.option.clone(), option);
@@ -356,6 +349,7 @@ fn conflicts(form: &Form<'_>, choices: &Choices, config: &Config<'_>) -> Vec<Con
             let on = Wanted {
                 known: rival.known.clone(),
                 input: "true".to_owned(),
+                mode: InputMode::Typed,
             };
 
             now(&on, config).fits
@@ -368,13 +362,10 @@ fn conflicts(form: &Form<'_>, choices: &Choices, config: &Config<'_>) -> Vec<Con
         .collect()
 }
 
-fn packages(state: &ManagedState) -> BTreeSet<(Option<&UserName>, &PackageAttr)> {
-    let system = state.packages.iter().map(|attr| (None, attr));
+fn is_expression(option: &ManagedOption) -> bool {
+    option.mode == InputMode::Expression
+}
 
-    let homes = state
-        .home_packages
-        .iter()
-        .flat_map(|(user, attrs)| attrs.iter().map(move |attr| (Some(user), attr)));
-
-    system.chain(homes).collect()
+fn is_list(wanted: &Wanted) -> bool {
+    value_shape(&wanted.known.type_name) == ValueShape::List
 }

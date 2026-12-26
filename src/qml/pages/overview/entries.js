@@ -25,7 +25,7 @@ function actions() {
             mode: "vm"
         }), entry(qsTr("Update All Inputs"), qsTr("Lock every flake input to its newest version"), qsTr("flake update upgrade lock"), {
             kind: "update-inputs"
-        }), entry(qsTr("Check Inputs for Updates"), qsTr("Ask upstream for newer versions"), qsTr("flake lock outdated"), section("inputs")), entry(qsTr("Clean Up Old Generations"), qsTr("Delete old systems and free disk space"), qsTr("garbage collect gc"), section("cleanup")), entry(qsTr("Create an Image"), qsTr("ISO, VM or cloud image of a host"), qsTr("iso qcow vm image"), imageSection()), entry(qsTr("Start Another Host in a VM"), qsTr("Try a host in QEMU"), qsTr("qemu virtual machine test"), imageSection()), entry(qsTr("Review and Apply Changes"), qsTr("Staged changes, preview and apply"), qsTr("staged save apply"), section("changes")), entry(qsTr("Setup Assistant"), qsTr("Choose the flake, host and output file again"), qsTr("wizard first start import"), {
+        }), entry(qsTr("Check Inputs for Updates"), qsTr("Ask upstream for newer versions"), qsTr("flake lock outdated"), section("inputs")), entry(qsTr("Clean Up Old Generations"), qsTr("Delete old systems and free disk space"), qsTr("garbage collect gc"), section("cleanup")), entry(qsTr("Create an Image"), qsTr("ISO, VM or cloud image of a host"), qsTr("iso qcow vm image"), nixosActions()), entry(qsTr("Start Another Host in a VM"), qsTr("Try a host in QEMU"), qsTr("qemu virtual machine test"), nixosActions()), entry(qsTr("Apply Known Fixes for My Laptop Model"), qsTr("Find Modules under Your Hardware on the Actions page"), qsTr("nixos-hardware computer thinkpad framework dell asus module quirks"), nixosActions()), entry(qsTr("Review and Apply Changes"), qsTr("Staged changes, preview and apply"), qsTr("staged save apply"), section("changes")), entry(qsTr("Setup Assistant"), qsTr("Choose the flake, host and output file again"), qsTr("wizard first start import"), {
             kind: "setup"
         }), entry(qsTr("Take the Tour"), qsTr("Change one setting, step by step"), qsTr("tutorial introduction learn first start help"), {
             kind: "tour"
@@ -43,7 +43,7 @@ function settingsTab(tab) {
     };
 }
 
-function imageSection() {
+function nixosActions() {
     return Object.assign(section("actions"), {
         images: true
     });

@@ -1,0 +1,49 @@
+id = "bluetooth"
+category = "devices"
+title = "Use Bluetooth devices"
+summary = "Turns Bluetooth on for headphones, keyboards, mice and game controllers."
+keywords = "bluetooth headphones headset keyboard mouse controller wireless pair blueman"
+kinds = ["nixos"]
+
+[[question]]
+id = "start"
+kind = "switch"
+default = "yes"
+text = "Turn Bluetooth on when the computer starts"
+help = "A Bluetooth keyboard can only be used on the login screen with this."
+
+[[question]]
+id = "blueman"
+kind = "switch"
+text = "Add a window to pair devices"
+help = "Installs Blueman. Plasma, GNOME, COSMIC and Cinnamon have their own, so you do not need it there."
+
+[[set]]
+options = ["hardware.bluetooth.enable"]
+input = "true"
+
+[[set]]
+options = ["hardware.bluetooth.powerOnBoot"]
+input = "true"
+when = { start = "yes" }
+
+[[set]]
+options = ["hardware.bluetooth.powerOnBoot"]
+input = "false"
+when = { start = "no" }
+
+[[set]]
+options = ["services.blueman.enable"]
+input = "true"
+when = { blueman = "yes" }
+
+[[step]]
+id = "pair"
+text = "Put the device into pairing mode and pair it in the Bluetooth settings of your desktop."
+when = { blueman = "no" }
+
+[[step]]
+id = "pair-blueman"
+text = "Put the device into pairing mode and pair it in Blueman."
+command = "blueman-manager"
+when = { blueman = "yes" }

@@ -1,0 +1,325 @@
+id = "documents"
+category = "apps"
+title = "Write documents with spell check"
+summary = "Installs LibreOffice with a dictionary for your language."
+keywords = "libreoffice office writer documents spelling dictionary spreadsheet word"
+kinds = ["nixos", "home"]
+
+[[question]]
+id = "language"
+kind = "choice"
+default = "none"
+text = "In which language do you write besides English?"
+help = "American English is always there. More languages are on the page Packages, below hunspellDicts."
+
+[[question.choice]]
+value = "none"
+text = "Only English"
+
+[[question.choice]]
+value = "en-gb"
+text = "British English"
+
+[[question.choice]]
+value = "cs"
+text = "Czech"
+
+[[question.choice]]
+value = "da"
+text = "Danish"
+
+[[question.choice]]
+value = "nl"
+text = "Dutch"
+
+[[question.choice]]
+value = "fr"
+text = "French"
+
+[[question.choice]]
+value = "de"
+text = "German"
+
+[[question.choice]]
+value = "el"
+text = "Greek"
+
+[[question.choice]]
+value = "hu"
+text = "Hungarian"
+
+[[question.choice]]
+value = "it"
+text = "Italian"
+
+[[question.choice]]
+value = "nb"
+text = "Norwegian"
+
+[[question.choice]]
+value = "pl"
+text = "Polish"
+
+[[question.choice]]
+value = "pt-br"
+text = "Portuguese (Brazil)"
+
+[[question.choice]]
+value = "pt"
+text = "Portuguese (Portugal)"
+
+[[question.choice]]
+value = "ro"
+text = "Romanian"
+
+[[question.choice]]
+value = "ru"
+text = "Russian"
+
+[[question.choice]]
+value = "es"
+text = "Spanish"
+
+[[question.choice]]
+value = "sv"
+text = "Swedish"
+
+[[question.choice]]
+value = "tr"
+text = "Turkish"
+
+[[question.choice]]
+value = "uk"
+text = "Ukrainian"
+
+[[question]]
+id = "who"
+kind = "who"
+text = "Who should use it?"
+
+[[question]]
+id = "desktop"
+kind = "choice"
+default = "other"
+text = "Which desktop do you use?"
+
+[[question.choice]]
+value = "other"
+text = "GNOME or another one"
+
+[[question.choice]]
+value = "plasma"
+text = "Plasma"
+hint = "Installs the version that looks like the other apps of Plasma."
+on = "services.desktopManager.plasma6.enable"
+
+[[package]]
+attr = "libreoffice"
+when = { who = "system", desktop = "other" }
+
+[[package]]
+attr = "libreoffice-qt"
+when = { who = "system", desktop = "plasma" }
+
+[[package]]
+attr = "hunspell"
+when = { who = "system" }
+
+[[package]]
+attr = "hunspellDicts.en_US"
+when = { who = "system" }
+
+[[package]]
+attr = "hunspellDicts.en_GB-ise"
+when = { who = "system", language = "en-gb" }
+
+[[package]]
+attr = "hunspellDicts.cs_CZ"
+when = { who = "system", language = "cs" }
+
+[[package]]
+attr = "hunspellDicts.da_DK"
+when = { who = "system", language = "da" }
+
+[[package]]
+attr = "hunspellDicts.nl_NL"
+when = { who = "system", language = "nl" }
+
+[[package]]
+attr = "hunspellDicts.fr-any"
+when = { who = "system", language = "fr" }
+
+[[package]]
+attr = "hunspellDicts.de_DE"
+when = { who = "system", language = "de" }
+
+[[package]]
+attr = "hunspellDicts.el_GR"
+when = { who = "system", language = "el" }
+
+[[package]]
+attr = "hunspellDicts.hu_HU"
+when = { who = "system", language = "hu" }
+
+[[package]]
+attr = "hunspellDicts.it_IT"
+when = { who = "system", language = "it" }
+
+[[package]]
+attr = "hunspellDicts.nb_NO"
+when = { who = "system", language = "nb" }
+
+[[package]]
+attr = "hunspellDicts.pl_PL"
+when = { who = "system", language = "pl" }
+
+[[package]]
+attr = "hunspellDicts.pt_BR"
+when = { who = "system", language = "pt-br" }
+
+[[package]]
+attr = "hunspellDicts.pt_PT"
+when = { who = "system", language = "pt" }
+
+[[package]]
+attr = "hunspellDicts.ro_RO"
+when = { who = "system", language = "ro" }
+
+[[package]]
+attr = "hunspellDicts.ru_RU"
+when = { who = "system", language = "ru" }
+
+[[package]]
+attr = "hunspellDicts.es_ES"
+when = { who = "system", language = "es" }
+
+[[package]]
+attr = "hunspellDicts.sv_SE"
+when = { who = "system", language = "sv" }
+
+[[package]]
+attr = "hunspellDicts.tr_TR"
+when = { who = "system", language = "tr" }
+
+[[package]]
+attr = "hunspellDicts.uk_UA"
+when = { who = "system", language = "uk" }
+
+[[package]]
+attr = "libreoffice"
+home = true
+when = { who = "home", desktop = "other" }
+
+[[package]]
+attr = "libreoffice-qt"
+home = true
+when = { who = "home", desktop = "plasma" }
+
+[[package]]
+attr = "hunspell"
+home = true
+when = { who = "home" }
+
+[[package]]
+attr = "hunspellDicts.en_US"
+home = true
+when = { who = "home" }
+
+[[package]]
+attr = "hunspellDicts.en_GB-ise"
+home = true
+when = { who = "home", language = "en-gb" }
+
+[[package]]
+attr = "hunspellDicts.cs_CZ"
+home = true
+when = { who = "home", language = "cs" }
+
+[[package]]
+attr = "hunspellDicts.da_DK"
+home = true
+when = { who = "home", language = "da" }
+
+[[package]]
+attr = "hunspellDicts.nl_NL"
+home = true
+when = { who = "home", language = "nl" }
+
+[[package]]
+attr = "hunspellDicts.fr-any"
+home = true
+when = { who = "home", language = "fr" }
+
+[[package]]
+attr = "hunspellDicts.de_DE"
+home = true
+when = { who = "home", language = "de" }
+
+[[package]]
+attr = "hunspellDicts.el_GR"
+home = true
+when = { who = "home", language = "el" }
+
+[[package]]
+attr = "hunspellDicts.hu_HU"
+home = true
+when = { who = "home", language = "hu" }
+
+[[package]]
+attr = "hunspellDicts.it_IT"
+home = true
+when = { who = "home", language = "it" }
+
+[[package]]
+attr = "hunspellDicts.nb_NO"
+home = true
+when = { who = "home", language = "nb" }
+
+[[package]]
+attr = "hunspellDicts.pl_PL"
+home = true
+when = { who = "home", language = "pl" }
+
+[[package]]
+attr = "hunspellDicts.pt_BR"
+home = true
+when = { who = "home", language = "pt-br" }
+
+[[package]]
+attr = "hunspellDicts.pt_PT"
+home = true
+when = { who = "home", language = "pt" }
+
+[[package]]
+attr = "hunspellDicts.ro_RO"
+home = true
+when = { who = "home", language = "ro" }
+
+[[package]]
+attr = "hunspellDicts.ru_RU"
+home = true
+when = { who = "home", language = "ru" }
+
+[[package]]
+attr = "hunspellDicts.es_ES"
+home = true
+when = { who = "home", language = "es" }
+
+[[package]]
+attr = "hunspellDicts.sv_SE"
+home = true
+when = { who = "home", language = "sv" }
+
+[[package]]
+attr = "hunspellDicts.tr_TR"
+home = true
+when = { who = "home", language = "tr" }
+
+[[package]]
+attr = "hunspellDicts.uk_UA"
+home = true
+when = { who = "home", language = "uk" }
+
+[[step]]
+id = "restart"
+text = "If LibreOffice is open, close all its windows and start it again. Then choose the language of the text in the menu Tools, below Language."

@@ -1,0 +1,101 @@
+id = "code-editor"
+category = "development"
+title = "Write code in a modern editor"
+summary = "Installs an editor with highlighting, completion and extensions for programming."
+keywords = "vscode vscodium zed editor code ide programming nixd"
+kinds = ["nixos", "darwin", "home"]
+
+[[question]]
+id = "editor"
+kind = "choice"
+default = "vscodium"
+text = "Which editor do you want?"
+
+[[question.choice]]
+value = "vscodium"
+text = "VSCodium"
+hint = "The free build of Visual Studio Code, without the data collection of Microsoft. A few extensions of Microsoft are missing in its store."
+
+[[question.choice]]
+value = "vscode"
+text = "Visual Studio Code"
+hint = "The build of Microsoft with all extensions. It is not free software and sends usage data to Microsoft, unless you turn that off in its settings."
+
+[[question.choice]]
+value = "zed"
+text = "Zed"
+hint = "A small and fast editor. It needs a graphics card with Vulkan."
+
+[[question]]
+id = "nix"
+kind = "switch"
+text = "Check and format Nix files"
+help = "Installs nixd and nixfmt, which the editor uses for the files of your configuration."
+
+[[question]]
+id = "who"
+kind = "who"
+text = "Who should use it?"
+
+[[package]]
+attr = "vscodium"
+when = { editor = "vscodium", who = "system" }
+
+[[package]]
+attr = "vscodium"
+home = true
+when = { editor = "vscodium", who = "home" }
+
+[[package]]
+attr = "vscode"
+when = { editor = "vscode", who = "system" }
+
+[[package]]
+attr = "vscode"
+home = true
+when = { editor = "vscode", who = "home" }
+
+[[package]]
+attr = "zed-editor"
+when = { editor = "zed", who = "system" }
+
+[[package]]
+attr = "zed-editor"
+home = true
+when = { editor = "zed", who = "home" }
+
+[[package]]
+attr = "nixd"
+when = { nix = "yes", who = "system" }
+
+[[package]]
+attr = "nixfmt"
+when = { nix = "yes", who = "system" }
+
+[[package]]
+attr = "nixd"
+home = true
+when = { nix = "yes", who = "home" }
+
+[[package]]
+attr = "nixfmt"
+home = true
+when = { nix = "yes", who = "home" }
+
+[[unfree]]
+attr = "vscode"
+when = { editor = "vscode" }
+
+[[note]]
+text = "You install extensions in the editor itself. Some bring programs that do not start on NixOS. The recipe for downloaded programs helps with them."
+when = { kind = "nixos" }
+
+[[step]]
+id = "nix-extension"
+text = "Install the extension Nix IDE and turn on its setting Enable Language Server. Enter nixd as the path of the server."
+when = { nix = "yes", editor = ["vscodium", "vscode"] }
+
+[[step]]
+id = "nix-zed"
+text = "Install the extension Nix in Zed."
+when = { nix = "yes", editor = "zed" }

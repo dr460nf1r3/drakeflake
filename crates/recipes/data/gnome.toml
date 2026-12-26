@@ -1,0 +1,91 @@
+id = "gnome"
+category = "desktop"
+title = "Use the GNOME desktop"
+summary = "Installs GNOME with its apps and its login screen."
+keywords = "gnome desktop gdm environment gtk"
+kinds = ["nixos"]
+effect = "reboot"
+
+[[question]]
+id = "login"
+kind = "choice"
+default = "new"
+text = "Which login screen should start?"
+help = "Only one can run."
+
+[[question.choice]]
+value = "new"
+text = "The one of GNOME"
+hint = "GDM. It replaces the login screen that you have now."
+
+[[question.choice]]
+value = "keep"
+text = "The one I have now"
+hint = "GNOME cannot lock the screen then."
+
+[[question]]
+id = "no-apps"
+kind = "switch"
+rare = true
+text = "Leave out the apps of GNOME"
+help = "Only the desktop and its settings are installed, without a file manager, a calendar or a text editor."
+
+[[set]]
+options = ["services.desktopManager.gnome.enable"]
+input = "true"
+
+[[set]]
+options = ["services.displayManager.gdm.enable"]
+input = "true"
+when = { login = "new" }
+
+[[set]]
+options = ["services.gnome.core-apps.enable"]
+input = "false"
+when = { no-apps = "yes" }
+
+# Plasma names another program for it, and NixOS takes two for a conflict.
+[[set]]
+options = ["programs.ssh.askPassword"]
+nix = '"${pkgs.kdePackages.ksshaskpass}/bin/ksshaskpass"'
+on = "services.desktopManager.plasma6.enable"
+
+# The desktop turns it on, and NixOS refuses both.
+[[set]]
+options = ["services.power-profiles-daemon.enable"]
+input = "false"
+on = "services.tlp.enable"
+
+[[set]]
+options = ["services.power-profiles-daemon.enable"]
+input = "false"
+on = "services.auto-cpufreq.enable"
+
+[[exclude]]
+option = "services.greetd.enable"
+when = { login = "new" }
+
+[[refuse]]
+text = "No login screen is on, so there is nothing to keep. Choose the new one."
+unless = [
+    "services.displayManager.sddm.enable",
+    "services.displayManager.gdm.enable",
+    "services.displayManager.ly.enable",
+    "services.displayManager.cosmic-greeter.enable",
+    "services.displayManager.plasma-login-manager.enable",
+    "services.xserver.displayManager.lightdm.enable",
+    "services.greetd.enable",
+]
+when = { login = "keep" }
+
+[[note]]
+text = "A desktop that you use now stays installed. You choose between them on the login screen."
+
+[[step]]
+id = "fallback"
+before = true
+text = "Make sure that you can start the version of today from the boot menu. You need it if the new desktop does not start."
+
+[[step]]
+id = "session"
+text = "Choose GNOME on the login screen if it offers several desktops."

@@ -1,0 +1,77 @@
+id = "cosmic"
+category = "desktop"
+title = "Use the COSMIC desktop"
+summary = "Installs the desktop that System76 makes for Pop!_OS."
+keywords = "cosmic desktop system76 environment tiling"
+kinds = ["nixos"]
+effect = "reboot"
+
+[[question]]
+id = "login"
+kind = "choice"
+default = "new"
+text = "Which login screen should start?"
+help = "Only one can run."
+
+[[question.choice]]
+value = "new"
+text = "The one of COSMIC"
+hint = "COSMIC Greeter. It replaces the login screen that you have now."
+
+[[question.choice]]
+value = "keep"
+text = "The one I have now"
+hint = "GNOME and Pantheon can lock the screen only with their own login screen. Keep it if you use one of them too."
+
+[[question]]
+id = "clipboard"
+kind = "switch"
+rare = true
+text = "Allow clipboard managers"
+help = "Every program can then read what you copy, also passwords."
+
+[[set]]
+options = ["services.desktopManager.cosmic.enable"]
+input = "true"
+
+[[set]]
+options = ["services.displayManager.cosmic-greeter.enable"]
+input = "true"
+when = { login = "new" }
+
+[[set]]
+options = ["environment.sessionVariables.COSMIC_DATA_CONTROL_ENABLED"]
+input = "1"
+when = { clipboard = "yes" }
+
+[[refuse]]
+text = "No login screen is on, so there is nothing to keep. Choose the new one."
+unless = [
+    "services.displayManager.sddm.enable",
+    "services.displayManager.gdm.enable",
+    "services.displayManager.ly.enable",
+    "services.displayManager.cosmic-greeter.enable",
+    "services.displayManager.plasma-login-manager.enable",
+    "services.xserver.displayManager.lightdm.enable",
+    "services.greetd.enable",
+]
+when = { login = "keep" }
+
+[[note]]
+text = "A desktop that you use now stays installed. You choose between them on the login screen."
+
+[[note]]
+text = "If your files set up greetd with another login screen, take that out first. The login screen of COSMIC uses greetd too."
+when = { login = "new" }
+
+[[note]]
+text = "COSMIC is young and changes a lot. Keep another desktop until you know that it works for you."
+
+[[step]]
+id = "fallback"
+before = true
+text = "Make sure that you can start the version of today from the boot menu. You need it if the new desktop does not start."
+
+[[step]]
+id = "session"
+text = "Choose COSMIC on the login screen if it offers several desktops."

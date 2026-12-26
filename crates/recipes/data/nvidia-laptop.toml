@@ -1,0 +1,115 @@
+id = "nvidia-laptop"
+category = "graphics"
+title = "Use both graphics chips in my NVIDIA laptop"
+summary = "Saves battery with the chip in the processor and uses the NVIDIA chip for games."
+keywords = "hybrid prime optimus nvidia laptop offload graphics dual gpu"
+kinds = ["nixos"]
+needs = "hybrid-graphics"
+effect = "reboot"
+
+[[question]]
+id = "mode"
+kind = "choice"
+default = "offload"
+text = "What matters more?"
+
+[[question.choice]]
+value = "offload"
+text = "A long battery life"
+hint = "The NVIDIA chip works only for the programs that you start with it."
+
+[[question.choice]]
+value = "sync"
+text = "Speed"
+hint = "The NVIDIA chip works all the time. This works only with desktops on X11, not on Wayland."
+
+[[question]]
+id = "sleep"
+kind = "switch"
+text = "Turn the NVIDIA chip off while nothing uses it"
+help = "Only for RTX cards and GTX 16 or newer. Turn this off again if the laptop freezes or does not wake up."
+when = { mode = "offload" }
+
+[[set]]
+options = ["hardware.nvidia.prime.intelBusId"]
+input = "{bus.intel}"
+
+[[set]]
+options = ["hardware.nvidia.prime.amdgpuBusId"]
+input = "{bus.amd}"
+
+[[set]]
+options = ["hardware.nvidia.prime.nvidiaBusId"]
+input = "{bus.nvidia}"
+
+[[set]]
+options = ["hardware.nvidia.prime.offload.enable"]
+input = "true"
+when = { mode = "offload" }
+
+[[set]]
+options = ["hardware.nvidia.prime.offload.enableOffloadCmd"]
+input = "true"
+when = { mode = "offload" }
+
+[[set]]
+options = ["hardware.nvidia.prime.sync.enable"]
+input = "false"
+when = { mode = "offload" }
+
+[[set]]
+options = ["hardware.nvidia.powerManagement.enable"]
+input = "true"
+when = { sleep = "yes" }
+
+[[set]]
+options = ["hardware.nvidia.powerManagement.finegrained"]
+input = "true"
+when = { sleep = "yes" }
+
+[[set]]
+options = ["hardware.nvidia.prime.sync.enable"]
+input = "true"
+when = { mode = "sync" }
+
+# NixOS refuses each of these next to sync.
+[[set]]
+options = ["hardware.nvidia.prime.offload.enable"]
+input = "false"
+when = { mode = "sync" }
+
+[[set]]
+options = ["hardware.nvidia.prime.offload.enableOffloadCmd"]
+input = "false"
+when = { mode = "sync" }
+
+[[set]]
+options = ["hardware.nvidia.powerManagement.finegrained"]
+input = "false"
+when = { mode = "sync" }
+
+[[note]]
+text = "The settings name the slots of both chips in this computer. Use the recipe again if you move the disk to another one."
+
+[[step]]
+id = "driver"
+before = true
+must = true
+text = "Install the driver first with the recipe for an NVIDIA graphics card. You can stage both together. Without the driver this recipe has no effect."
+
+[[step]]
+id = "fallback"
+before = true
+text = "Make sure that you can start the version of today from the boot menu. You need it if the screen stays black."
+
+[[step]]
+id = "try"
+text = "Check that a program can use the NVIDIA chip."
+command = "nvidia-offload nvidia-smi"
+when = { mode = "offload" }
+
+[[step]]
+id = "steam"
+text = "To play a game in Steam with it, write this into the launch options of the game."
+command = "nvidia-offload %command%"
+when = { mode = "offload" }

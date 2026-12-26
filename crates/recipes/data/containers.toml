@@ -1,0 +1,130 @@
+id = "containers"
+category = "virtualisation"
+title = "Run containers"
+summary = "Sets up Podman or Docker to run apps and services from container images."
+keywords = "docker podman container containers compose distrobox image toolbox"
+kinds = ["nixos"]
+
+[[question]]
+id = "engine"
+kind = "choice"
+default = "podman"
+text = "What should run the containers?"
+
+[[question.choice]]
+value = "podman"
+text = "Podman"
+hint = "Runs containers with the rights of your user, and needs no service in the background."
+
+[[question.choice]]
+value = "docker"
+text = "Docker"
+hint = "Choose it if a project needs exactly Docker."
+on = "virtualisation.docker.enable"
+
+[[question]]
+id = "compat"
+kind = "switch"
+default = "yes"
+text = "Let the docker command use Podman"
+help = "Most instructions for Docker then work without a change."
+when = { engine = "podman" }
+
+[[question]]
+id = "rootless"
+kind = "switch"
+text = "Run Docker with the rights of my user"
+help = "Safer, since a container cannot become root on your computer. Some images do not work this way."
+when = { engine = "docker" }
+
+[[question]]
+id = "compose"
+kind = "switch"
+text = "Add Compose"
+help = "Starts several containers together from one file."
+
+[[question]]
+id = "distrobox"
+kind = "switch"
+rare = true
+text = "Add Distrobox"
+help = "Runs other Linux distributions in a terminal, with your own files."
+
+[[set]]
+options = ["virtualisation.podman.enable"]
+input = "true"
+when = { engine = "podman" }
+
+[[set]]
+options = ["virtualisation.podman.dockerCompat"]
+input = "true"
+when = { compat = "yes" }
+
+# Without it containers cannot find each other by their names.
+[[set]]
+options = ["virtualisation.podman.defaultNetwork.settings.dns_enabled"]
+input = "true"
+type = "boolean"
+when = { engine = "podman" }
+
+[[set]]
+options = ["virtualisation.docker.enable"]
+input = "true"
+when = { rootless = "no" }
+
+[[set]]
+options = ["virtualisation.docker.rootless.enable"]
+input = "true"
+when = { rootless = "yes" }
+
+[[set]]
+options = ["virtualisation.docker.rootless.setSocketVariable"]
+input = "true"
+when = { rootless = "yes" }
+
+[[package]]
+attr = "podman-compose"
+when = { engine = "podman", compose = "yes" }
+
+[[package]]
+attr = "docker-compose"
+when = { engine = "docker", compose = "yes" }
+
+[[package]]
+attr = "distrobox"
+when = { distrobox = "yes" }
+
+[[group]]
+name = "docker"
+root = true
+when = { rootless = "no" }
+
+[[exclude]]
+option = "virtualisation.podman.dockerCompat"
+when = { rootless = "yes" }
+
+[[exclude]]
+option = "virtualisation.podman.dockerSocket.enable"
+when = { engine = "docker" }
+
+[[note]]
+text = "Docker writes its own firewall rules. A port that a container publishes can be reached from other computers, whatever the firewall of NixOS says."
+when = { rootless = "no" }
+
+[[step]]
+id = "try-podman"
+text = "Check that a container runs."
+command = "podman run --rm docker.io/library/hello-world"
+when = { engine = "podman" }
+
+[[step]]
+id = "start-rootless"
+text = "Start Docker for your user. It starts by itself at the next login."
+command = "systemctl --user start docker"
+when = { rootless = "yes" }
+
+[[step]]
+id = "try-docker"
+text = "Check that a container runs."
+command = "docker run --rm hello-world"
+when = { engine = "docker" }

@@ -1,0 +1,101 @@
+id = "nvidia"
+category = "graphics"
+title = "Set up my NVIDIA graphics card"
+summary = "Installs the driver of NVIDIA instead of the free one that comes with Linux."
+keywords = "nvidia graphics card gpu driver geforce rtx gtx cuda"
+kinds = ["nixos"]
+needs = "nvidia-graphics"
+effect = "reboot"
+
+[[unfree]]
+attr = "linuxPackages.nvidia_x11"
+
+[[unfree]]
+attr = "linuxPackages.nvidia_x11.settings"
+
+[[unfree]]
+attr = "linuxPackages.nvidia_x11.mod"
+when = { card = ["maxwell", "kepler"] }
+
+[[question]]
+id = "card"
+kind = "choice"
+default = "turing"
+text = "Which card do you have?"
+help = "The names are not always right. A GTX 860M exists in two generations. If the driver does not start, try another answer."
+
+[[question.choice]]
+value = "turing"
+text = "RTX, or GTX 16 and newer"
+
+[[question.choice]]
+value = "maxwell"
+text = "GTX 750, GTX 900 or GTX 10"
+hint = "The generations Maxwell, Pascal and Volta. NVIDIA no longer adds features for them."
+
+[[question.choice]]
+value = "kepler"
+text = "GTX 600 or GTX 700"
+hint = "The generation Kepler. Its driver gets no updates any more, also not for security."
+
+[[question]]
+id = "sleep"
+kind = "switch"
+rare = true
+text = "Save the graphics memory while the computer sleeps"
+help = "Turn this on if windows are broken or the screen stays black after sleep."
+
+[[set]]
+options = ["hardware.graphics.enable"]
+input = "true"
+
+# Wayland needs it too, whatever the name says.
+[[set]]
+options = ["services.xserver.videoDrivers"]
+input = "nvidia"
+
+[[set]]
+options = ["hardware.nvidia.open"]
+input = "true"
+when = { card = "turing" }
+
+[[set]]
+options = ["hardware.nvidia.open"]
+input = "false"
+when = { card = ["maxwell", "kepler"] }
+
+[[set]]
+options = ["hardware.nvidia.branch"]
+input = "legacy_580"
+when = { card = "maxwell" }
+
+[[set]]
+options = ["hardware.nvidia.branch"]
+input = "legacy_470"
+when = { card = "kepler" }
+
+[[set]]
+options = ["hardware.nvidia.powerManagement.enable"]
+input = "true"
+when = { sleep = "yes" }
+
+[[note]]
+text = "In a laptop with a second graphics chip this sets up only the driver. The recipe for both graphics chips chooses which programs use it."
+
+[[step]]
+id = "license"
+before = true
+must = true
+text = "Read the licence of NVIDIA on its web page. If you accept it, add this line to your configuration. Without it NixOS refuses to build this old driver."
+line = "nixpkgs.config.nvidia.acceptLicense = true;"
+when = { card = "kepler" }
+
+[[step]]
+id = "fallback"
+before = true
+text = "Make sure that you can start the version of today from the boot menu. You need it if the screen stays black."
+
+[[step]]
+id = "check"
+text = "Check that the driver knows your card."
+command = "nvidia-smi"

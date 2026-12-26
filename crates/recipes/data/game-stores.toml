@@ -1,0 +1,96 @@
+id = "game-stores"
+category = "gaming"
+title = "Play games from Epic, GOG or Battle.net"
+summary = "Installs a program that signs in to game stores other than Steam and runs their games."
+keywords = "epic gog heroic lutris itch amazon ubisoft battlenet games launcher store"
+kinds = ["nixos", "home"]
+
+[[question]]
+id = "store"
+kind = "choice"
+default = "heroic"
+text = "Where are your games from?"
+
+[[question.choice]]
+value = "heroic"
+text = "Epic, GOG or Amazon"
+hint = "Installs Heroic."
+
+[[question.choice]]
+value = "lutris"
+text = "Battle.net, Ubisoft, EA or several stores"
+hint = "Installs Lutris, which has install scripts for many games. It contains parts of Steam."
+
+[[question.choice]]
+value = "itch"
+text = "itch.io"
+hint = "Installs the app of itch.io. It contains parts of Steam."
+
+[[question]]
+id = "who"
+kind = "who"
+text = "Who should use it?"
+
+[[package]]
+attr = "heroic"
+when = { store = "heroic", who = "system" }
+
+[[package]]
+attr = "heroic"
+home = true
+when = { store = "heroic", who = "home" }
+
+[[package]]
+attr = "lutris"
+when = { store = "lutris", who = "system" }
+
+[[package]]
+attr = "lutris"
+home = true
+when = { store = "lutris", who = "home" }
+
+[[package]]
+attr = "itch"
+when = { store = "itch", who = "system" }
+
+[[package]]
+attr = "itch"
+home = true
+when = { store = "itch", who = "home" }
+
+[[unfree]]
+attr = "steam"
+when = { store = ["lutris", "itch"] }
+
+[[set]]
+options = ["hardware.graphics.enable"]
+input = "true"
+when = { kind = "nixos" }
+
+# Many games for Windows and their launchers are 32-bit programs.
+[[set]]
+options = ["hardware.graphics.enable32Bit"]
+input = "true"
+when = { kind = "nixos" }
+
+[[note]]
+text = "Games for Windows run through Wine or Proton. Some of them do not work, above all online games with a protection against cheating."
+
+[[note]]
+text = "Home Manager cannot set up the graphics driver. On NixOS, turn on hardware.graphics.enable32Bit in the system. On another Linux, turn on targets.genericLinux.enable in Home Manager, or games may not find the graphics card."
+when = { kind = "home" }
+
+[[step]]
+id = "sign-in"
+text = "Start Heroic, sign in to your store and install a game."
+when = { store = "heroic" }
+
+[[step]]
+id = "install"
+text = "Start Lutris and use the plus button to search for the launcher of your store or for a game."
+when = { store = "lutris" }
+
+[[step]]
+id = "itch"
+text = "Start itch and sign in."
+when = { store = "itch" }

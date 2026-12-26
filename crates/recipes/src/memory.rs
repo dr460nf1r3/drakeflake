@@ -8,6 +8,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use drakeflake_render::{OptionName, PackageAttr, UserName};
+use drakeflake_state::InputMode;
 use serde::{Deserialize, Serialize};
 
 use crate::recipe::Choices;
@@ -16,6 +17,8 @@ use crate::recipe::Choices;
 pub struct Used {
     /// Only what the recipe asked for, also in a list that holds more.
     pub input: String,
+    #[serde(default, skip_serializing_if = "InputMode::is_typed")]
+    pub mode: InputMode,
     /// The recipe put it there. Otherwise it was there before.
     pub staged: bool,
 }

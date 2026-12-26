@@ -1,8 +1,13 @@
-//! What a file in `data` holds.
+//! What a file in `data` holds. `docs/agents/recipes.md` explains each part.
+
+mod need;
+mod question;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use drakeflake_render::{OptionName, PackageAttr, UserName};
+pub use need::Need;
+pub use question::{Check, Question, QuestionKind, When};
 use serde::{Deserialize, Serialize};
 
 pub const YES: &str = "yes";
@@ -10,13 +15,29 @@ pub const NO: &str = "no";
 /// The answers to the question for whom a recipe is.
 pub const SYSTEM: &str = "system";
 pub const HOME: &str = "home";
+/// Every condition can name the kind of the configuration, as if it were a question.
+pub const KIND: &str = "kind";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Category {
     Apps,
+    Audio,
+    Backup,
+    Desktop,
+    Development,
+    Devices,
     Gaming,
+    Graphics,
+    Language,
     Laptop,
+    Networking,
+    Printing,
+    Security,
+    Server,
+    System,
+    Terminal,
+    Virtualisation,
 }
 
 /// What the loaded configuration is of.
@@ -24,46 +45,29 @@ pub enum Category {
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
     Nixos,
-    /// Home Manager without NixOS.
+    Darwin,
+    /// Home Manager without NixOS or nix-darwin.
     Home,
 }
 
+impl Kind {
+    #[must_use = "only looks at the kind"]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Nixos => "nixos",
+            Self::Darwin => "darwin",
+            Self::Home => "home",
+        }
+    }
+}
+
 /// What the user has to do before the new settings count.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Effect {
     Login,
     Reboot,
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum QuestionKind {
-    Choice,
-    Switch,
-    /// The whole system or one home.
-    Who,
-}
-
-/// Something in this computer without which "yes" makes no sense.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Need {
-    Battery,
-    Intel,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(untagged)]
-enum Answers {
-    One(String),
-    Several(Vec<String>),
-}
-
-/// The answers that a part of a recipe needs, by question. All of them have to fit.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(transparent)]
-pub struct When(BTreeMap<String, Answers>);
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -75,10 +79,13 @@ pub struct Recipe {
     /// English words that the search finds.
     pub keywords: String,
     pub kinds: Vec<Kind>,
-    /// Packages that a module pulls in, whose licence nixpkgs refuses by default.
-    #[serde(default)]
-    pub unfree: Vec<PackageAttr>,
     pub effect: Option<Effect>,
+    /// Without it the recipe makes no sense.
+    pub needs: Option<Need>,
+    #[serde(default, rename = "unfree")]
+    pub unfree: Vec<Unfree>,
+    #[serde(default, rename = "input")]
+    pub inputs: Vec<Input>,
     #[serde(default, rename = "question")]
     pub questions: Vec<Question>,
     #[serde(default, rename = "set")]
@@ -89,42 +96,32 @@ pub struct Recipe {
     pub groups: Vec<UserGroup>,
     #[serde(default, rename = "exclude")]
     pub excludes: Vec<Exclude>,
+    #[serde(default, rename = "refuse")]
+    pub refusals: Vec<Refuse>,
     #[serde(default, rename = "note")]
     pub notes: Vec<Note>,
     #[serde(default, rename = "step")]
     pub steps: Vec<Step>,
 }
 
+/// A package that a module pulls in, whose licence nixpkgs refuses by default.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Question {
-    pub id: String,
-    pub kind: QuestionKind,
-    pub text: String,
-    #[serde(default)]
-    pub help: String,
-    #[serde(default)]
-    pub default: String,
-    /// Shown under "More".
-    #[serde(default)]
-    pub rare: bool,
-    pub needs: Option<Need>,
-    /// "Yes" is the default on a computer that has what the question needs.
-    #[serde(default)]
-    pub suggest: bool,
-    #[serde(default, rename = "choice")]
-    pub choices: Vec<ChoiceText>,
+pub struct Unfree {
+    pub attr: PackageAttr,
     #[serde(default)]
     pub when: When,
 }
 
+/// A flake whose module brings options that nixpkgs does not have.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ChoiceText {
-    pub value: String,
-    pub text: String,
-    #[serde(default)]
-    pub hint: String,
+pub struct Input {
+    pub id: String,
+    /// An address such as `github:owner/repo`.
+    pub flake: String,
+    /// Its name below `nixosModules`, `darwinModules` or `homeModules`.
+    pub module: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -132,8 +129,17 @@ pub struct ChoiceText {
 pub struct Setting {
     /// The first one the loaded configuration knows is used.
     pub options: Vec<String>,
-    /// As typed in the app.
-    pub input: String,
+    /// As typed in the app, by the type of the option. Either this or `nix` is given.
+    pub input: Option<String>,
+    /// An expression, for what no typed value can say.
+    pub nix: Option<String>,
+    /// The type of a key that no option describes.
+    #[serde(rename = "type")]
+    pub type_name: Option<String>,
+    /// The `Input` that brings the option.
+    pub from: Option<String>,
+    /// It is only set while this option is on.
+    pub on: Option<String>,
     #[serde(default)]
     pub home: bool,
     #[serde(default)]
@@ -171,6 +177,17 @@ pub struct Exclude {
     pub when: When,
 }
 
+/// Answers that would do harm together.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Refuse {
+    pub text: String,
+    /// One of these with a value makes the answers safe.
+    #[serde(default)]
+    pub unless: Vec<String>,
+    pub when: When,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Note {
@@ -185,11 +202,18 @@ pub struct Note {
 pub struct Step {
     pub id: String,
     pub text: String,
+    /// For a terminal.
     #[serde(default)]
     pub command: String,
+    /// A line for a Nix file of the user.
+    #[serde(default)]
+    pub line: String,
     /// It comes before "Review and Apply".
     #[serde(default)]
     pub before: bool,
+    /// Nothing can be staged until it is ticked.
+    #[serde(default)]
+    pub must: bool,
     #[serde(default)]
     pub when: When,
 }
@@ -213,7 +237,7 @@ pub struct Groups {
 pub struct Choices {
     #[serde(default)]
     pub answers: BTreeMap<String, String>,
-    /// Whose groups change.
+    /// For whom the settings of one user are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user: Option<UserName>,
     /// Settings that stay as they are.
@@ -222,36 +246,6 @@ pub struct Choices {
     /// Settings in the way, turned off in the same change.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub off: BTreeSet<OptionName>,
-}
-
-impl When {
-    /// A question that is not asked has no answer, so nothing that depends on it fits.
-    pub fn fits(&self, answers: &BTreeMap<&str, String>) -> bool {
-        self.0.iter().all(|(question, wanted)| {
-            answers
-                .get(question.as_str())
-                .is_some_and(|given| match wanted {
-                    Answers::One(one) => one == given,
-                    Answers::Several(several) => several.contains(given),
-                })
-        })
-    }
-
-    pub fn questions(&self) -> impl Iterator<Item = &str> {
-        self.0.keys().map(String::as_str)
-    }
-
-    #[cfg(test)]
-    pub fn pairs(&self) -> impl Iterator<Item = (&str, &String)> {
-        self.0.iter().flat_map(|(question, wanted)| {
-            let wanted = match wanted {
-                Answers::One(one) => core::slice::from_ref(one),
-                Answers::Several(several) => several.as_slice(),
-            };
-
-            wanted.iter().map(move |answer| (question.as_str(), answer))
-        })
-    }
 }
 
 impl Recipe {

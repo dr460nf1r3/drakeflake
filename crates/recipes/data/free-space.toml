@@ -1,0 +1,107 @@
+id = "free-space"
+category = "system"
+title = "Free disk space by itself"
+summary = "Deletes old versions of the system regularly, and what nothing uses any more."
+keywords = "disk space full cleanup clean garbage gc store generations old storage"
+kinds = ["nixos"]
+
+[[question]]
+id = "days"
+kind = "choice"
+default = "30"
+text = "How long should old versions stay?"
+help = "You cannot go back to a version that was deleted. The current one always stays."
+
+[[question.choice]]
+value = "7"
+text = "One week"
+
+[[question.choice]]
+value = "14"
+text = "Two weeks"
+
+[[question.choice]]
+value = "30"
+text = "30 days"
+
+[[question]]
+id = "often"
+kind = "choice"
+default = "weekly"
+text = "How often should it clean up?"
+
+[[question.choice]]
+value = "daily"
+text = "Every day"
+
+[[question.choice]]
+value = "weekly"
+text = "Every week"
+
+[[question]]
+id = "optimise"
+kind = "switch"
+default = "yes"
+text = "Store files that are the same only once"
+help = "Looks through all packages every day, while the computer runs."
+
+[[question]]
+id = "entries"
+kind = "choice"
+default = "all"
+rare = true
+text = "How many versions should the boot menu show?"
+help = "A limit helps if the boot partition is small and gets full."
+
+[[question.choice]]
+value = "all"
+text = "All of them"
+
+[[question.choice]]
+value = "5"
+text = "The newest 5"
+
+[[question.choice]]
+value = "10"
+text = "The newest 10"
+
+[[question.choice]]
+value = "20"
+text = "The newest 20"
+
+[[set]]
+options = ["nix.gc.automatic"]
+input = "true"
+
+[[set]]
+options = ["nix.gc.dates"]
+input = "{answer.often}"
+
+[[set]]
+options = ["nix.gc.options"]
+input = "--delete-older-than {answer.days}d"
+
+[[set]]
+options = ["nix.optimise.automatic"]
+input = "true"
+when = { optimise = "yes" }
+
+[[set]]
+options = ["boot.loader.systemd-boot.configurationLimit"]
+input = "{answer.entries}"
+on = "boot.loader.systemd-boot.enable"
+when = { entries = ["5", "10", "20"] }
+
+[[set]]
+options = ["boot.loader.grub.configurationLimit"]
+input = "{answer.entries}"
+on = "boot.loader.grub.enable"
+when = { entries = ["5", "10", "20"] }
+
+[[note]]
+text = "Folders named result and development shells keep their packages. The page Cleanup shows what still takes space."
+
+[[step]]
+id = "now"
+text = "To free the space at once, start the cleanup by hand."
+command = "sudo systemctl start nix-gc.service"

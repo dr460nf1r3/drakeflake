@@ -1,0 +1,81 @@
+id = "fonts"
+category = "language"
+title = "Install more fonts"
+summary = "Shows the characters of all languages and emoji, and adds fonts for documents and the terminal."
+keywords = "fonts font typeface emoji noto microsoft arial nerd"
+kinds = ["nixos"]
+
+[[question]]
+id = "office"
+kind = "switch"
+text = "Add the fonts of Microsoft"
+help = "Documents from Word then look the same as on Windows. Arial, Calibri and Times New Roman are among them. Free fonts of the same width are installed in any case."
+
+[[question]]
+id = "code"
+kind = "choice"
+default = "none"
+text = "Do you want a font with icons for the terminal?"
+
+[[question.choice]]
+value = "none"
+text = "No"
+
+[[question.choice]]
+value = "jetbrains-mono"
+text = "JetBrains Mono"
+
+[[question.choice]]
+value = "fira-code"
+text = "Fira Code"
+
+[[unfree]]
+attr = "corefonts"
+when = { office = "yes" }
+
+[[unfree]]
+attr = "vista-fonts"
+when = { office = "yes" }
+
+[[set]]
+options = ["fonts.enableDefaultPackages"]
+input = "true"
+
+[[set]]
+options = ["fonts.packages"]
+nix = "with pkgs; [ noto-fonts noto-fonts-cjk-sans noto-fonts-color-emoji ]"
+when = { office = "no", code = "none" }
+
+[[set]]
+options = ["fonts.packages"]
+nix = "with pkgs; [ noto-fonts noto-fonts-cjk-sans noto-fonts-color-emoji nerd-fonts.jetbrains-mono ]"
+when = { office = "no", code = "jetbrains-mono" }
+
+[[set]]
+options = ["fonts.packages"]
+nix = "with pkgs; [ noto-fonts noto-fonts-cjk-sans noto-fonts-color-emoji nerd-fonts.fira-code ]"
+when = { office = "no", code = "fira-code" }
+
+[[set]]
+options = ["fonts.packages"]
+nix = "with pkgs; [ noto-fonts noto-fonts-cjk-sans noto-fonts-color-emoji corefonts vista-fonts ]"
+when = { office = "yes", code = "none" }
+
+[[set]]
+options = ["fonts.packages"]
+nix = "with pkgs; [ noto-fonts noto-fonts-cjk-sans noto-fonts-color-emoji corefonts vista-fonts nerd-fonts.jetbrains-mono ]"
+when = { office = "yes", code = "jetbrains-mono" }
+
+[[set]]
+options = ["fonts.packages"]
+nix = "with pkgs; [ noto-fonts noto-fonts-cjk-sans noto-fonts-color-emoji corefonts vista-fonts nerd-fonts.fira-code ]"
+when = { office = "yes", code = "fira-code" }
+
+[[step]]
+id = "restart"
+text = "Close and open your apps again, so that they find the new fonts."
+
+[[step]]
+id = "terminal"
+text = "Choose the new font in the settings of your terminal. Its name ends with Nerd Font."
+when = { code = ["jetbrains-mono", "fira-code"] }

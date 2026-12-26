@@ -1,0 +1,69 @@
+id = "virtualbox"
+category = "virtualisation"
+title = "Use VirtualBox"
+summary = "Runs virtual machines that were made with VirtualBox."
+keywords = "virtualbox vbox vm virtual machine oracle ova vdi"
+kinds = ["nixos"]
+needs = "kvm"
+effect = "reboot"
+
+[[question]]
+id = "extensions"
+kind = "switch"
+text = "Add the extension pack of Oracle"
+help = "Adds remote access to the screen of a machine, encrypted disks and the use of the webcam. It is not free software and has its own licence."
+
+[[question]]
+id = "alone"
+kind = "switch"
+rare = true
+text = "Keep the processor free for VirtualBox"
+help = "Turn this on if VirtualBox says that VT-x or AMD-V is in use. Other programs for virtual machines, such as virt-manager, GNOME Boxes and the emulator for Android, then stop working or become very slow."
+
+[[set]]
+options = ["virtualisation.virtualbox.host.enable"]
+input = "true"
+
+[[set]]
+options = ["virtualisation.virtualbox.host.enableExtensionPack"]
+input = "true"
+when = { extensions = "yes" }
+
+[[set]]
+options = ["boot.blacklistedKernelModules"]
+nix = '[ "kvm_intel" "kvm_amd" ]'
+when = { alone = "yes" }
+
+[[unfree]]
+attr = "virtualboxExtpack"
+when = { extensions = "yes" }
+
+# For USB devices in a machine.
+[[group]]
+name = "vboxusers"
+
+[[exclude]]
+option = "virtualisation.libvirtd.enable"
+when = { alone = "yes" }
+
+[[note]]
+text = "VirtualBox cannot run a machine while another program such as virt-manager runs one. For new machines, virt-manager is the simpler choice, because its driver is part of Linux."
+
+[[note]]
+text = "VirtualBox needs its own driver, which has to fit the version of Linux. With a very new one the update of the system can fail."
+
+[[note]]
+text = "The extension pack is built again with many updates, which takes a long time."
+when = { extensions = "yes" }
+
+[[step]]
+id = "licence"
+before = true
+must = true
+text = "Read the licence of the extension pack on the web page of VirtualBox. It allows personal use and education for free. Other use needs a paid licence of Oracle. Tick this only if you accept it."
+command = "xdg-open https://www.virtualbox.org/wiki/VirtualBox_PUEL"
+when = { extensions = "yes" }
+
+[[step]]
+id = "start"
+text = "Start VirtualBox and create a machine, or open the file of one that you have."

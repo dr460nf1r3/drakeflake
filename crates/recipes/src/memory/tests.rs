@@ -6,6 +6,7 @@ fn record(staged: bool) -> Record {
             OptionName::from("a.enable"),
             Used {
                 input: "true".to_owned(),
+                mode: InputMode::Typed,
                 staged,
             },
         )]

@@ -1,0 +1,58 @@
+id = "block-guessing"
+category = "security"
+title = "Block password guessing on my server"
+summary = "Locks out addresses that fail to log in over SSH again and again, with Fail2ban."
+keywords = "fail2ban brute force guessing attack ban ssh login"
+kinds = ["nixos"]
+
+[[question]]
+id = "never"
+kind = "list"
+optional = true
+default = "192.168.0.0/16\n10.0.0.0/8\n172.16.0.0/12\nfe80::/10\nfd00::/8"
+example = "192.168.0.0/16"
+text = "Which addresses are never blocked?"
+help = "One per line. The suggested ones are those of home networks and VPNs. If you always log in from the same address on the internet, add it too."
+
+[[set]]
+options = ["services.fail2ban.enable"]
+input = "true"
+
+[[set]]
+options = ["services.fail2ban.maxretry"]
+input = "5"
+
+[[set]]
+options = ["services.fail2ban.bantime"]
+input = "1h"
+
+[[set]]
+options = ["services.fail2ban.bantime-increment.enable"]
+input = "true"
+
+[[set]]
+options = ["services.fail2ban.bantime-increment.maxtime"]
+input = "48h"
+
+[[set]]
+options = ["services.fail2ban.ignoreIP"]
+input = "{answer.never}"
+
+[[note]]
+text = "After 5 failures an address is blocked for one hour. Each further time doubles this, up to two days. This can also hit you, so keep another way into the server, such as the console of your provider."
+
+[[note]]
+text = "Only the login over SSH is watched, and only while the SSH server and the firewall are on. Web pages with a login need settings of their own."
+
+[[note]]
+text = "This does not replace a login with keys only, which makes guessing passwords useless. The recipe for logging in over SSH sets that up."
+
+[[step]]
+id = "check"
+text = "Check that Fail2ban watches the login. The command also lists the blocked addresses."
+command = "sudo fail2ban-client status sshd"
+
+[[step]]
+id = "unban"
+text = "If the wrong address is blocked, free it. Replace ADDRESS with it."
+command = "sudo fail2ban-client unban ADDRESS"

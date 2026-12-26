@@ -1,0 +1,137 @@
+id = "text-editor"
+category = "terminal"
+title = "Set up a text editor for the terminal"
+summary = "Installs Neovim or Helix and opens it whenever a program wants you to edit text."
+keywords = "neovim helix vim editor vi nvim terminal text edit"
+kinds = ["nixos", "home"]
+
+[[question]]
+id = "editor"
+kind = "choice"
+default = "neovim"
+text = "Which editor do you want?"
+
+[[question.choice]]
+value = "neovim"
+text = "One with many extensions"
+hint = "Neovim works like Vim. You add what you need yourself."
+on = "programs.neovim.enable"
+
+[[question.choice]]
+value = "helix"
+text = "One that is complete from the start"
+hint = "Helix needs no extensions. Its keys differ from Vim."
+
+[[question]]
+id = "who"
+kind = "who"
+default = "home"
+text = "Who should use it?"
+
+[[question]]
+id = "standard"
+kind = "switch"
+default = "yes"
+text = "Use it as the standard editor"
+help = "Git and other programs then open it. To leave it without saving, press Escape, type :q! and press Enter."
+
+[[question]]
+id = "vi"
+kind = "switch"
+rare = true
+text = "Start it with the commands vi and vim too"
+when = { editor = "neovim" }
+
+[[set]]
+options = ["programs.neovim.enable"]
+input = "true"
+when = { editor = "neovim", who = "system" }
+
+[[set]]
+options = ["programs.neovim.defaultEditor"]
+input = "true"
+when = { editor = "neovim", who = "system", standard = "yes" }
+
+[[set]]
+options = ["programs.neovim.viAlias"]
+input = "true"
+when = { vi = "yes", who = "system" }
+
+[[set]]
+options = ["programs.neovim.vimAlias"]
+input = "true"
+when = { vi = "yes", who = "system" }
+
+[[package]]
+attr = "helix"
+when = { editor = "helix", who = "system" }
+
+[[set]]
+options = ["environment.variables.EDITOR"]
+input = "hx"
+when = { editor = "helix", who = "system", standard = "yes" }
+
+[[set]]
+options = ["programs.neovim.enable"]
+input = "true"
+home = true
+when = { editor = "neovim", who = "home" }
+
+# Otherwise Home Manager writes an init.lua and stops if the user has one.
+[[set]]
+options = ["programs.neovim.sideloadInitLua"]
+input = "true"
+home = true
+when = { editor = "neovim", who = "home" }
+
+[[set]]
+options = ["programs.neovim.defaultEditor"]
+input = "true"
+home = true
+when = { editor = "neovim", who = "home", standard = "yes" }
+
+[[set]]
+options = ["programs.neovim.viAlias"]
+input = "true"
+home = true
+when = { vi = "yes", who = "home" }
+
+[[set]]
+options = ["programs.neovim.vimAlias"]
+input = "true"
+home = true
+when = { vi = "yes", who = "home" }
+
+[[set]]
+options = ["programs.helix.enable"]
+input = "true"
+home = true
+when = { editor = "helix", who = "home" }
+
+[[set]]
+options = ["programs.helix.defaultEditor"]
+input = "true"
+home = true
+when = { editor = "helix", who = "home", standard = "yes" }
+
+[[note]]
+text = "Home Manager tells only a shell that it manages about the standard editor. If another editor opens, use the recipe for a friendlier shell and keep its settings in your home."
+when = { who = "home", standard = "yes" }
+
+[[step]]
+id = "login"
+text = "Log out and in again, then check which editor is the standard one."
+command = "echo $EDITOR"
+when = { standard = "yes" }
+
+[[step]]
+id = "learn-neovim"
+text = "Learn the keys in half an hour with the built-in lesson."
+command = "nvim +Tutor"
+when = { editor = "neovim" }
+
+[[step]]
+id = "learn-helix"
+text = "Learn the keys in half an hour with the built-in lesson."
+command = "hx --tutor"
+when = { editor = "helix" }

@@ -1,6 +1,6 @@
 //! `lupdate` reads scripts only, so each recipe has one that holds its texts.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::{env, fs};
 
 use crate::recipe::Recipe;
@@ -24,6 +24,7 @@ fn texts(recipe: &Recipe) -> Vec<&str> {
         .into_iter()
         .chain(questions)
         .chain(recipe.notes.iter().map(|note| &*note.text))
+        .chain(recipe.refusals.iter().map(|refusal| &*refusal.text))
         .chain(recipe.steps.iter().map(|step| &*step.text))
         .collect()
 }
@@ -49,10 +50,12 @@ fn script<'a>(source: &str, texts: impl IntoIterator<Item = &'a str>) -> String 
     )
 }
 
+fn scripts() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src/qml/pages/recipes/texts")
+}
+
 fn check(name: &str, script: &str) {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../src/qml/pages/recipes/texts")
-        .join(format!("{name}.js"));
+    let file = scripts().join(format!("{name}.js"));
 
     if env::var_os("DRAKEFLAKE_RECORD").is_some() {
         fs::write(&file, script).unwrap();
@@ -80,8 +83,21 @@ fn the_texts_for_translators_are_current() {
 }
 
 #[test]
+fn no_script_is_left_over() {
+    for entry in fs::read_dir(scripts()).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        let id = name.strip_suffix(".js").unwrap();
+
+        assert!(id == "conflicts" || crate::recipe(id).is_some(), "{name}");
+    }
+}
+
+#[test]
 fn the_texts_are_plain() {
     for text in recipes().iter().flat_map(texts) {
-        assert!(!text.contains([';', '\\', '"', '<', '%']), "{text}");
+        assert!(
+            !text.contains([';', '\\', '"', '<', '%', '{', '`']),
+            "{text}"
+        );
     }
 }

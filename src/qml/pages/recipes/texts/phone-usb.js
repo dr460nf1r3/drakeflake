@@ -1,0 +1,4 @@
+.pragma library
+
+// Written by scripts/recipe-texts.sh from crates/recipes/data/phone-usb.toml.
+const texts = [QT_TRANSLATE_NOOP("Recipes", "Copy files from my phone or a USB stick"), QT_TRANSLATE_NOOP("Recipes", "Shows phones, cameras and USB drives in the file manager."), QT_TRANSLATE_NOOP("Recipes", "Connect an iPhone or iPad"), QT_TRANSLATE_NOOP("Recipes", "Adds the service that talks to devices from Apple over the cable."), QT_TRANSLATE_NOOP("Recipes", "Nothing is opened by itself. Click the drive or the phone in the file manager, and eject a drive there before you pull it out."), QT_TRANSLATE_NOOP("Recipes", "Connect an Android phone with a cable, unlock it, and choose file transfer in the message about USB on the phone."), QT_TRANSLATE_NOOP("Recipes", "Connect and unlock the iPhone or iPad, run this and confirm on the device that you trust this computer.")];

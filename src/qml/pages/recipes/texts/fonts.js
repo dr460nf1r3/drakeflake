@@ -1,0 +1,4 @@
+.pragma library
+
+// Written by scripts/recipe-texts.sh from crates/recipes/data/fonts.toml.
+const texts = [QT_TRANSLATE_NOOP("Recipes", "Install more fonts"), QT_TRANSLATE_NOOP("Recipes", "Shows the characters of all languages and emoji, and adds fonts for documents and the terminal."), QT_TRANSLATE_NOOP("Recipes", "Add the fonts of Microsoft"), QT_TRANSLATE_NOOP("Recipes", "Documents from Word then look the same as on Windows. Arial, Calibri and Times New Roman are among them. Free fonts of the same width are installed in any case."), QT_TRANSLATE_NOOP("Recipes", "Do you want a font with icons for the terminal?"), QT_TRANSLATE_NOOP("Recipes", "No"), QT_TRANSLATE_NOOP("Recipes", "JetBrains Mono"), QT_TRANSLATE_NOOP("Recipes", "Fira Code"), QT_TRANSLATE_NOOP("Recipes", "Close and open your apps again, so that they find the new fonts."), QT_TRANSLATE_NOOP("Recipes", "Choose the new font in the settings of your terminal. Its name ends with Nerd Font.")];

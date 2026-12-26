@@ -2,7 +2,6 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use drakeflake_flake::{PackageUser, SystemKind};
-use drakeflake_hardware::Facts;
 use drakeflake_recipes::{Config, Kind, World};
 use drakeflake_render::{PackageAttr, UserName};
 use drakeflake_state::ManagedState;
@@ -23,20 +22,21 @@ pub struct Loaded {
     pub users: Vec<PackageUser>,
     pub names: Vec<UserName>,
     pub saved: ManagedState,
+    pub flake: Option<String>,
 }
 
 impl Loaded {
-    /// `None` until the options are known, and for nix-darwin, which no recipe supports.
+    /// `None` until the options are known.
     pub fn world<'a>(
         &'a self,
         hub: &Hub,
         home_user: Option<&'a UserName>,
-        facts: Option<&'a Facts>,
+        seen: Option<&'a Seen>,
     ) -> Option<World<'a>> {
         let kind = match hub.capabilities().kind {
             SystemKind::NixOs => Kind::Nixos,
             SystemKind::Home => Kind::Home,
-            SystemKind::Darwin => return None,
+            SystemKind::Darwin => Kind::Darwin,
         };
 
         Some(World {
@@ -45,7 +45,10 @@ impl Loaded {
             home: home_user.zip(self.home.as_deref()),
             packages: &self.packages,
             users: &self.names,
-            facts,
+            facts: seen.and_then(|seen| seen.facts.as_deref()),
+            values: seen.map(|seen| &seen.values),
+            secrets: seen.map_or(&[], |seen| &seen.secrets),
+            flake: self.flake.as_deref(),
         })
     }
 

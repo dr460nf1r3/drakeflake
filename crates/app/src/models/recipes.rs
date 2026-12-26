@@ -6,7 +6,9 @@ mod loaded;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use drakeflake_recipes::{Choices, Form, Memory, Outcome, Recipe, Record, reads, recipe};
+use drakeflake_recipes::{
+    Choices, Form, Memory, Outcome, QuestionKind, Recipe, Record, reads, recipe,
+};
 use drakeflake_render::OptionName;
 use loaded::Loaded;
 use qtbridge::qobject;
@@ -69,6 +71,11 @@ impl RecipesModel {
             }
             RecipesMsg::Index(index) => {
                 self.loaded.options = Some(index);
+                self.loaded.flake = self
+                    .hub
+                    .target()
+                    .and_then(|target| target.local_dir())
+                    .map(|dir| dir.to_string_lossy().into_owned());
                 self.remember();
                 self.look();
             }
@@ -161,7 +168,17 @@ impl RecipesModel {
 
         let wanted = Wanted {
             options: reads(open.recipe, &world),
-            unfree: open.recipe.unfree.clone(),
+            unfree: open
+                .recipe
+                .unfree
+                .iter()
+                .map(|unfree| unfree.attr.clone())
+                .collect(),
+            secrets: open
+                .recipe
+                .questions
+                .iter()
+                .any(|question| question.kind == QuestionKind::Secret),
             snapshots: self.loaded.snapshots(),
         };
 
@@ -173,7 +190,9 @@ impl RecipesModel {
         let plan = self.hub.staged_plan();
         let world = self.loaded.world(&self.hub, user.as_ref(), None);
 
-        self.list = world.map_or(Value::Null, |world| json::list(&world, &self.memory, &plan));
+        self.list = world.map_or(Value::Null, |world| {
+            json::list(&world, &self.memory, &plan, &self.loaded.saved)
+        });
 
         self.current = self.form().map_or(Value::Null, |(form, outcome)| {
             json::Shown {
@@ -195,8 +214,10 @@ impl RecipesModel {
     fn form(&self) -> Option<(Form<'static>, Option<Outcome>)> {
         let open = self.open.as_ref()?;
         let user = self.hub.home_user();
-        let facts = open.seen.as_ref().and_then(|seen| seen.facts.as_deref());
-        let world = self.loaded.world(&self.hub, user.as_ref(), facts)?;
+        let world = self
+            .loaded
+            .world(&self.hub, user.as_ref(), open.seen.as_ref())?;
+
         let form = Form::new(open.recipe, &world, &open.choices);
 
         let outcome = open.seen.as_ref().map(|seen| {
@@ -290,7 +311,7 @@ impl RecipesModel {
         });
     }
 
-    /// Whose groups the recipe changes.
+    /// For whom the settings of one user are.
     #[qslot]
     pub fn choose_user(&mut self, user: String) {
         self.choose(|choices| choices.user = Some(user.into()));

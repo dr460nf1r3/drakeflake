@@ -1,0 +1,197 @@
+id = "backup"
+category = "backup"
+title = "Back up my files"
+summary = "Copies your folders to another place every day, encrypted and with older versions."
+keywords = "backup restic restore copy save files archive"
+kinds = ["nixos"]
+
+[[question]]
+id = "place"
+kind = "choice"
+default = "folder"
+text = "Where should the copies go?"
+help = "It has to be another disk. A copy on the same disk is lost together with your files."
+
+[[question.choice]]
+value = "folder"
+text = "To an external drive or a NAS"
+hint = "Anything that you can open as a folder on this computer."
+
+[[question.choice]]
+value = "ssh"
+text = "To another computer over SSH"
+
+[[question.choice]]
+value = "cloud"
+text = "To storage in the cloud"
+hint = "S3 and other services that Restic knows."
+
+[[question]]
+id = "folder"
+kind = "text"
+check = "path"
+example = "/run/media/alice/Backup/restic"
+text = "Which folder on the drive should hold them?"
+help = "Connect the drive and look up its path in your file manager. The folder does not have to exist yet."
+when = { place = "folder" }
+
+[[question]]
+id = "server"
+kind = "text"
+check = "email"
+example = "alice@192.168.1.20"
+text = "Which computer, and with which user name?"
+help = "The name, then @ and the address."
+when = { place = "ssh" }
+
+[[question]]
+id = "remote"
+kind = "text"
+check = "path"
+example = "/home/alice/backup"
+text = "Which folder there should hold them?"
+when = { place = "ssh" }
+
+[[question]]
+id = "address"
+kind = "text"
+example = "s3:https://s3.example.com/my-backup"
+text = "What is the address of the storage?"
+help = "As the manual of Restic writes it. Do not put a password or a key into it, because everybody on this computer can read it."
+when = { place = "cloud" }
+
+[[question]]
+id = "account"
+kind = "secret"
+default = "/etc/restic-account"
+example = "/etc/restic-account"
+text = "Where will the keys for the storage be?"
+help = "In a file outside of your configuration, with lines such as AWS_ACCESS_KEY_ID=NAME and AWS_SECRET_ACCESS_KEY=KEY. The checklist helps you to create it."
+when = { place = "cloud" }
+
+[[question]]
+id = "paths"
+kind = "list"
+check = "path"
+default = "{home}"
+example = "/home/alice"
+text = "Which folders should be saved?"
+help = "One per line."
+
+[[question]]
+id = "skip"
+kind = "list"
+rare = true
+optional = true
+default = ".cache\nnode_modules\n.local/share/Trash"
+example = ".cache"
+text = "What should be left out?"
+help = "One name per line. It counts in every folder."
+
+[[question]]
+id = "password"
+kind = "secret"
+default = "/etc/restic-password"
+example = "/etc/restic-password"
+text = "Where will the password of the backup be?"
+help = "In a file outside of your configuration, which only root can read. The checklist helps you to create it."
+
+[[set]]
+options = ["services.restic.backups.files.repository"]
+input = "{answer.folder}"
+when = { place = "folder" }
+
+[[set]]
+options = ["services.restic.backups.files.repository"]
+input = "sftp:{answer.server}:{answer.remote}"
+when = { place = "ssh" }
+
+[[set]]
+options = ["services.restic.backups.files.repository"]
+input = "{answer.address}"
+when = { place = "cloud" }
+
+[[set]]
+options = ["services.restic.backups.files.environmentFile"]
+input = "{answer.account}"
+when = { place = "cloud" }
+
+[[set]]
+options = ["services.restic.backups.files.passwordFile"]
+input = "{answer.password}"
+
+[[set]]
+options = ["services.restic.backups.files.paths"]
+input = "{answer.paths}"
+
+[[set]]
+options = ["services.restic.backups.files.exclude"]
+input = "{answer.skip}"
+
+# Without a drive this would start a new backup in the empty folder on the internal disk.
+[[set]]
+options = ["services.restic.backups.files.initialize"]
+input = "false"
+
+[[set]]
+options = ["services.restic.backups.files.pruneOpts"]
+input = "--keep-daily 7\n--keep-weekly 5\n--keep-monthly 12"
+
+[[note]]
+text = "It runs every night, or at the next start if the computer was off. It keeps one version for each of the last 7 days, 5 weeks and 12 months, and deletes the others."
+
+[[note]]
+text = "Nothing tells you when a backup fails, for example because the drive is not connected or the computer is offline. Look at the list of versions from time to time."
+
+[[step]]
+id = "password"
+before = true
+text = "Create the file for the password and write a long password into its first line."
+command = "sudo touch {answer.password} && sudo chmod 600 {answer.password} && sudo nano {answer.password}"
+
+[[step]]
+id = "keep-password"
+before = true
+must = true
+text = "Write the password down in a place outside of this computer. If the disk breaks and the password is gone, nobody can read the backup."
+
+[[step]]
+id = "account"
+before = true
+text = "Create the file for the keys of the storage and write them into it."
+command = "sudo touch {answer.account} && sudo chmod 600 {answer.account} && sudo nano {answer.account}"
+when = { place = "cloud" }
+
+[[step]]
+id = "key"
+before = true
+text = "The backup runs as root, so root needs an SSH key of its own. Create it, unless there is one already."
+command = "sudo ssh-keygen -t ed25519 -N '' -f /root/.ssh/id_ed25519"
+when = { place = "ssh" }
+
+[[step]]
+id = "allow-key"
+before = true
+text = "Allow this key on the other computer. It asks for your password there."
+command = "sudo -H ssh-copy-id -i /root/.ssh/id_ed25519.pub {answer.server}"
+when = { place = "ssh" }
+
+[[step]]
+id = "create"
+text = "Create the empty backup. Do this once, with the drive or the connection ready."
+command = "sudo restic-files init"
+
+[[step]]
+id = "run"
+text = "Run the first backup now. The command waits until it is done, which can take hours. If it ends without an error, the backup works."
+command = "sudo systemctl start restic-backups-files"
+
+[[step]]
+id = "list"
+text = "List the versions in the backup. Do this from time to time and check that the newest one is not old."
+command = "sudo restic-files snapshots"
+
+[[step]]
+id = "restore"
+text = "Restore one file as a test, and open it in the folder /tmp/restored. Replace FILE with its full path. Only a backup that you can restore is one."
+command = "sudo restic-files restore latest --target /tmp/restored --include FILE"

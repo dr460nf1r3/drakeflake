@@ -1,0 +1,141 @@
+id = "git"
+category = "development"
+title = "Set up Git with my name"
+summary = "Installs Git and puts your name and your email address on what you commit."
+keywords = "git commit version control github gitlab name email signing lfs"
+kinds = ["nixos", "home"]
+
+[[question]]
+id = "name"
+kind = "text"
+example = "Alice Example"
+text = "What is your name?"
+
+[[question]]
+id = "email"
+kind = "text"
+check = "email"
+example = "alice@example.org"
+text = "What is your email address?"
+help = "Everyone who gets a copy of a repository can read it. GitHub and GitLab offer an address that hides your own."
+
+[[question]]
+id = "who"
+kind = "who"
+default = "home"
+text = "Who should get Git?"
+help = "For the whole system only Git is installed, and your name is set with a command afterwards."
+
+[[question]]
+id = "sign"
+kind = "switch"
+rare = true
+text = "Sign my commits with an SSH key"
+help = "Others can then check that a commit is from you."
+
+[[question]]
+id = "key"
+kind = "text"
+check = "path"
+rare = true
+default = "{home}/.ssh/id_ed25519.pub"
+example = "/home/alice/.ssh/id_ed25519.pub"
+text = "Where is the public key?"
+when = { sign = "yes" }
+
+[[question]]
+id = "lfs"
+kind = "switch"
+rare = true
+text = "Add support for large files"
+help = "Uses Git LFS, which some projects need for pictures, videos and other large files."
+
+[[set]]
+options = ["programs.git.enable"]
+input = "true"
+when = { who = "system" }
+
+[[set]]
+options = ["programs.git.lfs.enable"]
+input = "true"
+when = { who = "system", lfs = "yes" }
+
+[[set]]
+options = ["programs.git.enable"]
+input = "true"
+home = true
+when = { who = "home" }
+
+[[set]]
+options = ["programs.git.settings.user.name", "programs.git.userName"]
+input = "{answer.name}"
+home = true
+when = { who = "home" }
+
+[[set]]
+options = ["programs.git.settings.user.email", "programs.git.userEmail"]
+input = "{answer.email}"
+home = true
+when = { who = "home" }
+
+[[set]]
+options = ["programs.git.lfs.enable"]
+input = "true"
+home = true
+when = { who = "home", lfs = "yes" }
+
+[[set]]
+options = ["programs.git.signing.format"]
+input = "ssh"
+home = true
+when = { who = "home", sign = "yes" }
+
+[[set]]
+options = ["programs.git.signing.key"]
+input = "{answer.key}"
+home = true
+when = { who = "home", sign = "yes" }
+
+[[set]]
+options = ["programs.git.signing.signByDefault"]
+input = "true"
+home = true
+when = { who = "home", sign = "yes" }
+
+[[step]]
+id = "create-key"
+before = true
+text = "Create an SSH key if you do not have one. Without it every commit fails."
+command = "ssh-keygen -t ed25519"
+when = { sign = "yes" }
+
+[[step]]
+id = "old"
+before = true
+text = "If you have a file .gitconfig in your home folder, move it away. Its settings win over the new ones."
+command = "mv ~/.gitconfig ~/.gitconfig.old"
+when = { who = "home" }
+
+[[step]]
+id = "name"
+text = "Tell Git your name."
+command = "git config --global user.name {answer.name}"
+when = { who = "system" }
+
+[[step]]
+id = "email"
+text = "Tell Git your email address."
+command = "git config --global user.email {answer.email}"
+when = { who = "system" }
+
+[[step]]
+id = "signing"
+text = "Let Git sign every commit with your key."
+command = "git config --global gpg.format ssh && git config --global user.signingKey {answer.key} && git config --global commit.gpgSign true"
+when = { who = "system", sign = "yes" }
+
+[[step]]
+id = "upload"
+text = "Add the public key as a signing key in your account at GitHub or GitLab. This shows it."
+command = "cat {answer.key}"
+when = { sign = "yes" }

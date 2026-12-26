@@ -302,6 +302,7 @@ Item {
             verify(actions.items.some(item => item.open.kind === "rebuild" && item.open.mode === "switch"));
             let imaged = Search.groups(fakeApp, "image");
             verify(groupByKey(imaged, "actions").items.some(item => item.open.images));
+            compare(groupByKey(Search.groups(fakeApp, "laptop model"), "actions").items[0].open.section, "actions");
         }
 
         function test_groupsDarwinTitle(): void {

@@ -1,0 +1,4 @@
+.pragma library
+
+// Written by scripts/recipe-texts.sh from crates/recipes/data/bluetooth.toml.
+const texts = [QT_TRANSLATE_NOOP("Recipes", "Use Bluetooth devices"), QT_TRANSLATE_NOOP("Recipes", "Turns Bluetooth on for headphones, keyboards, mice and game controllers."), QT_TRANSLATE_NOOP("Recipes", "Turn Bluetooth on when the computer starts"), QT_TRANSLATE_NOOP("Recipes", "A Bluetooth keyboard can only be used on the login screen with this."), QT_TRANSLATE_NOOP("Recipes", "Add a window to pair devices"), QT_TRANSLATE_NOOP("Recipes", "Installs Blueman. Plasma, GNOME, COSMIC and Cinnamon have their own, so you do not need it there."), QT_TRANSLATE_NOOP("Recipes", "Put the device into pairing mode and pair it in the Bluetooth settings of your desktop."), QT_TRANSLATE_NOOP("Recipes", "Put the device into pairing mode and pair it in Blueman.")];

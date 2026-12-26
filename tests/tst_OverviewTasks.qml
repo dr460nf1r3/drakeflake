@@ -13,6 +13,11 @@ Item {
     FakeApp {
         id: fakeApp
 
+        systemModel: FakeModel {
+            property string kind: "nixos"
+
+            of: "SystemModel"
+        }
         optionModel: FakeOptions {
         }
         homeModel: FakeOptions {
@@ -48,6 +53,7 @@ Item {
             compare(items.map(item => item.title), ["services.redshift.enable", "services.gammastep.enable"]);
             compare(items.map(item => item.open.home), [false, true]);
             compare(items[0].subtitle, "Warm screen · found by night, light");
+            compare(items.map(item => item.tag), ["NixOS", "Home Manager"]);
         }
 
         function test_theHomeIsLeftOutWithoutHomeManager(): void {
@@ -55,7 +61,7 @@ Item {
             compare(Tasks.group(fakeApp, "night light", false).items.length, 1);
         }
 
-        function test_atMostThreeHitsAndNoneTwice(): void {
+        function test_atMostThreeHitsAndNoRecipe(): void {
             const recipe = {
                 kind: "recipe",
                 target: "night-light",
@@ -63,20 +69,10 @@ Item {
                 title: "Make the screen warmer",
                 words: ["night"]
             };
-            fakeApp.recipesModel.list = fakeApp.recipesModel.like("list", [
-                {
-                    id: "night-light",
-                    category: "apps",
-                    title: "Make the screen warmer",
-                    keywords: "games",
-                    missing: null
-                }
-            ]);
             fakeApp.optionModel.hits_by_intent = [recipe, hit("a", "A")];
             fakeApp.homeModel.hits_by_intent = [recipe, hit("b", "B"), hit("c", "C")];
             const items = Tasks.group(fakeApp, "night", false).items;
-            compare(items.map(item => item.title), ["Make the screen warmer", "a", "b"]);
-            compare(items[0].subtitle, "Found by night");
+            compare(items.map(item => item.title), ["a", "b", "c"]);
         }
 
         function test_aNameWithADotIsOneLineUntilItIsUnfolded(): void {

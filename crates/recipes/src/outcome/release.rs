@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
 use drakeflake_render::{PackageAttr, UserName};
-use drakeflake_state::ManagedState;
+use drakeflake_state::{InputMode, ManagedState};
 
-use super::{is_expression, items, separator};
+use crate::items::{items, separator};
 use crate::memory::Record;
 
 /// Takes out what the record put in, unless it was changed since or one of the `others` uses it too.
@@ -18,14 +18,16 @@ pub fn release<'a>(
         let Some(option) = then
             .options
             .get_mut(name)
-            .filter(|option| !is_expression(option))
+            .filter(|option| option.mode == used.mode)
         else {
             continue;
         };
 
         let shared = || others.iter().filter_map(|other| other.settings.get(name));
 
-        let left = match separator(&option.type_name) {
+        let separator = separator(&option.type_name).filter(|_| used.mode == InputMode::Typed);
+
+        let left = match separator {
             Some(separator) => {
                 let own = items(&used.input, separator);
                 let needed: BTreeSet<&str> = shared()

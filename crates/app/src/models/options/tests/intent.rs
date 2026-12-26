@@ -154,11 +154,6 @@ fn a_goal_with_a_recipe_leads_to_it() {
         assert_eq!(hit["kind"], "recipe", "{query}");
         assert_eq!(hit["target"], recipe, "{query}");
     }
-
-    assert_eq!(
-        system().related("printer".to_owned(), 3)[0]["kind"],
-        "option"
-    );
 }
 
 #[test]

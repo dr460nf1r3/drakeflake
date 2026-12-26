@@ -1,0 +1,73 @@
+id = "record-music"
+category = "audio"
+title = "Record and make music with low delay"
+summary = "Connects music programs and audio interfaces through JACK without a delay that you hear."
+keywords = "music jack recording latency daw audio interface midi musnix ardour studio"
+kinds = ["nixos"]
+effect = "login"
+
+[[input]]
+id = "musnix"
+flake = "github:musnix/musnix"
+module = "musnix"
+
+[[question]]
+id = "tuning"
+kind = "switch"
+text = "Tune the whole system for sound"
+help = "Uses musnix, a project outside of NixOS that you add as an input. Turn this on if the sound crackles, or if music programs do not find their plugins. The processor then always runs at full speed, which uses more power."
+
+[[set]]
+options = ["services.pipewire.enable"]
+input = "true"
+
+[[set]]
+options = ["services.pipewire.alsa.enable"]
+input = "true"
+
+[[set]]
+options = ["services.pipewire.pulse.enable"]
+input = "true"
+
+[[set]]
+options = ["services.pipewire.jack.enable"]
+input = "true"
+
+[[set]]
+options = ["security.rtkit.enable"]
+input = "true"
+
+[[set]]
+options = ["musnix.enable"]
+input = "true"
+from = "musnix"
+when = { tuning = "yes" }
+
+# The limits that musnix raises are for this group.
+[[group]]
+name = "audio"
+when = { tuning = "yes" }
+
+[[package]]
+attr = "qpwgraph"
+
+[[exclude]]
+option = "services.jack.jackd.enable"
+
+[[note]]
+text = "A program of the group audio can block the computer when it asks for too much of the processor, and can hear the microphone while another user is logged in."
+when = { tuning = "yes" }
+
+[[step]]
+id = "restart"
+text = "Restart the computer, so that the tuning of the system counts."
+when = { tuning = "yes" }
+
+[[step]]
+id = "program"
+text = "In your music program, choose JACK as the sound system. Start with a buffer of 256 samples and make it smaller until the sound crackles."
+
+[[step]]
+id = "connect"
+text = "Connect instruments, programs and speakers with lines in qpwgraph."
+command = "qpwgraph"

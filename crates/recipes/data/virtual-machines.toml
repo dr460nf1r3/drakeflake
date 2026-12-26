@@ -1,0 +1,102 @@
+id = "virtual-machines"
+category = "virtualisation"
+title = "Run another system in a virtual machine"
+summary = "Sets up virt-manager to run Windows or another Linux in a window."
+keywords = "vm virtual machine windows linux guest qemu kvm libvirt virt-manager"
+kinds = ["nixos"]
+
+[[question]]
+id = "guest"
+kind = "choice"
+default = "linux"
+text = "What do you want to run?"
+
+[[question.choice]]
+value = "linux"
+text = "Linux, or an older Windows"
+
+[[question.choice]]
+value = "windows"
+text = "Windows 11"
+hint = "Adds the security chip that Windows 11 asks for, made in software."
+
+[[question]]
+id = "folders"
+kind = "switch"
+text = "Share folders with the virtual machine"
+help = "Adds virtiofsd, which the shared folders of virt-manager need."
+
+[[question]]
+id = "usb"
+kind = "switch"
+text = "Use USB devices in the virtual machine"
+help = "Lets every user of this computer hand a USB device to a virtual machine."
+
+[[question]]
+id = "trust"
+kind = "switch"
+rare = true
+text = "Let virtual machines reach every service of this computer"
+help = "The firewall then lets everything through that comes from the network of the virtual machines."
+
+[[set]]
+options = ["virtualisation.libvirtd.enable"]
+input = "true"
+
+[[set]]
+options = ["programs.virt-manager.enable"]
+input = "true"
+
+# The module of libvirt refuses to build without it.
+[[set]]
+options = ["security.polkit.enable"]
+input = "true"
+
+[[set]]
+options = ["virtualisation.libvirtd.qemu.swtpm.enable"]
+input = "true"
+when = { guest = "windows" }
+
+[[set]]
+options = ["virtualisation.libvirtd.qemu.vhostUserPackages"]
+input = "virtiofsd"
+when = { folders = "yes" }
+
+[[set]]
+options = ["virtualisation.spiceUSBRedirection.enable"]
+input = "true"
+when = { usb = "yes" }
+
+[[set]]
+options = ["networking.firewall.trustedInterfaces"]
+input = "virbr0"
+when = { trust = "yes" }
+
+[[group]]
+name = "libvirtd"
+root = true
+
+[[step]]
+id = "kvm"
+before = true
+text = "Check that this file exists. If not, turn on virtualisation in the firmware settings of the computer. Virtual machines are very slow without it."
+command = "ls /dev/kvm"
+
+[[step]]
+id = "network-start"
+text = "Turn on the network for virtual machines. Without it they have no internet."
+command = "sudo virsh net-start default"
+
+[[step]]
+id = "network-always"
+text = "Let this network start with the computer."
+command = "sudo virsh net-autostart default"
+
+[[step]]
+id = "create"
+text = "Start Virtual Machine Manager and create a virtual machine from an installation image."
+
+[[step]]
+id = "windows"
+text = "If the setup of Windows finds no disk, change the type of the disk to SATA in the details of the virtual machine."
+when = { guest = "windows" }

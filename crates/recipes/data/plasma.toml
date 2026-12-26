@@ -1,0 +1,101 @@
+id = "plasma"
+category = "desktop"
+title = "Use the KDE Plasma desktop"
+summary = "Installs Plasma with its apps and its login screen."
+keywords = "plasma kde desktop kwin environment sddm"
+kinds = ["nixos"]
+effect = "reboot"
+
+[[question]]
+id = "login"
+kind = "choice"
+default = "new"
+text = "Which login screen should start?"
+help = "Only one can run."
+
+[[question.choice]]
+value = "new"
+text = "The one of Plasma"
+hint = "Plasma Login Manager. It replaces the login screen that you have now."
+
+[[question.choice]]
+value = "keep"
+text = "The one I have now"
+hint = "GNOME and Pantheon can lock the screen only with their own login screen. Keep it if you use one of them too."
+
+[[question]]
+id = "no-mail"
+kind = "switch"
+rare = true
+text = "Leave out the mail and calendar apps"
+
+[[set]]
+options = ["services.desktopManager.plasma6.enable"]
+input = "true"
+
+[[set]]
+options = ["services.displayManager.plasma-login-manager.enable"]
+input = "true"
+when = { login = "new" }
+
+# Niri and Pantheon name another session, and NixOS takes two names for a conflict.
+[[set]]
+options = ["services.displayManager.defaultSession"]
+nix = '"plasma"'
+
+[[set]]
+options = ["programs.kde-pim.enable"]
+input = "false"
+when = { no-mail = "yes" }
+
+# GNOME names another program for it, and NixOS takes two for a conflict.
+[[set]]
+options = ["programs.ssh.askPassword"]
+nix = '"${pkgs.kdePackages.ksshaskpass}/bin/ksshaskpass"'
+on = "services.desktopManager.gnome.enable"
+
+# The same with Xfce.
+[[set]]
+options = ["programs.gnupg.agent.pinentryPackage"]
+input = "pinentry-qt"
+on = "services.xserver.desktopManager.xfce.enable"
+
+# The desktop turns it on, and NixOS refuses both.
+[[set]]
+options = ["services.power-profiles-daemon.enable"]
+input = "false"
+on = "services.tlp.enable"
+
+[[set]]
+options = ["services.power-profiles-daemon.enable"]
+input = "false"
+on = "services.auto-cpufreq.enable"
+
+[[exclude]]
+option = "services.greetd.enable"
+when = { login = "new" }
+
+[[refuse]]
+text = "No login screen is on, so there is nothing to keep. Choose the new one."
+unless = [
+    "services.displayManager.sddm.enable",
+    "services.displayManager.gdm.enable",
+    "services.displayManager.ly.enable",
+    "services.displayManager.cosmic-greeter.enable",
+    "services.displayManager.plasma-login-manager.enable",
+    "services.xserver.displayManager.lightdm.enable",
+    "services.greetd.enable",
+]
+when = { login = "keep" }
+
+[[note]]
+text = "A desktop that you use now stays installed. You choose between them on the login screen."
+
+[[step]]
+id = "fallback"
+before = true
+text = "Make sure that you can start the version of today from the boot menu. You need it if the new desktop does not start."
+
+[[step]]
+id = "session"
+text = "Choose Plasma on the login screen if it offers several desktops."

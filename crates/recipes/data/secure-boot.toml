@@ -1,0 +1,112 @@
+id = "secure-boot"
+category = "security"
+title = "Turn on Secure Boot"
+summary = "Signs your system with your own key, so the computer starts nothing else. Some Windows games ask for it."
+keywords = "secureboot secure boot sign keys sbctl lanzaboote limine tpm"
+kinds = ["nixos"]
+needs = "uefi"
+effect = "reboot"
+
+[[input]]
+id = "lanzaboote"
+flake = "github:nix-community/lanzaboote/v1.2.0"
+module = "lanzaboote"
+
+[[question]]
+id = "loader"
+kind = "choice"
+default = "limine"
+text = "Which boot loader should start the system?"
+help = "Either one replaces the boot loader that you have now."
+
+[[question.choice]]
+value = "limine"
+text = "Limine"
+hint = "Comes with NixOS and has its own look."
+
+[[question.choice]]
+value = "lanzaboote"
+text = "Lanzaboote"
+hint = "Looks like systemd-boot. Adds another project to your flake, and uses more space on the boot partition."
+on = "boot.lanzaboote.enable"
+
+[[set]]
+options = ["boot.loader.limine.enable"]
+input = "true"
+when = { loader = "limine" }
+
+[[set]]
+options = ["boot.loader.limine.secureBoot.enable"]
+input = "true"
+when = { loader = "limine" }
+
+[[set]]
+options = ["boot.lanzaboote.enable"]
+input = "true"
+from = "lanzaboote"
+when = { loader = "lanzaboote" }
+
+[[set]]
+options = ["boot.lanzaboote.pkiBundle"]
+input = "/var/lib/sbctl"
+from = "lanzaboote"
+when = { loader = "lanzaboote" }
+
+[[package]]
+attr = "sbctl"
+
+[[note]]
+text = "Do the steps in this order. Secure Boot stays off until the last ones."
+
+[[note]]
+text = "If the computer does not start with Secure Boot, turn it off again in the firmware settings. Then it starts as before."
+
+[[note]]
+text = "Secure Boot only protects your files together with an encrypted disk and a password for the firmware settings."
+
+[[note]]
+text = "Limine does not show Windows by itself. The recipe to choose between Windows and NixOS at start adds it."
+when = { loader = "limine" }
+
+[[step]]
+id = "off"
+before = true
+must = true
+text = "Check that Secure Boot is off now. If it is on, turn it off in the firmware settings first."
+command = "bootctl status"
+
+[[step]]
+id = "recovery"
+before = true
+must = true
+text = "Have the password or recovery key of every encrypted disk ready, also the one of BitLocker in Windows. A disk that the security chip unlocks can ask for it after this change. Tick this too if you have no such disk."
+
+[[step]]
+id = "keys"
+before = true
+must = true
+text = "Create your own keys. The boot loader cannot be installed without them."
+command = "sudo nix run nixpkgs#sbctl -- create-keys"
+
+[[step]]
+id = "restart"
+text = "After applying, restart with Secure Boot still off. Go on only if the system starts with the new boot loader."
+
+[[step]]
+id = "verify"
+text = "Check that the boot loader is signed. Kernels in the list may be unsigned, because the boot loader checks them itself."
+command = "sudo sbctl verify"
+
+[[step]]
+id = "setup-mode"
+text = "In the firmware settings, set Secure Boot to setup mode. On a ThinkPad this is Reset to Setup Mode. Never choose to clear all keys. For a Framework laptop, read the guide of Lanzaboote first."
+
+[[step]]
+id = "enrol"
+text = "Give your keys to the computer, together with the ones of Microsoft. Never leave those out. Without them some computers do not start any more, not even into the firmware settings."
+command = "sudo sbctl enroll-keys --microsoft --ignore-immutable"
+
+[[step]]
+id = "on"
+text = "Turn on Secure Boot in the firmware settings, start the system and check that it is on."
+command = "bootctl status"

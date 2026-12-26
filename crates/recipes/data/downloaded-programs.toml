@@ -1,0 +1,68 @@
+id = "downloaded-programs"
+category = "system"
+title = "Run programs I downloaded"
+summary = "Starts ordinary Linux programs that were not made for NixOS."
+keywords = "nix-ld binary downloaded program dynamic library steam-run executable"
+kinds = ["nixos"]
+effect = "login"
+
+[[question]]
+id = "program"
+kind = "choice"
+default = "terminal"
+text = "What do you want to start?"
+
+[[question.choice]]
+value = "terminal"
+text = "Programs for the terminal"
+hint = "Also tools that editors, npm or pip download."
+
+[[question.choice]]
+value = "windows"
+text = "Programs with windows too"
+hint = "Adds the libraries that most of them expect."
+
+[[question]]
+id = "games"
+kind = "switch"
+text = "Start downloaded games too"
+help = "Installs steam-run, which starts a program with the libraries of Steam. It contains parts of Steam that are not free software."
+
+[[set]]
+options = ["programs.nix-ld.enable"]
+input = "true"
+
+[[set]]
+options = ["programs.nix-ld.libraries"]
+input = "alsa-lib at-spi2-atk at-spi2-core atk cairo cups dbus expat fontconfig freetype gdk-pixbuf glib gtk3 icu libGL libdrm libgbm libnotify libpulseaudio libsecret libx11 libxcb libxcomposite libxcursor libxdamage libxext libxfixes libxi libxkbcommon libxrandr libxrender libxtst nspr nss pango vulkan-loader wayland"
+when = { program = "windows" }
+
+[[package]]
+attr = "steam-run"
+when = { games = "yes" }
+
+[[unfree]]
+attr = "steam"
+when = { games = "yes" }
+
+[[note]]
+text = "Look for the program on the page Packages first. A package from there gets updates and needs none of this."
+
+[[note]]
+text = "Nobody checks a program that you download yourself. Take it only from its maker."
+
+[[step]]
+id = "start"
+text = "Allow the file to run and start it, with the name of your file."
+command = "chmod +x ./program && ./program"
+
+[[step]]
+id = "missing"
+text = "If it still does not start, list the libraries that are missing. Add their packages to the option programs.nix-ld.libraries."
+command = "ldd ./program | grep 'not found'"
+
+[[step]]
+id = "game"
+text = "Start a game with the libraries of Steam."
+command = "steam-run ./game"
+when = { games = "yes" }

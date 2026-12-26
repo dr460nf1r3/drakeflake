@@ -1,0 +1,92 @@
+id = "open-port"
+category = "networking"
+title = "Let other devices reach a program"
+summary = "Opens a port in the firewall, for a server, a game or a web page on this computer."
+keywords = "port firewall open allow incoming tcp udp reach server"
+kinds = ["nixos"]
+
+[[question]]
+id = "port"
+kind = "number"
+min = 1
+max = 65535
+example = "8080"
+text = "Which port does the program use?"
+help = "The program or its manual tells the number. Many services have their own switch for the firewall, which is better because it closes the port when you turn the service off. Search the options for openFirewall."
+
+[[question]]
+id = "protocol"
+kind = "choice"
+default = "tcp"
+text = "Which protocol does it use?"
+
+[[question.choice]]
+value = "tcp"
+text = "TCP"
+hint = "Web pages and most servers."
+
+[[question.choice]]
+value = "udp"
+text = "UDP"
+hint = "Many games, calls and VPNs."
+
+[[question.choice]]
+value = "both"
+text = "Both of them"
+
+[[question]]
+id = "from"
+kind = "choice"
+default = "all"
+rare = true
+text = "From where can it be reached?"
+
+[[question.choice]]
+value = "all"
+text = "From every network"
+
+[[question.choice]]
+value = "one"
+text = "Only through one network interface"
+hint = "For example only through a cable or a VPN."
+
+[[question]]
+id = "interface"
+kind = "text"
+check = "word"
+example = "tailscale0"
+text = "What is the name of the interface?"
+help = "The command ip link lists them."
+when = { from = "one" }
+
+[[set]]
+options = ["networking.firewall.allowedTCPPorts"]
+input = "{answer.port}"
+when = { protocol = ["tcp", "both"], from = "all" }
+
+[[set]]
+options = ["networking.firewall.allowedUDPPorts"]
+input = "{answer.port}"
+when = { protocol = ["udp", "both"], from = "all" }
+
+[[set]]
+options = ["networking.firewall.interfaces.{answer.interface}.allowedTCPPorts"]
+input = "{answer.port}"
+when = { protocol = ["tcp", "both"], from = "one" }
+
+[[set]]
+options = ["networking.firewall.interfaces.{answer.interface}.allowedUDPPorts"]
+input = "{answer.port}"
+when = { protocol = ["udp", "both"], from = "one" }
+
+[[note]]
+text = "This opens the firewall. Everybody in the same network can then use the program, also in a public Wi-Fi. Make sure that it asks for a password."
+when = { from = "all" }
+
+[[note]]
+text = "From the internet this computer can usually only be reached if your router forwards the port."
+
+[[step]]
+id = "listen"
+text = "Start the program and check that it listens. If the local address is 127.0.0.1, it only answers this computer, and you have to change that in its own settings."
+command = "ss -tuln sport = :{answer.port}"

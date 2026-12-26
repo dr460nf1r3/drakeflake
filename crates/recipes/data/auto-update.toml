@@ -1,0 +1,126 @@
+id = "auto-update"
+category = "system"
+title = "Update the system by itself"
+summary = "Fetches new versions regularly and installs them in the background."
+keywords = "update upgrade automatic autoupgrade security patches flake"
+kinds = ["nixos"]
+
+[[question]]
+id = "often"
+kind = "choice"
+default = "weekly"
+text = "How often should it look for updates?"
+help = "At four in the morning. If the computer is off at that time, it catches up after the next start."
+
+[[question.choice]]
+value = "daily"
+text = "Every day"
+
+[[question.choice]]
+value = "weekly"
+text = "Every Sunday"
+
+[[question]]
+id = "start"
+kind = "choice"
+default = "boot"
+text = "When should the new version be used?"
+
+[[question.choice]]
+value = "boot"
+text = "After the next restart"
+hint = "Nothing changes while you work."
+
+[[question.choice]]
+value = "switch"
+text = "At once"
+hint = "Services can restart while you work. A new kernel still waits for a restart."
+
+[[question.choice]]
+value = "reboot"
+text = "At once, and restart the computer if needed"
+hint = "Only between three and six in the morning, but without asking. Good for a server. What is not saved is lost."
+
+[[set]]
+options = ["system.autoUpgrade.enable"]
+input = "true"
+
+[[set]]
+options = ["system.autoUpgrade.flake"]
+input = "{flake}"
+
+# The service installs what flake.lock says. The flags that update it are deprecated in Nix.
+[[set]]
+options = ["systemd.services.nixos-upgrade.preStart"]
+nix = '''"nix --extra-experimental-features 'nix-command flakes' flake update --flake ${lib.escapeShellArg {flake}}"'''
+
+# The service runs as root, and Git refuses the repository of another user.
+[[set]]
+options = ["programs.git.enable"]
+input = "true"
+
+[[set]]
+options = ["programs.git.config"]
+nix = "{ safe.directory = {flake}; }"
+
+[[set]]
+options = ["system.autoUpgrade.dates"]
+input = "04:00"
+when = { often = "daily" }
+
+[[set]]
+options = ["system.autoUpgrade.dates"]
+input = "Sun 04:00"
+when = { often = "weekly" }
+
+[[set]]
+options = ["system.autoUpgrade.operation"]
+input = "boot"
+when = { start = "boot" }
+
+[[set]]
+options = ["system.autoUpgrade.operation"]
+input = "switch"
+when = { start = ["switch", "reboot"] }
+
+[[set]]
+options = ["system.autoUpgrade.allowReboot"]
+input = "false"
+when = { start = ["boot", "switch"] }
+
+[[set]]
+options = ["system.autoUpgrade.allowReboot"]
+input = "true"
+when = { start = "reboot" }
+
+[[set]]
+options = ["system.autoUpgrade.rebootWindow"]
+nix = '{ lower = "03:00"; upper = "06:00"; }'
+when = { start = "reboot" }
+
+[[refuse]]
+text = "This needs a flake in a folder of this computer, because the update writes the new versions into it."
+unless = ["system.autoUpgrade.flake"]
+when = { kind = "nixos" }
+
+[[note]]
+text = "An update can break something while nobody looks. You can always start the version from before in the boot menu."
+
+[[note]]
+text = "It installs what is in the folder of your flake at that time, also changes that you have not finished."
+
+[[note]]
+text = "The new versions are written into the file flake.lock of your flake. If the folder is a Git repository, commit this file from time to time."
+
+[[note]]
+text = "Each update keeps the version from before on the disk. The recipe to free disk space by itself removes old ones."
+
+[[step]]
+id = "try"
+text = "Run the update once by hand. This can take long."
+command = "sudo systemctl start nixos-upgrade.service"
+
+[[step]]
+id = "log"
+text = "Read what it did. If it does not find your system in the flake, the name of the system there is not the name of this computer."
+command = "journalctl -e -u nixos-upgrade.service"

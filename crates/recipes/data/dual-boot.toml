@@ -1,0 +1,135 @@
+id = "dual-boot"
+category = "system"
+title = "Choose between Windows and NixOS at start"
+summary = "Shows Windows in the boot menu and keeps the clock right in both systems."
+keywords = "windows dualboot boot menu clock time ntfs grub os-prober"
+kinds = ["nixos"]
+effect = "reboot"
+
+[[question]]
+id = "disk"
+kind = "choice"
+default = "same"
+text = "Where is Windows?"
+help = "Only systemd-boot needs to know this. GRUB and Limine find Windows on every disk."
+
+[[question.choice]]
+value = "same"
+text = "On the same disk as NixOS"
+
+[[question.choice]]
+value = "find"
+text = "On another disk"
+hint = "Adds a tool to the boot menu that shows the name of the disk. Come back with the name afterwards."
+
+[[question.choice]]
+value = "known"
+text = "On another disk, and I know its name"
+
+[[question]]
+id = "name"
+kind = "text"
+check = "word"
+example = "HD0c1"
+text = "What is the name of the partition that Windows starts from?"
+help = "The name that the tool in the boot menu shows, without the colon."
+when = { disk = "known" }
+
+[[question]]
+id = "clock"
+kind = "choice"
+default = "nixos"
+text = "Which system should adapt its clock?"
+help = "Without this, the time is wrong after each change between the systems."
+
+[[question.choice]]
+value = "nixos"
+text = "NixOS"
+hint = "Nothing to do in Windows. The time can be wrong when summer time starts or ends."
+
+[[question.choice]]
+value = "windows"
+text = "Windows"
+hint = "More reliable, but you have to run a command in Windows."
+
+[[question]]
+id = "files"
+kind = "switch"
+text = "Add tools for the disk of Windows"
+help = "Lets NixOS mount and check disks with the file system NTFS."
+
+[[set]]
+options = ["boot.loader.systemd-boot.edk2-uefi-shell.enable"]
+input = "true"
+on = "boot.loader.systemd-boot.enable"
+when = { disk = "find" }
+
+[[set]]
+options = ["boot.loader.systemd-boot.windows.windows.efiDeviceHandle"]
+input = "{answer.name}"
+on = "boot.loader.systemd-boot.enable"
+when = { disk = "known" }
+
+[[set]]
+options = ["boot.loader.systemd-boot.windows.windows.title"]
+input = "Windows"
+on = "boot.loader.systemd-boot.enable"
+when = { disk = "known" }
+
+[[set]]
+options = ["boot.loader.grub.useOSProber"]
+input = "true"
+on = "boot.loader.grub.enable"
+
+# By its name in the firmware. With Secure Boot, Limine loads no file whose hash it does not know.
+[[set]]
+options = ["boot.loader.limine.extraEntries"]
+input = """
+/Windows
+  protocol: efi_boot_entry
+  entry: Windows Boot Manager
+"""
+on = "boot.loader.limine.enable"
+
+[[set]]
+options = ["time.hardwareClockInLocalTime"]
+input = "true"
+when = { clock = "nixos" }
+
+[[set]]
+options = ["time.hardwareClockInLocalTime"]
+input = "false"
+when = { clock = "windows" }
+
+[[set]]
+options = ["boot.supportedFilesystems"]
+nix = '[ "ntfs" ]'
+when = { files = "yes" }
+
+[[note]]
+text = "This keeps the boot loader that you have. If Windows is still missing, open the boot menu of the computer itself, often with F8, F11 or F12 at start."
+
+[[note]]
+text = "The boot partition that Windows made is small. If it gets full, the recipe to free disk space can limit how many versions of NixOS it holds."
+when = { disk = "same" }
+
+[[note]]
+text = "Anyone who can use the keyboard at start can also use this tool. It goes away when you enter the name."
+when = { disk = "find" }
+
+[[step]]
+id = "find-disk"
+text = "Restart, open EDK2 UEFI Shell in the boot menu and type map -c. Then try this command there with each name that starts with HD. The right one shows a folder Microsoft. Come back and enter its name."
+command = 'ls HD0c1:\EFI'
+when = { disk = "find" }
+
+[[step]]
+id = "clock-windows"
+text = "In Windows, open the terminal as administrator and run this. Then restart Windows."
+command = 'reg add HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation /v RealTimeIsUniversal /t REG_DWORD /d 1 /f'
+when = { clock = "windows" }
+
+[[step]]
+id = "fast-startup"
+text = "Turn off fast startup in the power options of Windows. With it, NixOS can only read the disk of Windows."
+when = { files = "yes" }

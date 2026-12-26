@@ -15,6 +15,7 @@
 - [Packages](packages.md)
 - [Dev shells](dev-shells.md)
 - [Recipes](recipes.md)
+  - [List of recipes](recipe-list.md)
 - [Nix functions](functions.md)
 - [Home Manager](home-manager.md)
 - [Reviewing and applying](applying.md)

@@ -1,0 +1,162 @@
+id = "yubikey"
+category = "security"
+title = "Confirm my login with a YubiKey"
+summary = "Lets you touch a security key instead of typing your password, or asks for both."
+keywords = "yubikey security key fido u2f login sudo two factor token"
+kinds = ["nixos"]
+
+[[question]]
+id = "where"
+kind = "choice"
+default = "sudo"
+text = "Where do you want to use the key?"
+
+[[question.choice]]
+value = "sudo"
+text = "For admin rights in the terminal"
+hint = "When you use the command sudo. Try this first."
+
+[[question.choice]]
+value = "login"
+text = "For admin rights and to log in"
+hint = "Adds the login screen and the text consoles."
+
+[[question]]
+id = "mode"
+kind = "choice"
+default = "either"
+text = "Should the password still be enough?"
+
+[[question.choice]]
+value = "either"
+text = "Yes, the key or the password"
+
+[[question.choice]]
+value = "both"
+text = "No, ask for the key and the password"
+hint = "Safer, but without the key you cannot get in."
+
+# Each service by itself. With the switch for all of them, someone who logs in over SSH could wait
+# for a touch on this computer.
+[[set]]
+options = ["security.pam.services.sudo.u2f.enable"]
+input = "true"
+
+[[set]]
+options = ["security.pam.services.login.u2f.enable"]
+input = "true"
+when = { where = "login" }
+
+[[set]]
+options = ["security.pam.services.cosmic-greeter.u2f.enable"]
+input = "true"
+on = "services.displayManager.cosmic-greeter.enable"
+when = { where = "login" }
+
+[[set]]
+options = ["security.pam.services.sudo.u2f.control"]
+input = "sufficient"
+when = { mode = "either" }
+
+[[set]]
+options = ["security.pam.services.login.u2f.control"]
+input = "sufficient"
+when = { where = "login", mode = "either" }
+
+[[set]]
+options = ["security.pam.services.cosmic-greeter.u2f.control"]
+input = "sufficient"
+on = "services.displayManager.cosmic-greeter.enable"
+when = { where = "login", mode = "either" }
+
+[[set]]
+options = ["security.pam.services.sudo.u2f.control"]
+input = "required"
+when = { mode = "both" }
+
+[[set]]
+options = ["security.pam.services.login.u2f.control"]
+input = "required"
+when = { where = "login", mode = "both" }
+
+[[set]]
+options = ["security.pam.services.cosmic-greeter.u2f.control"]
+input = "required"
+on = "services.displayManager.cosmic-greeter.enable"
+when = { where = "login", mode = "both" }
+
+[[set]]
+options = ["security.pam.u2f.settings.cue"]
+input = "true"
+
+# Without it, root and everyone without a key are locked out. Never set it with "sufficient", where
+# it lets them in without a password.
+[[set]]
+options = ["security.pam.u2f.settings.nouserok"]
+input = "true"
+type = "boolean"
+when = { mode = "both" }
+
+# It turns every service on with "sufficient", where nouserok lets users without a key in without a password.
+[[exclude]]
+option = "security.pam.u2f.enable"
+when = { mode = "both" }
+
+[[note]]
+text = "Windows that ask for admin rights and the lock screen of Plasma still ask only for the password."
+
+[[note]]
+text = "Whoever has your key can use it without your password."
+when = { mode = "either" }
+
+[[note]]
+text = "Users who have not registered a key get in with their password alone, also root. If your key is lost, start an older version of the system from the boot menu, which asks only for the password."
+when = { mode = "both" }
+
+[[note]]
+text = "If you log in without typing your password, the saved passwords of your desktop stay locked, and it asks for your password later."
+when = { where = "login", mode = "either" }
+
+[[step]]
+id = "register"
+before = true
+text = "Plug in the key, run this as the user who will use it, and touch the key when it blinks. Skip this if you have registered a key before, because it replaces the list."
+command = "mkdir -p ~/.config/Yubico && nix shell nixpkgs#pam_u2f --command pamu2fcfg > ~/.config/Yubico/u2f_keys"
+when = { mode = "either" }
+
+[[step]]
+id = "register-both"
+before = true
+must = true
+text = "Plug in the key, run this as the user who will use it, and touch the key when it blinks. Skip this if you have registered a key before, because it replaces the list."
+command = "mkdir -p ~/.config/Yubico && nix shell nixpkgs#pam_u2f --command pamu2fcfg > ~/.config/Yubico/u2f_keys"
+when = { mode = "both" }
+
+[[step]]
+id = "second"
+before = true
+text = "If you have a second key, plug it in and add it. It helps when the first one is lost."
+command = "nix shell nixpkgs#pam_u2f --command pamu2fcfg -n >> ~/.config/Yubico/u2f_keys"
+
+[[step]]
+id = "fallback"
+before = true
+must = true
+text = "Restart once and check that you can choose an older version of the system in the boot menu. It is the only way in without the key."
+when = { mode = "both" }
+
+[[step]]
+id = "root-shell"
+before = true
+text = "Open a terminal with admin rights and keep it open until the key works."
+command = "sudo -s"
+
+[[step]]
+id = "try"
+text = "Test the key in a second terminal before you log out."
+command = "sudo -k true && sudo true"
+
+[[step]]
+id = "try-login"
+text = "Switch to a text console with Ctrl, Alt and F3 and log in there, before you log out of your desktop. On a login screen, press Enter first and then touch the key."
+when = { where = "login" }

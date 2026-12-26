@@ -1,0 +1,76 @@
+id = "admin-rights"
+category = "security"
+title = "Give a user admin rights"
+summary = "Lets someone change the system with the command sudo, with or without a password."
+keywords = "admin administrator sudo root wheel password rights permission"
+kinds = ["nixos"]
+
+[[question]]
+id = "password"
+kind = "choice"
+default = "ask"
+text = "Should sudo ask for the password?"
+
+[[question.choice]]
+value = "ask"
+text = "Yes"
+
+[[question.choice]]
+value = "never"
+text = "No, never"
+hint = "Counts for all users with admin rights. Every program they start can then become root without anyone noticing."
+
+[[set]]
+options = ["security.sudo.wheelNeedsPassword"]
+input = "true"
+when = { password = "ask" }
+
+[[set]]
+options = ["security.sudo.wheelNeedsPassword"]
+input = "false"
+when = { password = "never" }
+
+[[set]]
+options = ["security.sudo-rs.wheelNeedsPassword"]
+input = "true"
+on = "security.sudo-rs.enable"
+when = { password = "ask" }
+
+[[set]]
+options = ["security.sudo-rs.wheelNeedsPassword"]
+input = "false"
+on = "security.sudo-rs.enable"
+when = { password = "never" }
+
+[[group]]
+name = "wheel"
+root = true
+
+[[note]]
+text = "Other users keep their rights. To take them away, remove the group wheel from the user in your configuration, and make sure that another user with admin rights is left."
+
+[[note]]
+text = "If this is the only user with admin rights, do not remove this recipe later. Nobody could change the system any more."
+
+[[note]]
+text = "Windows of the desktop that ask for admin rights still want the password."
+when = { password = "never" }
+
+[[step]]
+id = "has-password"
+before = true
+text = "Check that the user has a password. The second word in the answer has to be P. Without one, sudo refuses."
+command = "sudo passwd -S {user}"
+when = { password = "ask" }
+
+[[step]]
+id = "risk"
+before = true
+must = true
+text = "Tick this if you accept that any program of a user with admin rights can take over the whole computer without a password."
+when = { password = "never" }
+
+[[step]]
+id = "try"
+text = "Log in as this user and check that it works."
+command = "sudo true"

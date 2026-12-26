@@ -1,0 +1,112 @@
+id = "nas"
+category = "networking"
+title = "Open the shared folders of my NAS"
+summary = "Connects a folder of a NAS or of another computer to a folder here, as soon as you open it."
+keywords = "nas mount smb cifs nfs network drive share synology"
+kinds = ["nixos"]
+
+[[question]]
+id = "protocol"
+kind = "choice"
+default = "smb"
+text = "How does the NAS share the folder?"
+
+[[question.choice]]
+value = "smb"
+text = "Like Windows, with a name and a password"
+hint = "The protocol SMB, which nearly every NAS speaks."
+
+[[question.choice]]
+value = "nfs"
+text = "With NFS"
+hint = "There is no password. The NAS decides by the address of this computer, so you have to allow it there."
+
+[[question]]
+id = "server"
+kind = "text"
+check = "domain"
+example = "192.168.1.20"
+text = "What is the address of the NAS?"
+help = "The IP address is the surest. Set your router to always give the NAS the same one."
+
+[[question]]
+id = "share"
+kind = "text"
+example = "media"
+text = "What is the shared folder called?"
+help = "The name as the NAS shows it, without a slash in front."
+when = { protocol = "smb" }
+
+[[question]]
+id = "export"
+kind = "text"
+check = "path"
+example = "/volume1/media"
+text = "What is the path of the folder on the NAS?"
+help = "The page of the NAS about NFS shows it."
+when = { protocol = "nfs" }
+
+[[question]]
+id = "login"
+kind = "secret"
+default = "/etc/nas-login"
+example = "/etc/nas-login"
+text = "Where will the name and the password for the NAS be?"
+help = "In a file outside of your configuration, which only root can read. It has the two lines username=NAME and password=PASSWORD. The checklist helps you to create it."
+when = { protocol = "smb" }
+
+[[set]]
+options = ["fileSystems.\"/mnt/nas\".device"]
+input = "//{answer.server}/{answer.share}"
+when = { protocol = "smb" }
+
+[[set]]
+options = ["fileSystems.\"/mnt/nas\".device"]
+input = "{answer.server}:{answer.export}"
+when = { protocol = "nfs" }
+
+[[set]]
+options = ["fileSystems.\"/mnt/nas\".fsType"]
+input = "cifs"
+when = { protocol = "smb" }
+
+[[set]]
+options = ["fileSystems.\"/mnt/nas\".fsType"]
+input = "nfs"
+when = { protocol = "nfs" }
+
+# The start of the computer never waits for the NAS, and opening the folder gives up after a while.
+[[set]]
+options = ["fileSystems.\"/mnt/nas\".options"]
+nix = '[ "nofail" "x-systemd.automount" "x-systemd.idle-timeout=10min" "x-systemd.mount-timeout=10s" "nosuid" "nodev" ("credentials=" + {answer.login}) ("uid=" + {user}) "gid=users" ]'
+when = { protocol = "smb" }
+
+[[set]]
+options = ["fileSystems.\"/mnt/nas\".options"]
+nix = '[ "nofail" "x-systemd.automount" "x-systemd.idle-timeout=10min" "x-systemd.mount-timeout=10s" "nosuid" "nodev" ]'
+when = { protocol = "nfs" }
+
+[[note]]
+text = "The folder appears here as /mnt/nas. The computer also starts while the NAS is off. Opening the folder then fails after ten seconds."
+
+[[note]]
+text = "To look into the NAS only now and then, enter smb:// and its address in your file manager. That needs no recipe."
+when = { protocol = "smb" }
+
+[[step]]
+id = "login"
+before = true
+text = "Create the file for the login and write the two lines into it: username=NAME and password=PASSWORD, with those of your account on the NAS."
+command = "sudo touch {answer.login} && sudo chmod 600 {answer.login} && sudo nano {answer.login}"
+when = { protocol = "smb" }
+
+[[step]]
+id = "allow"
+before = true
+text = "Allow this computer on the page of the NAS about NFS."
+when = { protocol = "nfs" }
+
+[[step]]
+id = "open"
+text = "Open the folder. If that fails, the second command shows why."
+command = "ls /mnt/nas || journalctl -b -u mnt-nas.mount"

@@ -1,0 +1,123 @@
+id = "shell"
+category = "terminal"
+title = "Use a friendlier shell in the terminal"
+summary = "Gives the terminal suggestions, colours and better completion while you type."
+keywords = "shell fish zsh bash terminal completion suggestions prompt command"
+kinds = ["nixos", "home"]
+effect = "login"
+
+[[question]]
+id = "shell"
+kind = "choice"
+default = "fish"
+text = "Which shell do you want?"
+
+[[question.choice]]
+value = "fish"
+text = "The easiest one"
+hint = "Fish works well without any settings. Scripts and aliases for Bash may need changes."
+on = "programs.fish.enable"
+
+[[question.choice]]
+value = "zsh"
+text = "One that is close to Bash"
+hint = "Zsh takes most of what you know from Bash. Suggestions and colours are added to it."
+on = "programs.zsh.enable"
+
+[[question]]
+id = "who"
+kind = "who"
+default = "home"
+text = "Where should its settings be?"
+help = "In your home, Home Manager can also add prompts and other tools to the shell."
+
+# The system has to know the shell too, or the user could not log in with a working one.
+[[set]]
+options = ["programs.fish.enable"]
+input = "true"
+when = { shell = "fish", kind = "nixos" }
+
+[[set]]
+options = ["users.users.{user}.shell"]
+nix = "pkgs.fish"
+when = { shell = "fish", kind = "nixos" }
+
+[[set]]
+options = ["programs.zsh.enable"]
+input = "true"
+when = { shell = "zsh", kind = "nixos" }
+
+[[set]]
+options = ["users.users.{user}.shell"]
+nix = "pkgs.zsh"
+when = { shell = "zsh", kind = "nixos" }
+
+[[set]]
+options = ["programs.zsh.autosuggestions.enable"]
+input = "true"
+when = { shell = "zsh", who = "system" }
+
+[[set]]
+options = ["programs.zsh.syntaxHighlighting.enable"]
+input = "true"
+when = { shell = "zsh", who = "system" }
+
+[[set]]
+options = ["programs.fish.enable"]
+input = "true"
+home = true
+when = { shell = "fish", who = "home" }
+
+[[set]]
+options = ["programs.zsh.enable"]
+input = "true"
+home = true
+when = { shell = "zsh", who = "home" }
+
+[[set]]
+options = ["programs.zsh.autosuggestion.enable"]
+input = "true"
+home = true
+when = { shell = "zsh", who = "home" }
+
+[[set]]
+options = ["programs.zsh.syntaxHighlighting.enable"]
+input = "true"
+home = true
+when = { shell = "zsh", who = "home" }
+
+[[note]]
+text = "This changes the shell that starts when you log in, also over SSH. The shell of root stays the same."
+when = { kind = "nixos" }
+
+[[step]]
+id = "own-fish"
+before = true
+text = "If you have settings for Fish already, move the file away. Home Manager does not replace it and stops with an error. You can copy your settings into the configuration later."
+command = "mv ~/.config/fish/config.fish ~/.config/fish/config.fish.old"
+when = { shell = "fish", who = "home" }
+
+[[step]]
+id = "own-zsh"
+before = true
+text = "If you have settings for Zsh already, move the file away. Home Manager does not replace it and stops with an error. You can copy your settings into the configuration later."
+command = "mv ~/.zshrc ~/.zshrc.old"
+when = { shell = "zsh", who = "home" }
+
+[[step]]
+id = "check"
+text = "Log out and in again, then check that a new terminal names the new shell."
+command = "echo $SHELL"
+when = { kind = "nixos" }
+
+[[step]]
+id = "terminal-fish"
+text = "Home Manager cannot change the shell of your login. Choose this command as the shell in the settings of your terminal app."
+command = "command -v fish"
+when = { shell = "fish", kind = "home" }
+
+[[step]]
+id = "terminal-zsh"
+text = "Home Manager cannot change the shell of your login. Choose this command as the shell in the settings of your terminal app."
+command = "command -v zsh"
+when = { shell = "zsh", kind = "home" }

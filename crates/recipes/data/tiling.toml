@@ -1,0 +1,183 @@
+id = "tiling"
+category = "desktop"
+title = "Use a tiling window manager"
+summary = "Installs Hyprland, Niri or Sway, which arrange the windows for you, with the programs that they need."
+keywords = "tiling hyprland niri sway window manager wayland compositor waybar i3"
+kinds = ["nixos"]
+effect = "reboot"
+
+[[question]]
+id = "manager"
+kind = "choice"
+default = "niri"
+text = "Which one do you want?"
+
+[[question.choice]]
+value = "niri"
+text = "Niri"
+hint = "Windows stand in a row that you scroll sideways."
+
+[[question.choice]]
+value = "hyprland"
+text = "Hyprland"
+hint = "Many animations and settings."
+
+[[question.choice]]
+value = "sway"
+text = "Sway"
+hint = "Works like i3."
+
+[[question]]
+id = "login"
+kind = "choice"
+default = "keep"
+text = "Which login screen should start?"
+help = "Only one can run."
+
+[[question.choice]]
+value = "keep"
+text = "The one I have now"
+
+[[question.choice]]
+value = "new"
+text = "Ly"
+hint = "A small one without graphics. It replaces the login screen that you have now."
+
+[[set]]
+options = ["programs.niri.enable"]
+input = "true"
+when = { manager = "niri" }
+
+# Plasma and Pantheon name another session, and NixOS takes two names for a conflict.
+[[set]]
+options = ["services.displayManager.defaultSession"]
+nix = '"niri"'
+when = { manager = "niri" }
+
+[[set]]
+options = ["programs.hyprland.enable"]
+input = "true"
+when = { manager = "hyprland" }
+
+[[set]]
+options = ["programs.hyprland.withUWSM"]
+input = "true"
+when = { manager = "hyprland" }
+
+# Niri starts it by its own settings, and Sway has another bar.
+[[set]]
+options = ["programs.waybar.enable"]
+input = "true"
+when = { manager = "hyprland" }
+
+[[set]]
+options = ["programs.sway.enable"]
+input = "true"
+when = { manager = "sway" }
+
+[[set]]
+options = ["programs.sway.wrapperFeatures.gtk"]
+input = "true"
+when = { manager = "sway" }
+
+[[set]]
+options = ["services.gnome.gnome-keyring.enable"]
+input = "true"
+when = { manager = ["hyprland", "sway"] }
+
+[[set]]
+options = ["services.displayManager.ly.enable"]
+input = "true"
+when = { login = "new" }
+
+# What the default settings of each one start.
+[[package]]
+attr = "alacritty"
+when = { manager = "niri" }
+
+[[package]]
+attr = "fuzzel"
+when = { manager = "niri" }
+
+[[package]]
+attr = "swaylock"
+when = { manager = "niri" }
+
+[[package]]
+attr = "waybar"
+when = { manager = "niri" }
+
+[[package]]
+attr = "kitty"
+when = { manager = "hyprland" }
+
+[[package]]
+attr = "hyprlauncher"
+when = { manager = "hyprland" }
+
+[[package]]
+attr = "mako"
+
+[[package]]
+attr = "wl-clipboard"
+
+[[exclude]]
+option = "services.greetd.enable"
+when = { login = "new" }
+
+[[refuse]]
+text = "No login screen is on, so there is nothing to keep. Choose the new one."
+unless = [
+    "services.displayManager.sddm.enable",
+    "services.displayManager.gdm.enable",
+    "services.displayManager.ly.enable",
+    "services.displayManager.cosmic-greeter.enable",
+    "services.displayManager.plasma-login-manager.enable",
+    "services.xserver.displayManager.lightdm.enable",
+    "services.greetd.enable",
+]
+when = { login = "keep" }
+
+[[note]]
+text = "A desktop that you use now stays installed. You choose between them on the login screen."
+
+[[note]]
+text = "The login screen preselects Niri from then on."
+when = { manager = "niri" }
+
+[[note]]
+text = "With the driver of NVIDIA, Sway starts only with an extra option, and its makers give no help for it."
+when = { manager = "sway" }
+
+[[step]]
+id = "fallback"
+before = true
+text = "Make sure that you can start the version of today from the boot menu. You need it if the new desktop does not start."
+
+[[step]]
+id = "niri-keys"
+before = true
+text = "Write down the first keys. Super and T opens a terminal, Super and D starts a program, and Super, Shift and E logs out."
+when = { manager = "niri" }
+
+[[step]]
+id = "hyprland-keys"
+before = true
+text = "Write down the first keys. Super and Q opens a terminal, Super and R starts a program, and Super and M logs out."
+when = { manager = "hyprland" }
+
+[[step]]
+id = "sway-keys"
+before = true
+text = "Write down the first keys. Super and Enter opens a terminal, Super and D starts a program, and Super, Shift and E logs out."
+when = { manager = "sway" }
+
+[[step]]
+id = "session"
+text = "Choose the new session on the login screen."
+when = { manager = ["niri", "sway"] }
+
+[[step]]
+id = "hyprland-session"
+text = "Choose the Hyprland session with UWSM in its name on the login screen."
+when = { manager = "hyprland" }

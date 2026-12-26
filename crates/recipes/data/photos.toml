@@ -1,0 +1,85 @@
+id = "photos"
+category = "server"
+title = "Keep my photos on my own server"
+summary = "Runs Immich, which saves the photos of your phone and shows them in the browser."
+keywords = "immich photos pictures gallery phone backup images server"
+kinds = ["nixos"]
+
+[[question]]
+id = "folder"
+kind = "text"
+check = "path"
+default = "/var/lib"
+example = "/var/lib"
+text = "Where is enough space for the photos?"
+help = "A new folder named immich is made there, which only the server can read. Your home folder does not work, and the folder has to belong to root, as the top folder of a disk does. Moving the photos later is hard."
+
+[[question]]
+id = "network"
+kind = "switch"
+default = "yes"
+text = "Let the other devices in my network use it"
+help = "Opens port 2283 in the firewall. Photos and passwords are not encrypted on their way, so do not forward the port in your router."
+
+[[question]]
+id = "faces"
+kind = "switch"
+default = "yes"
+rare = true
+text = "Recognise faces and things in the photos"
+help = "Runs on this computer and needs some gigabytes of memory. What it has to know for that is loaded once from the internet."
+
+[[set]]
+options = ["services.immich.enable"]
+input = "true"
+
+[[set]]
+options = ["services.immich.mediaLocation"]
+input = "{answer.folder}/immich"
+
+[[set]]
+options = ["services.immich.host"]
+input = "0.0.0.0"
+when = { network = "yes" }
+
+[[set]]
+options = ["services.immich.openFirewall"]
+input = "true"
+when = { network = "yes" }
+
+[[set]]
+options = ["services.immich.machine-learning.enable"]
+input = "false"
+when = { faces = "no" }
+
+# The module creates only the folder below /var/lib.
+[[set]]
+options = ["systemd.tmpfiles.settings.photos"]
+nix = '{ ${{answer.folder} + "/immich"}.d = { mode = "0700"; user = "immich"; group = "immich"; }; }'
+
+[[note]]
+text = "This is not a backup. Keep a copy of the photos elsewhere before you delete them from your phone."
+
+[[note]]
+text = "Photos and the database in /var/lib/postgresql stay when you remove this recipe. Back up both before a big update, since the photos lose their albums and names without the database."
+
+[[step]]
+id = "disk"
+before = true
+text = "If the folder is on another disk, make sure that the disk is mounted when the computer starts. This shows the free space."
+command = "df -h {answer.folder}"
+
+[[step]]
+id = "account"
+text = "Open the web page at once and create the first account, since until then anyone in your network can."
+command = "xdg-open http://localhost:2283"
+
+[[step]]
+id = "phone"
+text = "Install the app Immich on your phone and enter the address of this computer with the port 2283. This shows the address."
+command = "ip -brief address"
+when = { network = "yes" }
+
+[[step]]
+id = "away"
+text = "To reach your photos away from home, use the recipe for a secure address with the port 2283."

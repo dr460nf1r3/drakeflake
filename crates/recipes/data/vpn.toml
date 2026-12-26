@@ -1,0 +1,103 @@
+id = "vpn"
+category = "networking"
+title = "Connect to a VPN"
+summary = "Sends your traffic through a VPN provider or into the network at work."
+keywords = "vpn wireguard mullvad tunnel privacy provider office"
+kinds = ["nixos"]
+
+[[question]]
+id = "provider"
+kind = "choice"
+default = "file"
+text = "Which VPN do you use?"
+
+[[question.choice]]
+value = "file"
+text = "One that gives me a WireGuard file"
+hint = "Most providers and many companies offer such a file for download. Its name ends in .conf."
+
+[[question.choice]]
+value = "mullvad"
+text = "Mullvad"
+hint = "Installs the app of Mullvad. You need a paid account."
+
+[[question]]
+id = "file"
+kind = "secret"
+default = "/etc/wireguard/vpn.conf"
+example = "/etc/wireguard/vpn.conf"
+text = "Where will the WireGuard file be?"
+help = "It contains your private key, so it must stay outside of your configuration. The checklist has the command that puts it there."
+when = { provider = "file" }
+
+[[question]]
+id = "autostart"
+kind = "switch"
+text = "Connect when the computer starts"
+when = { provider = "file" }
+
+[[set]]
+options = ["networking.wg-quick.interfaces.vpn.configFile"]
+input = "{answer.file}"
+when = { provider = "file" }
+
+[[set]]
+options = ["networking.wg-quick.interfaces.vpn.autostart"]
+input = "true"
+when = { autostart = "yes" }
+
+[[set]]
+options = ["networking.wg-quick.interfaces.vpn.autostart"]
+input = "false"
+when = { autostart = "no" }
+
+[[set]]
+options = ["services.mullvad-vpn.enable"]
+input = "true"
+when = { provider = "mullvad" }
+
+[[set]]
+options = ["services.mullvad-vpn.gui.enable"]
+input = "true"
+when = { provider = "mullvad" }
+
+[[note]]
+text = "While the VPN is not connected, your traffic takes the normal way without a warning."
+when = { provider = "file" }
+
+[[note]]
+text = "If you only want to connect by hand, the network settings of Plasma and GNOME can import the file too. Then you do not need this recipe."
+when = { autostart = "no" }
+
+[[note]]
+text = "Use only one VPN at a time. Two of them, also Tailscale with an exit node, can get in each other's way."
+
+[[step]]
+id = "copy"
+before = true
+text = "Put the WireGuard file in its place, so that only root can read it. Replace FILE with the file that you downloaded, and delete the download afterwards."
+command = "sudo install -D -m 600 FILE {answer.file}"
+when = { provider = "file" }
+
+[[step]]
+id = "start"
+text = "Connect. The same command with stop instead of start disconnects."
+command = "sudo systemctl start wg-quick-vpn"
+when = { autostart = "no" }
+
+[[step]]
+id = "check"
+text = "Check the connection. A line with the latest handshake means that it works."
+command = "sudo wg show vpn"
+when = { provider = "file" }
+
+[[step]]
+id = "login"
+text = "Open the app Mullvad VPN, enter your account number and connect. The app can also connect at every start."
+when = { provider = "mullvad" }
+
+[[step]]
+id = "check-mullvad"
+text = "Check that your traffic goes through Mullvad."
+command = "mullvad status"
+when = { provider = "mullvad" }

@@ -58,16 +58,25 @@ function steam(test) {
             timeout: 300000,
             until: () => test.findChild(page(test), "recipe_steam") !== null,
             then: () => {
-                const broken = recipes(test).list.filter(recipe => recipe.missing !== null);
-                test.check(recipes(test).list.length === 3 && broken.length === 0, "recipes: " + JSON.stringify(recipes(test).list));
-                const found = Results.recipeGroup(test.app, "games");
-                test.check(found.items.length === 1 && found.items[0].open.id === "steam", "the overview does not find the recipe");
+                const broken = recipes(test).list.filter(recipe => ["option", "package"].includes(recipe.missing?.kind));
+                test.check(broken.length === 0, "recipes: " + JSON.stringify(broken));
+                const found = Results.recipeGroup(test.app, "proton");
+                test.check(found.items.some(item => item.open.id === "steam"), "the overview does not find the recipe");
             },
             delay: 600
         },
         {
             name: "screenshot recipes",
             run: () => test.shot("09w-recipes")
+        },
+        {
+            name: "a category leaves the other recipes out",
+            run: () => test.findChild(page(test), "recipeCategory").picked("gaming"),
+            delay: 400,
+            then: () => {
+                test.check(page(test).shown.length > 0 && page(test).shown.every(recipe => recipe.category === "gaming"), "other categories are listed");
+                test.findChild(page(test), "recipeCategory").picked("");
+            }
         },
         {
             name: "a recipe says that it needs an unfree package",

@@ -1,0 +1,186 @@
+id = "secure-address"
+category = "server"
+title = "Put my own services behind a secure address"
+summary = "Gives a service on this computer a name with HTTPS instead of an address with a port number."
+keywords = "https proxy reverse caddy nginx certificate domain server address tls"
+kinds = ["nixos"]
+
+[[question]]
+id = "way"
+kind = "choice"
+default = "home"
+text = "From where do you want to reach the service?"
+
+[[question.choice]]
+value = "home"
+text = "Only from my own network"
+hint = "Uses Caddy with a certificate of its own, which each device has to trust once. Opens the ports 80 and 443 in the firewall."
+
+[[question.choice]]
+value = "internet"
+text = "From the internet"
+hint = "Uses Caddy and needs a domain that you own. Everyone can then open the service. Opens the ports 80 and 443 in the firewall."
+
+[[question.choice]]
+value = "nginx"
+text = "From the internet, with Nginx"
+hint = "The same with the web server that Nextcloud needs too. Only one web server can run."
+on = "services.nginx.enable"
+
+[[question]]
+id = "domain"
+kind = "text"
+check = "domain"
+example = "photos.example.org"
+text = "Which name should the service have?"
+help = "Only in your own network it can be any name that ends with home.arpa, such as photos.home.arpa."
+
+[[question]]
+id = "port"
+kind = "number"
+min = 1
+max = 65535
+example = "2283"
+text = "On which port does the service run?"
+help = "The number after the colon in its address now."
+
+[[question.choice]]
+value = "8096"
+text = "Jellyfin"
+
+[[question.choice]]
+value = "8123"
+text = "Home Assistant"
+
+[[question.choice]]
+value = "2283"
+text = "Immich"
+
+[[question.choice]]
+value = "8222"
+text = "Vaultwarden"
+
+[[question]]
+id = "email"
+kind = "text"
+check = "email"
+example = "alice@example.org"
+text = "What is your email address?"
+help = "It is sent to Let's Encrypt, which makes the certificate."
+when = { way = ["internet", "nginx"] }
+
+[[set]]
+options = ["services.caddy.enable"]
+input = "true"
+when = { way = ["home", "internet"] }
+
+[[set]]
+options = ["services.caddy.email"]
+input = "{answer.email}"
+when = { way = "internet" }
+
+[[set]]
+options = ["services.caddy.virtualHosts.{answer.domain}.extraConfig"]
+input = "tls internal\nreverse_proxy 127.0.0.1:{answer.port}"
+when = { way = "home" }
+
+[[set]]
+options = ["services.caddy.virtualHosts.{answer.domain}.extraConfig"]
+input = "reverse_proxy 127.0.0.1:{answer.port}"
+when = { way = "internet" }
+
+[[set]]
+options = ["services.nginx.enable"]
+input = "true"
+when = { way = "nginx" }
+
+[[set]]
+options = ["services.nginx.recommendedProxySettings"]
+input = "true"
+when = { way = "nginx" }
+
+[[set]]
+options = ["services.nginx.virtualHosts.{answer.domain}.enableACME"]
+input = "true"
+when = { way = "nginx" }
+
+[[set]]
+options = ["services.nginx.virtualHosts.{answer.domain}.forceSSL"]
+input = "true"
+when = { way = "nginx" }
+
+[[set]]
+options = ['services.nginx.virtualHosts.{answer.domain}.locations."/".proxyPass']
+input = "http://127.0.0.1:{answer.port}"
+when = { way = "nginx" }
+
+[[set]]
+options = [
+    'services.nginx.virtualHosts.{answer.domain}.locations."/".proxyWebsockets',
+]
+input = "true"
+when = { way = "nginx" }
+
+# The default refuses everything above 10 MB, such as videos for Immich.
+[[set]]
+options = ["services.nginx.virtualHosts.{answer.domain}.extraConfig"]
+input = "client_max_body_size 0;"
+when = { way = "nginx" }
+
+[[set]]
+options = ["security.acme.defaults.email"]
+input = "{answer.email}"
+when = { way = "nginx" }
+
+[[set]]
+options = ["networking.firewall.allowedTCPPorts"]
+input = "80 443"
+
+[[note]]
+text = "This is for one service. For more of them, stage this first and add the others to the option services.caddy.virtualHosts or services.nginx.virtualHosts."
+
+[[note]]
+text = "Some services have to know their new address, or that the requests come from this computer. Home Assistant refuses them until you allow the proxy 127.0.0.1 in its settings."
+
+[[step]]
+id = "terms-caddy"
+before = true
+must = true
+text = "Read the terms of service of Let's Encrypt and ZeroSSL on their web pages. Go on only if you agree, since Caddy accepts them for you and tries the second one if the first fails."
+when = { way = "internet" }
+
+[[step]]
+id = "terms-nginx"
+before = true
+must = true
+text = "Read the terms of service of Let's Encrypt on its web page. If you agree, add this line to your configuration. Without it there is no certificate."
+line = "security.acme.acceptTerms = true;"
+when = { way = "nginx" }
+
+[[step]]
+id = "strangers"
+before = true
+text = "Make sure that the service asks for a password and that all its accounts have a strong one. Attackers find new addresses within minutes."
+when = { way = ["internet", "nginx"] }
+
+[[step]]
+id = "public-name"
+before = true
+text = "At the provider of your domain, let the name point to the public address of your connection. In the router, forward the ports 80 and 443 to this computer. The certificate cannot be made before."
+when = { way = ["internet", "nginx"] }
+
+[[step]]
+id = "own-name"
+text = "Let the name point to the address of this computer, in the settings of your router or in AdGuard Home."
+when = { way = "home" }
+
+[[step]]
+id = "trust"
+text = "Save this certificate as a file on your other devices and trust it there as an authority. Until then they warn about the address, and apps may refuse it."
+command = "sudo cat /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt"
+when = { way = "home" }
+
+[[step]]
+id = "try"
+text = "Open the new address, best from another device."
+command = "xdg-open https://{answer.domain}"

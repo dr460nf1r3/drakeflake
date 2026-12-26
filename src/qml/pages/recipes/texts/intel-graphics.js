@@ -1,0 +1,4 @@
+.pragma library
+
+// Written by scripts/recipe-texts.sh from crates/recipes/data/intel-graphics.toml.
+const texts = [QT_TRANSLATE_NOOP("Recipes", "Set up my Intel graphics"), QT_TRANSLATE_NOOP("Recipes", "Lets the graphics chip play and convert videos, which saves power."), QT_TRANSLATE_NOOP("Recipes", "How old is the processor?"), QT_TRANSLATE_NOOP("Recipes", "From 2020 or newer"), QT_TRANSLATE_NOOP("Recipes", "Core of the 11th generation and newer, Core Ultra and the Arc cards."), QT_TRANSLATE_NOOP("Recipes", "From 2015 to 2020"), QT_TRANSLATE_NOOP("Recipes", "Core of the 5th to the 10th generation."), QT_TRANSLATE_NOOP("Recipes", "Older"), QT_TRANSLATE_NOOP("Recipes", "Core of the 4th generation and older."), QT_TRANSLATE_NOOP("Recipes", "Use the chip for computing"), QT_TRANSLATE_NOOP("Recipes", "Installs OpenCL, which programs such as Darktable can use."), QT_TRANSLATE_NOOP("Recipes", "Check which kinds of video the chip can play.")];

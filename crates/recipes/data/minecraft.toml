@@ -1,0 +1,61 @@
+id = "minecraft"
+category = "gaming"
+title = "Play Minecraft"
+summary = "Installs a launcher for the Java Edition of Minecraft, which also installs mods."
+keywords = "minecraft prism modrinth mods java launcher"
+kinds = ["nixos", "darwin", "home"]
+
+[[question]]
+id = "launcher"
+kind = "choice"
+default = "prism"
+rare = true
+text = "Which launcher do you want?"
+
+[[question.choice]]
+value = "prism"
+text = "Prism Launcher"
+hint = "Free software that brings the right versions of Java."
+
+[[question.choice]]
+value = "modrinth"
+text = "Modrinth App"
+hint = "Made by the mod site Modrinth. Parts of it are not free software."
+
+[[question]]
+id = "who"
+kind = "who"
+text = "Who should play?"
+
+[[package]]
+attr = "prismlauncher"
+when = { launcher = "prism", who = "system" }
+
+[[package]]
+attr = "prismlauncher"
+home = true
+when = { launcher = "prism", who = "home" }
+
+[[package]]
+attr = "modrinth-app"
+when = { launcher = "modrinth", who = "system" }
+
+[[package]]
+attr = "modrinth-app"
+home = true
+when = { launcher = "modrinth", who = "home" }
+
+[[unfree]]
+attr = "modrinth-app"
+when = { launcher = "modrinth" }
+
+[[note]]
+text = "You need a Microsoft account that owns the Java Edition. The Bedrock Edition of Windows, consoles and phones does not run in these launchers."
+
+[[note]]
+text = "On a Linux other than NixOS, turn on targets.genericLinux.enable in Home Manager, or the game may not find the graphics card."
+when = { kind = "home" }
+
+[[step]]
+id = "sign-in"
+text = "Start the launcher, sign in with your Microsoft account and create an instance of the game."

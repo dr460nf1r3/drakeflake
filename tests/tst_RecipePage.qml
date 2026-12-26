@@ -104,6 +104,7 @@ Item {
                 home: null,
                 user: null,
                 conflicts: [],
+                refusals: [],
                 rows: []
             }, changes));
         }
@@ -226,6 +227,133 @@ Item {
             compare(fakeModel.calls[1], ["stage"]);
         }
 
+        function test_aDisabledStageSaysWhy_data(): var {
+            const unfree = {
+                attr: "steam",
+                byHand: null
+            };
+            return [
+                {
+                    tag: "unfree",
+                    state: {
+                        problems: [unfree]
+                    },
+                    reason: "Allow steam first."
+                },
+                {
+                    tag: "conflict",
+                    state: {
+                        conflicts: [
+                            {
+                                option: "services.tlp.enable",
+                                title: "",
+                                off: false
+                            }
+                        ]
+                    },
+                    reason: "Turn off what does not work together with this recipe first."
+                },
+                {
+                    tag: "user",
+                    state: {
+                        needs_user: true
+                    },
+                    reason: "Choose a user first."
+                },
+                {
+                    tag: "answer",
+                    state: {
+                        questions: [
+                            {
+                                id: "folder",
+                                kind: "text",
+                                text: "Which folder?",
+                                help: "",
+                                example: "/srv",
+                                optional: false,
+                                rare: false,
+                                answer: "",
+                                detected: false,
+                                problem: "empty",
+                                choices: []
+                            }
+                        ]
+                    },
+                    reason: "Answer all questions first."
+                },
+                {
+                    tag: "input",
+                    state: {
+                        inputs: [
+                            {
+                                id: "made",
+                                flake: "github:made/up",
+                                module: "default"
+                            }
+                        ]
+                    },
+                    reason: "Add the missing input first."
+                },
+                {
+                    tag: "refusal",
+                    state: {
+                        refusals: ["Nobody could log in."]
+                    },
+                    reason: "Change the answers first. The message below says why."
+                },
+                {
+                    tag: "step",
+                    state: {
+                        steps: [
+                            {
+                                id: "read",
+                                text: "Read it.",
+                                command: "true",
+                                line: "",
+                                before: true,
+                                must: true,
+                                ticked: false
+                            }
+                        ]
+                    },
+                    reason: "Tick the required step below first."
+                },
+                {
+                    tag: "reading",
+                    state: {
+                        known: false
+                    },
+                    reason: "The present values are still being read."
+                },
+                {
+                    tag: "ready",
+                    state: {
+                        stageable: true
+                    },
+                    reason: ""
+                }
+            ];
+        }
+
+        function test_aDisabledStageSaysWhy(data: var): void {
+            testCase.show(Object.assign({
+                stageable: false,
+                done: false,
+                groups: [],
+                problems: [],
+                questions: [],
+                inputs: [],
+                steps: [],
+                needs_user: false
+            }, data.state));
+            const line = part("recipeBlocker");
+            compare(line.visible, data.reason.length > 0);
+            if (data.reason.length > 0) {
+                compare(line.text, "Not ready to stage. " + data.reason);
+                compare(testCase.page.actions.find(action => action.objectName === "recipeStage").tooltip, data.reason);
+            }
+        }
+
         function test_aValueOfTheUserCanStay(): void {
             testCase.show({
                 rows: [
@@ -242,7 +370,7 @@ Item {
             });
             const row = part("result_services.tlp.enable");
             const values = findChild(row, "resultValues");
-            compare(values.text, "Now: <b>false</b>. Then: true.");
+            compare(values.text, "<b>false</b>  →  true");
             compare(values.textFormat, Text.PlainText);
             compare(findChild(row, "resultFiles").text, "Set in power.nix");
 
@@ -300,6 +428,7 @@ Item {
                 }
             ];
             testCase.show({
+                needs_user: true,
                 groups: groups,
                 users: ["alice"],
                 user: "alice"
@@ -308,12 +437,143 @@ Item {
             verify(part("recipeGroups").text.includes("docker"));
 
             testCase.show({
+                needs_user: true,
                 groups: groups,
                 users: ["alice", "bob"]
             });
             verify(part("recipeUser").visible);
             part("recipeUser").picked("bob");
             compare(fakeModel.calls, [["choose_user", "bob"]]);
+
+            testCase.show({
+                needs_user: true,
+                users: []
+            });
+            verify(part("recipeNobody").visible);
+        }
+
+        function test_aTypedAnswerIsSentAsItIs(): void {
+            const asked = problem => ({
+                        id: "key",
+                        kind: "text",
+                        text: "What is the public key?",
+                        answer: "ssh",
+                        example: "ssh-ed25519 AAAA",
+                        problem: problem
+                    });
+            testCase.show({
+                questions: [asked("not-a-public-key")]
+            });
+            const question = part("question_key");
+            const field = findChild(question, "answerField");
+            verify(field.visible);
+            verify(!findChild(question, "answerPicker").visible);
+            compare(field.text, "ssh");
+            verify(findChild(question, "questionProblem").text.includes("public SSH key"));
+
+            field.forceActiveFocus();
+            field.cursorPosition = field.length;
+            keyClick(Qt.Key_Space);
+            compare(fakeModel.calls, [["answer", "key", "ssh "]]);
+
+            // The model answers without the space, which the user may still need.
+            testCase.show({
+                questions: [asked(null)]
+            });
+            compare(field.text, "ssh ");
+            verify(!findChild(question, "questionProblem").visible);
+        }
+
+        function test_aListHasALineForEachItem(): void {
+            testCase.show({
+                questions: [
+                    {
+                        id: "folders",
+                        kind: "list",
+                        text: "Which folders?",
+                        answer: "/home"
+                    }
+                ]
+            });
+            const field = findChild(part("question_folders"), "answerLines");
+            verify(field.visible);
+            compare(field.text, "/home");
+            field.forceActiveFocus();
+            field.cursorPosition = field.length;
+            keyClick(Qt.Key_Return);
+            keyClick(Qt.Key_Slash);
+            compare(fakeModel.calls.pop(), ["answer", "folders", "/home\n/"]);
+        }
+
+        function test_aSecretIsAPathOrOneOfSops(): void {
+            testCase.show({
+                questions: [
+                    {
+                        id: "password",
+                        kind: "secret",
+                        text: "Where is the password?",
+                        answer: "",
+                        problem: "empty",
+                        choices: [testCase.choice("sops:restic", null)]
+                    }
+                ]
+            });
+            const question = part("question_password");
+            verify(findChild(question, "questionSecret").visible);
+            const picker = findChild(question, "answerPicker");
+            verify(picker.options[0].label.includes("restic"));
+            picker.picked("sops:restic");
+            compare(fakeModel.calls, [["answer", "password", "sops:restic"]]);
+        }
+
+        function test_aRefusalIsShown(): void {
+            testCase.show({
+                refusals: ["Nobody <b>could</b> log in."]
+            });
+            verify(part("recipeRefusal").visible);
+            verify(!part("recipeRefusal").text.includes("<b>"));
+            verify(!action("recipeStage").enabled);
+        }
+
+        function test_aMissingFlakeOpensTheInputs(): void {
+            const opened = [];
+            fakeApp.sectionPages = {
+                inputs: {
+                    add: flake => opened.push(flake)
+                }
+            };
+            testCase.show({
+                inputs: [
+                    {
+                        id: "musnix",
+                        flake: "github:musnix/musnix",
+                        module: "musnix"
+                    }
+                ]
+            });
+            verify(part("recipeInput").text.includes("github:musnix/musnix"));
+            part("recipeInput").actions[0].trigger();
+            compare(opened, ["github:musnix/musnix"]);
+        }
+
+        function test_aNeededStepSaysSo(): void {
+            const step = ticked => testCase.show({
+                    steps: [
+                        {
+                            id: "license",
+                            text: "Read the licence.",
+                            line: "nixpkgs.config.nvidia.acceptLicense = true;",
+                            before: true,
+                            must: true,
+                            ticked: ticked
+                        }
+                    ]
+                });
+            step(false);
+            verify(findChild(part("step_license"), "stepMust").visible);
+            compare(findChild(part("step_license"), "stepLine").text, "nixpkgs.config.nvidia.acceptLicense = true;");
+            step(true);
+            verify(!findChild(part("step_license"), "stepMust").visible);
         }
 
         function test_anErrorCanBeTriedAgain(): void {

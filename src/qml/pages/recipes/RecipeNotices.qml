@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../packages"
 import "words.js" as Words
@@ -25,10 +26,61 @@ ColumnLayout {
         changes: notices.app.changeModel
     }
 
+    InlineMessage {
+        objectName: "recipeNobody"
+        Layout.fillWidth: true
+        visible: notices.info?.needs_user === true && notices.info.users.length === 0
+        type: Kirigami.MessageType.Warning
+        text: qsTr("The recipe sets something for a user, but your configuration has none who can log in. Add a user first.")
+    }
+
+    Repeater {
+        model: notices.info?.refusals ?? []
+
+        delegate: InlineMessage {
+            required property string modelData
+
+            objectName: "recipeRefusal"
+            Layout.fillWidth: true
+            visible: true
+            type: Kirigami.MessageType.Error
+            text: Helpers.richText(Words.translate(modelData))
+        }
+    }
+
+    Repeater {
+        model: notices.info?.inputs ?? []
+
+        delegate: InlineMessage {
+            id: input
+
+            required property var modelData
+
+            objectName: "recipeInput"
+            Layout.fillWidth: true
+            visible: true
+            type: Kirigami.MessageType.Warning
+            text: Helpers.richText(Helpers.fill(qsTr("The recipe needs the flake %1 with its module %2. Add it to your inputs, apply that, and come back."), input.modelData.flake, input.modelData.module))
+
+            actions: [
+                Kirigami.Action {
+                    objectName: "recipeAddInput"
+                    text: qsTr("Add Input…")
+                    icon.name: "list-add"
+
+                    onTriggered: {
+                        notices.app.showSection("inputs");
+                        notices.app.sectionPages.inputs.add(input.modelData.flake);
+                    }
+                }
+            ]
+        }
+    }
+
     Repeater {
         model: notices.info?.conflicts ?? []
 
-        delegate: Kirigami.InlineMessage {
+        delegate: InlineMessage {
             id: conflict
 
             required property var modelData
@@ -64,7 +116,7 @@ ColumnLayout {
     Repeater {
         model: notices.info?.problems ?? []
 
-        delegate: Kirigami.InlineMessage {
+        delegate: InlineMessage {
             id: problem
 
             required property var modelData

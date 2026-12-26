@@ -10,3 +10,73 @@ options = [
     "services.watt.enable",
     "hardware.system76.power-daemon.enable",
 ]
+
+[[group]]
+title = "The docker command"
+options = [
+    "virtualisation.docker.enable",
+    "virtualisation.podman.dockerCompat",
+]
+
+[[group]]
+title = "Login screens"
+options = [
+    "services.displayManager.sddm.enable",
+    "services.displayManager.gdm.enable",
+    "services.displayManager.ly.enable",
+    "services.displayManager.cosmic-greeter.enable",
+    "services.displayManager.plasma-login-manager.enable",
+    "services.xserver.displayManager.lightdm.enable",
+]
+
+[[group]]
+title = "Desktops with the settings of GNOME"
+options = [
+    "services.desktopManager.gnome.enable",
+    "services.desktopManager.budgie.enable",
+    "services.desktopManager.cinnamon.enable",
+    "services.desktopManager.pantheon.enable",
+    "services.xserver.desktopManager.cinnamon.enable",
+]
+
+[[group]]
+title = "Sound servers"
+options = [
+    "services.pulseaudio.enable",
+    "services.pipewire.pulse.enable",
+]
+
+[[group]]
+title = "Boot loaders"
+options = [
+    "boot.loader.systemd-boot.enable",
+    "boot.loader.grub.enable",
+    "boot.loader.limine.enable",
+    "boot.lanzaboote.enable",
+]
+
+[[group]]
+title = "Cleaning up"
+options = [
+    "nix.gc.automatic",
+    "programs.nh.clean.enable",
+]
+
+[[group]]
+title = "Name servers"
+options = [
+    "services.adguardhome.enable",
+    "services.blocky.enable",
+    "services.dnsmasq.enable",
+    "services.pihole-ftl.enable",
+    "services.unbound.enable",
+]
+
+[[group]]
+title = "Web servers"
+options = [
+    "services.caddy.enable",
+    "services.httpd.enable",
+    "services.nginx.enable",
+    "services.traefik.enable",
+]

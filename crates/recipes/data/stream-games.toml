@@ -1,0 +1,55 @@
+id = "stream-games"
+category = "gaming"
+title = "Stream games to another device"
+summary = "Runs a game on this computer while you play on a TV, tablet, phone or laptop."
+keywords = "sunshine moonlight stream streaming remote games tv tablet"
+kinds = ["nixos"]
+
+[[question]]
+id = "direct"
+kind = "switch"
+rare = true
+text = "Read the picture directly from the graphics driver"
+help = "Turn this on if the other device shows no picture on Wayland. Sunshine and the programs that it starts then get a right that is close to being root."
+
+[[set]]
+options = ["services.sunshine.enable"]
+input = "true"
+
+[[set]]
+options = ["services.sunshine.openFirewall"]
+input = "true"
+
+[[set]]
+options = ["services.sunshine.capSysAdmin"]
+input = "true"
+when = { direct = "yes" }
+
+[[group]]
+name = "uinput"
+
+[[note]]
+text = "This opens the firewall for Sunshine, also for its settings page. Whoever opens that page first chooses the password, so do that right after applying."
+
+[[note]]
+text = "Sunshine starts with your desktop and makes this computer visible in the local network."
+
+[[note]]
+text = "All your programs can then act as a keyboard, a mouse or a controller. Sunshine needs this for what you press on the other device."
+
+[[note]]
+text = "Sunshine cannot wake a screen that sleeps or is locked. If you only play games of Steam, its own Remote Play is easier to set up."
+
+[[step]]
+id = "password"
+text = "Log in again, open the settings page of Sunshine at once and choose a name and a password. The browser warns about the certificate, because Sunshine made it itself."
+command = "xdg-open https://localhost:47990"
+
+[[step]]
+id = "allow"
+text = "If your desktop asks whether the screen may be shared, allow it."
+when = { direct = "no" }
+
+[[step]]
+id = "pair"
+text = "Install Moonlight on the other device and choose this computer there. Enter the number that it shows on the settings page of Sunshine, under PIN."

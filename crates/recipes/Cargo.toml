@@ -19,6 +19,9 @@ serde_json.workspace = true
 toml.workspace = true
 
 [dev-dependencies]
+drakeflake-config.workspace = true
+drakeflake-file.workspace = true
+drakeflake-flake.workspace = true
 tempfile.workspace = true
 
 [lints]

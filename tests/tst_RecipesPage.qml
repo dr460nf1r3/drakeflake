@@ -2,7 +2,6 @@ import QtQuick
 import QtTest
 
 import "../src/qml/pages"
-import "../src/qml/pages/overview/results.js" as Search
 
 Item {
     id: root
@@ -104,6 +103,36 @@ Item {
             ]);
         }
 
+        // Eight categories with ten recipes each. The third of a category lacks an option.
+        function many(change: var): var {
+            const list = [];
+
+            for (let i = 0; i < 80; i++) {
+                const category = "kind-" + i % 8;
+                list.push(Object.assign({
+                    id: "made" + i,
+                    category: category,
+                    title: "Recipe " + String(i).padStart(2, "0"),
+                    summary: "Sets up something that takes more than one line of text on a narrow page",
+                    keywords: "",
+                    missing: Math.floor(i / 8) === 2 ? {
+                        kind: "option",
+                        name: "a.b"
+                    } : null,
+                    used: false,
+                    saved: false
+                }, change?.(i) ?? {}));
+            }
+
+            return fakeModel.like("list", list);
+        }
+
+        function isVisible(id: string): bool {
+            const row = findChild(testCase.page, "recipe_" + id);
+            const list = findChild(testCase.page, "recipeList");
+            return row !== null && row.y >= list.contentY && row.y + row.height <= list.contentY + list.height;
+        }
+
         function init(): void {
             fakeModel.opened = [];
             fakeModel.list = testCase.recipes();
@@ -117,6 +146,14 @@ Item {
             fakeStack.items = [];
         }
 
+        function test_everyCategoryHasAHeading(): void {
+            const list = findChild(testCase.page, "recipeList");
+            const headings = () => list.contentItem.children.filter(item => item.objectName === "recipeSection").map(item => item.text);
+
+            tryVerify(() => headings().length === 2);
+            compare(headings().sort(), ["Gaming", "Laptop"]);
+        }
+
         function test_theListHasEveryRecipe(): void {
             tryVerify(() => findChild(testCase.page, "recipe_battery") !== null);
             compare(findChild(testCase.page, "recipeList").count, 2);
@@ -126,7 +163,7 @@ Item {
         function test_aRecipeThatDoesNotWorkSaysWhyAsPlainText(): void {
             tryVerify(() => findChild(testCase.page, "recipe_battery") !== null);
             const details = findChild(findChild(testCase.page, "recipe_battery"), "recipeDetails");
-            verify(details.text.includes("services.<b>tlp</b>.enable"));
+            tryVerify(() => details.text.includes("services.<b>tlp</b>.enable"));
             compare(details.textFormat, Text.PlainText);
         }
 
@@ -156,7 +193,7 @@ Item {
             field.text = data.query;
             field.accepted();
             compare(testCase.page.shown.map(recipe => recipe.id), data.found);
-            compare(findChild(testCase.page, "recipePlaceholder").visible, data.found.length === 0);
+            tryCompare(findChild(testCase.page, "recipePlaceholder"), "visible", data.found.length === 0);
         }
 
         function test_aClickOpensTheRecipe(): void {
@@ -164,18 +201,114 @@ Item {
             findChild(testCase.page, "recipe_steam").clicked();
             tryCompare(fakeModel, "opened", ["steam"]);
             compare(fakeStack.items.length, 1);
+            verify(findChild(testCase.page, "recipe_steam").background.selected);
+            verify(!findChild(testCase.page, "recipe_battery").background.selected);
+        }
+
+        function test_aLongListIsGroupedWithTheUsableRecipesFirst(): void {
+            fakeModel.list = testCase.many();
+            const list = findChild(testCase.page, "recipeList");
+            compare(list.count, 80);
+            compare(testCase.page.shown.slice(0, 10).map(recipe => recipe.category), Array(10).fill("kind-0"));
+            compare(testCase.page.shown[9].id, "made16");
+            compare(testCase.page.shown[10].id, "made1");
+            tryVerify(() => list.itemAtIndex(0) !== null);
+            compare(list.itemAtIndex(0).ListView.section, "kind-0");
+            verify(list.itemAtIndex(0).y > list.originY, "no heading above the first row");
+            verify(list.itemAtIndex(40) === null, "every row is built at once");
+        }
+
+        function test_aCategoryLeavesTheOthersOut(): void {
+            fakeModel.list = testCase.many();
+            const picker = findChild(testCase.page, "recipeCategory");
+            compare(picker.options.length, 9);
+            compare(picker.options[1].label, "Kind 0");
+            picker.picked("kind-3");
+            compare(findChild(testCase.page, "recipeList").count, 10);
+
+            fakeModel.list = testCase.recipes();
+            compare(picker.currentValue, "");
+            compare(findChild(testCase.page, "recipeList").count, 2);
+        }
+
+        function test_theOpenRecipeStaysMarkedAndInView(): void {
+            fakeModel.list = testCase.many();
+            testCase.page.show("made71");
+            const list = findChild(testCase.page, "recipeList");
+            tryVerify(() => testCase.isVisible("made71"));
+            verify(list.currentItem.background.selected);
+
+            testCase.page.width = 300;
+            tryVerify(() => testCase.isVisible("made71"));
+
+            const before = list.contentY;
+            fakeModel.list = testCase.many(i => ({
+                        used: i === 71
+                    }));
+            compare(list.contentY, before);
+            tryVerify(() => findChild(list.currentItem, "recipeTag").visible);
+
+            fakeModel.list = null;
+            compare(list.count, 0);
+            fakeModel.list = testCase.many();
+            tryVerify(() => testCase.isVisible("made71"));
+            compare(list.currentItem.recipeId, "made71");
+        }
+
+        function test_aReloadKeepsThePlaceWithoutAnOpenRecipe(): void {
+            fakeModel.list = testCase.many();
+            const list = findChild(testCase.page, "recipeList");
+            list.positionViewAtIndex(40, ListView.Beginning);
+            const first = list.indexAt(0, list.contentY + 60);
+            fakeModel.list = null;
+            fakeModel.list = testCase.many();
+            tryVerify(() => Math.abs(list.indexAt(0, list.contentY + 60) - first) <= 1);
+        }
+
+        function test_theTagTellsStagedFromSaved_data(): var {
+            return [
+                {
+                    tag: "untouched",
+                    used: false,
+                    saved: false,
+                    text: ""
+                },
+                {
+                    tag: "staged",
+                    used: true,
+                    saved: false,
+                    text: "staged"
+                },
+                {
+                    tag: "saved",
+                    used: true,
+                    saved: true,
+                    text: "set up"
+                }
+            ];
+        }
+
+        function test_theTagTellsStagedFromSaved(data: var): void {
+            fakeModel.list = testCase.many(() => ({
+                        used: data.used,
+                        saved: data.saved
+                    }));
+            tryVerify(() => findChild(testCase.page, "recipe_made0") !== null);
+            const tag = findChild(findChild(testCase.page, "recipe_made0"), "recipeTag");
+            tryCompare(tag, "visible", data.text !== "");
+            if (tag.visible)
+                compare(tag.text, data.text);
         }
 
         function test_nothingIsListedBeforeTheOptionsAreThere(): void {
             fakeModel.list = null;
             compare(findChild(testCase.page, "recipePlaceholder").text, "Loading options…");
+
+            fakeModel.list = [];
+            compare(findChild(testCase.page, "recipePlaceholder").text, "No matching recipe");
+
             fakeApp.systemModel.kind = "darwin";
             compare(findChild(testCase.page, "recipePlaceholder").text, "No recipes for nix-darwin yet");
-        }
-
-        function test_theOverviewFindsOnlyWhatWorks(): void {
-            compare(Search.recipeGroup(fakeApp, "steam").items.map(item => item.open.id), ["steam"]);
-            compare(Search.recipeGroup(fakeApp, "battery")?.items.length ?? 0, 0);
         }
 
         name: "RecipesPage"

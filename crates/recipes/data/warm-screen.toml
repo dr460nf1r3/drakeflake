@@ -1,0 +1,203 @@
+id = "warm-screen"
+category = "desktop"
+title = "Make the screen warmer in the evening"
+summary = "Takes blue light out of the picture after sunset with Gammastep."
+keywords = "night light blue redshift gammastep warm evening screen color temperature"
+kinds = ["nixos", "home"]
+effect = "login"
+
+[[question]]
+id = "desktop"
+kind = "choice"
+default = "other"
+text = "Which desktop do you use?"
+
+[[question.choice]]
+value = "other"
+text = "Hyprland, Niri, Sway, Xfce or a similar one"
+
+[[question.choice]]
+value = "plasma"
+text = "Plasma"
+hint = "It can do this without another program."
+on = "services.desktopManager.plasma6.enable"
+
+[[question.choice]]
+value = "gnome"
+text = "GNOME"
+hint = "It can do this without another program."
+on = "services.desktopManager.gnome.enable"
+
+[[question]]
+id = "who"
+kind = "who"
+default = "home"
+text = "Who should use it?"
+help = "Fixed times are only possible for one user."
+when = { desktop = "other" }
+
+[[question]]
+id = "timing"
+kind = "choice"
+default = "times"
+text = "When should the screen get warmer?"
+when = { who = "home" }
+
+[[question.choice]]
+value = "times"
+text = "At fixed times"
+
+[[question.choice]]
+value = "sun"
+text = "After sunset"
+
+[[question]]
+id = "evening"
+kind = "text"
+check = "time"
+default = "20:00"
+example = "20:00"
+text = "When does the evening start?"
+help = "This has to be before midnight and after the time in the morning."
+when = { timing = "times" }
+
+[[question]]
+id = "morning"
+kind = "text"
+check = "time"
+default = "07:00"
+example = "07:00"
+text = "When does the day start?"
+when = { timing = "times" }
+
+[[question]]
+id = "warmth"
+kind = "choice"
+default = "3700"
+text = "How warm should the screen get?"
+when = { desktop = "other" }
+
+[[question.choice]]
+value = "4500"
+text = "A little"
+
+[[question.choice]]
+value = "3700"
+text = "Clearly"
+
+[[question.choice]]
+value = "3000"
+text = "Very"
+
+[[set]]
+options = ["services.gammastep.enable"]
+input = "true"
+home = true
+when = { who = "home" }
+
+[[set]]
+options = ["services.gammastep.duskTime"]
+input = "{answer.evening}"
+home = true
+when = { who = "home" }
+
+[[set]]
+options = ["services.gammastep.dawnTime"]
+input = "{answer.morning}"
+home = true
+when = { who = "home" }
+
+[[set]]
+options = ["services.gammastep.provider"]
+input = "geoclue2"
+home = true
+when = { who = "home", timing = "sun" }
+
+[[set]]
+options = ["services.gammastep.temperature.night"]
+input = "{answer.warmth}"
+home = true
+when = { who = "home" }
+
+[[set]]
+options = ["services.gammastep.temperature.day"]
+input = "6500"
+home = true
+when = { who = "home" }
+
+[[set]]
+options = ["services.geoclue2.enable"]
+input = "true"
+when = { timing = "sun", kind = "nixos" }
+
+[[set]]
+options = ["services.geoclue2.appConfig.gammastep.isAllowed"]
+input = "true"
+when = { timing = "sun", kind = "nixos" }
+
+[[set]]
+options = ["services.geoclue2.appConfig.gammastep.isSystem"]
+input = "true"
+when = { timing = "sun", kind = "nixos" }
+
+# NixOS has no option for Gammastep, but runs it in place of Redshift, which cannot do Wayland.
+[[set]]
+options = ["services.redshift.enable"]
+input = "true"
+when = { who = "system" }
+
+[[set]]
+options = ["services.redshift.package"]
+input = "gammastep"
+when = { who = "system" }
+
+[[set]]
+options = ["services.redshift.executable"]
+input = "/bin/gammastep"
+when = { who = "system" }
+
+[[set]]
+options = ["services.redshift.temperature.night"]
+input = "{answer.warmth}"
+when = { who = "system" }
+
+[[set]]
+options = ["location.provider"]
+input = "geoclue2"
+when = { who = "system" }
+
+[[set]]
+options = ["services.geoclue2.appConfig.gammastep.isAllowed"]
+input = "true"
+when = { who = "system" }
+
+[[set]]
+options = ["services.geoclue2.appConfig.gammastep.isSystem"]
+input = "true"
+when = { who = "system" }
+
+[[note]]
+text = "To find out where the sun sets, GeoClue sends the names of the Wi-Fi networks around you to the service BeaconDB."
+when = { who = "system" }
+
+[[note]]
+text = "To find out where the sun sets, GeoClue sends the names of the Wi-Fi networks around you to the service BeaconDB."
+when = { timing = "sun", kind = "nixos" }
+
+[[note]]
+text = "This needs the service GeoClue, which Home Manager cannot install. It sends the names of the Wi-Fi networks around you to a service on the internet."
+when = { timing = "sun", kind = "home" }
+
+[[note]]
+text = "Not every desktop lets a program change the colors. If the screen stays as it is in the evening, look for a night light in the settings of your desktop."
+when = { desktop = "other" }
+
+[[step]]
+id = "plasma"
+text = "Open the system settings of Plasma, search for Night Light and turn it on."
+when = { desktop = "plasma" }
+
+[[step]]
+id = "gnome"
+text = "Open the settings of GNOME, go to Displays and turn on Night Light."
+when = { desktop = "gnome" }

@@ -1,0 +1,459 @@
+id = "keyboard-layout"
+category = "language"
+title = "Set my keyboard layout"
+summary = "Makes the keys type what is printed on them, also on the login screen and in the text console."
+keywords = "keyboard layout keymap keys qwertz azerty dvorak xkb capslock"
+kinds = ["nixos"]
+effect = "login"
+
+[[question]]
+id = "layout"
+kind = "choice"
+default = "us"
+text = "Which keyboard do you have?"
+help = "For a script such as Cyrillic or Greek, choose the layout with Latin letters here and add the other one below."
+
+[[question.choice]]
+value = "us"
+text = "English (United States)"
+
+[[question.choice]]
+value = "gb"
+text = "English (United Kingdom)"
+
+[[question.choice]]
+value = "de"
+text = "German"
+
+[[question.choice]]
+value = "at"
+text = "German (Austria)"
+
+[[question.choice]]
+value = "ch"
+text = "Swiss"
+
+[[question.choice]]
+value = "fr"
+text = "French"
+
+[[question.choice]]
+value = "be"
+text = "Belgian"
+
+[[question.choice]]
+value = "ca"
+text = "French (Canada)"
+
+[[question.choice]]
+value = "es"
+text = "Spanish"
+
+[[question.choice]]
+value = "latam"
+text = "Spanish (Latin America)"
+
+[[question.choice]]
+value = "it"
+text = "Italian"
+
+[[question.choice]]
+value = "pt"
+text = "Portuguese"
+
+[[question.choice]]
+value = "br"
+text = "Portuguese (Brazil)"
+
+[[question.choice]]
+value = "dk"
+text = "Danish"
+
+[[question.choice]]
+value = "no"
+text = "Norwegian"
+
+[[question.choice]]
+value = "se"
+text = "Swedish"
+
+[[question.choice]]
+value = "fi"
+text = "Finnish"
+
+[[question.choice]]
+value = "is"
+text = "Icelandic"
+
+[[question.choice]]
+value = "pl"
+text = "Polish"
+
+[[question.choice]]
+value = "cz"
+text = "Czech"
+
+[[question.choice]]
+value = "sk"
+text = "Slovak"
+
+[[question.choice]]
+value = "hu"
+text = "Hungarian"
+
+[[question.choice]]
+value = "ro"
+text = "Romanian"
+
+[[question.choice]]
+value = "hr"
+text = "Croatian"
+
+[[question.choice]]
+value = "si"
+text = "Slovenian"
+
+[[question.choice]]
+value = "tr"
+text = "Turkish"
+
+[[question.choice]]
+value = "jp"
+text = "Japanese"
+
+[[question]]
+id = "us-style"
+kind = "choice"
+default = "plain"
+rare = true
+text = "Which kind of the English layout?"
+when = { layout = "us" }
+
+[[question.choice]]
+value = "plain"
+text = "As printed on most keyboards"
+
+[[question.choice]]
+value = "intl"
+text = "With accents"
+hint = "The keys for quotes and accents wait for the next letter."
+
+[[question.choice]]
+value = "dvorak"
+text = "Dvorak"
+
+[[question.choice]]
+value = "colemak"
+text = "Colemak"
+
+[[question]]
+id = "de-style"
+kind = "choice"
+default = "plain"
+rare = true
+text = "Which kind of the German layout?"
+when = { layout = "de" }
+
+[[question.choice]]
+value = "plain"
+text = "As printed on most keyboards"
+
+[[question.choice]]
+value = "nodeadkeys"
+text = "Without waiting accents"
+hint = "The keys for accents type at once."
+
+[[question]]
+id = "ch-style"
+kind = "choice"
+default = "plain"
+text = "Which kind of the Swiss layout?"
+when = { layout = "ch" }
+
+[[question.choice]]
+value = "plain"
+text = "German"
+
+[[question.choice]]
+value = "fr"
+text = "French"
+
+[[question]]
+id = "two"
+kind = "switch"
+text = "Switch between two layouts"
+
+[[question]]
+id = "second"
+kind = "text"
+check = "word"
+example = "ru"
+text = "Which layout is the second one?"
+help = "Pick a suggestion or enter the short name of another one."
+when = { two = "yes" }
+
+[[question.choice]]
+value = "us"
+text = "English (United States)"
+
+[[question.choice]]
+value = "ru"
+text = "Russian"
+
+[[question.choice]]
+value = "ua"
+text = "Ukrainian"
+
+[[question.choice]]
+value = "gr"
+text = "Greek"
+
+[[question.choice]]
+value = "il"
+text = "Hebrew"
+
+[[question.choice]]
+value = "ara"
+text = "Arabic"
+
+[[question]]
+id = "keys"
+kind = "choice"
+default = "grp:win_space_toggle"
+text = "Which keys switch the layout?"
+when = { two = "yes" }
+
+[[question.choice]]
+value = "grp:win_space_toggle"
+text = "Super and Space"
+
+[[question.choice]]
+value = "grp:alt_shift_toggle"
+text = "Alt and Shift"
+
+[[question]]
+id = "caps"
+kind = "choice"
+default = "none"
+rare = true
+text = "What should Caps Lock do?"
+
+[[question.choice]]
+value = "none"
+text = "Caps Lock"
+
+[[question.choice]]
+value = "ctrl:nocaps"
+text = "The same as Ctrl"
+
+[[question.choice]]
+value = "caps:escape"
+text = "The same as Esc"
+
+[[set]]
+options = ["services.xserver.xkb.layout"]
+input = "{answer.layout}"
+when = { two = "no" }
+
+[[set]]
+options = ["services.xserver.xkb.layout"]
+input = "{answer.layout},{answer.second}"
+when = { two = "yes" }
+
+# A kind of the old layout can make the new one unusable.
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = ""
+when = { layout = ["gb", "at", "fr", "be", "ca", "es", "latam", "it", "pt", "br", "dk", "no", "se", "fi", "is", "pl", "cz", "sk", "hu", "ro", "hr", "si", "tr", "jp"] }
+
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = ""
+when = { us-style = "plain" }
+
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = "{answer.us-style}"
+when = { us-style = ["intl", "dvorak", "colemak"], two = "no" }
+
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = "{answer.us-style},"
+when = { us-style = ["intl", "dvorak", "colemak"], two = "yes" }
+
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = ""
+when = { de-style = "plain" }
+
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = "{answer.de-style}"
+when = { de-style = "nodeadkeys", two = "no" }
+
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = "{answer.de-style},"
+when = { de-style = "nodeadkeys", two = "yes" }
+
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = ""
+when = { ch-style = "plain" }
+
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = "{answer.ch-style}"
+when = { ch-style = "fr", two = "no" }
+
+[[set]]
+options = ["services.xserver.xkb.variant"]
+input = "{answer.ch-style},"
+when = { ch-style = "fr", two = "yes" }
+
+[[set]]
+options = ["services.xserver.xkb.options"]
+input = "{answer.caps}"
+when = { two = "no", caps = ["ctrl:nocaps", "caps:escape"] }
+
+[[set]]
+options = ["services.xserver.xkb.options"]
+input = "{answer.keys}"
+when = { two = "yes", caps = "none" }
+
+[[set]]
+options = ["services.xserver.xkb.options"]
+input = "{answer.keys},{answer.caps}"
+when = { two = "yes", caps = ["ctrl:nocaps", "caps:escape"] }
+
+# Not console.useXkbConfig, which NixOS refuses next to a keyMap in the files of the user. An
+# expression, since a typed value would not win over that keyMap.
+[[set]]
+options = ["console.keyMap"]
+nix = "{answer.layout}"
+when = { layout = ["fr", "es", "it", "dk", "no", "fi", "pl", "cz", "hu", "ro"] }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"uk"'
+when = { layout = "gb" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"de"'
+when = { layout = "at" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"be-latin1"'
+when = { layout = "be" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"cf"'
+when = { layout = "ca" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"la-latin1"'
+when = { layout = "latam" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"pt-latin1"'
+when = { layout = "pt" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"br-abnt2"'
+when = { layout = "br" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"sv-latin1"'
+when = { layout = "se" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"is-latin1"'
+when = { layout = "is" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"sk-qwertz"'
+when = { layout = "sk" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"croat"'
+when = { layout = "hr" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"slovene"'
+when = { layout = "si" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"trq"'
+when = { layout = "tr" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"jp106"'
+when = { layout = "jp" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"us"'
+when = { us-style = "plain" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"us-acentos"'
+when = { us-style = "intl" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"dvorak"'
+when = { us-style = "dvorak" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"colemak"'
+when = { us-style = "colemak" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"de"'
+when = { de-style = "plain" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"de-latin1-nodeadkeys"'
+when = { de-style = "nodeadkeys" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"sg"'
+when = { ch-style = "plain" }
+
+[[set]]
+options = ["console.keyMap"]
+nix = '"fr_CH"'
+when = { ch-style = "fr" }
+
+[[note]]
+text = "If your disk is encrypted, you type its password with this layout from the next start on. Letters and signs can then be on other keys than before."
+
+[[note]]
+text = "Plasma, GNOME and other desktops on Wayland can have their own list of layouts, which wins over this one."
+
+[[step]]
+id = "fallback"
+before = true
+text = "Make sure that you can start the version of today from the boot menu. You need it if you cannot type your password any more."
+
+[[step]]
+id = "desktop"
+text = "If the keys are still wrong after you logged in again, choose the layout in the keyboard settings of your desktop too."

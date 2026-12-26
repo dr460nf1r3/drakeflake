@@ -19,6 +19,7 @@ Kirigami.ScrollablePage {
     readonly property var info: page.recipes.current?.id === page.recipe ? page.recipes.current : null
     readonly property var questions: page.info?.questions.filter(question => !question.rare) ?? []
     readonly property var rare: page.info?.questions.filter(question => question.rare) ?? []
+    readonly property string blocker: page.recipes.error.length === 0 ? Words.blocker(page.info) : ""
     readonly property bool works: page.info !== null && page.info.missing === null
 
     title: page.info ? Words.translate(page.info.title) : qsTr("Recipe")
@@ -29,7 +30,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Stage")
             icon.name: "list-add"
             enabled: page.info?.stageable === true && page.app.changeModel.ready
-            tooltip: qsTr("Add the settings to the changes, all of them or none")
+            tooltip: page.blocker.length > 0 ? page.blocker : qsTr("Add the settings to the changes, all of them or none")
 
             onTriggered: page.recipes.stage()
         },
@@ -71,12 +72,22 @@ Kirigami.ScrollablePage {
             text: page.info ? Words.translate(page.info.summary) : ""
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "recipeMissing"
             Layout.fillWidth: true
             visible: page.info !== null && !page.works
             type: Kirigami.MessageType.Warning
             text: page.info?.missing ? Helpers.richText(Words.reason(page.info.missing)) : ""
+        }
+
+        Controls.Label {
+            objectName: "recipeBlocker"
+            Layout.fillWidth: true
+            visible: page.blocker.length > 0
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            color: Kirigami.Theme.neutralTextColor
+            text: page.blocker.length > 0 ? Helpers.fill(qsTr("Not ready to stage. %1"), page.blocker) : ""
         }
 
         ErrorMessage {
@@ -110,7 +121,7 @@ Kirigami.ScrollablePage {
             objectName: "recipeUser"
             Layout.fillWidth: true
             Layout.maximumWidth: Kirigami.Units.gridUnit * 24
-            visible: (page.info?.groups.length ?? 0) > 0 && page.info.users.length > 1
+            visible: page.info?.needs_user === true && page.info.users.length > 1
             purpose: qsTr("For which user?")
             currentValue: page.info?.user ?? ""
             displayText: page.info?.user ?? qsTr("Choose a user")
@@ -129,7 +140,7 @@ Kirigami.ScrollablePage {
 
             objectName: "recipeMore"
             visible: page.works && page.rare.length > 0
-            text: more.open ? qsTr("Less") : qsTr("More")
+            text: more.open ? qsTr("Fewer Questions") : qsTr("More Questions")
             icon.name: more.open ? "go-up" : "go-down"
 
             onClicked: more.open = !more.open
@@ -159,7 +170,7 @@ Kirigami.ScrollablePage {
             running: visible
         }
 
-        Kirigami.InlineMessage {
+        InlineMessage {
             objectName: "recipeDone"
             Layout.fillWidth: true
             visible: page.info?.done === true
@@ -270,6 +281,9 @@ Kirigami.ScrollablePage {
                     help: "",
                     answer: "",
                     detected: false,
+                    example: "",
+                    optional: false,
+                    problem: null,
                     choices: []
                 }
 

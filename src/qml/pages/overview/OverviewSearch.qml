@@ -9,7 +9,6 @@ import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
 import "../../main/recipes.js" as Recipes
-import "../../main/related.js" as Related
 import "results.js" as Results
 
 ColumnLayout {
@@ -25,14 +24,19 @@ ColumnLayout {
     // Results that arrive late must not reopen a list the user closed.
     property bool dismissed: false
     property string message: ""
-    property string unfoldedQuery: ""
+    property var unfolded: []
     // The function index may arrive after the query was typed.
     readonly property bool functionsReady: search.app.functionModel.state === Kinds.functionsReady
     readonly property bool typing: field.activeFocus
     readonly property alias popup: dropdown
 
     function refresh(): void {
-        search.query = field.text.trim();
+        const query = field.text.trim();
+
+        if (query !== search.query)
+            search.unfolded = [];
+
+        search.query = query;
         search.message = "";
         search.dismissed = false;
         search.app.packageModel.find_overview_command(search.query);
@@ -59,7 +63,7 @@ ColumnLayout {
         const kept = search.picked && search.shownQuery === search.query;
         const before = kept ? search.rows : [];
         search.picked = kept;
-        search.groups = Results.groups(search.app, search.query, search.unfoldedQuery === search.query);
+        search.groups = Results.groups(search.app, search.query, search.unfolded);
         search.rows = Results.rows(search.groups);
         search.current = Results.keptIndex(before, search.current, search.rows);
         search.shownQuery = search.query;
@@ -95,7 +99,7 @@ ColumnLayout {
             return;
 
         if (target.kind === "unfold") {
-            search.unfoldedQuery = search.query;
+            search.unfolded = search.unfolded.concat([target.group]);
             search.update();
             return;
         }
@@ -111,20 +115,19 @@ ColumnLayout {
             app.showSettings(target.tab);
             break;
         case "option":
-            app.showOption(target.name);
+            app.revealOption("options", target.name, app.optionModel, search.query);
             break;
         case "configured":
-            app.showSection("configured");
-            app.showOption(target.name, app.configuredModel);
+            app.revealOption("configured", target.name, app.configuredModel, search.query);
             break;
         case "home":
-            app.showSection("home");
-            app.showOption(target.name, app.homeModel);
+            app.revealOption("home", target.name, app.homeModel, search.query);
             break;
         case "related":
             if (target.home)
-                app.showSection("home");
-            Related.open(app, target.home ? app.homeModel : app.optionModel, target.hit);
+                app.revealOption("home", target.hit.target, app.homeModel, target.hit.label);
+            else
+                app.revealOption("options", target.hit.target, app.optionModel, target.hit.target);
             break;
         case "package":
             app.showPackage(target.attr);
@@ -191,6 +194,12 @@ ColumnLayout {
         field.forceActiveFocus();
     }
 
+    function typeIn(text: string): void {
+        field.forceActiveFocus();
+        field.insert(field.cursorPosition, text);
+        debounce.restart();
+    }
+
     spacing: Kirigami.Units.smallSpacing
 
     onFunctionsReadyChanged: {
@@ -202,7 +211,7 @@ ColumnLayout {
         id: field
 
         Layout.fillWidth: true
-        placeholderText: qsTr("Search options, packages, functions, Home Manager, inputs")
+        placeholderText: qsTr("Search options, packages, recipes and more")
         Accessible.name: qsTr("Search everything")
 
         onTextEdited: debounce.restart()
@@ -302,7 +311,7 @@ ColumnLayout {
         opacity: 0.75
     }
 
-    Kirigami.InlineMessage {
+    InlineMessage {
         Layout.fillWidth: true
         visible: search.message.length > 0
         type: Kirigami.MessageType.Error

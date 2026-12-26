@@ -1,0 +1,69 @@
+id = "block-ads"
+category = "server"
+title = "Block ads for all devices at home"
+summary = "Runs AdGuard Home, a name server that does not answer for ads and trackers."
+keywords = "adguard ads block adblock tracker dns pihole filter network server"
+kinds = ["nixos"]
+
+[[question]]
+id = "network"
+kind = "switch"
+default = "yes"
+text = "Let the other devices in my network use it"
+help = "Opens port 53 for names and port 3000 for the web page in the firewall. Never forward port 53 in your router, since strangers would misuse it."
+
+[[set]]
+options = ["services.adguardhome.enable"]
+input = "true"
+
+[[set]]
+options = ["services.adguardhome.openFirewall"]
+input = "true"
+when = { network = "yes" }
+
+[[set]]
+options = ["networking.firewall.allowedTCPPorts"]
+input = "53"
+when = { network = "yes" }
+
+[[set]]
+options = ["networking.firewall.allowedUDPPorts"]
+input = "53"
+when = { network = "yes" }
+
+# It listens on port 53 of this computer.
+[[exclude]]
+option = "services.resolved.enable"
+
+[[note]]
+text = "While this computer is off, the devices that use it find no web pages. Ads that come from the same address as the content, as on YouTube, stay."
+
+[[note]]
+text = "Settings and the list of visited names stay in /var/lib/AdGuardHome when you remove this recipe. Give the router its old name server back before you do."
+
+[[step]]
+id = "address"
+before = true
+text = "Give this computer a fixed address in the settings of your router. This shows the address of today."
+command = "ip -brief address"
+when = { network = "yes" }
+
+[[step]]
+id = "setup"
+text = "Open the web page at once and create the account, since until then anyone in your network can. Enter 3000 as the port of the web page and leave 53 for the names. If port 53 is in use by virtual machines or containers, choose the network card instead of all interfaces."
+command = "xdg-open http://localhost:3000"
+
+[[step]]
+id = "test"
+text = "Check that a name is answered, before you change the router."
+command = "nix run nixpkgs#dig -- @127.0.0.1 nixos.org"
+
+[[step]]
+id = "router"
+text = "Enter the address of this computer as the only name server in the settings of your router. A second one would let ads through."
+when = { network = "yes" }
+
+[[step]]
+id = "own"
+text = "Enter 127.0.0.1 as the name server in the network settings of this computer."
+when = { network = "no" }

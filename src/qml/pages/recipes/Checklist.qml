@@ -34,6 +34,8 @@ ColumnLayout {
                 id: "",
                 text: "",
                 command: "",
+                line: "",
+                must: false,
                 ticked: false
             }
 
@@ -45,7 +47,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
-                Controls.CheckBox {
+                CheckBox {
                     objectName: "stepTick"
                     Layout.alignment: Qt.AlignTop
                     Accessible.name: stepText.text
@@ -65,26 +67,52 @@ ColumnLayout {
                 }
             }
 
-            RowLayout {
+            Controls.Label {
+                objectName: "stepMust"
                 Layout.fillWidth: true
-                visible: row.step.command.length > 0
-                spacing: Kirigami.Units.smallSpacing
-
-                CodeBlock {
-                    objectName: "stepCommand"
-                    Layout.fillWidth: true
-                    language: "Bash"
-                    text: row.step.command
-                }
-
-                LabelButton {
-                    objectName: "stepCopy"
-                    text: qsTr("Copy")
-                    icon.name: "edit-copy"
-
-                    onClicked: clipboard.copyText(row.step.command)
-                }
+                visible: row.step.must && !row.step.ticked
+                wrapMode: Text.Wrap
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.neutralTextColor
+                text: qsTr("Tick this to be able to stage the recipe.")
             }
+
+            Copied {
+                objectName: "stepCommand"
+                language: "Bash"
+                text: row.step.command
+            }
+
+            Copied {
+                objectName: "stepLine"
+                language: "Nix"
+                text: row.step.line
+            }
+        }
+    }
+
+    component Copied: RowLayout {
+        id: copied
+
+        required property string language
+        required property string text
+
+        Layout.fillWidth: true
+        visible: copied.text.length > 0
+        spacing: Kirigami.Units.smallSpacing
+
+        CodeBlock {
+            Layout.fillWidth: true
+            language: copied.language
+            text: copied.text
+        }
+
+        LabelButton {
+            objectName: "stepCopy"
+            text: qsTr("Copy")
+            icon.name: "edit-copy"
+
+            onClicked: clipboard.copyText(copied.text)
         }
     }
 }

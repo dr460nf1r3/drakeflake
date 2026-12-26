@@ -1,0 +1,56 @@
+id = "wifi"
+category = "networking"
+title = "Connect to Wi-Fi"
+summary = "Lets you pick wireless networks from your desktop or in a terminal."
+keywords = "wifi wireless wlan network internet networkmanager iwd password"
+kinds = ["nixos"]
+
+[[question]]
+id = "applet"
+kind = "switch"
+text = "Add a network icon to the panel"
+help = "Plasma, GNOME, COSMIC and Cinnamon have their own, so you do not need it there."
+
+[[question]]
+id = "iwd"
+kind = "switch"
+rare = true
+text = "Connect with iwd"
+help = "Replaces wpa_supplicant, the program that logs in to the network. It can help if connections are slow or break off, but NetworkManager calls the support for it experimental."
+
+[[set]]
+options = ["networking.networkmanager.enable"]
+input = "true"
+
+[[set]]
+options = ["hardware.enableRedistributableFirmware"]
+input = "true"
+
+[[set]]
+options = ["programs.nm-applet.enable"]
+input = "true"
+when = { applet = "yes" }
+
+[[set]]
+options = ["networking.networkmanager.wifi.backend"]
+input = "iwd"
+when = { iwd = "yes" }
+
+[[group]]
+name = "networkmanager"
+
+[[note]]
+text = "This also installs the firmware that most wireless chips need. Its makers allow to pass it on, but it is not free software."
+
+[[note]]
+text = "The networks that you add are kept on this computer and are not part of your configuration. Networks that your configuration lists for wpa_supplicant have to be removed there first."
+
+[[step]]
+id = "password"
+before = true
+text = "Have the password of your wireless network ready. If another program connects this computer now, the connection breaks off and you have to enter it again."
+
+[[step]]
+id = "connect"
+text = "Pick your network in the panel of your desktop, or in this program for the terminal."
+command = "nmtui connect"

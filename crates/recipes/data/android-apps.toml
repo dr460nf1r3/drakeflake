@@ -1,0 +1,57 @@
+id = "android-apps"
+category = "virtualisation"
+title = "Run Android apps on Linux"
+summary = "Opens apps for Android phones in windows on your desktop with Waydroid."
+keywords = "android waydroid apps phone apk play lineageos"
+kinds = ["nixos"]
+effect = "reboot"
+
+[[question]]
+id = "google"
+kind = "switch"
+text = "Include Google Play"
+help = "Google Play sends data to Google, and you have to register this Android with your Google account. Without it you can install apps from files or from F-Droid."
+
+[[set]]
+options = ["virtualisation.waydroid.enable"]
+input = "true"
+
+[[note]]
+text = "Waydroid needs a desktop on Wayland. Many apps are made only for the processors of phones and do not start on a PC."
+
+[[note]]
+text = "With graphics from NVIDIA the window often stays black. The page about Waydroid in the NixOS Wiki shows how to draw without the graphics card, which is slow."
+
+[[note]]
+text = "The firewall lets everything through that comes from Android, so its apps can reach every service of this computer."
+
+[[note]]
+text = "If you run nixos-generate-config later, take out the file systems of Waydroid that it adds."
+
+[[step]]
+id = "download"
+text = "Download Android after the restart. This takes about one gigabyte."
+command = "sudo waydroid init"
+when = { google = "no" }
+
+[[step]]
+id = "download-google"
+text = "Download Android with Google Play after the restart. This takes more than one gigabyte."
+command = "sudo waydroid init -s GAPPS -f"
+when = { google = "yes" }
+
+[[step]]
+id = "service"
+text = "Start the service of Waydroid again, so that it finds Android."
+command = "sudo systemctl restart waydroid-container"
+
+[[step]]
+id = "start"
+text = "Open Android. The first start takes a while."
+command = "waydroid show-full-ui"
+
+[[step]]
+id = "register"
+text = "If Google Play says that the device is not certified, register it with your Google account. The page about Waydroid in the NixOS Wiki shows how to find its number."
+command = "xdg-open https://www.google.com/android/uncertified"
+when = { google = "yes" }

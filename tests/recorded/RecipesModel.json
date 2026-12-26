@@ -8,8 +8,10 @@
         "groups": [],
         "home": null,
         "id": "steam",
+        "inputs": [],
         "known": true,
         "missing": null,
+        "needs_user": false,
         "notes": [],
         "problems": [
           {
@@ -64,9 +66,12 @@
               }
             ],
             "detected": false,
+            "example": "",
             "help": "Opens the firewall for Steam Remote Play.",
             "id": "remote-play",
             "kind": "switch",
+            "optional": false,
+            "problem": null,
             "rare": false,
             "text": "Stream games to other devices at home"
           },
@@ -90,9 +95,12 @@
               }
             ],
             "detected": false,
+            "example": "",
             "help": "Opens the firewall, so Steam can fetch a game from the local network and not from the internet.",
             "id": "transfer",
             "kind": "switch",
+            "optional": false,
+            "problem": null,
             "rare": false,
             "text": "Copy games from other computers at home"
           },
@@ -116,9 +124,12 @@
               }
             ],
             "detected": false,
+            "example": "",
             "help": "A build of Proton by the community. It can run some Windows games that the one from Valve cannot.",
             "id": "proton-ge",
             "kind": "switch",
+            "optional": false,
+            "problem": null,
             "rare": true,
             "text": "Add Proton GE"
           },
@@ -142,13 +153,17 @@
               }
             ],
             "detected": false,
+            "example": "",
             "help": "Opens the firewall for the Source Dedicated Server.",
             "id": "server",
             "kind": "switch",
+            "optional": false,
+            "problem": null,
             "rare": true,
             "text": "Host game servers"
           }
         ],
+        "refusals": [],
         "rows": [
           {
             "files": [
@@ -168,6 +183,8 @@
             "before": false,
             "command": "",
             "id": "sign-in",
+            "line": "",
+            "must": false,
             "text": "Start Steam and sign in.",
             "ticked": false
           },
@@ -175,6 +192,8 @@
             "before": false,
             "command": "",
             "id": "steam-play",
+            "line": "",
+            "must": false,
             "text": "For Windows games, open the settings of Steam and check under Compatibility that Steam Play is on for all titles.",
             "ticked": false
           }
@@ -182,7 +201,7 @@
         "summary": "Installs Steam with what it needs for games made for Linux and for Windows.",
         "title": "Play my Steam games",
         "used": false,
-        "user": null,
+        "user": "alice",
         "users": [
           "alice"
         ]
@@ -194,8 +213,10 @@
         "groups": [],
         "home": null,
         "id": "battery",
+        "inputs": [],
         "known": false,
         "missing": null,
+        "needs_user": false,
         "notes": [],
         "problems": [],
         "questions": [
@@ -225,9 +246,12 @@
               }
             ],
             "detected": false,
+            "example": "",
             "help": "Only one of these can run.",
             "id": "tool",
             "kind": "choice",
+            "optional": false,
+            "problem": null,
             "rare": false,
             "text": "What should save power?"
           },
@@ -248,13 +272,17 @@
               }
             ],
             "detected": false,
+            "example": "",
             "help": "Turns on thermald, which works with processors from Intel.",
             "id": "thermald",
             "kind": "switch",
+            "optional": false,
+            "problem": null,
             "rare": false,
             "text": "Keep the processor from overheating"
           }
         ],
+        "refusals": null,
         "rows": null,
         "stageable": false,
         "steps": [
@@ -262,6 +290,8 @@
             "before": false,
             "command": "",
             "id": "profile",
+            "line": "",
+            "must": false,
             "text": "Open the battery menu of your desktop and pick a power profile.",
             "ticked": false
           }
@@ -269,7 +299,7 @@
         "summary": "Turns on one tool that saves power, and can stop charging early to protect the battery.",
         "title": "Make my laptop battery last longer",
         "used": false,
-        "user": null,
+        "user": "alice",
         "users": [
           "alice"
         ]
@@ -283,17 +313,14 @@
           }
         ],
         "done": false,
-        "effect": "login",
-        "groups": [
-          {
-            "name": "docker",
-            "root": true
-          }
-        ],
-        "home": "alice",
+        "effect": null,
+        "groups": [],
+        "home": null,
         "id": "battery",
+        "inputs": [],
         "known": true,
         "missing": null,
+        "needs_user": false,
         "notes": [],
         "problems": [],
         "questions": [
@@ -323,9 +350,12 @@
               }
             ],
             "detected": false,
+            "example": "",
             "help": "Only one of these can run.",
             "id": "tool",
             "kind": "choice",
+            "optional": false,
+            "problem": null,
             "rare": false,
             "text": "What should save power?"
           },
@@ -349,9 +379,12 @@
               }
             ],
             "detected": false,
+            "example": "",
             "help": "A battery that is not always full lasts for more years. Charging starts again below 75 percent.",
             "id": "limit",
             "kind": "switch",
+            "optional": false,
+            "problem": null,
             "rare": false,
             "text": "Stop charging at 80 percent"
           },
@@ -372,13 +405,17 @@
               }
             ],
             "detected": false,
+            "example": "",
             "help": "Turns on thermald, which works with processors from Intel.",
             "id": "thermald",
             "kind": "switch",
+            "optional": false,
+            "problem": null,
             "rare": false,
             "text": "Keep the processor from overheating"
           }
         ],
+        "refusals": [],
         "rows": [
           {
             "files": [],
@@ -400,38 +437,329 @@
           "alice"
         ]
       },
+      {
+        "conflicts": [],
+        "done": false,
+        "effect": null,
+        "groups": [
+          {
+            "name": "docker",
+            "root": true
+          }
+        ],
+        "home": "alice",
+        "id": "ssh-login",
+        "inputs": [
+          {
+            "flake": "github:musnix/musnix",
+            "id": "musnix",
+            "module": "musnix"
+          }
+        ],
+        "known": true,
+        "missing": null,
+        "needs_user": true,
+        "notes": [
+          "This opens port 22 in the firewall. From the internet this computer can only be reached if your router forwards the port."
+        ],
+        "problems": [],
+        "questions": [
+          {
+            "answer": "ssh-ed25519 short",
+            "choices": [],
+            "detected": false,
+            "example": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl alice@laptop",
+            "help": "The text in the file id_ed25519.pub in the folder .ssh there. The command ssh-keygen creates it. Leave this empty if your configuration has the key already.",
+            "id": "key",
+            "kind": "text",
+            "optional": true,
+            "problem": "not-a-public-key",
+            "rare": false,
+            "text": "What is the public key of the other computer?"
+          },
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "example": "",
+            "help": "Everyone who reaches this computer can then guess passwords.",
+            "id": "passwords",
+            "kind": "switch",
+            "optional": false,
+            "problem": null,
+            "rare": false,
+            "text": "Allow to log in with a password"
+          },
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": {
+                  "kind": "option",
+                  "name": "services.openssh.settings.PermitRootLogin"
+                },
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "example": "",
+            "help": "Tools that install a configuration as root over SSH stop working. Without this, root can log in with a key.",
+            "id": "no-root",
+            "kind": "switch",
+            "optional": false,
+            "problem": null,
+            "rare": true,
+            "text": "Never let root log in"
+          }
+        ],
+        "refusals": [
+          "Nobody could log in: there is no key for this user, and passwords are not allowed. Enter a key or allow passwords."
+        ],
+        "rows": [
+          {
+            "files": [],
+            "keepable": false,
+            "kind": "option",
+            "name": "services.openssh.enable",
+            "now": "",
+            "state": "set",
+            "then": "true"
+          },
+          {
+            "files": [],
+            "keepable": false,
+            "kind": "option",
+            "name": "services.openssh.settings.PasswordAuthentication",
+            "now": "",
+            "state": "set",
+            "then": "false"
+          },
+          {
+            "files": [],
+            "keepable": false,
+            "kind": "option",
+            "name": "services.openssh.settings.KbdInteractiveAuthentication",
+            "now": "",
+            "state": "set",
+            "then": "false"
+          }
+        ],
+        "stageable": false,
+        "steps": [
+          {
+            "before": false,
+            "command": "ssh alice@address",
+            "id": "try",
+            "line": "",
+            "must": false,
+            "text": "Log in from the other computer, with the name or the address of this one. If you are connected over SSH now, keep that session open until it works.",
+            "ticked": false
+          }
+        ],
+        "summary": "Turns on the SSH server, so you can use this computer from a terminal elsewhere.",
+        "title": "Log in over SSH from another computer",
+        "used": false,
+        "user": "alice",
+        "users": [
+          "alice"
+        ]
+      },
+      {
+        "conflicts": [],
+        "done": false,
+        "effect": "reboot",
+        "groups": [],
+        "home": null,
+        "id": "nvidia",
+        "inputs": [],
+        "known": true,
+        "missing": null,
+        "needs_user": false,
+        "notes": [
+          "In a laptop with a second graphics chip this sets up only the driver. The recipe for both graphics chips chooses which programs use it."
+        ],
+        "problems": [],
+        "questions": [
+          {
+            "answer": "kepler",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "RTX, or GTX 16 and newer",
+                "value": "turing"
+              },
+              {
+                "hint": "The generations Maxwell, Pascal and Volta. NVIDIA no longer adds features for them.",
+                "missing": null,
+                "text": "GTX 750, GTX 900 or GTX 10",
+                "value": "maxwell"
+              },
+              {
+                "hint": "The generation Kepler. Its driver gets no updates any more, also not for security.",
+                "missing": null,
+                "text": "GTX 600 or GTX 700",
+                "value": "kepler"
+              }
+            ],
+            "detected": false,
+            "example": "",
+            "help": "The names are not always right. A GTX 860M exists in two generations. If the driver does not start, try another answer.",
+            "id": "card",
+            "kind": "choice",
+            "optional": false,
+            "problem": null,
+            "rare": false,
+            "text": "Which card do you have?"
+          },
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": {
+                  "kind": "option",
+                  "name": "hardware.nvidia.powerManagement.enable"
+                },
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "example": "",
+            "help": "Turn this on if windows are broken or the screen stays black after sleep.",
+            "id": "sleep",
+            "kind": "switch",
+            "optional": false,
+            "problem": null,
+            "rare": true,
+            "text": "Save the graphics memory while the computer sleeps"
+          }
+        ],
+        "refusals": [],
+        "rows": [
+          {
+            "files": [],
+            "keepable": false,
+            "kind": "option",
+            "name": "hardware.graphics.enable",
+            "now": "",
+            "state": "set",
+            "then": "true"
+          },
+          {
+            "files": [],
+            "keepable": false,
+            "kind": "option",
+            "name": "services.xserver.videoDrivers",
+            "now": "",
+            "state": "set",
+            "then": "nvidia"
+          },
+          {
+            "files": [],
+            "keepable": false,
+            "kind": "option",
+            "name": "hardware.nvidia.open",
+            "now": "",
+            "state": "set",
+            "then": "false"
+          },
+          {
+            "files": [],
+            "keepable": false,
+            "kind": "option",
+            "name": "hardware.nvidia.branch",
+            "now": "",
+            "state": "set",
+            "then": "legacy_470"
+          }
+        ],
+        "stageable": false,
+        "steps": [
+          {
+            "before": true,
+            "command": "",
+            "id": "license",
+            "line": "nixpkgs.config.nvidia.acceptLicense = true;",
+            "must": true,
+            "text": "Read the licence of NVIDIA on its web page. If you accept it, add this line to your configuration. Without it NixOS refuses to build this old driver.",
+            "ticked": false
+          },
+          {
+            "before": true,
+            "command": "",
+            "id": "fallback",
+            "line": "",
+            "must": false,
+            "text": "Make sure that you can start the version of today from the boot menu. You need it if the screen stays black.",
+            "ticked": false
+          },
+          {
+            "before": false,
+            "command": "nvidia-smi",
+            "id": "check",
+            "line": "",
+            "must": false,
+            "text": "Check that the driver knows your card.",
+            "ticked": false
+          }
+        ],
+        "summary": "Installs the driver of NVIDIA instead of the free one that comes with Linux.",
+        "title": "Set up my NVIDIA graphics card",
+        "used": false,
+        "user": null,
+        "users": []
+      },
       null
     ],
     "list": [
       [
         {
-          "category": "gaming",
-          "id": "steam",
-          "keywords": "steam proton games gaming valve",
-          "missing": null,
-          "summary": "Installs Steam with what it needs for games made for Linux and for Windows.",
-          "title": "Play my Steam games",
-          "used": false
-        },
-        {
           "category": "laptop",
           "id": "battery",
           "keywords": "battery power energy tlp charge threshold laptop powersave",
           "missing": null,
+          "saved": false,
           "summary": "Turns on one tool that saves power, and can stop charging early to protect the battery.",
           "title": "Make my laptop battery last longer",
           "used": false
         },
         {
-          "category": "apps",
-          "id": "flathub",
-          "keywords": "flatpak flathub store apps sandbox",
-          "missing": {
-            "kind": "option",
-            "name": "services.flatpak.enable"
-          },
-          "summary": "Turns on Flatpak, which runs apps from Flathub next to those of nixpkgs.",
-          "title": "Install apps from Flathub",
+          "category": "gaming",
+          "id": "steam",
+          "keywords": "steam proton games gaming valve",
+          "missing": null,
+          "saved": false,
+          "summary": "Installs Steam with what it needs for games made for Linux and for Windows.",
+          "title": "Play my Steam games",
           "used": false
         }
       ],

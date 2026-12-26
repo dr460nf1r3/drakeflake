@@ -1,0 +1,120 @@
+id = "laptop-lid"
+category = "laptop"
+title = "Choose what happens when I close the lid"
+summary = "Lets the laptop sleep, lock the screen or keep running with a closed lid."
+keywords = "lid close laptop sleep suspend hibernate lock logind"
+kinds = ["nixos"]
+needs = "lid"
+effect = "reboot"
+
+[[question]]
+id = "battery"
+kind = "choice"
+default = "suspend"
+text = "What should happen when you close the lid?"
+
+[[question.choice]]
+value = "suspend"
+text = "Sleep"
+
+[[question.choice]]
+value = "suspend-then-hibernate"
+text = "Sleep, and turn off after a while"
+hint = "Saves what is open to the disk before it turns off, so the battery does not run empty. Needs swap space on the disk."
+
+[[question.choice]]
+value = "lock"
+text = "Only lock the screen"
+hint = "Works if your desktop locks the screen when the system asks for it."
+
+[[question.choice]]
+value = "poweroff"
+text = "Shut down"
+hint = "What is not saved is lost."
+
+[[question.choice]]
+value = "ignore"
+text = "Nothing"
+hint = "The screen is not locked either."
+
+[[question]]
+id = "power"
+kind = "choice"
+default = "same"
+text = "And when the charger is connected?"
+
+[[question.choice]]
+value = "same"
+text = "The same"
+
+[[question.choice]]
+value = "suspend"
+text = "Sleep"
+
+[[question.choice]]
+value = "lock"
+text = "Only lock the screen"
+
+[[question.choice]]
+value = "ignore"
+text = "Nothing"
+
+[[question]]
+id = "docked"
+kind = "choice"
+default = "ignore"
+rare = true
+text = "And with another screen connected?"
+
+[[question.choice]]
+value = "ignore"
+text = "Nothing"
+hint = "You can go on working on the other screen."
+
+[[question.choice]]
+value = "lock"
+text = "Only lock the screen"
+
+[[question.choice]]
+value = "suspend"
+text = "Sleep"
+
+[[set]]
+options = ["services.logind.settings.Login.HandleLidSwitch"]
+input = "{answer.battery}"
+
+[[set]]
+options = ["services.logind.settings.Login.HandleLidSwitchExternalPower"]
+input = "{answer.power}"
+when = { power = ["suspend", "lock", "ignore"] }
+
+[[set]]
+options = ["services.logind.settings.Login.HandleLidSwitchDocked"]
+input = "{answer.docked}"
+when = { docked = ["lock", "suspend"] }
+
+[[refuse]]
+text = "The laptop cannot turn off and keep what is open, because your configuration has no swap space on the disk. Add some first, at least as large as the memory, or choose another answer."
+unless = ["swapDevices"]
+when = { battery = "suspend-then-hibernate" }
+
+[[note]]
+text = "Plasma has its own setting for the lid, and GNOME decides by itself in some cases. While you are logged in there, that counts instead of this."
+
+[[note]]
+text = "Saving to the disk fails if the swap space is smaller than what is in use of the memory. It does not work with swap that gets a new key at every start."
+when = { battery = "suspend-then-hibernate" }
+
+[[note]]
+text = "A laptop that keeps running with a closed lid can get very hot in a bag."
+when = { battery = ["ignore", "lock"] }
+
+[[step]]
+id = "plasma"
+text = "In Plasma, set the same in the system settings under power management."
+
+[[step]]
+id = "try-hibernate"
+text = "After the restart, save your work and check once that the laptop comes back with everything that was open."
+command = "systemctl hibernate"
+when = { battery = "suspend-then-hibernate" }

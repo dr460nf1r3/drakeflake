@@ -1,0 +1,71 @@
+id = "tailscale"
+category = "networking"
+title = "Reach my devices from everywhere"
+summary = "Connects your devices with Tailscale, as if they were in the same network."
+keywords = "tailscale vpn wireguard mesh remote access private network exit node"
+kinds = ["nixos"]
+
+[[question]]
+id = "role"
+kind = "choice"
+default = "none"
+text = "What should this computer do?"
+
+[[question.choice]]
+value = "none"
+text = "Reach my other devices, and be reached"
+
+[[question.choice]]
+value = "client"
+text = "Also use the internet through another device"
+hint = "Lets you choose an exit node, for example your home while you travel."
+
+[[question.choice]]
+value = "server"
+text = "Also give other devices its internet"
+hint = "Makes this computer an exit node, or a way into its own network."
+
+[[question.choice]]
+value = "both"
+text = "Both of them"
+
+[[question]]
+id = "direct"
+kind = "switch"
+default = "yes"
+text = "Open the firewall for direct connections"
+help = "Without it the traffic may take a detour over the servers of Tailscale, which is slower."
+
+[[set]]
+options = ["services.tailscale.enable"]
+input = "true"
+
+[[set]]
+options = ["services.tailscale.openFirewall"]
+input = "true"
+when = { direct = "yes" }
+
+[[set]]
+options = ["services.tailscale.useRoutingFeatures"]
+input = "{answer.role}"
+when = { role = ["client", "server", "both"] }
+
+[[note]]
+text = "Tailscale is a service of a company, and you need an account. A device has to sign in again after some months, unless you turn that off on the web page of Tailscale."
+
+[[step]]
+id = "login"
+text = "Sign in. The command shows a link to open in your browser."
+command = "sudo tailscale login"
+
+[[step]]
+id = "use-exit"
+text = "Choose the device whose internet you want to use. Replace NAME with one from the list of tailscale status."
+command = "sudo tailscale set --exit-node=NAME"
+when = { role = ["client", "both"] }
+
+[[step]]
+id = "offer-exit"
+text = "Offer this computer as an exit node, then allow it on the web page of Tailscale."
+command = "sudo tailscale set --advertise-exit-node"
+when = { role = ["server", "both"] }

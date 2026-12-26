@@ -1,0 +1,89 @@
+id = "memory-full"
+category = "system"
+title = "Stop freezes when the memory is full"
+summary = "Gives the system more room when many programs are open."
+keywords = "memory ram swap zram freeze full slow hang oom"
+kinds = ["nixos"]
+
+[[question]]
+id = "kind-of-swap"
+kind = "choice"
+default = "zram"
+text = "Where should the extra room come from?"
+
+[[question.choice]]
+value = "zram"
+text = "Compress what is in the memory"
+hint = "Fast, and takes no space on the disk. Uses zram."
+
+[[question.choice]]
+value = "file"
+text = "Use a file on the disk"
+hint = "Slower, but gives more room. Good with little memory and a fast disk."
+
+[[question]]
+id = "size"
+kind = "number"
+default = "8"
+example = "8"
+min = 1
+max = 128
+text = "How large should the file be, in GiB?"
+when = { kind-of-swap = "file" }
+
+[[question]]
+id = "kill"
+kind = "switch"
+rare = true
+text = "End programs before everything stops"
+help = "If the memory stays full for a while, the system ends the program that slows it down most. What is not saved in it is lost."
+
+[[set]]
+options = ["zramSwap.enable"]
+input = "true"
+when = { kind-of-swap = "zram" }
+
+[[set]]
+options = ["swapDevices"]
+nix = '[ { device = "/var/lib/swapfile"; size = {answer.size} * 1024; } ]'
+when = { kind-of-swap = "file" }
+
+[[set]]
+options = ["systemd.oomd.enable"]
+input = "true"
+when = { kill = "yes" }
+
+[[set]]
+options = ["systemd.oomd.enableUserSlices"]
+input = "true"
+when = { kill = "yes" }
+
+[[exclude]]
+option = "boot.zswap.enable"
+when = { kind-of-swap = "zram" }
+
+[[note]]
+text = "Parts of the memory are written to the disk, and with them passwords and keys. If the disk is not encrypted, someone who has it can read them."
+when = { kind-of-swap = "file" }
+
+[[note]]
+text = "A file does not work on ZFS. On Btrfs, no snapshots can be made of the subvolume that holds /var/lib while the file is in use."
+when = { kind-of-swap = "file" }
+
+[[step]]
+id = "space"
+before = true
+text = "Check that the disk has enough free space for the file."
+command = "df -h /var/lib"
+when = { kind-of-swap = "file" }
+
+[[step]]
+id = "check"
+text = "Check that the extra room is there."
+command = "swapon --show"
+
+[[step]]
+id = "remove"
+text = "If you remove this recipe later, restart the computer and then delete the file yourself."
+command = "sudo rm /var/lib/swapfile"
+when = { kind-of-swap = "file" }

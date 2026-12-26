@@ -1,0 +1,46 @@
+id = "phone-usb"
+category = "devices"
+title = "Copy files from my phone or a USB stick"
+summary = "Shows phones, cameras and USB drives in the file manager."
+keywords = "usb stick drive phone android iphone ipad camera mtp mount photos copy"
+kinds = ["nixos"]
+
+[[question]]
+id = "apple"
+kind = "switch"
+text = "Connect an iPhone or iPad"
+help = "Adds the service that talks to devices from Apple over the cable."
+
+[[set]]
+options = ["services.udisks2.enable"]
+input = "true"
+
+[[set]]
+options = ["services.gvfs.enable"]
+input = "true"
+
+[[set]]
+options = ["services.usbmuxd.enable"]
+input = "true"
+when = { apple = "yes" }
+
+[[package]]
+attr = "libimobiledevice"
+when = { apple = "yes" }
+
+[[package]]
+attr = "ifuse"
+when = { apple = "yes" }
+
+[[note]]
+text = "Nothing is opened by itself. Click the drive or the phone in the file manager, and eject a drive there before you pull it out."
+
+[[step]]
+id = "android"
+text = "Connect an Android phone with a cable, unlock it, and choose file transfer in the message about USB on the phone."
+
+[[step]]
+id = "pair"
+text = "Connect and unlock the iPhone or iPad, run this and confirm on the device that you trust this computer."
+command = "idevicepair pair"
+when = { apple = "yes" }

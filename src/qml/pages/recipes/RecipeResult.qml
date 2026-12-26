@@ -9,7 +9,7 @@ import "../../components"
 import "../../main/helpers.js" as Helpers
 
 // What a setting is now and what it will be.
-Kirigami.AbstractCard {
+Card {
     id: card
 
     required property var setting
@@ -26,13 +26,10 @@ Kirigami.AbstractCard {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            Controls.Label {
+            NameLabel {
                 objectName: "resultName"
                 Layout.fillWidth: true
-                wrapMode: Text.WrapAnywhere
-                textFormat: Text.PlainText
-                text: card.setting.name
-                font.family: Kirigami.Theme.fixedWidthFont.family
+                name: card.setting.name
             }
 
             Tag {
@@ -72,7 +69,7 @@ Kirigami.AbstractCard {
             textFormat: Text.PlainText
             text: {
                 const now = card.setting.now.length > 0 ? card.setting.now : qsTr("not set");
-                return card.setting.state === "set" ? Helpers.fill(qsTr("Now: %1. Then: %2."), now, card.setting.then) : Helpers.fill(qsTr("Now: %1."), now);
+                return card.setting.state === "set" ? Helpers.fill(qsTr("%1  →  %2"), now, card.setting.then) : Helpers.fill(qsTr("Stays %1"), now);
             }
         }
 
@@ -95,10 +92,10 @@ Kirigami.AbstractCard {
             textFormat: Text.PlainText
         }
 
-        Controls.CheckBox {
+        CheckBox {
             objectName: "resultKeep"
             visible: card.setting.keepable
-            text: qsTr("Keep Mine")
+            text: qsTr("Keep mine")
             checked: card.setting.state === "kept"
 
             onToggled: card.kept(checked)

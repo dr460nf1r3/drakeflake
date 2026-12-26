@@ -4,14 +4,18 @@ use super::*;
 use crate::hub::package_policy::{ByHand, Cause};
 use crate::models::recorded;
 
-#[test]
-fn the_model_is_recorded() {
-    let mut model = model();
-    model.handle(RecipesMsg::Users(vec![drakeflake_flake::PackageUser {
+fn alice() -> drakeflake_flake::PackageUser {
+    drakeflake_flake::PackageUser {
         name: "alice".into(),
         home: false,
         packages: Vec::new(),
-    }]));
+    }
+}
+
+#[test]
+fn the_model_is_recorded() {
+    let mut model = model();
+    model.handle(RecipesMsg::Users(vec![alice()]));
 
     let by_hand = Problem {
         by_hand: Some(ByHand {
@@ -30,8 +34,15 @@ fn the_model_is_recorded() {
     };
 
     open(&mut model, "steam", seen);
-    let list = model.list();
+
+    // Only these two, so that a new recipe does not change the record.
+    let list: Value = ["battery", "steam"]
+        .map(|id| listed(&model, id))
+        .into_iter()
+        .collect();
+
     let steam = model.current();
+
     let unread = {
         model.open("battery".to_owned());
         model.current()
@@ -45,12 +56,7 @@ fn the_model_is_recorded() {
     open(&mut model, "battery", Seen::default());
     model.answer("tool".to_owned(), "tlp".to_owned());
 
-    // No recipe of the app has a group or a named user yet.
-    let mut battery = model.current();
-    battery["groups"] = json!([{ "name": "docker", "root": true }]);
-    battery["user"] = json!("alice");
-    battery["home"] = json!("alice");
-    battery["effect"] = json!("login");
+    let battery = model.current();
 
     recorded::check(
         "recipes",
@@ -60,7 +66,46 @@ fn the_model_is_recorded() {
             ("current", steam),
             ("current", unread),
             ("current", battery),
+            ("current", ssh()),
+            ("current", nvidia()),
             ("current", Value::Null),
         ],
     );
+}
+
+/// A user, a typed answer that is wrong and a refusal.
+fn ssh() -> Value {
+    let mut model = model_of(&[
+        "services.openssh.enable",
+        "services.openssh.settings.PasswordAuthentication",
+        "services.openssh.settings.KbdInteractiveAuthentication",
+        "users.users.<name>.openssh.authorizedKeys.keys",
+    ]);
+
+    model.handle(RecipesMsg::Users(vec![alice()]));
+    open(&mut model, "ssh-login", Seen::default());
+    model.answer("key".to_owned(), "ssh-ed25519 short".to_owned());
+
+    let mut current = model.current();
+
+    // No recipe of the app has these yet.
+    current["groups"] = json!([{ "name": "docker", "root": true }]);
+    current["home"] = json!("alice");
+    current["inputs"] =
+        json!([{ "id": "musnix", "flake": "github:musnix/musnix", "module": "musnix" }]);
+    current
+}
+
+/// A step that has to be ticked, with a line for a file.
+fn nvidia() -> Value {
+    let mut model = model_of(&[
+        "hardware.graphics.enable",
+        "services.xserver.videoDrivers",
+        "hardware.nvidia.open",
+        "hardware.nvidia.branch",
+    ]);
+
+    open(&mut model, "nvidia", Seen::default());
+    model.answer("card".to_owned(), "kepler".to_owned());
+    model.current()
 }

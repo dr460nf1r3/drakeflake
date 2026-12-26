@@ -1,0 +1,140 @@
+id = "game-controller"
+category = "gaming"
+title = "Use my game controller"
+summary = "Sets up controllers of Xbox, PlayStation, Nintendo and others by cable, Bluetooth or wireless adapter."
+keywords = "controller gamepad xbox playstation dualsense dualshock nintendo switch joycon joystick"
+kinds = ["nixos"]
+
+[[question]]
+id = "controller"
+kind = "choice"
+default = "xbox"
+text = "Which controller do you have?"
+
+[[question.choice]]
+value = "xbox"
+text = "Xbox One or Xbox Series"
+
+[[question.choice]]
+value = "nintendo"
+text = "Nintendo Switch"
+hint = "The Pro Controller or Joy-Cons."
+
+[[question.choice]]
+value = "other"
+text = "PlayStation, Steam Controller or another one"
+
+[[question]]
+id = "xbox"
+kind = "choice"
+default = "cable"
+text = "How do you connect it?"
+when = { controller = "xbox" }
+
+[[question.choice]]
+value = "cable"
+text = "With a cable"
+
+[[question.choice]]
+value = "bluetooth"
+text = "Over Bluetooth"
+hint = "Adds the driver xpadneo, for vibration and the right buttons."
+needs = "bluetooth"
+
+[[question.choice]]
+value = "adapter"
+text = "With the wireless adapter of Xbox"
+hint = "Adds the driver xone and the firmware of Microsoft, which is not free software."
+
+[[question]]
+id = "connection"
+kind = "choice"
+default = "cable"
+text = "How do you connect it?"
+when = { controller = ["nintendo", "other"] }
+
+[[question.choice]]
+value = "cable"
+text = "With a cable or its own USB receiver"
+
+[[question.choice]]
+value = "bluetooth"
+text = "Over Bluetooth"
+needs = "bluetooth"
+
+[[question]]
+id = "joycons"
+kind = "switch"
+text = "Use two Joy-Cons as one controller"
+help = "Installs joycond. With it you also have to press L and R on a Pro Controller before games see it."
+when = { controller = "nintendo" }
+
+[[set]]
+options = ["hardware.steam-hardware.enable"]
+input = "true"
+
+[[set]]
+options = ["hardware.bluetooth.enable"]
+input = "true"
+when = { xbox = "bluetooth" }
+
+[[set]]
+options = ["hardware.bluetooth.enable"]
+input = "true"
+when = { connection = "bluetooth" }
+
+[[set]]
+options = ["hardware.xpadneo.enable"]
+input = "true"
+when = { xbox = "bluetooth" }
+
+[[set]]
+options = ["hardware.xone.enable"]
+input = "true"
+when = { xbox = "adapter" }
+
+[[unfree]]
+attr = "xone-dongle-firmware"
+when = { xbox = "adapter" }
+
+[[set]]
+options = ["services.joycond.enable"]
+input = "true"
+when = { joycons = "yes" }
+
+[[note]]
+text = "Most controllers work without this. It gives Steam and other games full access to them and lets your programs act as a controller, keyboard or mouse."
+
+[[note]]
+text = "USB sticks for Wi-Fi with the chip MT76x2U stop working, because the adapter uses the same chip."
+when = { xbox = "adapter" }
+
+[[step]]
+id = "restart"
+text = "Restart the computer, so that the new driver replaces the old one."
+when = { xbox = ["bluetooth", "adapter"] }
+
+[[step]]
+id = "adapter"
+text = "Press the button on the adapter and then the pairing button on the controller."
+when = { xbox = "adapter" }
+
+[[step]]
+id = "pair-xbox"
+text = "Hold the pairing button of the controller until its light blinks fast, then pair it in the Bluetooth settings of your desktop."
+when = { xbox = "bluetooth" }
+
+[[step]]
+id = "pair"
+text = "Put the controller into pairing mode and pair it in the Bluetooth settings of your desktop."
+when = { connection = "bluetooth" }
+
+[[step]]
+id = "reconnect"
+text = "If the controller is connected now, disconnect it and connect it again."
+when = { connection = "cable" }
+
+[[step]]
+id = "joycons"
+text = "Press the shoulder buttons L and R of both Joy-Cons at the same time to join them."
+when = { joycons = "yes" }
