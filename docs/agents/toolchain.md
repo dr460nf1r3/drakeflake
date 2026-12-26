@@ -19,6 +19,12 @@
   report with `scripts/selftest-junit.sh`.
 - `coverage` runs `scripts/coverage.sh` and never fails on test failures.
 - Live tests stay out of CI.
+- `renovate.json` lets Renovate open at most four pull requests a week: GitHub
+  Actions and mdBook, `Cargo.lock`, `flake.lock`, and breaking updates. The first
+  two merge themselves once every check of `ci.yml` and `docs.yml` is green. The
+  other two wait for a review. The top-level `automerge` switches this off. Check
+  an edit with
+  `nix shell nixpkgs#renovate -c renovate-config-validator --strict renovate.json`.
 
 ## Toolchain and Cargo
 
