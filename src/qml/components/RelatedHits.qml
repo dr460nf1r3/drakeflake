@@ -7,7 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../main/related.js" as Related
 
-// The options that fit a search in the user's own words, above the matches of the words themselves.
+// The options and recipes that fit a search in the user's own words, above the matches of the words themselves.
 Column {
     id: related
 
@@ -17,7 +17,7 @@ Column {
     property string unfoldedQuery: ""
     readonly property var hits: {
         void related.options.revision;
-        return related.options.related(related.query, Related.MOST);
+        return Related.find(related.app, related.options, related.query);
     }
     readonly property bool folded: Related.isFolded(related.query) && related.unfoldedQuery !== related.query
 
@@ -69,7 +69,7 @@ Column {
                     text: Related.title(row.modelData)
                     font.family: row.modelData.label.length > 0 ? Kirigami.Theme.fixedWidthFont.family : Kirigami.Theme.defaultFont.family
                     font.bold: true
-                    wrapMode: Text.WrapAnywhere
+                    wrapMode: row.modelData.label.length > 0 ? Text.WrapAnywhere : Text.Wrap
                 }
 
                 Controls.Label {

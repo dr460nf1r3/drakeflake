@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/kinds.js" as Kinds
+import "../../main/recipes.js" as Recipes
 import "facts.js" as Facts
 import "findings.js" as Findings
 import "hardware.js" as Hardware
@@ -22,6 +23,8 @@ ColumnLayout {
     readonly property var facts: check.hardware.facts
     readonly property var signs: check.hardware.signs
     readonly property var fine: check.shownChecks.filter(item => item.state === "fine").map(item => Hardware.describe(item.key).fine)
+    readonly property string nvidiaRecipe: "nvidia"
+    readonly property bool hasNvidiaRecipe: Recipes.usable(check.app).some(recipe => recipe.id === check.nvidiaRecipe)
     property string stageError: ""
 
     // Replaced only when they change, or the buttons are destroyed while they are in use.
@@ -58,9 +61,11 @@ ColumnLayout {
             check.app.showSection("changes");
     }
 
-    // The place that opens the NVIDIA recipe, with `facts.graphics` filled in, once there is one.
     function openNvidiaHelp(): void {
-        check.app.showDoc("maintenance.md", "nvidia-graphics");
+        if (check.hasNvidiaRecipe)
+            Recipes.show(check.app, check.nvidiaRecipe);
+        else
+            check.app.showDoc("maintenance.md", "nvidia-graphics");
     }
 
     visible: check.facts !== null
@@ -178,7 +183,7 @@ ColumnLayout {
             description: Hardware.describe(proposal.modelData.key).text
             code: proposal.modelData.option ?? ""
             button.objectName: "followProposal"
-            button.text: proposal.isGuide ? qsTr("Open the Guide") : qsTr("Stage")
+            button.text: !proposal.isGuide ? qsTr("Stage") : check.hasNvidiaRecipe ? qsTr("Open the Recipe") : qsTr("Open the Guide")
             button.icon.name: proposal.isGuide ? "go-next" : "list-add"
 
             onFollowed: proposal.isGuide ? check.openNvidiaHelp() : check.stage(proposal.modelData)

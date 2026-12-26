@@ -6,7 +6,8 @@ function steps(test) {
     const page = () => test.app.pageStack.items[0];
     const overview = () => page().search;
     const options = () => test.app.optionModel;
-    const tasks = () => overview().groups.find(group => group.key === "tasks");
+    const group = key => overview().groups.find(group => group.key === key);
+    const tasks = () => group("tasks");
     const hit = () => test.findChild(page(), "relatedHit");
     const count = () => test.findChild(page().header, "optionsCount").text;
     const noHome = () => test.app.systemModel.home_users.length === 0;
@@ -28,6 +29,8 @@ function steps(test) {
                 test.check(tasks().items[0].title === "services.power-profiles-daemon.enable", "the first hit is " + tasks().items[0].title);
                 test.check(tasks().items[0].subtitle.includes("battery, last, longer"), "the hit gives no reason: " + tasks().items[0].subtitle);
                 test.check(tasks().items.length <= 3, tasks().items.length + " hits by task");
+                test.check(tasks().items.some(item => item.open.hit.kind === "recipe" && item.open.hit.target === "battery"), "no recipe by task: " + JSON.stringify(tasks().items));
+                test.check(group("recipes").items.length === 0, "the recipe is listed twice");
             },
             delay: 800
         },
@@ -60,6 +63,25 @@ function steps(test) {
             name: "screenshot intent options",
             run: () => test.shot("02b-intent-options"),
             delay: 800
+        },
+        {
+            name: "intent: a goal finds its recipe",
+            run: () => search("play steam games"),
+            until: () => hit()?.modelData.target === "steam",
+            then: () => test.check(hit().contentItem.children[0].text === "Play my Steam games", "the recipe is shown as " + hit().contentItem.children[0].text),
+            delay: 800
+        },
+        {
+            name: "screenshot intent recipe",
+            run: () => test.shot("02b-intent-recipe"),
+            delay: 800
+        },
+        {
+            name: "intent: the hit opens the recipe",
+            run: () => hit().clicked(),
+            until: () => test.app.section === "recipes" && test.app.pageStack.currentItem.recipe === "steam" && test.app.recipesModel.current?.id === "steam",
+            then: () => test.app.showSection("options"),
+            delay: 500
         },
         {
             name: "intent: a part of an option name is searched as before",

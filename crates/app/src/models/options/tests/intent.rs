@@ -132,7 +132,32 @@ fn a_goal_leads_to_the_options_of_this_system() {
             "label": "services.tlp.enable",
             "title": "Make the battery last longer",
             "words": ["battery", "last", "longer"],
+        }, {
+            "kind": "recipe",
+            "target": "battery",
+            "label": "",
+            "title": "Make my laptop battery last longer",
+            "words": ["battery", "last", "longer"],
         }])
+    );
+}
+
+#[test]
+fn a_goal_with_a_recipe_leads_to_it() {
+    for (query, recipe) in [
+        ("play steam games", "steam"),
+        ("flatpak", "flathub"),
+        ("battery", "battery"),
+    ] {
+        let hit = &system().related(query.to_owned(), 3)[0];
+
+        assert_eq!(hit["kind"], "recipe", "{query}");
+        assert_eq!(hit["target"], recipe, "{query}");
+    }
+
+    assert_eq!(
+        system().related("printer".to_owned(), 3)[0]["kind"],
+        "option"
     );
 }
 

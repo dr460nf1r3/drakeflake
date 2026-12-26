@@ -1,5 +1,6 @@
 .pragma library
 .import "../../main/helpers.js" as Helpers
+.import "../../main/recipes.js" as Recipes
 .import "../../main/sections.js" as Sections
 .import "../recipes/words.js" as Words
 .import "entries.js" as Entries
@@ -201,8 +202,9 @@ function historyGroup(app, query) {
             }));
 }
 
-function recipeGroup(app, query) {
-    const recipes = (app.recipesModel.list ?? []).filter(recipe => recipe.missing === null);
+// `listed` holds the recipes that another group shows already.
+function recipeGroup(app, query, listed = []) {
+    const recipes = Recipes.usable(app).filter(recipe => !listed.includes(recipe.id));
 
     return entryGroup("recipes", qsTr("Recipes"), recipes.map(recipe => ({
                 title: Words.translate(recipe.title),
@@ -223,7 +225,8 @@ function groups(app, query, isUnfolded) {
     const systemTitle = app.systemModel.kind === "darwin" ? qsTr("nix-darwin Options") : qsTr("NixOS Options");
     const optionsTitle = can.whole_system === false ? qsTr("Home Manager Options") : systemTitle;
     const homePrefix = name => name.split(".").slice(3).join(".");
-    const all = [Tasks.group(app, query, isUnfolded), entryGroup("pages", qsTr("Pages"), pages, query), entryGroup("actions", qsTr("Actions"), actions, query), recipeGroup(app, query), entryGroup("settings", qsTr("Settings"), Entries.settings(), query), optionGroup("options", optionsTitle, qsTr("All %1 in Options"), app.optionModel, query, "option", name => name), optionGroup("configured", qsTr("Set in Your Flake"), qsTr("All %1 in Configured"), app.configuredModel, query, "configured", name => name)];
+    const tasks = Tasks.group(app, query, isUnfolded);
+    const all = [tasks, entryGroup("pages", qsTr("Pages"), pages, query), entryGroup("actions", qsTr("Actions"), actions, query), recipeGroup(app, query, Tasks.recipesOf(tasks)), entryGroup("settings", qsTr("Settings"), Entries.settings(), query), optionGroup("options", optionsTitle, qsTr("All %1 in Options"), app.optionModel, query, "option", name => name), optionGroup("configured", qsTr("Set in Your Flake"), qsTr("All %1 in Configured"), app.configuredModel, query, "configured", name => name)];
     const source = sourceGroup(app, query);
 
     if (source)

@@ -2,7 +2,7 @@
 .import "../../main/related.js" as Related
 
 function found(app, query) {
-    const system = app.optionModel.related(query, Related.MOST).map(hit => ({
+    const system = Related.find(app, app.optionModel, query).map(hit => ({
                 hit: hit,
                 home: false
             }));
@@ -11,7 +11,7 @@ function found(app, query) {
         return system;
 
     // Both models find the same recipes.
-    const home = app.homeModel.related(query, Related.MOST).filter(hit => !system.some(other => other.hit.target === hit.target));
+    const home = Related.find(app, app.homeModel, query).filter(hit => !system.some(other => other.hit.target === hit.target));
 
     return system.concat(home.map(hit => ({
                 hit: hit,
@@ -43,4 +43,8 @@ function group(app, query, isUnfolded) {
                     }
                 }))
     };
+}
+
+function recipesOf(tasks) {
+    return tasks.items.map(item => item.open.hit).filter(hit => hit.kind === "recipe").map(hit => hit.target);
 }

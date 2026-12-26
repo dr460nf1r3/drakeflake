@@ -17,6 +17,11 @@ Item {
         }
         homeModel: FakeOptions {
         }
+        recipesModel: FakeModel {
+            property var list: null
+
+            of: "RecipesModel"
+        }
     }
 
     TestCase {
@@ -58,6 +63,15 @@ Item {
                 title: "Make the screen warmer",
                 words: ["night"]
             };
+            fakeApp.recipesModel.list = fakeApp.recipesModel.like("list", [
+                {
+                    id: "night-light",
+                    category: "apps",
+                    title: "Make the screen warmer",
+                    keywords: "games",
+                    missing: null
+                }
+            ]);
             fakeApp.optionModel.hits_by_intent = [recipe, hit("a", "A")];
             fakeApp.homeModel.hits_by_intent = [recipe, hit("b", "B"), hit("c", "C")];
             const items = Tasks.group(fakeApp, "night", false).items;

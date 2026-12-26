@@ -1,10 +1,20 @@
 .pragma library
+.import "../pages/recipes/words.js" as Words
 .import "helpers.js" as Helpers
+.import "recipes.js" as Recipes
 
 const MOST = 3;
 
+// Recipes that cannot be used here drop out afterwards, and must not take the place of other hits.
+const ENOUGH = 100;
+
+function find(app, options, query) {
+    const usable = Recipes.usable(app).map(recipe => recipe.id);
+    return options.related(query, ENOUGH).filter(hit => hit.kind !== "recipe" || usable.includes(hit.target)).slice(0, MOST);
+}
+
 function title(hit) {
-    return hit.label.length > 0 ? hit.label : hit.title;
+    return hit.kind === "recipe" ? Words.translate(hit.title) : hit.label;
 }
 
 function reason(hit) {
@@ -23,5 +33,8 @@ function foldedText(count) {
 
 // The one place that knows where a hit leads. `options` is the model that found it.
 function open(app, options, hit) {
-    app.showOption(hit.target, options);
+    if (hit.kind === "recipe")
+        Recipes.show(app, hit.target);
+    else
+        app.showOption(hit.target, options);
 }

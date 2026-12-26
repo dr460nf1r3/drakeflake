@@ -2,7 +2,7 @@ id = "battery"
 category = "laptop"
 title = "Make my laptop battery last longer"
 summary = "Turns on one tool that saves power, and can stop charging early to protect the battery."
-keywords = "power energy tlp charge threshold laptop powersave"
+keywords = "battery power energy tlp charge threshold laptop powersave"
 kinds = ["nixos"]
 
 [[question]]

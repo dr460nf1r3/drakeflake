@@ -25,6 +25,11 @@ Item {
             of: "OptionModel"
             helpers: ["found"]
         }
+        recipesModel: FakeModel {
+            property var list: null
+
+            of: "RecipesModel"
+        }
     }
 
     Component {
@@ -40,6 +45,23 @@ Item {
 
     TestCase {
         property var related: null
+        property QtObject recipesPage: QtObject {
+            property var opened: []
+
+            function show(id: string): void {
+                opened = opened.concat([id]);
+            }
+        }
+
+        function recipe(id: string, title: string): var {
+            return {
+                kind: "recipe",
+                target: id,
+                label: "",
+                title: title,
+                words: ["games"]
+            };
+        }
 
         function hit(name: string): var {
             return {
@@ -58,6 +80,29 @@ Item {
         function init(): void {
             fakeApp.shown = [];
             options.found = [hit("services.tlp.enable"), hit("services.thermald.enable")];
+            recipesPage.opened = [];
+            fakeApp.sectionPages = {
+                recipes: recipesPage
+            };
+            fakeApp.recipesModel.list = fakeApp.recipesModel.like("list", [
+                {
+                    id: "steam",
+                    category: "gaming",
+                    title: "Play my Steam games",
+                    keywords: "proton",
+                    missing: null
+                },
+                {
+                    id: "battery",
+                    category: "laptop",
+                    title: "Make my laptop battery last longer",
+                    keywords: "tlp",
+                    missing: {
+                        kind: "option",
+                        name: "services.tlp.enable"
+                    }
+                }
+            ]);
             related = createTemporaryObject(hitsComponent, root);
         }
 
@@ -71,6 +116,34 @@ Item {
 
             mouseClick(row);
             compare(fakeApp.shownOf("option"), ["home-manager.users.alice.services.tlp.enable"]);
+        }
+
+        function test_aRecipeIsShownByItsTitleAndOpensItsPage(): void {
+            options.found = [recipe("steam", "Play my Steam games")];
+            tryVerify(() => rows().length === 1);
+            const row = rows()[0];
+            compare(row.Accessible.name, "Play my Steam games");
+            compare(row.contentItem.children[1].text, "Found by games");
+
+            waitForRendering(related);
+            mouseClick(row);
+            compare(fakeApp.section, "recipes");
+            compare(recipesPage.opened, ["steam"]);
+            compare(fakeApp.shownOf("option"), []);
+        }
+
+        function test_aRecipeThatDoesNotWorkLeavesItsPlaceToTheNextHit(): void {
+            options.found = [recipe("battery", "Battery"), recipe("unknown", "Unknown"), hit("a"), hit("b"), hit("c"), hit("d")];
+            compare(related.hits.map(found => found.label), ["a", "b", "c"]);
+        }
+
+        function test_recipesAppearOnceTheirOptionsAreKnown(): void {
+            options.found = [recipe("steam", "Play my Steam games")];
+            const known = fakeApp.recipesModel.list;
+            fakeApp.recipesModel.list = null;
+            compare(related.hits.length, 0);
+            fakeApp.recipesModel.list = known;
+            compare(related.hits.length, 1);
         }
 
         function test_aNameWithADotFoldsTheHitsToOneLine(): void {

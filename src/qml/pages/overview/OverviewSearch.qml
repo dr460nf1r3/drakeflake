@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
+import "../../main/recipes.js" as Recipes
 import "../../main/related.js" as Related
 import "results.js" as Results
 
@@ -129,8 +130,7 @@ ColumnLayout {
             app.showPackage(target.attr);
             break;
         case "recipe":
-            app.showSection("recipes");
-            app.sectionPages.recipes.show(target.id);
+            Recipes.show(app, target.id);
             break;
         case "function":
             app.showFunction(target.path);

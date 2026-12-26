@@ -416,7 +416,7 @@
         {
           "category": "laptop",
           "id": "battery",
-          "keywords": "power energy tlp charge threshold laptop powersave",
+          "keywords": "battery power energy tlp charge threshold laptop powersave",
           "missing": null,
           "summary": "Turns on one tool that saves power, and can stop charging early to protect the battery.",
           "title": "Make my laptop battery last longer",

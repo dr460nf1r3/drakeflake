@@ -2639,12 +2639,12 @@
 <context>
     <name>CustomiseHeader</name>
     <message>
-        <location filename="../src/qml/pages/customise/CustomiseHeader.qml" line="+44"/>
+        <location filename="../src/qml/pages/customise/CustomiseHeader.qml" line="+45"/>
         <source>Arguments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>Patches and Flags</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6201,7 +6201,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/qml/pages/actions/HardwareCheck.qml" line="+88"/>
+        <location filename="../src/qml/pages/actions/HardwareCheck.qml" line="+93"/>
         <source>Your Hardware</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6228,6 +6228,11 @@
     <message>
         <location line="+0"/>
         <source>Stage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open the Recipe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17336,7 +17341,7 @@
 <context>
     <name>related</name>
     <message>
-        <location filename="../src/qml/main/related.js" line="+12"/>
+        <location filename="../src/qml/main/related.js" line="+22"/>
         <source>%1 · found by %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17359,7 +17364,7 @@
 <context>
     <name>results</name>
     <message>
-        <location filename="../src/qml/pages/overview/results.js" line="+57"/>
+        <location filename="../src/qml/pages/overview/results.js" line="+58"/>
         <source>Set in %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17454,7 +17459,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Recipes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17469,17 +17474,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-27"/>
+        <location line="-28"/>
         <source>History</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+29"/>
         <source>Home Manager Options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Pages</source>
         <translation type="unfinished"></translation>
     </message>

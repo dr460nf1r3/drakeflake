@@ -86,6 +86,11 @@ Item {
         }
         pinsModel: FakePins {
         }
+        recipesModel: FakeModel {
+            property var list: null
+
+            of: "RecipesModel"
+        }
     }
 
     Component {
@@ -99,6 +104,14 @@ Item {
     }
 
     TestCase {
+        property QtObject recipesPage: QtObject {
+            property var opened: []
+
+            function show(id: string): void {
+                opened = opened.concat([id]);
+            }
+        }
+
         function facts(changes: var): var {
             return fakeHardware.like("facts", Object.assign({
                 name: "LENOVO ThinkPad T480",
@@ -140,6 +153,7 @@ Item {
             fakeChanges.refusal = "";
             fakeApp.section = "actions";
             fakeApp.shown = [];
+            fakeApp.recipesModel.list = null;
         }
 
         function open(): var {
@@ -258,6 +272,39 @@ Item {
             button.clicked();
             compare(fakeApp.shownOf("doc"), ["maintenance.md"]);
             compare(fakeChanges.staged, []);
+        }
+
+        function test_anNvidiaChipOpensItsRecipeWhereItWorks(): void {
+            fakeOptions.shown = [
+                {
+                    key: "nvidia",
+                    state: "guide"
+                }
+            ];
+            fakeApp.sectionPages = {
+                recipes: recipesPage
+            };
+            const listed = missing => fakeApp.recipesModel.like("list", [
+                    {
+                        id: "nvidia",
+                        category: "gaming",
+                        title: "Use my NVIDIA card",
+                        missing: missing
+                    }
+                ]);
+            fakeApp.recipesModel.list = listed({
+                kind: "option",
+                name: "hardware.nvidia.open"
+            });
+            const button = findChild(open(), "followProposal");
+            compare(button.text, "Open the Guide");
+
+            fakeApp.recipesModel.list = listed(null);
+            compare(button.text, "Open the Recipe");
+            button.clicked();
+            compare(fakeApp.section, "recipes");
+            compare(recipesPage.opened, ["nvidia"]);
+            compare(fakeApp.shownOf("doc"), []);
         }
 
         function test_whatIsFineIsNamedWithoutAButton(): void {

@@ -99,6 +99,13 @@ Item {
 
     TestCase {
         property var search: null
+        property QtObject recipesPage: QtObject {
+            property var opened: []
+
+            function show(id: string): void {
+                opened = opened.concat([id]);
+            }
+        }
 
         function init(): void {
             root.found = 1;
@@ -183,6 +190,40 @@ Item {
             compare(search.rows[1].item.title, "services.tlp.enable");
             compare(search.current, 1);
             verify(search.popup.visible);
+        }
+
+        function test_aRecipeIsListedOnceAndOpensItsPage(): void {
+            fakeApp.sectionPages = {
+                recipes: recipesPage
+            };
+            fakeApp.recipesModel.list = fakeApp.recipesModel.like("list", [
+                {
+                    id: "steam",
+                    category: "gaming",
+                    title: "Play my Steam games",
+                    keywords: "games",
+                    missing: null
+                }
+            ]);
+            search.searchFor("games");
+            compare(search.groups.find(group => group.key === "recipes").items.length, 1);
+
+            fakeApp.optionModel.hits_by_intent = [
+                {
+                    kind: "recipe",
+                    target: "steam",
+                    label: "",
+                    title: "Play my Steam games",
+                    words: ["games"]
+                }
+            ];
+            search.searchFor("games");
+            compare(search.rows[0].group.key, "tasks");
+            compare(search.groups.find(group => group.key === "recipes").items.length, 0);
+            keyClick(Qt.Key_Return);
+            compare(fakeApp.section, "recipes");
+            compare(recipesPage.opened, ["steam"]);
+            compare(fakeApp.shownOf("option"), []);
         }
 
         name: "OverviewSearchField"

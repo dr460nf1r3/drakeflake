@@ -42,6 +42,7 @@ impl RelatedHit {
 }
 
 impl OptionModel {
+    /// Holds recipes that cannot be used here too. The pages know those from `RecipesModel`.
     pub(super) fn related_hits(
         &self,
         intent: &IntentSearch,
@@ -82,7 +83,17 @@ impl OptionModel {
     }
 }
 
-/// The recipes that a search in the user's own words finds.
-const fn recipes() -> Vec<Entry> {
-    Vec::new()
+fn recipes() -> Vec<Entry> {
+    drakeflake_recipes::recipes()
+        .iter()
+        .map(|recipe| Entry {
+            id: recipe.id.clone(),
+            title: recipe.title.clone(),
+            words: recipe
+                .keywords
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect(),
+        })
+        .collect()
 }
