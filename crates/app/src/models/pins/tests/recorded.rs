@@ -1,4 +1,5 @@
-use drakeflake_pins::{Machine, Module};
+use drakeflake_hardware::Machine;
+use drakeflake_pins::Module;
 
 use super::*;
 use crate::models::recorded;

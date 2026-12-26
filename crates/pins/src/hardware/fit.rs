@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
-use super::machine::{Cpu, Machine, squash};
+use drakeflake_hardware::{Cpu, Machine};
+
 use super::modules::Module;
 
 /// Module tokens the name of a machine cannot answer. The user picks between them.
@@ -74,6 +75,14 @@ fn vendor(text: &str) -> String {
     } else {
         squashed
     }
+}
+
+/// Lower case letters and digits only.
+fn squash(text: &str) -> String {
+    text.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|ch| ch.to_ascii_lowercase())
+        .collect()
 }
 
 fn fits(name: &str, maker: &str, model: &str, cpu: Option<Cpu>) -> bool {

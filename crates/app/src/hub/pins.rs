@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_flake::{Nix, SystemKind, Target};
+use drakeflake_hardware::Machine;
 use drakeflake_pins::{
-    Machine, Module, PinsError, fetch, fitting, modules, newest, suggested_packages, versions,
+    Module, PinsError, fetch, fitting, modules, newest, suggested_packages, versions,
 };
 use drakeflake_pulls::{Github, Repo, Sources};
 use drakeflake_render::PackageAttr;

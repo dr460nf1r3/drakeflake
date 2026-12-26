@@ -2,7 +2,8 @@ use core::fmt;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use drakeflake_pins::{Cpu, Module};
+use drakeflake_hardware::Cpu;
+use drakeflake_pins::Module;
 use drakeflake_render::PackageAttr;
 use drakeflake_state::{Commit, Origin, Pin, PinnedPackage};
 use qtbridge::qobject;

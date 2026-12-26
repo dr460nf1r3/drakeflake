@@ -7,5 +7,5 @@ mod suggest;
 
 pub use error::PinsError;
 pub use fetch::{Fetched, fetch, newest, versions};
-pub use hardware::{Cpu, Machine, Module, fitting, modules};
+pub use hardware::{Module, fitting, modules};
 pub use suggest::suggested_packages;

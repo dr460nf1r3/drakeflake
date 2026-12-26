@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 drakeflake-exec.workspace = true
 drakeflake-flake.workspace = true
+drakeflake-hardware.workspace = true
 drakeflake-pulls.workspace = true
 drakeflake-render.workspace = true
 drakeflake-state.workspace = true

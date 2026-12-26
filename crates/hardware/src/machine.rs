@@ -1,7 +1,9 @@
 use std::fs;
 use std::path::Path;
 
-const DMI: &str = "sys/class/dmi/id";
+use crate::files::value;
+
+pub const DMI: &str = "sys/class/dmi/id";
 const CPU_INFO: &str = "proc/cpuinfo";
 const VIRTUAL_VENDORS: [&str; 5] = ["qemu", "vmware", "innotek", "xen", "bochs"];
 /// Vendors that write a type number into `product_name` and the model into `product_version`.
@@ -13,6 +15,13 @@ pub enum Cpu {
     Intel,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Platform {
+    Real,
+    Virtual,
+}
+
+/// A name that is not known is empty.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Machine {
     pub vendor: String,
@@ -25,34 +34,25 @@ impl Machine {
     /// Reads `/sys` and `/proc` below `root`. `None` for a virtual machine and without a vendor.
     #[must_use = "only reads files"]
     pub fn read(root: &Path) -> Option<Self> {
-        let field = |name: &str| {
-            fs::read_to_string(root.join(DMI).join(name))
-                .unwrap_or_default()
-                .trim()
-                .replace(char::is_control, "")
-        };
+        let (machine, platform) = Self::with_platform(root);
+
+        (platform != Some(Platform::Virtual) && !machine.vendor.is_empty()).then_some(machine)
+    }
+
+    pub(crate) fn with_platform(root: &Path) -> (Self, Option<Platform>) {
+        let field = |name: &str| value(&root.join(DMI).join(name)).unwrap_or_default();
 
         let vendor = field("sys_vendor");
         let cpu_info = fs::read_to_string(root.join(CPU_INFO)).unwrap_or_default();
-        let squashed = squash(&vendor);
+        let maker = vendor.to_ascii_lowercase();
 
-        if vendor.is_empty()
-            || VIRTUAL_VENDORS
-                .iter()
-                .any(|name| squashed.starts_with(name))
-            || cpu_field(&cpu_info, "flags")
-                .is_some_and(|flags| flags.split(' ').any(|flag| flag == "hypervisor"))
-        {
-            return None;
-        }
-
-        let model = if MODEL_IN_VERSION.contains(&squashed.as_str()) {
+        let model = if MODEL_IN_VERSION.contains(&maker.as_str()) {
             field("product_version")
         } else {
             field("product_name")
         };
 
-        Some(Self {
+        let machine = Self {
             vendor,
             model,
             board: field("board_name"),
@@ -61,16 +61,24 @@ impl Machine {
                 Some("GenuineIntel") => Some(Cpu::Intel),
                 Some(_) | None => None,
             },
-        })
+        };
+
+        (machine, platform(&maker, &cpu_info))
     }
 }
 
-/// Lower case letters and digits only.
-pub(super) fn squash(text: &str) -> String {
-    text.chars()
-        .filter(char::is_ascii_alphanumeric)
-        .map(|ch| ch.to_ascii_lowercase())
-        .collect()
+fn platform(maker: &str, cpu_info: &str) -> Option<Platform> {
+    if VIRTUAL_VENDORS.iter().any(|name| maker.starts_with(name)) {
+        return Some(Platform::Virtual);
+    }
+
+    let flags = cpu_field(cpu_info, "flags")?;
+
+    Some(if flags.split(' ').any(|flag| flag == "hypervisor") {
+        Platform::Virtual
+    } else {
+        Platform::Real
+    })
 }
 
 fn cpu_field<'a>(cpu_info: &'a str, name: &str) -> Option<&'a str> {

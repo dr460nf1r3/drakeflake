@@ -4,6 +4,7 @@ members = [
     "crates/exec",
     "crates/fs",
     "crates/plan",
+    "crates/hardware",
     "crates/pins",
     "crates/scan",
     "crates/validate",
@@ -65,6 +66,7 @@ drakeflake-flake = { path = "crates/flake" }
 drakeflake-fs = { path = "crates/fs" }
 drakeflake-functions = { path = "crates/functions" }
 drakeflake-git = { path = "crates/git" }
+drakeflake-hardware = { path = "crates/hardware" }
 drakeflake-impact = { path = "crates/impact" }
 drakeflake-log = { path = "crates/log" }
 drakeflake-open = { path = "crates/open" }

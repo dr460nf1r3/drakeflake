@@ -2,7 +2,7 @@ use core::time::Duration;
 
 use drakeflake_exec::testing::{Call, ScriptedRunner, success};
 use drakeflake_exec::{Captured, ExecError};
-use drakeflake_pins::Cpu;
+use drakeflake_hardware::Cpu;
 
 use super::*;
 use crate::hub::Unanswered;
