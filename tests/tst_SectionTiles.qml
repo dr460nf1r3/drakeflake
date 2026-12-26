@@ -129,7 +129,7 @@ Item {
         function test_loadingTicksKeepTheCards(): void {
             const tiles = createTemporaryObject(tilesComponent, root);
             const before = cards(tiles);
-            compare(before.length, 11);
+            compare(before.length, 12);
             compare(tiles.noteFor("options"), "Loading options…");
             verify(tiles.busyFor("options"));
 
@@ -138,7 +138,7 @@ Item {
             fakeApp.changeModel.count = 2;
 
             const after = cards(tiles);
-            compare(after.length, 11);
+            compare(after.length, 12);
             for (let i = 0; i < after.length; ++i)
                 verify(after[i] === before[i], "card " + i + " was rebuilt");
             compare(tiles.noteFor("options"), Number(1200).toLocaleString(Qt.locale(), "f", 0) + " options");

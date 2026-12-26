@@ -3,6 +3,7 @@ mod customised;
 mod drafts;
 mod flake_modules;
 mod priorities;
+mod recipes;
 mod recorded;
 mod sources;
 mod staging;

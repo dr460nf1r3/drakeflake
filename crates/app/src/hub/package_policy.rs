@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use drakeflake_flake::{Nix, PackagePolicy, Target, Verdict};
+use drakeflake_flake::{FlakeError, Nix, PackagePolicy, Target, Verdict};
 use drakeflake_plan::has_generated_header;
 use drakeflake_render::{PackageAttr, render_string};
 use drakeflake_state::ManagedState;
@@ -199,9 +199,8 @@ pub(super) fn answer(job: &Job, asked: Vec<Vec<PackageAttr>>) {
         return;
     };
 
-    match drakeflake_flake::package_policy(&job.nix, target, &wanted) {
-        Ok(policy) => {
-            let found = problems(policy, target.local_dir().as_deref());
+    match problems_of(&job.nix, target, &wanted) {
+        Ok(found) => {
             job.post(|mail| mail.packages.post(PackagesMsg::Problems(wanted, found)));
         }
         Err(error) if error.is_cancelled() => {}
@@ -211,6 +210,15 @@ pub(super) fn answer(job: &Job, asked: Vec<Vec<PackageAttr>>) {
             ));
         }),
     }
+}
+
+pub(super) fn problems_of(
+    nix: &Nix,
+    target: &Target,
+    attrs: &[PackageAttr],
+) -> Result<Vec<Problem>, FlakeError> {
+    let policy = drakeflake_flake::package_policy(nix, target, attrs)?;
+    Ok(problems(policy, target.local_dir().as_deref()))
 }
 
 /// Why nixpkgs refuses `name`, which the plan has as one of `attrs`. A package that only a module
@@ -228,11 +236,9 @@ pub(super) fn problem_of(
         [..] => attrs.to_vec(),
     };
 
-    let policy = drakeflake_flake::package_policy(nix, target, &wanted)
+    problems_of(nix, target, &wanted)
         .inspect_err(|error| log::debug!("no way to allow {name}: {error}"))
-        .ok()?;
-
-    problems(policy, target.local_dir().as_deref())
+        .ok()?
         .into_iter()
         .find(|problem| problem.kind != Kind::Broken && [name, &pname].contains(&&*problem.name))
 }

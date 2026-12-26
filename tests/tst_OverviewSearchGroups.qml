@@ -39,6 +39,11 @@ Item {
 
             of: "InputsModel"
         }
+        recipesModel: FakeModel {
+            property var list: null
+
+            of: "RecipesModel"
+        }
         generationsModel: FakeModel {
             property var generations: []
             property var history: []

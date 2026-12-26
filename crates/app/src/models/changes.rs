@@ -8,6 +8,7 @@ mod json;
 mod more_rows;
 mod persist;
 mod preview;
+mod recipe;
 mod rows;
 mod scope;
 mod sources;

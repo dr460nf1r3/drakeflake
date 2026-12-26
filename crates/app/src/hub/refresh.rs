@@ -102,8 +102,7 @@ impl Loader<'_> {
                 let saved = cache.store_installed(&names);
 
                 self.post(|mail| {
-                    mail.packages
-                        .post(PackagesMsg::Installed(names.into_iter().collect()));
+                    mail.post_packages(PackagesMsg::Installed(names.into_iter().collect()));
                 });
                 saved
             }
@@ -130,7 +129,7 @@ impl Loader<'_> {
         match result {
             Ok(users) => {
                 let saved = cache.store_package_users(&users);
-                self.post(|mail| mail.packages.post(PackagesMsg::Users(users)));
+                self.post(|mail| mail.post_packages(PackagesMsg::Users(users)));
                 saved
             }
             Err(error) => {
@@ -213,7 +212,7 @@ impl Loader<'_> {
                 // The cache already showed identical data.
                 if stored.changed {
                     let index = Arc::new(index.into_parsed());
-                    self.post(|mail| mail.packages.post(PackagesMsg::Index(index)));
+                    self.post(|mail| mail.post_packages(PackagesMsg::Index(index)));
                 }
 
                 stored.saved

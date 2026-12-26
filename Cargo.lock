@@ -647,6 +647,7 @@ dependencies = [
  "drakeflake-pins",
  "drakeflake-plan",
  "drakeflake-pulls",
+ "drakeflake-recipes",
  "drakeflake-render",
  "drakeflake-request",
  "drakeflake-scan",
@@ -1024,6 +1025,23 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "drakeflake-recipes"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-fs",
+ "drakeflake-hardware",
+ "drakeflake-render",
+ "drakeflake-state",
+ "drakeflake-store",
+ "drakeflake-validate",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
 ]
 
 [[package]]

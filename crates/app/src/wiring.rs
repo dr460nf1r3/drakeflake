@@ -26,6 +26,7 @@ use crate::models::packages::PackageModel;
 use crate::models::persistence::PersistenceModel;
 use crate::models::pins::PinsModel;
 use crate::models::pulls::PullsModel;
+use crate::models::recipes::RecipesModel;
 use crate::models::relay::{OpenNote, Relay};
 use crate::models::search::SearchModel;
 use crate::models::secrets::SecretsModel;
@@ -99,6 +100,7 @@ models! {
         catalog: CatalogModel = "catalogModel",
         pins: PinsModel = "pinsModel",
         customise: CustomiseModel = "customiseModel",
+        recipes: RecipesModel = "recipesModel",
         hardware: HardwareModel = "hardwareModel",
     }
     without_mailbox {
@@ -159,6 +161,7 @@ impl Models {
             catalog: shared(CatalogModel::new(Arc::clone(hub))),
             pins: shared(PinsModel::new(Arc::clone(hub))),
             customise: shared(CustomiseModel::new(Arc::clone(hub))),
+            recipes: shared(RecipesModel::new(Arc::clone(hub))),
             hardware: shared(HardwareModel::new(Arc::clone(hub))),
             pulls: shared(PullsModel::new(Arc::clone(hub), Rc::clone(&config))),
             targets: shared(TargetsModel::new(

@@ -4,7 +4,7 @@ use super::{
     ChangesMsg, ConsoleMsg, FunctionsMsg, GenerationsMsg, ImagesMsg, InputsMsg, InstalledMsg,
     Mailbox, OptionsMsg, PackagesMsg, PullsMsg, SearchMsg, SecretsMsg, SettingsMsg, SetupMsg,
     Staged, SystemMsg, TargetsChanged, UpgradeMsg, VulnerabilitiesMsg, catalog, checkup, customise,
-    fleet, hardware, ownfiles, persistence, pins,
+    fleet, hardware, ownfiles, persistence, pins, recipes,
 };
 
 /// One line per mailbox. What a load takes away from its model is decided in `announce_load`.
@@ -65,19 +65,36 @@ mailboxes! {
     catalog: catalog::CatalogMsg,
     pins: pins::PinsMsg,
     customise: customise::CustomiseMsg,
+    recipes: recipes::RecipesMsg,
     hardware: hardware::HardwareMsg,
 }
 
 impl Mailboxes {
     pub fn post_options(&self, message: OptionsMsg) {
+        if let Some(message) = recipes::RecipesMsg::of_options(&message) {
+            self.recipes.post(message);
+        }
+
         self.configured.post(message.clone());
         self.tree.post(message.clone());
         self.options.post(message);
     }
 
     pub fn post_home(&self, message: OptionsMsg) {
+        if let Some(message) = recipes::RecipesMsg::of_home(&message) {
+            self.recipes.post(message);
+        }
+
         self.home_tree.post(message.clone());
         self.home.post(message);
+    }
+
+    pub fn post_packages(&self, message: PackagesMsg) {
+        if let Some(message) = recipes::RecipesMsg::of_packages(&message) {
+            self.recipes.post(message);
+        }
+
+        self.packages.post(message);
     }
 
     /// Tells every model what a load takes away. No `..` in the pattern, so a new mailbox does not
@@ -114,6 +131,7 @@ impl Mailboxes {
             catalog: _,
             pins,
             customise,
+            recipes,
             hardware,
         } = self;
 
@@ -121,6 +139,7 @@ impl Mailboxes {
         self.post_home(OptionsMsg::Reset);
         packages.post(PackagesMsg::Reset);
         fleet.post(fleet::FleetMsg::Reset(reload));
+        recipes.post(recipes::RecipesMsg::Reset(reload));
         console.post(ConsoleMsg::Explain(ExplainMsg::Load(None)));
 
         if reload == Reload::SameFlake {

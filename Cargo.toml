@@ -35,6 +35,7 @@ members = [
     "crates/fleet",
     "crates/fleet-check",
     "crates/pulls",
+    "crates/recipes",
     "crates/request",
     "crates/sops",
     "crates/vulnix",
@@ -75,6 +76,7 @@ drakeflake-open = { path = "crates/open" }
 drakeflake-pins = { path = "crates/pins" }
 drakeflake-plan = { path = "crates/plan" }
 drakeflake-pulls = { path = "crates/pulls" }
+drakeflake-recipes = { path = "crates/recipes" }
 drakeflake-render = { path = "crates/render" }
 drakeflake-request = { path = "crates/request" }
 drakeflake-scan = { path = "crates/scan" }

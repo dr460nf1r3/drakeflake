@@ -173,6 +173,11 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component recipes: Component {
+        RecipesPage {
+            app: pages.app
+        }
+    }
     readonly property Component caches: Component {
         CachesPage {
             app: pages.app

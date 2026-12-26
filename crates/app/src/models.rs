@@ -31,6 +31,7 @@ pub mod packages;
 pub mod persistence;
 pub mod pins;
 pub mod pulls;
+pub mod recipes;
 pub mod relay;
 pub mod search;
 pub mod secrets;

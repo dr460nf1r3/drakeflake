@@ -1,0 +1,65 @@
+id = "steam"
+category = "gaming"
+title = "Play my Steam games"
+summary = "Installs Steam with what it needs for games made for Linux and for Windows."
+keywords = "steam proton games gaming valve"
+kinds = ["nixos"]
+unfree = ["steam"]
+
+[[question]]
+id = "remote-play"
+kind = "switch"
+text = "Stream games to other devices at home"
+help = "Opens the firewall for Steam Remote Play."
+
+[[question]]
+id = "transfer"
+kind = "switch"
+text = "Copy games from other computers at home"
+help = "Opens the firewall, so Steam can fetch a game from the local network and not from the internet."
+
+[[question]]
+id = "proton-ge"
+kind = "switch"
+rare = true
+text = "Add Proton GE"
+help = "A build of Proton by the community. It can run some Windows games that the one from Valve cannot."
+
+[[question]]
+id = "server"
+kind = "switch"
+rare = true
+text = "Host game servers"
+help = "Opens the firewall for the Source Dedicated Server."
+
+[[set]]
+options = ["programs.steam.enable"]
+input = "true"
+
+[[set]]
+options = ["programs.steam.remotePlay.openFirewall"]
+input = "true"
+when = { remote-play = "yes" }
+
+[[set]]
+options = ["programs.steam.localNetworkGameTransfers.openFirewall"]
+input = "true"
+when = { transfer = "yes" }
+
+[[set]]
+options = ["programs.steam.dedicatedServer.openFirewall"]
+input = "true"
+when = { server = "yes" }
+
+[[set]]
+options = ["programs.steam.extraCompatPackages"]
+input = "proton-ge-bin"
+when = { proton-ge = "yes" }
+
+[[step]]
+id = "sign-in"
+text = "Start Steam and sign in."
+
+[[step]]
+id = "steam-play"
+text = "For Windows games, open the settings of Steam and check under Compatibility that Steam Play is on for all titles."

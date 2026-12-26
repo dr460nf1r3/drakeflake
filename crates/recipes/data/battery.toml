@@ -1,0 +1,89 @@
+id = "battery"
+category = "laptop"
+title = "Make my laptop battery last longer"
+summary = "Turns on one tool that saves power, and can stop charging early to protect the battery."
+keywords = "power energy tlp charge threshold laptop powersave"
+kinds = ["nixos"]
+
+[[question]]
+id = "tool"
+kind = "choice"
+default = "profiles"
+text = "What should save power?"
+help = "Only one of these can run."
+
+[[question.choice]]
+value = "profiles"
+text = "Power profiles in the desktop"
+hint = "You switch between saving power and speed in the battery menu."
+
+[[question.choice]]
+value = "tlp"
+text = "TLP"
+hint = "Works by itself with many settings, and can limit charging."
+
+[[question.choice]]
+value = "auto-cpufreq"
+text = "auto-cpufreq"
+hint = "Changes the speed of the processor by its load."
+
+[[question]]
+id = "limit"
+kind = "switch"
+needs = "battery"
+text = "Stop charging at 80 percent"
+help = "A battery that is not always full lasts for more years. Charging starts again below 75 percent."
+when = { tool = "tlp" }
+
+[[question]]
+id = "thermald"
+kind = "switch"
+needs = "intel"
+suggest = true
+text = "Keep the processor from overheating"
+help = "Turns on thermald, which works with processors from Intel."
+
+[[set]]
+options = ["services.power-profiles-daemon.enable"]
+input = "true"
+when = { tool = "profiles" }
+
+[[set]]
+options = ["services.tlp.enable"]
+input = "true"
+when = { tool = "tlp" }
+
+[[set]]
+options = ["services.tlp.settings.START_CHARGE_THRESH_{battery}"]
+input = "75"
+when = { limit = "yes" }
+
+[[set]]
+options = ["services.tlp.settings.STOP_CHARGE_THRESH_{battery}"]
+input = "80"
+when = { limit = "yes" }
+
+[[set]]
+options = ["services.auto-cpufreq.enable"]
+input = "true"
+when = { tool = "auto-cpufreq" }
+
+[[set]]
+options = ["services.thermald.enable"]
+input = "true"
+when = { thermald = "yes" }
+
+[[note]]
+text = "Not every laptop lets the system limit charging. The command in the checklist shows what TLP can do with yours."
+when = { limit = "yes" }
+
+[[step]]
+id = "thresholds"
+text = "Check that TLP uses the limits for charging."
+command = "sudo tlp-stat -b"
+when = { limit = "yes" }
+
+[[step]]
+id = "profile"
+text = "Open the battery menu of your desktop and pick a power profile."
+when = { tool = "profiles" }

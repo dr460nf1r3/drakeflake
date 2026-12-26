@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use drakeflake_config::LayoutConfig;
 use drakeflake_flake::Target;
-use drakeflake_render::{OptionName, PackageAttr};
+use drakeflake_render::{OptionName, PackageAttr, UserName};
 use drakeflake_state::ManagedState;
 use drakeflake_store::ValueSnapshot;
 
@@ -27,6 +27,11 @@ impl Hub {
 
     pub fn target(&self) -> Option<Target> {
         self.session().target()
+    }
+
+    /// The selected user of Home Manager.
+    pub fn home_user(&self) -> Option<UserName> {
+        self.session().home_user()
     }
 
     pub fn capabilities(&self) -> Capabilities {

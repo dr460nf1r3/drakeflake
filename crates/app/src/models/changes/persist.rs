@@ -83,24 +83,7 @@ impl ChangeModel {
 
     pub(super) fn handle(&mut self, message: ChangesMsg) {
         match message {
-            ChangesMsg::Reset(staged) => {
-                self.managed = ManagedState::default();
-                self.managed_read = ManagedRead::Pending;
-                self.impact.outdate();
-
-                if staged == Staged::Drop {
-                    self.impact.forget();
-                    self.cleared = None;
-                    self.draft = None;
-                    log::debug!(
-                        "system changed: dropping {} staged options, {} packages",
-                        self.changes.options().len(),
-                        self.changes.packages().len()
-                    );
-                    self.changes.clear();
-                    self.checks.clear();
-                }
-            }
+            ChangesMsg::Reset(staged) => self.reset(staged),
             ChangesMsg::Managed(Ok(state)) => {
                 log::debug!(
                     "managed file read: {} options, {} packages",
@@ -142,6 +125,26 @@ impl ChangeModel {
             }
             ChangesMsg::Impact(message) => self.impact.handle(message),
             ChangesMsg::Options(settings) => self.stage_all(settings),
+            ChangesMsg::Recipe(bundle) => self.stage_recipe(bundle),
+        }
+    }
+
+    fn reset(&mut self, staged: Staged) {
+        self.managed = ManagedState::default();
+        self.managed_read = ManagedRead::Pending;
+        self.impact.outdate();
+
+        if staged == Staged::Drop {
+            self.impact.forget();
+            self.cleared = None;
+            self.draft = None;
+            log::debug!(
+                "system changed: dropping {} staged options, {} packages",
+                self.changes.options().len(),
+                self.changes.packages().len()
+            );
+            self.changes.clear();
+            self.checks.clear();
         }
     }
 

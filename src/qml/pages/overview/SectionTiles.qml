@@ -78,6 +78,10 @@ TileGrid {
             title: qsTr("Packages")
         },
         {
+            section: "recipes",
+            title: qsTr("Recipes")
+        },
+        {
             section: "functions",
             title: qsTr("Functions")
         },
@@ -136,6 +140,8 @@ TileGrid {
             return tiles.homeNote;
         case "packages":
             return tiles.packages.installed_count > 0 ? qsTr("%1 installed").arg(Helpers.count(tiles.packages.installed_count)) : tiles.packagesLoading ? qsTr("Loading packages…") : "";
+        case "recipes":
+            return qsTr("Settings for a goal");
         case "functions":
             return tiles.functionsNote;
         case "generations":

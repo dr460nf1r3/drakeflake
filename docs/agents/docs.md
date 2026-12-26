@@ -18,6 +18,9 @@
   there or after a heading was renamed that a term links to. A test of
   `drakeflake-lint` compares the page, so the flake check `lint` fails when it is
   out of date.
+- The English texts of the recipes live in `crates/recipes/data/*.toml`. Run
+  `scripts/recipe-texts.sh` after a change there, then `i18n/update.sh`. A test
+  of `drakeflake-recipes` fails while the scripts for `lupdate` are out of date.
 - The app shows these pages in **Documentation**. The package copies `docs/src`
   at build time (`DRAKEFLAKE_DOCS_DIR`).
 - The app renders Markdown text and tables, fenced code, `images/` paths, `<img>`

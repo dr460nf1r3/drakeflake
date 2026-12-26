@@ -65,6 +65,14 @@ function all() {
             key: 4
         },
         {
+            name: "recipes",
+            group: 0,
+            title: qsTr("Recipes"),
+            icon: "view-pim-tasks",
+            tooltip: qsTr("Answer a few questions about a goal and get the settings for it"),
+            help: "recipes.md"
+        },
+        {
             name: "functions",
             group: 0,
             title: qsTr("Functions"),

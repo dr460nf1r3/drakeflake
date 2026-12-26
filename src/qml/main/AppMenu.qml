@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Controls as Controls
 
 import "helpers.js" as Helpers
-import "sections.js" as Sections
 
 Controls.MenuBar {
     id: appMenu
@@ -18,7 +17,7 @@ Controls.MenuBar {
     readonly property alias aboutAction: aboutAction
     readonly property alias fullscreenAction: fullscreenAction
     readonly property alias findAction: findAction
-    readonly property alias backAction: backAction
+    readonly property alias backAction: viewMenu.backAction
     readonly property alias saveAction: saveAction
     readonly property alias helpAction: helpAction
     readonly property alias targetAction: targetAction
@@ -189,165 +188,11 @@ Controls.MenuBar {
         }
     }
 
-    KeyMenu {
-        title: qsTr("View")
+    ViewMenu {
+        id: viewMenu
 
-        SectionItem {
-            app: appMenu.app
-            section: "overview"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "options"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "tree"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "configured"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "home"
-            shown: Sections.offered("home", appMenu.app.macos, appMenu.app.systemModel.capabilities.whole_system)
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "packages"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "functions"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "generations"
-            shown: appMenu.generations
-        }
-
-        Controls.MenuSeparator {
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "actions"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "cleanup"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "installed"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "vulnerabilities"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "inputs"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "caches"
-            shown: Sections.offered("caches", appMenu.app.macos, appMenu.app.systemModel.capabilities.whole_system)
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "upgrade"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "checkup"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "pulls"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "fleet"
-            shown: appMenu.app.fleetModel?.available === true
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "secrets"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "impermanence"
-            shown: Sections.offered("impermanence", appMenu.app.macos, appMenu.app.systemModel.capabilities.whole_system)
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "history"
-        }
-
-        Controls.MenuSeparator {
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "changes"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "log"
-        }
-
-        Controls.MenuSeparator {
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "settings"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "docs"
-        }
-
-        SectionItem {
-            app: appMenu.app
-            section: "about"
-        }
-
-        Controls.MenuSeparator {
-        }
-
-        Controls.Action {
-            id: backAction
-
-            text: qsTr("Back")
-            shortcut: "Ctrl+["
-            enabled: appMenu.app.pageStack.depth > 1
-
-            onTriggered: Helpers.goBack(appMenu.app.pageStack)
-        }
+        app: appMenu.app
+        generations: appMenu.generations
     }
 
     KeyMenu {

@@ -115,6 +115,10 @@ ColumnLayout {
         case "package":
             app.showPackage(target.attr);
             break;
+        case "recipe":
+            app.showSection("recipes");
+            app.sectionPages.recipes.show(target.id);
+            break;
         case "function":
             app.showFunction(target.path);
             break;

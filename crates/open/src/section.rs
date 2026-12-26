@@ -13,6 +13,7 @@ pub enum Section {
     Configured,
     Home,
     Packages,
+    Recipes,
     Functions,
     Generations,
     Actions,
@@ -45,13 +46,14 @@ struct Page {
 pub struct UnknownSection(String);
 
 impl Section {
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::Overview,
         Self::Options,
         Self::Tree,
         Self::Configured,
         Self::Home,
         Self::Packages,
+        Self::Recipes,
         Self::Functions,
         Self::Generations,
         Self::Actions,
@@ -82,6 +84,7 @@ impl Section {
             Self::Configured => page("configured", "Configured", "dialog-ok"),
             Self::Home => page("home", "Home Manager", "user"),
             Self::Packages => page("packages", "Packages", "package"),
+            Self::Recipes => page("recipes", "Recipes", "view-pim-tasks"),
             Self::Functions => page("functions", "Functions", "code-function"),
             Self::Generations => page("generations", "Generations", "view-history"),
             Self::Actions => page("actions", "Actions", "run-build"),

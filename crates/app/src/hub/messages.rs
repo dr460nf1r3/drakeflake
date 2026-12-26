@@ -115,6 +115,8 @@ pub enum ChangesMsg {
     Impact(super::impact::ImpactMsg),
     /// Options another page stages together. `None` takes one out of the generated file.
     Options(Vec<(OptionName, Option<ManagedOption>)>),
+    /// As a whole or not at all. The recipes hear which.
+    Recipe(drakeflake_recipes::Bundle),
 }
 
 #[derive(Debug)]

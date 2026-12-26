@@ -11,6 +11,7 @@ use super::ChangeModel;
 use super::check::CheckState;
 use super::more_rows::{action, exception_rows, managed_exceptions, managed_users, user_rows};
 use crate::hub::persistence::PersistenceMsg;
+use crate::hub::recipes::RecipesMsg;
 use crate::models::{one_line, replace_rows};
 
 const VALUE_WIDTH: usize = 80;
@@ -66,6 +67,11 @@ impl ChangeModel {
             saved: Box::new(self.managed.clone()),
             plan: Box::new(plan),
         });
+
+        self.hub
+            .mail()
+            .recipes
+            .post(RecipesMsg::Changed(Box::new(self.managed.clone())));
     }
 
     pub(super) fn build_rows(&self) -> Vec<ChangeRow> {

@@ -1,0 +1,12 @@
+# Only one option of a group can be on. A recipe that turns one on asks before it turns another off.
+
+[[group]]
+title = "Power management"
+options = [
+    "services.power-profiles-daemon.enable",
+    "services.tlp.enable",
+    "services.auto-cpufreq.enable",
+    "services.tuned.enable",
+    "services.watt.enable",
+    "hardware.system76.power-daemon.enable",
+]

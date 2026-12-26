@@ -102,6 +102,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("view-history", "clock.arrow.circlepath"),
     ("view-list-details", "list.bullet"),
     ("view-list-tree", "list.bullet.indent"),
+    ("view-pim-tasks", "checklist"),
     ("view-refresh", "arrow.clockwise"),
     ("view-sort-ascending", "arrow.up"),
     ("view-sort-descending", "arrow.down"),

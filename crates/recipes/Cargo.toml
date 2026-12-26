@@ -1,0 +1,25 @@
+[package]
+name = "drakeflake-recipes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+drakeflake-fs.workspace = true
+drakeflake-hardware.workspace = true
+drakeflake-render.workspace = true
+drakeflake-state.workspace = true
+drakeflake-store.workspace = true
+drakeflake-validate.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

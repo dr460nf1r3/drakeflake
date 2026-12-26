@@ -42,10 +42,11 @@ Kirigami.ApplicationWindow {
     property var pinsModel: null
     property var catalogModel: null
     property var customiseModel: null
+    property var recipesModel: null
     property var hardwareModel: null
     readonly property bool hasHomeManager: root.systemModel.home_users.length > 0
     // An older program with newer QML files lacks slots, so this must match API_VERSION (models/system.rs).
-    readonly property int expectedApi: 75
+    readonly property int expectedApi: 76
     readonly property bool programOutdated: typeof root.systemModel.api_version !== "function" || root.systemModel.api_version() !== root.expectedApi
     readonly property string desktopHighlightTheme: root.matchingHighlightTheme(root.settingsModel.desktop_theme)
     readonly property bool macos: root.systemModel.capabilities.platform === "darwin"

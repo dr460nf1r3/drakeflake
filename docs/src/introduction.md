@@ -15,6 +15,8 @@ with a flake. With it you can:
   a configuration of its own,
 - search packages from the nixpkgs your system uses, add them to the system or
   try them without installing,
+- answer a few questions about a goal, such as playing Steam games, and get the
+  settings for it,
 - look up Nix functions of `lib`, `builtins` and `pkgs` with their
   documentation,
 - see the inputs in your `flake.lock`, check them for updates and update them,

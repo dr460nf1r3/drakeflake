@@ -1,0 +1,514 @@
+{
+  "examples": {
+    "current": [
+      {
+        "conflicts": [],
+        "done": false,
+        "effect": null,
+        "groups": [],
+        "home": null,
+        "id": "steam",
+        "known": true,
+        "missing": null,
+        "notes": [],
+        "problems": [
+          {
+            "also": [
+              "steam-unwrapped"
+            ],
+            "attr": "steam",
+            "byHand": null,
+            "every": true,
+            "kind": "unfree",
+            "mergeable": true,
+            "name": "steam",
+            "vulnerabilities": []
+          },
+          {
+            "also": [
+              "steam-unwrapped"
+            ],
+            "attr": "steam",
+            "byHand": {
+              "cause": "pkgs",
+              "files": [
+                "flake.nix"
+              ],
+              "line": "config.allowUnfree = true;"
+            },
+            "every": true,
+            "kind": "unfree",
+            "mergeable": true,
+            "name": "steam",
+            "vulnerabilities": []
+          }
+        ],
+        "questions": [
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": {
+                  "kind": "option",
+                  "name": "programs.steam.remotePlay.openFirewall"
+                },
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "help": "Opens the firewall for Steam Remote Play.",
+            "id": "remote-play",
+            "kind": "switch",
+            "rare": false,
+            "text": "Stream games to other devices at home"
+          },
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": {
+                  "kind": "option",
+                  "name": "programs.steam.localNetworkGameTransfers.openFirewall"
+                },
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "help": "Opens the firewall, so Steam can fetch a game from the local network and not from the internet.",
+            "id": "transfer",
+            "kind": "switch",
+            "rare": false,
+            "text": "Copy games from other computers at home"
+          },
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": {
+                  "kind": "option",
+                  "name": "programs.steam.extraCompatPackages"
+                },
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "help": "A build of Proton by the community. It can run some Windows games that the one from Valve cannot.",
+            "id": "proton-ge",
+            "kind": "switch",
+            "rare": true,
+            "text": "Add Proton GE"
+          },
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": {
+                  "kind": "option",
+                  "name": "programs.steam.dedicatedServer.openFirewall"
+                },
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "help": "Opens the firewall for the Source Dedicated Server.",
+            "id": "server",
+            "kind": "switch",
+            "rare": true,
+            "text": "Host game servers"
+          }
+        ],
+        "rows": [
+          {
+            "files": [
+              "games.nix"
+            ],
+            "keepable": true,
+            "kind": "option",
+            "name": "programs.steam.enable",
+            "now": "false",
+            "state": "set",
+            "then": "true"
+          }
+        ],
+        "stageable": false,
+        "steps": [
+          {
+            "before": false,
+            "command": "",
+            "id": "sign-in",
+            "text": "Start Steam and sign in.",
+            "ticked": false
+          },
+          {
+            "before": false,
+            "command": "",
+            "id": "steam-play",
+            "text": "For Windows games, open the settings of Steam and check under Compatibility that Steam Play is on for all titles.",
+            "ticked": false
+          }
+        ],
+        "summary": "Installs Steam with what it needs for games made for Linux and for Windows.",
+        "title": "Play my Steam games",
+        "used": false,
+        "user": null,
+        "users": [
+          "alice"
+        ]
+      },
+      {
+        "conflicts": null,
+        "done": false,
+        "effect": null,
+        "groups": [],
+        "home": null,
+        "id": "battery",
+        "known": false,
+        "missing": null,
+        "notes": [],
+        "problems": [],
+        "questions": [
+          {
+            "answer": "profiles",
+            "choices": [
+              {
+                "hint": "You switch between saving power and speed in the battery menu.",
+                "missing": null,
+                "text": "Power profiles in the desktop",
+                "value": "profiles"
+              },
+              {
+                "hint": "Works by itself with many settings, and can limit charging.",
+                "missing": null,
+                "text": "TLP",
+                "value": "tlp"
+              },
+              {
+                "hint": "Changes the speed of the processor by its load.",
+                "missing": {
+                  "kind": "option",
+                  "name": "services.auto-cpufreq.enable"
+                },
+                "text": "auto-cpufreq",
+                "value": "auto-cpufreq"
+              }
+            ],
+            "detected": false,
+            "help": "Only one of these can run.",
+            "id": "tool",
+            "kind": "choice",
+            "rare": false,
+            "text": "What should save power?"
+          },
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "help": "Turns on thermald, which works with processors from Intel.",
+            "id": "thermald",
+            "kind": "switch",
+            "rare": false,
+            "text": "Keep the processor from overheating"
+          }
+        ],
+        "rows": null,
+        "stageable": false,
+        "steps": [
+          {
+            "before": false,
+            "command": "",
+            "id": "profile",
+            "text": "Open the battery menu of your desktop and pick a power profile.",
+            "ticked": false
+          }
+        ],
+        "summary": "Turns on one tool that saves power, and can stop charging early to protect the battery.",
+        "title": "Make my laptop battery last longer",
+        "used": false,
+        "user": null,
+        "users": [
+          "alice"
+        ]
+      },
+      {
+        "conflicts": [
+          {
+            "off": false,
+            "option": "services.power-profiles-daemon.enable",
+            "title": "Power management"
+          }
+        ],
+        "done": false,
+        "effect": "login",
+        "groups": [
+          {
+            "name": "docker",
+            "root": true
+          }
+        ],
+        "home": "alice",
+        "id": "battery",
+        "known": true,
+        "missing": null,
+        "notes": [],
+        "problems": [],
+        "questions": [
+          {
+            "answer": "tlp",
+            "choices": [
+              {
+                "hint": "You switch between saving power and speed in the battery menu.",
+                "missing": null,
+                "text": "Power profiles in the desktop",
+                "value": "profiles"
+              },
+              {
+                "hint": "Works by itself with many settings, and can limit charging.",
+                "missing": null,
+                "text": "TLP",
+                "value": "tlp"
+              },
+              {
+                "hint": "Changes the speed of the processor by its load.",
+                "missing": {
+                  "kind": "option",
+                  "name": "services.auto-cpufreq.enable"
+                },
+                "text": "auto-cpufreq",
+                "value": "auto-cpufreq"
+              }
+            ],
+            "detected": false,
+            "help": "Only one of these can run.",
+            "id": "tool",
+            "kind": "choice",
+            "rare": false,
+            "text": "What should save power?"
+          },
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": {
+                  "kind": "unknown-battery",
+                  "name": ""
+                },
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "help": "A battery that is not always full lasts for more years. Charging starts again below 75 percent.",
+            "id": "limit",
+            "kind": "switch",
+            "rare": false,
+            "text": "Stop charging at 80 percent"
+          },
+          {
+            "answer": "no",
+            "choices": [
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "no"
+              },
+              {
+                "hint": "",
+                "missing": null,
+                "text": "",
+                "value": "yes"
+              }
+            ],
+            "detected": false,
+            "help": "Turns on thermald, which works with processors from Intel.",
+            "id": "thermald",
+            "kind": "switch",
+            "rare": false,
+            "text": "Keep the processor from overheating"
+          }
+        ],
+        "rows": [
+          {
+            "files": [],
+            "keepable": false,
+            "kind": "option",
+            "name": "services.tlp.enable",
+            "now": "",
+            "state": "set",
+            "then": "true"
+          }
+        ],
+        "stageable": false,
+        "steps": [],
+        "summary": "Turns on one tool that saves power, and can stop charging early to protect the battery.",
+        "title": "Make my laptop battery last longer",
+        "used": false,
+        "user": "alice",
+        "users": [
+          "alice"
+        ]
+      },
+      null
+    ],
+    "list": [
+      [
+        {
+          "category": "gaming",
+          "id": "steam",
+          "keywords": "steam proton games gaming valve",
+          "missing": null,
+          "summary": "Installs Steam with what it needs for games made for Linux and for Windows.",
+          "title": "Play my Steam games",
+          "used": false
+        },
+        {
+          "category": "laptop",
+          "id": "battery",
+          "keywords": "power energy tlp charge threshold laptop powersave",
+          "missing": null,
+          "summary": "Turns on one tool that saves power, and can stop charging early to protect the battery.",
+          "title": "Make my laptop battery last longer",
+          "used": false
+        },
+        {
+          "category": "apps",
+          "id": "flathub",
+          "keywords": "flatpak flathub store apps sandbox",
+          "missing": {
+            "kind": "option",
+            "name": "services.flatpak.enable"
+          },
+          "summary": "Turns on Flatpak, which runs apps from Flathub next to those of nixpkgs.",
+          "title": "Install apps from Flathub",
+          "used": false
+        }
+      ],
+      null
+    ]
+  },
+  "properties": {
+    "current": "json",
+    "error": "string",
+    "list": "json",
+    "looking": "bool"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "answer": {
+      "returns": "void",
+      "takes": [
+        "question: string",
+        "value: string"
+      ]
+    },
+    "choose_user": {
+      "returns": "void",
+      "takes": [
+        "user: string"
+      ]
+    },
+    "close": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "keep": {
+      "returns": "void",
+      "takes": [
+        "option: string",
+        "kept: bool"
+      ]
+    },
+    "open": {
+      "returns": "void",
+      "takes": [
+        "id: string"
+      ]
+    },
+    "remove": {
+      "returns": "void",
+      "takes": []
+    },
+    "retry": {
+      "returns": "void",
+      "takes": []
+    },
+    "stage": {
+      "returns": "void",
+      "takes": []
+    },
+    "tick": {
+      "returns": "void",
+      "takes": [
+        "step: string"
+      ]
+    },
+    "turn_off": {
+      "returns": "void",
+      "takes": [
+        "option: string",
+        "off: bool"
+      ]
+    }
+  }
+}

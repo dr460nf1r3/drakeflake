@@ -11,13 +11,12 @@ impl Loader<'_> {
 
         if !installed.is_empty() {
             self.post(|mail| {
-                mail.packages
-                    .post(PackagesMsg::Installed(installed.into_iter().collect()));
+                mail.post_packages(PackagesMsg::Installed(installed.into_iter().collect()));
             });
         }
 
         if let Some(users) = cache.package_users() {
-            self.post(|mail| mail.packages.post(PackagesMsg::Users(users)));
+            self.post(|mail| mail.post_packages(PackagesMsg::Users(users)));
         }
 
         let tree = self.target.kind.into();
@@ -33,7 +32,7 @@ impl Loader<'_> {
         }
 
         if let Some(index) = cache.packages() {
-            self.post(|mail| mail.packages.post(PackagesMsg::Index(Arc::new(index))));
+            self.post(|mail| mail.post_packages(PackagesMsg::Index(Arc::new(index))));
         }
 
         index_shown

@@ -1,0 +1,66 @@
+id = "flathub"
+category = "apps"
+title = "Install apps from Flathub"
+summary = "Turns on Flatpak, which runs apps from Flathub next to those of nixpkgs."
+keywords = "flatpak flathub store apps sandbox"
+kinds = ["nixos", "home"]
+effect = "login"
+
+[[question]]
+id = "who"
+kind = "who"
+text = "Who should use Flatpak?"
+
+[[question]]
+id = "store"
+kind = "switch"
+text = "Add a store window"
+help = "Installs GNOME Software. Plasma, GNOME and COSMIC bring their own store, so you do not need it there."
+when = { who = "system" }
+
+[[set]]
+options = ["services.flatpak.enable"]
+input = "true"
+when = { who = "system" }
+
+# The module of Flatpak refuses to build without a portal, and the portal without an implementation.
+[[set]]
+options = ["xdg.portal.enable"]
+input = "true"
+when = { who = "system" }
+
+[[set]]
+options = ["xdg.portal.extraPortals"]
+input = "xdg-desktop-portal-gtk"
+when = { who = "system" }
+
+[[set]]
+options = ["services.gnome.gnome-software.enable"]
+input = "true"
+when = { store = "yes" }
+
+[[set]]
+options = ["xdg.systemDirs.data"]
+input = "$HOME/.local/share/flatpak/exports/share"
+home = true
+when = { who = "home" }
+
+[[package]]
+attr = "flatpak"
+home = true
+when = { who = "home" }
+
+[[note]]
+text = "Apps from Flathub are not part of your configuration. Going back to an older generation does not change them, and Flatpak updates them, not your flake."
+
+[[step]]
+id = "remote"
+text = "Add Flathub. Without it Flatpak finds no apps."
+command = "flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
+when = { who = "system" }
+
+[[step]]
+id = "remote-home"
+text = "Add Flathub. Without it Flatpak finds no apps."
+command = "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
+when = { who = "home" }

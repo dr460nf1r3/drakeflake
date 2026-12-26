@@ -63,6 +63,7 @@ mod pty;
 pub mod pulls;
 pub mod qml_path;
 pub mod rebuild;
+pub mod recipes;
 mod refresh;
 mod reload;
 pub mod review;

@@ -28,6 +28,7 @@ drakeflake-pins.workspace = true
 drakeflake-plan.workspace = true
 drakeflake-state.workspace = true
 drakeflake-pulls.workspace = true
+drakeflake-recipes.workspace = true
 drakeflake-request.workspace = true
 drakeflake-scan.workspace = true
 drakeflake-render.workspace = true

@@ -12,6 +12,7 @@
 - [Overview and search](overview.md)
 - [Searching and changing options](options.md)
 - [Packages](packages.md)
+- [Recipes](recipes.md)
 - [Nix functions](functions.md)
 - [Home Manager](home-manager.md)
 - [Reviewing and applying](applying.md)
