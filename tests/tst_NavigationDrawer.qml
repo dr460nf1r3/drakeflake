@@ -116,7 +116,8 @@ Item {
 
             for (const section of ["docs", "about", "docs"]) {
                 mouseMove(entry(window, section));
-                mouseClick(entry(window, section));
+                // Beside the arrow of the fade, which is in the middle.
+                mouseClick(entry(window, section), 20);
                 compare(window.section, section);
                 compare(list.contentY, end, section + " before the next frame");
                 wait(50);
@@ -199,12 +200,29 @@ Item {
             tryVerify(() => tip.visible, 3000, "the tooltip never comes back");
         }
 
+        function test_anEntryUnderTheFadeTakesTheClick(): void {
+            const window = opened(600);
+            const list = window.globalDrawer.scroller;
+            const fade = findChild(list.parent, "moreBelow");
+            const row = entry(window, "pulls");
+            list.contentY = row.mapToItem(list.contentItem, 0, 0).y + row.height - list.height;
+            const before = list.contentY;
+            verify(before > 0 && fade.visible);
+            verify(row.mapToItem(list, 0, row.height / 2).y > list.height - fade.height, "the entry is not under the fade");
+            wait(50);
+            mouseMove(row, 20);
+            mouseClick(row, 20);
+            compare(window.section, "pulls");
+            wait(50);
+            compare(list.contentY, before);
+        }
+
         function test_aListThatGoesOnSaysSo(): void {
             const window = opened(600);
             const list = window.globalDrawer.scroller;
             const hint = findChild(list.parent, "moreBelow");
             verify(hint.visible);
-            mouseClick(hint);
+            mouseClick(findChild(hint, "moreBelowArrow"));
             compare(window.section, "overview");
             verify(list.contentY > 0, "a click on the arrow does not scroll");
             list.contentY = list.contentHeight - list.height;

@@ -51,6 +51,10 @@ Item {
         }
 
         function test_expandAllOpensRowsOutsideTheView(): void {
+            // Enough rows that the last one is far below the view with any font.
+            fakeFleet.nodes = fakeFleet.nodes.concat(Array.from({
+                length: 12
+            }, (_, index) => fakeFleet.row("beta" + index, 300)));
             const page = opened();
 
             page.actions.find(each => each.objectName === "fleetExpandAll").trigger();

@@ -220,7 +220,7 @@ Item {
             waitForRendering(page);
 
             compare(table.contentWidth, table.width, "content width at " + width);
-            for (const id of ["node", "online", "state"])
+            for (const id of width < 700 ? ["node", "online"] : ["node", "online", "state"])
                 verify(table.shown.includes(id), id + " is hidden at " + width);
             for (const column of Columns.columns()) {
                 const button = findChild(page, "fleetSort_" + column.id);

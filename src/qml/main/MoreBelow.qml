@@ -26,13 +26,17 @@ Rectangle {
         }
     }
 
+    // Only the arrow, since the entries under the fade are visible and take their own clicks.
     MouseArea {
-        anchors.fill: parent
+        anchors.fill: arrow
 
         onClicked: more.list.contentY = Math.min(more.list.contentHeight - more.list.height, more.list.contentY + more.list.height - more.height)
     }
 
     Kirigami.Icon {
+        id: arrow
+
+        objectName: "moreBelowArrow"
         source: "go-down"
         width: Kirigami.Units.iconSizes.small
         height: width
