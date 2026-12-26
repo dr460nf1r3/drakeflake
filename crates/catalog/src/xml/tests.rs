@@ -34,6 +34,7 @@ const LIST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <component type="console-application">
   <id>evil</id><name>&#x202e;Evil&#x1b;[31m</name><pkgname>evil</pkgname>
   <icon type="cached" width="64" height="64">../../evil.png</icon>
+  <icon type="stock">file:///etc/passwd</icon>
   <url type="homepage">file:///etc/passwd</url>
 </component>
 </components>"#;
@@ -68,6 +69,7 @@ fn an_app_keeps_what_the_page_shows() {
             description: vec!["Draws pictures.".to_owned(), "• Layers".to_owned()],
             categories: vec![Category::Graphics],
             icon: Some("paint.png".to_owned()),
+            theme_icon: Some("paint".to_owned()),
             homepage: Some("https://example.org/?a=1&b=2".to_owned()),
         }
     );
@@ -90,7 +92,10 @@ fn text_of_strangers_loses_what_could_mislead() {
     let evil = catalog.apps.iter().find(|app| app.id == "evil").unwrap();
 
     assert_eq!(evil.name, "Evil[31m");
-    assert_eq!((&evil.icon, &evil.homepage), (&None, &None));
+    assert_eq!(
+        (&evil.icon, &evil.theme_icon, &evil.homepage),
+        (&None, &None, &None)
+    );
 }
 
 #[test]

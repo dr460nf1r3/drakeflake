@@ -33,5 +33,7 @@ pub struct App {
     pub description: Vec<String>,
     pub categories: Vec<Category>,
     pub icon: Option<String>,
+    /// The name of the icon in the icon themes of desktops.
+    pub theme_icon: Option<String>,
     pub homepage: Option<String>,
 }

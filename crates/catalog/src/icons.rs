@@ -7,6 +7,7 @@ use tar::Archive;
 const MAX_ICONS: usize = 10_000;
 const MAX_ICON_BYTES: u64 = 256 * 1024;
 const MAX_TOTAL_BYTES: u64 = 128 * 1024 * 1024;
+const MAX_THEME_NAME: usize = 100;
 const ICON_SUFFIX: &str = ".png";
 const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 
@@ -19,6 +20,17 @@ pub fn is_icon_name(name: &str) -> bool {
         && name
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-' | '+' | '@'))
+}
+
+/// Whether `name` can only be looked up in an icon theme. `Kirigami.Icon` opens paths and addresses too.
+#[must_use = "only checks the name"]
+pub fn is_theme_icon_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('.')
+        && name.len() <= MAX_THEME_NAME
+        && name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-' | '+'))
 }
 
 /// Writes the usable icons of a gzipped tar archive to `dir` and leaves out everything else.

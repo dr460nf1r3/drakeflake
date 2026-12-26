@@ -42,6 +42,7 @@ Controls.ItemDelegate {
 
         AppIcon {
             Layout.alignment: Qt.AlignVCenter
+            themeName: tile.modelData.theme_icon
             source: tile.modelData.icon
         }
 

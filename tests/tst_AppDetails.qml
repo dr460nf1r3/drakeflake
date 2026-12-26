@@ -18,6 +18,7 @@ Item {
                     name: "Kate",
                     summary: "Text <b>editor",
                     icon: "",
+                    theme_icon: Qt.resolvedUrl("fixtures/catalog/icons/kate.png").toString(),
                     description: "For <i>programmers",
                     homepage: "https://example.org"
                 } : null);
@@ -122,6 +123,8 @@ Item {
             compare(description.text, "For <i>programmers");
             compare(description.textFormat, Text.PlainText);
             compare(page.homepage, "https://example.org");
+            verify(findChild(page, "appThemeIcon").visible);
+            verify(!findChild(page, "appFallback").visible);
             verify(!findChild(page, "packageSetNote").visible);
         }
 

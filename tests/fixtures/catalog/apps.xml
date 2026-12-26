@@ -6,6 +6,7 @@
     <summary>Advanced text editor</summary>
     <pkgname>kdePackages.kate</pkgname>
     <icon type="cached" width="64" height="64">kate.png</icon>
+    <icon type="stock">text-x-generic</icon>
     <description>
       <p>Kate is a text editor for several documents at once.</p>
       <ul>
@@ -32,6 +33,7 @@
     <summary>Draw vector graphics for icons, logos, diagrams, maps and pages that are printed in any size</summary>
     <pkgname>inkscape</pkgname>
     <icon type="cached" width="64" height="64">inkscape.png</icon>
+    <icon type="stock">org.example.InNoTheme</icon>
     <categories><category>Graphics</category></categories>
   </component>
   <component type="console-application">
@@ -39,6 +41,7 @@
     <name>Hello</name>
     <summary>An app without an icon</summary>
     <pkgname>hello</pkgname>
+    <icon type="stock">../hello</icon>
     <categories><category>Utility</category></categories>
   </component>
   <component type="desktop-application">

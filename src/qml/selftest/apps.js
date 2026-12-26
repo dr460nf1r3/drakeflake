@@ -7,6 +7,8 @@ function steps(test) {
     const page = () => test.app.pageStack.items[1];
     const placeholder = () => test.findChild(page().flickable, "appsPlaceholder");
     const names = () => page().rows.map(app => app.name).join(", ");
+    const iconOf = item => ["appThemeIcon", "appPicture", "appFallback"].filter(name => test.findChild(item, name).visible).join(", ");
+    const tile = name => page().flickable.itemAtIndex(page().rows.findIndex(app => app.name === name));
     const kate = "kdePackages.kate";
 
     return [
@@ -76,6 +78,16 @@ function steps(test) {
             delay: 500
         },
         {
+            name: "an app shows the icon of the theme, then its picture, then a package",
+            skip: () => test.offline,
+            until: () => iconOf(tile("Inkscape")) === "appPicture" && iconOf(tile("Firefox")) === "appPicture",
+            then: () => {
+                test.check(iconOf(tile("Kate")) === "appThemeIcon", "Kate, in the theme: " + iconOf(tile("Kate")));
+                test.check(test.findChild(tile("Kate"), "appPicture").source.toString() === "", "picture loaded next to the icon of the theme");
+                test.check(iconOf(tile("Hello")) === "appFallback", "Hello, with a refused name: " + iconOf(tile("Hello")));
+            }
+        },
+        {
             name: "apps by category and search",
             skip: () => test.offline,
             run: () => {
@@ -102,6 +114,7 @@ function steps(test) {
                 const description = test.findChild(details.flickable, "appDescription");
                 test.check(details.attr === kate, "opened " + details.attr);
                 test.check(test.findChild(details.flickable, "appHeading").text === "Kate", "app name missing");
+                test.check(iconOf(details.flickable) === "appThemeIcon", "icon in the details: " + iconOf(details.flickable));
                 test.check(test.shownAsPlainText(description) && description.text.includes("<b>This is not bold</b>"), "description: " + description.text);
             },
             delay: 800

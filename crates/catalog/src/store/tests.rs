@@ -63,7 +63,7 @@ fn list(name: &str) -> Vec<u8> {
         r#"<components time="2026-02-19T09:15:59Z">
         <component type="desktop-application"><id>a</id><name>{name}</name>
         <name xml:lang="de">Deutsch</name><pkgname>a</pkgname>
-        <icon type="cached" width="64">a.png</icon></component>
+        <icon type="cached" width="64">a.png</icon><icon type="stock">a</icon></component>
         <component type="desktop-application"><id>b</id><name>B</name><pkgname>b</pkgname>
         <icon type="cached" width="64">missing.png</icon></component></components>"#
     );
@@ -196,4 +196,35 @@ fn a_list_stored_with_a_version_tag_is_shown_and_replaced() {
     kept.store.download(&first, &Languages::default()).unwrap();
     assert!(!kept.store.has_newer(&first).unwrap());
     assert!(!dir.join("tag").exists());
+}
+
+#[test]
+fn a_list_stored_without_theme_icons_is_shown_with_its_pictures() {
+    let kept = Fixture::downloaded();
+    let path = kept.root.path().join("apps").join(APPS_FILE);
+    let stored = fs::read_to_string(&path).unwrap();
+    assert!(stored.contains(r#""theme_icon":"a""#));
+
+    let older = stored
+        .replace(r#","theme_icon":"a""#, "")
+        .replace(r#","theme_icon":null"#, "");
+
+    assert!(!older.contains("theme_icon"));
+    fs::write(&path, older).unwrap();
+
+    // Without the published list there is nothing else to read the apps from.
+    fs::remove_file(path.with_file_name(source::LIST)).unwrap();
+
+    let apps = kept
+        .store
+        .load(&Languages::default())
+        .unwrap()
+        .unwrap()
+        .apps;
+
+    let first = apps.iter().find(|app| app.id == "a").unwrap();
+    assert_eq!(
+        (first.icon.as_deref(), &first.theme_icon),
+        (Some("a.png"), &None)
+    );
 }

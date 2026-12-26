@@ -223,6 +223,7 @@ impl CatalogModel {
                     "name": app.name,
                     "summary": app.summary,
                     "icon": icon(app, &self.icons),
+                    "theme_icon": app.theme_icon.as_deref().unwrap_or_default(),
                     "description": app.description.join("\n\n"),
                     "homepage": app.homepage.as_deref().unwrap_or_default(),
                 })
@@ -262,6 +263,7 @@ fn row(app: &App, icons: &Path) -> Value {
         "name": app.name,
         "summary": app.summary,
         "icon": icon(app, icons),
+        "theme_icon": app.theme_icon.as_deref().unwrap_or_default(),
     })
 }
 

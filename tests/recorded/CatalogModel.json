@@ -6,7 +6,8 @@
         "homepage": "https://example.org",
         "icon": "file:///my%20icons/Krita.png",
         "name": "Krita",
-        "summary": "Paint"
+        "summary": "Paint",
+        "theme_icon": "org.Krita"
       },
       null
     ],
@@ -17,7 +18,8 @@
           "icon": "file:///my%20icons/Krita.png",
           "id": "org.Krita",
           "name": "Krita",
-          "summary": "Paint"
+          "summary": "Paint",
+          "theme_icon": "org.Krita"
         }
       ]
     ]

@@ -97,6 +97,9 @@ The app keeps it in `~/.cache/drakeflake/app-catalog`.
 4. Click an app. The details page of its package opens, with the name, the icon
    and the description of the app. Add it or try it like any other package.
 
+An app has the icon of your icon theme if the theme has one for it. Otherwise it
+has the picture from the list, or a package icon if the list has none.
+
 The tags are the same as in the list of packages. Names and descriptions are
 shown in the language of your desktop if the list has them, otherwise in
 English.

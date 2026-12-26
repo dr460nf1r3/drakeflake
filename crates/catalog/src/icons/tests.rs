@@ -30,6 +30,44 @@ fn archive(entries: &[(&str, EntryType, &[u8])]) -> Vec<u8> {
 }
 
 #[test]
+fn a_theme_icon_is_a_plain_name() {
+    let longest = "a".repeat(MAX_THEME_NAME);
+
+    for name in [
+        "kate",
+        "org.kde.kate",
+        "cc.cubocore.CoreAction",
+        "0ad",
+        "notepad++",
+        "a_b-c",
+        &longest,
+    ] {
+        assert!(is_theme_icon_name(name), "{name}");
+    }
+
+    let too_long = format!("{longest}a");
+
+    for name in [
+        "",
+        "file:///etc/passwd",
+        "/etc/passwd",
+        "../x",
+        ".hidden",
+        "a/b",
+        r"a\b",
+        "http://host/x.png",
+        "image://x/y",
+        "data:image",
+        "two words",
+        "kate\n",
+        "käte",
+        &too_long,
+    ] {
+        assert!(!is_theme_icon_name(name), "{name}");
+    }
+}
+
+#[test]
 fn only_plain_png_files_leave_the_archive() {
     let huge = [PNG, &vec![0; 300 * 1024]].concat();
 

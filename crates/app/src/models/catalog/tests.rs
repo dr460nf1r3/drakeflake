@@ -13,6 +13,7 @@ fn app(name: &str, summary: &str, category: Category) -> App {
         description: vec!["One.".to_owned(), "Two.".to_owned()],
         categories: vec![category],
         icon: Some(format!("{name}.png")),
+        theme_icon: Some(format!("org.{name}")),
         homepage: None,
     }
 }
@@ -74,6 +75,7 @@ fn an_app_has_its_icon_as_an_address_and_its_description_as_text() {
     let details = model.app("kate".to_owned(), "org.Kate".to_owned());
 
     assert_eq!(details["icon"], "file:///my%20icons/Kate.png");
+    assert_eq!(details["theme_icon"], "org.Kate");
     assert_eq!(details["description"], "One.\n\nTwo.");
     assert_eq!(details["homepage"], "");
     assert_eq!(

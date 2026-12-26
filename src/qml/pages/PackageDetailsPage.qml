@@ -102,6 +102,7 @@ Kirigami.ScrollablePage {
             spacing: Kirigami.Units.largeSpacing
 
             AppIcon {
+                themeName: page.appInfo.theme_icon || ""
                 source: page.appInfo.icon || ""
             }
 

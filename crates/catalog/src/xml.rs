@@ -6,7 +6,7 @@ use quick_xml::{Reader, XmlVersion};
 
 use crate::category::Category;
 use crate::error::CatalogError;
-use crate::icons::is_icon_name;
+use crate::icons::{is_icon_name, is_theme_icon_name};
 use crate::languages::Languages;
 use crate::{App, Catalog};
 
@@ -45,6 +45,7 @@ struct Draft {
     description: Ranked<Vec<String>>,
     categories: Vec<String>,
     icon: Option<String>,
+    theme_icon: Option<String>,
     homepage: Option<String>,
 }
 
@@ -128,6 +129,9 @@ where
                     && element.attribute("width") == Some(ICON_WIDTH) =>
             {
                 draft.icon = Some(self.text()?).filter(|name| is_icon_name(name));
+            }
+            ("icon", _) if element.attribute("type") == Some("stock") => {
+                draft.theme_icon = Some(self.text()?).filter(|name| is_theme_icon_name(name));
             }
             ("url", _) if element.attribute("type") == Some("homepage") => {
                 draft.homepage =
@@ -218,6 +222,7 @@ impl Draft {
             description: self.description.map(|(_, text)| text).unwrap_or_default(),
             categories: Category::of(&self.categories),
             icon: self.icon,
+            theme_icon: self.theme_icon,
             homepage: self.homepage,
         })
     }
