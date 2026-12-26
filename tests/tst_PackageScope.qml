@@ -168,8 +168,8 @@ Item {
             const box = findChild(page, "packageScopeBox");
             box.specialisationPicked("gaming");
             const add = findChild(page, "addPackage");
-            compare(add.text, qsTr("Add to Specialisation"));
-            add.clicked();
+            compare(add.here.text, qsTr("Add to Specialisation"));
+            add.here.trigger();
             compare(page.pkgState, "add");
 
             page.specialisation = "";
@@ -179,7 +179,7 @@ Item {
 
         function test_anotherSourceIsOnlyForTheWholeSystem(): void {
             const page = createTemporaryObject(pageComponent, root);
-            const other = findChild(page, "otherChannel");
+            const other = findChild(page, "addPackage").otherChannel;
             const note = findChild(page, "wholeSystemOnly");
             fakeChanges.staged = {
                 "": "managed",
@@ -200,7 +200,7 @@ Item {
             allowSpecialisations(false);
             const page = createTemporaryObject(pageComponent, root);
             verify(!findChild(page, "packageScopeBox").visible);
-            verify(findChild(page, "addPackage").visible);
+            verify(findChild(page, "addPackage").here.enabled);
         }
 
         function test_aUserIsAPlaceOfItsOwn(): void {
@@ -215,14 +215,14 @@ Item {
             const page = createTemporaryObject(pageComponent, root);
             const box = findChild(page, "packageScopeBox");
             const add = findChild(page, "addPackage");
-            verify(box.visible && !add.visible);
+            verify(box.visible && !add.here.enabled);
             compare(box.options.map(option => option.value), ["", "home:alice"]);
 
             box.picked("home:alice");
             compare(box.currentLabel, qsTr("User %1").arg("alice"));
             verify(findChild(page, "wholeSystemOnly").visible);
-            compare(add.text, qsTr("Add to User %1").arg("alice"));
-            add.clicked();
+            compare(add.here.text, qsTr("Add to User %1").arg("alice"));
+            add.here.trigger();
             compare(fakeChanges.staged["home:alice"], "add");
             findChild(page, "undoPackage").clicked();
             compare(fakeChanges.unstaged, "home-package:alice:git");

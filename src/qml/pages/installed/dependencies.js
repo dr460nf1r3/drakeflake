@@ -22,10 +22,6 @@ function showPath(app, path) {
     show(app, model => model.begin(path));
 }
 
-function showInstalled(app, name) {
-    show(app, model => model.begin_named(name, "", false));
-}
-
 // `change` is a package of the impact report.
 function showStaged(app, change) {
     const version = change.new.find(version => !change.old.includes(version)) ?? change.new[0];

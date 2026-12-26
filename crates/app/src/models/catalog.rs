@@ -212,12 +212,17 @@ impl CatalogModel {
             .collect()
     }
 
-    /// `null` for an app the list does not have.
+    /// `null` for an app the list does not have. Without an `id` the package has to have one app only.
     #[qslot]
     pub fn app(&self, attr: String, id: String) -> Value {
-        self.apps()
+        let mut found = self
+            .apps()
             .iter()
-            .find(|app| app.attr == attr && app.id == id)
+            .filter(|app| app.attr == attr && (id.is_empty() || app.id == id));
+
+        found
+            .next()
+            .filter(|_| found.next().is_none())
             .map_or(Value::Null, |app| {
                 json!({
                     "name": app.name,

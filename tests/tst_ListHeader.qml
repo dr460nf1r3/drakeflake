@@ -54,6 +54,20 @@ Item {
             tryCompare(list, "contentY", -30);
         }
 
+        function test_thePartOfTheHeaderInSightStays(): void {
+            root.noticed = true;
+            tryCompare(list.headerItem, "height", 80);
+            list.contentY = -65;
+            root.noticed = false;
+            tryCompare(list.headerItem, "height", 30);
+            wait(50);
+            compare(list.contentY, -15);
+            root.noticed = true;
+            tryCompare(list.headerItem, "height", 80);
+            wait(50);
+            compare(list.contentY, -65);
+        }
+
         function test_aScrolledListKeepsItsPlace(): void {
             list.contentY = 400;
             root.noticed = true;

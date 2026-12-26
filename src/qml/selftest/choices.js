@@ -152,7 +152,7 @@ function steps(test) {
             then: () => {
                 const page = test.app.pageStack.currentItem;
                 test.check(page.pkgState === "add", "the package is not staged in the specialisation");
-                test.check(!test.findChild(page, "otherChannel").enabled, "another channel is offered for a specialisation");
+                test.check(!test.findChild(page, "addPackage").otherChannel.enabled, "another channel is offered for a specialisation");
             },
             delay: 800
         },

@@ -133,11 +133,15 @@ Kirigami.ApplicationWindow {
     }
 
     function showPackage(attr: string): void {
-        navigation.showApp(attr, "");
+        navigation.showApp(attr, "", "about");
     }
 
     function showApp(attr: string, id: string): void {
-        navigation.showApp(attr, id);
+        navigation.showApp(attr, id, "about");
+    }
+
+    function showCustomise(attr: string): void {
+        navigation.showApp(attr, "", "customise");
     }
 
     function showFunction(path: string): void {

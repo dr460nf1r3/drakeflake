@@ -94,7 +94,7 @@ Item {
         }
     }
 
-    function showApp(attr: string, id: string): void {
+    function showApp(attr: string, id: string, tab: string): void {
         const details = navigation.pageStack.items[1];
 
         // What was opened from the details of another package is no column next to this one.
@@ -102,6 +102,7 @@ Item {
             Helpers.popTo(navigation.pageStack, details);
 
         Helpers.showDetails(navigation.app, "packages", "isPackageDetails", pages.packageDetails, {
+            tab: tab,
             appId: id,
             attr: attr
         });

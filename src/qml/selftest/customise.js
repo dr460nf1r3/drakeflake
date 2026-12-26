@@ -6,7 +6,8 @@ function steps(test) {
     const page = () => test.app.pageStack.currentItem;
     const find = name => test.findChild(page(), name);
     const action = name => page().actions.find(action => action.objectName === name);
-    const names = () => find("argumentList").count;
+    const names = () => find("packageDetails").count;
+    const customise = () => find("packageTabs").picked("customise");
     const ready = () => model().job === "" && (model().info !== null || model().error !== "");
 
     return [
@@ -18,7 +19,7 @@ function steps(test) {
             },
             timeout: 120000,
             until: () => test.app.packageModel.details("waybar").state === "ready",
-            then: () => find("customisePackage").clicked()
+            then: () => customise()
         },
         {
             name: "its arguments are read",
@@ -70,7 +71,7 @@ function steps(test) {
             name: "the kept changes open again",
             run: () => find("draftsMessage").actions[0].trigger(),
             timeout: 120000,
-            until: () => page().argumentSheet !== undefined && model().attr === "waybar" && ready(),
+            until: () => page().tab === "customise" && model().attr === "waybar" && ready(),
             then: () => {
                 test.check(model().argument("mprisSupport").draft?.switch === false, "the change is lost: " + JSON.stringify(model().argument("mprisSupport")));
                 model().reset_argument("mprisSupport");
@@ -102,7 +103,7 @@ function steps(test) {
             run: () => {
                 model().reset_argument("gtkmm3");
                 model().set_argument("mprisSupport", "switch", false);
-                page().picked = "build";
+                page().customising.picked = "build";
             },
             until: () => find("patchUrl") !== null,
             then: () => {
@@ -139,7 +140,7 @@ function steps(test) {
             name: "screenshot patches and flags",
             run: () => {
                 model().set_argument("mprisSupport", "switch", false);
-                page().picked = "build";
+                page().customising.picked = "build";
             },
             then: () => test.shot("09r-customise-build"),
             delay: 500
@@ -203,7 +204,7 @@ function steps(test) {
             name: "a library is opened",
             run: () => {
                 test.app.showPackage("zlib");
-                find("customisePackage").clicked();
+                customise();
             },
             timeout: 120000,
             until: () => model().attr === "zlib" && ready(),
@@ -233,13 +234,13 @@ function steps(test) {
             run: () => {
                 test.app.changeModel.unstage("custom:waybar");
                 test.app.showPackage("python3Packages.numpy");
-                find("customisePackage").clicked();
+                customise();
             },
             timeout: 120000,
             until: () => model().attr === "python3Packages.numpy" && ready(),
             then: () => {
                 test.check(model().error === "", "numpy: " + model().error);
-                test.check(test.app.pageStack.depth === 3, "columns with the second package: " + test.app.pageStack.depth);
+                test.check(test.app.pageStack.depth === 2, "columns with the second package: " + test.app.pageStack.depth);
                 test.check(!find("customiseScope").enabled, "an overlay is offered for a package of a set");
                 test.check(test.app.changeModel.count === test.stagedBefore, "changes are left: " + test.app.changeModel.count);
                 test.app.showSection("packages");

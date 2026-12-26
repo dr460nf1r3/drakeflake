@@ -129,8 +129,8 @@ happen while the project publishes a new list. Try again later.
 
 ## Add a package
 
-1. Click **Add** in the package's row, or **Add to System** on its details
-   page.
+1. Click **Add** in the package's row. On its details page, click **Add** and
+   choose **Add to System** in the menu.
 2. Check the row. It now shows **will be added** and an **Undo** button.
 3. Apply the change on the **Changes** page (see
    [Reviewing and applying](applying.md)).
@@ -141,8 +141,8 @@ happen while the project publishes a new list. Try again later.
 ### Add a package to a specialisation
 
 On NixOS the details page also has **Applies to:**. Choose a specialisation or
-**New Specialisation…**, then click **Add to Specialisation**. The package is
-then only installed while that specialisation runs. See
+**New Specialisation…**, then choose **Add to Specialisation** in the **Add**
+menu. The package is then only installed while that specialisation runs. See
 [Specialisations](options.md#specialisations).
 
 A tag names the other specialisations the package is in, for example "in
@@ -156,8 +156,8 @@ is chosen. Choose "The whole system" first.
 ### Add a package for a user
 
 **Applies to:** on the details page also lists the users of the system. Choose a
-user, then click **Add to User …**. The package is then only available to that
-user. **Add** in the list always adds to the whole system.
+user, then choose **Add to User …** in the **Add** menu. The package is then only
+available to that user. **Add** in the list always adds to the whole system.
 
 - A user with Home Manager gets the package through `home.packages`.
 - Any other normal user gets it through `users.users.<name>.packages`. On
@@ -178,11 +178,12 @@ channel.
 ### Add a package to your own file
 
 **Add to System** writes to the generated file. To put the package into a list
-in a file you wrote, use **Add to My File…** on the details page:
+in a file you wrote, choose **Add to My File…** in the **Add** menu
+of the details page:
 
-1. Choose under **Applies to:** who gets the package, then click
-   **Add to My File…**. The app evaluates the configuration to find the lists,
-   which can take a few seconds.
+1. Choose under **Applies to:** who gets the package, then choose
+   **Add to My File…** in the **Add** menu. The app evaluates the configuration to
+   find the lists, which can take a few seconds.
 2. Click a file. The name of the option is below it. Files that already have a
    list come first. **New List in …** means that the file has no list for this
    option yet, and that the app adds one. A file that cannot take the package is
@@ -209,7 +210,7 @@ After the write the app evaluates the list again. If the package is not in it, f
 example because another file sets the list with `lib.mkForce`, a message says so
 and offers **Undo**.
 
-The button is missing while a specialisation is chosen, for a package that is
+The entry is off while a specialisation is chosen, for a package that is
 already installed at this place, and if your nixpkgs does not have the package. A
 package that nixpkgs refuses to build has to be
 [allowed](#allow-unfree-insecure-and-broken-packages) first.
@@ -369,15 +370,16 @@ The layout is chosen in the setup assistant (see
 
 Packages from a package set are mostly libraries. They usually belong in an
 environment, for example `python3.withPackages`, rather than directly in the
-system packages. The details page shows a note about this, unless you opened it
-from **Apps**.
+system packages. The details page shows a note about this, unless the package is
+an app of the list.
 
 ## Take a package from another channel
 
 If the version in your nixpkgs is too old, or the newest one is broken, you can
 take a single package from another channel.
 
-1. Open the package's details and click **Take From Another Channel…**.
+1. Open the package's details, click **Add** and choose
+   **Take From Another Channel…**.
 2. Choose the **Channel**. For an older release or a fixed commit, choose
    **Another channel or revision** and enter for example `nixos-26.05` or a full
    commit hash of 40 characters.
@@ -408,9 +410,9 @@ The details page shows the tag "from …" for such a package. To go back, click
 
 ## Customise a package
 
-**Customise…** on the details page changes the arguments of a package, which are
-the libraries it is built with and switches for optional features. It also adds
-patches and build flags.
+The **Customise** tab of the details page changes the arguments of a package,
+which are the libraries it is built with and switches for optional features. It
+also adds patches and build flags.
 
 A customised package is not in any binary cache, so Nix builds it on your
 machine. A small tool takes a minute, a browser takes hours. After an update of
@@ -420,12 +422,16 @@ Changes that you did not stage are kept until the app closes.
 
 ![The arguments of a package and what nixpkgs uses for each](images/customise.png)
 
-**Customise…** is off for a package from another channel or a pull request, and
-while a specialisation is chosen.
+A package from another channel or a pull request cannot be customised, and
+neither can a package while a specialisation or a user is chosen under
+**Applies to:**. The tab then shows the reason.
+
+**Stage**, **Check** and **Test Build** are at the top of the details page while
+the tab is open.
 
 ### Change an argument
 
-1. Open the package's details and click **Customise…**.
+1. Open the package's details and click **Customise**.
 2. Find the argument in **Arguments**, or type into the search field.
 3. For a switch, choose **On** or **Off**. For any other argument, click
    **Change…**, choose the value and click **Use**.
@@ -452,7 +458,7 @@ versions and variants of the same package, and known replacements from other
 projects, for example `libressl` for `openssl`. The app does not know whether
 the package builds with them.
 
-Some packages, such as `mpv` and `firefox`, only wrap another one. The page then
+Some packages, such as `mpv` and `firefox`, only wrap another one. The tab then
 shows the arguments of the wrapper and offers to customise the program itself,
 for example `mpv-unwrapped`. The wrapper only uses it if you customise it
 **Everywhere (overlay)**, so this scope is chosen for you.
@@ -493,7 +499,7 @@ build. **Version and Source** is for a version that nobody has packaged yet. It
 downloads the source of that version and builds it with the steps of the old
 one.
 
-1. Open the package's details, click **Customise…** and then **Version and
+1. Open the package's details, click **Customise** and then **Version and
    Source**.
 2. Click **Find Versions** and choose one, or enter a tag or a full commit hash
    of 40 characters.
@@ -561,20 +567,33 @@ drop the overlay of the package. For
 
 ### Go back
 
-Open **Customise…** again and choose **Remove Customisation** in the menu, or
-remove the entry under **Managed by DrakeFlake** on the **Changes** page. Then
+Open the **Customise** tab again and choose **Remove Customisation** in the menu,
+or remove the entry under **Managed by DrakeFlake** on the **Changes** page. Then
 apply. The package stays installed as nixpkgs builds it.
 
 ### Limits
 
 - An update of your inputs can remove an argument. The **Changes** page then
-  shows which package has the problem. Open the package and remove the change.
+  shows which package has the problem. Click **Open …** there and remove the
+  change.
 - `python3.withPackages` and similar environments cannot be made here. Set the
   option with a Nix expression instead.
 
 ## Read a package's details
 
-Click a package to see its details. The **About** section shows:
+Click a package to see its details. The top shows its name with its tags, then its
+version and license, and for an app also the name of the package. **Add**,
+**Try It** and **Homepage** are below. The rest is in three tabs:
+
+- **About** shows the table below.
+- **Customise** changes how the package is built. See
+  [Customise a package](#customise-a-package).
+- **Why here?** shows what in the running system needs the package. See
+  [Follow a dependency](installed.md#follow-a-dependency).
+
+If the running system does not have the package under this name, **Why here?**
+offers **Search in Installed**, since a package can have another name in the
+store.
 
 | Field            | What it shows                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------- |
@@ -587,8 +606,8 @@ Click a package to see its details. The **About** section shows:
 | **Defined in:**  | The file that defines it, with a link to GitHub unless the file is outside of nixpkgs |
 
 Tags show whether it is **unfree** or **marked broken** (see
-[Allow unfree, insecure and broken packages](#allow-unfree-insecure-and-broken-packages)). **Homepage** at the top
-opens the project's website. **Close** closes the details.
+[Allow unfree, insecure and broken packages](#allow-unfree-insecure-and-broken-packages)).
+**Close** closes the details.
 
 ![Details of the firefox package](images/package-details.png)
 

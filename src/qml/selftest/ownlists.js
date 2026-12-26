@@ -12,7 +12,11 @@ function button(test, name) {
     return test.findChild(OwnFiles.top(test), name);
 }
 
-function open(test, name, attr, action) {
+function myFile(test) {
+    return button(test, "addPackage").myFile;
+}
+
+function open(test, name, attr, adding) {
     return {
         name: name + ": the files with package lists are found",
         run: () => test.app.showPackage(attr),
@@ -21,10 +25,10 @@ function open(test, name, attr, action) {
             if (OwnFiles.top(test).adding !== undefined)
                 return !lists(test).looking;
 
-            const found = button(test, action);
-
-            if (found && found.visible)
-                found.clicked();
+            if (adding)
+                myFile(test).trigger();
+            else if (button(test, "removeFromMyFile").visible)
+                button(test, "removeFromMyFile").clicked();
 
             return false;
         },
@@ -60,7 +64,7 @@ function settled(test, name, installed) {
 }
 
 function steps(test) {
-    return [open(test, "own list add", added, "addToMyFile"),
+    return [open(test, "own list add", added, true),
         {
             name: "screenshot own list places",
             run: () => test.shot("09v-own-list-places"),
@@ -69,7 +73,7 @@ function steps(test) {
         plan(test, "own list add", "+  environment.systemPackages = [ pkgs.git pkgs.figlet ];"), ...OwnFiles.write(test, "own list add", "09v-own-list-add"), settled(test, "own list add", true),
         {
             name: "own list add: a listed package is not offered again",
-            run: () => test.check(button(test, "removeFromMyFile") !== null && button(test, "addToMyFile") === null, "figlet can be added again"),
+            run: () => test.check(button(test, "removeFromMyFile").visible && !myFile(test).enabled, "figlet can be added again"),
             delay: 400
         },
         {
@@ -77,7 +81,7 @@ function steps(test) {
             run: () => test.shot("09v-own-list-package"),
             delay: 400
         },
-        open(test, "own list remove", added, "removeFromMyFile"), plan(test, "own list remove", "+  environment.systemPackages = [ pkgs.git ];"), ...OwnFiles.write(test, "own list remove", "09v-own-list-remove"), settled(test, "own list remove", false), open(test, "own list of git", "git", "removeFromMyFile"),
+        open(test, "own list remove", added, false), plan(test, "own list remove", "+  environment.systemPackages = [ pkgs.git ];"), ...OwnFiles.write(test, "own list remove", "09v-own-list-remove"), settled(test, "own list remove", false), open(test, "own list of git", "git", false),
         {
             name: "own list of git: the list of a user is named",
             run: () => {

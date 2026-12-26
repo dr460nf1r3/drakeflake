@@ -169,17 +169,49 @@ Item {
     FakeApp {
         id: fakeApp
 
-        property var pushed: null
-
         customiseModel: fakeModel
-        pageParent: root
 
-        pageStack: QtObject {
-            property int currentIndex: 0
+        changeModel: FakeModel {
+            property int revision: 0
+            property var sources: []
 
-            function push(page: var): void {
-                fakeApp.pushed = page;
+            function package_state(attr: string): string {
+                return "";
             }
+
+            function package_states(attr: string): var {
+                return like("package_states", []);
+            }
+
+            function setting(name: string, specialisation: string): var {
+                return like("setting", {
+                    state: ""
+                });
+            }
+
+            function customised(attr: string): string {
+                return "";
+            }
+
+            function specialisations(): var {
+                return like("specialisations", []);
+            }
+
+            function source_list(): var {
+                return like("source_list", sources);
+            }
+
+            of: "ChangeModel"
+            helpers: ["sources"]
+        }
+        optionModel: FakeModel {
+            readonly property int revision: 0
+
+            function module_for(attr: string, prefix: string): string {
+                return "";
+            }
+
+            of: "OptionModel"
         }
         pinsModel: FakePins {
         }
@@ -200,6 +232,8 @@ Item {
             of: "SystemModel"
         }
         packageModel: FakeModel {
+            readonly property int revision: 0
+            readonly property var users: []
             property var top: (query, count) => ({
                         total: 1,
                         rows: [
@@ -212,6 +246,21 @@ Item {
                         ]
                     })
 
+            function details(attr: string): var {
+                return like("details", {
+                    state: "ready",
+                    installed: false,
+                    meta: {}
+                });
+            }
+
+            function request_details(attr: string): void {
+            }
+
+            function problems(attr: string): var {
+                return like("problems", []);
+            }
+
             of: "PackageModel"
         }
     }
@@ -219,9 +268,10 @@ Item {
     Component {
         id: pageComponent
 
-        CustomisePage {
+        PackageDetailsPage {
             app: fakeApp
             attr: "waybar"
+            tab: "customise"
             width: root.width
             height: root.height
         }
@@ -297,7 +347,7 @@ Item {
         }
 
         function sourcePart(): var {
-            testCase.page.picked = "source";
+            testCase.page.customising.picked = "source";
             tryVerify(() => findChild(testCase.page, "sourceChanges") !== null);
             return findChild(testCase.page, "sourceChanges");
         }
@@ -334,12 +384,14 @@ Item {
             fakeModel.recipe = 0;
             fakeModel.checked = false;
             fakeModel.rebuilds = null;
+            fakeApp.changeModel.sources = [];
+            fakeApp.shown = [];
             testCase.page = createTemporaryObject(pageComponent, root);
             tryVerify(() => calls("open").length === 1);
         }
 
         function rowOf(name: string): var {
-            const list = findChild(testCase.page, "argumentList");
+            const list = findChild(testCase.page, "packageDetails");
             for (let index = 0; index < list.count; index++) {
                 const item = list.itemAtIndex(index);
                 if (item?.name === name)
@@ -479,7 +531,7 @@ Item {
         }
 
         function extraField(): var {
-            testCase.page.picked = "build";
+            testCase.page.customising.picked = "build";
             tryVerify(() => findChild(testCase.page, "extra-mesonFlags") !== null);
             return findChild(testCase.page, "extra-mesonFlags");
         }
@@ -520,7 +572,7 @@ Item {
                 verify(!action(name).enabled, name);
             verify(findChild(testCase.page, "extraProblem").text.includes("&lt;b&gt;"));
 
-            testCase.page.picked = "arguments";
+            testCase.page.customising.picked = "arguments";
             verify(!action("customiseStage").enabled);
             compare(extraField().text, "-DA=1\n!");
 
@@ -540,11 +592,67 @@ Item {
             verify(fakeApp.drafts.customised("waybar"));
 
             Drafts.open(fakeApp, draft);
-            compare(fakeApp.pushed.attr, "waybar");
-            tryCompare(fakeModel, "unstaged", "{\"skip_tests\":true}");
-            fakeApp.pushed.destroy();
+            compare(fakeApp.shownOf("customise"), ["waybar"]);
+            testCase.page.attr = "other";
+            testCase.page.attr = "waybar";
+            fakeModel.attr = "";
+            testCase.page.customising.opened = "";
+            testCase.page.customising.follow();
+            compare(fakeModel.unstaged, "{\"skip_tests\":true}");
             fakeModel.unstaged = "";
             compare(fakeApp.drafts.all, []);
+        }
+
+        function shownTabs(): var {
+            return findChild(testCase.page, "packageTabs");
+        }
+
+        function test_another_tab_keeps_what_was_read(): void {
+            shownTabs().picked("about");
+            verify(!findChild(testCase.page, "customiseTabs").visible);
+            verify(!action("customiseStage").visible);
+            wait(0);
+            shownTabs().picked("customise");
+            verify(findChild(testCase.page, "customiseTabs").visible);
+            verify(action("customiseStage").visible);
+            compare(calls("open").length, 1);
+            compare(calls("close").length, 0);
+        }
+
+        function test_another_package_is_read_only_in_its_tab(): void {
+            testCase.page.tab = "about";
+            testCase.page.attr = "zlib";
+            tryVerify(() => calls("close").length === 1);
+            compare(calls("open").length, 1);
+            testCase.page.tab = "customise";
+            tryVerify(() => calls("open").length === 2);
+            compare(calls("open")[1], ["open", "zlib", false]);
+        }
+
+        function test_a_package_that_cannot_be_customised_says_why(): void {
+            const reason = findChild(testCase.page, "customiseRefusal");
+            verify(!reason.visible);
+            testCase.page.specialisation = "gaming";
+            verify(reason.visible && reason.text.includes("whole system"));
+            verify(!findChild(testCase.page, "customiseTabs").visible);
+            verify(!action("customiseStage").visible);
+
+            testCase.page.specialisation = "";
+            verify(!reason.visible);
+            fakeApp.changeModel.sources = [
+                {
+                    label: "<b>unstable",
+                    packages: [
+                        {
+                            name: "waybar",
+                            note: ""
+                        }
+                    ],
+                    modules: []
+                }
+            ];
+            fakeApp.changeModel.revision++;
+            verify(reason.visible && reason.text.includes("&lt;b&gt;unstable"));
         }
 
         function test_the_build_starts_at_its_top(): void {
@@ -553,8 +661,8 @@ Item {
             fakeModel.checked = true;
             tryVerify(() => rowOf("withSystemd") !== null);
             waitForRendering(testCase.page);
-            testCase.page.picked = "build";
-            const list = findChild(testCase.page, "argumentList");
+            testCase.page.customising.picked = "build";
+            const list = findChild(testCase.page, "packageDetails");
             tryVerify(() => list.headerItem !== null);
             wait(50);
             compare(list.contentY, list.originY);
@@ -571,7 +679,7 @@ Item {
         }
 
         function test_a_downloaded_patch_is_shown_first(): void {
-            testCase.page.picked = "build";
+            testCase.page.customising.picked = "build";
             tryVerify(() => findChild(testCase.page, "patchUrl") !== null);
             findChild(testCase.page, "patchUrl").text = "https://example.org/a.patch";
             findChild(testCase.page, "patchDownload").clicked();
@@ -597,7 +705,7 @@ Item {
             });
             verify(findChild(testCase.page, "customiseWrapper").visible);
             findChild(testCase.page, "argumentShowAll").checked = true;
-            testCase.page.openUnwrapped();
+            testCase.page.customising.openUnwrapped();
             tryVerify(() => calls("open").length === 2);
             compare(calls("open")[1], ["open", "mpv-unwrapped", true]);
             verify(!findChild(testCase.page, "argumentShowAll").checked);

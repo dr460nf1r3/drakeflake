@@ -42,7 +42,7 @@ function users(test) {
             name: "a package is added for one user",
             run: () => {
                 choosePlace(test, place());
-                test.findChild(page(test), "addPackage").clicked();
+                test.findChild(page(test), "addPackage").here.trigger();
                 test.check(page(test).pkgState === "add" && changes(test).package_state("figlet") === "", "figlet is not staged for the user only");
                 const text = changes(test).preview();
                 const line = place() === "home:alice" ? "home-manager.users.alice.home.packages" : "users.users.test.packages";
@@ -53,6 +53,18 @@ function users(test) {
         {
             name: "screenshot package for a user",
             run: () => test.shot("09i-package-user")
+        },
+        {
+            name: "a package for a user cannot be customised",
+            run: () => {
+                const tabs = test.findChild(page(test), "packageTabs");
+                const reason = test.findChild(page(test), "customiseRefusal");
+                test.check(!reason.visible, "a reason is shown on another tab");
+                tabs.picked("customise");
+                test.check(reason.visible && reason.text.includes("whole system"), "the reason is: " + reason.text);
+                test.check(!page(test).customising.isOpen, "the arguments are read all the same");
+                tabs.picked("about");
+            }
         },
         {
             name: "it moves to the system in one click",
@@ -77,7 +89,7 @@ function exceptions(test) {
             run: () => {
                 test.app.showPackage("steam");
                 choosePlace(test, "");
-                test.findChild(page(test), "addPackage").clicked();
+                test.findChild(page(test), "addPackage").here.trigger();
             },
             timeout: 300000,
             until: () => packages().problems("steam").length > 0,
@@ -121,7 +133,7 @@ function exceptions(test) {
                 changes(test).unstage("package:steam");
                 test.app.showPackage("olm");
                 choosePlace(test, "");
-                test.findChild(page(test), "addPackage").clicked();
+                test.findChild(page(test), "addPackage").here.trigger();
             },
             timeout: 300000,
             until: () => packages().problems("olm").length > 0,
@@ -158,7 +170,7 @@ function modules(test) {
             run: () => {
                 test.app.showPackage("steam");
                 choosePlace(test, "");
-                test.findChild(page(test), "addPackage").clicked();
+                test.findChild(page(test), "addPackage").here.trigger();
                 test.check(hint().visible && hint().name === "programs.steam.enable", "the module of steam is not offered: " + hint().name);
             },
             delay: 800

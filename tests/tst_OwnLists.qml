@@ -37,6 +37,9 @@ Item {
         systemModel: FakeModel {
             property bool running: false
             property string host: "alpha"
+            property var capabilities: like("capabilities", {
+                whole_system: true
+            })
 
             of: "SystemModel"
         }
@@ -69,17 +72,31 @@ Item {
         property string pkgState: ""
         property string specialisation: ""
         property var info: ({})
+        readonly property var meta: ({})
+        readonly property string source: ""
+        readonly property string homepage: ""
+        readonly property var scopes: []
+        readonly property var changes: FakeModel {
+            readonly property int revision: 0
+
+            function source_list(): var {
+                return like("source_list", []);
+            }
+
+            function package_state(attr: string): string {
+                return "";
+            }
+
+            of: "ChangeModel"
+        }
     }
 
     Component {
         id: buttonsComponent
 
-        Flow {
+        PackageActions {
             width: root.width
-
-            OwnListButtons {
-                details: fakeDetails
-            }
+            details: fakeDetails
         }
     }
 
@@ -119,9 +136,9 @@ Item {
 
         function test_aPackageIsAddedAtTheChosenPlace(): void {
             const buttons = createTemporaryObject(buttonsComponent, root);
-            verify(findChild(buttons, "removeFromMyFile") === null);
+            verify(!findChild(buttons, "removeFromMyFile").visible);
             fakeDetails.specialisation = "user:bob";
-            findChild(buttons, "addToMyFile").clicked();
+            findChild(buttons, "addPackage").myFile.trigger();
             compare(fakeOwn.calls, [["look_for_lists", "git", ["user:bob"], true]]);
             compare(fakeStack.pages.length, 1);
         }
@@ -131,7 +148,7 @@ Item {
             fakeApp.packageModel.installed = ["kate"];
             fakeDetails.info = state([""]);
             const buttons = createTemporaryObject(buttonsComponent, root);
-            verify(findChild(buttons, "addToMyFile") === null);
+            verify(!findChild(buttons, "addPackage").myFile.enabled);
             findChild(buttons, "removeFromMyFile").clicked();
             compare(fakeOwn.calls, [["look_for_lists", "kdePackages.kate", ["", "home:alice"], false]]);
         }
@@ -139,23 +156,23 @@ Item {
         function test_nothingIsOfferedWhereItDoesNotBelong(): void {
             fakeApp.packageModel.installed = ["git"];
             const buttons = createTemporaryObject(buttonsComponent, root);
-            verify(findChild(buttons, "removeFromMyFile") !== null);
+            verify(findChild(buttons, "removeFromMyFile").visible);
 
             fakeDetails.specialisation = "gaming";
-            tryVerify(() => findChild(buttons, "removeFromMyFile") === null);
+            verify(!findChild(buttons, "removeFromMyFile").visible);
             fakeDetails.specialisation = "";
             fakeDetails.info = {
                 state: "error"
             };
-            tryVerify(() => findChild(buttons, "addToMyFile") === null);
+            verify(!findChild(buttons, "addPackage").myFile.enabled);
             fakeDetails.info = state([]);
             fakeDetails.pkgState = "managed";
-            tryVerify(() => findChild(buttons, "addToMyFile") === null);
+            verify(!findChild(buttons, "addPackage").myFile.enabled);
         }
 
         function test_aFileIsChosenAndReviewed(): void {
             const buttons = createTemporaryObject(buttonsComponent, root);
-            findChild(buttons, "addToMyFile").clicked();
+            findChild(buttons, "addPackage").myFile.trigger();
             const page = fakeStack.pages[0];
             found({
                 looking: true

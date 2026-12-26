@@ -33,8 +33,9 @@ A `nixos-system-…` inside a chain is a specialisation of your system.
 ## Follow a dependency
 
 **Dependencies…** in an opened row answers the same question step by step: which
-package needs this one, what needs that package, and so on. **Why is it here?**
-on the details of an installed [package](packages.md) opens the same page.
+package needs this one, what needs that package, and so on. The tab
+**Why here?** in the details of a [package](packages.md#read-a-packages-details)
+shows the same rows.
 
 Each row is a package. Click a row to open it. A row that leads to only one
 other package opens that one too, down to the next fork. The arrow keys work as

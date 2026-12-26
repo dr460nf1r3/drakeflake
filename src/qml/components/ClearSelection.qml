@@ -7,6 +7,8 @@ QtObject {
     id: selection
 
     required property ListView view
+    // What holds the rows. A DelegateModel has no signals about them.
+    property var rows: selection.view.model
     // Names an entry. A search replaces rows in place, which only shows in this role.
     property string role: ""
     readonly property var entry: selection.role.length > 0 && selection.view.currentItem ? selection.view.currentItem[selection.role] : undefined
@@ -23,7 +25,7 @@ QtObject {
         }
 
         // An array model has no signals, and a new array is a new model.
-        target: selection.view.model && typeof selection.view.model.modelReset === "function" ? selection.view.model : null
+        target: typeof selection.rows?.modelReset === "function" ? selection.rows : null
         ignoreUnknownSignals: true
     }
     readonly property Connections swaps: Connections {

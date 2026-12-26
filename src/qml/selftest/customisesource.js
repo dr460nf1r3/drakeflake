@@ -10,10 +10,10 @@ function steps(test) {
     const ready = attr => model().attr === attr && model().job === "" && (model().info !== null || model().error !== "");
     const customise = attr => {
         test.app.showPackage(attr);
-        find("customisePackage").clicked();
+        find("packageTabs").picked("customise");
     };
     const readPatch = url => {
-        page().picked = "build";
+        page().customising.picked = "build";
         find("patchUrl").text = url;
         find("patchDownload").clicked();
     };
@@ -32,7 +32,7 @@ function steps(test) {
             until: () => ready("btop"),
             then: () => {
                 test.check(model().error === "", "btop: " + model().error);
-                page().picked = "source";
+                page().customising.picked = "source";
             },
             delay: 500
         },
@@ -165,7 +165,7 @@ function steps(test) {
             until: () => ready("ripgrep"),
             then: () => {
                 test.check(model().error === "", "ripgrep: " + model().error);
-                page().picked = "source";
+                page().customising.picked = "source";
             },
             delay: 500
         },

@@ -85,6 +85,26 @@ fn an_app_has_its_icon_as_an_address_and_its_description_as_text() {
 }
 
 #[test]
+fn a_package_with_one_app_is_named_after_it() {
+    let writer = App {
+        attr: "office".to_owned(),
+        ..app("Writer", "Letters", Category::Office)
+    };
+
+    let calc = App {
+        id: "org.Calc".to_owned(),
+        ..writer.clone()
+    };
+
+    let model = shown([apps(), vec![writer, calc]].concat());
+    let details = |attr: &str, id: &str| model.app(attr.to_owned(), id.to_owned());
+
+    assert_eq!(details("kate", "")["name"], "Kate");
+    assert_eq!(details("office", ""), Value::Null);
+    assert_eq!(details("office", "org.Calc")["name"], "Writer");
+}
+
+#[test]
 fn the_same_list_again_does_not_scroll_the_page() {
     let mut model = shown(apps());
     let revision = model.revision();

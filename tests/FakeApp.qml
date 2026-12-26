@@ -107,6 +107,10 @@ QtObject {
         root.show(["package", attr]);
     }
 
+    function showCustomise(attr: string): void {
+        root.show(["customise", attr]);
+    }
+
     function showApp(attr: string, id: string): void {
         root.show(["app", attr, id]);
     }

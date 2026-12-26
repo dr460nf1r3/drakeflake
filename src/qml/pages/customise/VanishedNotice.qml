@@ -24,5 +24,5 @@ PackagesNotice {
     type: Kirigami.MessageType.Warning
     text: Helpers.richLines(notice.names.map(attr => notice.describe(attr)))
 
-    onPicked: attr => notice.app.showPackage(attr)
+    onPicked: attr => notice.app.showCustomise(attr)
 }

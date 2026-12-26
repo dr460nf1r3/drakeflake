@@ -13,6 +13,8 @@ Item {
         id: fakeApp
 
         catalogModel: FakeModel {
+            readonly property int revision: 0
+
             function app(attr: string, id: string): var {
                 return like("app", id === "org.kde.kate" ? {
                     name: "Kate",
@@ -35,7 +37,10 @@ Item {
                     state: "ready",
                     installed: false,
                     meta: {
-                        longDescription: "From nixpkgs"
+                        longDescription: "From nixpkgs",
+                        version: "25.12.0",
+                        licenses: ["GPL-2.0-or-later", "MIT"],
+                        unfree: true
                     }
                 });
             }
@@ -126,12 +131,16 @@ Item {
             verify(findChild(page, "appThemeIcon").visible);
             verify(!findChild(page, "appFallback").visible);
             verify(!findChild(page, "packageSetNote").visible);
+            compare(findChild(page, "packageFacts").text, "kdePackages.kate · 25.12.0 · GPL-2.0-or-later, MIT");
+            compare(findChild(page, "packageSummary").text, "Text <b>editor");
+            compare(findChild(page, "packageSummary").textFormat, Text.PlainText);
         }
 
         function test_aPackageOutsideOfTheListStaysAsItWas(): void {
             const page = createTemporaryObject(pageComponent, root);
             compare(page.title, "kdePackages.kate");
-            verify(!findChild(page, "appHeading").visible);
+            compare(findChild(page, "appHeading").text, "kdePackages.kate");
+            compare(findChild(page, "packageFacts").text, "25.12.0 · GPL-2.0-or-later, MIT");
             verify(!findChild(page, "appDescription").visible);
             verify(findChild(page, "packageSetNote").visible);
         }

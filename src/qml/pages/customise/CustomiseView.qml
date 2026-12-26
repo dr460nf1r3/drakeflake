@@ -8,37 +8,38 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 
-SearchHeader {
-    id: header
+// The rows of the arguments follow below it, in the list of the page.
+ColumnLayout {
+    id: view
 
-    required property var app
-    required property string attr
-    required property string view
-    readonly property var customise: header.app.customiseModel
-    readonly property var info: header.customise.info
-    readonly property var draft: header.customise.draft
-    readonly property bool hasArguments: (header.info?.arguments ?? 0) > 0
-    property bool testing: false
+    required property CustomiseSession session
+    readonly property var customise: view.session.customise
+    readonly property var info: view.session.info
+    readonly property var draft: view.session.draft
+    readonly property string shown: view.session.view
+    readonly property bool hasArguments: (view.info?.arguments ?? 0) > 0
 
-    signal viewPicked(string view)
-    signal unwrappedRequested
+    signal channelRequested
     signal pullRequested(int number)
 
-    clear: header.app.vibrancy
+    spacing: Kirigami.Units.largeSpacing
 
     // The model forgets both when it opens another package.
-    onAttrChanged: {
-        searchField.text = "";
-        showAll.checked = false;
-        header.testing = false;
+    Connections {
+        function onOpenedChanged(): void {
+            searchField.text = "";
+            showAll.checked = false;
+        }
+
+        target: view.session
     }
 
     ViewTabs {
         objectName: "customiseTabs"
         Layout.fillWidth: true
-        visible: header.info !== null
-        current: header.view
-        hidden: header.hasArguments ? [] : ["arguments"]
+        visible: view.info !== null
+        current: view.shown
+        hidden: view.hasArguments ? [] : ["arguments"]
         views: [
             {
                 name: "arguments",
@@ -57,12 +58,12 @@ SearchHeader {
             }
         ]
 
-        onPicked: name => header.viewPicked(name)
+        onPicked: name => view.session.picked = name
     }
 
     RowLayout {
         Layout.fillWidth: true
-        visible: header.info !== null
+        visible: view.info !== null
         spacing: Kirigami.Units.largeSpacing
 
         Controls.Label {
@@ -72,7 +73,7 @@ SearchHeader {
         FilterPicker {
             objectName: "customiseScope"
             Layout.fillWidth: true
-            enabled: header.info?.overlay === "works"
+            enabled: view.info?.overlay === "works"
             purpose: qsTr("Use it for")
             options: [
                 {
@@ -86,9 +87,9 @@ SearchHeader {
                     hint: qsTr("Everything that depends on it is built again on this machine")
                 }
             ]
-            currentValue: header.draft.everywhere
+            currentValue: view.draft.everywhere
 
-            onPicked: value => header.customise.set_everywhere(value)
+            onPicked: value => view.customise.set_everywhere(value)
         }
     }
 
@@ -100,13 +101,13 @@ SearchHeader {
         font: Kirigami.Theme.smallFont
         opacity: 0.75
         text: {
-            if (header.info?.overlay === "part-of-set")
+            if (view.info?.overlay === "part-of-set")
                 return qsTr("A package of a set can only be customised for itself.");
 
-            if (header.info?.overlay === "refused")
+            if (view.info?.overlay === "refused")
                 return qsTr("Your flake creates its packages itself, so NixOS cannot add an overlay.");
 
-            if (header.info?.overlay === "home")
+            if (view.info?.overlay === "home")
                 return qsTr("In a home, only the package itself can be changed.");
 
             return "";
@@ -116,10 +117,10 @@ SearchHeader {
     Controls.Label {
         objectName: "customiseBuildTime"
         Layout.fillWidth: true
-        visible: !header.draft.empty && text.length > 0
+        visible: !view.draft.empty && text.length > 0
         wrapMode: Text.Wrap
         text: {
-            const upstream = header.info?.upstream;
+            const upstream = view.info?.upstream;
 
             if (upstream?.took)
                 return qsTr("The last build on this machine took %1.").arg(Helpers.duration(upstream.took));
@@ -130,7 +131,7 @@ SearchHeader {
 
     RowLayout {
         Layout.fillWidth: true
-        visible: header.view === "arguments" && header.hasArguments
+        visible: view.shown === "arguments" && view.hasArguments
         spacing: Kirigami.Units.largeSpacing
 
         DebouncedSearchField {
@@ -139,41 +140,41 @@ SearchHeader {
             Layout.fillWidth: true
             placeholderText: qsTr("Search arguments…")
 
-            onQueryCommitted: query => header.customise.search(query)
+            onQueryCommitted: query => view.customise.search(query)
         }
 
         Controls.CheckBox {
             id: showAll
 
             objectName: "argumentShowAll"
-            visible: (header.info?.others ?? 0) > 0
+            visible: (view.info?.others ?? 0) > 0
             text: qsTr("Show all arguments")
 
-            onToggled: header.customise.set_show_all(showAll.checked)
+            onToggled: view.customise.set_show_all(showAll.checked)
         }
     }
 
     WrapperMessage {
         objectName: "customiseWrapper"
         Layout.fillWidth: true
-        visible: header.view === "arguments" && unwrapped.length > 0
-        unwrapped: header.info?.unwrapped || ""
-        reachable: header.info?.overlay !== "home"
+        visible: view.shown === "arguments" && unwrapped.length > 0
+        unwrapped: view.info?.unwrapped || ""
+        reachable: view.info?.overlay !== "home"
         text: qsTr("These are the arguments of the wrapper. The program itself is %1.").arg(unwrapped)
 
-        onUnwrappedRequested: header.unwrappedRequested()
+        onUnwrappedRequested: view.session.openUnwrapped()
     }
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
-        visible: /^python3\d*$/.test(header.attr)
+        visible: /^python3\d*$/.test(view.session.opened)
         type: Kirigami.MessageType.Information
         text: qsTr("A Python with modules (python3.withPackages) cannot be made here yet. Set it as an option with a Nix expression.")
     }
 
     RowLayout {
         Layout.fillWidth: true
-        visible: header.info !== null && header.customise.job.length > 0
+        visible: view.info !== null && view.customise.job.length > 0
         spacing: Kirigami.Units.largeSpacing
 
         Controls.BusyIndicator {
@@ -185,7 +186,7 @@ SearchHeader {
         Controls.Label {
             Layout.fillWidth: true
             text: {
-                switch (header.customise.job) {
+                switch (view.customise.job) {
                 case "patch":
                     return qsTr("Reading the patch…");
                 case "versions":
@@ -202,23 +203,23 @@ SearchHeader {
     ErrorMessage {
         objectName: "customiseError"
         Layout.fillWidth: true
-        visible: header.info !== null && problem.length > 0
-        problem: header.customise.culprit.length > 0 ? Helpers.fill(qsTr("%1: %2"), header.customise.culprit, header.customise.error) : header.customise.error
+        visible: view.info !== null && problem.length > 0
+        problem: view.customise.culprit.length > 0 ? Helpers.fill(qsTr("%1: %2"), view.customise.culprit, view.customise.error) : view.customise.error
 
         actions: [
             Kirigami.Action {
                 text: qsTr("Use a Package From This…")
                 icon.name: "vcs-merge-request"
-                visible: header.customise.recipe > 0
+                visible: view.customise.recipe > 0
 
-                onTriggered: header.pullRequested(header.customise.recipe)
+                onTriggered: view.pullRequested(view.customise.recipe)
             },
             Kirigami.Action {
                 text: qsTr("Dismiss")
                 icon.name: "dialog-close"
                 displayHint: Kirigami.DisplayHint.IconOnly
 
-                onTriggered: header.customise.dismiss()
+                onTriggered: view.customise.dismiss()
             }
         ]
     }
@@ -226,11 +227,11 @@ SearchHeader {
     Kirigami.InlineMessage {
         objectName: "customiseChecked"
         Layout.fillWidth: true
-        visible: header.customise.checked
+        visible: view.customise.checked
         type: Kirigami.MessageType.Positive
         text: {
             const checked = qsTr("Nix accepts this. Only a build shows whether it works, and Test Build does that before you stage. It is built on this machine, because no cache has it.");
-            const rebuilds = header.customise.rebuilds;
+            const rebuilds = view.customise.rebuilds;
             return rebuilds ? checked + " " + Helpers.fill(qsTr("The overlay changes %1 of %2 installed packages."), rebuilds.rebuilt, rebuilds.packages) : checked;
         }
     }
@@ -238,7 +239,7 @@ SearchHeader {
     Kirigami.InlineMessage {
         objectName: "customiseTesting"
         Layout.fillWidth: true
-        visible: header.testing
+        visible: view.session.testing
         type: Kirigami.MessageType.Information
         text: qsTr("The package is built on this machine, because no cache has it. The Console shows the progress.")
 
@@ -248,8 +249,55 @@ SearchHeader {
                 icon.name: "dialog-close"
                 displayHint: Kirigami.DisplayHint.IconOnly
 
-                onTriggered: header.testing = false
+                onTriggered: view.session.testing = false
             }
         ]
+    }
+
+    Loader {
+        Layout.fillWidth: true
+        active: view.info !== null && view.shown === "build"
+        visible: active
+
+        sourceComponent: BuildChanges {
+            app: view.session.app
+            refused: view.session.refused
+
+            onExtraTyped: (name, text, problem) => view.session.keepTyped(name, text, problem)
+            onUnwrappedRequested: view.session.openUnwrapped()
+        }
+    }
+
+    Loader {
+        Layout.fillWidth: true
+        active: view.info !== null && view.shown === "source"
+        visible: active
+
+        sourceComponent: SourceChanges {
+            customise: view.customise
+
+            onChannelRequested: view.channelRequested()
+        }
+    }
+
+    LoadingMessage {
+        objectName: "customisePlaceholder"
+        Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.gridUnit * 2
+        visible: view.info === null || (view.shown === "arguments" && view.session.rows.count === 0)
+        busy: view.customise.job === "load"
+        icon.name: {
+            if (view.customise.job === "load")
+                return "";
+
+            return view.info === null ? "data-error" : "search";
+        }
+        text: {
+            if (view.customise.job === "load")
+                return qsTr("Reading the arguments…");
+
+            return view.info === null ? qsTr("The package cannot be read") : qsTr("No matching argument");
+        }
+        explanation: view.info === null ? Helpers.richText(view.customise.error) : ""
     }
 }

@@ -362,8 +362,7 @@ Item {
                 old: ["2.1"],
                 new: ["2.1", "2.2"]
             });
-            Dependencies.showInstalled(fakeApp, "git");
-            compare(fakeModel.calls, ["named git 2.2 true", "named git  false"]);
+            compare(fakeModel.calls, ["named git 2.2 true"]);
             fakeApp.pageStack = null;
         }
 

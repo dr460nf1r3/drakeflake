@@ -1,5 +1,4 @@
 .pragma library
-.import "../entries/open.js" as Pages
 .import "../../main/helpers.js" as Helpers
 
 function label(draft) {
@@ -11,10 +10,7 @@ function label(draft) {
 
 function open(app, draft) {
     if (draft.customised)
-        Pages.push(app, "../CustomisePage.qml", {
-            app: app,
-            attr: draft.name
-        });
+        app.showCustomise(draft.name);
     else
         app.showOption(draft.name, null, draft.specialisation);
 }

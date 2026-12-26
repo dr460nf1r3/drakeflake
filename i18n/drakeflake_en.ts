@@ -2,6 +2,14 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en" sourcelanguage="en">
 <context>
+    <name>AboutPackage</name>
+    <message>
+        <location filename="../src/qml/pages/packages/AboutPackage.qml" line="+30"/>
+        <source>Reading package details…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>AboutPage</name>
     <message>
         <location filename="../src/qml/pages/AboutPage.qml" line="+16"/>
@@ -415,6 +423,24 @@
     <message>
         <location line="+0"/>
         <source>Recommendations appear once the current values are evaluated.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>AddButton</name>
+    <message>
+        <location filename="../src/qml/pages/packages/AddButton.qml" line="+23"/>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Add to My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Take From Another Channel…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2629,17 +2655,22 @@
     </message>
 </context>
 <context>
-    <name>CustomiseButton</name>
+    <name>CustomiseSession</name>
     <message>
-        <location filename="../src/qml/pages/packages/CustomiseButton.qml" line="+16"/>
-        <source>Customise…</source>
+        <location filename="../src/qml/pages/customise/CustomiseSession.qml" line="+26"/>
+        <source>This package comes from %1. Only the package of your nixpkgs can be customised.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A customised package applies to the whole system. Choose that under “Applies to” first.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
-    <name>CustomiseHeader</name>
+    <name>CustomiseView</name>
     <message>
-        <location filename="../src/qml/pages/customise/CustomiseHeader.qml" line="+45"/>
+        <location filename="../src/qml/pages/customise/CustomiseView.qml" line="+46"/>
         <source>Arguments</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2775,61 +2806,8 @@
         <source>The package is built on this machine, because no cache has it. The Console shows the progress.</source>
         <translation type="unfinished"></translation>
     </message>
-</context>
-<context>
-    <name>CustomisePage</name>
     <message>
-        <location filename="../src/qml/pages/CustomisePage.qml" line="+61"/>
-        <source>Customise %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Stage</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Check the package and add it to the changes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Check</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Let Nix evaluate the package without building it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Test Build</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Build only this package on this machine</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Remove Customisation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Close</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+130"/>
+        <location line="+53"/>
         <source>Reading the arguments…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3028,7 +3006,7 @@
 <context>
     <name>DependenciesPage</name>
     <message>
-        <location filename="../src/qml/pages/installed/DependenciesPage.qml" line="+58"/>
+        <location filename="../src/qml/pages/installed/DependenciesPage.qml" line="+26"/>
         <source>Dependencies in the New System</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3043,7 +3021,68 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+98"/>
+        <source>No matches</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Nothing below this package has such a name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing that needs this package has such a name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DependencyActions</name>
+    <message>
+        <location filename="../src/qml/pages/installed/DependencyActions.qml" line="+19"/>
+        <source>Start Here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Go to the First</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Which File?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Show %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Remove from My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Package Details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Build Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Copy Path</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DependencyControls</name>
+    <message>
+        <location filename="../src/qml/pages/installed/DependencyControls.qml" line="+36"/>
         <source>Search in this tree</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3092,28 +3131,32 @@
         <source>Show All</source>
         <translation type="unfinished"></translation>
     </message>
+</context>
+<context>
+    <name>DependencyEvidence</name>
     <message>
-        <location line="+109"/>
-        <source>%1 matches, the first %2 are listed</source>
+        <location filename="../src/qml/pages/installed/DependencyEvidence.qml" line="+29"/>
+        <source>Nix reads the files of the package…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
-        <source>No matches</source>
+        <location line="+5"/>
+        <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
+</context>
+<context>
+    <name>DependencyMatch</name>
     <message>
-        <location line="+1"/>
-        <source>Nothing below this package has such a name.</source>
+        <location filename="../src/qml/pages/installed/DependencyMatch.qml" line="+37"/>
+        <source>frees %1</source>
         <translation type="unfinished"></translation>
     </message>
+</context>
+<context>
+    <name>DependencyPlaceholder</name>
     <message>
-        <location line="+0"/>
-        <source>Nothing that needs this package has such a name.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+15"/>
+        <location filename="../src/qml/pages/installed/DependencyPlaceholder.qml" line="+19"/>
         <source>Reading the running system…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3145,70 +3188,6 @@
     <message>
         <location line="+6"/>
         <source>Search in Installed</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>DependencyActions</name>
-    <message>
-        <location filename="../src/qml/pages/installed/DependencyActions.qml" line="+19"/>
-        <source>Start Here</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Go to the First</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Which File?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Show %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Remove from My File…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Package Details</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Build Log</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Copy Path</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>DependencyEvidence</name>
-    <message>
-        <location filename="../src/qml/pages/installed/DependencyEvidence.qml" line="+29"/>
-        <source>Nix reads the files of the package…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>DependencyMatch</name>
-    <message>
-        <location filename="../src/qml/pages/installed/DependencyMatch.qml" line="+37"/>
-        <source>frees %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3247,6 +3226,14 @@
     <message>
         <location line="+7"/>
         <source>frees %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DependencyTree</name>
+    <message>
+        <location filename="../src/qml/pages/installed/DependencyTree.qml" line="+26"/>
+        <source>%1 matches, the first %2 are listed</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7785,7 +7772,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+176"/>
+        <location filename="../src/qml/Main.qml" line="+180"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8930,19 +8917,6 @@
     </message>
 </context>
 <context>
-    <name>OwnListButtons</name>
-    <message>
-        <location filename="../src/qml/pages/packages/OwnListButtons.qml" line="+39"/>
-        <source>Add to My File…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Remove from My File…</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>OwnListPage</name>
     <message>
         <location filename="../src/qml/pages/packages/OwnListPage.qml" line="+22"/>
@@ -9029,6 +9003,44 @@
     </message>
 </context>
 <context>
+    <name>PackageActions</name>
+    <message>
+        <location filename="../src/qml/pages/packages/PackageActions.qml" line="+38"/>
+        <source>Remove from My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Undo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Switch to the Normal Package</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Try It</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Run it without installing: apps open as a window, command-line tools in a terminal with the package available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Homepage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Installed by your configuration</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PackageChips</name>
     <message>
         <location filename="../src/qml/pages/devshells/PackageChips.qml" line="+34"/>
@@ -9082,88 +9094,48 @@
 <context>
     <name>PackageDetailsPage</name>
     <message>
-        <location filename="../src/qml/pages/PackageDetailsPage.qml" line="+68"/>
-        <source>Homepage</source>
+        <location filename="../src/qml/pages/PackageDetailsPage.qml" line="+130"/>
+        <source>Stage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Check the package and add it to the changes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>Close</source>
+        <source>Check</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+102"/>
-        <source>unfree</source>
+        <location line="+0"/>
+        <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>marked broken</source>
+        <location line="+3"/>
+        <source>Let Nix evaluate the package without building it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+95"/>
-        <source>Try It</source>
+        <location line="+7"/>
+        <source>Test Build</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-32"/>
-        <source>Undo</source>
+        <location line="+3"/>
+        <source>Build only this package on this machine</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-87"/>
-        <source>from %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+96"/>
-        <source>Switch to the Normal Package</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Take From Another Channel…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+14"/>
-        <source>Run it without installing: apps open as a window, command-line tools in a terminal with the package available</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Why is it here?</source>
+        <location line="+7"/>
+        <source>Remove Customisation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+8"/>
-        <source>Installed by your configuration</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Fetching %1 from your system&apos;s nixpkgs to try it. It starts by itself when ready. Progress and the result are in the Console.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Dismiss</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+14"/>
-        <source>This comes from the package set %1. Libraries from sets usually go into an environment (for example python3.withPackages) rather than directly into the system packages.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Reading package details…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+14"/>
-        <source>About</source>
+        <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9244,6 +9216,24 @@
     </message>
 </context>
 <context>
+    <name>PackageHeader</name>
+    <message>
+        <location filename="../src/qml/pages/packages/PackageHeader.qml" line="+58"/>
+        <source>from %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>unfree</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>marked broken</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PackageHistoryPage</name>
     <message>
         <location filename="../src/qml/pages/generations/PackageHistoryPage.qml" line="+23"/>
@@ -9311,6 +9301,39 @@
     <message>
         <location line="+20"/>
         <source>Generation %1 · %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PackageOverview</name>
+    <message>
+        <location filename="../src/qml/pages/packages/PackageOverview.qml" line="+51"/>
+        <source>Fetching %1 from your system&apos;s nixpkgs to try it. It starts by itself when ready. Progress and the result are in the Console.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>This comes from the package set %1. Libraries from sets usually go into an environment (for example python3.withPackages) rather than directly into the system packages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>About</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Customise</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Why here?</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -14638,7 +14661,7 @@
 <context>
     <name>drafts</name>
     <message>
-        <location filename="../src/qml/pages/changes/drafts.js" line="+7"/>
+        <location filename="../src/qml/pages/changes/drafts.js" line="+6"/>
         <source>%1 (customised package)</source>
         <translation type="unfinished"></translation>
     </message>
