@@ -68,7 +68,8 @@ fn a_unit_that_does_not_run_is_left_alone() {
 
     let (runner, exec) = ScriptedRunner::answering(vec![
         Ok(success(
-            "web.service loaded active running Web\nold.service loaded activating start Old\n",
+            r#"[{"unit":"web.service","active":"active","sub":"running","description":"Web"},
+                {"unit":"old.service","active":"activating","sub":"start","description":"Old"}]"#,
         )),
         Ok(failure("System has not been booted with systemd")),
     ]);

@@ -6,10 +6,10 @@ use core::time::Duration;
 use std::path::Path;
 
 use drakeflake_exec::{Context, Invocation};
+use drakeflake_units::Cut;
 pub use remote::RemoteDiff;
 
 use crate::checks::StorePath;
-use crate::journal::Cut;
 use crate::status::clean;
 use crate::summary::failure_summary;
 

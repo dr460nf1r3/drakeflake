@@ -87,6 +87,8 @@ pub const SECRETS: &str = include_str!("expr/secrets.nix");
 
 pub const STAGED: &str = include_str!("expr/staged.nix");
 
+pub const UNITS: &str = include_str!("expr/units.nix");
+
 pub const SET_OPTIONS: &str = include_str!("expr/set-options.nix");
 
 pub const CHANGED: &str = include_str!("expr/changed.nix");

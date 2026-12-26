@@ -51,7 +51,7 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
             "The privileged helper was not found. The rebuild tool asks for your password."
                 .to_owned(),
         );
-        return rebuild_without_helper(run, request);
+        return run.watching_units(request.mode, || rebuild_without_helper(run, request));
     };
 
     let Some(elevation) = console_elevation(run.console()) else {
@@ -67,11 +67,13 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
     let announce = format!("Activating the system ({})…", asks(Some(&elevation)));
 
     run.in_work_dir(|dir| {
-        if request.mode == Mode::Guard {
-            activate_guarded(run, announce, &command, dir)
-        } else {
-            run.stream_quiet(&announce, &command, dir)
-        }
+        run.watching_units(request.mode, || {
+            if request.mode == Mode::Guard {
+                activate_guarded(run, announce, &command, dir)
+            } else {
+                run.stream_quiet(&announce, &command, dir)
+            }
+        })
     })
 }
 
@@ -216,7 +218,7 @@ fn activate(run: &Exclusive, what: &str, mode: Mode, system: &Path) -> Outcome {
     let announce = format!("Activating {what} ({})…", asks(Some(&elevation)));
     let command = activation_command(&elevation, &helper, mode, system);
 
-    run.in_work_dir(|dir| run.stream_quiet(&announce, &command, dir))
+    run.in_work_dir(|dir| run.watching_units(mode, || run.stream_quiet(&announce, &command, dir)))
 }
 
 fn rollback(run: &Exclusive, nh: &Path, generation: &Generation) -> Outcome {
@@ -240,7 +242,9 @@ fn rollback(run: &Exclusive, nh: &Path, generation: &Generation) -> Outcome {
     let mut command = vec![arg(nh)];
     command.extend(args);
 
-    run.in_work_dir(|dir| run.stream_quiet(&announce, &command, dir))
+    run.in_work_dir(|dir| {
+        run.watching_units(Mode::Switch, || run.stream_quiet(&announce, &command, dir))
+    })
 }
 
 pub(super) fn rollback_args(id: u32, elevation: NhElevation<'_>) -> Vec<OsString> {

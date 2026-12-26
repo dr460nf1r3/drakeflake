@@ -170,6 +170,19 @@ and only activated as root. Otherwise applying runs nh or the rebuild tool:
 A nix-darwin generation is switched with `darwin-rebuild --switch-generation`
 as root.
 
+### Services
+
+The [Services](services.md) page uses `systemctl` and `journalctl` directly. The
+helper has no part in it.
+
+| Action                                          | Needs                                                       |
+| ----------------------------------------------- | ----------------------------------------------------------- |
+| See the state of a service                      | Nothing                                                     |
+| Read the log of a system service                | The group `systemd-journal`, `adm` or `wheel`               |
+| Start, stop, restart or reload a system service | Administrator rights, which systemd asks for through polkit |
+| The same without polkit                         | `sudo` in the Console                                       |
+| Anything with a service of your user            | Nothing                                                     |
+
 ### pkexec, run0, sudo and the macOS dialog
 
 The app looks for a way to get root in this order:

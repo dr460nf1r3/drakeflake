@@ -112,6 +112,15 @@ function all() {
             key: 8
         },
         {
+            name: "services",
+            group: 1,
+            title: qsTr("Services"),
+            icon: "view-process-system",
+            tooltip: qsTr("What systemd runs: failed units, their logs and the settings behind them"),
+            help: "services.md",
+            linuxOnly: true
+        },
+        {
             name: "installed",
             group: 1,
             title: qsTr("Installed"),

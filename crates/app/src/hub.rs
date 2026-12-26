@@ -82,6 +82,7 @@ pub mod test_support;
 #[cfg(test)]
 mod tests;
 pub mod try_package;
+pub mod units;
 pub mod upgrade;
 mod values;
 pub mod vm;

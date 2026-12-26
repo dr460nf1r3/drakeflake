@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 drakeflake-exec.workspace = true
 drakeflake-render.workspace = true
+drakeflake-units.workspace = true
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true

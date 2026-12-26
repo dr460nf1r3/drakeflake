@@ -36,6 +36,7 @@ mod shard;
 mod staged;
 mod trace;
 mod tree;
+mod units;
 mod upgrade;
 mod values;
 
@@ -91,6 +92,7 @@ pub use shard::{OnSkip, REDUCED_MARKER, Skips};
 pub use staged::{SystemSource, dry_build, staged_system};
 pub use trace::trace;
 pub use tree::OptionSource;
+pub use units::{UnitDefinition, unit_definitions};
 pub use upgrade::{Notice, upgrade_notices};
 pub use values::{TypeCheck, check_value, eval_value, eval_values};
 

@@ -38,6 +38,7 @@ operations! {
     ByHand => "by-hand", Shown;
     BuildLog => "build-log", Shown;
     UnitLog => "unit-log", Shown;
+    Unit => "unit", Shown;
     OwnFiles => "own-files", Shown;
     GitFetch => "git-fetch", Shown;
     GitPull => "git-pull", Shown;

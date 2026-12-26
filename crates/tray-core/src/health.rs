@@ -2,7 +2,6 @@
 
 mod generations;
 
-use core::time::Duration;
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -11,13 +10,13 @@ use drakeflake_config::Systems;
 use drakeflake_exec::Context;
 use drakeflake_file::StagedChanges;
 use drakeflake_open::Section;
+use drakeflake_units::{Manager, Which, list};
 use generations::old_generations;
 
 const CURRENT_SYSTEM: &str = "/run/current-system";
 const GIB: u64 = 1024 * 1024 * 1024;
 const LOW_SPACE: u64 = 5 * GIB;
 const BOOT_PARTS: [&str; 3] = ["kernel", "initrd", "kernel-modules"];
-const SYSTEMCTL_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Health {
@@ -90,7 +89,7 @@ impl Health {
 
         if !self.failed_units.is_empty() {
             let note = format!("Failed services: {}", self.failed_units.join(", "));
-            found.push((note, Section::Log));
+            found.push((note, Section::Services));
         }
 
         if let Some(free) = self.low_space {
@@ -143,7 +142,7 @@ pub fn report_health(before: &Health, now: &Health, notify: impl Fn(&str, &str))
         notify(
             "Services failed",
             &format!(
-                "{} failed. Check `systemctl status` for the reason.",
+                "{} failed. Open DrakeFlake → Services for the reason.",
                 new_failures.join(", ")
             ),
         );
@@ -219,26 +218,12 @@ fn failed_units(exec: &Context) -> Vec<String> {
         return Vec::new();
     }
 
-    let args = ["--failed", "--no-legend", "--plain", "--type=service"];
-
-    exec.probe("systemctl", args, SYSTEMCTL_TIMEOUT)
-        .ok()
-        .filter(drakeflake_exec::Captured::success)
-        .map(|captured| failed_units_in(captured.stdout()))
+    list(exec, Manager::System, Which::Failed)
+        .inspect_err(|error| drakeflake_log::debug!("failed services not read: {error}"))
         .unwrap_or_default()
-}
-
-#[must_use = "this only parses the output"]
-pub fn failed_units_in(output: &str) -> Vec<String> {
-    // Some systemctl versions mark failed units with a leading `●`.
-    output
-        .lines()
-        .filter_map(|line| {
-            line.trim_start_matches(['●', ' '])
-                .split_whitespace()
-                .next()
-        })
-        .map(str::to_owned)
+        .into_iter()
+        .map(|unit| unit.name.to_string())
+        .filter(|name| name.ends_with(".service"))
         .collect()
 }
 

@@ -654,6 +654,7 @@ dependencies = [
  "drakeflake-sops",
  "drakeflake-state",
  "drakeflake-store",
+ "drakeflake-units",
  "drakeflake-validate",
  "drakeflake-vulnix",
  "futures-util",
@@ -849,6 +850,7 @@ version = "1.1.0"
 dependencies = [
  "drakeflake-exec",
  "drakeflake-render",
+ "drakeflake-units",
  "log",
  "serde",
  "serde_json",
@@ -926,6 +928,7 @@ dependencies = [
  "drakeflake-closure",
  "drakeflake-exec",
  "drakeflake-fleet",
+ "drakeflake-units",
  "log",
  "serde",
  "serde_json",
@@ -1129,6 +1132,7 @@ dependencies = [
  "drakeflake-open",
  "drakeflake-pulls",
  "drakeflake-request",
+ "drakeflake-units",
  "drakeflake-vulnix",
  "rustix",
  "tempfile",
@@ -1146,6 +1150,16 @@ dependencies = [
  "objc2-app-kit",
  "png",
  "tray-icon",
+]
+
+[[package]]
+name = "drakeflake-units"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-exec",
+ "log",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

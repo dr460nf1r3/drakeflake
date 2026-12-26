@@ -1,4 +1,5 @@
 use drakeflake_exec::testing::{ScriptedRunner, failure as failed};
+use drakeflake_units::MAX_LOG_BYTES;
 
 use super::*;
 

@@ -111,7 +111,9 @@ fn activate(run: &Exclusive, home: &Path, backups: Backups, dir: &Path) -> Outco
     let (program, args) = activation(home, backups);
 
     run.console().log(echo(&program, &args));
-    run.stream_pty_lines(&program, &args, dir, conflicts(run))
+    run.watching_units(Mode::Switch, || {
+        run.stream_pty_lines(&program, &args, dir, conflicts(run))
+    })
 }
 
 fn activation(home: &Path, backups: Backups) -> (OsString, Vec<OsString>) {

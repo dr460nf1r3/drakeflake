@@ -18,6 +18,7 @@ pub enum Section {
     Generations,
     Actions,
     Cleanup,
+    Services,
     Installed,
     Vulnerabilities,
     Inputs,
@@ -46,7 +47,7 @@ struct Page {
 pub struct UnknownSection(String);
 
 impl Section {
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 28] = [
         Self::Overview,
         Self::Options,
         Self::Tree,
@@ -58,6 +59,7 @@ impl Section {
         Self::Generations,
         Self::Actions,
         Self::Cleanup,
+        Self::Services,
         Self::Installed,
         Self::Vulnerabilities,
         Self::Inputs,
@@ -89,6 +91,7 @@ impl Section {
             Self::Generations => page("generations", "Generations", "view-history"),
             Self::Actions => page("actions", "Actions", "run-build"),
             Self::Cleanup => page("cleanup", "Cleanup", "edit-clear-all"),
+            Self::Services => page("services", "Services", "view-process-system"),
             Self::Installed => page("installed", "Installed", "drive-harddisk"),
             Self::Vulnerabilities => page("vulnerabilities", "Vulnerabilities", "tools-report-bug"),
             Self::Inputs => page("inputs", "Inputs", "download"),

@@ -1,6 +1,8 @@
 //! Whether a node is fine after a deploy, compared with what it ran before.
 
-use crate::checks::{StorePath, UnitName};
+use drakeflake_units::UnitName;
+
+use crate::checks::StorePath;
 use crate::status::{NodeStatus, Reach};
 
 /// `systemctl is-system-running` while the node still boots or activates.

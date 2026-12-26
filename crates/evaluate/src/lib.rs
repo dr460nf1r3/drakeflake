@@ -13,6 +13,7 @@ mod other_lock;
 mod persistence;
 mod settings;
 mod skipped;
+mod units;
 mod upgrade_record;
 
 pub use apps::known_packages_current;
@@ -36,4 +37,5 @@ pub use other_lock::{OtherLock, PreviewError, newest_notices, newest_plan, read_
 pub use persistence::{persistence_current, secrets_current};
 pub use settings::{Settings, SettingsError};
 pub use skipped::Skipped;
+pub use units::unit_definitions_for;
 pub use upgrade_record::{UpgradeRecord, UpgradeRecordFile};

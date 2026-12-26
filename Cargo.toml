@@ -40,6 +40,7 @@ members = [
     "crates/sops",
     "crates/vulnix",
     "crates/open",
+    "crates/units",
 ]
 resolver = "3"
 
@@ -83,6 +84,7 @@ drakeflake-scan = { path = "crates/scan" }
 drakeflake-state = { path = "crates/state" }
 drakeflake-store = { path = "crates/store" }
 drakeflake-tray-core = { path = "crates/tray-core" }
+drakeflake-units = { path = "crates/units" }
 drakeflake-validate = { path = "crates/validate" }
 drakeflake-sops = { path = "crates/sops" }
 drakeflake-vulnix = { path = "crates/vulnix" }

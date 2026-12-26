@@ -327,7 +327,7 @@ function extras(test) {
         {
             name: "edge: every section opens",
             run: () => {
-                for (const section of ["overview", "options", "home", "packages", "functions", "generations", "actions", "cleanup", "installed", "vulnerabilities", "inputs", "upgrade", "checkup", "pulls", "secrets", "impermanence", "tree", "changes", "configured", "history", "log", "settings", "docs", "about"]) {
+                for (const section of ["overview", "options", "home", "packages", "functions", "generations", "actions", "cleanup", "services", "installed", "vulnerabilities", "inputs", "upgrade", "checkup", "pulls", "secrets", "impermanence", "tree", "changes", "configured", "history", "log", "settings", "docs", "about"]) {
                     test.app.showSection(section);
                     test.check(test.app.section === section, "section shows " + test.app.section);
                 }

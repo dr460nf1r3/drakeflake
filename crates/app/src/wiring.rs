@@ -34,6 +34,7 @@ use crate::models::settings::SettingsModel;
 use crate::models::setup::SetupModel;
 use crate::models::system::SystemModel;
 use crate::models::targets::TargetsModel;
+use crate::models::units::UnitsModel;
 use crate::models::upgrade::UpgradeModel;
 use crate::models::vulnerabilities::VulnerabilityModel;
 use crate::startup::{Launch, Overrides, Startup};
@@ -101,6 +102,7 @@ models! {
         pins: PinsModel = "pinsModel",
         customise: CustomiseModel = "customiseModel",
         recipes: RecipesModel = "recipesModel",
+        units: UnitsModel = "unitsModel",
         hardware: HardwareModel = "hardwareModel",
     }
     without_mailbox {
@@ -162,6 +164,7 @@ impl Models {
             pins: shared(PinsModel::new(Arc::clone(hub))),
             customise: shared(CustomiseModel::new(Arc::clone(hub))),
             recipes: shared(RecipesModel::new(Arc::clone(hub))),
+            units: shared(UnitsModel::new(Arc::clone(hub))),
             hardware: shared(HardwareModel::new(Arc::clone(hub))),
             pulls: shared(PullsModel::new(Arc::clone(hub), Rc::clone(&config))),
             targets: shared(TargetsModel::new(

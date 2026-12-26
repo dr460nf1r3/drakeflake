@@ -1,6 +1,6 @@
 //! What NixOS says a switch would do to the units of a node, from the lines of `dry-activate`.
 
-use crate::checks::UnitName;
+use drakeflake_units::UnitName;
 
 const STOP: &str = "would stop the following units: ";
 const RESTART: &str = "would restart the following units: ";

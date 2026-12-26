@@ -49,6 +49,24 @@ Item {
         of: "SystemModel"
     }
 
+    FakeModel {
+        id: fakeUnits
+
+        property var new_failures: []
+        property string openKey: ""
+
+        function open(key: string): void {
+            fakeUnits.openKey = key;
+        }
+
+        function forget_new_failures(): void {
+            fakeUnits.new_failures = [];
+        }
+
+        of: "UnitsModel"
+        helpers: ["openKey"]
+    }
+
     FakeApp {
         id: fakeApp
 
@@ -58,6 +76,7 @@ Item {
 
         systemModel: fakeSystem
         consoleModel: lines
+        unitsModel: fakeUnits
     }
 
     LogPage {
@@ -80,6 +99,34 @@ Item {
             print_lines("first", 300);
             page.flickable.positionViewAtBeginning();
             tryVerify(() => !page.flickable.settling && newestIsAtTheBottom());
+        }
+
+        function test_a_late_failure_leads_to_the_services(): void {
+            const message = findChild(page, "lateFailures");
+            verify(!message.visible);
+
+            const failure = unit => ({
+                        key: "system:" + unit,
+                        unit: unit,
+                        of_user: false
+                    });
+            fakeUnits.new_failures = [failure("a.service"), failure("b.service")];
+            lines.explanations = lines.recorded.like("explanations", {
+                run: {
+                    key: "unit-failed",
+                    names: ["a.service"]
+                }
+            });
+            verify(message.visible);
+            verify(message.text.includes("b.service"));
+            verify(!message.text.includes("a.service"));
+
+            message.actions[0].trigger();
+            compare(fakeUnits.openKey, "system:b.service");
+            compare(fakeApp.section, "services");
+            message.actions[1].trigger();
+            verify(!message.visible);
+            lines.explanations = lines.recorded.like("explanations", {});
         }
 
         // Every seventh line wraps, so the heights the view assumes are wrong.

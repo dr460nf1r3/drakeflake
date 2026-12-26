@@ -30,6 +30,7 @@ QtObject {
     property QtObject pullsModel: null
     property QtObject installedModel: null
     property QtObject vulnerabilityModel: null
+    property QtObject unitsModel: null
     property QtObject upgradeModel: null
     property QtObject secretsModel: null
     property QtObject targetsModel: null

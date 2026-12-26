@@ -11,20 +11,6 @@ const HASH_CHARS: usize = 32;
 const BASE32: &str = "0123456789abcdfghijklmnpqrsvwxyz";
 /// colmena reads these in `--on` as a list, a tag, a glob or a separator.
 const SELECTOR_CHARS: [char; 5] = [',', '@', '*', '?', '['];
-const UNIT_SUFFIXES: [&str; 11] = [
-    ".service",
-    ".socket",
-    ".target",
-    ".timer",
-    ".mount",
-    ".automount",
-    ".swap",
-    ".path",
-    ".slice",
-    ".scope",
-    ".device",
-];
-const MAX_UNIT_CHARS: usize = 256;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Refused;
@@ -89,37 +75,6 @@ impl From<StorePath> for String {
 impl fmt::Display for StorePath {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
-    }
-}
-
-/// A systemd unit name with a known suffix, as `journalctl -u` takes it.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct UnitName(String);
-
-impl UnitName {
-    #[must_use = "only reads the name"]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl FromStr for UnitName {
-    type Err = Refused;
-
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let chars_ok = text
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || ":_.@\\-".contains(ch));
-
-        let suffix_ok = UNIT_SUFFIXES
-            .iter()
-            .any(|suffix| text.len() > suffix.len() && text.ends_with(suffix));
-
-        if chars_ok && suffix_ok && text.len() <= MAX_UNIT_CHARS && !text.starts_with('-') {
-            Ok(Self(text.to_owned()))
-        } else {
-            Err(Refused)
-        }
     }
 }
 

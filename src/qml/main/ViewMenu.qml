@@ -77,6 +77,12 @@ KeyMenu {
 
     SectionItem {
         app: viewMenu.app
+        section: "services"
+        shown: Sections.offered("services", viewMenu.app.macos, viewMenu.app.systemModel.capabilities.whole_system)
+    }
+
+    SectionItem {
+        app: viewMenu.app
         section: "installed"
     }
 

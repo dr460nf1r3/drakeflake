@@ -4,23 +4,16 @@ use core::time::Duration;
 use std::path::Path;
 
 use drakeflake_exec::Context;
+use drakeflake_units::{Cut, UnitName, capped, denies_access};
 
-use crate::checks::{NodeName, UnitName};
+use crate::checks::NodeName;
 use crate::colmena::{Colmena, failure};
 use crate::error::FleetError;
 use crate::exec::{Exec, FAILED, SUCCEEDED, UNREACHABLE, exec_args, node_lines};
 use crate::quote::remote_command;
 use crate::status::clean;
 
-/// Text kept of the end of a log. The rest is cut, since a node decides how much it prints.
-pub const MAX_LOG_BYTES: usize = 256 * 1024;
 const MAX_OUTPUT: usize = 4 * 1024 * 1024;
-/// How the lines of `journalctl` itself start for a user outside `systemd-journal`, `adm` and
-/// `wheel`. A log entry starts with its time, so a unit that logs these words does not match.
-const NO_ACCESS: [&str; 2] = [
-    "No journal files were opened due to insufficient permissions",
-    "Hint: You are currently not seeing messages from other users and the system",
-];
 
 #[derive(Debug, Clone, Copy)]
 pub struct JournalRequest<'a> {
@@ -43,12 +36,6 @@ pub enum Journal {
     NoAccess,
     Unreachable,
     Failed(Option<String>),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Cut {
-    Whole,
-    AtLimit,
 }
 
 impl Colmena {
@@ -110,10 +97,7 @@ pub fn journal_of<'a>(
 ) -> Journal {
     let lines: Vec<&str> = node_lines(node.as_str(), output).collect();
 
-    if lines
-        .iter()
-        .any(|line| NO_ACCESS.iter().any(|hint| line.starts_with(hint)))
-    {
+    if lines.iter().any(|line| denies_access(line)) {
         return Journal::NoAccess;
     }
 
@@ -139,24 +123,12 @@ pub fn journal_of<'a>(
         .filter(|line| line.trim() != SUCCEEDED)
         .collect();
 
-    capped(body.join("\n").trim_matches('\n'))
-}
-
-fn capped(text: &str) -> Journal {
-    if text.len() <= MAX_LOG_BYTES {
-        return Journal::Lines {
-            text: text.to_owned(),
-            cut: Cut::Whole,
-        };
-    }
-
-    let start = text.ceil_char_boundary(text.len() - MAX_LOG_BYTES);
-    let (_, tail) = text.split_at(start);
-    let whole_lines = tail.split_once('\n').map_or(tail, |(_, rest)| rest);
+    let body = body.join("\n");
+    let (text, cut) = capped(body.trim_matches('\n'));
 
     Journal::Lines {
-        text: whole_lines.to_owned(),
-        cut: Cut::AtLimit,
+        text: text.to_owned(),
+        cut,
     }
 }
 

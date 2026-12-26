@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stands for the journal. The log of leftover is one that the user may not read.
+case " $* " in
+*" --after-cursor="*) echo '-- No entries --' ;;
+*" leftover.service "*)
+	echo 'No journal files were opened due to insufficient permissions.' >&2
+	exit 1
+	;;
+*)
+	echo '2026-12-26T10:00:01+0100 testhost sshd[812]: Missing privilege separation directory: <b>/run/sshd</b>'
+	echo '2026-12-26T10:00:01+0100 testhost systemd[1]: sshd.service: Failed with result exit-code.'
+	echo '-- cursor: s=1;i=2'
+	;;
+esac

@@ -44,6 +44,7 @@ drakeflake-impact.workspace = true
 drakeflake-log.workspace = true
 drakeflake-open.workspace = true
 drakeflake-sops.workspace = true
+drakeflake-units.workspace = true
 drakeflake-vulnix.workspace = true
 log.workspace = true
 qtbridge.workspace = true

@@ -21,6 +21,8 @@ debug output is filtered.
   `tests/fixtures/store` answers for flakes that are read before they are added,
   test builds and the impact check. It hands every other call to the real one. A
   new command of the app that reaches the network or builds needs an answer there.
+- `systemctl` and `journalctl` come from `tests/fixtures/units`, so no step reads or
+  changes a real service. The calls land in `bin/units-calls`.
 - `plain`, `hm` and `darwin` use the fixtures `testflake`, `hmflake` and
   `darwinflake`, in the step order of `SelfTest.qml`.
 - `missing` runs only `selftest/missing.js`, with no flake folder.

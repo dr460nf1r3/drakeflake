@@ -207,6 +207,27 @@ committed to git when the rebuild fails, see
 > **Note:** **Restore Previous File** only writes the generated file back. It
 > does not rebuild. Apply again to use the restored settings.
 
+## A service failed after a switch
+
+**Symptoms**
+
+- The **Console** says **Services that fail since the switch**, or the tray menu
+  shows **Failed services**.
+
+**Cause**
+
+The new system is active, but at least one of its services ended with an error.
+
+**Solution**
+
+1. Open the **Services** page. The failed service is at the top.
+2. Click it and select **Show Log**. The last lines usually name the problem.
+3. Change the option that is listed under **Settings** and apply again. See
+   [Services](services.md) for details.
+
+If you need the service right away, go back to the earlier system on the
+[Generations](maintenance.md#generations) page.
+
 ## "owned by root but writable by its group"
 
 **Symptoms**

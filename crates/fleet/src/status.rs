@@ -5,11 +5,12 @@ mod facts;
 
 use std::collections::BTreeMap;
 
+use drakeflake_units::UnitName;
 pub use exec::{labelled, nodes_in, reach_of};
 pub use facts::clean;
 use facts::{Df, VersionJson};
 
-use crate::checks::{StorePath, UnitName};
+use crate::checks::StorePath;
 
 /// Sent through `sh -c` as one quoted word. It reads, never writes, and never exits 255.
 pub const STATUS_SCRIPT: &str = include_str!("script/status.sh");

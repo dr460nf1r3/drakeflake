@@ -158,6 +158,9 @@ if [ "$kind" = plain ]; then
 	chmod +x "$dir/bin/nh"
 fi
 cp "$repo/tests/fixtures/vulnix/vulnix" "$dir/bin/vulnix"
+# No step reads or changes the services of the real machine.
+cp "$repo/tests/fixtures/units/systemctl" "$repo/tests/fixtures/units/journalctl" "$dir/bin/"
+chmod +x "$dir/bin/systemctl" "$dir/bin/journalctl"
 cp "$repo/tests/fixtures/sops/sops" "$dir/bin/sops"
 cp "$repo/tests/fixtures/checkup/deadnix" "$repo/tests/fixtures/checkup/statix" "$dir/bin/"
 # A new file would make the clean git tree of the hive dirty.

@@ -29,34 +29,6 @@ fn store_path_refuses_anything_else() {
 }
 
 #[test]
-fn unit_name_takes_systemd_names() {
-    for good in [
-        "sshd.service",
-        "getty@tty1.service",
-        "dev-disk-by\\x2dlabel-nixos.device",
-        "nix-gc.timer",
-    ] {
-        assert_eq!(good.parse::<UnitName>().unwrap().as_str(), good);
-    }
-}
-
-#[test]
-fn unit_name_refuses_options_and_unknown_suffixes() {
-    for bad in [
-        "",
-        ".service",
-        "-f.service",
-        "sshd",
-        "sshd.conf",
-        "a b.service",
-        "a;id.service",
-        "a/b.service",
-    ] {
-        assert_eq!(bad.parse::<UnitName>(), Err(Refused), "{bad}");
-    }
-}
-
-#[test]
 fn node_name_refuses_selector_syntax() {
     for bad in [
         "", "-x", "a,b", "@web", "a*", "a?", "a[1]", "a b", "a\tb", "a\nb",

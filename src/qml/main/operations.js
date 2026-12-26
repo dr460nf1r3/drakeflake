@@ -63,6 +63,12 @@ function describe(name) {
             quit: qsTr("Quit while the log of a unit is being read?"),
             effect: qsTr("The log is cut off. Nothing changes.")
         };
+    case "unit":
+        return {
+            doing: qsTr("Changing a service…"),
+            quit: qsTr("Quit while a service is being changed?"),
+            effect: qsTr("systemd goes on with what it already started.")
+        };
     case "own-files":
         return {
             doing: qsTr("Changing your files…"),

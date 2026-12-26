@@ -1,0 +1,148 @@
+{
+  "examples": {
+    "log": [
+      {
+        "cut": false,
+        "error": "",
+        "state": "ready",
+        "text": "a line"
+      },
+      {}
+    ],
+    "new_failures": [
+      [
+        {
+          "key": "system:nginx.service",
+          "of_user": false,
+          "unit": "nginx.service"
+        }
+      ]
+    ],
+    "opened": [
+      {
+        "actions": [],
+        "active": "",
+        "disruptive": false,
+        "error": "",
+        "key": "system:nginx.service",
+        "known": true,
+        "load": "",
+        "of_user": false,
+        "origin": {
+          "more": 0,
+          "option": "",
+          "package": "",
+          "parent": "",
+          "places": [
+            {
+              "display": "a.nix",
+              "file": "/flake/a.nix",
+              "line": 3,
+              "local": true
+            }
+          ],
+          "settings": [
+            {
+              "name": "services.nginx.enable",
+              "on": true
+            },
+            {
+              "name": "services.nginx.package",
+              "on": null
+            }
+          ],
+          "source": "elsewhere"
+        },
+        "restarts": 0,
+        "result": "",
+        "sub": "",
+        "unit": "nginx.service"
+      },
+      {
+        "actions": [],
+        "active": "",
+        "disruptive": false,
+        "error": "",
+        "key": "system:nginx.service",
+        "known": false,
+        "load": "",
+        "of_user": false,
+        "origin": null,
+        "restarts": 0,
+        "result": "",
+        "sub": "",
+        "unit": "nginx.service"
+      },
+      {}
+    ]
+  },
+  "properties": {
+    "definitions_error": "string",
+    "error": "string",
+    "here": "bool",
+    "loading": "bool",
+    "log": "json",
+    "new_failures": "json",
+    "opened": "json",
+    "revision": "int"
+  },
+  "signals": {
+    "log_changed": {
+      "returns": "void",
+      "takes": []
+    },
+    "opened_changed": {
+      "returns": "void",
+      "takes": []
+    },
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "act": {
+      "returns": "void",
+      "takes": [
+        "action: string"
+      ]
+    },
+    "close": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "filter": {
+      "returns": "void",
+      "takes": [
+        "query: string",
+        "with_all: bool"
+      ]
+    },
+    "forget_new_failures": {
+      "returns": "void",
+      "takes": []
+    },
+    "load": {
+      "returns": "void",
+      "takes": []
+    },
+    "look_again": {
+      "returns": "void",
+      "takes": []
+    },
+    "open": {
+      "returns": "void",
+      "takes": [
+        "key: string"
+      ]
+    },
+    "show_log": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

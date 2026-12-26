@@ -371,7 +371,7 @@ DrakeFlake, where you decide what to do. The tray itself changes nothing.
 | -------------------------------- | --------------------------------------------------------------------- |
 | An input that can be updated     | [Inputs](inputs.md)                                                   |
 | A restart is needed              | [Generations](maintenance.md#generations)                             |
-| Failed services                  | the [Console](applying.md#the-console)                                |
+| Failed services                  | [Services](services.md)                                               |
 | Low disk space                   | [Cleanup](maintenance.md#cleanup)                                     |
 | Staged changes                   | [Changes](applying.md)                                                |
 | A system changed elsewhere       | [Generations](maintenance.md#generations)                             |

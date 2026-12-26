@@ -18,6 +18,12 @@ Kirigami.ScrollablePage {
     readonly property var consoleModel: page.app.consoleModel
     readonly property var explanations: page.consoleModel.explanations
     readonly property bool running: page.system.running
+    // The card already names those that failed during the run.
+    readonly property var lateFailures: {
+        const run = page.explanations.run;
+        const named = run?.key === "unit-failed" ? run.names : [];
+        return page.running ? [] : page.app.unitsModel.new_failures.filter(failure => !named.includes(failure.unit));
+    }
     readonly property color textColor: page.app.consoleColors.loaded ? page.app.consoleColors.text : Kirigami.Theme.textColor
     readonly property int terminalColumns: Math.floor((list.width - scrollBar.width - Kirigami.Units.largeSpacing * 2) / metrics.advanceWidth("M")) - 1
     readonly property int terminalRows: Math.floor(list.height / (metrics.lineSpacing + Kirigami.Units.smallSpacing * 2)) - 1
@@ -121,6 +127,36 @@ Kirigami.ScrollablePage {
             app: page.app
             explained: page.running ? null : page.explanations.run ?? page.explanations.load
             trace: page.explanations.trace
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "lateFailures"
+            Layout.fillWidth: true
+            position: Kirigami.InlineMessage.Position.Header
+            visible: page.lateFailures.length > 0
+            type: Kirigami.MessageType.Warning
+            text: qsTr("Services that fail since the switch: %1").arg(page.lateFailures.map(failure => failure.unit).join(", "))
+
+            // The built-in close button writes `visible` and ends its binding.
+            actions: [
+                Kirigami.Action {
+                    objectName: "showServices"
+                    text: qsTr("Show Services")
+                    icon.name: "view-process-system"
+
+                    onTriggered: {
+                        page.app.unitsModel.open(page.lateFailures[0].key);
+                        page.app.showSection("services");
+                    }
+                },
+                Kirigami.Action {
+                    text: qsTr("Dismiss")
+                    icon.name: "dialog-close"
+                    displayHint: Kirigami.DisplayHint.IconOnly
+
+                    onTriggered: page.app.unitsModel.forget_new_failures()
+                }
+            ]
         }
     }
     background: Rectangle {

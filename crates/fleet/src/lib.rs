@@ -34,14 +34,15 @@ pub use bootstrap::{
     Bootstrap, BootstrapOptions, BootstrapTarget, DEFAULT_SSH_PORT, HardwareConfig,
     NIXOS_ANYWHERE_ENV, Network, PerRun, bootstrap_args, is_local_target,
 };
-pub use checks::{NodeName, StorePath, UnitName};
+pub use checks::{NodeName, StorePath};
 pub use colmena::{COLMENA_ENV, Colmena, StatusRequest, local_status};
 pub use deploy::{BuildOnTarget, Choice, DeployOptions, Goal};
+pub use drakeflake_units::{Cut, UnitName};
 pub use error::FleetError;
 pub use expected::{Expected, InSync};
 pub use guard::{GuardAnswer, GuardRequest, GuardStep};
 pub use health::{Health, Unhealthy, health};
-pub use journal::{Cut, Journal, JournalRequest};
+pub use journal::{Journal, JournalRequest};
 pub use node::{Broken, Node, drop_shared_host_names, parse_nodes};
 pub use progress::{NodeProgress, Progress, RunEnd, Skipped};
 pub use quote::shell_quote;

@@ -89,6 +89,11 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component services: Component {
+        ServicesPage {
+            app: pages.app
+        }
+    }
     readonly property Component vulnerabilities: Component {
         VulnerabilitiesPage {
             app: pages.app

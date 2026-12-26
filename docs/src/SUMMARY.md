@@ -18,6 +18,7 @@
 - [Reviewing and applying](applying.md)
 - [Flake inputs](inputs.md)
 - [Binary caches](binary-caches.md)
+- [Services](services.md)
 - [Installed](installed.md)
 - [Vulnerabilities](vulnerabilities.md)
 - [Upgrade Assistant](upgrade.md)

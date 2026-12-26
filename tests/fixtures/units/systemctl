@@ -1,0 +1,64 @@
+#!/bin/sh
+# Stands for systemd, so no step reads or changes the units of the real machine.
+# sshd fails until something starts it. The description of leftover tries to be markup.
+dir=$(dirname "$0")
+manager=system
+[ "$1" = --user ] && {
+	manager=user
+	shift
+}
+echo "$manager $*" >>"$dir/units-calls"
+
+verb=$1
+for unit; do :; done
+
+ssh_active=failed ssh_sub=failed ssh_result=exit-code
+[ -e "$dir/units-sshd-runs" ] && ssh_active=active ssh_sub=running ssh_result=success
+
+shown() {
+	cat <<EOF
+Id=$1
+LoadState=loaded
+ActiveState=$2
+SubState=$3
+Result=$4
+NRestarts=0
+FragmentPath=
+CanStart=yes
+CanStop=yes
+CanReload=no
+RefuseManualStart=no
+RefuseManualStop=no
+EOF
+}
+
+case "$manager $verb" in
+"system list-units")
+	cat <<EOF
+[{"unit":"nscd.service","load":"loaded","active":"active","sub":"running","description":"Name Service Cache Daemon"},
+{"unit":"sshd.service","load":"loaded","active":"$ssh_active","sub":"$ssh_sub","description":"SSH Daemon"},
+{"unit":"leftover.service","load":"loaded","active":"active","sub":"running","description":"<b>Old</b> <img src=\"file:///leftover.png\"> service"}]
+EOF
+	;;
+"user list-units") echo '[{"unit":"pipewire.service","load":"loaded","active":"active","sub":"running","description":"PipeWire"}]' ;;
+"system list-unit-files") echo '[{"unit_file":"sshd.service","state":"enabled","preset":null},{"unit_file":"getty@.service","state":"enabled","preset":null}]' ;;
+"user list-unit-files") echo '[]' ;;
+*" show")
+	case $unit in
+	'*') shown sshd.service "$ssh_active" "$ssh_sub" "$ssh_result" ;;
+	sshd.service) shown "$unit" "$ssh_active" "$ssh_sub" "$ssh_result" ;;
+	*) shown "$unit" active running success ;;
+	esac
+	;;
+"system start" | "system restart")
+	[ "$unit" = sshd.service ] || {
+		echo "Failed to restart $unit: Access denied" >&2
+		exit 1
+	}
+	touch "$dir/units-sshd-runs"
+	;;
+*)
+	echo "the self-test knows no systemctl $*" >&2
+	exit 1
+	;;
+esac

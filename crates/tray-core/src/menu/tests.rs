@@ -166,7 +166,7 @@ fn single_findings_open_their_page() {
         lines[..13],
         [
             "Restart to finish the update (new kernel) -> generations",
-            "Failed services: nginx.service -> log",
+            "Failed services: nginx.service -> services",
             "Low disk space: 1.0 GiB free for Nix -> cleanup",
             "The system was changed outside DrakeFlake -> generations",
             "12 old generations can be cleaned up -> cleanup",

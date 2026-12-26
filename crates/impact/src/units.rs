@@ -1,18 +1,16 @@
 //! What a switch does to the units, estimated from the unit files of both systems and the active units.
 //! Only root can ask NixOS itself.
 
-use core::time::Duration;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
 use drakeflake_exec::Context;
-use drakeflake_fleet::{UnitChanges, UnitName};
+use drakeflake_fleet::UnitChanges;
+use drakeflake_units::{Manager, UnitName, Which, list};
 
 const UNITS: &str = "etc/systemd/system";
 const KINDS: [&str; 4] = ["service", "socket", "timer", "path"];
-
-const TIMEOUT: Duration = Duration::from_secs(10);
 
 struct Units {
     /// Each with the text of its file and drop-ins.
@@ -110,25 +108,11 @@ fn read_unit(path: &Path) -> Option<String> {
 
 /// The units NixOS would look at in a switch now. `None` when systemd does not say.
 pub fn active(exec: &Context) -> Option<BTreeSet<UnitName>> {
-    let args = [
-        "list-units",
-        "--state=active,activating",
-        "--plain",
-        "--no-legend",
-        "--no-pager",
-    ];
+    let units = list(exec, Manager::System, Which::Running)
+        .inspect_err(|error| log::debug!("the active units are unknown: {error}"))
+        .ok()?;
 
-    let listed = exec
-        .probe("systemctl", args, TIMEOUT)
-        .ok()
-        .filter(|captured| captured.success() && captured.raw_stdout().is_none())?;
-
-    let units = listed.stdout().lines();
-    Some(
-        units
-            .filter_map(|line| line.split_whitespace().next()?.parse().ok())
-            .collect(),
-    )
+    Some(units.into_iter().map(|unit| unit.name).collect())
 }
 
 /// Without `active`, every unit of the running system counts as running.

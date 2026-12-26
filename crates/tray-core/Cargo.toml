@@ -21,6 +21,7 @@ drakeflake-log.workspace = true
 drakeflake-open.workspace = true
 drakeflake-pulls.workspace = true
 drakeflake-request.workspace = true
+drakeflake-units.workspace = true
 drakeflake-vulnix.workspace = true
 # Free space under /nix (statvfs) and the priority of the background evaluation.
 rustix = { workspace = true, features = ["fs", "process", "thread"] }

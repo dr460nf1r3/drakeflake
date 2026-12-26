@@ -42,13 +42,6 @@ fn staged_edits_are_counted_over_all_systems() {
 }
 
 #[test]
-fn failed_units_are_parsed() {
-    let output = "nginx.service loaded failed failed nginx\n● backup.service loaded failed failed Backup\n\n";
-    assert_eq!(failed_units_in(output), ["nginx.service", "backup.service"]);
-    assert_eq!(failed_units_in(""), Vec::<String>::new());
-}
-
-#[test]
 fn space_is_low_below_five_gib_or_a_tenth() {
     assert!(is_low(4 * GIB, 1000 * GIB));
     assert!(is_low(8 * GIB, 100 * GIB));
@@ -128,7 +121,7 @@ fn only_newly_failed_services_are_named() {
 
     assert_eq!(
         *shown.borrow(),
-        ["Services failed: backup.service failed. Check `systemctl status` for the reason."]
+        ["Services failed: backup.service failed. Open DrakeFlake → Services for the reason."]
     );
 }
 
@@ -152,12 +145,12 @@ fn reports_that_are_turned_off_read_nothing() {
 fn failed_services_come_from_systemctl_through_the_runner() {
     use drakeflake_exec::testing::{ScriptedRunner, success};
 
-    let (runner, exec) =
-        ScriptedRunner::answering(vec![Ok(success("● a.service loaded failed\n"))]);
+    let (runner, exec) = ScriptedRunner::answering(vec![Ok(success(
+        r#"[{"unit":"a.service","active":"failed","sub":"failed","description":"A"},
+                {"unit":"b.timer","active":"failed","sub":"failed","description":"B"}]"#,
+    ))]);
 
     assert_eq!(failed_units(&exec), ["a.service"]);
 
-    let calls = runner.calls();
-    assert_eq!(calls[0].program, "systemctl");
-    assert_eq!(calls[0].timeout, SYSTEMCTL_TIMEOUT);
+    assert_eq!(runner.calls()[0].program, "systemctl");
 }
