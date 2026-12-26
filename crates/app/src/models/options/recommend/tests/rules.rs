@@ -39,6 +39,7 @@ fn a_linux_system_is_asked_for_what_is_off() {
         ("nh not known", linux().unknown(NH), None),
         ("copies in the store", linux().off([AUTO_OPTIMISE]), copies),
         ("no schedule", linux().off([OPTIMISE]), None),
+        ("no direnv", linux().off([DIRENV]), Some(("direnv", DIRENV))),
     ]);
 }
 

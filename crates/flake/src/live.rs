@@ -1,4 +1,5 @@
 mod errors;
+mod templates;
 
 use std::time::Instant;
 

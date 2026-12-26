@@ -292,6 +292,16 @@
     </message>
     <message>
         <location line="+4"/>
+        <source>Load dev shells with direnv</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Opens the dev shell of a project when you enter its folder in a terminal, once you have allowed that folder. Open a new terminal after the change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>%1 system generations are kept</source>
         <translation type="unfinished"></translation>
     </message>
@@ -550,6 +560,19 @@
     </message>
 </context>
 <context>
+    <name>AddPackageSheet</name>
+    <message>
+        <location filename="../src/qml/pages/devshells/AddPackageSheet.qml" line="+25"/>
+        <source>Add a Package</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>It is added to the shell %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>AddPullSheet</name>
     <message>
         <location filename="../src/qml/pages/pulls/AddPullSheet.qml" line="+39"/>
@@ -600,7 +623,7 @@
 <context>
     <name>AppMenu</name>
     <message>
-        <location filename="../src/qml/main/AppMenu.qml" line="+85"/>
+        <location filename="../src/qml/main/AppMenu.qml" line="+74"/>
         <source>File</source>
         <translation type="unfinished"></translation>
     </message>
@@ -620,52 +643,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>Edit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Undo</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Redo</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Cut</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Copy</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Paste</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Select All</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Find in Page</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Settings…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+15"/>
+        <location line="+22"/>
         <source>Window</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2661,12 +2639,12 @@
 <context>
     <name>CustomiseHeader</name>
     <message>
-        <location filename="../src/qml/pages/customise/CustomiseHeader.qml" line="+45"/>
+        <location filename="../src/qml/pages/customise/CustomiseHeader.qml" line="+44"/>
         <source>Arguments</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Patches and Flags</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3687,6 +3665,184 @@
     </message>
 </context>
 <context>
+    <name>DevShellsPage</name>
+    <message>
+        <location filename="../src/qml/pages/devshells/templates.js" line="+7"/>
+        <source>Empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Rust</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Python</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>JavaScript</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Go</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>C and C++</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Java</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/qml/pages/DevShellsPage.qml" line="+39"/>
+        <source>Dev Shells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>New Shell…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Start a project in this folder, or get the lines for a flake.nix that exists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Add Folder…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Show the shells of another project here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Read Again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Cleanup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Shells that direnv keeps, with their size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Choose the folder of a project</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Review Dev Shell</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>A git repository is created in the folder first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>If the shell can be evaluated, direnv is allowed to load it whenever you enter the folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>The flake that is loaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Choose a folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Take the folder out of this list. Its files stay.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>This folder is not in a git repository. Nix copies all of it to the store when it reads the shells, with build output and any secret in it. Every user of this computer can read the store.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Read Anyway</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>The flake has shells for one more platform.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The flake has shells for %1 more platforms.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Reading the dev shells…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>No folder yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>No dev shells here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The folder is gone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Nix evaluates the flake of the project. Nothing is built.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Add the folder of a project to see its dev shells, or an empty one to start a project.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>“New Shell” brings the tools of a project together without installing them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>DifferenceRow</name>
     <message>
         <location filename="../src/qml/pages/history/DifferenceRow.qml" line="+53"/>
@@ -3734,6 +3890,54 @@
     <message>
         <location line="+13"/>
         <source>The documentation could not be read: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>EditMenu</name>
+    <message>
+        <location filename="../src/qml/main/EditMenu.qml" line="+26"/>
+        <source>Edit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Undo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Redo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Cut</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Paste</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Select All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Find in Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Settings…</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6157,12 +6361,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Show which options two commits of the flake set differently</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6193,17 +6392,17 @@
     </message>
     <message>
         <location line="+0"/>
-        <source>%1 settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>1 package</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
         <source>%1 packages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6237,7 +6436,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-61"/>
+        <source>Show which options two commits of the flake set differently</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+61"/>
         <source>Reading earlier settings…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6758,21 +6962,11 @@
     <name>InputPlanPage</name>
     <message>
         <location filename="../src/qml/pages/inputs/InputPlanPage.qml" line="+23"/>
-        <source>Remove Input</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>Review Input</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>Changing the files…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>Preparing the changes…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6782,18 +6976,28 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="-4"/>
+        <source>Remove Input</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Changing the files…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
         <source>%1 is no longer in flake.nix.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>%1 is in flake.nix. Its modules are staged. Apply them on the Changes page.</source>
+        <source>%1 is in flake.nix.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>%1 is in flake.nix.</source>
+        <source>%1 is in flake.nix. Its modules are staged. Apply them on the Changes page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7415,27 +7619,17 @@
 <context>
     <name>LogPage</name>
     <message>
-        <location filename="../src/qml/pages/LogPage.qml" line="+56"/>
-        <source>Cancel</source>
+        <location filename="../src/qml/pages/LogPage.qml" line="+40"/>
+        <source>Working… output appears below.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
-        <source>Copy</source>
+        <location line="+2"/>
+        <source>Done.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
-        <source>Clear</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-32"/>
-        <source>Console</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-4"/>
+        <location line="+2"/>
         <source>Cancelled. You can restore the previous file.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7445,7 +7639,27 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+1"/>
+        <source>Failed. Check the output below. You can restore the previous file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Failed. Check the output below.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Console</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Restore Previous File</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7455,12 +7669,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+5"/>
+        <source>Copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Copy the whole output</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+5"/>
+        <source>Clear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Clear the console</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7475,27 +7699,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-68"/>
-        <source>Working… output appears below.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Done.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Failed. Check the output below. You can restore the previous file.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Failed. Check the output below.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+93"/>
+        <location line="+30"/>
         <source>Services that fail since the switch: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7576,7 +7780,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+175"/>
+        <location filename="../src/qml/Main.qml" line="+176"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7815,17 +8019,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>The domain of the site.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+4"/>
         <source>The name of the new entry.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="-2"/>
+        <source>The domain of the site.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>Name of the entry</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7844,12 +8048,12 @@
     </message>
     <message>
         <location line="+0"/>
-        <source>Related to %1</source>
+        <source>You use %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>You use %1</source>
+        <source>Related to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7898,6 +8102,80 @@
     <message>
         <location line="+1"/>
         <source>Path inside the flake</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NewShellSheet</name>
+    <message>
+        <location filename="../src/qml/pages/devshells/NewShellSheet.qml" line="+55"/>
+        <source>New Dev Shell</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Review…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The folder has a flake.nix already, which only you change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the files before they are written</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>This folder has a flake.nix already. Choose what the shell needs and paste the lines below into its outputs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>This writes a flake.nix with one shell to %1. The file is yours from then on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <location line="+12"/>
+        <source>Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>More packages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Create a git repository</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Without git, Nix copies the whole folder to the store each time it reads the flake, with build output and any secret in it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Let direnv load the shell when you enter the folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>The folder has an .envrc already. It is neither changed nor allowed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The .envrc is for direnv, which this computer does not have. The Actions page can turn it on.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7992,12 +8270,12 @@
     </message>
     <message>
         <location line="+14"/>
-        <source>Done</source>
+        <source>Change</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Change</source>
+        <source>Done</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8129,12 +8407,12 @@
     <name>NodePending</name>
     <message>
         <location filename="../src/qml/pages/fleet/NodePending.qml" line="+43"/>
-        <source>and 1 more</source>
+        <source>and %1 more</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>and %1 more</source>
+        <source>and 1 more</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8746,9 +9024,17 @@
     </message>
 </context>
 <context>
+    <name>PackageChips</name>
+    <message>
+        <location filename="../src/qml/pages/devshells/PackageChips.qml" line="+34"/>
+        <source>Remove %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PackageChoice</name>
     <message>
-        <location filename="../src/qml/pages/customise/PackageChoice.qml" line="+33"/>
+        <location filename="../src/qml/pages/customise/PackageChoice.qml" line="+35"/>
         <source>Search all packages…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8758,12 +9044,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="-18"/>
         <source>Any package can be chosen. Most do not fit.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+30"/>
         <source>No package with this name</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8773,12 +9059,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-31"/>
         <source>Nothing similar was found. Search for a package.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+78"/>
         <source>used by nixpkgs</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9201,11 +9487,6 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>Search %1 packages in %2…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>Search %1 packages…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9215,17 +9496,22 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>Searching by command needs the command index (nix-index, updated weekly, about 100 MB).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="+12"/>
         <source>Download</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="-33"/>
+        <source>Search %1 packages in %2…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Searching by command needs the command index (nix-index, updated weekly, about 100 MB).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+30"/>
         <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9630,12 +9916,12 @@
     <name>PolicyDialog</name>
     <message>
         <location filename="../src/qml/pages/packages/PolicyDialog.qml" line="+44"/>
-        <source>Your flake creates its package set itself, so this setting in the generated file would stop the build. Add this where the package set is created. It is passed on in %1.</source>
+        <source>Your flake creates its package set itself, so this setting in the generated file would stop the build. Add this where the package set is created.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Your flake creates its package set itself, so this setting in the generated file would stop the build. Add this where the package set is created.</source>
+        <source>Your flake creates its package set itself, so this setting in the generated file would stop the build. Add this where the package set is created. It is passed on in %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11851,6 +12137,95 @@
     </message>
 </context>
 <context>
+    <name>ShellOutcome</name>
+    <message>
+        <location filename="../src/qml/pages/devshells/ShellOutcome.qml" line="+18"/>
+        <source>direnv was not allowed to load the folder: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Writing the files…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Checking the shell…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The shell can be used. The first start downloads its packages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The files are written, but the shell cannot be evaluated: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The files were not written. The Console says why.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The change is undone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Undo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Dismiss</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ShellPackageSearch</name>
+    <message>
+        <location filename="../src/qml/pages/devshells/ShellPackageSearch.qml" line="+4"/>
+        <source>This searches the nixpkgs of the loaded system. The nixpkgs of the project can lack a package or have another version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ShellRow</name>
+    <message>
+        <location filename="../src/qml/pages/devshells/ShellRow.qml" line="+54"/>
+        <source>runs commands at the start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Add Package…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Open Terminal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Nix has no way to open a shell with this name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>No packages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Change the packages of this shell in its file. %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ShowMoreFooter</name>
     <message>
         <location filename="../src/qml/components/ShowMoreFooter.qml" line="+21"/>
@@ -13764,7 +14139,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+163"/>
+        <location line="+168"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14553,6 +14928,21 @@
     <message>
         <location line="+0"/>
         <source>substituters cachix trusted public keys nix-community</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Dev Shells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Open or start the shell of a project</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>nix develop direnv devshell mkshell project toolchain</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -16695,6 +17085,21 @@
     </message>
     <message>
         <location line="+4"/>
+        <source>Writing the files of the dev shell…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Quit while the files of the dev shell are being written?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>New files can stay without a flake.lock. Nothing of the system changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Building the nodes for the review…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17294,6 +17699,16 @@
     <message>
         <location line="+2"/>
         <source>Follow a change from the pull request to your system</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Dev Shells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Tools for a project that are not installed on the system</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

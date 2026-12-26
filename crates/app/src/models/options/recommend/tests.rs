@@ -309,7 +309,7 @@ fn only_the_options_of_the_place_are_read() {
         names
     };
 
-    let everywhere = [NIX, MANUAL, NH, NH_CLEAN, COLLECT];
+    let everywhere = [NIX, MANUAL, NH, NH_CLEAN, COLLECT, DIRENV];
 
     assert_eq!(
         read(LINUX),

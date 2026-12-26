@@ -119,6 +119,11 @@ KeyMenu {
 
     SectionItem {
         app: viewMenu.app
+        section: "devshells"
+    }
+
+    SectionItem {
+        app: viewMenu.app
         section: "fleet"
         shown: viewMenu.app.fleetModel?.available === true
     }

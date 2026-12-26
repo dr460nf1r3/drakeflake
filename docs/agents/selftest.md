@@ -21,6 +21,9 @@ debug output is filtered.
   `tests/fixtures/store` answers for flakes that are read before they are added,
   test builds and the impact check. It hands every other call to the real one. A
   new command of the app that reaches the network or builds needs an answer there.
+- The steps of the Dev Shells page work in two throwaway folders of the run,
+  `project` and `broken`. The `direnv` of `tests/fixtures/devshell` and the
+  terminal of `plain` only record what they are told in `shots/`.
 - `systemctl` and `journalctl` come from `tests/fixtures/units`, so no step reads or
   changes a real service. The calls land in `bin/units-calls`.
 - `plain`, `hm` and `darwin` use the fixtures `testflake`, `hmflake` and

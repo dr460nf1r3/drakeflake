@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in for direnv in the self-test. It records what it was told and allows nothing.
+printf '%s\n' "$PWD" "$@" >"$DRAKEFLAKE_SELFTEST_DIR/direnv-command.txt"

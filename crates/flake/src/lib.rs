@@ -5,6 +5,7 @@ mod changed;
 mod command;
 mod customise;
 mod definitions;
+mod dev_shells;
 mod discover;
 mod entries;
 mod error;
@@ -50,16 +51,19 @@ pub use customise::{
     evaluate_customised, fetch_customised, package_facts,
 };
 pub use definitions::{Definitions, definitions};
+pub use dev_shells::{
+    DevShell, DevShells, ShellFacts, ShellPackage, check_shell, read_shells, shell_installable,
+};
 pub use discover::find_system_flakes;
 pub use drakeflake_explain::{Fix, Problem};
 pub use entries::{Entries, EntryDefinition, entries};
 pub use error::{FlakeError, FlakeProblem, HostProblem, LockError};
 pub use expr::{EVAL_VERSION, UNDOCUMENTED};
 pub use flake_target::{
-    SystemKind, Target, folder_ref, local_flake_dir, normalize_flake, same_flake, source_file,
-    source_prefix, store_relative, validate_host,
+    SystemKind, Target, folder_ref, git_root, local_flake_dir, normalize_flake, same_flake,
+    source_file, source_prefix, store_relative, validate_host,
 };
-pub use foreign::{BadReference, FlakeReference, Misplaced, Offer, Output, read_offer};
+pub use foreign::{BadReference, FlakeReference, Misplaced, Offer, Output, platform, read_offer};
 pub use hardware::configured_hardware;
 pub use hive::{Hive, colmena_from_input, find_hive, nixos_anywhere_from_input};
 pub use home_owner::{HomeOwner, home_owner};

@@ -629,6 +629,7 @@ dependencies = [
  "drakeflake-closure",
  "drakeflake-config",
  "drakeflake-customise",
+ "drakeflake-devshell",
  "drakeflake-edit",
  "drakeflake-evaluate",
  "drakeflake-exec",
@@ -765,6 +766,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "drakeflake-devshell"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-edit",
+ "drakeflake-render",
+]
+
+[[package]]
 name = "drakeflake-edit"
 version = "1.1.0"
 dependencies = [
@@ -833,6 +842,7 @@ name = "drakeflake-flake"
 version = "1.1.0"
 dependencies = [
  "drakeflake-config",
+ "drakeflake-devshell",
  "drakeflake-exec",
  "drakeflake-explain",
  "drakeflake-fs",

@@ -30,8 +30,8 @@
   texts are in `main/glossary.js`. Mark a word once per page, and never in the
   rows of a list, since each mark is one more stop for Tab.
 - A new section gets one entry in `main/sections.js`, one component of the same
-  name in `main/PageComponents.qml` and one variant of `Section` in
-  `crates/open`. `main/Navigation.qml` opens it, and `Main.qml` stays as it is.
+  name in `main/PageComponents.qml`, one item in `main/AppMenu.qml` and one variant of
+  `Section` in `crates/open`. `main/Navigation.qml` opens it, and `Main.qml` stays as it is.
 - A model calls the functions of the hub modules, `pins::check(&self.hub)`. `Hub`
   itself answers only for the state it hides. A function that only the hub may
   call is `pub(super)`.

@@ -17,6 +17,7 @@ pub mod comparison;
 mod console;
 pub mod customise;
 pub mod dependencies;
+pub mod devshells;
 pub mod editor;
 pub mod emulator;
 pub mod entries;

@@ -25,6 +25,15 @@ use crate::nix::Nix;
 const TIMEOUT: Duration = Duration::from_mins(2);
 const NO_CONFIG: &str = "--no-accept-flake-config";
 
+/// For the evaluation of a flake whose author is not trusted.
+pub const READ_ONLY: [&str; 5] = [
+    "--no-write-lock-file",
+    NO_CONFIG,
+    "--option",
+    "allow-import-from-derivation",
+    "false",
+];
+
 const OUTPUTS: [&str; 5] = [
     "nixosModules",
     "darwinModules",
@@ -138,22 +147,17 @@ fn lock_file(locks: &Value) -> Result<NamedTempFile, FlakeError> {
 fn names(nix: &Nix, url: &str, lock: &Path, kind: &str) -> Result<Vec<String>, FlakeError> {
     let installable = format!("{url}#{kind}");
 
-    let args = [
-        "eval",
-        "--json",
-        "--no-write-lock-file",
-        "--no-update-lock-file",
-        NO_CONFIG,
-        "--option",
-        "allow-import-from-derivation",
-        "false",
-        "--apply",
-        "builtins.attrNames",
-        "--reference-lock-file",
-    ]
-    .map(OsStr::new)
-    .into_iter()
-    .chain([lock.as_os_str(), OsStr::new("--"), OsStr::new(&installable)]);
+    let args = ["eval", "--json"]
+        .into_iter()
+        .chain(READ_ONLY)
+        .chain([
+            "--no-update-lock-file",
+            "--apply",
+            "builtins.attrNames",
+            "--reference-lock-file",
+        ])
+        .map(OsStr::new)
+        .chain([lock.as_os_str(), OsStr::new("--"), OsStr::new(&installable)]);
 
     let captured = run_nix_raw(nix, None, args, TIMEOUT, log::Level::Debug)?;
 
@@ -166,7 +170,8 @@ fn names(nix: &Nix, url: &str, lock: &Path, kind: &str) -> Result<Vec<String>, F
     }
 }
 
-fn platform() -> String {
+#[must_use = "only names the platform"]
+pub fn platform() -> String {
     let system = if cfg!(target_os = "macos") {
         "darwin"
     } else {

@@ -119,6 +119,11 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component devshells: Component {
+        DevShellsPage {
+            app: pages.app
+        }
+    }
     readonly property Component fleet: Component {
         FleetPage {
             app: pages.app

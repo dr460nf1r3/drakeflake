@@ -22,6 +22,7 @@ const PRIMARY_USER: &str = "system.primaryUser";
 const COLLECT: &str = "nix.gc.automatic";
 const OPTIMISE: &str = "nix.optimise.automatic";
 const AUTO_OPTIMISE: &str = "nix.settings.auto-optimise-store";
+const DIRENV: &str = "programs.direnv.enable";
 
 const EXAMPLES: usize = 5;
 
@@ -83,6 +84,12 @@ const RECOMMENDATIONS: &[Recommendation] = &[
         on: |_| true,
         when: When::Values(&[(NIX, Is::NotOff), (NH, Is::Undeclared), (COLLECT, Is::Off)]),
         then: Then::TurnOn(COLLECT),
+    },
+    Recommendation {
+        key: "direnv",
+        on: |_| true,
+        when: When::Values(&[(DIRENV, Is::Off)]),
+        then: Then::TurnOn(DIRENV),
     },
     Recommendation {
         key: "generations",

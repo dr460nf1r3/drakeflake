@@ -15,6 +15,8 @@ ColumnLayout {
     property var suggestions: []
     property string attr: ""
     property string query: ""
+    property string foundNote: qsTr("Any package can be chosen. Most do not fit.")
+    property string emptyNote: qsTr("Nothing similar was found. Search for a package.")
     readonly property var shown: choice.query.length > 0 ? choice.packages.top(choice.query, 12).rows : choice.suggestions
 
     signal picked(string attr)
@@ -43,9 +45,9 @@ ColumnLayout {
         opacity: 0.75
         text: {
             if (choice.query.length > 0)
-                return choice.shown.length > 0 ? qsTr("Any package can be chosen. Most do not fit.") : qsTr("No package with this name");
+                return choice.shown.length > 0 ? choice.foundNote : qsTr("No package with this name");
 
-            return choice.shown.length > 0 ? qsTr("These could fit. Nobody promises that the package builds with them. Test Build tells you.") : qsTr("Nothing similar was found. Search for a package.");
+            return choice.shown.length > 0 ? qsTr("These could fit. Nobody promises that the package builds with them. Test Build tells you.") : choice.emptyNote;
         }
     }
 

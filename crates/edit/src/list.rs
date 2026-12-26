@@ -96,7 +96,7 @@ pub fn remove_package(
     }
 }
 
-fn takes_bare_names(listing: &Listing, path: &[String]) -> bool {
+pub fn takes_bare_names(listing: &Listing, path: &[String]) -> bool {
     let node = listing.list.syntax();
 
     let free = path.first().is_some_and(|first| {
@@ -111,7 +111,7 @@ fn takes_bare_names(listing: &Listing, path: &[String]) -> bool {
     free && !all_full && scope_of_pkgs(node).is_some()
 }
 
-fn addition(
+pub fn addition(
     text: &str,
     listing: &Listing,
     path: &[String],
@@ -211,7 +211,7 @@ fn into_empty(text: &str, list: &ast::List, written: &str) -> Result<Edit, EditE
 }
 
 /// With the comment behind it, when nothing else is on the line.
-fn gone(text: &str, node: &SyntaxNode) -> Range<usize> {
+pub fn gone(text: &str, node: &SyntaxNode) -> Range<usize> {
     let own = range_of(node);
     let line = whole_line(text, own.clone());
 

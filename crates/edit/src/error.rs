@@ -31,6 +31,10 @@ pub enum EditError {
     PackageTwice,
     PackageListed,
     NoList,
+    /// Development shells of a project.
+    NoShell,
+    SeveralShells,
+    NoShellList,
     /// Another setting of a `rec` set reads the name.
     Read(String),
 }
@@ -85,6 +89,9 @@ impl fmt::Display for EditError {
             Self::PackageTwice => "The file lists the package more than once.",
             Self::PackageListed => "The file lists the package already.",
             Self::NoList => "The file sets this option without a plain list outside of a condition.",
+            Self::NoShell => "flake.nix has no plain mkShell call with this name.",
+            Self::SeveralShells => "flake.nix has more than one shell with this name.",
+            Self::NoShellList => "The shell has no plain list of packages.",
             Self::Read(name) => {
                 return write!(f, "Another setting of the file reads {name}, so it would change too.");
             }

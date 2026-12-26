@@ -346,6 +346,8 @@ settings that your configuration does not have. Until then the section says
 - turning on the NixOS manual,
 - fixing option documentation that fails to evaluate,
 - removing old generations when many are kept,
+- turning on direnv, which loads [dev shells](dev-shells.md) when you enter a
+  folder,
 - updating nixpkgs when it is old.
 
 On a host with `nix.enable = false`, the app does not suggest

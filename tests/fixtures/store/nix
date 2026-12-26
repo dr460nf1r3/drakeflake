@@ -55,6 +55,11 @@ case " $* " in
 	echo '["default","sops"]'
 	exit 0
 	;;
+*" flake lock --override-input nixpkgs "*)
+	cp "$here/project.lock" flake.lock
+	[ ! -e .git ] || git add --intent-to-add flake.lock
+	exit 0
+	;;
 *" flake lock ")
 	if grep -q 'github:Mic92/sops-nix' flake.nix; then
 		cp "$here/sops-nix.lock" flake.lock

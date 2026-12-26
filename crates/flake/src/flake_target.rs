@@ -176,6 +176,7 @@ fn git_ref(dir: &Path) -> Option<String> {
     })
 }
 
+#[must_use = "only looks for the repository"]
 pub fn git_root(dir: &Path) -> Option<&Path> {
     dir.ancestors().find(|dir| dir.join(".git").exists())
 }

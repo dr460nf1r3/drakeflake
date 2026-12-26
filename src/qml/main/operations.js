@@ -135,6 +135,12 @@ function describe(name) {
             quit: qsTr("Quit while the VM runs?"),
             effect: qsTr("The VM is turned off.")
         };
+    case "dev-shell":
+        return {
+            doing: qsTr("Writing the files of the dev shell…"),
+            quit: qsTr("Quit while the files of the dev shell are being written?"),
+            effect: qsTr("New files can stay without a flake.lock. Nothing of the system changes.")
+        };
     case "fleet-review":
         return {
             doing: qsTr("Building the nodes for the review…"),

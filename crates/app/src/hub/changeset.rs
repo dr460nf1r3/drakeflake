@@ -3,6 +3,7 @@
 mod error;
 mod generated;
 mod inside;
+mod place;
 mod verdict;
 mod write;
 
@@ -16,17 +17,23 @@ pub use error::FileError;
 pub use generated::Handover;
 pub(super) use generated::load;
 pub(super) use inside::{inside, shown_name};
+pub(super) use place::ENVRC;
+use place::{put, untrack};
 pub use verdict::{Check, Expected, Verdict};
 pub(super) use verdict::{json, split, unchanged};
 
 use super::operations::{Operation, Outcome};
 use super::{Hub, HubError};
 
+pub(super) const LOCK_FILE: &str = "flake.lock";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileChange {
-    /// Relative to the flake folder.
+    /// Relative to the folder of the set.
     pub file: String,
+    /// Empty for a file that the change creates.
     pub before: String,
+    /// Empty for a file that goes away.
     pub after: String,
     pub diff: String,
 }
@@ -50,7 +57,7 @@ impl FileChange {
         Self::unchecked(exec, file, before, after)
     }
 
-    /// For a generated file, which a save checks, and which can go away.
+    /// For a file without Nix, and a generated one, which a save checks, and which can go away.
     pub(super) fn unchecked(
         exec: &Context,
         file: String,
@@ -91,6 +98,15 @@ pub struct ChangeSet {
     affects: Affects,
     checks: Vec<Check>,
     generated: Option<(Box<Handover>, InGit)>,
+    project: Option<Project>,
+}
+
+/// A folder that has nothing to do with the loaded system, so no write there loads anything again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Project {
+    pub dir: PathBuf,
+    /// Inputs and the exact address that a new `flake.lock` gets for them.
+    pub locked: Vec<(String, String)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,6 +123,15 @@ impl ChangeSet {
             affects,
             checks: Vec::new(),
             generated: None,
+            project: None,
+        }
+    }
+
+    /// The files are in the folder of a project and not in the loaded flake.
+    pub fn in_project(self, project: Project) -> Self {
+        Self {
+            project: Some(project),
+            ..self
         }
     }
 
@@ -170,11 +195,23 @@ impl ChangeSet {
             generated: self
                 .generated
                 .map(|(handover, in_git)| (Box::new(handover.reversed()), in_git)),
+            project: self.project,
         }
     }
 
+    /// A project is only locked when it begins, since later changes leave its inputs alone.
     fn changes_inputs(&self) -> bool {
-        self.own.iter().any(|change| change.file == FLAKE_FILE)
+        self.flake_file()
+            .is_some_and(|change| self.project.is_none() || change.before.is_empty())
+    }
+
+    fn removes_flake(&self) -> bool {
+        self.flake_file()
+            .is_some_and(|change| change.after.is_empty())
+    }
+
+    fn flake_file(&self) -> Option<&FileChange> {
+        self.own.iter().find(|change| change.file == FLAKE_FILE)
     }
 }
 
@@ -197,7 +234,9 @@ pub(super) fn write(
     set: ChangeSet,
     tell: impl Fn(&Hub, Progress) + Send + 'static,
 ) -> Result<(), HubError> {
-    flake_folder(hub)?;
+    if set.project.is_none() {
+        flake_folder(hub)?;
+    }
 
     hub.spawn_exclusive(operation, move |run| {
         run.write_changes(&set, |progress| tell(run.hub(), progress))

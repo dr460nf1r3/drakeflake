@@ -14,10 +14,9 @@ use super::super::reload::{self, BeforeWrite};
 use super::super::{HubError, InputsMsg, Mode};
 use super::verdict::verify;
 use super::{
-    Affects, ChangeSet, FileChange, FileError, Handover, InGit, Progress, Verdict, inside,
+    Affects, ChangeSet, FileChange, Handover, InGit, LOCK_FILE, Progress, Verdict, inside, put,
+    untrack,
 };
-
-const LOCK_FILE: &str = "flake.lock";
 
 /// What a later step that fails has to put back.
 #[derive(Default)]
@@ -42,6 +41,15 @@ impl Exclusive {
         set: &ChangeSet,
         tell: impl Fn(Progress),
     ) -> Outcome {
+        if let Some(project) = &set.project {
+            let outcome = self
+                .write_files(&project.dir, set)
+                .map_or_else(|failed| failed, |_| Outcome::Succeeded);
+
+            tell(Progress::Written(outcome));
+            return outcome;
+        }
+
         let written = self
             .session()
             .target()
@@ -130,9 +138,12 @@ impl Exclusive {
         }
 
         let dir = target.local_dir().ok_or(Outcome::Failed)?;
+        self.write_files(&dir, set)
+    }
 
+    fn write_files<'a>(&self, dir: &Path, set: &'a ChangeSet) -> Result<PutBack<'a>, Outcome> {
         let lock = if set.changes_inputs() {
-            read_lock(&dir).map_err(|error| {
+            read_lock(dir).map_err(|error| {
                 self.console()
                     .error(format!("{LOCK_FILE} cannot be read: {error}"));
                 Outcome::Failed
@@ -142,13 +153,15 @@ impl Exclusive {
         };
 
         let mut done = PutBack {
-            dir,
+            dir: dir.to_path_buf(),
             files: Vec::new(),
             lock,
         };
 
         for change in &set.own {
-            if let Err(error) = replace(&done.dir, &change.file, (&change.before, &change.after)) {
+            let texts = (change.before.as_str(), change.after.as_str());
+
+            if let Err(error) = put(self.nix().context(), dir, &change.file, texts) {
                 self.console()
                     .error(format!("{} was not changed: {error}", change.file));
                 self.put_back(&done);
@@ -159,8 +172,17 @@ impl Exclusive {
             self.console().log(format!("Changed {}", change.file));
         }
 
+        if set.removes_flake() {
+            self.put_old_lock(dir, &LockBefore::Missing);
+        }
+
         if set.changes_inputs() {
-            let locked = self.lock_inputs(&done.dir);
+            let pinned = set
+                .project
+                .as_ref()
+                .map_or(&[][..], |project| &project.locked);
+
+            let locked = self.lock_inputs(dir, pinned);
 
             if !locked.is_success() {
                 self.put_back(&done);
@@ -171,11 +193,16 @@ impl Exclusive {
         Ok(done)
     }
 
-    fn lock_inputs(&self, dir: &Path) -> Outcome {
+    fn lock_inputs(&self, dir: &Path, pinned: &[(String, String)]) -> Outcome {
+        let overrides = pinned
+            .iter()
+            .flat_map(|(name, address)| ["--override-input", name, address]);
+
         let args: Vec<OsString> = drakeflake_flake::NIX_FEATURES
             .iter()
             .map(arg)
             .chain(["flake", "lock"].map(arg))
+            .chain(overrides.map(arg))
             .collect();
 
         self.console().log(echo(OsStr::new("nix"), &args));
@@ -184,7 +211,9 @@ impl Exclusive {
 
     pub(in crate::hub) fn put_back(&self, done: &PutBack<'_>) {
         for change in &done.files {
-            match replace(&done.dir, &change.file, (&change.after, &change.before)) {
+            let texts = (change.after.as_str(), change.before.as_str());
+
+            match put(self.nix().context(), &done.dir, &change.file, texts) {
                 Ok(()) => self.console().log(format!("Put back {}", change.file)),
                 Err(error) => self
                     .console()
@@ -202,7 +231,10 @@ impl Exclusive {
             LockBefore::NotWritten => return,
             LockBefore::Missing => match std::fs::remove_file(&lock) {
                 Err(error) if error.kind() == ErrorKind::NotFound => return,
-                removed => removed.map(|()| Outcome::Succeeded),
+                removed => removed.map(|()| {
+                    untrack(self.nix().context(), &lock);
+                    Outcome::Succeeded
+                }),
             },
             LockBefore::Text(text) => {
                 if std::fs::read_to_string(&lock).is_ok_and(|now| now == *text) {
@@ -333,17 +365,6 @@ fn read_lock(dir: &Path) -> std::io::Result<LockBefore> {
         Ok(text) => Ok(LockBefore::Text(text)),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(LockBefore::Missing),
         Err(error) => Err(error),
-    }
-}
-
-/// Only over the text the change was made from.
-fn replace(dir: &Path, file: &str, (from, to): (&str, &str)) -> Result<(), FileError> {
-    let file = inside(dir, Path::new(file))?;
-
-    if file.read()? == from {
-        drakeflake_fs::atomic_write(&file.path, to).map_err(FileError::other)
-    } else {
-        Err(FileError::Edited)
     }
 }
 

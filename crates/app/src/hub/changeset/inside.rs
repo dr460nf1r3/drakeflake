@@ -52,7 +52,7 @@ pub fn inside(dir: &Path, file: &Path) -> Result<Inside, FileError> {
 
     let name = name.to_owned();
 
-    if !path.is_file() || path.extension().is_none_or(|extension| extension != "nix") {
+    if !path.is_file() || !is_nix(&path) {
         return Err(FileError::NotAFile(shown));
     }
 
@@ -67,6 +67,10 @@ pub fn inside(dir: &Path, file: &Path) -> Result<Inside, FileError> {
     } else {
         Err(FileError::ReadOnly(shown))
     }
+}
+
+pub fn is_nix(path: &Path) -> bool {
+    path.extension().is_some_and(|extension| extension == "nix")
 }
 
 pub fn shown_name(dir: &Path, path: &Path) -> String {

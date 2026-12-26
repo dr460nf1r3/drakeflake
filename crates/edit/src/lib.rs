@@ -17,6 +17,7 @@ mod rename;
 mod replace;
 mod scope;
 mod settings;
+mod shell;
 mod sites;
 
 pub use definition::{Definition, Wrapper, comments};
@@ -27,4 +28,5 @@ pub use listing::{ListedPackage, listed_packages};
 pub use module::{ImportedBy, Module};
 pub use overwrite::Around;
 pub use settings::{Remark, Setting, plain_settings};
+pub use shell::{add_to_shell, remove_from_shell, shell_packages};
 pub use sites::{dotted, entries, set_of};

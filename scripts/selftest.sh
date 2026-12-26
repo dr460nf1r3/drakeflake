@@ -175,7 +175,16 @@ sh "$repo/tests/fixtures/store/links.sh" "$dir/links"
 # A flake to add and the binary caches, so neither needs the network.
 cp "$repo/tests/fixtures/inputs/nix-config.json" "$repo/tests/fixtures/inputs/cachix.json" "$repo/tests/fixtures/inputs/sops-nix.lock" "$dir/bin/"
 cp "$repo/tests/fixtures/inputs/metadata.json" "$dir/bin/sops-metadata.json"
+# Throwaway projects for the Dev Shells page. Its terminal and direnv only record what they are told.
+mkdir -p "$dir/project"
+cp -r "$repo/tests/fixtures/devshell/broken" "$dir/broken"
+cp "$repo/tests/fixtures/devshell/direnv" "$dir/bin/direnv"
+cp "$repo/tests/fixtures/testflake/flake.lock" "$dir/bin/project.lock"
+chmod +x "$dir/bin/direnv"
 if [ "$kind" = plain ]; then
+	cp "$repo/tests/fixtures/hiveflake/stub/terminal" "$dir/bin/terminal"
+	chmod +x "$dir/bin/terminal"
+	export DRAKEFLAKE_TERMINAL="$dir/bin/terminal"
 	{
 		echo '#!/bin/sh'
 		echo "real='$(command -v nh || true)'"

@@ -83,6 +83,10 @@ Code is in `crates/file/src/{module,option}.rs`.
   State what it `Affects` and which values it is checked by. Diff, syntax check,
   write of all or none, `flake.lock`, reload, the check afterwards, undo and
   commit follow from it. Never write such a file in another way.
+- A project folder outside of the loaded flake is a `ChangeSet` with
+  `in_project`. It loads and checks nothing, and locks only a new `flake.nix`. An
+  empty `before` stands for a file that is created. Only `.nix` files and
+  `.envrc` can be, and never over a file that exists (`changeset/place.rs`).
 - `Affects::Anything` loads the flake again. Use it unless every changed option
   is known.
 - Only `.moving()` commits, and only when git had no other changes in the files.

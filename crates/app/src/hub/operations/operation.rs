@@ -52,6 +52,7 @@ operations! {
     Customise => "customise", Shown;
     Image => "image", Shown;
     Vm => "vm", Shown;
+    DevShell => "dev-shell", Shown;
     FleetReview => "fleet-review", Shown;
     FleetDeploy => "fleet-deploy", Shown;
     FleetUpkeep => "fleet-upkeep", Shown;

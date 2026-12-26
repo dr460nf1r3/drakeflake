@@ -227,6 +227,7 @@
         "nix.enable",
         "nix.gc.automatic",
         "nix.settings.auto-optimise-store",
+        "programs.direnv.enable",
         "programs.nh.clean.enable",
         "programs.nh.enable"
       ]

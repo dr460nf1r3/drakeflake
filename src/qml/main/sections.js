@@ -184,6 +184,14 @@ function all() {
             help: "pull-requests.md"
         },
         {
+            name: "devshells",
+            group: 1,
+            title: qsTr("Dev Shells"),
+            icon: "code-context",
+            tooltip: qsTr("Tools for a project that are not installed on the system"),
+            help: "dev-shells.md"
+        },
+        {
             name: "fleet",
             group: 1,
             title: qsTr("Fleet"),

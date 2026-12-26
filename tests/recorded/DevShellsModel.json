@@ -1,0 +1,277 @@
+{
+  "examples": {
+    "view": [
+      {
+        "allows": true,
+        "contents": "files",
+        "creates": true,
+        "direnv": false,
+        "envrc": "use flake\n",
+        "error": "",
+        "folder": "/flake/project",
+        "folders": [
+          {
+            "loaded": false,
+            "path": "/flake/project"
+          }
+        ],
+        "otherPlatforms": 2,
+        "outcome": {
+          "detail": "no",
+          "direnv": "",
+          "state": "broken"
+        },
+        "plan": [
+          {
+            "diff": "@@",
+            "file": "flake.nix",
+            "more": 0
+          }
+        ],
+        "planError": "",
+        "planning": false,
+        "read": true,
+        "reading": false,
+        "repository": false,
+        "shells": [
+          {
+            "error": null,
+            "hook": true,
+            "listed": [
+              "hello"
+            ],
+            "name": "default",
+            "openable": true,
+            "packages": [
+              {
+                "name": "hello",
+                "version": "2.12"
+              }
+            ],
+            "refusal": null
+          },
+          {
+            "error": "does not evaluate",
+            "hook": false,
+            "listed": [],
+            "name": "odd\"name",
+            "openable": false,
+            "packages": [],
+            "refusal": "another form"
+          }
+        ],
+        "templates": [
+          {
+            "name": "empty",
+            "packages": []
+          },
+          {
+            "name": "rust",
+            "packages": [
+              "cargo",
+              "clippy",
+              "rust-analyzer",
+              "rustc",
+              "rustfmt"
+            ]
+          },
+          {
+            "name": "python",
+            "packages": [
+              "python3",
+              "uv"
+            ]
+          },
+          {
+            "name": "javascript",
+            "packages": [
+              "nodejs",
+              "pnpm"
+            ]
+          },
+          {
+            "name": "go",
+            "packages": [
+              "go",
+              "gopls"
+            ]
+          },
+          {
+            "name": "cpp",
+            "packages": [
+              "cmake",
+              "gdb",
+              "ninja"
+            ]
+          },
+          {
+            "name": "java",
+            "packages": [
+              "gradle",
+              "jdk"
+            ]
+          }
+        ]
+      },
+      {
+        "allows": false,
+        "contents": "",
+        "creates": false,
+        "direnv": false,
+        "envrc": null,
+        "error": "",
+        "folder": "",
+        "folders": [],
+        "otherPlatforms": 0,
+        "outcome": {
+          "detail": "",
+          "direnv": "",
+          "state": ""
+        },
+        "plan": [],
+        "planError": "",
+        "planning": false,
+        "read": false,
+        "reading": false,
+        "repository": false,
+        "shells": [],
+        "templates": [
+          {
+            "name": "empty",
+            "packages": []
+          },
+          {
+            "name": "rust",
+            "packages": [
+              "cargo",
+              "clippy",
+              "rust-analyzer",
+              "rustc",
+              "rustfmt"
+            ]
+          },
+          {
+            "name": "python",
+            "packages": [
+              "python3",
+              "uv"
+            ]
+          },
+          {
+            "name": "javascript",
+            "packages": [
+              "nodejs",
+              "pnpm"
+            ]
+          },
+          {
+            "name": "go",
+            "packages": [
+              "go",
+              "gopls"
+            ]
+          },
+          {
+            "name": "cpp",
+            "packages": [
+              "cmake",
+              "gdb",
+              "ninja"
+            ]
+          },
+          {
+            "name": "java",
+            "packages": [
+              "gradle",
+              "jdk"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "properties": {
+    "view": "json"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "add": {
+      "returns": "string",
+      "takes": [
+        "folder: string"
+      ]
+    },
+    "apply_plan": {
+      "returns": "void",
+      "takes": []
+    },
+    "choose": {
+      "returns": "void",
+      "takes": [
+        "folder: string"
+      ]
+    },
+    "dismiss": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "drop_plan": {
+      "returns": "void",
+      "takes": []
+    },
+    "forget": {
+      "returns": "void",
+      "takes": [
+        "folder: string"
+      ]
+    },
+    "lines": {
+      "returns": "string",
+      "takes": [
+        "template: string",
+        "packages: list<string>"
+      ]
+    },
+    "load": {
+      "returns": "void",
+      "takes": []
+    },
+    "open_shell": {
+      "returns": "string",
+      "takes": [
+        "name: string"
+      ]
+    },
+    "plan_new": {
+      "returns": "void",
+      "takes": [
+        "choice: json"
+      ]
+    },
+    "plan_package": {
+      "returns": "void",
+      "takes": [
+        "shell: string",
+        "attr: string",
+        "add: bool"
+      ]
+    },
+    "read": {
+      "returns": "void",
+      "takes": []
+    },
+    "undo": {
+      "returns": "void",
+      "takes": []
+    }
+  }
+}

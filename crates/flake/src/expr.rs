@@ -81,6 +81,8 @@ pub const SELECTION: &str = include_str!("expr/selection.nix");
 
 pub const ENTRIES: &str = include_str!("expr/entries.nix");
 
+pub const DEV_SHELLS: &str = include_str!("expr/dev-shells.nix");
+
 pub const OPTION_AT: &str = include_str!("expr/option-at.nix");
 
 pub const SECRETS: &str = include_str!("expr/secrets.nix");

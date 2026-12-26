@@ -40,10 +40,14 @@ The app writes to your own files in these cases only, each after a click:
 - [Add to My File…](packages.md#add-a-package-to-your-own-file) and
   [Remove from My File…](packages.md#remove-a-package-from-your-own-file)
 
+- **New Shell…**, **Add Package…** and the removal of a package on the
+  [Dev Shells](dev-shells.md) page, in the folder of the project
+
 All but the setup changes show a diff first and follow these rules:
 
 - Only `.nix` files below the flake folder are written, also when the path goes
-  through a link.
+  through a link. For a new project the folder is that of the project, and the
+  file `.envrc` is written too.
 - If the file was edited after the diff was made, nothing is written.
 - They run as your user. If you may not write to the file, the app says so and
   does not ask for a password. An exception is the generated file of a move or of
@@ -73,6 +77,14 @@ option or package that [KRunner](krunner.md) found. It cannot carry a path or a
 command, and everything else is refused. An option or package is only shown or
 searched for. DrakeFlake asks about unsaved changes before it switches the
 target.
+
+### Code of your projects
+
+The [Dev Shells](dev-shells.md) page evaluates the `flake.nix` of a project when
+you add or choose its folder. **Open Terminal** builds the shell and runs its
+commands. This is code of the project and runs with the rights of your user. No
+project is read when the app starts. `direnv allow` only runs when you ask for it,
+and only for an `.envrc` that DrakeFlake wrote.
 
 ## What runs as root
 

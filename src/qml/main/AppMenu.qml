@@ -16,7 +16,7 @@ Controls.MenuBar {
     property var focusItem: null
     readonly property alias aboutAction: helpMenu.aboutAction
     readonly property alias fullscreenAction: fullscreenAction
-    readonly property alias findAction: findAction
+    readonly property alias findAction: editMenu.findAction
     readonly property alias backAction: viewMenu.backAction
     readonly property alias saveAction: saveAction
     readonly property alias helpAction: helpMenu.helpAction
@@ -25,17 +25,6 @@ Controls.MenuBar {
     readonly property bool exported: appMenu.app.settingsModel.global_menu === true
     // The only reference to the parentless global menu.
     property var globalMenu: null
-
-    function editText(name: string): void {
-        const target = appMenu.focusItem;
-
-        if (!Helpers.canEditText(target, name))
-            return;
-
-        // Fields report only the edits made while they have the focus.
-        target.forceActiveFocus(Qt.MenuBarFocusReason);
-        target[name]();
-    }
 
     function followFocus(): void {
         if (!appMenu.menuOpen && !(appMenu.focused instanceof Controls.MenuBarItem))
@@ -112,80 +101,11 @@ Controls.MenuBar {
         }
     }
 
-    KeyMenu {
-        title: qsTr("Edit")
+    EditMenu {
+        id: editMenu
 
-        Controls.Action {
-            text: qsTr("Undo")
-            shortcut: StandardKey.Undo
-            enabled: Helpers.canEditText(appMenu.focusItem, "undo")
-
-            onTriggered: appMenu.editText("undo")
-        }
-
-        Controls.Action {
-            text: qsTr("Redo")
-            shortcut: StandardKey.Redo
-            enabled: Helpers.canEditText(appMenu.focusItem, "redo")
-
-            onTriggered: appMenu.editText("redo")
-        }
-
-        Controls.MenuSeparator {
-        }
-
-        Controls.Action {
-            text: qsTr("Cut")
-            // Breeze logs a warning for a standard key with more than one binding.
-            shortcut: "Ctrl+X"
-            enabled: Helpers.canEditText(appMenu.focusItem, "cut")
-
-            onTriggered: appMenu.editText("cut")
-        }
-
-        Controls.Action {
-            text: qsTr("Copy")
-            shortcut: "Ctrl+C"
-            enabled: Helpers.canEditText(appMenu.focusItem, "copy")
-
-            onTriggered: appMenu.editText("copy")
-        }
-
-        Controls.Action {
-            text: qsTr("Paste")
-            shortcut: "Ctrl+V"
-            enabled: Helpers.canEditText(appMenu.focusItem, "paste")
-
-            onTriggered: appMenu.editText("paste")
-        }
-
-        Controls.Action {
-            text: qsTr("Select All")
-            shortcut: StandardKey.SelectAll
-            enabled: Helpers.canEditText(appMenu.focusItem, "selectAll")
-
-            onTriggered: appMenu.editText("selectAll")
-        }
-
-        Controls.Action {
-            id: findAction
-
-            text: qsTr("Find in Page")
-            shortcut: StandardKey.Find
-            enabled: typeof appMenu.app.pageStack.currentItem?.focusSearch === "function"
-
-            onTriggered: Helpers.focusSearch(appMenu.app.pageStack.currentItem)
-        }
-
-        Controls.MenuSeparator {
-        }
-
-        Controls.Action {
-            text: qsTr("Settings…")
-            shortcut: StandardKey.Preferences
-
-            onTriggered: appMenu.app.showSection("settings")
-        }
+        app: appMenu.app
+        focusItem: appMenu.focusItem
     }
 
     ViewMenu {

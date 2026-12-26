@@ -13,11 +13,10 @@ use drakeflake_plan::{WritePlan, has_generated_header};
 use drakeflake_state::ManagedState;
 use message::{COMMIT_SUBJECT, commit_body};
 pub use pending::{PendingFile, PendingFiles};
-pub use repo::identity;
 use repo::{
-    GitError, Repository, commit_staged, ensure_repository, head_lock, head_text, is_tracked,
-    stage_all, stage_files, worktree_lock,
+    GitError, Repository, commit_staged, head_lock, head_text, is_tracked, stage_all, worktree_lock,
 };
+pub use repo::{ensure_repository, identity, stage_files};
 
 use super::operations::{Exclusive, Logged};
 use super::rescue::record;

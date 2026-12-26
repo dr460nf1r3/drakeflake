@@ -26,6 +26,7 @@ pub enum Section {
     Upgrade,
     Checkup,
     Pulls,
+    DevShells,
     Fleet,
     Secrets,
     Impermanence,
@@ -47,7 +48,7 @@ struct Page {
 pub struct UnknownSection(String);
 
 impl Section {
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 29] = [
         Self::Overview,
         Self::Options,
         Self::Tree,
@@ -67,6 +68,7 @@ impl Section {
         Self::Upgrade,
         Self::Checkup,
         Self::Pulls,
+        Self::DevShells,
         Self::Fleet,
         Self::Secrets,
         Self::Impermanence,
@@ -99,6 +101,7 @@ impl Section {
             Self::Upgrade => page("upgrade", "Upgrade Assistant", "arrow-up-double"),
             Self::Checkup => page("checkup", "Check-Up", "tools-check-spelling"),
             Self::Pulls => page("pulls", "Pull Requests", "vcs-merge-request"),
+            Self::DevShells => page("devshells", "Dev Shells", "code-context"),
             Self::Fleet => page("fleet", "Fleet", "network-connect"),
             Self::Secrets => page("secrets", "Secrets", "lock"),
             Self::Impermanence => page("impermanence", "Impermanence", "edit-clear-history"),

@@ -38,6 +38,11 @@ function describe(item) {
             title: qsTranslate("ActionsPage", "Clean up old generations automatically"),
             text: qsTranslate("ActionsPage", "Without it, every rebuild keeps its generation and the store keeps growing. Nix's garbage collector then removes old ones on a schedule.")
         };
+    case "direnv":
+        return {
+            title: qsTranslate("ActionsPage", "Load dev shells with direnv"),
+            text: qsTranslate("ActionsPage", "Opens the dev shell of a project when you enter its folder in a terminal, once you have allowed that folder. Open a new terminal after the change.")
+        };
     case "generations":
         return {
             title: qsTranslate("ActionsPage", "%1 system generations are kept").arg(item.count),

@@ -133,6 +133,9 @@ fn roundtrip() {
             check_minutes: 90,
             github_login: true,
         },
+        projects: Projects {
+            folders: vec!["/home/user/tool".to_owned()],
+        },
     };
 
     save_to(&config, &path).unwrap();
@@ -155,6 +158,7 @@ fn roundtrip() {
     assert_eq!(back.tray, config.tray);
     assert_eq!(back.fleet, config.fleet);
     assert_eq!(back.pull_requests, config.pull_requests);
+    assert_eq!(back.projects, config.projects);
 }
 
 #[test]

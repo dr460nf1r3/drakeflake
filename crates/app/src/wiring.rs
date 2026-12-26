@@ -12,6 +12,7 @@ use crate::models::config::{SaveTo, SavedConfig};
 use crate::models::console::ConsoleModel;
 use crate::models::customise::CustomiseModel;
 use crate::models::dependencies::DependenciesModel;
+use crate::models::devshells::DevShellsModel;
 use crate::models::docs::DocsModel;
 use crate::models::fleet::FleetModel;
 use crate::models::functions::FunctionModel;
@@ -105,6 +106,7 @@ models! {
         pins: PinsModel = "pinsModel",
         customise: CustomiseModel = "customiseModel",
         rescue: RescueModel = "rescueModel",
+        dev_shells: DevShellsModel = "devShellsModel",
         recipes: RecipesModel = "recipesModel",
         units: UnitsModel = "unitsModel",
         hardware: HardwareModel = "hardwareModel",
@@ -169,6 +171,7 @@ impl Models {
             pins: shared(PinsModel::new(Arc::clone(hub))),
             customise: shared(CustomiseModel::new(Arc::clone(hub))),
             rescue: shared(RescueModel::new(Arc::clone(hub), Arc::clone(relay))),
+            dev_shells: shared(DevShellsModel::new(Arc::clone(hub), Rc::clone(&config))),
             recipes: shared(RecipesModel::new(Arc::clone(hub))),
             units: shared(UnitsModel::new(Arc::clone(hub))),
             hardware: shared(HardwareModel::new(Arc::clone(hub))),
