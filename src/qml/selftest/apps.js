@@ -11,12 +11,20 @@ function steps(test) {
 
     return [
         {
-            name: "browse apps downloads nothing by itself",
+            name: "the packages section opens with the apps next to the list",
             run: () => {
                 test.app.showSection("packages");
+                test.check(test.app.pageStack.depth === 2 && placeholder() !== null, "apps not opened with the section");
+                test.check(test.app.pageStack.currentIndex === 0, "the package list lost the focus");
+            }
+        },
+        {
+            name: "browse apps downloads nothing by itself",
+            run: () => {
                 const browse = test.app.sectionPages.packages.actions.find(action => action.objectName === "browseApps");
                 test.check(browse.visible, "Browse Apps hidden");
                 browse.trigger();
+                test.check(test.app.pageStack.depth === 2, "Browse Apps opened a second copy");
             },
             until: () => catalog().state === Kinds.appsAbsent,
             then: () => {

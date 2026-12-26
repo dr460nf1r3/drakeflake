@@ -24,6 +24,14 @@ Kirigami.ScrollablePage {
         page.stageError = page.changes.stage_package(attr, add);
     }
 
+    function openApps(): void {
+        if (!page.app.systemModel.capabilities.apps)
+            return;
+
+        Helpers.popTo(page.app.pageStack, page);
+        Helpers.push(page.app.pageStack, page.app.createPage(appsPage, {}));
+    }
+
     function focusSearch(): void {
         searchBar.focusSearch();
     }
@@ -38,10 +46,7 @@ Kirigami.ScrollablePage {
             tooltip: qsTr("Desktop apps with icons, sorted into categories")
             visible: page.app.systemModel.capabilities.apps
 
-            onTriggered: {
-                Helpers.popTo(page.app.pageStack, page);
-                Helpers.push(page.app.pageStack, page.app.createPage(appsPage, {}));
-            }
+            onTriggered: page.openApps()
         }
     ]
     header: PackageSearchBar {

@@ -119,6 +119,11 @@ Kirigami.ApplicationWindow {
 
         if (root.section === "docs")
             root.showDoc("introduction.md", "");
+
+        if (root.section === "packages") {
+            root.sectionPages.packages.openApps();
+            root.pageStack.currentIndex = 0;
+        }
     }
 
     function showSettings(tab: string): void {

@@ -192,15 +192,20 @@ Kirigami.ScrollablePage {
     GridView {
         id: grid
 
-        readonly property int columns: Math.max(1, Math.floor(grid.width / (Kirigami.Units.gridUnit * 17)))
+        readonly property int columns: Math.max(1, Math.floor((grid.width - grid.leftMargin - grid.rightMargin) / (Kirigami.Units.gridUnit * 17)))
 
         objectName: "appGrid"
         model: page.rows
         currentIndex: -1
         reuseItems: true
         activeFocusOnTab: true
-        cellWidth: Math.floor(grid.width / grid.columns)
-        cellHeight: Kirigami.Units.gridUnit * 6
+        leftMargin: Kirigami.Units.smallSpacing
+        rightMargin: Kirigami.Units.smallSpacing
+        topMargin: Kirigami.Units.smallSpacing
+        bottomMargin: Kirigami.Units.smallSpacing
+        cellWidth: Math.floor((grid.width - grid.leftMargin - grid.rightMargin) / grid.columns)
+        // The name, two lines of the summary and the space around them.
+        cellHeight: Kirigami.Units.gridUnit * 3 + Kirigami.Units.largeSpacing * 3
 
         delegate: AppTile {
             id: tile

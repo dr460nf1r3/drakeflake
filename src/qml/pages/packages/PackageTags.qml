@@ -22,6 +22,9 @@ Flow {
         return tags.changes?.customised(tags.attr) ?? "";
     }
 
+    // A tag is as wide as its parent allows, so a row that asks the tags for their width gets none.
+    readonly property real naturalWidth: Math.max(0, Array.from(tags.visibleChildren).reduce((sum, child) => sum + child.implicitWidth + tags.spacing, -tags.spacing))
+
     visible: tags.installed || tags.shownState !== "" || tags.customised !== ""
     spacing: Kirigami.Units.smallSpacing
 
