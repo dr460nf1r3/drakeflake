@@ -6763,7 +6763,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+239"/>
+        <location filename="../src/qml/Main.qml" line="+244"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8407,7 +8407,7 @@
 <context>
     <name>PackageTags</name>
     <message>
-        <location filename="../src/qml/pages/packages/PackageTags.qml" line="+30"/>
+        <location filename="../src/qml/pages/packages/PackageTags.qml" line="+33"/>
         <source>installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8440,7 +8440,7 @@
 <context>
     <name>PackagesPage</name>
     <message>
-        <location filename="../src/qml/pages/PackagesPage.qml" line="+31"/>
+        <location filename="../src/qml/pages/PackagesPage.qml" line="+39"/>
         <source>Packages</source>
         <translation type="unfinished"></translation>
     </message>
