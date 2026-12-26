@@ -96,7 +96,7 @@ Kirigami.ScrollablePage {
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: Helpers.matchingOptions(page.configured.total)
+            text: Helpers.matchingOptions(page.configured.total, page.configured.any_word)
         }
     }
 
@@ -118,6 +118,12 @@ Kirigami.ScrollablePage {
                 page.app.showOption(name, page.configured);
             }
             onEntriesRequested: name => Entries.showEntries(page.app, page.configured, name, page)
+        }
+        header: RelatedHits {
+            width: list.width
+            app: page.app
+            options: page.configured
+            query: page.app.homeQuery
         }
         footer: ShowMoreFooter {
             shown: list.count

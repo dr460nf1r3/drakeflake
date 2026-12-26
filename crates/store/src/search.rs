@@ -1,4 +1,8 @@
+mod any;
+
 use core::cmp::Reverse;
+
+pub use self::any::rank_any;
 
 // Points per query word, by how well it matches. Only the order of the tiers
 // matters: each one must beat any realistic sum of the weaker ones.

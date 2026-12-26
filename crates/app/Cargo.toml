@@ -41,6 +41,7 @@ drakeflake-edit.workspace = true
 drakeflake-customise.workspace = true
 drakeflake-evaluate.workspace = true
 drakeflake-impact.workspace = true
+drakeflake-intent.workspace = true
 drakeflake-log.workspace = true
 drakeflake-open.workspace = true
 drakeflake-sops.workspace = true

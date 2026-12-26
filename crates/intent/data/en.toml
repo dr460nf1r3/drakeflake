@@ -1,0 +1,788 @@
+# What newcomers want to do, and the options that do it. English only.
+#
+# `words` are single words or groups. A group counts when all of its words are in the
+# search, in any order. Endings such as "s", "ing" and "ed" do not matter.
+# `options` come in the order of their use. The app shows those that the loaded index has.
+
+filler = [
+  "a", "able", "about", "access", "actually", "add", "after", "again", "all", "allow", "also", "always", "am", "an", "and", "another", "any", "anything", "app", "apps", "are", "as", "at", "be", "because", "been", "being", "best", "better", "but", "by", "can", "cannot", "cant", "change", "choose", "computer", "config", "configuration", "configure", "configuring", "could", "did", "different", "do", "does", "doesnt", "doing", "dont", "enable", "enabled", "every", "everything", "find", "for", "from", "get", "getting", "give", "go", "going", "good", "got", "had", "has", "have", "help", "here", "how", "i", "if", "im", "in", "instead", "into", "is", "isnt", "it", "its", "ive", "just", "keep", "know", "laptop", "let", "like", "linux", "look", "looking", "machine", "make", "making", "many", "me", "more", "my", "myself", "need", "needs", "never", "new", "nixos", "no", "not", "nothing", "now", "of", "off", "on", "one", "only", "option", "options", "or", "other", "our", "out", "own", "pc", "please", "possible", "problem", "properly", "put", "really", "right", "run", "running", "same", "set", "setting", "settings", "setup", "should", "show", "so", "some", "something", "start", "still", "stop", "such", "support", "system", "than", "that", "the", "their", "them", "then", "there", "these", "they", "thing", "things", "this", "those", "through", "to", "too", "try", "trying", "turn", "up", "us", "use", "used", "using", "very", "via", "want", "wants", "was", "way", "we", "what", "when", "where", "whether", "which", "while", "who", "why", "will", "with", "without", "wont", "word", "words", "work", "working", "works", "would", "wrong", "you", "your",
+]
+
+# Desktop
+
+[[task]]
+id = "plasma"
+title = "Use the KDE Plasma desktop"
+words = ["kde", "plasma", "desktop like windows", "windows look"]
+options = ["services.desktopManager.plasma6.enable", "services.displayManager.plasma-login-manager.enable"]
+
+[[task]]
+id = "gnome"
+title = "Use the GNOME desktop"
+words = ["gnome"]
+options = ["services.desktopManager.gnome.enable", "services.displayManager.gdm.enable"]
+
+[[task]]
+id = "cosmic"
+title = "Use the COSMIC desktop"
+words = ["cosmic"]
+options = ["services.desktopManager.cosmic.enable", "services.displayManager.cosmic-greeter.enable"]
+
+[[task]]
+id = "light-desktop"
+title = "Use a light or classic desktop"
+words = ["lightweight desktop", "light desktop", "classic desktop", "old pc", "xfce", "cinnamon", "mate", "budgie", "desktop like windows"]
+options = ["services.xserver.desktopManager.xfce.enable", "services.xserver.desktopManager.cinnamon.enable", "services.desktopManager.cinnamon.enable", "services.desktopManager.budgie.enable", "services.xserver.desktopManager.mate.enable"]
+
+[[task]]
+id = "tiling"
+title = "Use a tiling window manager"
+words = ["tiling", "window manager", "hyprland", "niri", "sway"]
+options = ["programs.hyprland.enable", "programs.niri.enable", "programs.sway.enable"]
+
+[[task]]
+id = "boot-picture"
+title = "Show a picture instead of text while starting"
+words = ["boot text", "boot logo", "boot picture", "boot animation", "boot screen", "splash", "silent boot", "quiet boot", "startup text", "startup messages", "boot messages", "booting text", "logo booting", "pretty boot", "black text", "boot look", "scrolling text"]
+options = ["boot.plymouth.enable", "boot.consoleLogLevel", "boot.kernelParams"]
+
+[[task]]
+id = "night-light"
+title = "Make the screen warmer in the evening"
+words = ["night light", "blue light", "night mode", "night shift", "warm screen", "screen blue", "red screen", "eye strain", "f.lux", "screen eyes", "warmer color", "color temperature", "sleep screen color"]
+options = ["services.gammastep.enable", "services.redshift.enable", "services.wlsunset.enable"]
+
+[[task]]
+id = "auto-login"
+title = "Log in without a password at start"
+words = ["auto login", "automatic login", "autologin", "skip login", "login automatically", "login without password"]
+options = ["services.displayManager.autoLogin.enable", "services.displayManager.autoLogin.user"]
+
+[[task]]
+id = "default-apps"
+title = "Choose which app opens a file"
+words = ["default app", "default browser", "default program", "default application", "file association", "open file app", "always open", "open link", "open pdf"]
+options = ["xdg.mimeApps.defaultApplications", "xdg.mimeApps.enable", "xdg.mime.defaultApplications"]
+
+[[task]]
+id = "cursor"
+title = "Change the mouse pointer"
+words = ["cursor", "mouse pointer", "pointer theme"]
+options = ["home.pointerCursor.name", "home.pointerCursor.size", "home.pointerCursor.package"]
+
+[[task]]
+id = "gtk-theme"
+title = "Change the look of GTK apps"
+words = ["dark mode", "dark theme", "app theme", "icon theme", "gtk theme"]
+options = ["gtk.theme", "gtk.enable", "gtk.iconTheme", "qt.enable"]
+
+[[task]]
+id = "screen-reader"
+title = "Have the screen read out"
+words = ["screen reader", "read aloud", "text to speech", "blind", "accessibility"]
+options = ["services.orca.enable", "services.speechd.enable"]
+
+[[task]]
+id = "brightness"
+title = "Change the brightness of an external monitor"
+words = ["monitor brightness", "screen brightness", "brightness", "dim", "screen dark", "too bright"]
+options = ["hardware.i2c.enable", "services.ddccontrol.enable"]
+
+# Graphics
+
+[[task]]
+id = "nvidia"
+title = "Set up an NVIDIA graphics card"
+words = ["nvidia", "geforce", "rtx", "gtx"]
+options = ["hardware.nvidia.open", "services.xserver.videoDrivers", "hardware.graphics.enable"]
+
+[[task]]
+id = "nvidia-laptop"
+title = "Use both graphics chips of an NVIDIA laptop"
+words = ["nvidia intel", "nvidia amd", "nvidia hybrid", "hybrid graphics", "two graphics", "both graphics", "optimus", "prime"]
+options = ["hardware.nvidia.prime.offload.enable", "hardware.nvidia.prime.offload.enableOffloadCmd", "hardware.nvidia.prime.sync.enable"]
+
+[[task]]
+id = "amd-graphics"
+title = "Set up an AMD graphics card"
+words = ["amd", "radeon", "amdgpu"]
+options = ["hardware.graphics.enable", "hardware.graphics.enable32Bit", "hardware.amdgpu.initrd.enable"]
+
+[[task]]
+id = "intel-graphics"
+title = "Set up Intel graphics"
+words = ["intel graphics", "intel gpu", "video decoding", "video acceleration", "hardware acceleration", "hardware decoding", "youtube", "video choppy", "video stutter", "video playback", "smooth video"]
+options = ["hardware.graphics.enable", "hardware.graphics.extraPackages"]
+
+# Gaming
+
+[[task]]
+id = "steam"
+title = "Play Steam games"
+words = ["steam", "proton", "windows game", "game library"]
+options = ["programs.steam.enable", "programs.steam.extraCompatPackages", "programs.steam.remotePlay.openFirewall"]
+
+[[task]]
+id = "smooth-games"
+title = "Make games run smoother"
+words = ["game slow", "game lag", "game laggy", "game stutter", "game smooth", "game smoother", "game faster", "game performance", "fps", "gamemode", "gamescope", "game choppy", "slow game", "more fps", "game crash"]
+options = ["programs.gamemode.enable", "programs.gamescope.enable"]
+
+[[task]]
+id = "game-stream"
+title = "Stream games to another device"
+words = ["stream game", "streaming game", "moonlight", "sunshine", "remote play"]
+options = ["services.sunshine.enable", "services.sunshine.openFirewall", "programs.steam.remotePlay.openFirewall"]
+
+[[task]]
+id = "controller"
+title = "Use an Xbox or PlayStation controller"
+words = ["controller", "gamepad", "joystick", "xbox", "playstation", "dualsense", "joycon", "ps4", "ps5", "game pad", "nintendo"]
+options = ["hardware.xpadneo.enable", "hardware.steam-hardware.enable", "hardware.xone.enable", "services.joycond.enable", "hardware.bluetooth.enable"]
+
+# Sound
+
+[[task]]
+id = "sound"
+title = "Make sound work"
+words = ["sound", "audio", "speaker", "microphone", "volume", "headset", "mic", "headphone", "no audio", "audio output", "music play", "hear", "silent", "mute"]
+options = ["services.pipewire.enable", "services.pipewire.pulse.enable", "services.pipewire.alsa.enable"]
+
+[[task]]
+id = "low-delay"
+title = "Record music with low delay"
+words = ["low latency", "low delay", "audio latency", "audio delay", "record music", "make music", "jack", "music production", "recording audio"]
+options = ["services.pipewire.jack.enable", "security.rtkit.enable", "services.pipewire.enable"]
+
+[[task]]
+id = "airplay"
+title = "Play music from an iPhone here"
+words = ["airplay", "chromecast", "cast"]
+options = ["services.shairport-sync.enable", "services.shairport-sync.openFirewall"]
+
+[[task]]
+id = "noise"
+title = "Remove background noise from the microphone"
+words = ["background noise", "noise cancel", "noise suppression", "microphone noise", "mic noise"]
+options = ["programs.noisetorch.enable"]
+
+# Devices
+
+[[task]]
+id = "printer"
+title = "Add a printer"
+words = ["printer", "print", "printing", "cups", "epson", "canon", "hp", "laserjet", "ink"]
+options = ["services.printing.enable", "services.printing.drivers", "services.ipp-usb.enable"]
+
+[[task]]
+id = "network-printer"
+title = "Find a printer on the network"
+words = ["network printer", "printer network", "wireless printer", "wifi printer", "airprint"]
+options = ["services.avahi.enable", "services.avahi.nssmdns4", "services.printing.enable"]
+
+[[task]]
+id = "scanner"
+title = "Scan documents"
+words = ["scan", "scanner", "paper document", "scanned"]
+options = ["hardware.sane.enable", "hardware.sane.extraBackends", "services.ipp-usb.enable"]
+
+[[task]]
+id = "bluetooth"
+title = "Use Bluetooth devices"
+words = ["bluetooth", "wireless headphone", "wireless headset", "airpod", "pairing", "wireless mouse", "wireless keyboard", "earbud"]
+options = ["hardware.bluetooth.enable", "hardware.bluetooth.powerOnBoot", "services.blueman.enable"]
+
+[[task]]
+id = "wifi"
+title = "Connect to Wi-Fi"
+words = ["wifi", "wi fi", "wlan", "wireless network", "wireless internet", "internet", "connect network", "wireless"]
+options = ["networking.networkmanager.enable", "networking.networkmanager.wifi.backend", "networking.networkmanager.wifi.powersave"]
+
+[[task]]
+id = "hotspot"
+title = "Share the internet connection"
+words = ["hotspot", "access point", "share internet", "tethering"]
+options = ["services.create_ap.enable", "networking.nat.enable"]
+
+[[task]]
+id = "logitech"
+title = "Set up a Logitech mouse or keyboard"
+words = ["logitech", "unifying", "solaar"]
+options = ["hardware.logitech.wireless.enable", "programs.solaar.enable"]
+
+[[task]]
+id = "usb"
+title = "Open USB sticks and phones"
+words = ["usb stick", "usb drive", "usb", "external drive", "external disk", "sd card", "automount", "mount drive", "android file", "android phone", "phone file"]
+options = ["services.udisks2.enable", "services.gvfs.enable", "services.udiskie.enable"]
+
+[[task]]
+id = "iphone"
+title = "Copy files from an iPhone or iPad"
+words = ["iphone", "ipad"]
+options = ["services.usbmuxd.enable", "services.gvfs.enable"]
+
+[[task]]
+id = "link-phone"
+title = "Link a phone with this computer"
+words = ["link phone", "connect phone", "phone notification", "android phone", "kde connect", "kdeconnect", "gsconnect", "phone file"]
+options = ["programs.kdeconnect.enable", "services.kdeconnect.enable"]
+
+[[task]]
+id = "webcam"
+title = "Use a virtual camera"
+words = ["virtual camera", "webcam", "phone as webcam"]
+options = ["programs.obs-studio.enableVirtualCamera", "programs.droidcam.enable"]
+
+[[task]]
+id = "rgb"
+title = "Control RGB lights"
+words = ["rgb", "keyboard light", "led"]
+options = ["services.hardware.openrgb.enable", "hardware.openrazer.enable", "hardware.ckb-next.enable"]
+
+[[task]]
+id = "tablet"
+title = "Use a drawing tablet"
+words = ["drawing tablet", "graphics tablet", "wacom", "stylus", "pen"]
+options = ["hardware.opentabletdriver.enable", "services.xserver.wacom.enable"]
+
+[[task]]
+id = "missing-firmware"
+title = "Load missing firmware"
+words = ["missing firmware", "firmware missing", "missing driver", "hardware not found", "unsupported hardware"]
+options = ["hardware.enableRedistributableFirmware", "hardware.enableAllFirmware"]
+
+[[task]]
+id = "fan"
+title = "Control fans and overclock"
+words = ["fan speed", "fan noise", "fan", "overclock", "undervolt", "loud", "noisy", "quiet pc", "computer noise"]
+options = ["programs.coolercontrol.enable", "services.lact.enable", "programs.corectrl.enable"]
+
+# Laptop
+
+[[task]]
+id = "battery"
+title = "Make the battery last longer"
+words = ["battery", "power saving", "save power", "energy", "last longer", "power profile", "charge limit", "charging limit", "unplugged", "consumption", "power usage", "drain", "save electricity", "electricity", "energy bill"]
+options = ["services.power-profiles-daemon.enable", "services.tlp.enable", "services.auto-cpufreq.enable", "services.thermald.enable"]
+
+[[task]]
+id = "charge-limit"
+title = "Stop charging before the battery is full"
+words = ["charge battery", "charge limit", "charging limit", "battery limit", "battery threshold", "battery health"]
+options = ["services.tlp.settings", "services.tlp.enable"]
+
+[[task]]
+id = "overheating"
+title = "Stop the computer from overheating"
+words = ["overheat", "overheating", "too hot", "temperature", "thermal", "hot", "cool"]
+options = ["services.thermald.enable", "services.power-profiles-daemon.enable"]
+
+[[task]]
+id = "lid"
+title = "Choose what happens when the lid closes"
+words = ["lid", "lid switch", "power button", "laptop closed", "close laptop", "closing"]
+options = ["services.logind.settings.Login"]
+
+[[task]]
+id = "sleep"
+title = "Choose when the computer sleeps"
+words = ["sleep", "suspend", "hibernate", "hibernation", "standby", "stay awake", "screen lock", "lock screen", "screen after", "screen off", "turn screen off", "after minute", "screensaver", "lock automatic", "falls asleep", "screen dark"]
+options = ["services.logind.settings.Login", "systemd.sleep.settings.Sleep", "services.swayidle.enable", "services.hypridle.enable", "boot.resumeDevice"]
+
+[[task]]
+id = "fingerprint"
+title = "Log in with a fingerprint"
+words = ["fingerprint"]
+options = ["services.fprintd.enable", "services.fprintd.tod.enable"]
+
+[[task]]
+id = "face-login"
+title = "Log in with your face"
+words = ["face login", "face unlock", "face recognition", "windows hello"]
+options = ["services.howdy.enable", "security.pam.howdy.enable"]
+
+[[task]]
+id = "touchpad"
+title = "Set up the touchpad"
+words = ["touchpad", "trackpad", "tap click", "two finger", "natural scroll", "scroll direction", "scrolling direction", "scroll wrong", "reverse scroll", "cursor jump", "cursor move", "while type", "palm", "finger", "gesture"]
+options = ["services.libinput.touchpad.tapping", "services.libinput.touchpad.naturalScrolling", "services.libinput.touchpad.disableWhileTyping"]
+
+[[task]]
+id = "mouse"
+title = "Change the speed of the mouse"
+words = ["mouse speed", "mouse acceleration", "mouse sensitivity", "mouse scroll"]
+options = ["services.libinput.mouse.accelSpeed", "services.libinput.mouse.accelProfile", "services.libinput.mouse.naturalScrolling"]
+
+# Language and fonts
+
+[[task]]
+id = "language"
+title = "Set the language and region"
+words = ["language", "locale", "region", "date format", "translation", "currency", "german", "french", "spanish", "english", "menu language", "native language"]
+options = ["i18n.defaultLocale", "i18n.extraLocaleSettings", "i18n.extraLocales"]
+
+[[task]]
+id = "time"
+title = "Set the time zone"
+words = ["time zone", "timezone", "clock", "wrong time", "time wrong", "local time", "summer time", "hour off", "hour wrong", "clock off", "daylight saving"]
+options = ["time.timeZone", "services.timesyncd.enable", "time.hardwareClockInLocalTime"]
+
+[[task]]
+id = "keyboard"
+title = "Set the keyboard layout"
+words = ["keyboard layout", "keyboard language", "layout", "qwertz", "azerty", "dvorak", "umlaut", "german keyboard", "french keyboard", "wrong keyboard", "keymap", "accent", "wrong letter", "wrong symbol", "two layout"]
+options = ["services.xserver.xkb.layout", "services.xserver.xkb.variant", "console.keyMap", "services.xserver.xkb.options"]
+
+[[task]]
+id = "remap-keys"
+title = "Change what a key does"
+words = ["remap", "caps lock", "swap key", "key binding", "change key", "shortcut", "hotkey", "ctrl", "swap caps", "swap ctrl", "key function"]
+options = ["services.keyd.enable", "services.kanata.enable", "services.xserver.xkb.options"]
+
+[[task]]
+id = "input-method"
+title = "Type Chinese, Japanese or Korean"
+words = ["chinese", "japanese", "korean", "input method", "pinyin", "ime"]
+options = ["i18n.inputMethod.enable", "i18n.inputMethod.type"]
+
+[[task]]
+id = "fonts"
+title = "Install more fonts"
+words = ["font", "emoji", "missing character", "square instead letter", "box instead", "microsoft font", "emojis", "symbol missing"]
+options = ["fonts.packages", "fonts.enableDefaultPackages", "fonts.fontconfig.enable"]
+
+# Containers and virtual machines
+
+[[task]]
+id = "docker"
+title = "Run Docker containers"
+words = ["docker", "container"]
+options = ["virtualisation.docker.enable", "virtualisation.docker.rootless.enable", "virtualisation.oci-containers.containers"]
+
+[[task]]
+id = "podman"
+title = "Run containers without Docker"
+words = ["podman", "docker alternative", "docker replacement", "without docker"]
+options = ["virtualisation.podman.enable", "virtualisation.podman.dockerCompat"]
+
+[[task]]
+id = "virtual-machine"
+title = "Run another system in a virtual machine"
+words = ["virtual machine", "vm", "qemu", "kvm", "windows vm", "virt manager", "emulate", "ubuntu", "debian", "other operating system", "inside window", "test other system", "virt"]
+options = ["virtualisation.libvirtd.enable", "programs.virt-manager.enable", "virtualisation.virtualbox.host.enable"]
+
+[[task]]
+id = "virtualbox"
+title = "Use VirtualBox"
+words = ["virtualbox", "virtual box"]
+options = ["virtualisation.virtualbox.host.enable", "virtualisation.virtualbox.host.enableExtensionPack"]
+
+[[task]]
+id = "android"
+title = "Run Android apps"
+words = ["android app", "android game", "waydroid", "apk", "play store", "whatsapp"]
+options = ["virtualisation.waydroid.enable"]
+
+# Development
+
+[[task]]
+id = "project-tools"
+title = "Load project tools automatically"
+words = ["direnv", "project tool", "dev environment", "development environment", "dev shell", "project folder", "per project", "project depend"]
+options = ["programs.direnv.enable", "programs.direnv.nix-direnv.enable"]
+
+[[task]]
+id = "code-editor"
+title = "Write code in a modern editor"
+words = ["vscode", "vs code", "code editor", "visual studio", "ide", "programming", "coding", "vscodium", "write code", "jetbrains"]
+options = ["programs.vscode.enable", "programs.vscode.profiles", "programs.vscode.package"]
+
+[[task]]
+id = "downloaded-program"
+title = "Run downloaded programs"
+words = ["downloaded program", "downloaded binary", "run binary", "foreign binary", "linux binary", "dynamic linker", "program not start", "downloaded", "binary", "no such file", "executable"]
+options = ["programs.nix-ld.enable", "programs.nix-ld.libraries", "programs.appimage.enable"]
+
+[[task]]
+id = "git"
+title = "Set up Git with a name"
+words = ["git", "git name", "git email", "commit name"]
+options = ["programs.git.enable", "programs.git.settings", "programs.git.config", "programs.git.lfs.enable"]
+
+[[task]]
+id = "database"
+title = "Run a database"
+words = ["database", "sql", "postgres", "mysql", "mariadb"]
+options = ["services.postgresql.enable", "services.mysql.enable"]
+
+[[task]]
+id = "local-ai"
+title = "Run a language model on this computer"
+words = ["ai", "llm", "chatgpt", "language model", "local model", "copilot", "gpt", "artificial intelligence"]
+options = ["services.ollama.enable", "services.open-webui.enable"]
+
+# Network
+
+[[task]]
+id = "open-port"
+title = "Let other devices reach a program"
+words = ["open port", "port", "firewall", "forward port", "block game", "block connection", "connection refused", "reach program"]
+options = ["networking.firewall.allowedTCPPorts", "networking.firewall.allowedUDPPorts", "networking.firewall.enable"]
+
+[[task]]
+id = "reach-from-anywhere"
+title = "Reach your computers from anywhere"
+words = ["from outside", "outside home", "access home", "access anywhere", "tailscale", "mesh network", "away home", "on road", "home computer", "home pc", "home network", "from anywhere"]
+options = ["services.tailscale.enable", "services.tailscale.openFirewall"]
+
+[[task]]
+id = "vpn"
+title = "Connect to a VPN"
+words = ["vpn", "mullvad", "proton vpn", "wireguard", "openvpn", "hide ip", "nordvpn", "company network", "work network"]
+options = ["networking.wg-quick.interfaces", "services.mullvad-vpn.enable", "services.openvpn.servers"]
+
+[[task]]
+id = "ssh"
+title = "Log in to this computer over SSH"
+words = ["ssh", "remote login", "remote terminal", "remote shell", "control terminal", "server terminal", "ssh key"]
+options = ["services.openssh.enable", "services.openssh.settings.PasswordAuthentication", "services.openssh.openFirewall"]
+
+[[task]]
+id = "remote-desktop"
+title = "See this desktop from another computer"
+words = ["remote desktop", "rdp", "vnc", "remote control", "screen sharing remote"]
+options = ["services.xrdp.enable", "services.xrdp.openFirewall"]
+
+[[task]]
+id = "share-folder"
+title = "Share a folder with Windows and other computers"
+words = ["share folder", "share file", "shared folder", "network share", "windows share", "samba", "smb", "smbd", "file sharing", "share document", "share drive"]
+options = ["services.samba.enable", "services.samba.openFirewall", "services.samba-wsdd.enable"]
+
+[[task]]
+id = "nas"
+title = "Open the shared folders of a NAS"
+words = ["nas", "network drive", "mount share", "mount network", "nfs", "cifs", "synology", "network folder", "network storage", "map drive"]
+options = ["fileSystems", "boot.supportedFilesystems"]
+
+[[task]]
+id = "sync-folders"
+title = "Keep folders the same on several devices"
+words = ["sync", "sync folder", "sync file", "synchronize", "syncthing"]
+options = ["services.syncthing.enable", "services.syncthing.openDefaultPorts"]
+
+[[task]]
+id = "dns"
+title = "Encrypt DNS requests"
+words = ["dns", "encrypted dns", "secure dns"]
+options = ["services.resolved.enable", "networking.nameservers", "services.dnscrypt-proxy.enable"]
+
+[[task]]
+id = "host-name"
+title = "Change the name of this computer"
+words = ["hostname", "host name", "computer name", "rename computer", "rename pc", "rename laptop", "rename"]
+options = ["networking.hostName"]
+
+[[task]]
+id = "fixed-address"
+title = "Give this computer a fixed address"
+words = ["static ip", "fixed ip", "ip address", "fixed address"]
+options = ["networking.interfaces", "networking.defaultGateway", "networking.nameservers"]
+
+[[task]]
+id = "wake-on-lan"
+title = "Start this computer over the network"
+words = ["wake on lan", "wake lan", "wol", "wake up network", "turn on remotely", "start remotely", "boot remotely"]
+options = ["networking.interfaces.<name>.wakeOnLan.enable"]
+
+[[task]]
+id = "send-files"
+title = "Send files to devices nearby"
+words = ["airdrop", "send file", "transfer file", "localsend", "file nearby", "wireless file"]
+options = ["programs.localsend.enable", "programs.kdeconnect.enable"]
+
+# Backup and security
+
+[[task]]
+id = "backup"
+title = "Back up files"
+words = ["backup", "back up", "save my file", "restic", "borg", "copy file external", "external backup", "protect file", "lose file"]
+options = ["services.restic.backups", "services.borgbackup.jobs"]
+
+[[task]]
+id = "snapshots"
+title = "Keep earlier versions of files on this disk"
+words = ["snapshot", "older version", "earlier version", "previous version", "version file", "undo deletion", "btrfs", "zfs", "restore file", "recover file", "deleted file", "accidentally deleted", "time machine", "restore document", "restore", "deleted document"]
+options = ["services.snapper.configs", "services.btrbk.instances", "services.zfs.autoSnapshot.enable"]
+
+[[task]]
+id = "secure-boot"
+title = "Turn on Secure Boot"
+words = ["secure boot"]
+options = ["boot.loader.limine.secureBoot.enable", "boot.loader.limine.enable"]
+
+[[task]]
+id = "security-key"
+title = "Log in with a security key"
+words = ["yubikey", "security key", "u2f", "fido"]
+options = ["security.pam.u2f.enable", "security.pam.u2f.control"]
+
+[[task]]
+id = "admin"
+title = "Choose who has admin rights"
+words = ["admin", "administrator", "sudo", "sudo password", "root right", "wheel", "sudo right", "root password", "password every", "asked password"]
+options = ["security.sudo.wheelNeedsPassword", "security.sudo.extraRules", "users.users.<name>.extraGroups"]
+
+[[task]]
+id = "new-user"
+title = "Add a user"
+words = ["add user", "new user", "create user", "second user", "another user", "user account", "family account", "friend", "wife", "husband", "child", "kid", "guest", "own login", "family member", "second account"]
+options = ["users.users", "users.users.<name>.isNormalUser", "users.users.<name>.extraGroups"]
+
+[[task]]
+id = "block-guessing"
+title = "Block password guessing"
+words = ["guess password", "password guessing", "brute force", "attack", "hacker", "fail2ban", "ban", "bot", "login attempt", "break in"]
+options = ["services.fail2ban.enable", "services.openssh.settings.PasswordAuthentication"]
+
+[[task]]
+id = "antivirus"
+title = "Look for viruses"
+words = ["virus", "antivirus", "malware"]
+options = ["services.clamav.daemon.enable", "services.clamav.updater.enable", "services.clamav.scanner.enable"]
+
+[[task]]
+id = "saved-passwords"
+title = "Keep passwords of apps"
+words = ["keyring", "saved password", "remember password", "password store"]
+options = ["services.gnome.gnome-keyring.enable", "programs.seahorse.enable", "services.gnome-keyring.enable"]
+
+[[task]]
+id = "disk-encryption"
+title = "Encrypt a disk"
+words = ["encrypt disk", "encrypted disk", "disk encryption", "full encryption", "luks", "encrypt hard", "encrypt drive", "encrypt laptop", "encrypt", "stolen"]
+options = ["boot.initrd.luks.devices"]
+
+# Upkeep
+
+[[task]]
+id = "disk-space"
+title = "Free disk space by removing old versions"
+words = ["disk full", "disk space", "free space", "space left", "storage full", "clean", "cleanup", "garbage", "old generation", "delete generation", "remove generation", "boot full", "huge", "nix store", "store big", "disk big", "old version", "full disk", "no space", "storage", "too large"]
+options = ["nix.gc.automatic", "nix.optimise.automatic", "boot.loader.systemd-boot.configurationLimit"]
+
+[[task]]
+id = "auto-update"
+title = "Update the system by itself"
+words = ["automatic update", "auto update", "update automatically", "upgrade automatically", "automatic upgrade", "up date", "keep update", "latest version", "newest version", "upgrade", "update asking", "update itself", "update without"]
+options = ["system.autoUpgrade.enable", "system.autoUpgrade.dates", "system.autoUpgrade.flake", "services.home-manager.autoUpgrade.enable"]
+
+[[task]]
+id = "firmware-update"
+title = "Update the firmware of the computer"
+words = ["firmware update", "update firmware", "bios", "uefi update"]
+options = ["services.fwupd.enable"]
+
+[[task]]
+id = "memory-full"
+title = "Stop freezing when memory is full"
+words = ["ram full", "memory full", "out memory", "low memory", "low ram", "freeze", "frozen", "oom", "not enough ram", "more ram", "memory", "memory leak", "hang", "unresponsive", "crash memory"]
+options = ["zramSwap.enable", "services.earlyoom.enable", "swapDevices"]
+
+[[task]]
+id = "swap"
+title = "Add swap"
+words = ["swap", "swap file", "zram", "more memory"]
+options = ["zramSwap.enable", "swapDevices"]
+
+[[task]]
+id = "dual-boot"
+title = "Choose between Windows and NixOS at start"
+words = ["dual boot", "windows boot", "windows disk", "grub windows", "boot menu", "os prober", "windows start", "both windows", "next windows", "windows partition"]
+options = ["boot.loader.grub.useOSProber", "boot.loader.systemd-boot.enable", "time.hardwareClockInLocalTime"]
+
+[[task]]
+id = "kernel"
+title = "Use another kernel"
+words = ["kernel", "latest kernel", "newer kernel", "kernel version", "newest kernel", "linux version", "lts"]
+options = ["boot.kernelPackages", "boot.kernelParams"]
+
+[[task]]
+id = "boot-wait"
+title = "Change how long the boot menu waits"
+words = ["boot timeout", "boot faster", "boot delay", "boot slow", "boot menu"]
+options = ["boot.loader.timeout"]
+
+[[task]]
+id = "scheduled-job"
+title = "Run a command on a schedule"
+words = ["cron", "schedule", "timer", "every day", "every hour", "run regularly", "every night", "every week", "script", "run later", "repeat"]
+options = ["systemd.timers", "services.cron.systemCronJobs", "services.cron.enable"]
+
+[[task]]
+id = "ssd"
+title = "Keep an SSD fast"
+words = ["ssd", "trim"]
+options = ["services.fstrim.enable", "services.fstrim.interval"]
+
+[[task]]
+id = "disk-health"
+title = "Watch the health of a disk"
+words = ["disk health", "disk failure", "smart disk", "failing disk", "hard drive health", "hdd", "hard drive", "clicking", "disk dying", "disk broken", "bad sector"]
+options = ["services.smartd.enable"]
+
+# Apps and terminal
+
+[[task]]
+id = "flatpak"
+title = "Install apps from Flathub"
+words = ["flatpak", "flathub", "app store"]
+options = ["services.flatpak.enable"]
+
+[[task]]
+id = "appimage"
+title = "Run AppImage files"
+words = ["appimage"]
+options = ["programs.appimage.enable", "programs.appimage.binfmt"]
+
+[[task]]
+id = "unfree"
+title = "Allow unfree packages"
+words = ["unfree", "proprietary"]
+options = ["nixpkgs.config"]
+
+[[task]]
+id = "install-package"
+title = "Install a program for everyone"
+words = ["install package", "install program", "install app", "install software", "office", "excel", "spreadsheet", "word processor", "libreoffice", "program"]
+options = ["environment.systemPackages", "home.packages"]
+
+[[task]]
+id = "browser"
+title = "Set up a browser"
+words = ["browser", "firefox", "chrome", "chromium"]
+options = ["programs.firefox.enable", "programs.chromium.enable"]
+
+[[task]]
+id = "email"
+title = "Set up email"
+words = ["email", "mail", "thunderbird"]
+options = ["programs.thunderbird.enable", "accounts.email.accounts"]
+
+[[task]]
+id = "shell"
+title = "Use a friendlier terminal shell"
+words = ["shell", "fish", "zsh", "command completion", "better terminal", "nicer terminal", "suggestion terminal"]
+options = ["programs.fish.enable", "programs.zsh.enable", "users.users.<name>.shell", "users.defaultUserShell"]
+
+[[task]]
+id = "prompt"
+title = "Improve the prompt and terminal tools"
+words = ["prompt", "starship", "better terminal", "nicer terminal", "command history", "pretty terminal", "beautiful terminal"]
+options = ["programs.starship.enable", "programs.zoxide.enable", "programs.fzf.enable", "programs.atuin.enable"]
+
+[[task]]
+id = "aliases"
+title = "Shorten commands"
+words = ["alias", "shorten command", "own command", "command shortcut"]
+options = ["environment.shellAliases", "home.shellAliases"]
+
+[[task]]
+id = "terminal-editor"
+title = "Set up a terminal text editor"
+words = ["vim", "neovim", "helix", "emacs", "nano", "terminal editor", "text editor", "default editor", "edit file terminal"]
+options = ["programs.neovim.enable", "programs.neovim.defaultEditor", "programs.helix.enable"]
+
+[[task]]
+id = "variables"
+title = "Set environment variables"
+words = ["environment variable", "env variable", "path variable"]
+options = ["environment.sessionVariables", "environment.variables", "home.sessionVariables"]
+
+[[task]]
+id = "autostart"
+title = "Start an app at login"
+words = ["autostart", "start login", "startup app", "startup program", "start automatically", "when log in", "after login", "open login"]
+options = ["xdg.autostart.enable", "systemd.user.services", "xdg.autostart.entries"]
+
+# Home server
+
+[[task]]
+id = "cloud"
+title = "Host your own cloud"
+words = ["nextcloud", "own cloud", "dropbox", "google drive", "cloud storage", "dropbox replacement", "onedrive", "own storage"]
+options = ["services.nextcloud.enable", "services.nextcloud.hostName"]
+
+[[task]]
+id = "media"
+title = "Stream films and music at home"
+words = ["movie", "film", "media server", "jellyfin", "plex", "netflix", "tv show", "stream music", "films", "series", "dvd", "video server"]
+options = ["services.jellyfin.enable", "services.jellyfin.openFirewall", "services.plex.enable"]
+
+[[task]]
+id = "smart-home"
+title = "Control a smart home"
+words = ["smart home", "home assistant", "home automation", "smart light", "zigbee", "house", "light house", "home light", "lamp", "heating", "thermostat"]
+options = ["services.home-assistant.enable", "services.home-assistant.extraComponents"]
+
+[[task]]
+id = "block-ads"
+title = "Block ads for all devices at home"
+words = ["ad", "adblock", "ad blocker", "block ads", "pi hole", "pihole", "adguard", "ads", "advertisement", "advert", "block website", "block site", "parental control"]
+options = ["services.adguardhome.enable", "services.pihole-ftl.enable", "networking.stevenblack.enable"]
+
+[[task]]
+id = "web-server"
+title = "Put services behind a secure address"
+words = ["web server", "website", "host website", "reverse proxy", "https", "certificate", "nginx", "caddy", "domain", "host site", "homepage", "own website", "letsencrypt", "ssl"]
+options = ["services.caddy.enable", "services.nginx.enable", "security.acme.acceptTerms"]
+
+[[task]]
+id = "password-manager"
+title = "Host your own password manager"
+words = ["password manager", "bitwarden", "vaultwarden"]
+options = ["services.vaultwarden.enable", "services.vaultwarden.config"]
+
+[[task]]
+id = "photos"
+title = "Keep photos on your own server"
+words = ["photo server", "photo", "google photo", "picture server", "immich", "picture", "family picture", "icloud", "upload picture", "upload photo"]
+options = ["services.immich.enable", "services.immich.openFirewall"]
+
+[[task]]
+id = "git-server"
+title = "Host Git repositories"
+words = ["git server", "own github", "github alternative", "forgejo", "gitea"]
+options = ["services.forgejo.enable", "services.gitea.enable"]
+
+[[task]]
+id = "game-server"
+title = "Host a Minecraft server"
+words = ["minecraft server", "game server"]
+options = ["services.minecraft-server.enable", "services.minecraft-server.eula"]
+
+[[task]]
+id = "documents"
+title = "Keep scanned documents in order"
+words = ["paperless", "document archive", "document management"]
+options = ["services.paperless.enable"]
+
+[[task]]
+id = "monitoring"
+title = "Watch a server"
+words = ["monitoring", "server monitoring", "dashboard", "metric", "grafana", "uptime"]
+options = ["services.grafana.enable", "services.prometheus.enable", "services.uptime-kuma.enable"]
+
+[[task]]
+id = "downloads"
+title = "Download torrents"
+words = ["torrent", "bittorrent"]
+options = ["services.transmission.enable", "services.qbittorrent.enable"]
+
+[[task]]
+id = "calendar"
+title = "Host calendar and contacts"
+words = ["calendar", "contact", "caldav"]
+options = ["services.radicale.enable"]
+

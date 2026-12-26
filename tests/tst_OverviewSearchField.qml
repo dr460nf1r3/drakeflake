@@ -15,7 +15,7 @@ Item {
     FakeApp {
         id: fakeApp
 
-        optionModel: FakeTop {
+        optionModel: FakeOptions {
             hits: root.found
             rows: [
                 {
@@ -25,7 +25,7 @@ Item {
         }
         configuredModel: FakeTop {
         }
-        homeModel: FakeTop {
+        homeModel: FakeOptions {
         }
         functionModel: FakeTop {
             property string state: "loading"
@@ -102,6 +102,8 @@ Item {
 
         function init(): void {
             root.found = 1;
+            fakeApp.optionModel.hits_by_intent = [];
+            fakeApp.shown = [];
             fakeApp.searchModel.flake_hits = {
                 query: "",
                 hits: [],
@@ -156,6 +158,31 @@ Item {
             keyClick(Qt.Key_Down);
             verify(search.popup.visible);
             compare(search.current, current);
+        }
+
+        function test_aHitByTaskOpensItsOption(): void {
+            fakeApp.optionModel.hits_by_intent = [
+                {
+                    kind: "option",
+                    target: "services.tlp.enable",
+                    label: "services.tlp.enable",
+                    title: "Make the battery last longer",
+                    words: ["battery"]
+                }
+            ];
+            search.searchFor("battery");
+            compare(search.rows[0].group.key, "tasks");
+            keyClick(Qt.Key_Return);
+            compare(fakeApp.shownOf("option"), ["services.tlp.enable"]);
+
+            search.searchFor("services.tlp");
+            verify(search.rows[0].group.more.length > 0);
+            search.move(-1);
+            compare(search.current, 0);
+            keyClick(Qt.Key_Return);
+            compare(search.rows[1].item.title, "services.tlp.enable");
+            compare(search.current, 1);
+            verify(search.popup.visible);
         }
 
         name: "OverviewSearchField"

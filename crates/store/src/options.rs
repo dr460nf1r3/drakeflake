@@ -12,7 +12,7 @@ use self::raw::RawOption;
 use crate::error::ParseError;
 use crate::plain::plain_text;
 use crate::raw::parse_object;
-use crate::search::{Haystacks, rank};
+use crate::search::{Haystacks, rank, rank_any};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OptionDecl {
@@ -147,6 +147,24 @@ impl OptionIndex {
                 .then(|| self.haystacks.get(index))
                 .flatten()
         })
+    }
+
+    /// For a search without a result. `words` are lower-case, and one of them is enough.
+    #[must_use = "the ranked matches are the only result of the search"]
+    pub fn search_any(&self, words: &[String], keep: impl Fn(&OptionDecl) -> bool) -> Vec<usize> {
+        let kept = self
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(_, entry)| keep(entry));
+
+        rank_any(
+            words,
+            kept.filter_map(|(index, _)| {
+                let (name, description) = self.haystacks.get(index)?;
+                Some((index, name, description))
+            }),
+        )
     }
 
     #[must_use = "counting the namespaces has no other effect"]

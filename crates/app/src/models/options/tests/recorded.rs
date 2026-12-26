@@ -2,6 +2,7 @@ use drakeflake_store::OptionDecl;
 use serde_json::json;
 
 use super::entries::{answer, model as with_entries};
+use super::intent::every_kind;
 use super::values::{info, model as model_of};
 use crate::models::options::recommend::tests::hardware;
 use crate::models::options::{OptionModel, View, recommend};
@@ -41,6 +42,7 @@ fn the_model_is_recorded() {
         "options",
         &[
             ("top", plain.top("a.port".to_owned(), 5)),
+            ("related", every_kind()),
             ("recommendation_options", recommend::tests::read_options()),
             ("recommendations", recommend::tests::every_form()),
             ("hardware_options", hardware::read_options()),

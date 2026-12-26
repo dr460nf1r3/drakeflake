@@ -43,7 +43,8 @@ Names are shown relative to the user. You see `programs.git.enable` instead of
 
 1. If several users have Home Manager, choose the user in the list above the
    search field. The list only appears with more than one user.
-2. Search for the option, for example `git`.
+2. Search for the option, for example `git`. Tasks in your own words work too
+   (see [Find an option](options.md#find-an-option)).
 3. Click the option to open its details.
 4. Choose a value or a Nix expression, a priority and, if needed, the host.
    This works as described in

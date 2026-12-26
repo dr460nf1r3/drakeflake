@@ -32,12 +32,19 @@ page. The Overview itself does not fetch.
 
 If nothing matches, the list says **Nothing found for “…”.**
 
+You do not have to know the name of an option. Type what you want to do in
+English, for example `make my laptop battery last longer`. The group **By Task**
+at the top of the list then shows up to three options that fit, with the task and
+the words that led to it. Opening one of them shows its details and changes
+nothing.
+
 ### What the search finds
 
 | Group                                               | What it finds                                                                                                                                                                                                                                              |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Pages**, **Actions**, **Settings**                | The sections of the app, things to do (such as **Rebuild and Switch** or **Update All Inputs**) and the fields of the Settings page. Other words work too, for example "rollback" finds Generations.                                                       |
-| **NixOS Options** (**nix-darwin Options** on a Mac) | The same search as on the Options page, with the current value or the default.                                                                                                                                                                             |
+| **By Task**                                         | Options for common tasks, described in your own words. The list of tasks is part of the app, so not every task has a hit. For a name with a dot, such as `services.tlp`, the group is a single line. Click **Show … Hits by Task** to see them.            |
+| **NixOS Options** (**nix-darwin Options** on a Mac) | The same search as on the Options page, with the current value or the default. If no option has every word, the heading ends with **Some Words Match** and the hits have at least one of the words.                                                        |
 | **Set in Your Flake**                               | Options your own files set, with the file.                                                                                                                                                                                                                 |
 | **In Your Flake's Files**                           | Attributes, strings and references such as `pkgs.firefox` in your flake's `.nix` files, with file and line. Nested sets are found by their full path (`services.openssh.enable`). Comments are not searched. This group appears a moment after the others. |
 | **Home Manager · user**                             | The options of the user chosen on the Home Manager page. Only when the host uses Home Manager, once its options are loaded.                                                                                                                                |

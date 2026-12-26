@@ -124,6 +124,8 @@ Item {
             compare(Helpers.matches(0), "0 matches");
             compare(Helpers.matchingOptions(1), "1 matching option");
             compare(Helpers.matchingOptions(2), "2 matching options");
+            compare(Helpers.matchingOptions(1, true), "Nothing matches every word. 1 option matches some of them");
+            compare(Helpers.matchingOptions(2, true), "Nothing matches every word. 2 options match some of them");
         }
 
         function test_matchingThemePicksLongest(): void {

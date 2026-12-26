@@ -234,7 +234,10 @@ fn a_search_offers_the_name_inside_the_entry() {
     );
     assert_eq!(model.total(), 2_i32);
     assert!(model.rows[0].has_entries && !model.rows[0].read_only);
-    assert_eq!(model.top_matches("users.users.alice.home", 5).total, 1);
+    assert_eq!(
+        model.top_matches("users.users.alice.home", 5).found.total,
+        1
+    );
 
     model.set_namespace("services".into());
     assert_eq!(model.total(), 0_i32);

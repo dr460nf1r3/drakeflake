@@ -29,11 +29,24 @@ If the page shows **Could not load the options**, see
 ## Find an option
 
 1. Open **Options**.
-2. Type into the search field, for example `openssh`. Each word you type must
-   appear in the option's name or description.
+2. Type into the search field, for example `openssh`. The list shows the options
+   that have each word in their name or description.
 3. Read the results. The best matches come first. The line under the filters
    shows how many options match, for example "12 matching options".
 4. If the list ends with **Show More (… Left)**, click it for more results.
+
+If no option has every word, the app searches again for options with at least one
+of the words. The line under the filters then starts with "Nothing matches every
+word". Words that few options have count more, but the hits can still be about
+something else.
+
+You can also type what you want to do in English, for example `blue light` or
+`make my laptop battery last longer`. Up to three options that fit are listed
+above the others under **By Task**, with the task and the words that led to it.
+They come from a list of common tasks that is part of the app, and only options
+that your system has are shown. The filters do not apply to them. If you type a
+name with a dot, such as `services.tlp`, they are folded into the button
+**Show … Hits by Task**.
 
 While the app still evaluates the current values, the count line adds
 "current values are still being evaluated". Values and the

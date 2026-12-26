@@ -59,6 +59,10 @@ Item {
             return "";
         }
 
+        function related(query: string, count: int): var {
+            return options.recorded.like("related", []);
+        }
+
         function request_value(name: string): void {
         }
     }

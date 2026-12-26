@@ -1,5 +1,6 @@
 mod details;
 mod entries;
+mod intent;
 mod recommend;
 mod rows;
 #[cfg(test)]
@@ -7,6 +8,7 @@ mod tests;
 mod tree;
 mod tree_job;
 mod values;
+mod view;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -14,15 +16,17 @@ use std::sync::Arc;
 use drakeflake_render::{OptionName, render_attr_name};
 use drakeflake_store::{NamespaceCount, OptionDecl, OptionIndex, ValueSnapshot};
 use entries::EntryLists;
+use intent::INTENT;
 use qtbridge::qobject;
 use rows::OptionRow;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tree::{TreeBuild, TreeState};
 use values::Refresh;
+pub use view::View;
 
 use crate::hub::editor::Location;
-use crate::hub::{EvalError, HomeEpoch, Hub, Mailbox, Mailboxes, OptionsMsg};
+use crate::hub::{EvalError, HomeEpoch, Hub};
 use crate::models::count_i32;
 use crate::models::secrets::takes_secret;
 use crate::models::vec_model::{count_arg, vec_list_model};
@@ -31,32 +35,6 @@ use crate::models::vec_model::{count_arg, vec_list_model};
 struct NamespaceRow {
     name: String,
     count: usize,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum View {
-    #[default]
-    Search,
-    Configured,
-    Home,
-    Tree,
-    HomeTree,
-}
-
-impl View {
-    const fn is_tree(self) -> bool {
-        matches!(self, Self::Tree | Self::HomeTree)
-    }
-
-    pub const fn mailbox(self, mail: &Mailboxes) -> &Mailbox<OptionsMsg> {
-        match self {
-            Self::Search => &mail.options,
-            Self::Configured => &mail.configured,
-            Self::Home => &mail.home,
-            Self::Tree => &mail.tree,
-            Self::HomeTree => &mail.home_tree,
-        }
-    }
 }
 
 #[derive(Default)]
@@ -79,6 +57,8 @@ pub struct OptionModel {
     show_templated: bool,
     index_error: String,
     values_error: String,
+    /// No option holds every word of the search, so the matches hold some of them.
+    any_word: bool,
     revision: i32,
     tree: TreeState,
     next_rows: Vec<OptionRow>,
@@ -110,6 +90,7 @@ impl OptionModel {
 impl OptionModel {
     qproperty!("total", Read = total, Notify = state_changed);
     qproperty!("size", Read = size, Notify = state_changed);
+    qproperty!("any_word", Read = any_word, Notify = state_changed);
     qproperty!("revision", Read = revision, Notify = state_changed);
     qproperty!("error", Read = error, Notify = state_changed);
     qproperty!("values_error", Read = values_error, Notify = state_changed);
@@ -128,6 +109,10 @@ impl OptionModel {
 
     pub fn size(&self) -> i32 {
         count_i32(self.index.len())
+    }
+
+    pub const fn any_word(&self) -> bool {
+        self.any_word
     }
 
     pub const fn revision(&self) -> i32 {
@@ -232,6 +217,12 @@ impl OptionModel {
     #[qslot]
     pub fn top(&self, query: String, count: i32) -> Value {
         json!(self.top_matches(query.trim(), count_arg(count)))
+    }
+
+    /// What fits a search in the user's own words, best first.
+    #[qslot]
+    pub fn related(&self, query: String, count: i32) -> Value {
+        json!(self.related_hits(&INTENT, &query, count_arg(count)))
     }
 
     /// The options `recommendations` reads.

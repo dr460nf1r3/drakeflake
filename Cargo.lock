@@ -642,6 +642,7 @@ dependencies = [
  "drakeflake-git",
  "drakeflake-hardware",
  "drakeflake-impact",
+ "drakeflake-intent",
  "drakeflake-log",
  "drakeflake-open",
  "drakeflake-pins",
@@ -935,6 +936,15 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "drakeflake-intent"
+version = "1.1.0"
+dependencies = [
+ "drakeflake-store",
+ "serde",
+ "toml",
 ]
 
 [[package]]

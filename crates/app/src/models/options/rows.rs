@@ -39,6 +39,14 @@ pub struct OptionRow {
     pub has_entries: bool,
 }
 
+#[derive(serde::Serialize)]
+pub(super) struct TopOptions {
+    #[serde(flatten)]
+    pub(super) found: TopResult<OptionRow>,
+    /// The rows hold only some of the words.
+    any_word: bool,
+}
+
 pub(super) struct RowValues<'a> {
     pub(super) snapshot: Option<&'a ValueSnapshot>,
     pub(super) evaluated: &'a HashMap<OptionName, Result<Value, EvalError>>,
@@ -174,25 +182,31 @@ impl OptionModel {
         }
     }
 
-    pub(super) fn top_matches(&self, query: &str, count: usize) -> TopResult<OptionRow> {
+    pub(super) fn top_matches(&self, query: &str, count: usize) -> TopOptions {
         if query.is_empty() {
-            return TopResult::empty();
+            return TopOptions {
+                found: TopResult::empty(),
+                any_word: false,
+            };
         }
 
         let only_user = self.view == View::Configured;
-        let matches = self.index.search(query, |info| {
-            !info.templated && (!only_user || self.row_values().is_user_set(&info.name))
-        });
-
         let concrete = if only_user {
             Vec::new()
         } else {
             self.concrete_matches(query)
         };
 
-        TopResult {
-            total: concrete.len() + matches.len(),
-            rows: self.rows_of(&concrete, &matches, 0, count),
+        let (matches, any_word) = self.matches_of(query, &concrete, |info| {
+            !info.templated && (!only_user || self.row_values().is_user_set(&info.name))
+        });
+
+        TopOptions {
+            found: TopResult {
+                total: concrete.len() + matches.len(),
+                rows: self.rows_of(&concrete, &matches, 0, count),
+            },
+            any_word,
         }
     }
 
@@ -226,13 +240,11 @@ impl OptionModel {
     }
 
     fn concrete_matches(&self, query: &str) -> Vec<OptionDecl> {
-        let typed = match self.view {
-            View::Home | View::HomeTree if !query.starts_with(self.user_prefix()) => {
-                format!("{}{query}", self.user_prefix())
-            }
-            View::Home | View::HomeTree | View::Search | View::Configured | View::Tree => {
-                query.to_owned()
-            }
+        let prefix = self.name_prefix();
+        let typed = if query.starts_with(prefix) {
+            query.to_owned()
+        } else {
+            format!("{prefix}{query}")
         };
 
         self.index
@@ -242,8 +254,12 @@ impl OptionModel {
             .collect()
     }
 
-    /// The part of every Home Manager name that its page leaves out.
-    fn user_prefix(&self) -> &str {
+    /// The part of every name that the page leaves out. Only Home Manager names have one.
+    pub(super) fn name_prefix(&self) -> &str {
+        if !matches!(self.view, View::Home | View::HomeTree) {
+            return "";
+        }
+
         self.index
             .entry(0)
             .map(|option| option.name.as_str())
@@ -261,24 +277,27 @@ impl OptionModel {
         let started = std::time::Instant::now();
         let values = self.row_values();
 
-        self.matches = self.index.search(&self.query, |info| {
-            (self.show_templated || !info.templated)
-                && (self.namespace.is_empty() || view.namespace_of(info) == self.namespace)
-                && (!self.only_user || values.is_user_set(&info.name))
-        });
-
-        self.concrete = if self.only_user {
+        let mut concrete = if self.only_user {
             Vec::new()
         } else {
             self.concrete_matches(self.query.trim())
         };
 
-        self.concrete
+        concrete
             .retain(|info| self.namespace.is_empty() || view.namespace_of(info) == self.namespace);
 
+        let (matches, any_word) = self.matches_of(&self.query, &concrete, |info| {
+            (self.show_templated || !info.templated)
+                && (self.namespace.is_empty() || view.namespace_of(info) == self.namespace)
+                && (!self.only_user || values.is_user_set(&info.name))
+        });
+
+        self.concrete = concrete;
+        self.matches = matches;
+        self.any_word = any_word;
+
         log::debug!(
-            "{view:?} options: {:?} matched {} of {} in {:?}",
-            self.query,
+            "{view:?} options: matched {} of {} in {:?}",
             self.matches.len(),
             self.index.len(),
             started.elapsed()

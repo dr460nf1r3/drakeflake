@@ -264,8 +264,31 @@
         }
       ]
     ],
+    "related": [
+      [
+        {
+          "kind": "recipe",
+          "label": "",
+          "target": "battery",
+          "title": "Make my laptop battery last longer",
+          "words": [
+            "battery"
+          ]
+        },
+        {
+          "kind": "option",
+          "label": "services.tlp.enable",
+          "target": "services.tlp.enable",
+          "title": "Make the battery last longer",
+          "words": [
+            "battery"
+          ]
+        }
+      ]
+    ],
     "top": [
       {
+        "any_word": false,
         "rows": [
           {
             "defined_in": "/flake/a.nix",
@@ -291,6 +314,7 @@
   },
   "properties": {
     "all_open": "bool",
+    "any_word": "bool",
     "error": "string",
     "has_more": "bool",
     "revision": "int",
@@ -404,6 +428,13 @@
         "generations: int",
         "nixpkgs_days: int",
         "touched: json"
+      ]
+    },
+    "related": {
+      "returns": "json",
+      "takes": [
+        "query: string",
+        "count: int"
       ]
     },
     "request_entries": {

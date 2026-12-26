@@ -80,6 +80,25 @@ fn search_ranks_name_hits_above_description_hits() {
 }
 
 #[test]
+fn any_word_is_enough_and_rare_words_count_more() {
+    let index = fixture();
+    let search = |words: &[&str]| {
+        let words: Vec<String> = words.iter().map(|word| (*word).to_owned()).collect();
+        names(&index, index.search_any(&words, |entry| !entry.templated))
+    };
+
+    let found = search(&["enable", "hostname", "missing"]);
+    assert_eq!(found[0], "networking.hostName");
+
+    assert_eq!(search(&["laptop", "driver"]), ["services.printing.drivers"]);
+    assert_eq!(search(&["missing"]), Vec::<String>::new());
+    assert_eq!(search(&[]), Vec::<String>::new());
+
+    // "aemon" is inside of a word, and "normal" only in a template.
+    assert_eq!(search(&["aemon", "normal"]), Vec::<String>::new());
+}
+
+#[test]
 fn dotted_prefix_query() {
     let index = fixture();
     let hits = names(&index, index.search("services.openssh", |_| true));

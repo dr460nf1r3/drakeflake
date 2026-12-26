@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../../main/kinds.js" as Kinds
+import "../../main/related.js" as Related
 import "results.js" as Results
 
 ColumnLayout {
@@ -23,6 +24,7 @@ ColumnLayout {
     // Results that arrive late must not reopen a list the user closed.
     property bool dismissed: false
     property string message: ""
+    property string unfoldedQuery: ""
     // The function index may arrive after the query was typed.
     readonly property bool functionsReady: search.app.functionModel.state === Kinds.functionsReady
     readonly property bool typing: field.activeFocus
@@ -56,7 +58,7 @@ ColumnLayout {
         const kept = search.picked && search.shownQuery === search.query;
         const before = kept ? search.rows : [];
         search.picked = kept;
-        search.groups = Results.groups(search.app, search.query);
+        search.groups = Results.groups(search.app, search.query, search.unfoldedQuery === search.query);
         search.rows = Results.rows(search.groups);
         search.current = Results.keptIndex(before, search.current, search.rows);
         search.shownQuery = search.query;
@@ -91,6 +93,12 @@ ColumnLayout {
         if (!target)
             return;
 
+        if (target.kind === "unfold") {
+            search.unfoldedQuery = search.query;
+            search.update();
+            return;
+        }
+
         const app = search.app;
         dropdown.close();
 
@@ -111,6 +119,11 @@ ColumnLayout {
         case "home":
             app.showSection("home");
             app.showOption(target.name, app.homeModel);
+            break;
+        case "related":
+            if (target.home)
+                app.showSection("home");
+            Related.open(app, target.home ? app.homeModel : app.optionModel, target.hit);
             break;
         case "package":
             app.showPackage(target.attr);

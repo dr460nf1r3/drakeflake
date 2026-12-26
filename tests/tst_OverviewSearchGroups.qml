@@ -12,11 +12,11 @@ Item {
     FakeApp {
         id: fakeApp
 
-        optionModel: FakeTop {
+        optionModel: FakeOptions {
         }
         configuredModel: FakeTop {
         }
-        homeModel: FakeTop {
+        homeModel: FakeOptions {
         }
         functionModel: FakeTop {
             of: "FunctionModel"

@@ -6308,7 +6308,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+96"/>
         <source>Checking for Home Manager…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8466,7 +8466,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>%1 · current values are still being evaluated</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8506,7 +8506,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+57"/>
         <source>No matching options</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8610,7 +8610,7 @@
 <context>
     <name>OverviewSearch</name>
     <message>
-        <location filename="../src/qml/pages/overview/OverviewSearch.qml" line="+192"/>
+        <location filename="../src/qml/pages/overview/OverviewSearch.qml" line="+205"/>
         <source>Search options, packages, functions, Home Manager, inputs</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10607,6 +10607,14 @@
     <message>
         <location line="+12"/>
         <source>Declared In</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RelatedHits</name>
+    <message>
+        <location filename="../src/qml/components/RelatedHits.qml" line="+42"/>
+        <source>By Task</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -15873,7 +15881,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
+        <source>Nothing matches every word. 1 option matches some of them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing matches every word. %1 options match some of them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>1 matching option</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16911,14 +16929,42 @@
     </message>
 </context>
 <context>
+    <name>related</name>
+    <message>
+        <location filename="../src/qml/main/related.js" line="+12"/>
+        <source>%1 · found by %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Found by %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Show 1 Hit by Task</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show %1 Hits by Task</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>results</name>
     <message>
-        <location filename="../src/qml/pages/overview/results.js" line="+56"/>
+        <location filename="../src/qml/pages/overview/results.js" line="+57"/>
         <source>Set in %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+9"/>
+        <source>%1 · Some Words Match</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18003,6 +18049,14 @@
     <message>
         <location line="+0"/>
         <source>Merged. Waiting for %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>tasks</name>
+    <message>
+        <location filename="../src/qml/pages/overview/tasks.js" line="+28"/>
+        <source>By Task</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

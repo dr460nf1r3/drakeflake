@@ -76,12 +76,13 @@ Kirigami.ScrollablePage {
         }
 
         Controls.Label {
+            objectName: "optionsCount"
             Layout.fillWidth: true
             visible: page.options.size > 0
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: page.options.values_ready ? Helpers.matchingOptions(page.options.total) : qsTr("%1 · current values are still being evaluated").arg(Helpers.matchingOptions(page.options.total))
+            text: page.options.values_ready ? Helpers.matchingOptions(page.options.total, page.options.any_word) : qsTr("%1 · current values are still being evaluated").arg(Helpers.matchingOptions(page.options.total, page.options.any_word))
         }
     }
 
@@ -217,6 +218,12 @@ Kirigami.ScrollablePage {
                 list.currentIndex = row.index;
                 page.app.showOption(row.name);
             }
+        }
+        header: RelatedHits {
+            width: list.width
+            app: page.app
+            options: page.options
+            query: page.app.optionQuery
         }
         footer: ShowMoreFooter {
             shown: list.count

@@ -1,0 +1,711 @@
+# A seed, not the outside set. The goals of the recipes research were rephrased the
+# way a newcomer might type them, by the author of `data/en.toml`. Its words were added to
+# that list afterwards, so a high count says little. Replace this file with queries of
+# people who do not know the recipes, or point DRAKEFLAKE_QUERIES at theirs.
+#
+# `useful` holds options and areas. An area stands for every option below it.
+
+[[query]]
+text = "use kde plasma"
+useful = ["services.desktopManager.plasma6"]
+
+[[query]]
+text = "i want the kde desktop"
+useful = ["services.desktopManager.plasma6"]
+
+[[query]]
+text = "install gnome"
+useful = ["services.desktopManager.gnome"]
+
+[[query]]
+text = "switch to cosmic desktop"
+useful = ["services.desktopManager.cosmic"]
+
+[[query]]
+text = "lightweight desktop for old pc"
+useful = ["services.xserver.desktopManager.xfce", "services.xserver.desktopManager.lxqt", "services.xserver.desktopManager.mate"]
+
+[[query]]
+text = "desktop that looks like windows"
+useful = ["services.xserver.desktopManager.cinnamon", "services.desktopManager.plasma6", "services.desktopManager.cinnamon"]
+
+[[query]]
+text = "tiling window manager"
+useful = ["programs.hyprland", "programs.sway", "programs.niri"]
+
+[[query]]
+text = "hide boot text"
+useful = ["boot.plymouth", "boot.consoleLogLevel", "boot.kernelParams"]
+
+[[query]]
+text = "logo while booting instead of text"
+useful = ["boot.plymouth"]
+
+[[query]]
+text = "night light"
+useful = ["services.redshift", "services.gammastep"]
+
+[[query]]
+text = "screen too blue at night"
+useful = ["services.redshift", "services.gammastep"]
+
+[[query]]
+text = "nvidia driver"
+useful = ["hardware.nvidia", "services.xserver.videoDrivers"]
+
+[[query]]
+text = "my nvidia card is not used"
+useful = ["hardware.nvidia", "services.xserver.videoDrivers"]
+
+[[query]]
+text = "laptop with intel and nvidia graphics"
+useful = ["hardware.nvidia.prime"]
+
+[[query]]
+text = "amd gpu drivers"
+useful = ["hardware.graphics", "hardware.amdgpu", "services.xserver.videoDrivers"]
+
+[[query]]
+text = "hardware video decoding intel"
+useful = ["hardware.graphics"]
+
+[[query]]
+text = "install steam"
+useful = ["programs.steam"]
+
+[[query]]
+text = "play steam games"
+useful = ["programs.steam"]
+
+[[query]]
+text = "games are laggy"
+useful = ["programs.gamemode", "programs.gamescope"]
+
+[[query]]
+text = "more fps in games"
+useful = ["programs.gamemode", "programs.gamescope"]
+
+[[query]]
+text = "stream games to my tv"
+useful = ["services.sunshine", "programs.steam.remotePlay"]
+
+[[query]]
+text = "xbox controller not working"
+useful = ["hardware.xpadneo", "hardware.xone", "hardware.steam-hardware"]
+
+[[query]]
+text = "connect ps5 controller"
+useful = ["hardware.bluetooth", "hardware.steam-hardware", "services.udev"]
+
+[[query]]
+text = "no sound"
+useful = ["services.pipewire"]
+
+[[query]]
+text = "sound does not work"
+useful = ["services.pipewire"]
+
+[[query]]
+text = "low latency audio for recording"
+useful = ["services.pipewire", "security.rtkit"]
+
+[[query]]
+text = "printer setup"
+useful = ["services.printing"]
+
+[[query]]
+text = "how to add a printer"
+useful = ["services.printing"]
+
+[[query]]
+text = "printer not found on network"
+useful = ["services.avahi", "services.printing"]
+
+[[query]]
+text = "scanner"
+useful = ["hardware.sane"]
+
+[[query]]
+text = "scan a document"
+useful = ["hardware.sane"]
+
+[[query]]
+text = "bluetooth headphones"
+useful = ["hardware.bluetooth", "services.blueman"]
+
+[[query]]
+text = "turn on bluetooth"
+useful = ["hardware.bluetooth"]
+
+[[query]]
+text = "connect to wifi"
+useful = ["networking.networkmanager", "networking.wireless"]
+
+[[query]]
+text = "wifi password"
+useful = ["networking.networkmanager", "networking.wireless"]
+
+[[query]]
+text = "logitech mouse settings"
+useful = ["hardware.logitech", "programs.solaar"]
+
+[[query]]
+text = "usb stick does not show up"
+useful = ["services.udisks2", "services.gvfs"]
+
+[[query]]
+text = "get photos off my iphone"
+useful = ["services.usbmuxd", "services.gvfs"]
+
+[[query]]
+text = "copy files from android phone"
+useful = ["services.gvfs", "programs.kdeconnect"]
+
+[[query]]
+text = "phone notifications on pc"
+useful = ["programs.kdeconnect"]
+
+[[query]]
+text = "battery drains too fast"
+useful = ["services.tlp", "services.power-profiles-daemon", "services.auto-cpufreq", "powerManagement"]
+
+[[query]]
+text = "make my laptop battery last longer"
+useful = ["services.tlp", "services.power-profiles-daemon", "services.auto-cpufreq", "powerManagement"]
+
+[[query]]
+text = "only charge battery to 80%"
+useful = ["services.tlp"]
+
+[[query]]
+text = "dont sleep when i close the lid"
+useful = ["services.logind"]
+
+[[query]]
+text = "close laptop lid"
+useful = ["services.logind"]
+
+[[query]]
+text = "fingerprint login"
+useful = ["services.fprintd"]
+
+[[query]]
+text = "fingerprint reader"
+useful = ["services.fprintd"]
+
+[[query]]
+text = "tap to click touchpad"
+useful = ["services.libinput.touchpad"]
+
+[[query]]
+text = "scrolling is the wrong way round"
+useful = ["services.libinput"]
+
+[[query]]
+text = "change language to german"
+useful = ["i18n"]
+
+[[query]]
+text = "wrong time"
+useful = ["time.timeZone", "services.timesyncd"]
+
+[[query]]
+text = "set timezone"
+useful = ["time.timeZone"]
+
+[[query]]
+text = "german keyboard"
+useful = ["services.xserver.xkb", "console.keyMap"]
+
+[[query]]
+text = "switch between two keyboard layouts"
+useful = ["services.xserver.xkb"]
+
+[[query]]
+text = "type japanese"
+useful = ["i18n.inputMethod"]
+
+[[query]]
+text = "install fonts"
+useful = ["fonts"]
+
+[[query]]
+text = "emojis not showing"
+useful = ["fonts"]
+
+[[query]]
+text = "docker"
+useful = ["virtualisation.docker"]
+
+[[query]]
+text = "run docker without sudo"
+useful = ["virtualisation.docker"]
+
+[[query]]
+text = "docker alternative"
+useful = ["virtualisation.podman"]
+
+[[query]]
+text = "run windows in a vm"
+useful = ["virtualisation.libvirtd", "programs.virt-manager", "virtualisation.virtualbox"]
+
+[[query]]
+text = "virtual machine"
+useful = ["virtualisation.libvirtd", "programs.virt-manager", "virtualisation.virtualbox"]
+
+[[query]]
+text = "virtualbox"
+useful = ["virtualisation.virtualbox"]
+
+[[query]]
+text = "android apps"
+useful = ["virtualisation.waydroid"]
+
+[[query]]
+text = "load dev environment when entering folder"
+useful = ["programs.direnv"]
+
+[[query]]
+text = "downloaded program wont start"
+useful = ["programs.nix-ld", "programs.appimage"]
+
+[[query]]
+text = "open a port"
+useful = ["networking.firewall"]
+
+[[query]]
+text = "firewall blocks my game"
+useful = ["networking.firewall"]
+
+[[query]]
+text = "access home pc from outside"
+useful = ["services.tailscale", "services.openssh", "networking.wg-quick", "networking.wireguard"]
+
+[[query]]
+text = "vpn"
+useful = ["services.mullvad-vpn", "networking.wg-quick", "services.openvpn", "networking.wireguard", "services.tailscale"]
+
+[[query]]
+text = "import wireguard config"
+useful = ["networking.wg-quick", "networking.wireguard"]
+
+[[query]]
+text = "remote login ssh"
+useful = ["services.openssh"]
+
+[[query]]
+text = "share folder with windows"
+useful = ["services.samba"]
+
+[[query]]
+text = "access my nas"
+useful = ["fileSystems", "boot.supportedFilesystems"]
+
+[[query]]
+text = "mount network drive"
+useful = ["fileSystems", "boot.supportedFilesystems"]
+
+[[query]]
+text = "sync folders between computers"
+useful = ["services.syncthing"]
+
+[[query]]
+text = "encrypted dns"
+useful = ["services.resolved", "services.dnscrypt-proxy"]
+
+[[query]]
+text = "automatic backup"
+useful = ["services.restic", "services.borgbackup"]
+
+[[query]]
+text = "back up my home folder"
+useful = ["services.restic", "services.borgbackup"]
+
+[[query]]
+text = "go back to older version of a file"
+useful = ["services.btrbk", "services.snapper", "services.zfs.autoSnapshot"]
+
+[[query]]
+text = "secure boot"
+useful = ["boot.loader.limine", "boot.lanzaboote"]
+
+[[query]]
+text = "yubikey login"
+useful = ["security.pam"]
+
+[[query]]
+text = "stop asking for sudo password"
+useful = ["security.sudo"]
+
+[[query]]
+text = "make user admin"
+useful = ["users.users", "security.sudo"]
+
+[[query]]
+text = "people try to guess my ssh password"
+useful = ["services.fail2ban", "services.openssh"]
+
+[[query]]
+text = "disk is full"
+useful = ["nix.gc", "nix.optimise", "boot.loader.systemd-boot.configurationLimit"]
+
+[[query]]
+text = "delete old generations"
+useful = ["nix.gc", "boot.loader.systemd-boot.configurationLimit"]
+
+[[query]]
+text = "automatic updates"
+useful = ["system.autoUpgrade"]
+
+[[query]]
+text = "bios update"
+useful = ["services.fwupd"]
+
+[[query]]
+text = "computer freezes when ram is full"
+useful = ["zramSwap", "services.earlyoom", "swapDevices", "systemd.oomd"]
+
+[[query]]
+text = "add swap"
+useful = ["swapDevices", "zramSwap"]
+
+[[query]]
+text = "dual boot windows"
+useful = ["boot.loader", "time.hardwareClockInLocalTime"]
+
+[[query]]
+text = "flatpak"
+useful = ["services.flatpak"]
+
+[[query]]
+text = "appimage does not open"
+useful = ["programs.appimage"]
+
+[[query]]
+text = "nicer terminal"
+useful = ["programs.starship", "programs.fish", "programs.zsh"]
+
+[[query]]
+text = "nextcloud server"
+useful = ["services.nextcloud"]
+
+[[query]]
+text = "watch my movies on the tv"
+useful = ["services.jellyfin", "services.plex"]
+
+[[query]]
+text = "smart home"
+useful = ["services.home-assistant"]
+
+[[query]]
+text = "block ads in the whole network"
+useful = ["services.adguardhome", "services.pihole-ftl"]
+
+[[query]]
+text = "self hosted google photos"
+useful = ["services.immich"]
+
+[[query]]
+text = "my screen is hurting my eyes in the evening"
+useful = ["services.redshift", "services.gammastep"]
+
+[[query]]
+text = "the pc gets really loud"
+useful = ["programs.coolercontrol", "services.thermald", "services.lact"]
+
+[[query]]
+text = "headset mic is not detected"
+useful = ["services.pipewire", "hardware.bluetooth"]
+
+[[query]]
+text = "youtube video is choppy"
+useful = ["hardware.graphics"]
+
+[[query]]
+text = "my cursor moves by itself while i type"
+useful = ["services.libinput"]
+
+[[query]]
+text = "i want to use my computer from work"
+useful = ["services.openssh", "services.tailscale", "services.xrdp"]
+
+[[query]]
+text = "family pictures storage"
+useful = ["services.immich", "services.photoprism", "services.nextcloud"]
+
+[[query]]
+text = "make the login screen skip"
+useful = ["services.displayManager.autoLogin"]
+
+[[query]]
+text = "play old windows games"
+useful = ["programs.steam", "programs.gamemode"]
+
+[[query]]
+text = "ps4 pad"
+useful = ["hardware.steam-hardware", "services.joycond", "hardware.bluetooth"]
+
+[[query]]
+text = "turn off the laptop screen after 5 minutes"
+useful = ["services.logind", "systemd.sleep"]
+
+[[query]]
+text = "use my native language in menus"
+useful = ["i18n"]
+
+[[query]]
+text = "paper documents to pdf"
+useful = ["hardware.sane", "services.paperless"]
+
+[[query]]
+text = "epson"
+useful = ["services.printing", "hardware.sane"]
+
+[[query]]
+text = "airpods"
+useful = ["hardware.bluetooth"]
+
+[[query]]
+text = "airplay"
+useful = ["services.shairport-sync"]
+
+[[query]]
+text = "ubuntu in a window"
+useful = ["virtualisation.libvirtd", "virtualisation.virtualbox", "programs.virt-manager"]
+
+[[query]]
+text = "keep my pc up to date"
+useful = ["system.autoUpgrade"]
+
+[[query]]
+text = "undo a broken update"
+useful = ["boot.loader"]
+
+[[query]]
+text = "nix store is huge"
+useful = ["nix.gc", "nix.optimise"]
+
+[[query]]
+text = "memory leak kills my desktop"
+useful = ["zramSwap", "services.earlyoom", "systemd.oomd"]
+
+[[query]]
+text = "hdd is making clicking noises"
+useful = ["services.smartd"]
+
+[[query]]
+text = "chrome"
+useful = ["programs.chromium"]
+
+[[query]]
+text = "control lights in my house"
+useful = ["services.home-assistant"]
+
+[[query]]
+text = "netflix for my own files"
+useful = ["services.jellyfin", "services.plex"]
+
+[[query]]
+text = "excel"
+useful = ["environment.systemPackages"]
+
+[[query]]
+text = "run a script every night"
+useful = ["systemd.timers", "services.cron"]
+
+[[query]]
+text = "get rid of ads"
+useful = ["services.adguardhome", "services.pihole-ftl", "networking.stevenblack"]
+
+[[query]]
+text = "stop hackers"
+useful = ["services.fail2ban", "networking.firewall"]
+
+[[query]]
+text = "encrypt my hard drive"
+useful = ["boot.initrd.luks"]
+
+[[query]]
+text = "my pc clock is one hour off"
+useful = ["time.timeZone", "time.hardwareClockInLocalTime", "services.timesyncd"]
+
+[[query]]
+text = "let my friend use the pc with his own login"
+useful = ["users.users"]
+
+[[query]]
+text = "colorful keyboard lights"
+useful = ["services.hardware.openrgb", "hardware.openrazer"]
+
+[[query]]
+text = "dropbox replacement"
+useful = ["services.nextcloud", "services.syncthing"]
+
+[[query]]
+text = "type umlauts on a us keyboard"
+useful = ["services.xserver.xkb", "console.keyMap"]
+
+[[query]]
+text = "transfer files to my ipad"
+useful = ["services.usbmuxd", "services.gvfs"]
+
+[[query]]
+text = "i cant hear anything"
+useful = ["services.pipewire"]
+
+[[query]]
+text = "where do i put my email accounts"
+useful = ["accounts.email", "programs.thunderbird"]
+
+[[query]]
+text = "windows shows up in boot list"
+useful = ["boot.loader", "time.hardwareClockInLocalTime"]
+
+[[query]]
+text = "my kid should not see everything"
+useful = ["users.users"]
+
+[[query]]
+text = "connect airpods"
+useful = ["hardware.bluetooth"]
+
+[[query]]
+text = "make text bigger"
+useful = ["fonts", "services.xserver.dpi", "console.font"]
+
+[[query]]
+text = "make the font sharper"
+useful = ["fonts"]
+
+[[query]]
+text = "rename my pc"
+useful = ["networking.hostName"]
+
+[[query]]
+text = "mouse is too slow"
+useful = ["services.libinput.mouse"]
+
+[[query]]
+text = "swap ctrl and caps"
+useful = ["services.keyd", "services.kanata", "services.xserver.xkb"]
+
+[[query]]
+text = "two monitors"
+useful = ["services.xserver", "services.autorandr"]
+
+[[query]]
+text = "see my desktop from my phone"
+useful = ["services.xrdp", "services.sunshine", "programs.kdeconnect"]
+
+[[query]]
+text = "my games crash with not enough video memory"
+useful = ["programs.gamemode", "programs.gamescope"]
+
+[[query]]
+text = "notebook gets hot"
+useful = ["services.thermald", "services.power-profiles-daemon", "services.tlp"]
+
+[[query]]
+text = "hibernate instead of suspend"
+useful = ["services.logind", "systemd.sleep", "boot.resumeDevice"]
+
+[[query]]
+text = "save electricity"
+useful = ["services.tlp", "services.power-profiles-daemon", "powerManagement"]
+
+[[query]]
+text = "use zsh by default"
+useful = ["programs.zsh", "users.defaultUserShell"]
+
+[[query]]
+text = "postgres"
+useful = ["services.postgresql"]
+
+[[query]]
+text = "turn on the pc remotely"
+useful = ["networking.interfaces"]
+
+[[query]]
+text = "webcam in obs"
+useful = ["programs.obs-studio"]
+
+[[query]]
+text = "unlock with my face"
+useful = ["services.howdy"]
+
+[[query]]
+text = "restore a deleted document"
+useful = ["services.snapper", "services.btrbk", "services.zfs", "services.restic"]
+
+[[query]]
+text = "time machine like on mac"
+useful = ["services.snapper", "services.btrbk", "services.restic", "services.borgbackup", "services.zfs"]
+
+[[query]]
+text = "chatgpt offline"
+useful = ["services.ollama", "services.open-webui"]
+
+[[query]]
+text = "minecraft with friends"
+useful = ["services.minecraft-server"]
+
+[[query]]
+text = "make my own website"
+useful = ["services.nginx", "services.caddy"]
+
+[[query]]
+text = "hide my ip address"
+useful = ["services.mullvad-vpn", "networking.wg-quick", "services.openvpn", "services.tor"]
+
+[[query]]
+text = "install whatsapp"
+useful = ["environment.systemPackages", "virtualisation.waydroid", "services.flatpak"]
+
+[[query]]
+text = "play dvds"
+useful = ["environment.systemPackages"]
+
+[[query]]
+text = "start telegram when i log in"
+useful = ["xdg.autostart", "systemd.user"]
+
+[[query]]
+text = "upload my iphone pictures automatically"
+useful = ["services.immich", "services.nextcloud"]
+
+[[query]]
+text = "wlan is slow"
+useful = ["networking.networkmanager"]
+
+[[query]]
+text = "printer from hp"
+useful = ["services.printing"]
+
+[[query]]
+text = "drawing with a pen"
+useful = ["hardware.opentabletdriver", "services.xserver.wacom"]
+
+[[query]]
+text = "keyboard types wrong letters"
+useful = ["services.xserver.xkb", "console.keyMap"]
+
+[[query]]
+text = "steam deck controller"
+useful = ["hardware.steam-hardware", "programs.steam"]
+
+[[query]]
+text = "block a website"
+useful = ["networking.hosts", "networking.stevenblack", "services.adguardhome", "services.pihole-ftl"]
+
+[[query]]
+text = "clean up my computer"
+useful = ["nix.gc"]
+
+[[query]]
+text = "update without asking me"
+useful = ["system.autoUpgrade"]
+
+[[query]]
+text = "check for viruses"
+useful = ["services.clamav"]
+

@@ -169,11 +169,11 @@ fn overview_matches_leave_the_list_alone() {
     let search = model(View::Search, infos.clone(), snapshot);
     let configured = model(View::Configured, infos, snapshot);
 
-    let empty = search.top_matches("", 5);
+    let empty = search.top_matches("", 5).found;
     assert_eq!((empty.total, empty.rows.len()), (0, 0));
-    let TopResult { total: count, rows } = search.top_matches("services", 1);
+    let TopResult { total: count, rows } = search.top_matches("services", 1).found;
     assert_eq!((count, rows.len()), (2, 1));
-    assert_eq!(configured.top_matches("services", 5).total, 1);
+    assert_eq!(configured.top_matches("services", 5).found.total, 1);
     assert_eq!(shown(&search), Vec::<String>::new());
 }
 

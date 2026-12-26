@@ -20,6 +20,7 @@ members = [
     "crates/helper",
     "crates/krunner",
     "crates/impact",
+    "crates/intent",
     "crates/closure",
     "crates/config",
     "crates/edit",
@@ -72,6 +73,7 @@ drakeflake-functions = { path = "crates/functions" }
 drakeflake-git = { path = "crates/git" }
 drakeflake-hardware = { path = "crates/hardware" }
 drakeflake-impact = { path = "crates/impact" }
+drakeflake-intent = { path = "crates/intent" }
 drakeflake-log = { path = "crates/log" }
 drakeflake-open = { path = "crates/open" }
 drakeflake-pins = { path = "crates/pins" }

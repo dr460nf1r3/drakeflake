@@ -45,7 +45,9 @@ function steps(test) {
             name: "overview heading reachable by keyboard",
             run: () => {
                 const search = test.app.pageStack.items[0].search;
-                const first = search.current;
+                const first = search.rows.findIndex((row, index) => index > 0 && !row.header && Results.selectable(search.rows[index - 1]) && search.rows[index - 1].header);
+                test.check(first > 0, "no group of the dropdown has a heading that opens a full list");
+                search.current = first;
                 search.move(-1);
                 const heading = search.rows[search.current];
                 test.check(search.current === first - 1 && heading.header, "Up does not reach the group heading above row " + first);

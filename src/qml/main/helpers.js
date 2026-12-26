@@ -255,7 +255,10 @@ function matches(n) {
     return n === 1 ? qsTr("1 match") : qsTr("%1 matches").arg(count(n));
 }
 
-function matchingOptions(n) {
+function matchingOptions(n, isAnyWord) {
+    if (isAnyWord)
+        return n === 1 ? qsTr("Nothing matches every word. 1 option matches some of them") : qsTr("Nothing matches every word. %1 options match some of them").arg(count(n));
+
     return n === 1 ? qsTr("1 matching option") : qsTr("%1 matching options").arg(count(n));
 }
 

@@ -20,12 +20,18 @@ Item {
         property int size: 0
         property bool has_more: false
         property bool values_ready: true
+        property bool any_word: false
+        property int revision: 0
         property string values_error: ""
         property string error: ""
 
         signal state_changed
 
         function search(query: string): void {
+        }
+
+        function related(query: string, count: int): var {
+            return [];
         }
 
         function namespaces(): var {

@@ -3,6 +3,7 @@
 .import "../../main/sections.js" as Sections
 .import "../recipes/words.js" as Words
 .import "entries.js" as Entries
+.import "tasks.js" as Tasks
 
 const PER_GROUP = 3;
 
@@ -62,7 +63,9 @@ function optionGroup(key, title, more, model, query, kind, strip) {
                 }
             }));
 
-    return group(key, title, items, found.total, more.arg(Helpers.count(found.total)), {
+    const heading = found.any_word ? Helpers.fill(qsTr("%1 · Some Words Match"), title) : title;
+
+    return group(key, heading, items, found.total, more.arg(Helpers.count(found.total)), {
         kind: "search",
         section: key,
         query: query
@@ -212,7 +215,7 @@ function recipeGroup(app, query) {
             })), query);
 }
 
-function groups(app, query) {
+function groups(app, query, isUnfolded) {
     const can = app.systemModel.capabilities;
     const offered = entry => Sections.offered(entry.open.section, app.macos, can.whole_system) && (can.generations || entry.open.section !== "generations") && (can.images || !entry.open.images) && (entry.open.kind !== "rebuild" || can.rebuild.includes(entry.open.mode));
     const pages = Entries.pages().filter(offered);
@@ -220,7 +223,7 @@ function groups(app, query) {
     const systemTitle = app.systemModel.kind === "darwin" ? qsTr("nix-darwin Options") : qsTr("NixOS Options");
     const optionsTitle = can.whole_system === false ? qsTr("Home Manager Options") : systemTitle;
     const homePrefix = name => name.split(".").slice(3).join(".");
-    const all = [entryGroup("pages", qsTr("Pages"), pages, query), entryGroup("actions", qsTr("Actions"), actions, query), recipeGroup(app, query), entryGroup("settings", qsTr("Settings"), Entries.settings(), query), optionGroup("options", optionsTitle, qsTr("All %1 in Options"), app.optionModel, query, "option", name => name), optionGroup("configured", qsTr("Set in Your Flake"), qsTr("All %1 in Configured"), app.configuredModel, query, "configured", name => name)];
+    const all = [Tasks.group(app, query, isUnfolded), entryGroup("pages", qsTr("Pages"), pages, query), entryGroup("actions", qsTr("Actions"), actions, query), recipeGroup(app, query), entryGroup("settings", qsTr("Settings"), Entries.settings(), query), optionGroup("options", optionsTitle, qsTr("All %1 in Options"), app.optionModel, query, "option", name => name), optionGroup("configured", qsTr("Set in Your Flake"), qsTr("All %1 in Configured"), app.configuredModel, query, "configured", name => name)];
     const source = sourceGroup(app, query);
 
     if (source)
@@ -243,7 +246,7 @@ function groups(app, query) {
 function rows(groups) {
     const result = [];
 
-    for (const found of groups.filter(group => group.items.length > 0)) {
+    for (const found of groups.filter(group => group.items.length > 0 || group.more.length > 0)) {
         result.push({
             header: true,
             group: found
