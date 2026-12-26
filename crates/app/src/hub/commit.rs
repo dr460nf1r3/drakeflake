@@ -13,12 +13,14 @@ use drakeflake_plan::{WritePlan, has_generated_header};
 use drakeflake_state::ManagedState;
 use message::{COMMIT_SUBJECT, commit_body};
 pub use pending::{PendingFile, PendingFiles};
+pub use repo::identity;
 use repo::{
     GitError, Repository, commit_staged, ensure_repository, head_lock, head_text, is_tracked,
     stage_all, stage_files, worktree_lock,
 };
 
 use super::operations::{Exclusive, Logged};
+use super::rescue::record;
 use super::system::module_kind;
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -184,6 +186,7 @@ pub fn commit_applied(
     };
 
     if commit_logged(run, dir, &lines.join("\n"), &paths).is_ok() {
+        record::committed(run, dir);
         pending.extend(written.write.keys().cloned());
         run.hub().pending_files().forget(&pending);
     }
@@ -297,7 +300,13 @@ pub fn commit_lock(run: &Exclusive, dir: &Path) -> CommitResult {
         ModuleKind::default(),
     );
 
-    commit_file(run, dir, &dir.join("flake.lock"), &body)
+    let committed = commit_file(run, dir, &dir.join("flake.lock"), &body);
+
+    if committed == CommitResult::Committed {
+        record::committed(run, dir);
+    }
+
+    committed
 }
 
 /// A missing lock is normal. Any other read error is logged, since the lock then stays unstaged.

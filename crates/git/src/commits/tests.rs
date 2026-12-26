@@ -60,3 +60,38 @@ fn a_commit_is_counted_from_the_checked_out_one() {
         })
     );
 }
+
+#[test]
+fn commits_are_found_by_time_and_by_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let flake = dir.path().join("nix");
+    std::fs::create_dir_all(&flake).unwrap();
+    run_git(dir.path(), &["init", "-q"]);
+    commit(&flake, "a.nix", "first");
+    commit(&flake, "a.nix", "second");
+    commit(&flake, "b.nix", "third");
+
+    let context = Context::system();
+    let repository = Repository::at(&context, &flake);
+    let all = repository.commits(Commits::OfFolder).unwrap();
+    let date = all[0].date;
+
+    let within = |from, to| {
+        repository
+            .commits(Commits::Between(from, to))
+            .unwrap()
+            .len()
+    };
+
+    assert_eq!(within(date - 60, date + 60), 3);
+    assert_eq!(within(date - 120, date - 60), 0);
+
+    let first = &all[2].hash;
+    let changed: Vec<String> = repository
+        .later_changes(first, &["nix/a.nix".to_owned()])
+        .into_iter()
+        .map(|commit| commit.subject)
+        .collect();
+
+    assert_eq!(changed, ["second"]);
+}

@@ -67,6 +67,7 @@ pub mod rebuild;
 pub mod recipes;
 mod refresh;
 mod reload;
+pub mod rescue;
 pub mod review;
 pub mod revisions;
 pub mod scans;

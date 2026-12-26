@@ -137,6 +137,7 @@ fn single_findings_open_their_page() {
             failed_units: vec!["nginx.service".to_owned()],
             low_space: Some(1 << 30_u32),
             changed_elsewhere: true,
+            older_start: None,
             old_generations: 12,
         },
         fleet: hive("/srv/infra", &["beta"]),

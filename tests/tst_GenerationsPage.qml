@@ -20,6 +20,7 @@ Item {
         id: fakeSystem
 
         property bool running: false
+        property bool target_ready: true
         property var capabilities: fakeSystem.like("capabilities", {
             specialisations: true,
             generation_modes: ["switch", "test", "boot"]
@@ -65,11 +66,16 @@ Item {
         helpers: ["finish"]
     }
 
+    FakeRescue {
+        id: fakeRescue
+    }
+
     FakeApp {
         id: fakeApp
 
         systemModel: fakeSystem
         generationsModel: fakeGenerations
+        rescueModel: fakeRescue
         section: "generations"
     }
 
@@ -86,6 +92,7 @@ Item {
         function init(): void {
             fakeSystem.calls = [];
             fakeApp.shown = [];
+            fakeRescue.active = false;
             fakeGenerations.generations = [];
             fakeGenerations.generations_loading = false;
         }
@@ -143,6 +150,17 @@ Item {
             }, (_, at) => Object.assign({}, generation, {
                     id: 41 - at
                 }));
+            tryVerify(() => page.flickable.headerItem.height > height);
+            wait(400);
+            compare(page.flickable.contentY, page.flickable.originY);
+        }
+
+        function test_theBannerOfAnOlderStartLeavesTheListAtItsTop(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            fakeGenerations.finish(true);
+            waitForRendering(page);
+            const height = page.flickable.headerItem.height;
+            fakeRescue.start([]);
             tryVerify(() => page.flickable.headerItem.height > height);
             wait(400);
             compare(page.flickable.contentY, page.flickable.originY);

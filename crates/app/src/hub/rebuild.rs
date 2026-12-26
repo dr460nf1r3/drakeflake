@@ -8,6 +8,7 @@ use super::argv::{arg, echo};
 use super::console::Console;
 use super::operations::{Exclusive, Operation, Outcome};
 use super::pty::Visibility;
+use super::rescue::record;
 use super::system::System;
 use super::{Hub, HubError, Mode, find_program};
 
@@ -176,7 +177,15 @@ impl Exclusive {
 pub fn start(hub: &Arc<Hub>, mode: Mode) -> Result<(), HubError> {
     let target = hub.target().ok_or(HubError::NoTarget)?;
 
-    hub.spawn_exclusive(Operation::Rebuild, move |run| run.rebuild(&target, mode))
+    hub.spawn_exclusive(Operation::Rebuild, move |run| {
+        let outcome = run.rebuild(&target, mode);
+
+        if outcome.is_success() {
+            record::activated(run, &target, mode);
+        }
+
+        outcome
+    })
 }
 
 pub(super) fn console_elevation(console: &Console) -> Option<drakeflake_file::Elevation> {

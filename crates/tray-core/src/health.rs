@@ -1,11 +1,12 @@
 //! Runs every minute, so each check stays cheap: file reads, one `statvfs` or one `systemctl` call.
 
 mod generations;
+mod started;
 
 use std::path::Path;
 use std::time::SystemTime;
 
-use drakeflake_closure::SYSTEM_PROFILE;
+use drakeflake_closure::{OlderStart, SYSTEM_PROFILE};
 use drakeflake_config::Systems;
 use drakeflake_exec::Context;
 use drakeflake_file::StagedChanges;
@@ -25,12 +26,15 @@ pub struct Health {
     pub failed_units: Vec<String>,
     pub low_space: Option<u64>,
     pub changed_elsewhere: bool,
+    pub older_start: Option<OlderStart>,
     pub old_generations: usize,
 }
 
 impl Health {
     #[must_use = "this only reads the findings, the tray shows them"]
     pub fn read(reports: drakeflake_config::Tray, exec: &Context) -> Self {
+        let older_start = OlderStart::read(Path::new("/"));
+
         let space = reports
             .low_space
             .then(|| rustix::fs::statvfs("/nix/store"))
@@ -62,9 +66,12 @@ impl Health {
                 Vec::new()
             },
             low_space: space.and_then(|(free, total)| is_low(free, total).then_some(free)),
-            changed_elsewhere: reports.new_generation
+            // The start of an older generation is no change by another program.
+            changed_elsewhere: older_start.is_none()
+                && reports.new_generation
                 && Systems::read().is_news()
                 && !drakeflake_config::app_busy(),
+            older_start: older_start.filter(|_| reports.older_start),
             old_generations: if reports.old_generations {
                 old_generations(Path::new(SYSTEM_PROFILE), SystemTime::now())
             } else {
@@ -100,6 +107,10 @@ impl Health {
         if self.changed_elsewhere {
             let note = "The system was changed outside DrakeFlake".to_owned();
             found.push((note, Section::Generations));
+        }
+
+        if let Some(start) = &self.older_start {
+            found.push((started::note(start), Section::Generations));
         }
 
         if self.old_generations > 0 {
@@ -163,6 +174,12 @@ pub fn report_health(before: &Health, now: &Health, notify: impl Fn(&str, &str))
             "The system was changed",
             "Another program switched this machine to a new system. Open DrakeFlake → Generations to see it.",
         );
+    }
+
+    if let Some(start) = &now.older_start
+        && before.older_start != now.older_start
+    {
+        started::ask_once(start, &notify);
     }
 }
 

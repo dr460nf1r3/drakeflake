@@ -25,6 +25,9 @@ debug output is filtered.
   changes a real service. The calls land in `bin/units-calls`.
 - `plain`, `hm` and `darwin` use the fixtures `testflake`, `hmflake` and
   `darwinflake`, in the step order of `SelfTest.qml`.
+- `plain` also gets a machine that started an older generation, in
+  `DRAKEFLAKE_RESCUE_ROOT`. The app reads `run`, `proc/stat` and the system
+  profile below it. Its second flake is a git repository with one recorded save.
 - `missing` runs only `selftest/missing.js`, with no flake folder.
 - `hive` runs only the `selftest/fleet*.js` steps on `hiveflake`, with
   `DRAKEFLAKE_COLMENA` and `DRAKEFLAKE_NIXOS_ANYWHERE` set to the fixture's

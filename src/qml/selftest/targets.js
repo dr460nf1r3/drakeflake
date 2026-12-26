@@ -1,5 +1,6 @@
 .pragma library
 .import "../main/kinds.js" as Kinds
+.import "rescue.js" as Rescue
 
 const probe = "services.openssh.enable";
 
@@ -118,6 +119,7 @@ function steps(test) {
             },
             delay: 600
         },
+        ...Rescue.undo(test, () => loaded(test, "Servers")),
         {
             name: "targets: the menu opens from the menu bar",
             run: () => test.app.menuBar.targetAction.trigger(),

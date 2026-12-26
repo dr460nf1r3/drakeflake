@@ -34,6 +34,7 @@ pub mod pins;
 pub mod pulls;
 pub mod recipes;
 pub mod relay;
+pub mod rescue;
 pub mod search;
 pub mod secrets;
 pub mod settings;

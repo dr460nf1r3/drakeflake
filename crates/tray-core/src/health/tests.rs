@@ -58,6 +58,7 @@ fn notes_and_notifications_for_new_findings() {
         failed_units: vec!["nginx.service".to_owned()],
         low_space: Some(3 * GIB),
         changed_elsewhere: true,
+        older_start: None,
         old_generations: 12,
     };
 
@@ -133,6 +134,7 @@ fn reports_that_are_turned_off_read_nothing() {
         low_space: false,
         staged: false,
         new_generation: false,
+        older_start: false,
         old_generations: false,
         ..drakeflake_config::Tray::default()
     };

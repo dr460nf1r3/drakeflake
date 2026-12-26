@@ -34,7 +34,7 @@ pub struct Synced {
     pub incoming: Vec<Revision>,
 }
 
-enum Stop {
+pub(super) enum Stop {
     Cancelled,
     Because(String),
 }
@@ -87,7 +87,12 @@ impl Exclusive {
         Ok(())
     }
 
-    fn git(&self, dir: &Path, args: &[&str], failed: impl FnOnce() -> String) -> Result<(), Stop> {
+    pub(super) fn git(
+        &self,
+        dir: &Path,
+        args: &[&str],
+        failed: impl FnOnce() -> String,
+    ) -> Result<(), Stop> {
         let program = OsStr::new("git");
         let args: Vec<OsString> = args.iter().map(arg).collect();
         self.console().log(echo(program, &args));

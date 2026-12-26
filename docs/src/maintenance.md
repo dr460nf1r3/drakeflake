@@ -51,6 +51,64 @@ After you activate a system with **Test**, the page notes that the running
 system is not one of the listed generations. The default generation replaces
 that system at the next boot.
 
+### When you started an older generation
+
+If a new system does not work, you can restart the machine and pick an older
+generation in the boot menu. This only helps once, because the next restart
+starts the default generation again. When the app notices this, a message says
+"This machine started generation 41, the default is 42.", with the numbers of
+your machine.
+
+The message is shown on the **Overview** until you click **Not Now**, and on the
+**Generations** page until it is solved. The tray shows one notification
+("An older generation was started") and keeps a line in its menu. You are asked
+once for each pair of generations.
+
+**Show What Differs** opens a page with the packages, services, firewall ports
+and users that the default generation changed, and with the saves that led to
+it. It has these buttons:
+
+| Button                        | What it does                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Keep Using 41**             | Makes the generation that runs the default at boot. It asks for your password.                                      |
+| **Undo the Last Save…**       | Takes back the save that the default generation came from.                                                          |
+| **Undo Everything Since 41…** | Takes back every recorded save since the generation that runs. It is offered when there is more than one.           |
+| **Compare the Settings…**     | Opens [Compare Commits](applying.md#compare-two-commits) with the commits of both generations, when both are known. |
+
+To undo a save:
+
+1. Click **Undo the Last Save…** and read what would change in your files.
+2. Click **Change … Files**. The generation that runs becomes the default at
+   boot first, so the next restart is safe. Then `git revert` adds one new
+   commit for each undone save. The old commits stay in the history.
+3. Click **Test Build** to see whether the system builds, or
+   **Rebuild and Switch** to use it.
+
+The undo runs in the **Console**, where git can wait for the passphrase or the
+touch that your signing key needs. If a later commit changed the same lines, git
+stops, the app aborts the revert and names these commits. No file is changed
+then. The undo is also refused when a file of the save has uncommitted changes,
+when anything is staged in git, or when a merge or a rebase is not finished.
+
+An undo needs a record of the save, which has some limits:
+
+- DrakeFlake records the saves that it commits itself. A generation from before
+  this feature, from a `nixos-rebuild` in a terminal or without automatic commits
+  has no record. The page then lists only the commits from that time.
+- Without a record, **Restore** on the [History](applying.md#history-and-restoring) page can bring back
+  earlier generated settings. Your own files and `flake.lock` stay as they are.
+- An undo changes the configuration only. Databases, files in `/var` and files in
+  your home stay as the newer system left them.
+- If several saves lie between the two generations, undoing only the last one
+  gives a system that never ran before. Try it with **Test Build** first.
+
+> **Warning:** Click **Keep Using** before you run a [cleanup](#cleanup). A cleanup
+> with nh keeps the default generation and the newest ones, so it can delete the
+> generation that runs.
+
+This is offered on NixOS, when the selected host is this machine. A Mac and
+Home Manager on its own have no boot menu for generations.
+
 ### Switch to a specialisation
 
 A specialisation is a named variant of the system, see

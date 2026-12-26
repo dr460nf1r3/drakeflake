@@ -135,22 +135,14 @@ impl<'a> Repository<'a> {
             "@{upstream}",
         ];
 
-        let ours = [
-            "status",
-            "--porcelain",
-            "--no-renames",
-            "--untracked-files=all",
-            "-z",
-        ];
-
         let theirs = self.ask(theirs).unwrap_or_default();
-        let ours = self.ask(ours).unwrap_or_default();
         let theirs: BTreeSet<&str> = theirs.split('\0').collect();
 
-        ours.split('\0')
-            .filter_map(|line| line.get(3..))
-            .filter(|file| theirs.contains(file))
-            .map(str::to_owned)
+        self.uncommitted()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|change| change.file)
+            .filter(|file| theirs.contains(file.as_str()))
             .collect()
     }
 

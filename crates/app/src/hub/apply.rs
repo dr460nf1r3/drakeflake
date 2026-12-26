@@ -16,6 +16,7 @@ pub use render_error::RenderError;
 use super::changeset::{Affects, ChangeSet};
 use super::commit::Prepared;
 use super::operations::{Exclusive, Operation, Outcome};
+use super::rescue::record;
 use super::session::Session;
 use super::setup::ImportCheck;
 use super::system::module_kind;
@@ -58,6 +59,7 @@ impl Exclusive {
                 saved.before.as_ref(),
                 plan,
             );
+            record::activated(self, &target, mode);
         }
 
         outcome

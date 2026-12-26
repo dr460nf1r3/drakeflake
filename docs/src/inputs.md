@@ -442,6 +442,9 @@ at the top of its menu:
   the disk, is free for the Nix store. Cleanup in the app frees space.
 - "… changes staged in DrakeFlake, not applied": edits you made in the app and
   have not saved yet, for any system.
+- "Generation 41 was started, the default is 42": an older generation than the
+  default one runs after a restart (NixOS). See
+  [When you started an older generation](maintenance.md#when-you-started-an-older-generation).
 - "The system was changed outside DrakeFlake": another program switched the
   running system, for example an automatic upgrade. Your own `nixos-rebuild` in a
   terminal counts too. The line goes away once DrakeFlake has shown the new
@@ -453,7 +456,8 @@ at the top of its menu:
 
 The first three change the icon and show a notification once when they appear
 ("Restart needed", "Services failed", "Low disk space"). A changed system shows
-a notification ("The system was changed") and leaves the icon alone. Staged
+a notification ("The system was changed") and leaves the icon alone, and so does
+an older generation ("An older generation was started"). Staged
 changes and old generations are only listed. `--check-once` prints these lines too.
 
 The tray can also check the nodes of your colmena hives. It is off by default,
@@ -481,6 +485,7 @@ Open **Settings** → **Notifications** to decide what the tray does:
 | **Also report:** **System services that failed**                                       | The failed services report.                                                        |
 | **Also report:** **Little disk space left for Nix**                                    | The disk space report.                                                             |
 | **Also report:** **Changes staged here and not applied**                               | The staged changes report.                                                         |
+| **Also report:** **An older generation than the default one was started**              | The report about an older generation.                                              |
 | **Also report:** **The system was changed outside DrakeFlake**                         | The report about a new system.                                                     |
 | **Also report:** **Many old generations to clean up**                                  | The old generations report.                                                        |
 | **Also report:** **New vulnerabilities, from one scan a day**                          | The vulnerability scan (off by default).                                           |
@@ -499,6 +504,7 @@ restart = true
 failed_services = true
 low_space = true
 staged = true
+older_start = true
 new_generation = true
 old_generations = true
 vulnerabilities = false

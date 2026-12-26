@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "generations"
 import "overview"
 
 Kirigami.ScrollablePage {
@@ -90,6 +91,13 @@ Kirigami.ScrollablePage {
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     opacity: 0.75
                 }
+            }
+
+            RescueMessage {
+                Layout.fillWidth: true
+                app: page.app
+                owner: page
+                asks: true
             }
 
             TourCard {

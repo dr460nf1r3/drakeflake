@@ -15,6 +15,7 @@ pub enum Report {
     LowSpace,
     Staged,
     NewGeneration,
+    OlderStart,
     OldGenerations,
     Vulnerabilities,
     Upgrade,
@@ -23,13 +24,14 @@ pub enum Report {
 }
 
 impl Report {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::Updates,
         Self::Restart,
         Self::FailedServices,
         Self::LowSpace,
         Self::Staged,
         Self::NewGeneration,
+        Self::OlderStart,
         Self::OldGenerations,
         Self::Vulnerabilities,
         Self::Upgrade,
@@ -46,6 +48,7 @@ impl Report {
             Self::LowSpace => "low_space",
             Self::Staged => "staged",
             Self::NewGeneration => "new_generation",
+            Self::OlderStart => "older_start",
             Self::OldGenerations => "old_generations",
             Self::Vulnerabilities => "vulnerabilities",
             Self::Upgrade => "upgrade",
@@ -92,6 +95,7 @@ pub struct Tray {
     pub low_space: bool,
     pub staged: bool,
     pub new_generation: bool,
+    pub older_start: bool,
     pub old_generations: bool,
     pub vulnerabilities: bool,
     pub upgrade: bool,
@@ -111,6 +115,7 @@ impl Default for Tray {
             low_space: true,
             staged: true,
             new_generation: true,
+            older_start: true,
             old_generations: true,
             vulnerabilities: false,
             upgrade: false,
@@ -172,6 +177,7 @@ impl Tray {
             Report::LowSpace => &mut self.low_space,
             Report::Staged => &mut self.staged,
             Report::NewGeneration => &mut self.new_generation,
+            Report::OlderStart => &mut self.older_start,
             Report::OldGenerations => &mut self.old_generations,
             Report::Vulnerabilities => &mut self.vulnerabilities,
             Report::Upgrade => &mut self.upgrade,

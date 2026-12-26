@@ -5238,7 +5238,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+15"/>
         <source>The running system is not one of these generations, so the next boot starts the default one instead. This happens after Test, and when a switch stops with an error before it saves the generation. Switch again to keep the running system.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7568,7 +7568,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+171"/>
+        <location filename="../src/qml/Main.qml" line="+172"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8584,7 +8584,7 @@
 <context>
     <name>OverviewPage</name>
     <message>
-        <location filename="../src/qml/pages/OverviewPage.qml" line="+23"/>
+        <location filename="../src/qml/pages/OverviewPage.qml" line="+24"/>
         <source>Overview</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10705,6 +10705,206 @@
     </message>
 </context>
 <context>
+    <name>RescueCommit</name>
+    <message>
+        <location filename="../src/qml/pages/generations/RescueCommit.qml" line="+22"/>
+        <source>Commit %1, which git no longer knows</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RescueMessage</name>
+    <message>
+        <location filename="../src/qml/pages/generations/RescueMessage.qml" line="+35"/>
+        <source>This machine started generation %1, the default is %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Show What Differs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Not Now</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RescuePage</name>
+    <message>
+        <location filename="../src/qml/pages/generations/RescuePage.qml" line="+53"/>
+        <source>Older Generation Started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Keep Using %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Make generation %1 the default from the next boot on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Undo the Last Save…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Undo Everything Since %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Undo Everything Since %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Undo the Last Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Reading the save…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The saves take each other back, so no file would change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Generation %1 becomes the default at boot first, which asks for your password. Then git adds one new commit for each undone save. The old commits stay in the history.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Git adds one new commit for each undone save. The old commits stay in the history.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>This machine started generation %1, the default is %2. The next restart starts %2 again, unless you keep %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Generation %1 is no longer older than the default one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Started: generation %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Default: generation %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>This runs in the Console. It can wait there for a password, a passphrase or a touch of your security key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Console</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+41"/>
+        <source>History</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-29"/>
+        <source>The undo is committed. The system still has to be built from it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Test Build</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Rebuild and Switch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>There is no record of the save that generation %1 came from, so it cannot be undone here. DrakeFlake records each save that it commits itself. History can restore earlier generated settings. Your own files and flake.lock stay as they are then.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Saves Since Generation %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>in generation %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>in a generation before %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Other Commits From That Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>… and %1 more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Compare the Settings…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>What Generation %1 Changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Comparing both generations…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Before You Clean Up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Keep generation %1 before a cleanup. A cleanup with nh keeps the default generation and the newest ones, so it can delete the one that runs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Cleanup</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ReviewPage</name>
     <message>
         <location filename="../src/qml/pages/review/ReviewPage.qml" line="+35"/>
@@ -12787,6 +12987,11 @@
     </message>
     <message>
         <location line="+52"/>
+        <source>An older generation than the default one was started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>The system was changed outside DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12821,7 +13026,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-89"/>
+        <location line="-93"/>
         <source>Flake changes:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16340,6 +16545,21 @@
     <message>
         <location line="+1"/>
         <source>The pull stops. Check the flake with git status in a terminal.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Undoing a save…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Quit while a save is being undone?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The older generation can already be the default at boot. Check the flake with git status in a terminal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

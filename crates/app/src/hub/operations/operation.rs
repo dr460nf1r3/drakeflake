@@ -42,6 +42,7 @@ operations! {
     OwnFiles => "own-files", Shown;
     GitFetch => "git-fetch", Shown;
     GitPull => "git-pull", Shown;
+    UndoSave => "undo-save", Shown;
     TrackInGit => "git", Hidden;
     ImportCheck => "import-check", Hidden;
     GuidedUpdate => "guided-update", Shown;

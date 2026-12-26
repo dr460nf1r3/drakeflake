@@ -133,6 +133,13 @@ Kirigami.ScrollablePage {
                 text: !page.wholeSystem ? qsTr("Every switch to a changed home creates a generation. Switch To goes back to an older one, Compare lists what differs from the home that is in use. Generations of the system are not listed here.") : qsTr("Every rebuild creates a generation. Test runs one until the next reboot, Boot makes it the default from the next boot on, Switch does both now. Compare lists what differs from the running system.")
             }
 
+            RescueMessage {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.smallSpacing
+                app: page.app
+                owner: page
+            }
+
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.smallSpacing

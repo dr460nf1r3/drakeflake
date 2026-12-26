@@ -205,17 +205,8 @@ pub fn commit_staged(
     body: &str,
     paths: &[OsString],
 ) -> Result<String, GitError> {
-    let repository = drakeflake_git::Repository::at(exec, dir);
-    let configured = |key: &str| repository.setting(key).is_some();
-
-    let identity = fallback_identity(
-        configured("user.name"),
-        configured("user.email"),
-        drakeflake_flake::local_hostname(exec).as_deref(),
-    );
-
     let mut args = git_in(dir, &["--literal-pathspecs"]);
-    args.extend(identity.iter().map(arg));
+    args.extend(identity(exec, dir).iter().map(arg));
     args.extend(["commit", "-m", subject, "-m", body, "--"].map(arg));
     args.extend(paths.iter().cloned());
 
@@ -238,6 +229,18 @@ fn git_in(dir: &Path, rest: &[&str]) -> Vec<OsString> {
         .into_iter()
         .chain(rest.iter().map(arg))
         .collect()
+}
+
+/// The options with a name and an address for a commit, where git has none.
+pub fn identity(exec: &Context, dir: &Path) -> Vec<String> {
+    let repository = drakeflake_git::Repository::at(exec, dir);
+    let configured = |key: &str| repository.setting(key).is_some();
+
+    fallback_identity(
+        configured("user.name"),
+        configured("user.email"),
+        drakeflake_flake::local_hostname(exec).as_deref(),
+    )
 }
 
 fn fallback_identity(has_name: bool, has_email: bool, host: Option<&str>) -> Vec<String> {

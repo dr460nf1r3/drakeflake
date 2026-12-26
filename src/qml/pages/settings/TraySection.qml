@@ -187,6 +187,10 @@ SettingsSection {
                     label: qsTr("Changes staged here and not applied")
                 },
                 {
+                    name: "older_start",
+                    label: qsTr("An older generation than the default one was started")
+                },
+                {
                     name: "new_generation",
                     label: qsTr("The system was changed outside DrakeFlake")
                 },

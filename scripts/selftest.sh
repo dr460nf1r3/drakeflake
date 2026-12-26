@@ -132,6 +132,32 @@ if [ "$kind" = plain ] || [ "$kind" = hm ]; then
 	sh "$repo/tests/fixtures/impact/systems.sh" "$dir/bin/impact"
 	export DRAKEFLAKE_RUN_ROOT="$dir/bin/impact/run"
 fi
+if [ "$kind" = plain ]; then
+	# A machine that started generation 41 while 42 is the default. The second flake has the save that 42 came from.
+	mkdir -p "$dir/rescue/run" "$dir/rescue/proc" "$dir/rescue/nix/var/nix/profiles"
+	started=$(readlink "$dir/bin/impact/run/current-system")
+	default=$(readlink "$dir/bin/impact/built")
+	ln -s "$started" "$dir/rescue/run/booted-system"
+	ln -s "$started" "$dir/rescue/run/current-system"
+	ln -s "$started" "$dir/rescue/nix/var/nix/profiles/system-41-link"
+	ln -s "$default" "$dir/rescue/nix/var/nix/profiles/system-42-link"
+	ln -s system-42-link "$dir/rescue/nix/var/nix/profiles/system"
+	echo "btime $(($(date +%s) + 60))" >"$dir/rescue/proc/stat"
+	export DRAKEFLAKE_RESCUE_ROOT="$dir/rescue"
+	second_git() {
+		git -C "$dir/second" -c user.name=Test -c user.email=test@example.com "$@"
+	}
+	second_git init -q
+	second_git config commit.gpgsign false
+	echo '{ services.printing.enable = false; }' >"$dir/second/rescue.nix"
+	second_git add -A
+	second_git commit -qm "The flake before the save"
+	echo '{ services.printing.enable = true; }' >"$dir/second/rescue.nix"
+	second_git commit -qam "DrakeFlake: <b>rescue.nix</b>"
+	mkdir -p "$dir/state/drakeflake"
+	printf '[{"flake":"%s","host":"%s","commit":"%s","system":"%s","undoes":null}]' \
+		"$dir/second" "$host" "$(second_git rev-parse HEAD)" "$default" >"$dir/state/drakeflake/saves.json"
+fi
 # The Cleanup page gets recorded links and sizes, so its pictures show nothing of this machine.
 {
 	echo '#!/bin/sh'

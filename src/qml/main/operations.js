@@ -87,6 +87,12 @@ function describe(name) {
             quit: qsTr("Quit while git pulls?"),
             effect: qsTr("The pull stops. Check the flake with git status in a terminal.")
         };
+    case "undo-save":
+        return {
+            doing: qsTr("Undoing a save…"),
+            quit: qsTr("Quit while a save is being undone?"),
+            effect: qsTr("The older generation can already be the default at boot. Check the flake with git status in a terminal.")
+        };
     case "guided-update":
         return {
             doing: qsTr("Updating and building the system…"),

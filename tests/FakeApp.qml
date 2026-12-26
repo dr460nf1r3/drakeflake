@@ -44,6 +44,7 @@ QtObject {
     property QtObject hardwareModel: null
     property QtObject tourModel: null
     property var tour: null
+    property QtObject rescueModel: null
     property var pageStack: null
     // Where the pages of `createPage` go.
     property Item pageParent: null

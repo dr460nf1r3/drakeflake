@@ -51,7 +51,7 @@ impl FileChange {
     }
 
     /// For a generated file, which a save checks, and which can go away.
-    fn unchecked(
+    pub(super) fn unchecked(
         exec: &Context,
         file: String,
         before: String,

@@ -268,7 +268,7 @@ pub(super) fn list_generations(profile: &Path) -> Vec<Generation> {
     generations_in(profile, &Pointers::read(profile))
 }
 
-fn generation_by_id(profile: &Path, id: u32) -> Option<Generation> {
+pub(super) fn generation_by_id(profile: &Path, id: u32) -> Option<Generation> {
     let link = generations_of(profile)
         .into_iter()
         .find(|link| number(link) == Some(id))?;

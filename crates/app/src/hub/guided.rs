@@ -11,6 +11,7 @@ use drakeflake_impact::Impact;
 use super::commit::{CommitResult, commit_lock};
 use super::operations::{Exclusive, Operation, Outcome};
 use super::preview::is_this_machine;
+use super::rescue::record;
 use super::system::System;
 use super::{Hub, HubError, InputsMsg, Mode};
 
@@ -118,7 +119,9 @@ impl Exclusive {
         }
 
         self.tell(GuidedMsg::At(Step::Commit));
-        self.tell(GuidedMsg::Applied(commit_lock(self, dir)));
+        let committed = commit_lock(self, dir);
+        record::activated(self, target, mode);
+        self.tell(GuidedMsg::Applied(committed));
         Outcome::Succeeded
     }
 

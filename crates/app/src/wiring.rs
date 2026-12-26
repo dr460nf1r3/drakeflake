@@ -28,6 +28,7 @@ use crate::models::pins::PinsModel;
 use crate::models::pulls::PullsModel;
 use crate::models::recipes::RecipesModel;
 use crate::models::relay::{OpenNote, Relay};
+use crate::models::rescue::RescueModel;
 use crate::models::search::SearchModel;
 use crate::models::secrets::SecretsModel;
 use crate::models::settings::SettingsModel;
@@ -103,6 +104,7 @@ models! {
         catalog: CatalogModel = "catalogModel",
         pins: PinsModel = "pinsModel",
         customise: CustomiseModel = "customiseModel",
+        rescue: RescueModel = "rescueModel",
         recipes: RecipesModel = "recipesModel",
         units: UnitsModel = "unitsModel",
         hardware: HardwareModel = "hardwareModel",
@@ -166,6 +168,7 @@ impl Models {
             catalog: shared(CatalogModel::new(Arc::clone(hub))),
             pins: shared(PinsModel::new(Arc::clone(hub))),
             customise: shared(CustomiseModel::new(Arc::clone(hub))),
+            rescue: shared(RescueModel::new(Arc::clone(hub), Arc::clone(relay))),
             recipes: shared(RecipesModel::new(Arc::clone(hub))),
             units: shared(UnitsModel::new(Arc::clone(hub))),
             hardware: shared(HardwareModel::new(Arc::clone(hub))),
