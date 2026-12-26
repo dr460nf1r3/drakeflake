@@ -13,6 +13,7 @@ function steps(test) {
     const iconOf = item => ["appThemeIcon", "appPicture", "appFallback"].filter(name => test.findChild(item, name).visible).join(", ");
     const tile = name => page().flickable.itemAtIndex(page().rows.findIndex(app => app.name === name));
     const kate = "kdePackages.kate";
+    const fills = () => page().flickable.width - page().flickable.cellWidth * page().flickable.columns < page().flickable.columns;
 
     return [
         {
@@ -84,6 +85,30 @@ function steps(test) {
             delay: 500
         },
         {
+            name: "a narrow window has one column of apps",
+            skip: () => test.offline,
+            run: () => {
+                test.check(page().flickable.columns >= 5 && fills(), "columns in a wide window: " + page().flickable.columns);
+                test.app.width = 480;
+            },
+            until: () => page().flickable.columns === 1,
+            then: () => test.check(fills(), "the cards leave a strip empty"),
+            delay: 500
+        },
+        {
+            name: "screenshot apps in a narrow window",
+            skip: () => test.offline,
+            run: () => test.shot("08e-apps-narrow"),
+            delay: 500
+        },
+        {
+            name: "a wide window has several columns again",
+            skip: () => test.offline,
+            run: () => test.restoreWindowSize(),
+            until: () => page().flickable.columns >= 5,
+            delay: 300
+        },
+        {
             name: "an app shows the icon of the theme, then its picture, then a package",
             skip: () => test.offline,
             until: () => iconOf(tile("Inkscape")) === "appPicture" && iconOf(tile("Firefox")) === "appPicture",
@@ -147,8 +172,9 @@ function steps(test) {
                 const details = test.app.pageStack.items[1];
                 const description = test.findChild(details.flickable, "appDescription");
                 test.check(details.attr === kate, "opened " + details.attr);
+                test.check(page().flickable.currentIndex === 3 && fills(), "the narrower grid lost the app");
                 test.check(test.app.pageStack.depth === 2, "columns with the details: " + test.app.pageStack.depth);
-                test.check(test.findChild(details.flickable, "appHeading").text === "Kate", "app name missing");
+                test.check(details.title === "Kate", "app name missing");
                 test.check(iconOf(details.flickable) === "appThemeIcon", "icon in the details: " + iconOf(details.flickable));
                 test.check(test.shownAsPlainText(description) && description.text.includes("<b>This is not bold</b>"), "description: " + description.text);
             },
@@ -159,6 +185,21 @@ function steps(test) {
             skip: () => test.offline,
             run: () => test.shot("08f-app-details"),
             delay: 500
+        },
+        {
+            name: "app details in a narrow window",
+            skip: () => test.offline,
+            run: () => test.app.width = 480,
+            delay: 800
+        },
+        {
+            name: "screenshot app details in a narrow window",
+            skip: () => test.offline,
+            run: () => {
+                test.shot("08f-app-details-narrow");
+                test.restoreWindowSize();
+            },
+            delay: 800
         },
         {
             name: "add an app and undo",

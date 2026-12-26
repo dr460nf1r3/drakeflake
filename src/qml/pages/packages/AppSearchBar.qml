@@ -12,6 +12,7 @@ ColumnLayout {
     id: bar
 
     required property AppsView apps
+    readonly property bool wide: bar.width >= Kirigami.Units.gridUnit * 32
 
     function focusSearch(): void {
         searchField.forceActiveFocus();
@@ -19,21 +20,23 @@ ColumnLayout {
 
     spacing: Kirigami.Units.smallSpacing
 
-    DebouncedSearchField {
-        id: searchField
-
-        objectName: "appSearch"
+    GridLayout {
         Layout.fillWidth: true
         visible: bar.apps.ready
-        placeholderText: qsTr("Search %1 apps…").arg(Helpers.count(bar.apps.catalog.count))
+        columns: bar.wide ? 3 : 2
+        columnSpacing: Kirigami.Units.largeSpacing
+        rowSpacing: Kirigami.Units.smallSpacing
 
-        onQueryCommitted: query => bar.apps.query = query
-    }
+        DebouncedSearchField {
+            id: searchField
 
-    RowLayout {
-        Layout.fillWidth: true
-        visible: bar.apps.ready
-        spacing: Kirigami.Units.largeSpacing
+            objectName: "appSearch"
+            Layout.fillWidth: true
+            Layout.columnSpan: bar.wide ? 1 : 2
+            placeholderText: qsTr("Search %1 apps").arg(Helpers.count(bar.apps.catalog.count))
+
+            onQueryCommitted: query => bar.apps.query = query
+        }
 
         FilterPicker {
             objectName: "appCategory"
@@ -100,7 +103,9 @@ ColumnLayout {
 
         Controls.Label {
             objectName: "appCount"
-            Layout.fillWidth: true
+            Layout.fillWidth: !bar.wide
+            // The picker stays where it is while the count changes.
+            Layout.preferredWidth: Math.ceil(countRoom.width)
             horizontalAlignment: Text.AlignRight
             elide: Text.ElideRight
             opacity: 0.75
@@ -110,7 +115,14 @@ ColumnLayout {
         }
     }
 
-    Kirigami.InlineMessage {
+    TextMetrics {
+        id: countRoom
+
+        font: Kirigami.Theme.smallFont
+        text: qsTr("%1 apps").arg(Helpers.count(bar.apps.catalog.count))
+    }
+
+    InlineMessage {
         objectName: "appsError"
         Layout.fillWidth: true
         visible: bar.apps.catalog.error.length > 0

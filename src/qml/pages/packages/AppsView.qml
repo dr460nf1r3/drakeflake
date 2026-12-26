@@ -22,7 +22,7 @@ Item {
         void view.catalog.revision;
         return view.ready ? view.catalog.search(view.query, view.category) : [];
     }
-    readonly property alias flickable: list
+    readonly property alias flickable: grid
 
     signal appPicked(string attr, string id)
 
@@ -44,39 +44,66 @@ Item {
         Controls.ScrollView {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.leftMargin: Kirigami.Units.smallSpacing
+            Layout.rightMargin: Kirigami.Units.smallSpacing
 
-            ListView {
-                id: list
+            GridView {
+                id: grid
 
-                objectName: "appList"
+                readonly property int columns: Math.max(1, Math.floor(grid.width / (Kirigami.Units.gridUnit * 14)))
+
+                function showCurrent(): void {
+                    if (grid.currentIndex >= 0)
+                        grid.positionViewAtIndex(grid.currentIndex, GridView.Contain);
+                }
+
+                objectName: "appGrid"
                 clip: true
                 model: view.rows
                 currentIndex: -1
                 reuseItems: true
                 activeFocusOnTab: true
+                // A fraction could round to one column less.
+                cellWidth: Math.max(1, Math.floor(grid.width / grid.columns))
+                cellHeight: Math.ceil(nameFont.height) + Math.ceil(summaryFont.height) * 3 + Kirigami.Units.smallSpacing * 4 + Kirigami.Units.largeSpacing * 2
 
                 delegate: AppTile {
                     id: tile
 
-                    width: ListView.view.width
+                    width: GridView.view.cellWidth
+                    height: GridView.view.cellHeight
                     packages: view.packages
                     changes: view.changes
 
                     onClicked: {
-                        list.currentIndex = tile.index;
+                        grid.currentIndex = tile.index;
                         view.appPicked(tile.modelData.attr, tile.modelData.id);
                     }
                 }
 
+                // The width changes when the details open.
+                onWidthChanged: Qt.callLater(grid.showCurrent)
                 onActiveFocusChanged: {
-                    if (list.activeFocus && list.currentIndex < 0)
-                        list.currentIndex = 0;
+                    if (grid.activeFocus && grid.currentIndex < 0)
+                        grid.currentIndex = 0;
                 }
-                Keys.onReturnPressed: (list.currentItem as AppTile)?.clicked()
-                Keys.onEnterPressed: (list.currentItem as AppTile)?.clicked()
+                Keys.onReturnPressed: (grid.currentItem as AppTile)?.clicked()
+                Keys.onEnterPressed: (grid.currentItem as AppTile)?.clicked()
 
                 ClearSelection {
-                    view: list
+                    view: grid
+                }
+
+                FontMetrics {
+                    id: nameFont
+
+                    font.bold: true
+                }
+
+                FontMetrics {
+                    id: summaryFont
+
+                    font: Kirigami.Theme.smallFont
                 }
             }
         }
@@ -90,8 +117,8 @@ Item {
     AppsPlaceholder {
         objectName: "appsPlaceholder"
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: list.count === 0
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 40)
+        visible: grid.count === 0
         catalog: view.catalog
         packages: view.packages
     }

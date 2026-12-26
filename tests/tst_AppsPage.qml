@@ -1,6 +1,8 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/pages/packages"
 
@@ -46,7 +48,7 @@ Item {
                         id: "id" + number,
                         attr: "app" + number,
                         name: "App <b>" + number,
-                        summary: "Summary",
+                        summary: number === 3 ? "A summary that needs more than two lines. ".repeat(5) : "Summary",
                         icon: ""
                     }));
             return fakeCatalog.like("search", all.filter(app => app.attr.includes(query) && (category === "" || app.attr === "app7")));
@@ -123,6 +125,13 @@ Item {
         }
     }
 
+    Component {
+        id: backgroundComponent
+
+        AppTileBackground {
+        }
+    }
+
     TestCase {
         function pageWith(state: var): var {
             Object.assign(fakeCatalog, {
@@ -186,7 +195,7 @@ Item {
 
         function test_searchAndCategoryNarrowTheList(): void {
             const page = pageWith({});
-            const list = findChild(page, "appList");
+            const list = findChild(page, "appGrid");
             compare(list.count, 40);
             compare(findChild(page, "appCount").text, "40 apps");
 
@@ -197,21 +206,122 @@ Item {
             compare(list.count, 1);
         }
 
-        function test_theKeyboardReachesAndOpensAnApp(): void {
-            const page = pageWith({});
-            const list = findChild(page, "appList");
-            compare(list.currentIndex, -1);
-
-            list.forceActiveFocus(Qt.TabFocusReason);
-            compare(list.currentIndex, 0);
-            keyClick(Qt.Key_Down);
-            keyClick(Qt.Key_Return);
-            compare(root.picked, ["app1", "id1"]);
+        function test_theColumnsFillTheWidth_data(): var {
+            return [[20, 1], [27, 1], [29, 2], [43, 3], [72, 5]].map(([units, columns]) => ({
+                        tag: units + " grid units",
+                        units: units,
+                        columns: columns
+                    }));
         }
 
-        function test_aRowTellsItsStateAndShowsForeignTextPlain(): void {
+        function test_theColumnsFillTheWidth(data: var): void {
             const page = pageWith({});
-            const list = findChild(page, "appList");
+            const grid = findChild(page, "appGrid");
+            page.width += data.units * Kirigami.Units.gridUnit - grid.width;
+            tryCompare(grid, "width", data.units * Kirigami.Units.gridUnit);
+            compare(grid.columns, data.columns);
+            grid.forceLayout();
+            compare(grid.itemAtIndex(data.columns).x, 0);
+            verify(grid.width - grid.cellWidth * data.columns < data.columns, "an empty strip on the right");
+        }
+
+        function test_theCardsFitBesideAnOpenSidebar(): void {
+            const page = pageWith({});
+            page.width = 13 * Kirigami.Units.gridUnit;
+            const grid = findChild(page, "appGrid");
+            tryVerify(() => grid.mapToItem(page, 0, 0).x + grid.width <= page.width, 2000, "the grid is " + grid.width + " wide");
+            const refresh = findChild(page, "appsRefresh");
+            tryVerify(() => refresh.mapToItem(page, 0, 0).x + refresh.width <= page.width);
+        }
+
+        function test_theHeaderTakesOneRowWhenThereIsRoom(): void {
+            const page = pageWith({});
+            const top = name => findChild(page, name).mapToItem(page, 0, 0).y;
+            compare(top("appSearch"), top("appCategory"));
+            page.width = 20 * Kirigami.Units.gridUnit;
+            tryVerify(() => top("appCategory") > top("appSearch"));
+        }
+
+        function test_theKeyboardReachesAndOpensAnApp(): void {
+            const page = pageWith({});
+            const grid = findChild(page, "appGrid");
+            compare(grid.currentIndex, -1);
+
+            grid.forceActiveFocus(Qt.TabFocusReason);
+            compare(grid.currentIndex, 0);
+            keyClick(Qt.Key_Right);
+            compare(grid.currentIndex, 1);
+            keyClick(Qt.Key_Down);
+            compare(grid.currentIndex, 1 + grid.columns);
+            keyClick(Qt.Key_Up);
+            keyClick(Qt.Key_Left);
+            compare(grid.currentIndex, 0);
+            keyClick(Qt.Key_Right);
+            keyClick(Qt.Key_Return);
+            compare(root.picked, ["app1", "id1"]);
+
+            keyClick(Qt.Key_Tab);
+            verify(!grid.activeFocus, "a second stop for Tab in the grid");
+        }
+
+        function test_aNarrowerGridKeepsTheSelectedCardInView(): void {
+            const page = pageWith({});
+            const grid = findChild(page, "appGrid");
+            grid.positionViewAtIndex(38, GridView.Contain);
+            grid.itemAtIndex(38).clicked();
+            page.width = 16 * Kirigami.Units.gridUnit;
+            tryCompare(grid, "columns", 1);
+            compare(grid.currentIndex, 38);
+            tryVerify(() => {
+                const card = grid.itemAtIndex(38);
+                return card !== null && card.y >= grid.contentY && card.y + card.height <= grid.contentY + grid.height;
+            });
+        }
+
+        function test_aNewSearchStartsAtTheTop(): void {
+            const page = pageWith({});
+            page.height = 300;
+            const grid = findChild(page, "appGrid");
+            grid.positionViewAtEnd();
+            grid.currentIndex = 39;
+            verify(grid.contentY > 0);
+            findChild(page, "appSearch").queryCommitted("app1");
+            verify(grid.contentHeight > grid.height);
+            tryCompare(grid, "contentY", 0);
+            compare(grid.currentIndex, -1);
+        }
+
+        function test_cardsAreEquallyHighAndHoldTheirTexts(): void {
+            const page = pageWith({});
+            fakeChanges.added = "app3";
+            fakeChanges.revision++;
+            const grid = findChild(page, "appGrid");
+            const long = grid.itemAtIndex(3);
+            const texts = findChild(long, "appTexts");
+            verify(findChild(long, "appTags").visible);
+            compare(findChild(long, "appSummary").lineCount, 2);
+            verify(texts.implicitHeight <= long.availableHeight, texts.implicitHeight + " in " + long.availableHeight);
+            compare(grid.itemAtIndex(0).height, long.height);
+            verify(long.ToolTip.text.includes("App &lt;b&gt;3"));
+            compare(grid.itemAtIndex(0).ToolTip.text, "");
+        }
+
+        function test_theStatesOfACardLookDifferent(): void {
+            const looks = [[false, false, false], [false, true, false], [true, false, false], [true, false, true]].map(([selected, hovered, focused]) => {
+                const card = createTemporaryObject(backgroundComponent, root, {
+                    selected: selected,
+                    hovered: hovered,
+                    focused: focused
+                });
+                verify(card.color.a < 0.5, "the card hides a translucent window");
+                return [card.color, card.border.color, findChild(card, "focusFrame").visible].join(" ");
+            });
+            compare(new Set(looks).size, looks.length);
+        }
+
+        function test_aCardTellsItsStateAndShowsForeignTextPlain(): void {
+            const page = pageWith({});
+            const list = findChild(page, "appGrid");
             const row = list.itemAtIndex(1);
             compare(findChild(row, "appName").textFormat, Text.PlainText);
             compare(row.Accessible.name, "App <b>1");
@@ -227,7 +337,7 @@ Item {
 
         function test_aMessageKeepsThePlaceInTheList(): void {
             const page = pageWith({});
-            const list = findChild(page, "appList");
+            const list = findChild(page, "appGrid");
             list.currentIndex = 30;
             const before = root.searches;
 

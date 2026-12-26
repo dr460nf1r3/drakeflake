@@ -28,7 +28,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
-    RowLayout {
+    Flow {
         Layout.fillWidth: true
         Layout.margins: Kirigami.Units.smallSpacing
         Layout.leftMargin: Kirigami.Units.largeSpacing
@@ -36,6 +36,8 @@ ColumnLayout {
 
         Controls.Label {
             objectName: "appListDate"
+            height: Math.max(implicitHeight, refresh.height)
+            verticalAlignment: Text.AlignVCenter
             visible: !isNaN(footer.built)
             opacity: 0.75
             font: Kirigami.Theme.smallFont
@@ -44,17 +46,21 @@ ColumnLayout {
         }
 
         LabelButton {
+            id: refresh
+
             objectName: "appsRefresh"
             enabled: !footer.catalog.downloading
-            text: qsTr("Refresh")
-            icon.name: "view-refresh"
+            text: qsTr("Download Newest List")
+            icon.name: "download"
 
             onClicked: footer.catalog.download()
         }
 
         Controls.Label {
             objectName: "appListHint"
-            Layout.fillWidth: true
+            width: Math.min(implicitWidth, parent.width)
+            height: Math.max(implicitHeight, refresh.height)
+            verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
