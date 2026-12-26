@@ -160,12 +160,14 @@ function apply(test) {
         {
             name: "split layout written",
             skip: () => test.applyMode === "",
-            run: () => {
+            then: () => {
                 test.log("files after save:\n" + test.app.changeModel.preview().split("\n").filter(l => l.startsWith("### ")).join("\n"));
                 test.check(test.app.changeModel.preview().indexOf("### drakeflake/services/openssh.nix") >= 0, "default layout does not split by area and module");
                 if (test.app.systemModel.home_users.length > 0)
                     test.check(test.app.changeModel.preview().indexOf("### drakeflake/home-manager/alice/programs/git.nix") >= 0, "Home Manager settings do not follow the layout");
-            }
+            },
+            timeout: 120000,
+            until: () => test.app.changeModel.preview().indexOf("### ") >= 0
         },
         {
             name: "apply result",
