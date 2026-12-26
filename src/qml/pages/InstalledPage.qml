@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import "../components"
 import "../main/helpers.js" as Helpers
 import "installed"
+import "installed/dependencies.js" as Dependencies
 import "packages/lists.js" as Lists
 
 Kirigami.ScrollablePage {
@@ -195,6 +196,7 @@ Kirigami.ScrollablePage {
             onOptionRequested: name => page.app.showOption(name)
             onRemoveRequested: Lists.remove(page.app, row.modelData.name)
             onCopyRequested: clipboard.copyText(row.modelData.path)
+            onDependenciesRequested: Dependencies.showPath(page.app, row.modelData.path)
         }
 
         Keys.onReturnPressed: page.toggleCurrent()

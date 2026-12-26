@@ -66,5 +66,17 @@ case " $* " in
 	;;
 *" path-info --recursive --size "*"-nixos-system-testhost-1 "*) exec cat "$here/impact/closure-1" ;;
 *" path-info --recursive --size "*"-nixos-system-testhost-2 "*) exec cat "$here/impact/closure-2" ;;
+*" path-info --recursive --json "*"-nixos-system-testhost-2 "*)
+	sed "s|@system@|$(readlink "$here/impact/built")|" "$here/impact/closure-2.json"
+	exit 0
+	;;
+*" why-depends --precise -- "*"-hello-2.12.2 "*"-glibc-2.42 "*)
+	printf '%s\n' /nix/store/55555555555555555555555555555555-hello-2.12.2 "└───bin/hello: …/nix/store/33333333333333333333333333333333-glibc-2.42/lib/ld-linux…"
+	exit 0
+	;;
+*" why-depends "*)
+	echo "error: recorded without an answer" >&2
+	exit 1
+	;;
 esac
 exec "$real" "$@"

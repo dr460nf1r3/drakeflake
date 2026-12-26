@@ -99,7 +99,8 @@ The page lists, from top to bottom:
   and removed users.
 - **Units (Estimate)**: what stops, restarts, reloads or starts.
 - **Packages**: new, removed and changed versions, and how much the system
-  grows.
+  grows. The question mark at a new or changed package opens its
+  [dependencies](installed.md#follow-a-dependency) in the new system.
 - **Settings**: each staged option with its value before and after. An option
   that keeps its value says so, for example because another definition wins.
 

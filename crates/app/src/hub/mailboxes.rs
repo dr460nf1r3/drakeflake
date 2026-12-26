@@ -1,3 +1,4 @@
+use super::dependencies::DependenciesMsg;
 use super::explain::ExplainMsg;
 use super::fleet::Reload;
 use super::{
@@ -56,6 +57,7 @@ mailboxes! {
     fleet: fleet::FleetMsg,
     pulls: PullsMsg,
     installed: InstalledMsg,
+    dependencies: DependenciesMsg,
     vulnerabilities: VulnerabilitiesMsg,
     upgrade: UpgradeMsg,
     secrets: SecretsMsg,
@@ -100,6 +102,10 @@ impl Mailboxes {
 
     /// Tells every model what a load takes away. No `..` in the pattern, so a new mailbox does not
     /// compile until it gets a reset or is named as one that holds nothing of a target.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one line for each mailbox, and the pattern has to name them all"
+    )]
     pub fn announce_load(&self, reload: Reload) {
         let Self {
             options: _,
@@ -123,6 +129,7 @@ impl Mailboxes {
             fleet,
             pulls: _,
             installed: _,
+            dependencies,
             vulnerabilities,
             upgrade,
             secrets,
@@ -156,6 +163,7 @@ impl Mailboxes {
         setup.post(SetupMsg::Reset);
         search.post(SearchMsg::Reset);
         persistence.post(persistence::PersistenceMsg::Reset);
+        dependencies.post(DependenciesMsg::Reset);
         vulnerabilities.post(VulnerabilitiesMsg::Reset);
         upgrade.post(UpgradeMsg::Reset);
         secrets.post(SecretsMsg::Reset);

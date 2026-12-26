@@ -127,6 +127,7 @@ Item {
             tryVerify(() => findChild(row, "chainText") !== null);
             compare(findChild(row, "chainText").text, "system-path › firefox-146.0");
             verify(findChild(row, "moreReasons").visible);
+            verify(findChild(row, "showDependencies").visible);
             waitForRendering(row);
             mouseClick(findChild(row, "originOption"));
             compare(fakeApp.shownOf("option"), ["environment.systemPackages"]);

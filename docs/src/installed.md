@@ -30,9 +30,57 @@ counts the others. A library such as glibc is needed by hundreds.
 
 A `nixos-system-…` inside a chain is a specialisation of your system.
 
-On the details of an installed [package](packages.md), **Why is it here?**
-opens this page with its name. If nothing matches, the package has another name
-in the store. Search for a part of it.
+## Follow a dependency
+
+**Dependencies…** in an opened row answers the same question step by step: which
+package needs this one, what needs that package, and so on. **Why is it here?**
+on the details of an installed [package](packages.md) opens the same page.
+
+Each row is a package. Click a row to open it. A row that leads to only one
+other package opens that one too, down to the next fork. The arrow keys work as
+well.
+
+| Direction     | Rows below a row                                          |
+| ------------- | --------------------------------------------------------- |
+| **Needed by** | The packages that need it.                                |
+| **Needs**     | The packages it needs, the one that frees the most first. |
+
+With **Needs**, the sizes do not add up, because other packages can need the
+same row. Select **Only what nothing else needs** to see what would go away
+together with the package. These rows and the package itself add up to its
+**frees …**. A library that two of the packages share then stands next to them.
+
+- **shown above** marks a package that an earlier row has already. **Go to the
+  First** jumps there.
+- A row lists 50 packages at first. Click **Show more (… left)** for the next 50.
+- The search looks through the whole tree, also below closed rows. Click a match
+  to see only the ways that lead to it. **Show All** brings the other rows back.
+
+The row you clicked has these buttons, as far as they apply:
+
+| Button                   | What it does                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| **Start Here**           | Makes the package the first row.                                                            |
+| **Which File?**          | Asks Nix for the file that makes one of the two packages need the other.                    |
+| **Show …**               | Opens the option that lists the packages.                                                   |
+| **Remove from My File…** | See [Remove a package from your files](#remove-a-package-from-your-files).                  |
+| **Package Details**      | Opens the [package](packages.md) with the same name in nixpkgs.                             |
+| **Build Log**            | Prints the log in the **Console**, if this machine built the package and has the log still. |
+| **Copy Path**            | Copies the store path.                                                                      |
+
+**Which File?** reads the whole package, which takes a while for a large one.
+**Cancel** stops it. With **Only what nothing else needs**, the answer can name
+packages between the two rows.
+
+A dependency is a store path that Nix found in a file of the package. The package
+can use it, but it does not have to. What was only needed to build a package is
+not shown.
+
+If the page says **Not found under this name**, the package has another name in
+the store. Click **Search in Installed** and enter a part of the name.
+
+A package of a system that does not run yet has the same page. See
+[Check the impact](applying.md#check-the-impact).
 
 ## Remove a package from your files
 

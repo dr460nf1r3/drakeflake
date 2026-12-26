@@ -2987,6 +2987,231 @@
     </message>
 </context>
 <context>
+    <name>DependenciesPage</name>
+    <message>
+        <location filename="../src/qml/pages/installed/DependenciesPage.qml" line="+58"/>
+        <source>Dependencies in the New System</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Dependencies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Search in this tree</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Needed by</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Needs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Direction</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Only what nothing else needs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Each row needs the row above it: one of its files holds the path. That says that it can use it, not that it does.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Each row is needed by the row above it. The sizes do not add up, because other packages can need the same row.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Each row goes away with the row above it. Together with the package itself, the rows add up to what it frees.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Only the ways to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Show All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+109"/>
+        <source>%1 matches, the first %2 are listed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>No matches</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Nothing below this package has such a name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing that needs this package has such a name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Reading the running system…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Cannot read the running system</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The new system is not known</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Not found under this name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Click “Check Impact…” on the page with your changes. It builds the system without activating it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This system has no package with the name %1. It can have another name in the store.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Search in Installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DependencyActions</name>
+    <message>
+        <location filename="../src/qml/pages/installed/DependencyActions.qml" line="+19"/>
+        <source>Start Here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Go to the First</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Which File?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Show %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Remove from My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Package Details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Build Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Copy Path</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DependencyEvidence</name>
+    <message>
+        <location filename="../src/qml/pages/installed/DependencyEvidence.qml" line="+29"/>
+        <source>Nix reads the files of the package…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DependencyMatch</name>
+    <message>
+        <location filename="../src/qml/pages/installed/DependencyMatch.qml" line="+37"/>
+        <source>frees %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DependencyRow</name>
+    <message>
+        <location filename="../src/qml/pages/installed/DependencyRow.qml" line="+60"/>
+        <source>Expanded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Collapsed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Show 1 more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show more (%1 left)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>shown above</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>%1 itself</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>frees %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>DeployOptions</name>
     <message>
         <location filename="../src/qml/pages/fleet/DeployOptions.qml" line="+47"/>
@@ -6264,7 +6489,7 @@
 <context>
     <name>ImpactReport</name>
     <message>
-        <location filename="../src/qml/pages/changes/ImpactReport.qml" line="+33"/>
+        <location filename="../src/qml/pages/changes/ImpactReport.qml" line="+36"/>
         <source>This system already runs. Nothing changes.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6300,6 +6525,16 @@
     </message>
     <message>
         <location line="+19"/>
+        <source>Why is this new?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Why is it here?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Show Fewer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6759,7 +6994,7 @@
 <context>
     <name>InstalledPage</name>
     <message>
-        <location filename="../src/qml/pages/InstalledPage.qml" line="+50"/>
+        <location filename="../src/qml/pages/InstalledPage.qml" line="+51"/>
         <source>Installed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6834,7 +7069,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+71"/>
         <source>Cannot read the running system</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6852,13 +7087,18 @@
 <context>
     <name>InstalledReasons</name>
     <message>
-        <location filename="../src/qml/pages/installed/InstalledReasons.qml" line="+44"/>
+        <location filename="../src/qml/pages/installed/InstalledReasons.qml" line="+45"/>
         <source>Copy path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+14"/>
         <source>Remove from My File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Dependencies…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6880,7 +7120,7 @@
 <context>
     <name>InstalledRow</name>
     <message>
-        <location filename="../src/qml/pages/installed/InstalledRow.qml" line="+25"/>
+        <location filename="../src/qml/pages/installed/InstalledRow.qml" line="+26"/>
         <source>Expanded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7275,7 +7515,7 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../src/qml/Main.qml" line="+170"/>
+        <location filename="../src/qml/Main.qml" line="+171"/>
         <source>DrakeFlake</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8490,7 +8730,7 @@
 <context>
     <name>PackageDetailsPage</name>
     <message>
-        <location filename="../src/qml/pages/PackageDetailsPage.qml" line="+66"/>
+        <location filename="../src/qml/pages/PackageDetailsPage.qml" line="+67"/>
         <source>Homepage</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8545,7 +8785,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+8"/>
         <source>Installed by your configuration</source>
         <translation type="unfinished"></translation>
     </message>

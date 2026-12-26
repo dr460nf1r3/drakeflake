@@ -126,6 +126,15 @@ impl Found<'_> {
     }
 }
 
+/// `logs` is [`BUILD_LOGS`].
+#[must_use = "only looks for the log"]
+pub fn has_log(package: &Package, logs: &Path) -> bool {
+    package
+        .built_by
+        .as_ref()
+        .is_some_and(|deriver| log_of(deriver, logs).is_some())
+}
+
 /// `firefox-146.0_fish-completions` is another build than `firefox-146.0`.
 fn key(name: &StoreName) -> (String, String) {
     let part = name

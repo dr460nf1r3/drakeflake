@@ -13,7 +13,7 @@ fn filled() -> InstalledModel {
     let roots = vec![PathBuf::from("/run/system")];
     let read = model
         .request
-        .pretend((), Ok(Some((roots, Closure::default()))));
+        .pretend((), Ok(Some((roots, Arc::new(Closure::default())))));
 
     model.handle(InstalledMsg::Read(read));
     model

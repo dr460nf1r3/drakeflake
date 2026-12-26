@@ -151,6 +151,7 @@ Kirigami.ScrollablePage {
 
         ImpactReport {
             Layout.fillWidth: true
+            app: page.app
             impact: page.compared ? page.impact.report.impact : null
             settings: page.compared ? page.impact.report.settings : []
         }

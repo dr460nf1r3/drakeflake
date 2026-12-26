@@ -19,6 +19,7 @@ Controls.ItemDelegate {
     signal optionRequested(string name)
     signal copyRequested
     signal removeRequested
+    signal dependenciesRequested
 
     width: ListView.view ? ListView.view.width : implicitWidth
     Accessible.name: row.modelData.name + " " + row.modelData.version
@@ -110,6 +111,7 @@ Controls.ItemDelegate {
                 onOptionRequested: name => row.optionRequested(name)
                 onCopyRequested: row.copyRequested()
                 onRemoveRequested: row.removeRequested()
+                onDependenciesRequested: row.dependenciesRequested()
             }
         }
     }

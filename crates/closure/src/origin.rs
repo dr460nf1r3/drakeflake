@@ -26,7 +26,7 @@ impl Origin {
             })
     }
 
-    fn known(name: &str, in_system: bool) -> Option<Self> {
+    pub(crate) fn known(name: &str, in_system: bool) -> Option<Self> {
         match name {
             "system-path" => Some(Self::SystemPackages),
             "home-manager-path" => Some(Self::HomePackages),
@@ -36,6 +36,14 @@ impl Origin {
                 .strip_prefix("unit-")
                 .map(|unit| Self::Unit(unit.to_owned())),
         }
+    }
+
+    #[must_use = "only looks at the origin"]
+    pub const fn is_list(&self) -> bool {
+        matches!(
+            self,
+            Self::SystemPackages | Self::HomePackages | Self::UserPackages
+        )
     }
 
     /// The option that lists such packages.

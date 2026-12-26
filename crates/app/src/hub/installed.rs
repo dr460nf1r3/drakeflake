@@ -10,15 +10,18 @@ use drakeflake_flake::{BuildCause, NIX_FEATURES, Nix, build_causes};
 
 use super::operations::Operation;
 use super::preview::is_this_machine;
-use super::{Hub, HubError, Reply, Ticket};
+use super::{DependenciesMsg, Hub, HubError, Reply, Ticket};
 
 const CLOSURE_FILE: &str = "closure.json";
 const PROFILE: &str = ".nix-profile";
 
+/// With its roots.
+type Running = (Vec<PathBuf>, Arc<Closure>);
+
 #[derive(Debug)]
 pub enum InstalledMsg {
     /// `None` when the system is the one that was read before.
-    Read(Reply<Option<(Vec<PathBuf>, Closure)>, ClosureError>),
+    Read(Reply<Option<Running>, ClosureError>),
     ByHand(Vec<ByHand>),
     Builds(Builds),
     /// By derivation, only where the reason is certain.
@@ -43,8 +46,15 @@ pub fn load(hub: &Arc<Hub>, known: Vec<PathBuf>) -> Ticket {
 
             let file = job.hub.caches().path().map(|root| root.join(CLOSURE_FILE));
 
-            drakeflake_closure::read(job.nix.context(), &roots, file.as_deref())
-                .map(|closure| Some((roots, closure)))
+            let closure = drakeflake_closure::read(job.nix.context(), &roots, file.as_deref())?;
+            let closure = Arc::new(closure);
+
+            job.post(|mail| {
+                let shared = Arc::clone(&closure);
+                mail.dependencies.post(DependenciesMsg::Running(shared));
+            });
+
+            Ok(Some((roots, closure)))
         },
         |mail, reply| mail.installed.post(InstalledMsg::Read(reply)),
     )

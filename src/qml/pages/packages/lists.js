@@ -20,6 +20,11 @@ function isListed(packages, name, reasons) {
     if (!direct)
         return false;
 
+    return isKnown(packages, name);
+}
+
+// The selected system has the package under this name.
+function isKnown(packages, name) {
     const info = packages.details(name);
     return info.installed === true && (info.known === true || packages.size === 0);
 }

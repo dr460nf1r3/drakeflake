@@ -15,6 +15,7 @@ pub mod checkup;
 pub mod config;
 pub mod console;
 pub mod customise;
+pub mod dependencies;
 pub mod docs;
 mod file_changes;
 pub mod fleet;

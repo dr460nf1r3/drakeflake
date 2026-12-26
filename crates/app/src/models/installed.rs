@@ -1,4 +1,4 @@
-mod rows;
+pub mod rows;
 
 #[cfg(test)]
 mod tests;
@@ -47,7 +47,7 @@ impl InstalledModel {
             InstalledMsg::Read(reply) => match self.request.settle(reply) {
                 Some(((), Ok(Some((roots, closure))))) => {
                     self.roots = roots;
-                    self.closure = Arc::new(closure);
+                    self.closure = closure;
                 }
                 Some(((), Err(error))) => {
                     if matches!(error, Unanswered::Failed(_)) {

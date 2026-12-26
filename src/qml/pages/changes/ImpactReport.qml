@@ -8,12 +8,15 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../inputs"
+import "../installed/dependencies.js" as Dependencies
 import "impact.js" as Impact
 
 ColumnLayout {
     id: report
 
     required property var impact
+    // Without it the packages do not lead to their dependencies.
+    property var app: null
     property var settings: []
     property bool allPackages: false
     // An update can change thousands, and each row takes time to draw.
@@ -92,12 +95,23 @@ ColumnLayout {
         model: report.allPackages ? report.packages : report.packages.slice(0, report.few)
 
         delegate: ChangeRow {
+            id: changed
+
             required property var modelData
 
             objectName: "impactPackage"
             name: modelData.name
             from: ""
             to: Impact.packageText(modelData)
+
+            IconButton {
+                objectName: "impactWhy"
+                visible: report.app !== null && changed.modelData.new.length > 0
+                text: changed.modelData.old.length === 0 ? qsTr("Why is this new?") : qsTr("Why is it here?")
+                icon.name: "question"
+
+                onClicked: Dependencies.showStaged(report.app, changed.modelData)
+            }
         }
     }
 

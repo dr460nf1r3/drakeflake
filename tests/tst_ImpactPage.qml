@@ -196,6 +196,8 @@ Item {
             verify(!findChild(page, "impactNoProblem").visible);
             verify(findChild(page, "impactUnits").text.includes("nginx.service"));
             verify(findChild(page, "impactPackage").to.startsWith("2.1 → 2.2, +"));
+            verify(findChild(page, "impactWhy").visible);
+            compare(findChild(page, "impactWhy").text, "Why is it here?");
         }
 
         function test_a_long_list_of_packages_is_cut(): void {

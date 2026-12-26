@@ -18,6 +18,7 @@ use serde_json::{Map, Value};
 
 use super::argv::echo;
 use super::cleanup::space_at;
+use super::dependencies::{DependenciesMsg, read_staged};
 use super::images::build_args;
 use super::operations::{Exclusive, Logged, Operation, Outcome};
 use super::preview::is_this_machine;
@@ -199,6 +200,12 @@ impl Exclusive {
                     .error("The new system cannot be compared with the running one.");
                 Ending::Stopped(self.stopped_early())
             })?;
+
+        let closure = (!impact.same).then(|| read_staged(self.nix(), &system));
+
+        self.mail()
+            .dependencies
+            .post(DependenciesMsg::Staged(closure.flatten()));
 
         // It would keep the system from the garbage collector.
         if let Err(error) = std::fs::remove_file(&link) {

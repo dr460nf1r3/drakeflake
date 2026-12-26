@@ -119,7 +119,7 @@ pub fn by_hand(packages: &[ByHand]) -> Value {
         .collect()
 }
 
-const fn origin_kind(origin: &Origin) -> &'static str {
+pub const fn origin_kind(origin: &Origin) -> &'static str {
     match origin {
         Origin::SystemPackages => "system-packages",
         Origin::HomePackages => "home-packages",

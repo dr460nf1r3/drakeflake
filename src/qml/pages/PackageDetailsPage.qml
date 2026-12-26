@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "installed/dependencies.js" as Dependencies
 import "packages"
 import "packages/places.js" as Places
 import "pins"
@@ -286,10 +287,7 @@ Kirigami.ScrollablePage {
                 text: qsTr("Why is it here?")
                 icon.name: "drive-harddisk"
 
-                onClicked: {
-                    page.app.showSection("installed");
-                    page.app.sectionPages.installed.searchFor(page.attr.split(".").pop());
-                }
+                onClicked: Dependencies.showInstalled(page.app, page.attr.split(".").pop())
             }
 
             Controls.Label {

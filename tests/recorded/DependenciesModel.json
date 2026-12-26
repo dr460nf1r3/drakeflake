@@ -1,0 +1,116 @@
+{
+  "examples": {
+    "search": [
+      {
+        "matches": 1,
+        "rows": [
+          {
+            "freed": 60,
+            "name": "app",
+            "output": "",
+            "path": "/s/c-app-1.0",
+            "version": "1.0"
+          }
+        ]
+      }
+    ],
+    "uses": [
+      {
+        "has_log": false,
+        "listed": true,
+        "option": ""
+      }
+    ]
+  },
+  "properties": {
+    "count": "int",
+    "of_staged": "bool",
+    "revision": "int",
+    "status": "string",
+    "target": "string",
+    "wanted": "string",
+    "way": "string"
+  },
+  "signals": {
+    "state_changed": {
+      "returns": "void",
+      "takes": []
+    }
+  },
+  "slots": {
+    "begin": {
+      "returns": "void",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "begin_named": {
+      "returns": "void",
+      "takes": [
+        "name: string",
+        "version: string",
+        "of_staged: bool"
+      ]
+    },
+    "cancel_evidence": {
+      "returns": "void",
+      "takes": []
+    },
+    "drain": {
+      "returns": "void",
+      "takes": []
+    },
+    "find_evidence": {
+      "returns": "void",
+      "takes": [
+        "row: int"
+      ]
+    },
+    "first_of": {
+      "returns": "int",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "lead_to": {
+      "returns": "int",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "search": {
+      "returns": "json",
+      "takes": [
+        "query: string"
+      ]
+    },
+    "show_all": {
+      "returns": "void",
+      "takes": []
+    },
+    "show_way": {
+      "returns": "void",
+      "takes": [
+        "way: string"
+      ]
+    },
+    "start_here": {
+      "returns": "void",
+      "takes": [
+        "path: string"
+      ]
+    },
+    "toggle": {
+      "returns": "void",
+      "takes": [
+        "row: int"
+      ]
+    },
+    "uses": {
+      "returns": "json",
+      "takes": [
+        "path: string"
+      ]
+    }
+  }
+}

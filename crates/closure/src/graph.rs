@@ -1,3 +1,5 @@
+mod walk;
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 
@@ -5,6 +7,7 @@ use petgraph::Direction;
 use petgraph::algo::{dijkstra, dominators};
 use petgraph::graph::{DiGraph, NodeIndex};
 use petgraph::visit::{DfsPostOrder, Walker as _};
+pub use walk::{Node, Way};
 
 use crate::name::{StoreName, file_name};
 use crate::origin::Origin;
@@ -38,6 +41,9 @@ pub struct Closure {
     graph: DiGraph<Package, ()>,
     ids: HashMap<String, NodeIndex>,
     depth: HashMap<NodeIndex, usize>,
+    /// The closest package without which nothing would need it.
+    keeper: HashMap<NodeIndex, NodeIndex>,
+    kept: HashMap<NodeIndex, Vec<NodeIndex>>,
     system: Option<NodeIndex>,
 }
 
@@ -65,6 +71,8 @@ impl Closure {
 
         let mut closure = Self {
             depth: HashMap::new(),
+            keeper: HashMap::new(),
+            kept: HashMap::new(),
             system: roots.first().copied(),
             graph,
             ids,
@@ -125,6 +133,11 @@ impl Closure {
             if let Some(keeper) = keepers.immediate_dominator(id) {
                 let freed = self.graph[id].freed;
                 self.graph[keeper].freed += freed;
+
+                if keeper != top {
+                    self.keeper.insert(id, keeper);
+                    self.kept.entry(keeper).or_default().push(id);
+                }
             }
         }
 
@@ -160,7 +173,8 @@ impl Closure {
         self.graph.neighbors_directed(id, Direction::Incoming)
     }
 
-    fn chain(&self, user: NodeIndex, id: NodeIndex) -> (Origin, Vec<String>) {
+    /// The shortest way from a root down to `user`.
+    fn above(&self, user: NodeIndex) -> Vec<NodeIndex> {
         let mut above: Vec<NodeIndex> = core::iter::successors(Some(user), |at| {
             // Depth 1 is a root. One that another root needs would lead on into that one.
             (self.depth.get(at) > Some(&1))
@@ -170,9 +184,17 @@ impl Closure {
         .collect();
 
         above.reverse();
+        above
+    }
 
+    fn is_in_system(&self, above: &[NodeIndex]) -> bool {
+        self.system == above.first().copied()
+    }
+
+    fn chain(&self, user: NodeIndex, id: NodeIndex) -> (Origin, Vec<String>) {
+        let above = self.above(user);
         let name = |part: &NodeIndex| file_name(&self.graph[*part].path);
-        let in_system = self.system == above.first().copied();
+        let in_system = self.is_in_system(&above);
 
         (
             Origin::of(above.iter().map(name), in_system),

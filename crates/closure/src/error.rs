@@ -9,6 +9,8 @@ pub enum ClosureError {
     Run(ExecError),
     /// The last line `nix` printed.
     Nix(String),
+    /// Nix found no file with the reference.
+    NoEvidence,
     BadAnswer(serde_json::Error),
     /// The folder of the kept links cannot be created.
     Pin(std::io::Error),
@@ -20,6 +22,7 @@ impl fmt::Display for ClosureError {
             Self::NoSystem => f.write_str("This machine runs no NixOS or nix-darwin system."),
             Self::Run(error) => error.fmt(f),
             Self::Nix(message) => f.write_str(message),
+            Self::NoEvidence => f.write_str("Nix found no file that holds the reference."),
             Self::Pin(error) => write!(f, "The folder cannot be created: {error}"),
             Self::BadAnswer(error) => write!(f, "Nix gave an unexpected answer: {error}"),
         }
@@ -38,7 +41,7 @@ impl core::error::Error for ClosureError {
             Self::Run(error) => Some(error),
             Self::BadAnswer(error) => Some(error),
             Self::Pin(error) => Some(error),
-            Self::NoSystem | Self::Nix(_) => None,
+            Self::NoSystem | Self::Nix(_) | Self::NoEvidence => None,
         }
     }
 }

@@ -18,6 +18,7 @@ ColumnLayout {
     signal optionRequested(string name)
     signal copyRequested
     signal removeRequested
+    signal dependenciesRequested
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -59,6 +60,14 @@ ColumnLayout {
         icon.name: "list-remove"
 
         onClicked: details.removeRequested()
+    }
+
+    LabelButton {
+        objectName: "showDependencies"
+        text: qsTr("Dependencies…")
+        icon.name: "view-list-tree"
+
+        onClicked: details.dependenciesRequested()
     }
 
     Controls.Label {

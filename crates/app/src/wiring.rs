@@ -11,6 +11,7 @@ use crate::models::checkup::CheckupModel;
 use crate::models::config::{SaveTo, SavedConfig};
 use crate::models::console::ConsoleModel;
 use crate::models::customise::CustomiseModel;
+use crate::models::dependencies::DependenciesModel;
 use crate::models::docs::DocsModel;
 use crate::models::fleet::FleetModel;
 use crate::models::functions::FunctionModel;
@@ -91,6 +92,7 @@ models! {
         settings: SettingsModel = "settingsModel",
         fleet: FleetModel = "fleetModel",
         installed: InstalledModel = "installedModel",
+        dependencies: DependenciesModel = "dependenciesModel",
         vulnerabilities: VulnerabilityModel = "vulnerabilityModel",
         upgrade: UpgradeModel = "upgradeModel",
         secrets: SecretsModel = "secretsModel",
@@ -155,6 +157,7 @@ impl Models {
                 Rc::clone(&config),
             )),
             installed: shared(InstalledModel::new(Arc::clone(hub))),
+            dependencies: shared(DependenciesModel::new(Arc::clone(hub))),
             vulnerabilities: shared(VulnerabilityModel::new(Arc::clone(hub))),
             upgrade: shared(UpgradeModel::new(Arc::clone(hub))),
             secrets: shared(SecretsModel::new(Arc::clone(hub))),
