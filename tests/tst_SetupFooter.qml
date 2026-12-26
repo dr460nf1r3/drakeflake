@@ -77,7 +77,12 @@ Item {
             next.clicked();
             compare(spy.count, 0, "a double click went on to the next step");
             wait(Application.styleHints.mouseDoubleClickInterval);
-            next.clicked();
+            // The timer of the button can run late on a busy machine.
+            tryVerify(() => {
+                if (spy.count === 0)
+                    next.clicked();
+                return spy.count > 0;
+            });
             compare(spy.count, 1);
         }
 

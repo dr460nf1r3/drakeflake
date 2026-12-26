@@ -19009,7 +19009,7 @@
 <context>
     <name>TargetRow</name>
     <message>
-        <location filename="../src/qml/pages/settings/TargetRow.qml" line="+47"/>
+        <location filename="../src/qml/pages/settings/TargetRow.qml" line="+57"/>
         <source>loaded</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19019,7 +19019,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+21"/>
         <source>Tray checks</source>
         <translation type="unfinished"></translation>
     </message>

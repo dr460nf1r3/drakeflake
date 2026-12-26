@@ -236,10 +236,14 @@ Item {
 
         function test_theHeaderTakesOneRowWhenThereIsRoom(): void {
             const page = pageWith({});
-            const top = name => findChild(page, name).mapToItem(page, 0, 0).y;
-            compare(top("appSearch"), top("appCategory"));
+            // The controls of macOS differ in height, so their middles are compared.
+            const middle = name => {
+                const item = findChild(page, name);
+                return item.mapToItem(page, 0, item.height / 2).y;
+            };
+            fuzzyCompare(middle("appSearch"), middle("appCategory"), 1);
             page.width = 20 * Kirigami.Units.gridUnit;
-            tryVerify(() => top("appCategory") > top("appSearch"));
+            tryVerify(() => middle("appCategory") > middle("appSearch") + findChild(page, "appSearch").height / 2);
         }
 
         function test_theKeyboardReachesAndOpensAnApp(): void {

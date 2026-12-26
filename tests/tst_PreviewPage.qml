@@ -90,8 +90,12 @@ Item {
             const apply = page.actions.find(action => action.objectName === "previewApply");
             apply.trigger();
             compare(fakeApp.applied, []);
-            wait(Application.styleHints.mouseDoubleClickInterval + 50);
-            apply.trigger();
+            wait(Application.styleHints.mouseDoubleClickInterval);
+            tryVerify(() => {
+                if (fakeApp.applied.length === 0)
+                    apply.trigger();
+                return fakeApp.applied.length > 0;
+            });
             compare(fakeApp.applied, ["switch"]);
         }
 

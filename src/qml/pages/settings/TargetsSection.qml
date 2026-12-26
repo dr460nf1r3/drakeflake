@@ -46,7 +46,7 @@ SettingsSection {
         spacing: Kirigami.Units.largeSpacing
 
         Repeater {
-            id: rows
+            id: savedTargets
 
             model: section.targets.targets
 
@@ -55,7 +55,7 @@ SettingsSection {
 
                 objectName: "targetRow"
                 Layout.fillWidth: true
-                count: rows.count
+                count: savedTargets.count
                 loaded: section.isLoaded(targetRow.modelData)
 
                 onOpenRequested: section.switchRequested(targetRow.modelData.name)

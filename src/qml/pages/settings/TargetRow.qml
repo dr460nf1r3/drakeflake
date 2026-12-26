@@ -8,13 +8,14 @@ import org.kde.kirigami as Kirigami
 import "../../components"
 import "../../main/helpers.js" as Helpers
 
-RowLayout {
+GridLayout {
     id: row
 
     required property var modelData
     required property int index
     required property int count
     required property bool loaded
+    property bool wide: true
 
     signal openRequested
     signal editRequested
@@ -22,7 +23,16 @@ RowLayout {
     signal moveRequested(bool up)
     signal trayToggled(bool enabled)
 
-    spacing: Kirigami.Units.smallSpacing
+    function arrange(): void {
+        row.wide = row.width >= Kirigami.Units.gridUnit * 28;
+    }
+
+    columns: row.wide ? 2 : 1
+    columnSpacing: Kirigami.Units.smallSpacing
+    rowSpacing: 0
+
+    // A layout that changes its columns while it is arranged puts its rows on top of each other.
+    onWidthChanged: Qt.callLater(row.arrange)
 
     ColumnLayout {
         Layout.fillWidth: true
@@ -58,58 +68,62 @@ RowLayout {
         }
     }
 
-    CheckBox {
-        id: trayBox
+    RowLayout {
+        spacing: Kirigami.Units.smallSpacing
 
-        objectName: "targetTray"
-        text: qsTr("Tray checks")
-        checked: row.modelData.tray
-        Accessible.name: qsTr("Tray checks for %1").arg(row.modelData.name)
+        CheckBox {
+            id: trayBox
 
-        onToggled: row.trayToggled(trayBox.checked)
-    }
+            objectName: "targetTray"
+            text: qsTr("Tray checks")
+            checked: row.modelData.tray
+            Accessible.name: qsTr("Tray checks for %1").arg(row.modelData.name)
 
-    IconButton {
-        objectName: "targetOpen"
-        text: qsTr("Load %1").arg(row.modelData.name)
-        icon.name: "folder-open"
-        enabled: !row.modelData.active
+            onToggled: row.trayToggled(trayBox.checked)
+        }
 
-        onClicked: row.openRequested()
-    }
+        IconButton {
+            objectName: "targetOpen"
+            text: qsTr("Load %1").arg(row.modelData.name)
+            icon.name: "folder-open"
+            enabled: !row.modelData.active
 
-    IconButton {
-        objectName: "targetEdit"
-        text: qsTr("Edit…")
-        icon.name: "document-edit"
+            onClicked: row.openRequested()
+        }
 
-        onClicked: row.editRequested()
-    }
+        IconButton {
+            objectName: "targetEdit"
+            text: qsTr("Edit…")
+            icon.name: "document-edit"
 
-    IconButton {
-        objectName: "targetUp"
-        text: qsTr("Move up")
-        icon.name: "go-up"
-        enabled: row.index > 0
+            onClicked: row.editRequested()
+        }
 
-        onClicked: row.moveRequested(true)
-    }
+        IconButton {
+            objectName: "targetUp"
+            text: qsTr("Move up")
+            icon.name: "go-up"
+            enabled: row.index > 0
 
-    IconButton {
-        objectName: "targetDown"
-        text: qsTr("Move down")
-        icon.name: "go-down"
-        enabled: row.index < row.count - 1
+            onClicked: row.moveRequested(true)
+        }
 
-        onClicked: row.moveRequested(false)
-    }
+        IconButton {
+            objectName: "targetDown"
+            text: qsTr("Move down")
+            icon.name: "go-down"
+            enabled: row.index < row.count - 1
 
-    IconButton {
-        objectName: "targetRemove"
-        text: row.modelData.active ? qsTr("The selected target cannot be removed") : qsTr("Remove…")
-        icon.name: "edit-delete"
-        enabled: !row.modelData.active
+            onClicked: row.moveRequested(false)
+        }
 
-        onClicked: row.removeRequested()
+        IconButton {
+            objectName: "targetRemove"
+            text: row.modelData.active ? qsTr("The selected target cannot be removed") : qsTr("Remove…")
+            icon.name: "edit-delete"
+            enabled: !row.modelData.active
+
+            onClicked: row.removeRequested()
+        }
     }
 }

@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 
 import "../src/qml/pages/settings"
 
@@ -94,6 +95,19 @@ Item {
             compare(findChild(selected, "targetState").text, "selected, not loaded");
             section.loadedFlake = flake;
             compare(findChild(selected, "targetState").text, "loaded");
+        }
+
+        function test_aNarrowWindowPutsTheControlsBelowTheName(): void {
+            const flake = section.loadedFlake;
+            section.loadedFlake = "/somewhere/else";
+            section.width = 21 * Kirigami.Units.gridUnit;
+            const [selected] = rows();
+            const end = name => findChild(selected, name).mapToItem(section, findChild(selected, name).width, 0).x;
+            tryVerify(() => end("targetRemove") <= section.width, 1000, "the row ends beyond " + section.width);
+            verify(end("targetState") <= section.width);
+            section.width = 900;
+            tryVerify(() => findChild(selected, "targetTray").mapToItem(selected, 0, 0).x > end("targetState"));
+            section.loadedFlake = flake;
         }
 
         function test_theOrderAndTheTrayAreStored(): void {
