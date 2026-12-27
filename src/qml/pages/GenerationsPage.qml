@@ -315,6 +315,7 @@ Kirigami.ScrollablePage {
                         Controls.ToolTip.text: deleteButton.text
                         icon.name: "edit-delete"
                         enabled: !page.system.running && deleteButton.deletable
+                        visible: row.wide || deleteButton.deletable
                         // Its place stays, so the other buttons line up.
                         opacity: deleteButton.deletable ? 1 : 0
 

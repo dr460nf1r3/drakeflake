@@ -158,7 +158,7 @@ Kirigami.ScrollablePage {
                             Layout.fillWidth: true
                             font.family: Kirigami.Theme.fixedWidthFont.family
                             font.pointSize: Kirigami.Theme.smallFont.pointSize
-                            wrapMode: Text.WrapAnywhere
+                            wrapMode: Text.Wrap
                             textFormat: Text.PlainText
                             text: change.modelData
                         }
