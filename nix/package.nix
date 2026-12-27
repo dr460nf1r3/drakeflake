@@ -8,11 +8,12 @@
   copyDesktopItems,
   qmakeWrapped,
   qtMerged,
-  clippy,
+  rustToolchain,
   makeWrapper,
   curl,
   git,
   nix,
+  removeReferencesTo,
   pkg-config,
   wayland,
   iconResources,
@@ -80,12 +81,13 @@ let
       nativeBuildInputs = [
         copyDesktopItems
         makeWrapper
+        removeReferencesTo
         qt6.wrapQtAppsHook
         qmakeWrapped
         pkg-config
         qt6.qttools
       ]
-      ++ lib.optionals withClippy [ clippy ];
+      ++ lib.optionals withClippy [ rustToolchain ];
 
       buildInputs = [
         qtMerged
@@ -164,7 +166,12 @@ let
           install -Dm644 ${../data}/icons/$icon.svg \
             $out/share/icons/hicolor/scalable/status/$icon.svg
         done
+      ''
+      + ''
+        # Panic messages name files of the standard library, which would keep the whole toolchain and gcc.
+        find $out/bin $out/libexec -type f -exec remove-references-to -t ${rustToolchain} {} +
       '';
+      disallowedReferences = lib.optionals (!withTests) [ rustToolchain ];
 
       # Only the GUI gets the Qt environment wrapper. The helper (run via
       # pkexec) must stay the plain binary its polkit action points to.

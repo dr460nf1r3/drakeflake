@@ -23,8 +23,8 @@ let
       iconResources
       macosIcons
       functionIndex
+      rustToolchain
       ;
-    clippy = rustToolchain;
   };
 
   integrationTests = pkgs.callPackage ./integration-tests.nix {
