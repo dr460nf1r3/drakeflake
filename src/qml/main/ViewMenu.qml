@@ -56,6 +56,12 @@ KeyMenu {
 
     SectionItem {
         app: viewMenu.app
+        section: "hometree"
+        shown: viewMenu.offers("hometree")
+    }
+
+    SectionItem {
+        app: viewMenu.app
         section: "packages"
     }
 

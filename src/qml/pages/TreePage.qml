@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../components"
 import "../main/helpers.js" as Helpers
+import "entries/open.js" as Entries
 import "options"
 import "tree"
 
@@ -16,14 +17,12 @@ Kirigami.Page {
 
     required property var app
     readonly property var system: page.app.systemModel
-    readonly property bool hasHome: page.app.homeModel.size > 0 || page.system.home_users.length > 0
-    property string scope: "system"
-    // The choice waits while the users load, or for a target that has some.
-    readonly property string shownScope: page.hasHome ? page.scope : "system"
+    // The options of one user, in the section of Home Manager.
+    property bool home: false
     property string query: ""
     readonly property int searchLimit: 30
-    readonly property var options: page.shownScope === "home" ? page.app.homeModel : page.app.optionModel
-    readonly property var treeModel: page.shownScope === "home" ? page.app.homeTreeModel : page.app.treeModel
+    readonly property var options: page.home ? page.app.homeModel : page.app.optionModel
+    readonly property var treeModel: page.home ? page.app.homeTreeModel : page.app.treeModel
     readonly property string homePrefix: "home-manager.users." + page.system.home_user + "."
     readonly property var found: {
         if (page.query === "")
@@ -31,18 +30,20 @@ Kirigami.Page {
         void page.options.revision;
         return page.options.top(page.query, page.searchLimit);
     }
+    // The page of the list says why there is no Home Manager.
+    readonly property bool homeless: page.home && ["none", "error"].includes(page.system.home_state)
     readonly property bool allOpen: page.treeModel.all_open
     property int keptRow: -1
     property real keptOffset: 0
 
-    function showScope(scope: string): void {
-        page.scope = scope;
-        page.reset();
-    }
-
     function reset(): void {
         page.query = "";
         search.text = "";
+    }
+
+    function countFound(found: var): string {
+        const matching = Helpers.matchingOptions(found.total, found.any_word);
+        return found.total > found.rows.length ? qsTr("%1, the best %2 are shown").arg(matching).arg(found.rows.length) : matching;
     }
 
     function focusSearch(): void {
@@ -56,7 +57,7 @@ Kirigami.Page {
         tree.contentY += page.keptOffset;
     }
 
-    title: qsTr("Options")
+    title: page.home ? qsTr("Home Manager") : qsTr("Options")
     padding: 0
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.View
@@ -73,42 +74,35 @@ Kirigami.Page {
         OptionViews {
             objectName: "optionViews"
             Layout.fillWidth: true
+            visible: !page.home
             app: page.app
             current: "tree"
-            listSection: page.shownScope === "home" ? "home" : "options"
+        }
+
+        HomeViews {
+            Layout.fillWidth: true
+            visible: page.home
+            app: page.app
+            current: "hometree"
         }
 
         DebouncedSearchField {
             id: search
 
             Layout.fillWidth: true
-            placeholderText: qsTr("Search options")
+            placeholderText: page.home ? qsTr("Search Home Manager options of %1").arg(page.system.home_user) : qsTr("Search options")
 
             onQueryCommitted: query => page.query = query
         }
 
         Flow {
             Layout.fillWidth: true
-            visible: page.hasHome || page.query === ""
+            visible: page.query === "" || page.home && page.system.home_users.length > 1
             spacing: Kirigami.Units.smallSpacing
 
-            FilterPicker {
-                objectName: "treeScope"
-                visible: page.hasHome
-                options: [
-                    {
-                        value: "system",
-                        label: qsTr("System options")
-                    },
-                    {
-                        value: "home",
-                        label: qsTr("Home Manager options")
-                    }
-                ]
-                currentValue: page.scope
-                purpose: qsTr("Options to show")
-
-                onPicked: value => page.showScope(value)
+            HomeUserPicker {
+                visible: page.home && page.system.home_users.length > 1
+                system: page.system
             }
 
             LabelButton {
@@ -126,54 +120,47 @@ Kirigami.Page {
             }
         }
 
-        Repeater {
-            model: [
-                {
-                    scope: "system",
-                    tree: page.app.treeModel
-                },
-                {
-                    scope: "home",
-                    tree: page.app.homeTreeModel
-                }
-            ]
+        OptionFilters {
+            id: filters
 
-            delegate: OptionFilters {
-                id: filters
+            objectName: "treeFilters"
+            Layout.fillWidth: true
+            visible: page.query === ""
+            options: page.treeModel
 
-                required property var modelData
-
-                objectName: "treeFilters_" + filters.modelData.scope
-                Layout.fillWidth: true
-                visible: page.query === "" && page.shownScope === filters.modelData.scope
-                options: filters.modelData.tree
-
-                onAreaPicked: area => {
-                    filters.area = area;
-                    filters.options.set_namespace(area);
-                }
-                onOnlyUserToggled: onlyUser => {
-                    filters.onlyUser = onlyUser;
-                    filters.options.set_only_user(onlyUser);
-                }
-                onShowTemplatedToggled: showTemplated => {
-                    filters.showTemplated = showTemplated;
-                    filters.options.set_show_templated(showTemplated);
-                }
+            onAreaPicked: area => {
+                filters.area = area;
+                page.treeModel.set_namespace(area);
+            }
+            onOnlyUserToggled: onlyUser => {
+                filters.onlyUser = onlyUser;
+                page.treeModel.set_only_user(onlyUser);
+            }
+            onShowTemplatedToggled: showTemplated => {
+                filters.showTemplated = showTemplated;
+                page.treeModel.set_show_templated(showTemplated);
             }
         }
 
         Controls.Label {
+            objectName: "treeCount"
             Layout.fillWidth: true
-            visible: page.options.size > 0 && !page.options.values_ready
+            visible: page.options.size > 0
             opacity: 0.75
             font: Kirigami.Theme.smallFont
             textFormat: Text.PlainText
-            text: qsTr("Current values are still being evaluated. Defaults are shown meanwhile.")
+            wrapMode: Text.Wrap
+            text: {
+                const count = page.found ? page.countFound(page.found) : Helpers.countedOptions(page.treeModel, filters.area !== "" || filters.onlyUser || filters.showTemplated);
+                return page.options.values_ready ? count : qsTr("%1 · current values are still being evaluated").arg(count);
+            }
         }
     }
 
-    onTreeModelChanged: page.treeModel.open_tree()
+    onHomelessChanged: {
+        if (page.homeless && page.app.section === "hometree")
+            page.app.showSection("home");
+    }
     Component.onCompleted: page.treeModel.open_tree()
 
     OptionIndexMessage {
@@ -238,6 +225,7 @@ Kirigami.Page {
                 required property string summary
                 required property int depth
                 required property bool open
+                required property bool has_entries
 
                 width: ListView.view.width
                 highlighted: false
@@ -337,6 +325,15 @@ Kirigami.Page {
                         }
                     }
 
+                    LabelButton {
+                        objectName: "rowEntries"
+                        visible: node.has_entries
+                        text: qsTr("Edit Entries…")
+                        icon.name: "document-edit"
+
+                        onClicked: Entries.showEntries(page.app, page.options, node.name, page)
+                    }
+
                     Kirigami.Icon {
                         visible: !node.has_children
                         source: "go-next"
@@ -369,9 +366,6 @@ Kirigami.Page {
                         event.accepted = false;
                 }
             }
-
-            // The other scope's tree would start at its first row. Folding keeps the row, so a reset keeps it too.
-            onModelChanged: tree.currentIndex = -1
         }
     }
 
@@ -384,9 +378,10 @@ Kirigami.Page {
             clip: true
             app: page.app
             options: page.options
-            scope: page.shownScope
-            homePrefix: page.homePrefix
+            prefix: page.home ? page.homePrefix : ""
             model: page.found ? page.found.rows : []
+
+            onEntriesRequested: name => Entries.showEntries(page.app, page.options, name, page)
         }
     }
 

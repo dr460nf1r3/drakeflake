@@ -23,6 +23,16 @@ Item {
         }
     }
 
+    Component {
+        id: homeViewsComponent
+
+        HomeViews {
+            app: fakeApp
+            current: "hometree"
+            width: root.width
+        }
+    }
+
     TestCase {
         function markedSections(views: var): var {
             const marked = [];
@@ -54,11 +64,10 @@ Item {
             compare(markedSections(views), ["tree"]);
         }
 
-        function test_theListOfAHomeTreeIsTheHomeManagerPage(): void {
-            const views = createTemporaryObject(viewsComponent, root, {
-                listSection: "home"
-            });
-            mouseClick(button(views, "options"));
+        function test_theViewsOfHomeManagerStayInItsSection(): void {
+            const views = createTemporaryObject(homeViewsComponent, root);
+            compare(markedSections(views), ["hometree"]);
+            mouseClick(button(views, "home"));
             compare(fakeApp.shownOf("section"), ["home"]);
         }
 

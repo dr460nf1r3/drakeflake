@@ -276,7 +276,7 @@ Item {
         }
 
         function test_each_section_names_a_term_once(): void {
-            const terms = Sections.all().map(section => Sections.term(section.name)).filter(term => term !== "");
+            const terms = Sections.all().filter(section => section.showsOptions !== true || section.viewOf === undefined).map(section => Sections.term(section.name)).filter(term => term !== "");
             verify(terms.length > 0);
             compare(new Set(terms).size, terms.length);
             verify(terms.every(term => Glossary.find(term) !== null));

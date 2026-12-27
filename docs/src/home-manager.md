@@ -61,7 +61,7 @@ Options with named entries, such as `accounts.email.accounts`, have an
 [Named entries](options.md#named-entries), for the user you chose.
 
 To browse the options as a tree, click **Tree** at the top of the page, and
-**List** to go back. See
+**List** to go back. The tree starts with the areas of the user you chose. See
 [Browse all options as a tree](options.md#browse-all-options-as-a-tree).
 
 ## Reload the host

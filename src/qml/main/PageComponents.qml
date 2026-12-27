@@ -19,6 +19,12 @@ QtObject {
             app: pages.app
         }
     }
+    readonly property Component hometree: Component {
+        TreePage {
+            app: pages.app
+            home: true
+        }
+    }
     readonly property Component optionDetails: Component {
         OptionDetailsPage {
             app: pages.app

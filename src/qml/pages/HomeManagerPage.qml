@@ -9,13 +9,13 @@ import "../components"
 import "configured"
 import "../main/helpers.js" as Helpers
 import "entries/open.js" as Entries
+import "options"
 
 Kirigami.ScrollablePage {
     id: page
 
     required property var app
     readonly property var configured: page.app.homeModel
-    readonly property var userList: page.system.home_users
     readonly property string prefix: "home-manager.users." + page.system.home_user + "."
     readonly property var changes: page.app.changeModel
     readonly property var system: page.app.systemModel
@@ -48,30 +48,10 @@ Kirigami.ScrollablePage {
         visible: page.homeState === "available"
         clear: page.app.vibrancy
 
-        ViewTabs {
-            objectName: "homeViews"
+        HomeViews {
             Layout.fillWidth: true
-            current: "list"
-            views: [
-                {
-                    name: "list",
-                    title: qsTr("List"),
-                    icon: "view-list-details"
-                },
-                {
-                    name: "tree",
-                    title: qsTr("Tree"),
-                    icon: "view-list-tree"
-                }
-            ]
-
-            onPicked: name => {
-                if (name !== "tree")
-                    return;
-
-                page.app.showSection("tree");
-                page.app.sectionPages.tree.showScope("home");
-            }
+            app: page.app
+            current: "home"
         }
 
         DebouncedSearchField {
@@ -89,18 +69,8 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            FilterPicker {
-                objectName: "userPicker"
-                visible: page.userList.length > 1
-                options: page.userList.map(name => ({
-                            value: name,
-                            label: name
-                        }))
-                currentValue: page.system.home_user
-                purpose: qsTr("User")
-                filterPlaceholder: qsTr("Filter users")
-
-                onPicked: value => page.system.select_home_user(value)
+            HomeUserPicker {
+                system: page.system
             }
 
             OptionFilters {

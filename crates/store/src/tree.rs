@@ -30,6 +30,8 @@ pub struct OptionText {
     pub set_by: &'static str,
     pub read_only: bool,
     pub defined_in: String,
+    /// It is an entry of a set, or the set itself, which has a page to edit them.
+    pub has_entries: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -69,6 +71,10 @@ impl OptionTree {
             })
             .collect();
 
+        Self::of(nodes)
+    }
+
+    fn of(nodes: Vec<TreeNode>) -> Self {
         let positions = nodes
             .iter()
             .enumerate()
@@ -77,6 +83,21 @@ impl OptionTree {
             .collect();
 
         Self { nodes, positions }
+    }
+
+    /// Leaves out the first `levels`, which hold nothing but folders.
+    #[must_use = "the shorter tree is the only result"]
+    pub fn below(self, levels: usize) -> Self {
+        let nodes = self
+            .nodes
+            .into_iter()
+            .filter_map(|mut node| {
+                node.shape.depth = node.shape.depth.checked_sub(levels)?;
+                Some(node)
+            })
+            .collect();
+
+        Self::of(nodes)
     }
 
     #[must_use = "counting has no other effect"]

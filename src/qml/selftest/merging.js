@@ -56,7 +56,7 @@ function list(test) {
 }
 
 function tree(test) {
-    const filters = () => test.findChild(test.app.sectionPages.tree, "treeFilters_system");
+    const filters = () => test.findChild(test.app.sectionPages.tree, "treeFilters");
     let all = 0;
 
     return [

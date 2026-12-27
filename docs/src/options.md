@@ -112,9 +112,12 @@ tree.
 - Each row shows the current value once it is evaluated, else the declared
   default. Until the values are ready, a banner says so. Options your own files
   define get a **set in your configuration** tag.
-- The search field lists the best matches across the whole tree.
-- When your flake has Home Manager users, a dropdown switches between
-  **System options** and **Home Manager options**.
+- The search field lists the best matches across the whole tree with their
+  descriptions. The line below it says how many options match.
+- **Edit Entries…** stands next to options with
+  [named entries](#named-entries).
+- The options of Home Manager have a tree of their own on the
+  [Home Manager](home-manager.md) page.
 - **Refresh** re-evaluates options and values.
 
 ## Read an option's details

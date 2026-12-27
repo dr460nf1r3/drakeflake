@@ -40,6 +40,7 @@ function all() {
             icon: "view-list-tree",
             tooltip: qsTr("Browse every option as a tree, including defaults"),
             help: "options.md#browse-all-options-as-a-tree",
+            term: "option",
             showsOptions: true
         },
         {
@@ -50,6 +51,7 @@ function all() {
             icon: "dialog-ok",
             tooltip: qsTr("Everything your host's configuration currently sets"),
             help: "options.md#see-everything-your-host-sets",
+            term: "option",
             showsOptions: true
         },
         {
@@ -62,6 +64,18 @@ function all() {
             term: "home-manager",
             wholeSystem: true,
             key: 3,
+            showsOptions: true
+        },
+        {
+            name: "hometree",
+            group: 0,
+            viewOf: "home",
+            title: qsTr("Home Manager Tree"),
+            icon: "view-list-tree",
+            tooltip: "",
+            help: "home-manager.md",
+            term: "home-manager",
+            wholeSystem: true,
             showsOptions: true
         },
         {

@@ -14,7 +14,7 @@ use crate::models::{PAGE_SIZE, TopResult, count_i32, one_line, replace_rows};
 
 const VALUE_WIDTH: usize = 300;
 const SUMMARY_WIDTH: usize = 600;
-const HOME_AREA_PART: usize = 3;
+pub(super) const HOME_AREA_PART: usize = 3;
 
 #[expect(
     clippy::struct_excessive_bools,
@@ -117,6 +117,7 @@ impl<'a> RowValues<'a> {
                 [only] => short_path(only).to_owned(),
                 [first, rest @ ..] => format!("{} (+{})", short_path(first), rest.len()),
             },
+            has_entries: false,
         }
     }
 
@@ -135,6 +136,7 @@ impl OptionRow {
             set_by,
             read_only,
             defined_in,
+            has_entries,
         } = text;
 
         Self {
@@ -146,6 +148,7 @@ impl OptionRow {
             set_by: set_by.to_owned(),
             read_only,
             defined_in,
+            has_entries,
             ..Self::default()
         }
     }

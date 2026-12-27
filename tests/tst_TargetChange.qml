@@ -32,6 +32,7 @@ Item {
                     name: name,
                     kind: "nixos"
                 }))
+        property string home_state: ""
         property var capabilities: fakeSystem.like("capabilities", {
             images: true
         })
@@ -221,19 +222,17 @@ Item {
             compare(page.shownHost, "gamma");
         }
 
-        function test_theTreeLeavesHomeManagerWithTheUsers(): void {
-            fakeSystem.home_users = ["alice"];
-            const page = createTemporaryObject(treePage, root);
-            verify(page !== null);
-            page.scope = "home";
+        function test_theHomeTreeGivesWayToThePageThatSaysWhy(): void {
+            fakeSystem.home_state = "available";
+            const page = createTemporaryObject(treePage, root, {
+                home: true
+            });
             compare(page.options, fakeApp.homeModel);
+            compare(page.treeModel, fakeApp.homeTreeModel);
 
-            fakeSystem.home_users = [];
-            compare(page.options, fakeApp.optionModel);
-            compare(page.treeModel, fakeApp.treeModel);
-
-            fakeSystem.home_users = ["alice"];
-            compare(page.options, fakeApp.homeModel);
+            fakeApp.section = "hometree";
+            fakeSystem.home_state = "none";
+            compare(fakeApp.section, "home");
         }
 
         name: "TargetChange"

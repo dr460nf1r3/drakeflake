@@ -49,7 +49,7 @@ TestCase {
     }
 
     function test_optionSections(): void {
-        for (const name of ["options", "tree", "configured", "home"])
+        for (const name of ["options", "tree", "configured", "home", "hometree"])
             verify(Sections.showsOptions(name), name);
         verify(!Sections.showsOptions("packages"));
         verify(!Sections.showsOptions("missing"));
@@ -59,6 +59,7 @@ TestCase {
         compare(Sections.sidebarEntry("tree"), "options");
         compare(Sections.sidebarEntry("configured"), "options");
         compare(Sections.sidebarEntry("home"), "home");
+        compare(Sections.sidebarEntry("hometree"), "home");
         compare(Sections.sidebarEntry("caches"), "inputs");
     }
 

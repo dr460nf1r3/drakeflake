@@ -12,13 +12,12 @@ ListView {
 
     required property var app
     required property var options
-    required property string scope
-    required property string homePrefix
+    required property string prefix
+
+    signal entriesRequested(string name)
 
     function showName(name: string): string {
-        if (results.scope === "home" && name.startsWith(results.homePrefix))
-            return name.slice(results.homePrefix.length);
-        return name;
+        return results.prefix.length > 0 && name.startsWith(results.prefix) ? name.slice(results.prefix.length) : name;
     }
 
     currentIndex: -1
@@ -41,23 +40,49 @@ ListView {
             hovered: hit.hovered
             focused: hit.activeFocus
         }
-        contentItem: ColumnLayout {
-            spacing: 0
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.largeSpacing
 
-            NameLabel {
+            ColumnLayout {
                 Layout.fillWidth: true
-                name: results.showName(hit.name)
+                spacing: 0
+
+                NameLabel {
+                    Layout.fillWidth: true
+                    name: results.showName(hit.name)
+                }
+
+                Controls.Label {
+                    objectName: "hitSummary"
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: hit.modelData.summary ?? ""
+                    textFormat: Text.PlainText
+                    opacity: 0.75
+                    elide: Text.ElideRight
+                    maximumLineCount: 2
+                    wrapMode: Text.Wrap
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    visible: hit.value.length > 0
+
+                    Tag {
+                        text: "= " + hit.value
+                        tone: "info"
+                    }
+                }
             }
 
-            Flow {
-                Layout.fillWidth: true
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                visible: hit.value.length > 0
+            LabelButton {
+                objectName: "rowEntries"
+                visible: hit.modelData.has_entries === true
+                text: qsTr("Edit Entries…")
+                icon.name: "document-edit"
 
-                Tag {
-                    text: "= " + hit.value
-                    tone: "info"
-                }
+                onClicked: results.entriesRequested(hit.name)
             }
         }
 

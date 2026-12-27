@@ -4,10 +4,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use drakeflake_render::OptionName;
-use drakeflake_store::{OptionDecl, OptionIndex, OptionTree, ValueSnapshot};
+use drakeflake_store::{OptionDecl, OptionIndex, OptionText, OptionTree, ValueSnapshot};
 use serde_json::Value;
 
-use super::rows::RowValues;
+use super::rows::{HOME_AREA_PART, RowValues};
 use super::tree::TreeBuild;
 use super::{OptionModel, View};
 use crate::hub::{EvalError, OptionsMsg};
@@ -89,9 +89,18 @@ fn build_tree(input: &TreeInput) -> OptionTree {
         evaluated: &input.evaluated,
     };
 
-    OptionTree::build(
+    let tree = OptionTree::build(
         &input.index,
         |info| input.filter.keeps(info, &values),
-        |info| values.text_for(info),
-    )
+        |info| OptionText {
+            has_entries: input.index.entry_parent(info.name.as_str()).is_some(),
+            ..values.text_for(info)
+        },
+    );
+
+    if input.filter.view == View::HomeTree {
+        tree.below(HOME_AREA_PART)
+    } else {
+        tree
+    }
 }

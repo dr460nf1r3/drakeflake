@@ -104,6 +104,10 @@ impl OptionModel {
     );
 
     pub fn total(&self) -> i32 {
+        if self.view.is_tree() {
+            return count_i32(self.tree.positions.len());
+        }
+
         count_i32(self.concrete.len() + self.matches.len())
     }
 

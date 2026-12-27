@@ -28,7 +28,9 @@ Item {
         function top(query: string, limit: int): var {
             fakeOptions.searches.push(query);
             return fakeOptions.like("top", {
-                rows: []
+                rows: [],
+                total: 0,
+                any_word: false
             });
         }
 
@@ -44,6 +46,9 @@ Item {
             fake: fakeTree
         }
         property bool all_open: false
+        property int size: 2
+        property int total: 2
+        property bool any_word: false
         property bool tree_building: false
 
         function open_tree(): void {
