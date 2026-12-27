@@ -176,7 +176,10 @@ function steps(test) {
         },
         {
             name: "screenshot staged customisation",
-            run: () => test.shot("09r-customise-staged")
+            run: () => {
+                test.check(test.findText(test.app.sectionPages.changes, "stagedChangeValue", "mprisSupport = false") !== null, "the row does not show the new value");
+                test.shot("09r-customise-staged");
+            }
         },
         {
             name: "the package page tells that it is customised",

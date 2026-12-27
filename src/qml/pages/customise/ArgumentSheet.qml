@@ -100,7 +100,7 @@ Kirigami.Dialog {
         }
 
         FieldLabel {
-            text: qsTr("Value")
+            text: qsTr("Value:")
         }
 
         FilterPicker {
@@ -140,13 +140,22 @@ Kirigami.Dialog {
             onPicked: value => sheet.input = value
         }
 
+        Controls.Label {
+            Layout.fillWidth: true
+            visible: sheet.kind === "package"
+            wrapMode: Text.Wrap
+            font: Kirigami.Theme.smallFont
+            opacity: 0.75
+            text: qsTr("The name of the package in nixpkgs, as the Packages page shows it. A click on a package above fills it in.")
+        }
+
         Controls.TextField {
             id: lineField
 
             Layout.fillWidth: true
             visible: ["package", "text", "number"].includes(sheet.kind)
             text: sheet.input
-            placeholderText: sheet.kind === "package" ? qsTr("Name in nixpkgs, such as hello") : ""
+            placeholderText: sheet.kind === "package" ? qsTr("For example hello") : ""
             inputMethodHints: sheet.kind === "number" ? Qt.ImhFormattedNumbersOnly : Qt.ImhNone
             Accessible.name: qsTr("Value")
 

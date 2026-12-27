@@ -130,7 +130,7 @@ Kirigami.ScrollablePage {
             text: qsTr("Stage")
             icon.name: "list-add"
             enabled: page.customising.complete && page.customising.idle && page.customising.changed
-            tooltip: page.customising.changed ? qsTr("Check the package and add it to the changes") : qsTr("Change something about the package first")
+            tooltip: page.customising.changed ? qsTr("Check the package and add it to the changes") : page.customising.draft.customised === true ? qsTr("Nothing was changed since the last Stage") : qsTr("Change something about the package first")
 
             onTriggered: page.customising.customise.stage()
         },

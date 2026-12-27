@@ -1,5 +1,5 @@
 mod draft;
-mod rows;
+pub mod rows;
 mod source;
 
 use core::fmt;

@@ -48,7 +48,7 @@ impl CustomiseModel {
             .map(|(name, argument)| ArgumentRow {
                 name: name.to_string(),
                 changed: true,
-                value: text_of(argument),
+                value: argument_text(argument),
                 kind: "gone".to_owned(),
                 ..ArgumentRow::default()
             });
@@ -86,7 +86,7 @@ impl CustomiseModel {
             current: one_line(&argument.current, VALUE_WIDTH),
             computed: argument.computed,
             changed: value.is_some(),
-            value: value.map(text_of).unwrap_or_default(),
+            value: value.map(argument_text).unwrap_or_default(),
             related: argument.related.join(", "),
         }
     }
@@ -191,7 +191,7 @@ const fn kind_name(kind: Kind) -> &'static str {
     }
 }
 
-fn text_of(argument: &Argument) -> String {
+pub fn argument_text(argument: &Argument) -> String {
     let attrs = |attrs: &[PackageAttr]| {
         attrs
             .iter()

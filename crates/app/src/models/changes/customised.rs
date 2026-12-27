@@ -4,6 +4,7 @@ use drakeflake_state::{CustomScope, Customisation};
 
 use super::ChangeModel;
 use super::rows::{ChangeRow, ManagedRow};
+use crate::models::customise::rows::argument_text;
 
 impl ChangeModel {
     pub(super) fn stage_custom(&mut self, attr: &PackageAttr, custom: Customisation) {
@@ -63,22 +64,33 @@ const fn scope(scope: CustomScope) -> &'static str {
     }
 }
 
-/// The names of what was changed, since the values do not fit on a line.
 fn summary(custom: &Customisation) -> String {
     let version = custom
         .source
         .iter()
         .map(|source| format!("version {}", source.version));
 
-    let arguments = custom.arguments.keys().map(ToString::to_string);
+    let arguments = custom
+        .arguments
+        .iter()
+        .map(|(name, value)| format!("{name} = {}", argument_text(value)));
+
     let dropped = custom
         .dropped_patches
         .iter()
         .map(|name| format!("without {name}"));
 
-    let extras = custom.extras.keys().map(|extra| extra.as_str().to_owned());
-    let patches = custom.patches.iter().map(|patch| patch.name.to_string());
-    let tests = custom.skip_tests.then(|| "doCheck".to_owned());
+    let extras = custom
+        .extras
+        .iter()
+        .map(|(extra, entries)| format!("{} + {}", extra.as_str(), entries.join(" ")));
+
+    let patches = custom
+        .patches
+        .iter()
+        .map(|patch| format!("with {}", patch.name));
+
+    let tests = custom.skip_tests.then(|| "doCheck = false".to_owned());
 
     version
         .chain(arguments)

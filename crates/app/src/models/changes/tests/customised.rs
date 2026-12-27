@@ -20,7 +20,7 @@ fn a_customised_package_is_one_row_until_it_is_unstaged() {
     let row = &model.rows[0];
     assert_eq!(
         (row.kind.as_str(), row.after.as_str(), row.note.as_str()),
-        ("customised", "package", "withX, doCheck")
+        ("customised", "package", "withX = true, doCheck = false")
     );
     assert_eq!(model.customised("git".to_owned()), "package");
     assert_eq!(model.package_state("git".to_owned()), "managed");

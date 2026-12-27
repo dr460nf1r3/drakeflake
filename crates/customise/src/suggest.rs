@@ -1,4 +1,5 @@
 use core::cmp::Reverse;
+use std::collections::BTreeSet;
 
 use drakeflake_render::PackageAttr;
 use drakeflake_store::{Package, PackageIndex};
@@ -120,8 +121,19 @@ fn variants<'a>(current: &PackageAttr, index: &'a PackageIndex) -> Vec<&'a Packa
             other.attr.clone(),
         )
     });
+
+    // `perl` and `perl5` are one package with two names.
+    let mut seen = BTreeSet::new();
+    same.retain(|other| seen.insert((letters(&other.attr), other.version.as_str())));
     same.truncate(MAX_SUGGESTIONS);
     same
+}
+
+fn letters(attr: &PackageAttr) -> String {
+    attr.as_str()
+        .chars()
+        .filter(char::is_ascii_alphabetic)
+        .collect()
 }
 
 fn numbers(version: &str) -> Vec<u64> {
