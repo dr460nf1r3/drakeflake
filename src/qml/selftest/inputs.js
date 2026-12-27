@@ -97,7 +97,8 @@ function steps(test) {
         },
         {
             name: "guided update builds and waits",
-            skip: () => !test.isPlain || test.offline,
+            // An apply that built the system leaves nothing to build, so the update cannot start.
+            skip: () => !test.isPlain || test.offline || !["", "save"].includes(test.applyMode),
             run: () => guidedAction(test, "guidedStart").trigger(),
             timeout: 120000,
             until: () => !test.app.systemModel.running && ["ready", "failed", "cancelled"].includes(test.app.inputsModel.guided.state),

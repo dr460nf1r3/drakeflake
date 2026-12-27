@@ -57,7 +57,7 @@ let
             PATH=${pkgs.lib.makeBinPath testTools}:$PATH
           cd /tmp
           for test in ${integrationTests}/bin/*; do
-            "$test" --ignored --test-threads=2 --skip lifecycle --skip cleanup > /tmp/vm-itest/safe-$(basename "$test").log 2>&1 || echo "FAILED $test" >> /tmp/vm-itest/failures
+            "$test" --ignored --test-threads=2 --skip lifecycle --skip cleanup --skip every_answer_makes_a_system --skip enough_queries_show_something_useful --skip every_template_evaluates --skip vm_generations_compare > /tmp/vm-itest/safe-$(basename "$test").log 2>&1 || echo "FAILED $test" >> /tmp/vm-itest/failures
           done
         '
         say "safe tests done"

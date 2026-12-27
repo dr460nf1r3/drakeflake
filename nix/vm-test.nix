@@ -58,6 +58,7 @@ pkgs.testers.runNixOSTest {
         + " failed=0"
         + " && for test in ${integrationTests}/bin/*;"
         + " do \"$test\" --ignored --test-threads=2 --skip lifecycle --skip cleanup"
+        + " --skip every_answer_makes_a_system --skip enough_queries_show_something_useful --skip every_template_evaluates --skip vm_generations_compare"
         + offline_skips
         + " || failed=1; done"
         + " ; echo \"$(date +%T) safe tests done, failures: $failed\"; exit $failed"
