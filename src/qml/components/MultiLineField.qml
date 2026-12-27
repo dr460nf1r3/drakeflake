@@ -17,6 +17,7 @@ Rectangle {
 
     signal textEdited(string text)
 
+    baselineOffset: edit.y + edit.baselineOffset
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 5, edit.implicitHeight + Kirigami.Units.smallSpacing * 4)
     radius: Kirigami.Units.cornerRadius
     color: enabled ? Kirigami.Theme.backgroundColor : Qt.darker(Kirigami.Theme.backgroundColor, 1.3)

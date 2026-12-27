@@ -61,6 +61,14 @@ Item {
         }
 
         FieldLabel {
+            text: "Many lines:"
+        }
+
+        MultiLineField {
+            text: "one\ntwo"
+        }
+
+        FieldLabel {
             text: "Shown:"
         }
 
@@ -93,7 +101,7 @@ Item {
 
             for (let i = 0; i < items.length; i += 2) {
                 const label = items[i];
-                const field = items[i + 1] instanceof Flow ? items[i + 1].children[i === 10 ? 1 : 0] : items[i + 1];
+                const field = items[i + 1] instanceof Flow ? items[i + 1].children[i === 12 ? 1 : 0] : items[i + 1];
                 fuzzyCompare(label.mapToItem(root, 0, label.baselineOffset).y, field.mapToItem(root, 0, field.baselineOffset).y, 1, label.text);
             }
         }

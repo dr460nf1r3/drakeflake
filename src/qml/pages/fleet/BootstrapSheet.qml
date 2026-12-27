@@ -176,6 +176,8 @@ Kirigami.Dialog {
                 }
 
                 FieldLabel {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.topMargin: 0
                     text: qsTr("User:")
                 }
 
@@ -191,6 +193,8 @@ Kirigami.Dialog {
                 }
 
                 FieldLabel {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.topMargin: 0
                     text: qsTr("Port:")
                 }
 
