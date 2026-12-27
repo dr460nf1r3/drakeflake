@@ -235,8 +235,7 @@ Item {
             verify(!page.flickable.following);
             for (let turn = 0; turn < 20; turn++)
                 mouseWheel(page.flickable, 100, 100, 0, -1200);
-            tryVerify(() => page.flickable.following);
-            verify(newestIsAtTheBottom());
+            tryVerify(() => page.flickable.following && newestIsAtTheBottom());
         }
 
         function test_theScrollBarStaysAndMovesTheOutput(): void {
