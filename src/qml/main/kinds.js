@@ -27,6 +27,14 @@ const outcomeOk = "ok";
 const outcomeFailed = "failed";
 const outcomeCancelled = "cancelled";
 
+const stopDeclined = "declined";
+const stopNoRights = "no-rights";
+const stopWentBack = "went-back";
+
+const appliedNextBoot = "next-boot";
+const appliedUntilReboot = "until-reboot";
+const appliedOlderRuns = "older-runs";
+
 const importIdle = "";
 const importChecking = "checking";
 const importImported = "imported";

@@ -52,6 +52,17 @@ fn redraws_and_questions() {
     assert!(looks_like_question("Apply the config? [y/N]"));
     assert!(looks_like_question("> Do you want to continue?"));
     assert!(!looks_like_question("building foo"));
+    assert!(!looks_like_question("Keep it? (120 seconds) [y/N]"));
+}
+
+#[test]
+fn a_no_ends_only_the_questions_of_nh() {
+    assert!(ends_on_no("? Apply the config? (y/N)"));
+    assert!(
+        !ends_on_no("Apply the config?"),
+        "the script for nix-darwin"
+    );
+    assert!(!ends_on_no("allow configuration setting? (y/N)"));
 }
 
 #[test]

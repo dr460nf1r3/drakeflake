@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
 use super::super::*;
-use crate::hub::Hub;
+use crate::hub::argv::arg;
 use crate::hub::test_support::console_lines;
+use crate::hub::{Hub, Stop, SystemMsg};
 
 #[test]
 fn exits_are_reported_as_success_failure_or_cancel() {
@@ -63,4 +64,77 @@ fn exits_are_reported_as_success_failure_or_cancel() {
             "{status:?} {cancelled}"
         );
     }
+}
+
+fn helper_ends(script: &str) -> (Outcome, Vec<Stop>) {
+    let hub = Arc::new(Hub::default());
+    let command = ["sh", "-c", script].map(arg);
+    let outcome = Exclusive::detached(&hub).stream_helper(&command, Path::new("/"), None);
+    let stops = hub
+        .mail()
+        .system
+        .take()
+        .into_iter()
+        .filter_map(|message| {
+            if let SystemMsg::Stopped(stop) = message {
+                Some(stop)
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    (outcome, stops)
+}
+
+#[test]
+fn an_end_that_somebody_chose_is_no_failure() {
+    for (script, outcome, stops) in [
+        ("exit 0", Outcome::Succeeded, vec![]),
+        ("exit 5", Outcome::Failed, vec![]),
+        ("exit 1", Outcome::Cancelled, vec![Stop::NoRights]),
+        ("exit 126", Outcome::Cancelled, vec![Stop::NoRights]),
+        ("exit 6", Outcome::Cancelled, vec![Stop::WentBack]),
+    ] {
+        assert_eq!(helper_ends(script), (outcome, stops), "{script}");
+    }
+}
+
+#[test]
+fn a_no_to_nh_hides_the_error_it_ends_with() {
+    let hub = Arc::new(Hub::default());
+    let script =
+        "printf 'Apply the config? [y/N] '; read reply; echo 'Error: src/nixos.rs:1'; exit 1";
+
+    let mut messages = std::thread::scope(|scope| {
+        let run = scope.spawn(|| {
+            Exclusive::detached(&hub).stream_pty(
+                OsStr::new("sh"),
+                &["-c", script].map(arg),
+                Path::new("/"),
+            )
+        });
+
+        let mut messages = Vec::new();
+
+        while !run.is_finished() {
+            for message in hub.mail().console.take() {
+                if matches!(message, ConsoleMsg::Prompt(Some(_))) {
+                    hub.answer(Answer::No);
+                }
+
+                messages.push(message);
+            }
+
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
+        assert_eq!(run.join().unwrap(), Outcome::Cancelled);
+        messages
+    });
+
+    messages.extend(hub.mail().console.take());
+    let said = format!("{messages:?}");
+    assert!(said.contains("Apply the config?"), "{said}");
+    assert!(!said.contains("src/nixos.rs"), "{said}");
 }

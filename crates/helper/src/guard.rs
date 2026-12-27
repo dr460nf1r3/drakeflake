@@ -7,7 +7,8 @@ use std::path::Path;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Instant;
 
-use drakeflake_plan::guard::{WAIT, WAITING};
+use drakeflake_plan::exit;
+use drakeflake_plan::guard::{QUESTION, WAIT, WAITING};
 
 use crate::activate::{checked_system, set_profile};
 use crate::error::HelperError;
@@ -42,7 +43,7 @@ pub fn start(system: &Path) -> Result<(), HelperError> {
     let previous = checked_system(Path::new(RUNNING))?;
     let helper = std::env::current_exe().map_err(HelperError::OwnPath)?;
 
-    run(
+    let guarded = run(
         "systemd-run",
         [
             OsStr::new("--collect"),
@@ -61,7 +62,20 @@ pub fn start(system: &Path) -> Result<(), HelperError> {
             system.as_os_str(),
             previous.as_os_str(),
         ],
-    )
+    );
+
+    guarded.map_err(as_went_back)
+}
+
+/// systemd-run ends with the code of the unit.
+fn as_went_back(error: HelperError) -> HelperError {
+    if let HelperError::Failed { program: _, status } = &error
+        && status.code() == Some(i32::from(exit::WENT_BACK))
+    {
+        return HelperError::WentBack;
+    }
+
+    error
 }
 
 pub fn guard(system: &Path, previous: &Path) -> Result<(), HelperError> {
@@ -71,11 +85,17 @@ pub fn guard(system: &Path, previous: &Path) -> Result<(), HelperError> {
 
     if !came_up(run(&switch, ["test"]), &system, Path::new(RUNNING)) {
         say("The new system was not activated. Going back to the previous system…\n");
-        return Err(go_back(&previous));
+        let back = go_back(&previous);
+
+        return Err(if matches!(back, HelperError::WentBack) {
+            HelperError::NotActivated
+        } else {
+            back
+        });
     }
 
     say(&format!("{WAITING}\n"));
-    say(&format!("Keep it? ({} seconds) [y/N] ", WAIT.as_secs()));
+    say(&format!("{QUESTION} ({} seconds) [y/N] ", WAIT.as_secs()));
 
     let verdict = ask(core::iter::from_fn(typed_line), WAIT);
 

@@ -125,7 +125,8 @@ can:
 - change what the build complains about, then click **Start Over**. **Undo the
   Update** still goes back to the `flake.lock` from before the first try.
 - click **Apply** again if the new system built but was not kept, for example
-  because you did not answer in time.
+  because you did not answer in time. The page names a password that was
+  cancelled, wrong or too late.
 
 If you cancel while the new system is applied, parts of it can still run. The
 **Console** shows how far it came. A built system that you did not apply can be
@@ -135,8 +136,13 @@ Switching to another host starts the guided update over, because the system was
 built for the host before. **Undo the Update** is kept for another host of the
 same flake.
 
-You can leave the page while it works. **Guided Update…** shows the current step
-again. Closing the app stops the update.
+While a step works, the page shows the newest line of the **Console** below the
+steps. When the new system has another kernel, the end says that you have to
+restart the computer to use it.
+
+You can leave the page while it works. A message on the **Inputs** page says
+that the update runs, waits, finished or failed, and **Show** opens it again.
+Closing the app stops the update.
 
 ## Update your inputs
 

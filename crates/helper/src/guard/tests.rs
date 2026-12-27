@@ -1,7 +1,9 @@
 use core::time::Duration;
 use std::path::PathBuf;
 
-use super::{HelperError, Verdict, ask, came_up, way_back};
+use drakeflake_plan::exit;
+
+use super::{HelperError, Verdict, as_went_back, ask, came_up, way_back};
 
 const LONG: Duration = Duration::from_secs(30);
 
@@ -80,4 +82,17 @@ fn a_failed_unit_does_not_hide_that_the_previous_system_runs() {
             source: _
         }
     ));
+}
+
+#[test]
+fn only_the_code_of_the_way_back_says_that_the_user_did_not_keep_it() {
+    let ended = |code: &str| {
+        crate::exec::run("sh", ["-c", &format!("exit {code}")])
+            .map_err(as_went_back)
+            .unwrap_err()
+            .exit_code()
+    };
+
+    assert_eq!(ended("6"), exit::WENT_BACK);
+    assert_eq!(ended("5"), exit::TOOL);
 }

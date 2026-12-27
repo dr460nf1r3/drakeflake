@@ -19,9 +19,11 @@ use cancel::{Cancellation, Stage, interrupt};
 use drakeflake_exec::{LineSink, Lines};
 pub use handle::{Answer, Pty};
 use question::{
-    Offered, looks_like_question, looks_like_secret_prompt, question_core, wants_whole_words,
+    Offered, ends_on_no, looks_like_question, looks_like_secret_prompt, question_core,
+    wants_whole_words,
 };
 use read::read_output;
+use report::log_screen;
 use spawn::spawn_in_pty;
 
 use super::emulator::Emulator;
@@ -137,7 +139,7 @@ impl Exclusive {
     ) -> Outcome {
         let (exit, screen) = self.run_pty(program, args, workdir, Watch::quiet());
 
-        if !self.is_cancelled() && !matches!(exit, Exit::Status(status) if status.success()) {
+        if !self.is_cancelled() && !exit.is_success() {
             self.show_final(&screen);
         }
 
@@ -194,7 +196,7 @@ impl Exclusive {
 
         log::debug!("{program_name} exited: {exit:?}");
 
-        if !matches!(exit, Exit::Status(status) if status.success()) {
+        if !exit.is_success() {
             self.note_failed_program(&tail);
         }
 
@@ -285,6 +287,10 @@ impl Exclusive {
     }
 
     fn show(&self, session: super::ids::ConsoleSession, screen: &mut Emulator) {
+        if self.pty().is_declined() {
+            return;
+        }
+
         if let Some(changes) = screen.take_changes() {
             self.mail()
                 .console
@@ -342,7 +348,8 @@ impl Exclusive {
         if (password || looks_like_question(&question)) && prompted.is_new(&question, last_output) {
             log::debug!("question detected (password: {password}): {question}");
             prompted.record(&question, last_output);
-            self.pty().expect_whole_words(wants_whole_words(&question));
+            self.pty()
+                .expect(wants_whole_words(&question), ends_on_no(&question));
             self.mail().console.post(ConsoleMsg::Prompt(Some(Question {
                 core: question_core(&question),
                 text: question,
@@ -373,23 +380,5 @@ fn drain_after_exit(output: &mut Output<'_>, receiver: &mpsc::Receiver<Vec<u8>>)
             Ok(bytes) => output.feed(&bytes),
             Err(_) => return,
         }
-    }
-}
-
-fn log_screen(program: &str, screen: &Emulator, status: ExitStatus) {
-    let level = if status.success() {
-        log::Level::Debug
-    } else {
-        log::Level::Warn
-    };
-
-    if log::log_enabled!(target: "console", level) {
-        let text = screen
-            .rows()
-            .map(|row| row.text())
-            .collect::<Vec<_>>()
-            .join("\n");
-
-        log::log!(target: "console", level, "{program} output:\n{text}");
     }
 }

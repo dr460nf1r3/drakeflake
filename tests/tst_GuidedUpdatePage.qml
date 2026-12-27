@@ -14,6 +14,8 @@ Item {
             impact: null,
             note: "",
             commit: "",
+            reboot: false,
+            stop: "",
             undo_failed: false,
             can_put_back: false
         };
@@ -60,6 +62,13 @@ Item {
 
         inputsModel: fakeInputs
 
+        consoleModel: FakeModel {
+            id: fakeConsole
+
+            property string last_line: ""
+
+            of: "ConsoleModel"
+        }
         systemModel: FakeModel {
             property bool running: false
             property bool target_ready: true
@@ -160,6 +169,40 @@ Item {
 
             fakeInputs.guided = root.stateOf("cancelled", "apply");
             verify(stopped.text.includes("can still run"), stopped.text);
+        }
+
+        function test_a_missing_password_and_a_way_back_are_no_failures(): void {
+            const stopped = findChild(testCase.page, "guidedStopped");
+            const at = stop => Object.assign(root.stateOf("cancelled", "apply"), {
+                    stop: stop
+                });
+
+            fakeInputs.guided = at("no-rights");
+            verify(stopped.text.includes("password"), stopped.text);
+            verify(action("guidedApply").visible);
+
+            fakeInputs.guided = at("went-back");
+            verify(stopped.text.includes("was not kept"), stopped.text);
+        }
+
+        function test_the_end_asks_for_a_restart_for_a_new_kernel(): void {
+            const done = findChild(testCase.page, "guidedDone");
+            fakeInputs.guided = root.stateOf("applied", "");
+            verify(!done.text.includes("Restart"), done.text);
+
+            fakeInputs.guided = Object.assign(root.stateOf("applied", ""), {
+                reboot: true
+            });
+            verify(done.text.includes("Restart"), done.text);
+        }
+
+        function test_the_build_shows_the_newest_line(): void {
+            const progress = findChild(testCase.page, "guidedProgress");
+            verify(!progress.visible);
+            fakeInputs.guided = root.stateOf("running", "build");
+            fakeConsole.last_line = "building firefox";
+            verify(progress.visible);
+            compare(progress.text, "building firefox");
         }
 
         function test_a_failed_undo_says_so(): void {

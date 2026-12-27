@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import org.kde.kirigami as Kirigami
 
+import "../../main/kinds.js" as Kinds
+
 Kirigami.PlaceholderMessage {
     id: placeholder
 
@@ -14,8 +16,23 @@ Kirigami.PlaceholderMessage {
 
     objectName: "nothingStaged"
     icon.name: placeholder.unapplied ? "document-save" : "dialog-ok-apply"
-    text: placeholder.unapplied ? qsTr("Saved, Not Applied") : qsTr("Nothing Staged")
+    text: {
+        switch (placeholder.system.unapplied) {
+        case "":
+            return qsTr("Nothing staged");
+        case Kinds.appliedNextBoot:
+            return qsTr("Starts with the next boot");
+        case Kinds.appliedUntilReboot:
+            return qsTr("Active until the next boot");
+        default:
+            return qsTr("Saved, not applied");
+        }
+    }
     explanation: {
+        if (placeholder.system.unapplied === Kinds.appliedNextBoot)
+            return qsTr("Everything you staged is saved and built. Restart to use it.");
+        if (placeholder.system.unapplied === Kinds.appliedUntilReboot)
+            return qsTr("Everything you staged is in use. Rebuild and switch to keep it after a restart.");
         if (placeholder.unapplied)
             return qsTr("Everything you staged is in your files. Rebuild to use it.");
         return placeholder.canRebuild ? qsTr("Change options or add packages. They collect here until you apply them. You can still rebuild, for example after an update of the inputs.") : qsTr("Change options or add packages. They collect here until you apply them.");

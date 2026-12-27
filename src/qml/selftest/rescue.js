@@ -83,6 +83,31 @@ function undo(test, isLoaded) {
     // No git answers offline.
     return test.offline ? [] : [
         {
+            name: "unapplied: the changes say what starts with the next boot",
+            run: () => test.app.showSection("changes"),
+            timeout: 10000,
+            until: () => test.app.systemModel.unapplied === Kinds.appliedNextBoot,
+            then: () => {
+                const page = test.app.sectionPages.changes;
+                test.check(test.findChild(page, "nothingStaged").text === "Starts with the next boot", "the page says " + test.findChild(page, "nothingStaged").text);
+                test.check(test.findChild(page, "unappliedMessage").visible, "no message about the saved changes");
+                test.shot("unapplied-next-boot");
+            },
+            delay: 600
+        },
+        {
+            name: "unapplied: the overview says it as well after Not Now",
+            run: () => test.app.showSection("overview"),
+            timeout: 20000,
+            until: () => test.findChild(test.app.sectionPages.overview, "unappliedMessage").visible,
+            then: () => test.check(!banner(test, "overview").visible, "two messages explain the older start"),
+            delay: 1000
+        },
+        {
+            name: "screenshot unapplied overview",
+            run: () => test.shot("unapplied-overview")
+        },
+        {
             name: "rescue: the page names the recorded save",
             run: () => test.app.showSection("generations"),
             timeout: 30000,

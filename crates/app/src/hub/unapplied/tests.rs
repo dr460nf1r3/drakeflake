@@ -9,6 +9,7 @@ fn entry(target: &Target, attempt: Attempt, running: Option<PathBuf>) -> Entry {
         applied: bool_state(&[("a.enable", "true")]),
         own: false,
         attempt,
+        built: None,
     }
 }
 

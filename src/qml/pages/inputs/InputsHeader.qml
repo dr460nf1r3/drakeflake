@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "steps.js" as Steps
 
 ListHeader {
     id: header
@@ -15,12 +16,14 @@ ListHeader {
     required property string message
     required property bool updated
     required property bool nothingUpdated
+    required property bool guidedOpen
     required property bool busy
     required property bool checking
     required property int inputCount
     required property int updatableCount
 
     signal rebuildRequested(string mode)
+    signal guidedRequested
     signal messageDismissed
     signal nothingUpdatedDismissed
 
@@ -43,6 +46,39 @@ ListHeader {
                 displayHint: Kirigami.DisplayHint.IconOnly
 
                 onTriggered: header.messageDismissed()
+            }
+        ]
+    }
+
+    InlineMessage {
+        id: guidedMessage
+
+        readonly property var guided: header.app.inputsModel.guided
+
+        objectName: "guidedMessage"
+        Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: 0
+        visible: text.length > 0 && !header.guidedOpen
+        type: guidedMessage.guided.state === "failed" ? Kirigami.MessageType.Error : guidedMessage.guided.state === "applied" ? Kirigami.MessageType.Positive : Kirigami.MessageType.Information
+        text: Steps.summary(guidedMessage.guided)
+
+        actions: [
+            Kirigami.Action {
+                objectName: "guidedShow"
+                text: qsTr("Show")
+                icon.name: "tools-wizard"
+
+                onTriggered: header.guidedRequested()
+            },
+            Kirigami.Action {
+                objectName: "guidedDismiss"
+                text: qsTr("Dismiss")
+                icon.name: "dialog-close"
+                displayHint: Kirigami.DisplayHint.IconOnly
+                visible: guidedMessage.guided.state !== "running"
+
+                onTriggered: header.app.inputsModel.guided_start_over()
             }
         ]
     }

@@ -12,6 +12,9 @@ lists them (read from `/nix/var/nix/profiles`), newest first. Each row shows
 ("Specialisations: …"). **Refresh** reads the list again. If there are none,
 the page says **No system generations found**.
 
+The list is always the one of the machine the app runs on. If you manage another
+host, a message says so.
+
 Tags mark three generations:
 
 | Tag                 | Meaning                                                                                 |

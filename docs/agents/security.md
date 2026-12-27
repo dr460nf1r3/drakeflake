@@ -114,7 +114,8 @@ User-facing text is in `docs/src/security.md`.
 
 ## Exit codes
 
-`drakeflake_plan::exit`: 0 done, 2 usage, 3 refused, 4 I/O, 5 a program failed.
+`drakeflake_plan::exit`: 0 done, 2 usage, 3 refused, 4 I/O, 5 a program failed,
+6 the user did not keep the new system.
 The helper never uses pkexec's 126 (dialog dismissed, a cancel) or 127 (not
 authorized). `drakeflake-elevate` ends a cancelled dialog with 126.
 

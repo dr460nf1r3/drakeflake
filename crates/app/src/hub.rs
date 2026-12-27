@@ -119,7 +119,7 @@ pub use mailboxes::{BusyModels, Mailboxes};
 pub use messages::{
     ChangesMsg, CheckRequest, CommandLookupError, ConsoleMsg, EvalError, FunctionsMsg,
     GenerationsMsg, ImagesMsg, InputsMsg, LockReadError, ManagedError, Mode, OptionsMsg,
-    PackagesMsg, Question, SearchMsg, SettingsMsg, SetupMsg, Staged, SystemMsg, TargetInfo,
+    PackagesMsg, Question, SearchMsg, SettingsMsg, SetupMsg, Staged, Stop, SystemMsg, TargetInfo,
     TargetsChanged, Warning, WarningId,
 };
 use operations::{Exclusive, Operations};

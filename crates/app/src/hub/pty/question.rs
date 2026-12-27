@@ -1,5 +1,7 @@
 use std::time::Instant;
 
+use drakeflake_plan::guard::QUESTION;
+
 #[derive(Debug, Default)]
 pub struct Offered {
     question: String,
@@ -27,7 +29,21 @@ pub fn wants_whole_words(text: &str) -> bool {
     text.to_ascii_lowercase().contains("(yes/no")
 }
 
+/// The questions of nh. Its error after a no is only the way it stops.
+pub fn ends_on_no(text: &str) -> bool {
+    choices_start(text).is_some()
+        && matches!(
+            question_core(text).as_str(),
+            "Apply the config?" | "Confirm the cleanup plan?"
+        )
+}
+
 pub fn looks_like_question(text: &str) -> bool {
+    // The safety timer asks this one in a dialog.
+    if text.starts_with(QUESTION) {
+        return false;
+    }
+
     let lower = text.to_ascii_lowercase();
     lower.ends_with('?') || lower.contains("[y/n]") || lower.contains("(y/n)")
 }

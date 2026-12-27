@@ -13,7 +13,7 @@ use super::operations::{Exclusive, Operation, Outcome};
 use super::preview::is_this_machine;
 use super::rescue::record;
 use super::system::System;
-use super::{Hub, HubError, InputsMsg, Mode, unapplied};
+use super::{Hub, HubError, InputsMsg, Mode, Stop, unapplied};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
@@ -61,6 +61,8 @@ pub enum GuidedMsg {
     /// Built, and compared with the running system.
     Ready(Compared),
     Applied(CommitResult),
+    /// Comes before [`Self::Stopped`] when somebody ended the run on purpose.
+    Why(Stop),
     Stopped(Outcome),
     PutBack(Outcome),
 }

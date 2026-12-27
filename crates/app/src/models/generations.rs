@@ -17,7 +17,7 @@ use upstream::Followed;
 
 use crate::hub::cleanup::Usage;
 use crate::hub::comparison::Side;
-use crate::hub::generations::Generation;
+use crate::hub::generations::Listing;
 use crate::hub::gitsync::SyncMsg;
 use crate::hub::history::HistoryEntry;
 use crate::hub::{self, GenerationsMsg, Hub, Reply, Request, Upstream, gitsync, lock, scans};
@@ -61,7 +61,7 @@ impl<T: Serialize> Scanned<T> {
 pub struct GenerationsModel {
     hub: Arc<Hub>,
     relay: Arc<Relay>,
-    generations: Scanned<Vec<Generation>>,
+    generations: Scanned<Listing>,
     usage: Scanned<Usage>,
     history: Scanned<Vec<HistoryEntry>>,
     timeline: History,
@@ -116,6 +116,7 @@ impl GenerationsModel {
 #[qobject]
 impl GenerationsModel {
     qproperty!("generations", Read = generations, Notify = state_changed);
+    qproperty!("running", Read = running, Notify = state_changed);
     qproperty!(
         "generations_loading",
         Read = generations_loading,
@@ -210,7 +211,23 @@ impl GenerationsModel {
     }
 
     pub fn generations(&self) -> Value {
-        self.generations.value(json!([]))
+        self.generations
+            .value
+            .as_ref()
+            .map_or_else(|| json!([]), |found| json!(found.generations))
+    }
+
+    pub fn running(&self) -> Value {
+        self.generations
+            .value
+            .as_ref()
+            .map_or(Value::Null, |found| {
+                json!({
+                    "of_this_host": found.of_this_host,
+                    "id": found.running().map(|generation| generation.id),
+                    "version": found.version.as_deref().unwrap_or_default(),
+                })
+            })
     }
 
     pub const fn generations_loading(&self) -> bool {

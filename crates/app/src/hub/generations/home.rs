@@ -11,7 +11,7 @@ use super::{
 };
 use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::system::System;
-use crate::hub::{Hub, HubError, Mode, find_program};
+use crate::hub::{Hub, HubError, Mode, find_program, unapplied};
 
 const NO_PROFILE: &str = "Home Manager has not set up this home yet.";
 
@@ -34,7 +34,7 @@ impl Exclusive {
     }
 }
 
-pub(super) fn profile() -> Option<PathBuf> {
+pub fn profile() -> Option<PathBuf> {
     let user = std::env::var("USER").ok();
     drakeflake_closure::home_profile(&drakeflake_fs::home_dir()?, user.as_deref())
 }
@@ -95,7 +95,9 @@ pub(super) fn act(hub: &Arc<Hub>, id: u32, action: &GenerationAction) -> Result<
             run.compare_home(&profile, &generation)
         }),
         GenerationAction::Switch => hub.spawn_exclusive(Operation::Generation, move |run| {
-            System::Home.activate_generation(run, &generation, Mode::Switch)
+            let outcome = System::Home.activate_generation(run, &generation, Mode::Switch);
+            unapplied::post_selected(run);
+            outcome
         }),
         GenerationAction::Delete if generation.current => Err(HubError::invalid(format!(
             "Generation {id} is in use, so it stays."

@@ -1,4 +1,5 @@
 mod home;
+mod listing;
 
 use core::str::FromStr;
 use std::ffi::OsString;
@@ -6,7 +7,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use drakeflake_closure::{Link, SYSTEM_PROFILE, generations_of, number, selected_in};
-pub(super) use home::{list_for, running};
+pub(super) use home::{list_for, profile as home_profile, running};
+pub use listing::Listing;
+pub(super) use listing::{has_specialisation, running_version};
 use serde::Serialize;
 
 use super::argv::arg;
@@ -16,7 +19,7 @@ use super::operations::{Exclusive, Operation, Outcome};
 use super::programs::find_root_program;
 use super::rebuild::console_elevation;
 use super::system::{System, activate_specialisation};
-use super::{GenerationsMsg, Hub, HubError, Mode, find_program};
+use super::{GenerationsMsg, Hub, HubError, Mode, find_program, unapplied};
 
 pub(super) const CURRENT_SYSTEM: &str = "/run/current-system";
 
@@ -224,7 +227,11 @@ pub fn act(hub: &Arc<Hub>, id: u32, action: GenerationAction) -> Result<(), HubE
     }
 
     hub.spawn_exclusive(action.operation(), move |run| {
-        let activate = |mode| system.activate_generation(run, &generation, mode);
+        let activate = |mode| {
+            let outcome = system.activate_generation(run, &generation, mode);
+            unapplied::post_selected(run);
+            outcome
+        };
 
         match action {
             GenerationAction::Compare => run.compare_generation(&generation),

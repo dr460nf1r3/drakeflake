@@ -23,6 +23,7 @@ Kirigami.ScrollablePage {
     readonly property bool updated: page.system.lock_updated
     property string message: ""
     property bool nothingUpdated: false
+    readonly property bool guidedOpen: page.app.pageStack?.items.some(item => item.isGuided === true) ?? false
     property var expanded: ({})
 
     function toggle(name: string): void {
@@ -71,6 +72,10 @@ Kirigami.ScrollablePage {
         if (["idle", "applied", "put-back"].includes(state))
             page.inputsModel.guided_start_over();
 
+        page.openGuided();
+    }
+
+    function openGuided(): void {
         page.openBeside(guidedPage);
     }
 
@@ -224,6 +229,7 @@ Kirigami.ScrollablePage {
             app: page.app
             message: page.message
             updated: page.updated
+            guidedOpen: page.guidedOpen
             nothingUpdated: page.nothingUpdated
             busy: page.system.running
             checking: page.inputsModel.checking
@@ -231,6 +237,7 @@ Kirigami.ScrollablePage {
             updatableCount: page.updatable.length
 
             onRebuildRequested: mode => page.rebuild(mode)
+            onGuidedRequested: page.openGuided()
             onMessageDismissed: page.message = ""
             onNothingUpdatedDismissed: page.nothingUpdated = false
         }

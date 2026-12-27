@@ -117,9 +117,35 @@ function steps(test) {
             run: () => test.shot("09e-inputs-guided-built")
         },
         {
+            name: "the inputs lead back to the guided update",
+            skip: () => !test.isPlain || test.offline || !["", "save"].includes(test.applyMode),
+            run: () => {
+                test.check(!test.findChild(test.app.pageStack.items[0], "guidedMessage").visible, "the message shows next to its page");
+                Helpers.popToFirst(test.app.pageStack);
+            },
+            delay: 500
+        },
+        {
+            name: "screenshot inputs with a guided update",
+            skip: () => !test.isPlain || test.offline || !["", "save"].includes(test.applyMode),
+            run: () => {
+                const message = test.findChild(test.app.pageStack.items[0], "guidedMessage");
+                test.check(message.visible, "the inputs do not tell about the guided update");
+                test.shot("09e-inputs-guided-back");
+                message.actions.find(action => action.objectName === "guidedShow").trigger();
+            },
+            until: () => test.app.pageStack.depth === 2,
+            then: () => test.check(test.app.inputsModel.guided.state === "ready", "the way back lost the built system"),
+            delay: 500
+        },
+        {
             name: "close the guided update",
             skip: () => !test.isPlain || test.offline,
-            run: () => Helpers.popToFirst(test.app.pageStack),
+            run: () => {
+                Helpers.popToFirst(test.app.pageStack);
+                test.app.inputsModel.guided_start_over();
+            },
+            until: () => !test.findChild(test.app.pageStack.items[0], "guidedMessage").visible,
             delay: 500
         },
         {

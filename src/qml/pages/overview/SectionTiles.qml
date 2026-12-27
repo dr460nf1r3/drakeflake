@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../../main/kinds.js" as Kinds
 import "../../main/sections.js" as Sections
 
 ColumnLayout {
@@ -14,7 +15,7 @@ ColumnLayout {
 
     required property var app
     readonly property bool generations: tiles.app.systemModel.target_ready && tiles.app.systemModel.capabilities.generations
-    readonly property var running: tiles.generations ? tiles.app.generationsModel.generations.find(generation => generation.running) || null : null
+    readonly property var running: tiles.generations ? tiles.app.generationsModel.running : null
     readonly property int updates: tiles.app.inputsModel.inputs.filter(input => input.check && input.check.state === "available").length
     readonly property int staged: tiles.app.changeModel.count
     readonly property bool unapplied: tiles.app.systemModel.unapplied.length > 0
@@ -95,7 +96,13 @@ ColumnLayout {
         case "recipes":
             return qsTr("Settings for a goal");
         case "generations":
-            return tiles.running ? (tiles.app.systemModel.capabilities.whole_system === false ? qsTr("Generation %1 is in use") : qsTr("Generation %1 is running")).arg(tiles.running.id) : "";
+            if (!tiles.running)
+                return "";
+            if (!tiles.running.of_this_host)
+                return qsTr("Of this machine");
+            if (tiles.running.id === null)
+                return qsTr("None of them is running");
+            return (tiles.app.systemModel.capabilities.whole_system === false ? qsTr("Generation %1 is in use") : qsTr("Generation %1 is running")).arg(tiles.running.id);
         case "inputs":
             if (tiles.updates > 0)
                 return tiles.updates === 1 ? qsTr("1 update available") : qsTr("%1 updates available").arg(tiles.updates);
@@ -111,6 +118,10 @@ ColumnLayout {
         case "changes":
             if (tiles.staged > 0)
                 return qsTr("%1 staged").arg(tiles.staged);
+            if (tiles.app.systemModel.unapplied === Kinds.appliedNextBoot)
+                return qsTr("Starts with the next boot");
+            if (tiles.app.systemModel.unapplied === Kinds.appliedUntilReboot)
+                return qsTr("Active until the next boot");
             return tiles.unapplied ? qsTr("Saved, not applied") : qsTr("Nothing staged");
         case "fleet":
             return tiles.app.fleetModel.attention_count > 0 ? Helpers.nodesToCheck(tiles.app.fleetModel.attention_count) : qsTr("The hosts of your hive");

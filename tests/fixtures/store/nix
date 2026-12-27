@@ -71,6 +71,13 @@ case " $* " in
 	echo '{"elements":{},"version":3}' >"$here/profile.json"
 	exit 0
 	;;
+# What an update brings, also on a machine that built this system before.
+*" build --dry-run --no-link --no-write-lock-file "*)
+	printf '%s\n' 'these 2 paths will be fetched (1.0 MiB download, 4.0 MiB unpacked):' \
+		'  /nix/store/33333333333333333333333333333333-glibc-2.42' \
+		'  /nix/store/55555555555555555555555555555555-hello-2.12.2' >&2
+	exit 0
+	;;
 *" build --dry-run --no-link "*".drv^out "*)
 	echo 'these 2 paths will be fetched (1.0 MiB download, 4.0 MiB unpacked):' >&2
 	exit 0

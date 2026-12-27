@@ -47,6 +47,7 @@ pub enum HelperError {
     NotAFlake(PathBuf),
     NoParser,
     OwnPath(std::io::Error),
+    NotActivated,
     WentBack,
     Spawn {
         program: String,
@@ -103,6 +104,9 @@ impl fmt::Display for HelperError {
                 SYSTEM_PATH.replace(':', ", ")
             ),
             Self::OwnPath(err) => write!(f, "cannot find this program: {err}"),
+            Self::NotActivated => {
+                f.write_str("the new system was not activated, the previous one runs again")
+            }
             Self::WentBack => f.write_str("the previous system runs again"),
             Self::Spawn { program, source } => write!(f, "cannot run {program}: {source}"),
             Self::Failed { program, status } => write!(f, "{program} failed ({status})"),
@@ -135,6 +139,7 @@ impl core::error::Error for HelperError {
             | Self::NotAbsolute(_)
             | Self::NotAFlake(_)
             | Self::NoParser
+            | Self::NotActivated
             | Self::WentBack
             | Self::Failed {
                 program: _,
@@ -175,7 +180,8 @@ impl HelperError {
                 context: _,
                 source: _,
             } => exit::IO,
-            Self::WentBack
+            Self::WentBack => exit::WENT_BACK,
+            Self::NotActivated
             | Self::Spawn {
                 program: _,
                 source: _,

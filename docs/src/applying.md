@@ -5,12 +5,16 @@ your changes, preview the files they produce and apply them to your system.
 This page also covers the **Console**, git commits and the **History** page.
 
 The sidebar entry shows the number of pending changes, for example "Changes
-(3)". With nothing staged, the page says **Nothing Staged**.
+(3)". With nothing staged, the page says **Nothing staged**.
 
 While saved settings are not applied, a banner stays on this page and on the
 **Overview**, even after a restart of the app. It goes away when you rebuild,
 when you put the earlier file back, or when the running system changes in
 another way. After a failed apply, the banner leads to the **Console**.
+
+The banner also stays when the settings are built, but are not what runs or
+starts: after **On next boot**, after **Until reboot**, and after you switched
+to an older generation.
 
 ![The Changes page with seven pending changes](images/changes.png)
 
@@ -252,12 +256,17 @@ administrator rights)…" before the dialog opens and then only reports how it
 ended. A failed activation shows what it wrote.
 
 - When it worked, the output ends with "Finished successfully." and the banner
-  says **Your changes are saved. Every step you chose worked.**
+  says what happened to the system: **The new system is active.**, **The new
+  system starts with the next boot.** or **The new system is active until the
+  next boot.**
 - When it failed, the banner says **Failed. Check the output below.** If the
   generated file can be put back, it adds "You can restore the previous file."
   and the console shows **Restore Previous File**.
 - When you cancelled it, the banner says **Cancelled.** and offers the same
   restore.
+- When you answer **No**, when the password is cancelled, wrong or too late, and
+  when the safety timer goes back, the banner says so. These count as a cancel
+  and not as a failure.
 
 If applying fails, see [Troubleshooting](troubleshooting.md).
 

@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 
 import "../../components"
 import "../../main/helpers.js" as Helpers
+import "../../main/kinds.js" as Kinds
 import "../changes"
 import "steps.js" as Steps
 
@@ -23,6 +24,7 @@ Kirigami.ScrollablePage {
     readonly property var modes: page.app.systemModel.capabilities.rebuild
     readonly property bool timer: page.modes.includes("guard")
     readonly property bool canApply: page.guided.state === "ready" || (page.stopped && page.guided.step === "apply")
+    readonly property bool isGuided: true
     property string message: ""
     readonly property var steps: [
         {
@@ -108,7 +110,13 @@ Kirigami.ScrollablePage {
             icon.name: "dialog-close"
             displayHint: Kirigami.DisplayHint.IconOnly
 
-            onTriggered: page.app.pageStack.removePage(page)
+            onTriggered: {
+                // A finished update was read, so the Inputs page need not tell it again.
+                if (["applied", "put-back"].includes(page.guided.state))
+                    page.inputsModel.guided_start_over();
+
+                page.app.pageStack.removePage(page);
+            }
         }
     ]
 
@@ -167,6 +175,18 @@ Kirigami.ScrollablePage {
             }
         }
 
+        // The newest line of the Console. Its height is always there, so nothing moves when a line comes.
+        Controls.Label {
+            objectName: "guidedProgress"
+            Layout.fillWidth: true
+            visible: page.running
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            font.family: "monospace"
+            opacity: 0.75
+            text: page.app.consoleModel?.last_line || " "
+        }
+
         InlineMessage {
             objectName: "guidedStopped"
             Layout.fillWidth: true
@@ -180,8 +200,14 @@ Kirigami.ScrollablePage {
                 if (page.guided.undo_failed)
                     return qsTr("flake.lock was not put back. See the Console for details.");
 
+                if (page.guided.stop === Kinds.stopNoRights)
+                    return qsTr("No administrator rights were given: the password was cancelled, wrong or too late. The running system is the old one. Apply it again to try once more.");
+
+                if (page.guided.stop === Kinds.stopWentBack)
+                    return qsTr("The new system was not kept. The old one runs again.");
+
                 if (page.guided.step === "apply")
-                    return page.guided.state === "cancelled" ? qsTr("The switch was cancelled. Parts of the new system can still run. See the Console for details.") : qsTr("The new system does not run, or it was not kept. See the Console for details.");
+                    return page.guided.state === "cancelled" ? qsTr("The switch was cancelled. Parts of the new system can still run. See the Console for details.") : qsTr("The new system could not be applied. See the Console for details.");
 
                 if (page.guided.state === "cancelled")
                     return qsTr("The update was cancelled. The running system is the old one.");
@@ -209,18 +235,8 @@ Kirigami.ScrollablePage {
                 if (page.guided.state === "put-back")
                     return qsTr("flake.lock is as before the update.");
 
-                switch (page.guided.commit) {
-                case "committed":
-                    return qsTr("The new system runs, and flake.lock is committed.");
-                case "unchanged":
-                    return qsTr("The new system runs. flake.lock has no changes to commit.");
-                case "off":
-                    return qsTr("The new system runs. flake.lock is not committed, because automatic commits are off.");
-                case "no-repository":
-                    return qsTr("The new system runs. flake.lock is not committed, because the flake is not in a git repository.");
-                default:
-                    return qsTr("The new system runs, but flake.lock could not be committed. See the Console for details.");
-                }
+                const done = Steps.applied(page.guided.commit);
+                return page.guided.reboot ? qsTr("%1 Restart the computer to use the new kernel.").arg(done) : done;
             }
         }
 

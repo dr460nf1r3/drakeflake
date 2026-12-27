@@ -1,7 +1,10 @@
 //! Saved settings that do not run yet. On disk, since a restart of the app applies nothing.
 
+mod built;
+
 use std::path::PathBuf;
 
+use built::{Built, Machine};
 use drakeflake_flake::{Nix, SystemKind, Target};
 use drakeflake_render::HostName;
 use drakeflake_state::ManagedState;
@@ -21,6 +24,12 @@ pub enum Attempt {
     None,
     Failed,
     Cancelled,
+    /// Built, and the default of the next start.
+    NextBoot,
+    /// They run, but the next start brings back an older system.
+    UntilReboot,
+    /// They ran before an older generation came back.
+    OlderRuns,
 }
 
 impl Attempt {
@@ -29,6 +38,9 @@ impl Attempt {
             Self::None => "saved",
             Self::Failed => "failed",
             Self::Cancelled => "cancelled",
+            Self::NextBoot => "next-boot",
+            Self::UntilReboot => "until-reboot",
+            Self::OlderRuns => "older-runs",
         }
     }
 }
@@ -44,6 +56,9 @@ struct Entry {
     /// Files of the user changed as well, which no later save of the settings takes back.
     own: bool,
     attempt: Attempt,
+    /// Set once a rebuild worked. The system then decides, not the attempt.
+    #[serde(default)]
+    built: Option<Built>,
 }
 
 impl Entry {
@@ -58,16 +73,24 @@ impl Entry {
         now: &ManagedState,
         changes_own: bool,
     ) -> Option<Self> {
-        let (applied, own) = kept.map_or((before, false), |entry| (entry.applied, entry.own));
+        let (applied, own) = kept
+            .as_ref()
+            .map_or((before, false), |entry| (entry.applied.clone(), entry.own));
+
         let own = own || changes_own;
 
-        (own || applied != *now).then(|| Self {
+        if !own && applied == *now {
+            return kept.filter(|entry| entry.built.is_some());
+        }
+
+        Some(Self {
             flake: target.flake.clone(),
             host: target.host.clone(),
             running: running(target.kind),
             applied,
             own,
             attempt: Attempt::None,
+            built: None,
         })
     }
 }
@@ -100,9 +123,19 @@ impl UnappliedFile {
     }
 
     fn entry(&self, target: &Target) -> Option<Entry> {
-        self.read()
-            .into_iter()
-            .find(|entry| entry.is_of(target) && entry.running == running(target.kind))
+        self.state(target).map(|(entry, _)| entry)
+    }
+
+    fn state(&self, target: &Target) -> Option<(Entry, Attempt)> {
+        let entry = self.read().into_iter().find(|entry| entry.is_of(target))?;
+
+        let attempt = match &entry.built {
+            Some(built) => built.state(&Machine::read(target.kind))?,
+            None if entry.running == running(target.kind) => entry.attempt,
+            None => return None,
+        };
+
+        Some((entry, attempt))
     }
 
     fn set(&self, target: &Target, entry: Option<Entry>) {
@@ -132,7 +165,7 @@ fn running(kind: SystemKind) -> Option<PathBuf> {
     }
 }
 
-fn is_here(nix: &Nix, target: &Target) -> bool {
+pub(super) fn is_here(nix: &Nix, target: &Target) -> bool {
     match target.kind {
         SystemKind::Home => is_this_machine(nix, target),
         SystemKind::NixOs | SystemKind::Darwin => impact::is_here(nix, target),
@@ -142,8 +175,8 @@ fn is_here(nix: &Nix, target: &Target) -> bool {
 #[must_use = "only reads what is remembered"]
 pub(super) fn attempt(services: Services<'_>, target: &Target) -> Option<Attempt> {
     UnappliedFile::for_hub(services.caches)
-        .and_then(|file| file.entry(target))
-        .map(|entry| entry.attempt)
+        .and_then(|file| file.state(target))
+        .map(|(_, attempt)| attempt)
 }
 
 fn post(services: Services<'_>, target: &Target) {
@@ -151,6 +184,13 @@ fn post(services: Services<'_>, target: &Target) {
         .mail
         .system
         .post(SystemMsg::Unapplied(attempt(services, target)));
+}
+
+/// After a change of the running generation.
+pub(super) fn post_selected(run: &Exclusive) {
+    if let Some(target) = run.session().target() {
+        post(run.hub().services(), &target);
+    }
 }
 
 /// Another machine applies its settings on its own, so nothing here would ever end its entry.
@@ -184,28 +224,48 @@ pub(super) fn ended(run: &Exclusive, target: &Target, mode: Mode, outcome: Outco
     let services = run.hub().services();
 
     if let Some(file) = UnappliedFile::for_hub(services.caches) {
-        let attempt = match outcome {
-            Outcome::Succeeded => None,
-            Outcome::Failed => Some(Attempt::Failed),
-            Outcome::Cancelled => Some(Attempt::Cancelled),
+        let last = file.read().into_iter().find(|entry| entry.is_of(target));
+
+        // A switch can fail after it changed the running system.
+        let tried = |attempt| {
+            last.map(|entry| Entry {
+                attempt,
+                running: running(target.kind),
+                ..entry
+            })
         };
 
-        let entry = attempt.and_then(|attempt| {
-            // A switch can fail after it changed the running system.
-            file.read()
-                .into_iter()
-                .find(|entry| entry.is_of(target))
-                .map(|entry| Entry {
-                    attempt,
-                    running: running(target.kind),
-                    ..entry
-                })
-        });
+        let entry = match outcome {
+            Outcome::Succeeded => applied(run, target, mode),
+            Outcome::Failed => tried(Attempt::Failed),
+            Outcome::Cancelled => tried(Attempt::Cancelled),
+        };
 
         file.set(target, entry);
     }
 
     post(services, target);
+}
+
+/// What is saved is built now, but it runs or starts only as `mode` says.
+fn applied(run: &Exclusive, target: &Target, mode: Mode) -> Option<Entry> {
+    if !is_here(run.nix(), target) {
+        return None;
+    }
+
+    let machine = Machine::read(target.kind);
+    let built = machine.built(mode)?;
+    let path = run.session().managed_file().ok()?;
+
+    Some(Entry {
+        flake: target.flake.clone(),
+        host: target.host.clone(),
+        applied: run.session().load_managed(&path).ok()?,
+        running: running(target.kind),
+        own: false,
+        attempt: Attempt::None,
+        built: Some(built),
+    })
 }
 
 #[cfg(test)]

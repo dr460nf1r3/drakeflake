@@ -44,9 +44,9 @@ Kirigami.ScrollablePage {
         if (page.system.running)
             return qsTr("Working… output appears below.");
         if (page.system.last_result === Kinds.outcomeOk)
-            return Results.finished(page.lastOperation);
+            return Results.finished(page.lastOperation, page.system.last_mode);
         if (page.system.last_result === Kinds.outcomeCancelled)
-            return page.system.can_restore ? qsTr("Cancelled. You can restore the previous file.") : qsTr("Cancelled.");
+            return page.system.can_restore ? qsTr("%1 You can restore the previous file.").arg(Results.stopped(page.system.last_stop)) : Results.stopped(page.system.last_stop);
         return page.system.can_restore ? qsTr("Failed. Check the output below. You can restore the previous file.") : qsTr("Failed. Check the output below.");
     }
 
@@ -95,6 +95,7 @@ Kirigami.ScrollablePage {
         spacing: 0
 
         InlineMessage {
+            objectName: "resultMessage"
             Layout.fillWidth: true
             position: Kirigami.InlineMessage.Position.Header
             visible: page.system.running || page.system.last_result.length > 0

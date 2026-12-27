@@ -14,7 +14,7 @@ Kirigami.ScrollablePage {
 
     required property var app
     readonly property var system: page.app.systemModel
-    readonly property var running: page.system.target_ready && page.system.capabilities.generations ? page.app.generationsModel.generations.find(generation => generation.running) || null : null
+    readonly property var running: page.system.target_ready && page.system.capabilities.generations ? page.app.generationsModel.running : null
     readonly property alias search: overviewSearch
     property alias versionHiddenForShot: runningLabel.hideVersion
 

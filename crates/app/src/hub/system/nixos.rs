@@ -71,7 +71,8 @@ pub(super) fn rebuild_as_root(run: &Exclusive, request: Rebuild<'_>) -> Outcome 
             if request.mode == Mode::Guard {
                 activate_guarded(run, announce, &command, dir)
             } else {
-                run.stream_quiet(&announce, &command, dir)
+                run.console().log(announce);
+                run.stream_helper(&command, dir, None)
             }
         })
     })
@@ -93,10 +94,6 @@ pub(super) fn activate_guarded(
     command: &[OsString],
     dir: &Path,
 ) -> Outcome {
-    let Some((program, args)) = command.split_first() else {
-        return Outcome::Failed;
-    };
-
     let hub = Arc::clone(run.hub());
     let tap = LineSink::new(move |line| {
         if line.contains(WAITING) {
@@ -106,7 +103,7 @@ pub(super) fn activate_guarded(
     });
 
     run.console().log(announce);
-    run.stream_pty_lines(program, args, dir, tap)
+    run.stream_helper(command, dir, Some(tap))
 }
 
 pub(super) fn activation_command(
@@ -218,7 +215,8 @@ fn activate(run: &Exclusive, what: &str, mode: Mode, system: &Path) -> Outcome {
     let announce = format!("Activating {what} ({})…", asks(Some(&elevation)));
     let command = activation_command(&elevation, &helper, mode, system);
 
-    run.in_work_dir(|dir| run.watching_units(mode, || run.stream_quiet(&announce, &command, dir)))
+    run.console().log(announce);
+    run.in_work_dir(|dir| run.watching_units(mode, || run.stream_helper(&command, dir, None)))
 }
 
 fn rollback(run: &Exclusive, nh: &Path, generation: &Generation) -> Outcome {

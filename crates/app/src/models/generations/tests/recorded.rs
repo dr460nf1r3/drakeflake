@@ -2,6 +2,7 @@ use drakeflake_git::Revision;
 
 use super::super::{comparison, keepers, timeline, upstream, *};
 use crate::hub::cleanup::StoreSpace;
+use crate::hub::generations::Generation;
 use crate::models::recorded;
 
 fn generation(id: u32) -> Generation {
@@ -21,13 +22,17 @@ fn generation(id: u32) -> Generation {
 
 fn model() -> GenerationsModel {
     let mut model = GenerationsModel::default();
-    model.generations.value = Some(vec![
-        generation(2),
-        Generation {
-            running_specialisation: None,
-            ..generation(1)
-        },
-    ]);
+    model.generations.value = Some(Listing {
+        generations: vec![
+            generation(2),
+            Generation {
+                running_specialisation: None,
+                ..generation(1)
+            },
+        ],
+        of_this_host: true,
+        version: Some("26.11".to_owned()),
+    });
     model.usage.value = Some(Usage {
         space: Some(StoreSpace {
             total: 100,
@@ -71,6 +76,8 @@ fn the_model_is_recorded() {
         "generations",
         &[
             ("generations", model.generations()),
+            ("running", model.running()),
+            ("running", bare.running()),
             ("cleanup_info", model.cleanup_info()),
             ("cleanup_info", bare.cleanup_info()),
             ("history", model.history()),

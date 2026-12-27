@@ -202,9 +202,32 @@ pub enum SystemMsg {
     Unapplied(Option<super::Attempt>),
     /// The new system runs until then, in seconds since the epoch, unless the user keeps it.
     GuardWaits(i64),
+    /// Why a run ended that did not fail.
+    Stopped(Stop),
     /// An update moved every input it should.
     LockUpdated,
     CheckUi,
+}
+
+/// An end that somebody chose, so it is no failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stop {
+    /// The answer to the question of the program was no.
+    Declined,
+    /// The password was cancelled, wrong or late.
+    NoRights,
+    /// The new system was not kept.
+    WentBack,
+}
+
+impl Stop {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Declined => "declined",
+            Self::NoRights => "no-rights",
+            Self::WentBack => "went-back",
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -237,8 +260,8 @@ pub enum GenerationsMsg {
     /// Another flake or host is loading.
     Reset,
     /// The load of a target reads them as well.
-    Loaded(Vec<generations::Generation>),
-    Generations(Reply<Vec<generations::Generation>, Infallible>),
+    Loaded(generations::Listing),
+    Generations(Reply<generations::Listing, Infallible>),
     Usage(Reply<cleanup::Usage, Infallible>),
     Keepers(Reply<(Keepers, Reach), ClosureError>),
     /// A cleanup ran, so sizes read before are wrong.
@@ -337,7 +360,7 @@ impl FromStr for Mode {
 }
 
 impl Mode {
-    pub(super) const fn verb(self) -> &'static str {
+    pub const fn verb(self) -> &'static str {
         match self {
             Self::Save => "save",
             Self::Build => "build",

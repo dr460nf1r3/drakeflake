@@ -113,6 +113,7 @@ impl ConsoleModel {
 #[qobject(Base = QListModel)]
 impl ConsoleModel {
     qproperty!("line_count", Read = line_count, Notify = state_changed);
+    qproperty!("last_line", Read = last_line, Notify = state_changed);
     qproperty!("prompt", Read = prompt, Notify = state_changed);
     qproperty!("prompt_core", Read = prompt_core, Notify = state_changed);
     qproperty!(
@@ -125,6 +126,16 @@ impl ConsoleModel {
 
     pub fn line_count(&self) -> i32 {
         count_i32(self.log.len())
+    }
+
+    pub fn last_line(&self) -> String {
+        self.log
+            .iter()
+            .rev()
+            .map(|line| line.text.trim())
+            .find(|text| !text.is_empty())
+            .unwrap_or_default()
+            .to_owned()
     }
 
     pub fn conflicts(&self) -> Value {

@@ -41,11 +41,16 @@ pub struct Pty {
     input: Mutex<Option<File>>,
     size: AtomicU32,
     whole_words: AtomicBool,
+    /// nh ends with an error and the place in its source when its last question gets a no.
+    ends_on_no: AtomicBool,
+    declined: AtomicBool,
 }
 
 impl Pty {
     pub(super) fn attach(&self, master: Option<File>) {
         *lock(&self.input) = master;
+        self.ends_on_no.store(false, Ordering::Relaxed);
+        self.declined.store(false, Ordering::Relaxed);
     }
 
     pub(super) fn detach(&self) {
@@ -92,11 +97,20 @@ impl Pty {
             answer.letter()
         };
 
+        if answer == Answer::No && self.ends_on_no.load(Ordering::Relaxed) {
+            self.declined.store(true, Ordering::Relaxed);
+        }
+
         self.send("answer", &[typed.as_bytes(), b"\n"], console);
     }
 
-    pub(super) fn expect_whole_words(&self, whole_words: bool) {
+    pub(super) fn is_declined(&self) -> bool {
+        self.declined.load(Ordering::Relaxed)
+    }
+
+    pub(super) fn expect(&self, whole_words: bool, ends_on_no: bool) {
         self.whole_words.store(whole_words, Ordering::Relaxed);
+        self.ends_on_no.store(ends_on_no, Ordering::Relaxed);
     }
 
     pub fn answer_secret(&self, console: &Mailbox<ConsoleMsg>, secret: &str) {

@@ -41,6 +41,8 @@ Item {
         property bool running: false
         property string operation: ""
         property string last_result: ""
+        property string last_mode: ""
+        property string last_stop: ""
         property bool lock_updated: false
         property bool can_restore: false
         property var capabilities: fakeSystem.like("capabilities", {
@@ -128,6 +130,51 @@ Item {
             message.actions[1].trigger();
             verify(!message.visible);
             lines.explanations = lines.recorded.like("explanations", {});
+        }
+
+        function test_theResultSaysWhatHappenedToTheSystem_data(): var {
+            return [
+                {
+                    tag: "switch",
+                    result: "ok",
+                    mode: "switch",
+                    stop: "",
+                    text: "The new system is active."
+                },
+                {
+                    tag: "boot",
+                    result: "ok",
+                    mode: "boot",
+                    stop: "",
+                    text: "The new system starts with the next boot."
+                },
+                {
+                    tag: "not kept",
+                    result: "cancelled",
+                    mode: "guard",
+                    stop: "went-back",
+                    text: "The new system was not kept. The previous one runs again."
+                },
+                {
+                    tag: "cancelled",
+                    result: "cancelled",
+                    mode: "switch",
+                    stop: "",
+                    text: "Cancelled."
+                }
+            ];
+        }
+
+        function test_theResultSaysWhatHappenedToTheSystem(data: var): void {
+            fakeSystem.operation = "rebuild";
+            fakeSystem.running = true;
+            fakeSystem.last_mode = data.mode;
+            fakeSystem.last_stop = data.stop;
+            fakeSystem.running = false;
+            fakeSystem.last_result = data.result;
+            compare(findChild(page, "resultMessage").text, data.text);
+            fakeSystem.last_result = "";
+            fakeSystem.operation = "";
         }
 
         // Every seventh line wraps, so the heights the view assumes are wrong.

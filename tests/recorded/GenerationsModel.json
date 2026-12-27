@@ -205,6 +205,14 @@
         ],
         "known": true
       }
+    ],
+    "running": [
+      {
+        "id": 2,
+        "of_this_host": true,
+        "version": "26.11"
+      },
+      null
     ]
   },
   "properties": {
@@ -223,6 +231,7 @@
     "keepers": "json",
     "keepers_loading": "bool",
     "revisions": "json",
+    "running": "json",
     "timeline_error": "string",
     "timeline_loading": "bool"
   },

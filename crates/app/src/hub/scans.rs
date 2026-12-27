@@ -5,23 +5,33 @@ use drakeflake_config::Systems;
 
 use super::busy::remember;
 use super::error::state_failure;
-use super::generations::{Generation, list_for};
+use super::generations::{Generation, Listing, list_for, running_version};
+use super::unapplied::is_here;
 use super::{Capabilities, GenerationsMsg, Hub, Ticket, cleanup, history};
 
 pub fn load_generations(owner: &Arc<Hub>) -> Ticket {
     owner.ask(
         "generations",
-        |job| Ok(generations_of(job.hub.capabilities())),
+        |job| {
+            let target = job.hub.target();
+            let here = target.is_some_and(|target| is_here(&job.nix, &target));
+
+            Ok(generations_of(job.hub.capabilities(), here))
+        },
         |mail, reply| mail.generations.post(GenerationsMsg::Generations(reply)),
     )
 }
 
-pub(super) fn generations_of(can: Capabilities) -> Vec<Generation> {
+pub(super) fn generations_of(can: Capabilities, of_this_host: bool) -> Listing {
     if can.generations {
         remember(&Systems::read());
     }
 
-    listed(can)
+    Listing {
+        version: running_version(can.kind),
+        generations: listed(can),
+        of_this_host,
+    }
 }
 
 fn listed(can: Capabilities) -> Vec<Generation> {

@@ -28,3 +28,36 @@ function stateOf(name, previewing, preview, guided) {
 
     return guided.state === "running" || previewing ? "running" : "waiting";
 }
+
+function applied(commit) {
+    switch (commit) {
+    case "committed":
+        return qsTr("The new system runs, and flake.lock is committed.");
+    case "unchanged":
+        return qsTr("The new system runs. flake.lock has no changes to commit.");
+    case "off":
+        return qsTr("The new system runs. flake.lock is not committed, because automatic commits are off.");
+    case "no-repository":
+        return qsTr("The new system runs. flake.lock is not committed, because the flake is not in a git repository.");
+    default:
+        return qsTr("The new system runs, but flake.lock could not be committed. See the Console for details.");
+    }
+}
+
+// What the Inputs page says about an update whose page is closed.
+function summary(guided) {
+    switch (guided.state) {
+    case "running":
+        return qsTr("A guided update is running.");
+    case "ready":
+        return qsTr("A guided update built the new system. It waits for you to apply it.");
+    case "applied":
+        return qsTr("The guided update finished. The new system runs.");
+    case "cancelled":
+        return qsTr("The guided update was stopped before its end.");
+    case "failed":
+        return qsTr("The guided update failed.");
+    default:
+        return "";
+    }
+}

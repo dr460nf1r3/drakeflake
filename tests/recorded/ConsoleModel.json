@@ -304,6 +304,7 @@
   "properties": {
     "conflicts": "json",
     "explanations": "json",
+    "last_line": "string",
     "line_count": "int",
     "prompt": "string",
     "prompt_core": "string",

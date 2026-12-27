@@ -1,9 +1,10 @@
 //! The guided update, step by step.
 
+use drakeflake_fleet::Finding;
 use serde_json::{Value, json};
 
 use crate::hub::guided::{Compared, GuidedMsg, LockChange, Step};
-use crate::hub::{CommitResult, Outcome};
+use crate::hub::{CommitResult, Outcome, Stop};
 use crate::models::impact::impact_json;
 
 #[derive(Debug, Default)]
@@ -22,6 +23,9 @@ pub struct Guided {
     state: State,
     lock: Option<LockChange>,
     undo_failed: bool,
+    /// The new kernel runs only after a restart.
+    reboot: bool,
+    stop: Option<Stop>,
 }
 
 impl Guided {
@@ -32,7 +36,9 @@ impl Guided {
             GuidedMsg::At(step @ (Step::Update | Step::Apply)) => {
                 self.state = State::Running(step);
                 self.undo_failed = false;
+                self.stop = None;
             }
+            GuidedMsg::Why(stop) => self.stop = running.then_some(stop),
             // The run was started for a host that is not shown anymore.
             GuidedMsg::At(_) | GuidedMsg::Ready(_) | GuidedMsg::Applied(_) if !running => {
                 log::debug!("dropping a step of a guided update for another host");
@@ -44,7 +50,10 @@ impl Guided {
                     None => change,
                 });
             }
-            GuidedMsg::Ready(compared) => self.state = State::Ready(compared),
+            GuidedMsg::Ready(compared) => {
+                self.reboot = matches!(&compared, Compared::Impact(impact) if impact.findings.contains(&Finding::Reboot));
+                self.state = State::Ready(compared);
+            }
             GuidedMsg::Applied(commit) => {
                 self.state = State::Applied(commit);
                 self.lock = None;
@@ -125,6 +134,8 @@ impl Guided {
             "impact": impact,
             "note": note,
             "commit": self.commit(),
+            "reboot": self.reboot,
+            "stop": self.stop.map_or("", Stop::as_str),
             "undo_failed": self.undo_failed,
             "can_put_back": self.lock.is_some(),
         })

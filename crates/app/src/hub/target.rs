@@ -212,7 +212,10 @@ fn announce(
 
     let here = impact::is_here(nix, target);
     let unapplied = unapplied::attempt(services, target);
-    let generations = generations_of(Capabilities::selected(services.session));
+    let generations = generations_of(
+        Capabilities::selected(services.session),
+        unapplied::is_here(nix, target),
+    );
 
     services.session.post_if_output_is(generation, epoch, || {
         services.mail.system.post(SystemMsg::Target(info));

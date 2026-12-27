@@ -14,6 +14,13 @@ Item {
     FakeApp {
         id: fakeApp
 
+        rescueModel: FakeModel {
+            id: fakeRescue
+
+            property var state: null
+
+            of: "RescueModel"
+        }
         systemModel: FakeModel {
             id: fakeSystem
 
@@ -21,6 +28,7 @@ Item {
             property bool can_restore: false
             property string last_result: ""
             property string unapplied: ""
+            property string last_stop: ""
 
             of: "SystemModel"
         }
@@ -69,6 +77,24 @@ Item {
             compare(offered(message), ["unappliedChanges"]);
             message.actions[0].trigger();
             compare(fakeApp.section, "changes");
+        }
+
+        function test_anOlderStartIsExplainedOnce(): void {
+            const message = createTemporaryObject(messageComponent, root, {
+                leadsToChanges: true
+            });
+            fakeSystem.unapplied = "next-boot";
+            verify(message.visible);
+            const start = asked => fakeRescue.like("state", {
+                    asked: asked
+                });
+            fakeRescue.state = start(true);
+            verify(message.visible);
+            fakeRescue.state = start(false);
+            verify(!message.visible);
+            fakeSystem.unapplied = "until-reboot";
+            verify(message.visible);
+            fakeRescue.state = null;
         }
 
         name: "UnappliedMessage"

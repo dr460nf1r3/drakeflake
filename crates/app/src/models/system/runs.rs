@@ -8,7 +8,8 @@ use serde_json::Value;
 use super::SystemModel;
 use crate::hub::generations::GenerationAction;
 use crate::hub::{
-    Capabilities, HubError, Mode, Operation, Outcome, apply, generations, lock, rebuild, review,
+    Capabilities, HubError, Mode, Operation, Outcome, Stop, apply, generations, lock, rebuild,
+    review,
 };
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -40,6 +41,8 @@ pub struct RunState {
     last_backup: Option<PathBuf>,
     last_commit: Option<String>,
     guard_until: Option<i64>,
+    mode: Option<Mode>,
+    stop: Option<Stop>,
 }
 
 impl RunState {
@@ -76,6 +79,7 @@ impl RunState {
     pub const fn mark_running(&mut self, operation: Operation) {
         self.running = true;
         self.operation = Some(operation);
+        self.stop = None;
         self.lock_updated = false;
     }
 
@@ -92,7 +96,22 @@ impl RunState {
         !self.running && self.last_result == LastResult::Ok && self.lock_updated
     }
 
+    /// What the last run was asked to do with the system. Empty for a run that builds none.
+    pub fn mode(&self) -> &'static str {
+        self.mode.map_or("", Mode::verb)
+    }
+
+    /// Why the last run ended without a failure and without a result.
+    pub fn stop(&self) -> &'static str {
+        self.stop.map_or("", Stop::as_str)
+    }
+
+    pub const fn stopped(&mut self, stop: Stop) {
+        self.stop = Some(stop);
+    }
+
     pub fn start(&mut self) {
+        self.mode = None;
         self.lock_updated = false;
         self.last_result = LastResult::Unknown;
         self.last_commit = None;
@@ -148,6 +167,15 @@ impl SystemModel {
         }
     }
 
+    fn run_started_in(&mut self, mode: Option<Mode>, result: Result<(), HubError>) {
+        let accepted = result.is_ok();
+        self.run_started(result);
+
+        if accepted {
+            self.run.mode = mode;
+        }
+    }
+
     pub(super) fn started(&mut self, result: Result<(), HubError>) -> String {
         let error = match result {
             Ok(()) => {
@@ -191,7 +219,7 @@ impl SystemModel {
     pub(super) fn start_apply(&mut self, mode: &str) {
         if let Some((plan, mode)) = self.parse_apply(mode, |can| can.apply) {
             let result = apply::start(&self.hub, plan, mode);
-            self.run_started(result);
+            self.run_started_in(Some(mode), result);
         }
 
         self.state_changed();
@@ -200,7 +228,7 @@ impl SystemModel {
     pub(super) fn start_review(&mut self, mode: &str) {
         if let Some((plan, mode)) = self.parse_apply(mode, |can| can.review) {
             let result = review::start(&self.hub, plan, mode);
-            self.run_started(result);
+            self.run_started_in(Some(mode), result);
             self.state_changed();
         }
     }
@@ -219,8 +247,13 @@ impl SystemModel {
         };
 
         log::info!("rebuild ({mode}) requested");
-        let result = rebuild::start(&self.hub, parsed);
-        self.started(result)
+        let error = self.started(rebuild::start(&self.hub, parsed));
+
+        if error.is_empty() {
+            self.run.mode = Some(parsed);
+        }
+
+        error
     }
 
     pub(super) fn start_lock_update(&mut self, names: &Value) -> String {
@@ -258,6 +291,8 @@ impl SystemModel {
             .parse::<GenerationAction>()
             .map_err(|error| HubError::invalid(error.to_string()));
 
+        let mode = parsed.as_ref().ok().and_then(GenerationAction::mode);
+
         let result = parsed
             .and_then(|parsed| {
                 let id = u32::try_from(id).map_err(|_out_of_range| {
@@ -268,7 +303,7 @@ impl SystemModel {
             })
             .inspect(|()| log::info!("generation {id}: {action} started"));
 
-        self.run_started(result);
+        self.run_started_in(mode, result);
         self.state_changed();
     }
 }

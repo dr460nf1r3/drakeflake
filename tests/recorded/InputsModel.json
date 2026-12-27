@@ -671,8 +671,10 @@
           }
         },
         "note": "",
+        "reboot": true,
         "state": "ready",
         "step": "apply",
+        "stop": "",
         "undo_failed": false
       },
       {
@@ -747,8 +749,10 @@
           }
         },
         "note": "",
+        "reboot": true,
         "state": "ready",
         "step": "apply",
+        "stop": "",
         "undo_failed": false
       },
       {
@@ -756,8 +760,10 @@
         "commit": "",
         "impact": null,
         "note": "",
+        "reboot": false,
         "state": "idle",
         "step": "",
+        "stop": "",
         "undo_failed": false
       }
     ],

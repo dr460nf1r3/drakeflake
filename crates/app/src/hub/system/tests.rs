@@ -6,6 +6,7 @@ use std::time::Instant;
 use drakeflake_closure::SYSTEM_PROFILE;
 use drakeflake_file::Elevation;
 use drakeflake_flake::{SystemKind, Target};
+use drakeflake_plan::exit;
 use drakeflake_plan::guard::WAITING;
 
 use super::darwin::{
@@ -271,8 +272,10 @@ fn darwin_rebuild_review_and_generations_only_switch() {
 /// Stands in for the helper: asks, and fails when the answer is not a yes.
 fn guarded(answer: Answer) -> Outcome {
     let hub = Arc::new(Hub::default());
-    let script =
-        format!("echo '{WAITING}'; printf 'Keep it? [y/N] '; read reply; [ \"$reply\" = y ]");
+    let script = format!(
+        "echo '{WAITING}'; printf 'Keep it? [y/N] '; read reply; [ \"$reply\" = y ] || exit {}",
+        exit::WENT_BACK
+    );
 
     let command = ["sh", "-c", &script].map(arg);
 
@@ -305,7 +308,7 @@ fn guarded(answer: Answer) -> Outcome {
 #[test]
 fn the_safety_timer_passes_the_answer_on() {
     assert_eq!(guarded(Answer::Yes), Outcome::Succeeded);
-    assert_eq!(guarded(Answer::No), Outcome::Failed);
+    assert_eq!(guarded(Answer::No), Outcome::Cancelled);
 }
 
 #[test]

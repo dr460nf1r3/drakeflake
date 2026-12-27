@@ -142,6 +142,15 @@ Kirigami.ScrollablePage {
             }
 
             InlineMessage {
+                objectName: "otherHost"
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.smallSpacing
+                visible: page.generations.length > 0 && page.generationsModel.running?.of_this_host === false
+                type: Kirigami.MessageType.Information
+                text: qsTr("These are the generations of this machine. The selected host %1 is another one.").arg(Helpers.escapeHtml(page.system.host))
+            }
+
+            InlineMessage {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.smallSpacing
                 visible: page.generations.length > 0 && !page.generations.some(generation => generation.running)

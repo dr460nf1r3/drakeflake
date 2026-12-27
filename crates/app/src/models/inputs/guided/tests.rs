@@ -1,3 +1,5 @@
+use drakeflake_impact::Impact;
+
 use super::*;
 
 fn change() -> LockChange {
@@ -128,4 +130,35 @@ fn a_lock_edited_in_between_is_where_the_undo_ends() {
     ]);
 
     assert_eq!(guided.lock_change(), Some(edited));
+}
+
+#[test]
+fn the_end_says_whether_the_new_kernel_waits_for_a_restart() {
+    for (findings, reboot) in [(vec![Finding::Reboot], true), (Vec::new(), false)] {
+        let guided = after(vec![
+            GuidedMsg::At(Step::Update),
+            GuidedMsg::Ready(Compared::Impact(Box::new(Impact {
+                findings,
+                ..Impact::default()
+            }))),
+            GuidedMsg::At(Step::Apply),
+            GuidedMsg::Applied(CommitResult::Committed),
+        ]);
+
+        assert_eq!(guided.json()["reboot"], reboot);
+    }
+}
+
+#[test]
+fn a_second_try_forgets_why_the_first_one_stopped() {
+    let mut guided = after(vec![
+        GuidedMsg::At(Step::Apply),
+        GuidedMsg::Why(Stop::NoRights),
+        GuidedMsg::Stopped(Outcome::Cancelled),
+    ]);
+
+    assert_eq!(guided.json()["stop"], "no-rights");
+
+    guided.handle(GuidedMsg::At(Step::Apply));
+    assert_eq!(guided.json()["stop"], "");
 }

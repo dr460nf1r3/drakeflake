@@ -1,15 +1,59 @@
 .pragma library
 
+function generation(mode) {
+    switch (mode) {
+    case "boot":
+        return qsTr("The generation starts with the next boot.");
+    case "test":
+        return qsTr("The generation is active until the next boot.");
+    default:
+        return qsTr("The generation is active.");
+    }
+}
+
+// Empty when the run changed no system.
+function activated(mode) {
+    switch (mode) {
+    case "switch":
+    case "guard":
+        return qsTr("The new system is active.");
+    case "boot":
+        return qsTr("The new system starts with the next boot.");
+    case "test":
+        return qsTr("The new system is active until the next boot.");
+    case "build":
+        return qsTr("The new system is built. The running one stays as it is.");
+    default:
+        return "";
+    }
+}
+
+// Why a cancelled run ended, when nobody pressed Cancel.
+function stopped(reason) {
+    switch (reason) {
+    case "declined":
+        return qsTr("You answered no, so it stopped there.");
+    case "no-rights":
+        return qsTr("Nothing was activated, because no administrator rights were given. The password was cancelled, wrong or too late.");
+    case "went-back":
+        return qsTr("The new system was not kept. The previous one runs again.");
+    default:
+        return qsTr("Cancelled.");
+    }
+}
+
 // `operation` is empty when the Console was first opened after the run.
-function finished(operation) {
+function finished(operation, mode) {
+    const system = activated(mode);
+
     switch (operation) {
     case "apply":
     case "review-apply":
-        return qsTr("Your changes are saved. Every step you chose worked.");
+        return system === "" ? qsTr("Your changes are saved.") : qsTr("Your changes are saved. %1").arg(system);
     case "rebuild":
-        return qsTr("The rebuild finished.");
+        return system === "" ? qsTr("The rebuild finished.") : system;
     case "generation":
-        return qsTr("The generation was changed.");
+        return generation(mode);
     case "compare":
         return qsTr("The comparison is done. Nothing was changed.");
     case "delete-generation":

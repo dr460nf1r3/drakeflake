@@ -7,7 +7,9 @@ The top of the page shows:
 
 - the host (or **No system selected** before you pick one in the
   [setup assistant](setup.md)),
-- the running generation with its NixOS or nix-darwin version,
+- the running generation with its NixOS or nix-darwin version, if the host is
+  this machine. A system that runs until the next reboot is no generation, and
+  the page says so,
 - the folder of your system flake.
 
 If the system could not be loaded, for example because the folder of the flake is
@@ -107,18 +109,18 @@ Clicking a hit opens it too. What happens depends on the hit:
 Below the search are tiles for the sections that you use most or that have a
 state to show. Click a tile to open its section. The sidebar lists every section.
 
-| Tile                  | What it shows                                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Options**           | The number of options                                                                                                                               |
-| **Home Manager**      | The Home Manager user, or **Not set up on this host**                                                                                               |
-| **Packages**          | The number of installed packages                                                                                                                    |
-| **Generations**       | The running generation. Hidden for a host of another kind than this machine (for example a NixOS host on a Mac).                                    |
-| **Recipes**           | Leads to the [recipes](recipes.md), which set up everything for one goal                                                                            |
-| **Inputs**            | The number of inputs, or how many updates are available once they were checked on the [Inputs](inputs.md) page                                      |
-| **Upgrade Assistant** | How many settings must change for the newest inputs. A click opens the [Upgrade Assistant](upgrade.md) and starts that check if it has not run yet. |
-| **Pull Requests**     | The number of [tracked pull requests](pull-requests.md), or how many only wait for an update of the input                                           |
-| **Fleet**             | How many nodes need a look. Only for a flake with a [colmena hive](fleet.md).                                                                       |
-| **Changes**           | The number of staged changes, **Saved, not applied**, or **Nothing staged**                                                                         |
+| Tile                  | What it shows                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Options**           | The number of options                                                                                                                                          |
+| **Home Manager**      | The Home Manager user, or **Not set up on this host**                                                                                                          |
+| **Packages**          | The number of installed packages                                                                                                                               |
+| **Generations**       | The running generation. For another host it says **Of this machine**. Hidden for a host of another kind than this machine (for example a NixOS host on a Mac). |
+| **Recipes**           | Leads to the [recipes](recipes.md), which set up everything for one goal                                                                                       |
+| **Inputs**            | The number of inputs, or how many updates are available once they were checked on the [Inputs](inputs.md) page                                                 |
+| **Upgrade Assistant** | How many settings must change for the newest inputs. A click opens the [Upgrade Assistant](upgrade.md) and starts that check if it has not run yet.            |
+| **Pull Requests**     | The number of [tracked pull requests](pull-requests.md), or how many only wait for an update of the input                                                      |
+| **Fleet**             | How many nodes need a look. Only for a flake with a [colmena hive](fleet.md).                                                                                  |
+| **Changes**           | The number of staged changes, **Saved, not applied**, when the saved ones start or end, or **Nothing staged**                                                  |
 
 While options and packages are still loading, their tiles show a spinner. The
 **Inputs**, **Upgrade Assistant**, **Pull Requests** and **Changes** tiles are

@@ -189,7 +189,7 @@ fn systems_since(profile: &Path, start: &OlderStart) -> Vec<PathBuf> {
         .collect()
 }
 
-fn root() -> PathBuf {
+pub(super) fn root() -> PathBuf {
     std::env::var_os(ROOT).map_or_else(|| PathBuf::from("/"), PathBuf::from)
 }
 

@@ -12,16 +12,31 @@ InlineMessage {
     property bool leadsToChanges: false
     readonly property var system: message.app.systemModel
     readonly property bool failed: message.system.unapplied === Kinds.outcomeFailed
+    // The Overview asks about an older start, and that message already names both generations.
+    readonly property bool explained: message.leadsToChanges && message.system.unapplied === Kinds.appliedNextBoot && message.app.rescueModel?.state?.asked === false
 
     objectName: "unappliedMessage"
-    visible: message.system.unapplied.length > 0 && !message.system.running
+    visible: message.system.unapplied.length > 0 && !message.system.running && !message.explained
     type: message.failed ? Kirigami.MessageType.Error : message.system.unapplied === Kinds.outcomeCancelled ? Kirigami.MessageType.Warning : Kirigami.MessageType.Information
     text: {
         switch (message.system.unapplied) {
         case Kinds.outcomeFailed:
             return qsTr("Applying failed. The changes are in your files, but the running system does not use them.");
         case Kinds.outcomeCancelled:
-            return qsTr("Applying was cancelled. The changes are in your files, but the running system does not use them.");
+            switch (message.system.last_stop) {
+            case Kinds.stopNoRights:
+                return qsTr("No administrator rights were given. The changes are in your files, but the running system does not use them.");
+            case Kinds.stopWentBack:
+                return qsTr("The new system was not kept. The changes are in your files, but the running system does not use them.");
+            default:
+                return qsTr("Applying was cancelled. The changes are in your files, but the running system does not use them.");
+            }
+        case Kinds.appliedNextBoot:
+            return qsTr("The saved changes start with the next boot. Until then, the previous system runs.");
+        case Kinds.appliedUntilReboot:
+            return qsTr("The saved changes run until the next boot. Then the previous system starts again. Rebuild and switch to keep them.");
+        case Kinds.appliedOlderRuns:
+            return qsTr("An older generation runs, without the saved changes. Rebuild to use them, or switch to the newer generation.");
         default:
             return qsTr("Saved changes are not applied yet. The running system stays as it is until you rebuild.");
         }

@@ -157,6 +157,8 @@ if [ "$kind" = plain ]; then
 	mkdir -p "$dir/state/drakeflake"
 	printf '[{"flake":"%s","host":"%s","commit":"%s","system":"%s","undoes":null}]' \
 		"$dir/second" "$host" "$(second_git rev-parse HEAD)" "$default" >"$dir/state/drakeflake/saves.json"
+	printf '[{"flake":"%s","host":"%s","running":null,"applied":{},"own":false,"attempt":"none","built":{"system":"%s","newest":42}}]' \
+		"$dir/second" "$host" "$(realpath "$dir/bin/impact/built")" >"$dir/state/drakeflake/unapplied.json"
 fi
 # The Cleanup page gets recorded links and sizes, so its pictures show nothing of this machine.
 {

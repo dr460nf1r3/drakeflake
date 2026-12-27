@@ -159,7 +159,7 @@ impl InputsModel {
         let read_again = match &message {
             GuidedMsg::Ready(_) | GuidedMsg::Applied(_) | GuidedMsg::Stopped(_) => true,
             GuidedMsg::PutBack(outcome) => outcome.is_success(),
-            GuidedMsg::At(_) | GuidedMsg::Locked(_) => false,
+            GuidedMsg::At(_) | GuidedMsg::Locked(_) | GuidedMsg::Why(_) => false,
         };
 
         self.guided.handle(message);
