@@ -54,7 +54,7 @@ Kirigami.ScrollablePage {
 
     function nixpkgsDays(): int {
         const nixpkgs = page.inputsModel.inputs.find(input => input.name === "nixpkgs");
-        return nixpkgs?.last_modified && !nixpkgs.pinned ? Helpers.ageInDays(nixpkgs.last_modified) : 0;
+        return Helpers.hasDate(nixpkgs?.last_modified) && !nixpkgs.pinned ? Helpers.ageInDays(nixpkgs.last_modified) : 0;
     }
 
     function requestValues(): void {

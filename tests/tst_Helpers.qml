@@ -200,6 +200,7 @@ Item {
         function test_dateWithAge(): void {
             const now = Date.now() / 1000;
             compare(Helpers.dateWithAge(0), "");
+            compare(Helpers.dateWithAge(Date.UTC(1980, 0, 1) / 1000), "");
             verify(Helpers.dateWithAge(now).endsWith("(today)"));
 
             const midnight = new Date().setHours(0, 0, 0, 0) / 1000;

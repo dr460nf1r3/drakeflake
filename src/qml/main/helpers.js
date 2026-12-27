@@ -102,10 +102,16 @@ function link(url, label) {
 }
 
 const SECONDS_PER_DAY = 86400;
+const FIRST_ZIP_DAY = Date.UTC(1980, 0, 1) / 1000;
 const BYTES_PER_GIB = 1073741824;
 
 function formatDate(seconds) {
     return seconds ? new Date(seconds * 1000).toLocaleString(Qt.locale(), QtQml.Locale.ShortFormat) : "";
+}
+
+// Sources without a date carry the first day that a zip file can hold.
+function hasDate(seconds) {
+    return seconds > FIRST_ZIP_DAY + SECONDS_PER_DAY;
 }
 
 function ageInDays(seconds) {
@@ -119,7 +125,7 @@ function calendarDays(from, to) {
 }
 
 function dateWithAge(seconds) {
-    if (!seconds)
+    if (!hasDate(seconds))
         return "";
 
     const then = new Date(seconds * 1000);

@@ -43,7 +43,7 @@ ColumnLayout {
         visible: text.length > 0
         opacity: 0.75
         wrapMode: Text.Wrap
-        text: view.offer.last_modified ? qsTr("Last change: %1").arg(Helpers.dateWithAge(view.offer.last_modified)) : ""
+        text: Helpers.hasDate(view.offer.last_modified) ? qsTr("Last change: %1").arg(Helpers.dateWithAge(view.offer.last_modified)) : ""
     }
 
     Controls.Label {
