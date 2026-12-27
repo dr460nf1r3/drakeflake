@@ -13,6 +13,7 @@ Item {
     property int downloads: 0
     property int searches: 0
     property var picked: []
+    property string wanted: ""
 
     width: 900
     height: 600
@@ -119,8 +120,10 @@ Item {
                 catalog: fakeCatalog
                 packages: fakePackages
                 changes: fakeChanges
+                objectName: "testedApps"
 
                 onAppPicked: (attr, id) => root.picked = [attr, id]
+                onAllPackagesRequested: query => root.wanted = query
             }
         }
     }
@@ -191,6 +194,17 @@ Item {
             const before = root.loads;
             fakePackages.size++;
             tryCompare(root, "loads", before + 1);
+        }
+
+        function test_aSearchWithoutAnAppGoesOnInAllPackages(): void {
+            const page = pageWith({});
+            const view = findChild(page, "testedApps");
+            const placeholder = findChild(page, "appsPlaceholder");
+            view.query = "nothing";
+            verify(placeholder.visible);
+            compare(placeholder.helpfulAction.text, "Search All Packages");
+            placeholder.helpfulAction.trigger();
+            compare(root.wanted, "nothing");
         }
 
         function test_searchAndCategoryNarrowTheList(): void {

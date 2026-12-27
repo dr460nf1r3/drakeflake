@@ -127,3 +127,13 @@ fn a_failed_refresh_keeps_the_list_and_the_offer() {
     assert_eq!((model.state(), model.count()), ("ready".to_owned(), 3_i32));
     assert_eq!(model.error(), "The list of apps is empty.");
 }
+
+#[test]
+fn a_finished_download_is_not_offered_again_while_it_is_read() {
+    let mut model = CatalogModel::default();
+    model.handle(CatalogMsg::Loaded(Ok(Loaded::Absent)));
+    model.downloading = true;
+    model.handle(CatalogMsg::Downloaded(Ok(())));
+
+    assert_eq!(model.state(), "loading");
+}

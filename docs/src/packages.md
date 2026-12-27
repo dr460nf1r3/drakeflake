@@ -115,7 +115,8 @@ English.
 The line below the cards shows the date of the list. **Download Newest List**
 gets it again. Apps that were added to nixpkgs after that date are missing, and
 the line says so when the list is older than 14 days. Search for them in
-**All Packages** instead. Apps whose package your nixpkgs does not have are left
+**All Packages** instead. When no app matches, **Search All Packages** takes your
+text there. Apps whose package your nixpkgs does not have are left
 out.
 
 The line also says if the project has published a newer list. The app never

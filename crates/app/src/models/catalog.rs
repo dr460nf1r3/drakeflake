@@ -76,6 +76,11 @@ impl CatalogModel {
 
                 match result {
                     Ok(()) => {
+                        // The download is offered for every other state until the list is read.
+                        if self.state != State::Ready {
+                            self.state = State::Loading;
+                        }
+
                         self.newer = Newer::Asked;
                         catalog::load(&self.hub, self.languages.clone());
                     }

@@ -12,10 +12,14 @@ LoadingMessage {
 
     required property var catalog
     required property var packages
+    required property string query
     readonly property string step: placeholder.catalog.state
     readonly property bool unindexed: placeholder.step === Kinds.appsWaiting && placeholder.packages.error.length > 0
     readonly property bool downloadable: !placeholder.catalog.downloading && (placeholder.step === Kinds.appsAbsent || placeholder.step === Kinds.appsFailed)
     readonly property bool failed: placeholder.unindexed || placeholder.downloadable && placeholder.catalog.error.length > 0
+    readonly property bool unmatched: placeholder.step === Kinds.appsReady && !placeholder.catalog.downloading && placeholder.query.length > 0
+
+    signal allPackagesRequested
 
     busy: placeholder.catalog.downloading || placeholder.step === Kinds.appsLoading || placeholder.step === Kinds.appsWaiting && !placeholder.unindexed
     icon.name: placeholder.busy ? "" : placeholder.failed ? "data-error" : placeholder.downloadable ? "download" : "search"
@@ -37,14 +41,19 @@ LoadingMessage {
             return Helpers.richText(placeholder.packages.error);
         if (placeholder.failed)
             return Helpers.richText(placeholder.catalog.error);
-        return placeholder.downloadable ? qsTr("nixpkgs has no such list, so it comes from the drakeflake-appstream project on GitHub, which reads the desktop and AppStream files of the packages from the binary cache. The download is about 19 MB and stays on this computer.") : "";
+        return placeholder.downloadable ? qsTr("nixpkgs has no such list, so it comes from the drakeflake-appstream project on GitHub, which reads the desktop and AppStream files of the packages from the binary cache. The download is about 19 MB and stays on this computer.") : placeholder.unmatched ? qsTr("Only programs with a window are listed here. All packages also have command line tools and libraries.") : "";
     }
 
     helpfulAction: Kirigami.Action {
-        enabled: placeholder.downloadable
-        text: qsTr("Download")
-        icon.name: "download"
+        enabled: placeholder.downloadable || placeholder.unmatched
+        text: placeholder.unmatched ? qsTr("Search All Packages") : qsTr("Download")
+        icon.name: placeholder.unmatched ? "search" : "download"
 
-        onTriggered: placeholder.catalog.download()
+        onTriggered: {
+            if (placeholder.unmatched)
+                placeholder.allPackagesRequested();
+            else
+                placeholder.catalog.download();
+        }
     }
 }

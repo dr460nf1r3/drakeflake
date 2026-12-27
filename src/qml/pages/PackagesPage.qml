@@ -120,6 +120,11 @@ Kirigami.Page {
         changes: page.changes
 
         onAppPicked: (attr, id) => page.app.showApp(attr, id)
+        onAllPackagesRequested: query => {
+            page.app.packageView = "packages";
+            page.app.packageQuery = query;
+            page.packages.search(query);
+        }
     }
 
     Controls.ScrollView {

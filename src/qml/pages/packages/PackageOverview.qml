@@ -8,7 +8,7 @@ import "../../components"
 import "../../main/helpers.js" as Helpers
 import "../customise"
 
-// What every tab of a package has above it.
+// What stays on every tab of a package.
 ColumnLayout {
     id: overview
 
@@ -20,6 +20,33 @@ ColumnLayout {
     PackageHeader {
         Layout.fillWidth: true
         details: overview.details
+    }
+
+    // Above all that comes and goes, so a click on a tab does not move the tabs.
+    ViewTabs {
+        objectName: "packageTabs"
+        Layout.fillWidth: true
+        current: overview.details.tab
+        hidden: overview.details.info.installed === true || overview.details.tab === "why" ? [] : ["why"]
+        views: [
+            {
+                name: "about",
+                title: qsTr("About"),
+                icon: "view-list-details"
+            },
+            {
+                name: "customise",
+                title: qsTr("Customise"),
+                icon: "configure"
+            },
+            {
+                name: "why",
+                title: qsTr("Why Here?"),
+                icon: "drive-harddisk"
+            }
+        ]
+
+        onPicked: name => overview.details.tab = name
     }
 
     // The Customise tab has its own actions, and always applies to the whole system.
@@ -79,31 +106,5 @@ ColumnLayout {
         visible: overview.details.stageError.length > 0
         type: Kirigami.MessageType.Error
         text: Helpers.richText(overview.details.stageError)
-    }
-
-    ViewTabs {
-        objectName: "packageTabs"
-        Layout.fillWidth: true
-        current: overview.details.tab
-        hidden: overview.details.info.installed === true || overview.details.tab === "why" ? [] : ["why"]
-        views: [
-            {
-                name: "about",
-                title: qsTr("About"),
-                icon: "view-list-details"
-            },
-            {
-                name: "customise",
-                title: qsTr("Customise"),
-                icon: "configure"
-            },
-            {
-                name: "why",
-                title: qsTr("Why Here?"),
-                icon: "drive-harddisk"
-            }
-        ]
-
-        onPicked: name => overview.details.tab = name
     }
 }

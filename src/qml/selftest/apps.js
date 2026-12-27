@@ -128,7 +128,22 @@ function steps(test) {
                 test.check(names() === "Kate", "editor: " + names());
                 page().query = "no such app";
                 test.check(page().rows.length === 0 && placeholder().visible, "no message without matches");
-                test.check(!placeholder().helpfulAction.enabled, "download offered for a search without matches");
+                test.check(placeholder().helpfulAction.text === "Search All Packages", "offered without matches: " + placeholder().helpfulAction.text);
+            },
+            delay: 500
+        },
+        {
+            name: "all packages take over a search without an app",
+            skip: () => test.offline,
+            run: () => {
+                test.shot("08e-apps-no-match");
+                page().query = "hello";
+                page().allPackagesRequested("hello");
+                test.check(packages().visible && test.app.packageQuery === "hello", "all packages search for " + test.app.packageQuery);
+                test.check(test.app.packageModel.total > 0, "all packages have no hello");
+                test.app.packageQuery = "";
+                test.app.packageModel.search("");
+                views().picked("apps");
                 page().query = "";
                 page().category = "";
             },

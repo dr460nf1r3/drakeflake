@@ -25,6 +25,7 @@ Item {
     readonly property alias flickable: grid
 
     signal appPicked(string attr, string id)
+    signal allPackagesRequested(string query)
 
     PageLoad {
         owner: view
@@ -121,5 +122,8 @@ Item {
         visible: grid.count === 0
         catalog: view.catalog
         packages: view.packages
+        query: view.query
+
+        onAllPackagesRequested: view.allPackagesRequested(view.query)
     }
 }

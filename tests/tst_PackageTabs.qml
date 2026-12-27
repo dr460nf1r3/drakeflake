@@ -299,6 +299,16 @@ Item {
             verify(place() < 400);
         }
 
+        function test_customise_does_not_move_the_tabs(): void {
+            const tabs = findChild(testCase.page, "packageTabs");
+            const place = () => Math.round(tabs.mapToItem(testCase.page, 0, 0).y);
+            waitForRendering(testCase.page);
+            const before = place();
+            pick("customise");
+            waitForRendering(testCase.page);
+            compare(place(), before);
+        }
+
         function test_a_row_of_the_tree_works_as_on_its_page(): void {
             openTree();
             list().itemAtIndex(1).clicked();
