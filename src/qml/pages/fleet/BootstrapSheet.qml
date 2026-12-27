@@ -96,8 +96,8 @@ Kirigami.Dialog {
     customFooterActions: [
         Kirigami.Action {
             objectName: "bootstrapInstall"
-            text: qsTr("Install")
-            icon.name: "run-install"
+            text: sheet.wipes ? qsTr("Erase Disks and Install") : qsTr("Install")
+            icon.name: sheet.wipes ? "data-warning" : "run-install"
             enabled: sheet.ready
 
             onTriggered: sheet.confirm()
@@ -208,6 +208,24 @@ Kirigami.Dialog {
 
                     onValueModified: sheet.setTarget("port", portBox.value)
                 }
+            }
+
+            Item {
+                visible: forwardedBox.visible
+            }
+
+            CheckBox {
+                id: forwardedBox
+
+                objectName: "bootstrapForwarded"
+                visible: portBox.value !== 22
+                text: qsTr("The port is forwarded to the node")
+                checked: sheet.target.forwarded === true
+                Controls.ToolTip.visible: forwardedBox.hovered
+                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                Controls.ToolTip.text: qsTr("The installer listens on port 22. Turn this on when a router or a virtual machine passes this port on to it.")
+
+                onToggled: sheet.setTarget("forwarded", forwardedBox.checked)
             }
         }
 

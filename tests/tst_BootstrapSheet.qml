@@ -186,6 +186,26 @@ Item {
             verify(child(sheet, "bootstrapCommand").readOnly);
         }
 
+        function test_onlyAnotherPortAsksWhetherItIsForwarded(): void {
+            const sheet = opened("alpha");
+            const box = child(sheet, "bootstrapForwarded");
+            tryVerify(() => box.visible);
+            box.checked = true;
+            box.toggled();
+            verify(sheet.sent().target.forwarded);
+            sheet.setTarget("port", 22);
+            tryVerify(() => !box.visible);
+        }
+
+        function test_theButtonSaysThatItErases(): void {
+            const sheet = opened("alpha");
+            compare(install(sheet).text, "Erase Disks and Install");
+            sheet.draft = {
+                phases: ["install"]
+            };
+            compare(install(sheet).text, "Install");
+        }
+
         function test_installWaitsForTheTypedNodeName(): void {
             const sheet = opened("alpha");
 

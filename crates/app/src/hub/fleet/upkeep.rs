@@ -63,7 +63,7 @@ struct Patience {
     retry: Duration,
 }
 
-struct Upkeep<'a> {
+pub(super) struct Upkeep<'a> {
     run: &'a Exclusive,
     colmena: &'a Colmena,
     dir: &'a Path,
@@ -90,7 +90,12 @@ impl Exclusive {
 }
 
 impl<'a> Upkeep<'a> {
-    fn new(run: &'a Exclusive, colmena: &'a Colmena, dir: &'a Path, report: &'a Report) -> Self {
+    pub(super) fn new(
+        run: &'a Exclusive,
+        colmena: &'a Colmena,
+        dir: &'a Path,
+        report: &'a Report,
+    ) -> Self {
         Self {
             run,
             colmena,
@@ -103,6 +108,18 @@ impl<'a> Upkeep<'a> {
             },
             states: ChoreStates::new(),
         }
+    }
+
+    /// Waits until a new system answers, which had no boot before.
+    pub(super) fn wait_for_first_boot(&self, node: &NodeName) {
+        let names = vec![node.as_str().to_owned()];
+        (self.report)(FleetMsg::Checking(names));
+        self.run.console().log(format!(
+            "Fleet: waiting for {} to start its new system. Cancel ends only the wait.",
+            node.as_str()
+        ));
+
+        _ = self.back_in_time(vec![node.clone()], &BTreeMap::new());
     }
 
     fn run(mut self, request: &UpkeepRequest) -> Outcome {

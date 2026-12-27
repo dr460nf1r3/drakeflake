@@ -22,6 +22,7 @@ pub struct BootstrapTarget {
     host: String,
     user: String,
     port: u16,
+    forwarded: bool,
 }
 
 impl BootstrapTarget {
@@ -32,10 +33,18 @@ impl BootstrapTarget {
                 host: host.to_owned(),
                 user: user.to_owned(),
                 port,
+                forwarded: false,
             })
         } else {
             Err(Refused)
         }
+    }
+
+    /// Whether something in front of the node passes the port on, so the installer answers there too.
+    #[must_use = "returns the changed target"]
+    pub const fn with_forwarded_port(mut self, forwarded: bool) -> Self {
+        self.forwarded = forwarded;
+        self
     }
 
     #[must_use = "only reads the host"]
@@ -46,6 +55,21 @@ impl BootstrapTarget {
     #[must_use = "only reads the port"]
     pub const fn port(&self) -> u16 {
         self.port
+    }
+
+    pub(super) fn port_args(&self) -> Vec<String> {
+        let port = self.port.to_string();
+
+        match (self.port, self.forwarded) {
+            (DEFAULT_SSH_PORT, _) => Vec::new(),
+            (_, false) => vec!["--ssh-port".to_owned(), port],
+            (_, true) => vec![
+                "--ssh-port".to_owned(),
+                port.clone(),
+                "--post-kexec-ssh-port".to_owned(),
+                port,
+            ],
+        }
     }
 
     /// `user@host` for `--target-host`. An IPv6 address goes without its brackets, as ssh reads it.

@@ -153,3 +153,12 @@ fn an_older_check_that_ends_later_changes_no_row() {
 
     assert_eq!(model.nodes()[0]["reach"], "online");
 }
+
+#[test]
+fn a_node_without_a_nixos_system_is_marked() {
+    let other = "@@drakeflake current\n@@drakeflake state\nrunning\n@@drakeflake version";
+    let reach = Reach::Online(Box::new(NodeStatus::from_lines(other.lines()).unwrap()));
+    let columns = status_columns(&node("root"), Some(&reach), 0, &FlakeRevisions::default());
+
+    assert_eq!(columns["state"], "not_nixos");
+}

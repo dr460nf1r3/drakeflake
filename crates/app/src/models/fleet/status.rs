@@ -181,7 +181,7 @@ fn online_columns(status: &NodeStatus, flake: &FlakeRevisions) -> Map<String, Va
     let bytes = |kib: Option<u64>| number(kib.map(|kib| kib.saturating_mul(KIB)));
 
     let fields = json!({
-        "state": status.state.as_deref().unwrap_or_default(),
+        "state": if status.is_nixos() { status.state.as_deref().unwrap_or_default() } else { "not_nixos" },
         "failed_units": status.failed_units.iter().map(drakeflake_fleet::UnitName::as_str).collect::<Vec<_>>(),
         "reboot": match status.reboot {
             Reboot::Needed => "needed",

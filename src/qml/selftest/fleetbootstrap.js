@@ -63,6 +63,29 @@ function sheetSteps(test) {
         },
         Shots.withMessage(test, "fleet-bootstrap-sheet", () => inSheet(test, "bootstrapWipes")),
         {
+            name: "fleet bootstrap through a forwarded port",
+            run: () => {
+                test.check(!inSheet(test, "bootstrapForwarded").visible, "port 22 asks about a forwarded port");
+                test.check(install(test).text === "Erase Disks and Install", "the button says " + install(test).text);
+                sheet(test).setTarget("port", 2222);
+                inSheet(test, "bootstrapForwarded").checked = true;
+                inSheet(test, "bootstrapForwarded").toggled();
+            },
+            timeout: 10000,
+            until: () => command(test).includes("--post-kexec-ssh-port 2222"),
+            then: () => {
+                test.check(inSheet(test, "bootstrapForwarded").visible, "another port does not ask");
+                test.shot("fleet-bootstrap-forwarded");
+            },
+            delay: 400
+        },
+        {
+            name: "fleet bootstrap at port 22 again",
+            run: () => sheet(test).setTarget("port", 22),
+            timeout: 10000,
+            until: () => !command(test).includes("--post-kexec-ssh-port") && !inSheet(test, "bootstrapForwarded").visible
+        },
+        {
             name: "fleet bootstrap refuses a hardware config outside the flake",
             run: () => {
                 inSheet(test, "bootstrapHardware").picked("nixos_facter");

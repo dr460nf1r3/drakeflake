@@ -107,5 +107,25 @@ TestCase {
         compare(Status.stateTexts(row), ["healthy after the deploy"]);
     }
 
+    function test_aNodeWithoutNixosIsNamed(): void {
+        const row = {
+            reach: "online",
+            state: "not_nixos"
+        };
+        compare(Status.nodeState(row), "not NixOS");
+        compare(Status.stateTone(Status.nodeState(row)), "warning");
+    }
+
+    function test_aCancelledInstallTellsWhetherDisksWereTouched(): void {
+        const ended = {
+            node: "alpha",
+            result: "cancelled",
+            wiped: true
+        };
+        verify(Status.bootstrapResult(ended).includes("half written"));
+        ended.wiped = false;
+        verify(Status.bootstrapResult(ended).includes("before its disks were formatted"));
+    }
+
     name: "FleetStatus"
 }

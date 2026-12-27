@@ -14,6 +14,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("computer", "desktopcomputer"),
     ("configure", "gearshape"),
     ("data-error", "exclamationmark.triangle"),
+    ("data-warning", "exclamationmark.triangle"),
     ("dialog-cancel", "xmark.circle"),
     ("dialog-close", "xmark"),
     ("dialog-messages", "bubble.left.and.bubble.right"),

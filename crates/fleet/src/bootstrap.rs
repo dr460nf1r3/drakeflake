@@ -282,10 +282,7 @@ pub fn bootstrap_args(bootstrap: &Bootstrap<'_>) -> Result<Vec<String>, Bootstra
         target.login(),
     ]);
 
-    if target.port() != DEFAULT_SSH_PORT {
-        args.extend(["--ssh-port".to_owned(), target.port().to_string()]);
-    }
-
+    args.extend(target.port_args());
     Ok(args)
 }
 

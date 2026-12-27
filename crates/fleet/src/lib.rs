@@ -32,7 +32,7 @@ mod version;
 pub use alerts::{Alerts, Observed};
 pub use bootstrap::{
     Bootstrap, BootstrapOptions, BootstrapTarget, DEFAULT_SSH_PORT, HardwareConfig,
-    NIXOS_ANYWHERE_ENV, Network, PerRun, bootstrap_args, is_local_target,
+    NIXOS_ANYWHERE_ENV, Network, PerRun, Phase, bootstrap_args, is_local_target,
 };
 pub use checks::{NodeName, StorePath};
 pub use colmena::{COLMENA_ENV, Colmena, StatusRequest, local_status};

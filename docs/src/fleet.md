@@ -45,7 +45,7 @@ The page shows the nodes as a table, one row for each node:
 | Target       | `user@host:port` from `deployment.targetHost`, `targetUser` and `targetPort`, or "local only"                          |
 | Tags         | the tags from `deployment.tags`                                                                                        |
 | Online       | **online**, **offline**, **check failed** or **not checked yet**                                                       |
-| State        | the deploy progress, the result of the [health check](#health-check) and the state of the node                         |
+| State        | the deploy progress, the result of the [health check](#health-check) and the state of the node, or **not NixOS**       |
 | Failed Units | the number of failed systemd units                                                                                     |
 | In Sync      | the result of [Compare with Flake](#compare-with-the-flake)                                                            |
 | Test Live    | **live** when the node runs a test deploy                                                                              |
@@ -987,6 +987,12 @@ them when the new machine answers at another address than the finished node,
 for example the address the installer got by DHCP. These three values are not
 saved.
 
+With another port than 22, the sheet asks whether **The port is forwarded to the
+node**. Tick it when a router or a virtual machine passes the port on. The
+installer that nixos-anywhere starts listens on port 22 of the node, and it is
+then reached through the same forwarded port (`--post-kexec-ssh-port`). Without
+the tick, nixos-anywhere waits for port 22 of the target host.
+
 Below the node name, a red message names every disk of the node and says that
 all data on them is destroyed. When you clear **Partition and format (disko)**,
 the message turns into a neutral line saying the disks are not partitioned or
@@ -1019,9 +1025,10 @@ The command field shows the exact command, read-only. It runs in the flake
 folder with `--flake .#alpha`. When a value cannot be passed safely, the
 command stays empty and a red line says why.
 
-**Install** stays disabled until you type the node name into the field next to
-**The disks above lose all data. Type alpha to confirm:** (without disko,
-**Type alpha to confirm:**). Enter in a field never starts the install.
+**Erase Disks and Install** (without disko, **Install**) stays disabled until you
+type the node name into the field next to **The disks above lose all data. Type
+alpha to confirm:** (without disko, **Type alpha to confirm:**). Enter in a field
+never starts the install.
 
 ### Remembered options
 
@@ -1045,7 +1052,9 @@ The app refuses to start nixos-anywhere when the node is this machine, or when
 machine's host name or an address of one of its network interfaces. The Console says which.
 
 Cancel stops nixos-anywhere. A disk it was writing at that moment is left half
-written, and the machine may not boot. Run the install again to finish it.
+written, and the machine may not boot. Run the install again to finish it. The
+banner says when no disk was formatted yet. After a cancelled or failed install,
+the row of the node shows no old values until the next check.
 
 After a successful install:
 
@@ -1057,7 +1066,8 @@ After a successful install:
 - The [roll back record](#roll-back-record) and the health check result of the
   node are removed, because both belong to the old system. A run that leaves out
   both the disko and the install phase keeps them.
-- The app checks the status of the node at its `targetHost`.
+- The app waits until the new system answers at its `targetHost`, and then
+  checks the status of the node. **Cancel** ends only the wait.
 
 ## Read the hive again
 

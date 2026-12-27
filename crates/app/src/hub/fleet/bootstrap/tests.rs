@@ -113,6 +113,7 @@ fn the_console_shows_the_exact_argv_and_the_hardware_config_is_named() {
             node: "alpha".to_owned(),
             end: BootstrapEnd::Ran {
                 outcome: Outcome::Succeeded,
+                wiped: true,
                 replaced: true,
                 hardware: Some(hardware),
             },
@@ -134,6 +135,7 @@ fn a_failed_run_keeps_no_hardware_config() {
         ended.end,
         BootstrapEnd::Ran {
             outcome: _,
+            wiped: false,
             replaced: false,
             hardware: None
         }
@@ -228,6 +230,7 @@ fn the_end_of_an_install_is_posted_after_a_new_load() {
         node: "alpha".to_owned(),
         end: BootstrapEnd::Ran {
             outcome: Outcome::Succeeded,
+            wiped: true,
             replaced: true,
             hardware: None,
         },

@@ -4,21 +4,24 @@
 mod tests;
 
 use core::net::IpAddr;
+use core::sync::atomic::{AtomicBool, Ordering};
 use std::ffi::OsString;
 use std::net::{ToSocketAddrs as _, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use drakeflake_exec::LineSink;
 use drakeflake_file::resolve_existing;
 use drakeflake_flake::SystemKind;
 use drakeflake_fleet::{
     Bootstrap, BootstrapOptions, BootstrapTarget, HardwareConfig, Network, Node, NodeName, PerRun,
-    SshTarget, bootstrap_args, is_local_target,
+    Phase, SshTarget, bootstrap_args, is_local_target,
 };
 
 use super::check::NodeCheck;
 use super::deploy::{Report, deploy_dir, reporter};
 use super::records::{RecordFile, flake_key};
+use super::upkeep::Upkeep;
 use super::{FleetMsg, FleetProblem, programs};
 use crate::hub::argv::echo;
 use crate::hub::busy::Busy;
@@ -28,6 +31,9 @@ use crate::hub::operations::{Exclusive, Operation, Outcome};
 use crate::hub::{CacheUse, Hub, HubError};
 
 const MISSING: &str = "nixos-anywhere is not installed. Add pkgs.nixos-anywhere to your packages, or set DRAKEFLAKE_NIXOS_ANYWHERE to its path.";
+
+/// A step of nixos-anywhere.
+const DISKO_STARTS: &str = "Formatting hard drive with disko";
 
 const CANCELLED: &str = "The install was cancelled before it started.";
 
@@ -55,6 +61,8 @@ pub enum BootstrapEnd {
     NotStarted(String),
     Ran {
         outcome: Outcome,
+        /// disko began to format the disks.
+        wiped: bool,
         /// The node's old system is gone, and with it the point of its roll back record.
         replaced: bool,
         /// The hardware config that nixos-anywhere wrote into the flake.
@@ -204,7 +212,15 @@ impl Exclusive {
         let args: Vec<OsString> = job.args.iter().map(OsString::from).collect();
         self.console().log(echo(program.as_os_str(), &args));
 
-        let outcome = self.stream_pty(program.as_os_str(), &args, &job.dir);
+        let wiped = Arc::new(AtomicBool::new(false));
+        let seen = Arc::clone(&wiped);
+        let lines = LineSink::new(move |line| {
+            if line.contains(DISKO_STARTS) {
+                seen.store(true, Ordering::Relaxed);
+            }
+        });
+
+        let outcome = self.stream_pty_lines(program.as_os_str(), &args, &job.dir, lines);
         let hardware = job
             .hardware
             .clone()
@@ -228,6 +244,7 @@ impl Exclusive {
             job.asked,
             BootstrapEnd::Ran {
                 outcome,
+                wiped: wiped.load(Ordering::Relaxed),
                 replaced,
                 hardware,
             },
@@ -300,6 +317,10 @@ impl Exclusive {
                 return;
             }
         };
+
+        if job.asked.request.options.phases.contains(&Phase::Reboot) {
+            Upkeep::new(self, &colmena, &job.dir, report).wait_for_first_boot(&job.asked.name);
+        }
 
         let check = NodeCheck {
             colmena: &colmena,

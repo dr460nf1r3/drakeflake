@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
-use drakeflake_fleet::{Health, RollbackEnd, RollbackGoal, RollbackRecord, Unhealthy};
+use drakeflake_fleet::{Health, Reach, RollbackEnd, RollbackGoal, RollbackRecord, Unhealthy};
 use serde_json::{Value, json};
 
-use super::super::tests::ready;
+use super::super::tests::{ready, status};
 use super::*;
 use crate::hub::Outcome;
 use crate::hub::fleet::{
@@ -246,6 +246,7 @@ fn an_install_drops_the_record_and_the_health_mark_of_its_node() {
             node: "alpha".to_owned(),
             end: BootstrapEnd::Ran {
                 outcome: Outcome::Succeeded,
+                wiped: true,
                 replaced,
                 hardware: None,
             },
@@ -257,4 +258,25 @@ fn an_install_drops_the_record_and_the_health_mark_of_its_node() {
         assert_eq!(alpha["unrecorded"], kept);
         assert!(model.records.contains_key("gamma"));
     }
+}
+
+#[test]
+fn a_cancelled_install_forgets_what_the_row_knew() {
+    let mut model = recorded();
+    model.handle(status(vec![("alpha", Reach::Offline(None))], None));
+    assert_eq!(row(&model, "alpha")["reach"], "offline");
+
+    model.handle(FleetMsg::Bootstrapped(Bootstrapped {
+        flake: model.flake_dir.clone(),
+        node: "alpha".to_owned(),
+        end: BootstrapEnd::Ran {
+            outcome: Outcome::Cancelled,
+            wiped: false,
+            replaced: false,
+            hardware: None,
+        },
+    }));
+
+    assert_eq!(model.bootstrap_json()["wiped"], false);
+    assert_eq!(row(&model, "alpha")["reach"], "unchecked");
 }

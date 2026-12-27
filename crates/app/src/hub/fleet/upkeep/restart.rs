@@ -82,12 +82,33 @@ impl Upkeep<'_> {
         group: &[NodeName],
         boots: &BTreeMap<String, String>,
     ) -> Vec<NodeName> {
-        let mut away: Vec<NodeName> = group
+        let restarted = group
             .iter()
             .filter(|name| boots.contains_key(name.as_str()))
             .cloned()
             .collect();
 
+        let (back, away) = self.back_in_time(restarted, boots);
+
+        if !self.run.is_cancelled() {
+            self.set(
+                &away,
+                &ChoreState::Failed(format!(
+                    "The node did not come back within {} minutes.",
+                    self.patience.boot.as_secs() / 60
+                )),
+            );
+        }
+
+        back
+    }
+
+    /// Splits the nodes into those that run another boot than the one in `boots`, and the others.
+    pub(super) fn back_in_time(
+        &self,
+        mut away: Vec<NodeName>,
+        boots: &BTreeMap<String, String>,
+    ) -> (Vec<NodeName>, Vec<NodeName>) {
         let mut back = Vec::new();
         let deadline = Instant::now() + self.patience.boot;
 
@@ -104,17 +125,7 @@ impl Upkeep<'_> {
             away = still_away;
         }
 
-        if !self.run.is_cancelled() {
-            self.set(
-                &away,
-                &ChoreState::Failed(format!(
-                    "The node did not come back within {} minutes.",
-                    self.patience.boot.as_secs() / 60
-                )),
-            );
-        }
-
-        back
+        (back, away)
     }
 
     /// A restarted node has to run its boot default, without units that failed since.

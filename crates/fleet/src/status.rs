@@ -69,6 +69,11 @@ pub struct NodeStatus {
 }
 
 impl NodeStatus {
+    #[must_use = "only looks at what the node answered"]
+    pub const fn is_nixos(&self) -> bool {
+        self.current.is_some() || self.nixos_version.is_some()
+    }
+
     #[must_use = "only compares the systems"]
     pub fn test_live(&self) -> TestLive {
         match (&self.current, &self.profile) {

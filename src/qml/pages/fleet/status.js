@@ -236,7 +236,9 @@ function bootstrapResult(bootstrap) {
     case "failed":
         return qsTr("The install on %1 failed. The Console shows the output of nixos-anywhere.").arg(node);
     case "cancelled":
-        return qsTr("The install on %1 was cancelled. Its disks can be half written. Run the install again to finish it.").arg(node);
+        if (bootstrap.wiped === true)
+            return qsTr("The install on %1 was cancelled. Its disks can be half written. Run the install again to finish it.").arg(node);
+        return qsTr("The install on %1 was cancelled before its disks were formatted.").arg(node);
     default:
         if ((bootstrap.detail || "").length > 0)
             return qsTr("nixos-anywhere did not start for %1. %2").arg(node).arg(bootstrap.detail);
@@ -307,7 +309,9 @@ function stateTone(state) {
 
 // The node's own state, shown only while no health check result says more.
 function nodeState(row) {
-    return row.reach === "online" && (row.health || "").length === 0 ? row.state || "" : "";
+    if (row.reach !== "online" || (row.health || "").length > 0)
+        return "";
+    return row.state === "not_nixos" ? qsTr("not NixOS") : row.state || "";
 }
 
 function brokenText(row) {

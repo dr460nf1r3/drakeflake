@@ -284,6 +284,7 @@ fn a_written_hardware_config_reloads_the_flake_and_stays_shown() {
         node: "alpha".to_owned(),
         end: BootstrapEnd::Ran {
             outcome: Outcome::Succeeded,
+            wiped: true,
             replaced: true,
             hardware: Some(hardware),
         },
@@ -337,6 +338,7 @@ fn written(flake: &str) -> FleetMsg {
         node: "alpha".to_owned(),
         end: BootstrapEnd::Ran {
             outcome: Outcome::Succeeded,
+            wiped: true,
             replaced: true,
             hardware: Some(PathBuf::from(format!("{flake}/facter.json"))),
         },

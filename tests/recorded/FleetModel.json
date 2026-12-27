@@ -6,7 +6,8 @@
         "hardware": "",
         "node": "",
         "result": "",
-        "running": false
+        "running": false,
+        "wiped": false
       }
     ],
     "bootstrap_plan": [

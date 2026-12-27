@@ -16,8 +16,8 @@ use super::deploy::{command_line, outcome_word};
 use super::remembered::{changed, overlay};
 use super::settings::{whole_numbers, without_remembered};
 use super::{FleetModel, Phase};
-use crate::hub::fleet;
 use crate::hub::fleet::{BootstrapEnd, BootstrapRequest, Bootstrapped};
+use crate::hub::{Outcome, fleet};
 use crate::models::relay::SystemNote;
 
 const PROGRAM: &str = "nixos-anywhere";
@@ -42,6 +42,8 @@ pub(super) struct LastBootstrap {
     result: &'static str,
     /// Why nixos-anywhere never ran. Empty for every other result.
     detail: String,
+    /// disko began to format the disks.
+    wiped: bool,
     hardware: String,
 }
 
@@ -167,7 +169,8 @@ impl FleetModel {
 
         let target = BootstrapTarget::new(text("host"), text("user"), port).map_err(|_refused| {
             "The host, user or port cannot be passed to ssh safely. A host has letters, digits, dots, dashes, colons and brackets. A user starts with a lowercase letter.".to_owned()
-        })?;
+        })?
+        .with_forwarded_port(login.get("forwarded") == Some(&Value::Bool(true)));
 
         let options = sheet.options()?;
         let run = Option::<PerRun>::deserialize(sheet.run)
@@ -335,10 +338,11 @@ impl FleetModel {
             return;
         }
 
-        let (result, hardware, detail) = match ended.end {
-            BootstrapEnd::NotStarted(why) => ("not_started", None, why),
+        let (result, hardware, detail, wiped) = match ended.end {
+            BootstrapEnd::NotStarted(why) => ("not_started", None, why, false),
             BootstrapEnd::Ran {
                 outcome,
+                wiped,
                 replaced,
                 hardware,
             } => {
@@ -346,7 +350,12 @@ impl FleetModel {
                     self.forget_old_system(&ended.node);
                 }
 
-                (outcome_word(outcome), hardware, String::new())
+                // A stopped install leaves the installer or an empty disk behind, not what the row knows.
+                if outcome != Outcome::Succeeded {
+                    self.checked.remove(&ended.node);
+                }
+
+                (outcome_word(outcome), hardware, String::new(), wiped)
             }
         };
 
@@ -360,6 +369,7 @@ impl FleetModel {
             running: false,
             result,
             detail,
+            wiped,
             hardware: hardware
                 .map(|path| path.to_string_lossy().into_owned())
                 .unwrap_or_default(),
@@ -372,6 +382,7 @@ impl FleetModel {
             "running": self.bootstrap.running,
             "result": self.bootstrap.result,
             "detail": self.bootstrap.detail,
+            "wiped": self.bootstrap.wiped,
             "hardware": self.bootstrap.hardware,
         })
     }

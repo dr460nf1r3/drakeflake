@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use super::*;
 use crate::hub::test_support::{Told, cancelling_hub, console_lines, fixture, remembering_stub};
 
@@ -138,4 +140,25 @@ fn a_cancelled_run_restarts_nothing() {
 
     assert_eq!(outcome, Outcome::Cancelled);
     assert!(!dir.path().join("alpha-boot").exists());
+}
+
+#[test]
+fn a_new_node_is_waited_for_until_it_answers() {
+    let dir = tempfile::tempdir().unwrap();
+    let hub = Arc::new(Hub::default());
+    let exclusive = Exclusive::detached(&hub);
+    let told = Told::default();
+    let report = told.report();
+    let colmena = remembering_stub(dir.path());
+    let folder = fixture();
+    let mut upkeep = Upkeep::new(&exclusive, &colmena, &folder, &report);
+    upkeep.patience = QUICK;
+
+    let started = Instant::now();
+    upkeep.wait_for_first_boot(&"alpha".parse().unwrap());
+    assert!(started.elapsed() < QUICK.boot, "alpha answers at once");
+
+    let asked = Instant::now();
+    upkeep.wait_for_first_boot(&"beta".parse().unwrap());
+    assert!(asked.elapsed() >= QUICK.boot, "beta never answers");
 }

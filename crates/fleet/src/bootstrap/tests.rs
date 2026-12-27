@@ -312,6 +312,15 @@ fn a_target_with_another_user_and_port_logs_in_as_typed() {
         ["--target-host", "nixos@2001:db8::7", "--ssh-port", "2222"]
     );
 
+    assert_eq!(
+        other.with_forwarded_port(true).port_args(),
+        ["--ssh-port", "2222", "--post-kexec-ssh-port", "2222"]
+    );
+    assert_eq!(
+        target().with_forwarded_port(true).port_args(),
+        Vec::<String>::new()
+    );
+
     BootstrapTarget::new("-oProxyCommand=x", "root", 22).unwrap_err();
     BootstrapTarget::new("192.0.2.11", "Root", 22).unwrap_err();
     BootstrapTarget::new("192.0.2.11", "root", 0).unwrap_err();
