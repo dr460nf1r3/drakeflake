@@ -244,7 +244,7 @@ impl Exclusive {
             states: progress.nodes().clone(),
             built: progress.built().clone(),
             units: progress.units(),
-            untouched: BTreeSet::new(),
+            untouched: progress.never_activated().map(str::to_owned).collect(),
         }
     }
 }

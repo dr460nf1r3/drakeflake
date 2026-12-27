@@ -38,12 +38,13 @@ const DONE: [&str; 5] = [
     "Dry activation successful",
     "Uploaded keys",
 ];
+const ACTIVATION_FAILED: &str = "Activation failed: ";
 const FAILED: [&str; 7] = [
     EVALUATION_FAILED,
     "Build failed: ",
     "Push failed: ",
     "Key upload failed: ",
-    "Activation failed: ",
+    ACTIVATION_FAILED,
     "Reboot failed: ",
     "Failed: ",
 ];
@@ -94,6 +95,7 @@ pub struct Progress {
     would: BTreeMap<String, Vec<String>>,
     /// Nodes that colmena reboots after their activation, so the activation is not their end.
     rebooting: BTreeSet<String>,
+    activated: BTreeSet<String>,
     ends_with: LastStep,
 }
 
@@ -210,6 +212,7 @@ impl Progress {
             built: BTreeMap::new(),
             would: BTreeMap::new(),
             rebooting: BTreeSet::new(),
+            activated: BTreeSet::new(),
             ends_with: LastStep::Reported,
         }
     }
@@ -254,6 +257,16 @@ impl Progress {
         &self.nodes
     }
 
+    /// The nodes whose job ended before the activation, so they still run what they ran before.
+    pub fn never_activated(&self) -> impl Iterator<Item = &str> {
+        self.nodes
+            .iter()
+            .filter(|(name, state)| {
+                **state != NodeProgress::Done && !self.activated.contains(*name)
+            })
+            .map(|(name, _)| name.as_str())
+    }
+
     /// Reads one output line. Returns whether a node changed its state.
     pub fn observe(&mut self, line: &str) -> bool {
         let Some((label, text)) = labelled(line) else {
@@ -281,6 +294,10 @@ impl Progress {
 
         if let Some(path) = built_path(text) {
             self.built.insert(label.to_owned(), path);
+        }
+
+        if ACTIVATING.contains(&text) || text.starts_with(ACTIVATION_FAILED) {
+            self.activated.insert(label.to_owned());
         }
 
         if text.starts_with(WOULD) {

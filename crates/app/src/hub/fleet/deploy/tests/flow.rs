@@ -1,9 +1,11 @@
 //! The whole deploy with the stub: the record before, `colmena apply`, the health check after.
 
-use drakeflake_fleet::{Health, RollbackGoal, Unhealthy, WrittenBy};
+use drakeflake_fleet::{Health, RollbackGoal, RollbackRecord, Unhealthy, WrittenBy};
 
 use super::super::super::records::flake_key;
+use super::waves::deployed_on;
 use super::*;
+use crate::hub::test_support::remembering_stub;
 
 const RUNNING: &str = "/nix/store/0c3hbbxrbyj0azqsyvmzrfhm4pjk2gil-nixos-system-alpha-test";
 const BOOT_DEFAULT: &str = "/nix/store/1d4icczsczk1b0rszwn0sgin5qkl3hjm-nixos-system-alpha";
@@ -170,7 +172,7 @@ fn a_deploy_keeps_the_records_of_other_flakes() {
         records.insert(
             "/elsewhere",
             &other,
-            drakeflake_fleet::RollbackRecord {
+            RollbackRecord {
                 running: BOOT_DEFAULT.parse().unwrap(),
                 boot_default: BOOT_DEFAULT.parse().unwrap(),
                 goal: RollbackGoal::Boot,
@@ -226,30 +228,38 @@ fn each_check_of_the_deploy_names_its_nodes_first() {
 /// A roll back to it skips the system the node ran in between, which the sheet has to say.
 #[test]
 fn the_record_of_a_node_that_does_not_answer_stays_as_an_earlier_one() {
-    let (_dir, file) = record_file();
+    let (dir, file) = record_file();
     let flake = flake_key(&fixture());
+    let nodes = names(&["alpha", "beta"]);
     file.update(&flake, |records| {
-        for name in names(&["alpha", "beta"]) {
-            records.insert(
-                &flake,
-                &name,
-                drakeflake_fleet::RollbackRecord {
-                    running: BOOT_DEFAULT.parse().unwrap(),
-                    boot_default: BOOT_DEFAULT.parse().unwrap(),
-                    goal: RollbackGoal::Switch,
-                    recorded_at: 1,
-                    written_by: WrittenBy::LastDeploy,
-                },
-            );
+        for name in &nodes {
+            records.insert(&flake, name, earlier_record());
         }
     })
     .unwrap();
+    std::fs::write(dir.path().join("alpha-offline"), "").unwrap();
 
-    whole(&["alpha", "beta"], Goal::Switch, &file);
+    // beta fails before its activation, so nothing ran in between.
+    deployed_on(
+        &Arc::new(Hub::default()),
+        &remembering_stub(dir.path()),
+        &["alpha", "beta"],
+        &DeployOptions::default(),
+        Some(&file),
+    );
     let records = file.read().unwrap().of_flake(&flake);
 
-    assert_eq!(records["alpha"].written_by, WrittenBy::LastDeploy);
-    assert_eq!(records["alpha"].running.as_str(), RUNNING);
-    assert_eq!(records["beta"].written_by, WrittenBy::EarlierDeploy);
-    assert_eq!(records["beta"].recorded_at, 1);
+    assert_eq!(records["alpha"].written_by, WrittenBy::EarlierDeploy);
+    assert_eq!(records["alpha"].recorded_at, 1);
+    assert_eq!(records["beta"], earlier_record());
+}
+
+fn earlier_record() -> RollbackRecord {
+    RollbackRecord {
+        running: BOOT_DEFAULT.parse().unwrap(),
+        boot_default: BOOT_DEFAULT.parse().unwrap(),
+        goal: RollbackGoal::Switch,
+        recorded_at: 1,
+        written_by: WrittenBy::LastDeploy,
+    }
 }

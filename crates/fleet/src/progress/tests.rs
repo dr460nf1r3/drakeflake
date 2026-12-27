@@ -1,3 +1,5 @@
+mod activation;
+
 use super::*;
 
 /// The plain lines of a switch of two nodes in the formats of the spike report.

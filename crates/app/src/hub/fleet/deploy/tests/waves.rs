@@ -19,7 +19,7 @@ fn deployed(
     deployed_on(&Arc::new(Hub::default()), colmena, asked, options, None)
 }
 
-fn deployed_on(
+pub fn deployed_on(
     hub: &Arc<Hub>,
     colmena: &Colmena,
     asked: &[&str],
