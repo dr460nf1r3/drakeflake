@@ -65,6 +65,22 @@ fn nh_keeps_enough_to_spare_the_generation_in_use() {
 }
 
 #[test]
+fn an_old_copy_of_the_running_generation_needs_no_sparing() {
+    let mut links = links(&[(9, Some(1)), (7, Some(10)), (4, Some(20))]);
+    let running = links[0].target.clone();
+    links[2].target.clone_from(&running);
+
+    let kept = Retention { keep: 1, days: 7 }.sparing(
+        Path::new("/profiles/system"),
+        &links,
+        &[running],
+        NOW,
+    );
+
+    assert_eq!(kept.keep, 1);
+}
+
+#[test]
 fn a_generation_without_a_date_stays() {
     assert_eq!(doomed(&links(&[(1, None), (2, Some(1))]), 1, 0), []);
 }

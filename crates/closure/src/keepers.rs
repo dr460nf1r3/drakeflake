@@ -185,16 +185,10 @@ impl Keepers {
                 .list
                 .iter()
                 .fold(cleanup.retention, |retention, keeper| {
-                    match &keeper.holder {
-                        Holder::Profile(profile) => {
-                            retention.sparing(profile, &keeper.links, spared, cleanup.now)
-                        }
-                        Holder::DevShell(_)
-                        | Holder::Result(_)
-                        | Holder::Pin(_)
-                        | Holder::Tried
-                        | Holder::Other(_)
-                        | Holder::Running => retention,
+                    if let Holder::Profile(profile) = &keeper.holder {
+                        retention.sparing(profile, &keeper.links, spared, cleanup.now)
+                    } else {
+                        retention
                     }
                 });
         }

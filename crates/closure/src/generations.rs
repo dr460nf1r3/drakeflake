@@ -44,10 +44,19 @@ impl Retention {
     /// leave out a single one.
     #[must_use = "returns the changed numbers"]
     pub fn sparing(self, profile: &Path, links: &[Link], spared: &[String], now: u64) -> Self {
-        let oldest = self
-            .doomed(profile, links, now)
-            .into_iter()
-            .filter(|link| spared.contains(&link.target))
+        let doomed = self.doomed(profile, links, now);
+
+        // Two generations can be the same system, and one of them is enough.
+        let stays = |target: &String| {
+            links
+                .iter()
+                .any(|link| link.target == *target && !doomed.contains(&link))
+        };
+
+        let oldest = doomed
+            .iter()
+            .copied()
+            .filter(|link| spared.contains(&link.target) && !stays(&link.target))
             .filter_map(number)
             .min();
 
