@@ -14,6 +14,9 @@ ColumnLayout {
 
     required property var consoleModel
     readonly property bool asking: bar.consoleModel.prompt.length > 0
+    // A second click must not land on what moves up below the pointer.
+    readonly property bool shown: bar.asking || lingering.running
+    property string question: ""
     readonly property bool wantsPassword: bar.asking && bar.consoleModel.prompt_password
 
     // An empty answer would cost one of the user's password attempts.
@@ -33,8 +36,14 @@ ColumnLayout {
             passwordField.forceActiveFocus();
     }
 
-    visible: bar.asking
+    visible: bar.shown
     spacing: 0
+
+    Binding on question {
+        when: bar.asking
+        value: bar.consoleModel.prompt_core.length > 0 ? bar.consoleModel.prompt_core : bar.consoleModel.prompt
+        restoreMode: Binding.RestoreNone
+    }
 
     onAskingChanged: {
         if (bar.asking && bar.Window.window)
@@ -47,26 +56,40 @@ ColumnLayout {
             Qt.callLater(bar.takeFocus);
     }
 
+    Timer {
+        id: lingering
+
+        interval: 1000
+    }
+
     InlineMessage {
         objectName: "questionMessage"
         Layout.fillWidth: true
         position: Kirigami.InlineMessage.Position.Header
-        visible: bar.asking && !bar.wantsPassword
+        visible: bar.shown && !bar.wantsPassword
         type: Kirigami.MessageType.Warning
-        text: Helpers.richText(bar.consoleModel.prompt_core.length > 0 ? bar.consoleModel.prompt_core : bar.consoleModel.prompt)
+        text: Helpers.richText(bar.question)
 
         actions: [
             Kirigami.Action {
                 text: qsTr("Yes")
                 icon.name: "dialog-ok-apply"
+                enabled: bar.asking
 
-                onTriggered: bar.consoleModel.answer_yes()
+                onTriggered: {
+                    lingering.start();
+                    bar.consoleModel.answer_yes();
+                }
             },
             Kirigami.Action {
                 text: qsTr("No")
                 icon.name: "dialog-cancel"
+                enabled: bar.asking
 
-                onTriggered: bar.consoleModel.answer_no()
+                onTriggered: {
+                    lingering.start();
+                    bar.consoleModel.answer_no();
+                }
             }
         ]
     }

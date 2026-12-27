@@ -204,6 +204,8 @@ Kirigami.ScrollablePage {
         }
 
         function stick(): void {
+            // A layout that moves the view would count as scrolling away from the newest line.
+            list.settling = true;
             list.forceLayout();
             if (list.following)
                 list.positionViewAtBeginning();

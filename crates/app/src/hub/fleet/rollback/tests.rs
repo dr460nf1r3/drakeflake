@@ -88,7 +88,7 @@ fn a_switch_sends_the_recorded_system_and_clears_the_record() {
     assert!(
         lines
             .iter()
-            .any(|line| line.ends_with(&format!("' 'drakeflake' '{RUNNING}' 'switch'"))),
+            .any(|line| line.ends_with(&format!(r"'\''{RUNNING}'\'' '\''switch'\'''"))),
         "{lines:?}"
     );
     assert_eq!(
@@ -115,7 +115,7 @@ fn a_boot_record_goes_back_to_the_boot_default() {
     assert!(
         console_lines(&hub)
             .iter()
-            .any(|line| line.ends_with(&format!("' 'drakeflake' '{BOOT_DEFAULT}' 'boot'"))),
+            .any(|line| line.ends_with(&format!(r"'\''{BOOT_DEFAULT}'\'' '\''boot'\'''"))),
         "{:?}",
         console_lines(&hub)
     );

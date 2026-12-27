@@ -28,6 +28,8 @@ pub struct Emulator {
     term: Term<VoidListener>,
     parser: Processor,
     dirty: bool,
+    /// The cursor went back to the start of a line of dots, and nothing came after them yet.
+    before_dots: bool,
 }
 
 #[derive(Debug)]
@@ -70,6 +72,7 @@ impl Emulator {
             term: Term::new(config, &Size::new(columns, lines), VoidListener),
             parser: Processor::new(),
             dirty: false,
+            before_dots: false,
         };
 
         emulator.term.reset_damage();
@@ -77,8 +80,35 @@ impl Emulator {
     }
 
     pub fn feed(&mut self, bytes: &[u8]) {
-        self.parser.advance(&mut self.term, bytes);
+        for line in bytes.split_inclusive(|byte| *byte == b'\n') {
+            let text = line.strip_suffix(b"\n").unwrap_or(line);
+            self.parser.advance(&mut self.term, text);
+            self.before_dots &= text.trim_ascii().is_empty();
+
+            if text.len() < line.len() {
+                self.before_dots = !self.before_dots && self.is_on_dots();
+                let end: &[u8] = if self.before_dots { b"\r" } else { b"\n" };
+                self.parser.advance(&mut self.term, end);
+            }
+        }
+
         self.dirty = true;
+    }
+
+    /// wget writes a line of dots for every 50 KiB where it sees no terminal. The next takes its place.
+    fn is_on_dots(&self) -> bool {
+        let text = self.render_row(self.term.grid().cursor.point.line).text();
+        let mut words = text.split_whitespace();
+
+        let is_count = |word: &str| {
+            word.strip_suffix('K')
+                .is_some_and(|count| count.parse::<u64>().is_ok())
+        };
+
+        words.next().is_some_and(is_count)
+            && words
+                .next()
+                .is_some_and(|dots| dots.chars().all(|ch| ch == '.'))
     }
 
     pub fn resize(&mut self, columns: usize, lines: usize) {

@@ -341,3 +341,28 @@ fn combining_marks_stay_with_their_character() {
 
     assert_eq!(shown(&mut emulator), ["e\u{301}te\u{301}"]);
 }
+
+#[test]
+fn the_dots_of_wget_take_one_line() {
+    let mut screen = Emulator::new(80, 24);
+    screen.feed(b"Saving to: STDOUT\r\n\r\n");
+
+    for (start, percent) in [(0_u32, 0_u32), (50, 1), (100, 2)] {
+        let line = format!("{start:>6}K .......... .......... {percent:>3}% 1.2M 57s\r\n");
+        let (head, tail) = line.split_at(12);
+        screen.feed(head.as_bytes());
+        screen.feed(tail.as_bytes());
+    }
+
+    screen.feed(b"\r\nwritten to stdout\r\n");
+
+    assert_eq!(
+        screen.rows().map(|row| row.text()).collect::<Vec<_>>(),
+        [
+            "Saving to: STDOUT",
+            "",
+            "   100K .......... ..........   2% 1.2M 57s",
+            "written to stdout",
+        ]
+    );
+}

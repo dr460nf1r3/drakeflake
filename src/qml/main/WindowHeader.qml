@@ -16,7 +16,7 @@ Item {
     required property real topClearance
     readonly property alias question: questionBar
 
-    visible: header.outdated || questionBar.asking
+    visible: header.outdated || questionBar.shown
     height: header.visible ? messages.implicitHeight + header.topClearance : 0
 
     Column {

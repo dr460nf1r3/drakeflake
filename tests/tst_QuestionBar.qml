@@ -80,7 +80,11 @@ Item {
             verify(message.text.includes("&lt;b&gt;"), message.text);
             message.actions[1].trigger();
             compare(fakeConsole.answers, ["no"]);
-            verify(!bar.visible);
+            verify(bar.visible, "the page moves up below the pointer");
+            verify(message.text.includes("Delete"), message.text);
+            message.actions[0].trigger();
+            compare(fakeConsole.answers, ["no"]);
+            tryVerify(() => !bar.visible);
         }
 
         function test_thePasswordFieldTakesTheKeyboard(): void {
