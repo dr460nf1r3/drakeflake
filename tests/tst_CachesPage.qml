@@ -53,6 +53,10 @@ Item {
     FakeApp {
         id: fakeApp
 
+        function showSection(name: string): void {
+            root.record("show " + name);
+        }
+
         function showPassiveNotification(text: string, time: string, action: string, callback: var): void {
             callback();
         }
@@ -135,6 +139,16 @@ Item {
             fakeCaches.looking = false;
             fakeCaches.cachix = null;
             fakeCaches.cachix_error = "";
+        }
+
+        function test_backLeadsToWhereItWasOpened(): void {
+            const page = createTemporaryObject(pageComponent, root);
+            const back = page.actions.find(action => action.objectName === "cachesBack");
+            compare(back.text, "Back to Inputs");
+            page.cameFrom = "installed";
+            compare(back.text, "Back to Installed");
+            back.trigger();
+            compare(root.calls[root.calls.length - 1], "show installed");
         }
 
         function test_theSettingsAreReadOnceAndAgainAfterAnApply(): void {

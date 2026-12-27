@@ -26,6 +26,21 @@ function steps(test) {
             delay: 500
         },
         {
+            name: "the way back leads to where the caches were opened",
+            run: () => {
+                const back = () => page().actions.find(action => action.objectName === "cachesBack");
+                test.app.showSection("installed");
+                test.app.showSection("caches");
+                test.check(back().text === "Back to Installed", "the way back is " + back().text);
+                back().trigger();
+                test.check(test.app.section === "installed", "the way back led to " + test.app.section);
+                test.app.showSection("inputs");
+                test.app.showSection("caches");
+                test.check(back().text === "Back to Inputs", "the way back is " + back().text);
+            },
+            delay: 500
+        },
+        {
             name: "a cache is tested",
             skip: () => test.offline,
             run: () => model().test_cache(NIXOS),

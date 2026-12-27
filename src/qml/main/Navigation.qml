@@ -49,6 +49,7 @@ Item {
             component = pages.overview;
         }
 
+        const cameFrom = navigation.app.section;
         navigation.app.section = name;
 
         Helpers.popToFirst(navigation.pageStack);
@@ -60,6 +61,9 @@ Item {
             navigation.sectionPages[name] = page;
             pages.addHelp(page, name);
         }
+
+        if (page.cameFrom !== undefined && cameFrom !== name)
+            page.cameFrom = cameFrom;
 
         if (navigation.topPage() === page)
             navigation.pageStack.currentIndex = navigation.pageStack.depth - 1;

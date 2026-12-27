@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 import "../components"
+import "../main/sections.js" as Sections
 import "caches"
 
 Kirigami.ScrollablePage {
@@ -20,14 +21,18 @@ Kirigami.ScrollablePage {
     readonly property alias cacheSheet: sheet
     readonly property list<string> problems: [page.caches.error, page.caches.local_error].filter(text => text.length > 0)
 
+    // The section that led here, set by the navigation.
+    property string cameFrom: "inputs"
+
     title: qsTr("Binary Caches")
 
     actions: [
         Kirigami.Action {
-            text: qsTr("Back to Inputs")
+            objectName: "cachesBack"
+            text: qsTr("Back to %1").arg(Sections.find(page.cameFrom).title)
             icon.name: "go-previous"
 
-            onTriggered: page.app.showSection("inputs")
+            onTriggered: page.app.showSection(page.cameFrom)
         },
         Kirigami.Action {
             objectName: "addCache"
